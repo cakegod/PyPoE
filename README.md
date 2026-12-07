@@ -1,188 +1,173 @@
-# PyPoE - Wiki Fork
+# PyPoE (Wiki fork)
 
-Collection of Python Tools for [Path of Exile](https://www.pathofexile.com/).
+PyPoE reads game files from [Path of Exile](https://www.pathofexile.com/) and Path of Exile 2. The Community Wiki uses it to extract data such as item stats, skills, monsters, and areas. The exporter can print wiki markup, save it to disk, or publish it to the wiki.
 
-As of Aug 2021, the PoE Wiki project had forked from [RePoE](https://github.com/brather1ng/RePoE) which itself was a fork of the discontinued [OmegaK2/PyPoE](https://github.com/OmegaK2/PyPoE) repo and exists solely to keep the [Community Wiki](https://poewiki.net) updated. The tooling in here serves to help with datamining efforts for Path of Exile and as a result any development and contributions are welcome and encouraged. Please chat to us on [Discord](https://discord.gg/nbfFuznJGk) `#tools-dev` channel or leave us a issue here on the repository.
+## Print one item
 
+Install [Python 3](https://www.python.org/downloads/) (3.11 or later) and [Poetry](https://python-poetry.org/docs/#installation). In a Bash shell, clone the repo and install its dependencies:
 
-## How does this work?
-
-Each new Path of Exile league has an updated game data file, which has to be parsed out and mined for information about the items, monsters, league mechanics and changes to the core and secondary/tertiary game mechanics which then need to make their way into the [PoE Wiki](https://www.poewiki.net).
-
-These tools rely on specification files which are able to parse and read the `*.dat` files contained in the main game data file in order to determine what type of data holds what value at any given time and how to translate this into a format the Wiki can understand. These change patch to patch and have to be updated.
-
-More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE/)
-
-
-## Overview
-
-* Library toolkit for programmers (PyPoE/poe)
-* UI based on Qt for browsing the game files (currently not working) -- marked for deprecation
-* CLI interface for extracting/exporting data (for the wiki, more TBD)
-
-## Getting Started
-
-1. Install:
-
-    - Python 3.11 - https://www.python.org/downloads/release/python-3110/
-    - Poetry - https://python-poetry.org/docs/#installation
-
-2. Clone:
-
-    `git clone https://github.com/Project-Path-of-Exile-Wiki/PyPoE`
-
-3. Setup:
-
-    - In the cloned folder run - `poetry install` to set up all dependencies and install project.
-    - To run under the virtual environment that Poetry will make for you simply call `poetry shell` once for the lifetime of your terminal session. For the remainder of this documentation just assume you should always be in the active venv which Poetry will active for you using that command.
-    - To exit the virtual environment Poetry activated simply type `deactivate` in the terminal window where you ran `poetry shell`.
-    - to activate pre-commit hooks for your local repository, run `pre-commit install` while in the poetry shell.
-
-4. Testing:
-
-    `pytest -s -v .`
-
-5. Updating the specification from the source-of-truth schema:
-
-    - Update the generated schema:\
-    `pypoe_schema_import -a stable`
-
-    - Use the generated schema by default:\
-    `pypoe_exporter config set version GENERATED`
-
-    - Column aliases can be edited in `PyPoE/poe/file/specification/generation/virtual_fields.py`
-
-6. Running:
-
-    - Configure output directory:\
-    `pypoe_exporter config set out_dir ../out/`
-
-    - Configure temp directory (images will be output here):\
-    `pypoe_exporter config set temp_dir ../tmp/`
-
-    - Configure ggpk path:\
-    `pypoe_exporter config set ggpk_path '.../Path of Exile/'`
-
-    - Perform dry run:\
-    `./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --dry-run`
-
-    - Check exported data in the output directory, especially the `./diff/` subdirectory which will show all changes that would made to the wiki
-
-    - Update the wiki (Caution! Updates the live site!):\
-    `./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --export`
-
-6. Installing as a dependency
-
-    - To install PyPoE as a dependency of a project that doesn't use poetry, run `poetry build`, then `pip install ./dist/pypoe-*.*.*.tar.gz`.
-
-7. Running in docker
-
-    - Build the docker image with:\
-    `docker build . -t pypoe`
-
-    - Run a command within the docker image:\
-    `docker run pypoe pypoe_exporter wiki items item name "Silver Flask" --print`
-
-    - Run the full export script:\
-    `docker run pypoe ./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --dry-run`
-
-    - Mount a volume within the docker (for instance you could mount a local directory to /pypoe/out to save exporter output,
-      or mount your local code to the PyPoE module location to test local changes without rebuilding the docker image):\
-    `docker run -v "$PWD"/out:/pypoe/out -v "$PWD"/PyPoE:$(docker run pypoe python -c "import PyPoE; print(PyPoE.__path__[0])") pypoe ./export.bash --write`
-
-    - The image reads game content from patchcdn.pathofexile.com by default. To mount your local ggpk dir you will need to
-      open a shell and configure pypoe before running your commands:
-    ```
-    docker run -v /path/to/ggpk:/ggpk_path -it pypoe bash
-    pypoe_exporter config set ggpk_path /ggpk_path
-    pypoe_exporter setup perform
-    # ...
-    ```
-
-## Setting up on VSCode
-
-VSCode has some great integrations with all this tooling. In order for you to benefit from them, please ensure you adjust your settings to the following..
-
-### VSCode Extensions
-
-- Python
-- isort
-- Pylance
-
-### VSCode `user-settings.json`
-..Activated by `CTRL(CMD) + SHIFT + P` and by typing `> Open user settings (JSON)`. Ensure you have the below in your settings JSON.
-```json
-    ...
-    "[python]": {
-        "editor.defaultFormatter": "ms-python.black-formatter",
-        "editor.formatOnSave": true,
-        "editor.codeActionsOnSave": {
-            "source.organizeImports": true,
-        },
-    },
-    "flake8.args": [
-        "--config",
-        ".flake8"
-    ],
-    "editor.formatOnSave": true,
-    ...
+```bash
+git clone https://github.com/Project-Path-of-Exile-Wiki/PyPoE
+cd PyPoE
+poetry install
 ```
 
-## Common problems & advisory
---------
-* **GUI code**: UI will be reworked for bundle support and is not functional at the moment
+Create and configure the two directories the exporter requires, even when it only prints to the terminal:
 
-* **Running on Windows**: On Windows 10 machines there seems to a be bug in the Python installation that prevents arguments being passed to the command line interface; you can identify this issue if you get a "help" listing if you supplied more then 1 argument. See [this on stack overflow](https://stackoverflow.com/questions/2640971/windows-is-not-passing-command-line-arguments-to-python-programs-executed-from-t) for possible solutions
-
-* **Merging older branches**: merging branches created before the repository was formatted will result in a lot of merge conflicts. The following process can help to reduce conflicts:
-```
-# merge the last commit before the repository was formatted
-git merge 0f61251e463b3a43780a0e019e008c9ab0cdd35a
-
-# follow the steps above to setup to setup poetry,
-# or if poetry has already been set up in this directory
-# just run:
-poetry shell
-
-# run the formatter on the merged code and create a new commit:
-pre-commit run --all-files
-git commit -am 'format all'
-
-# merge with the formatted commit
-git merge 1319a525c2f165c6b0f9f389717e8bce35e00083
-
-# merge with the target branch
-git merge dev
+```bash
+mkdir -p out temp
+poetry run pypoe_exporter config set out_dir ./out
+poetry run pypoe_exporter config set temp_dir ./temp
 ```
 
+PyPoE saves these settings between runs. By default it looks for a local game installation, then falls back to the game's patch service.
 
-## Further Reading
+### Path of Exile 1: Silver Flask
 
-* [Exporting data for the wiki](https://github.com/Project-Path-of-Exile-Wiki/PyPoE/wiki/PyPoE-101:-Item-exporting)
-* [Contribution guide](CONTRIBUTING.md)
+```bash
+poetry run pypoe_exporter config set version GENERATED
+poetry run pypoe_exporter setup perform
+poetry run pypoe_exporter wiki items item name "Silver Flask" --print
+```
 
+The exporter loads several game tables before looking up the item. Downloading and reading them can take a few minutes. It prints a wiki infobox in plain text. Here is an excerpt:
 
-## Credits - People
---------
-* [Grinding Gear Games](http://www.grindinggear.com/) - they created many of the file formats and [Path of Exile](https://www.pathofexile.com/) obviously, so do not reuse their files anywhere without their permission and support them if you are able to :)
-* [OmegaK2](https://github.com/OmegaK2) - Original developer of PyPoE
-* [brather1ng](https://github.com/brather1ng) - For the updated fork
-* [Chriskang](http://pathofexile.gamepedia.com/User:Chriskang) and the original [VisualGGPK2](http://pathofexile.gamepedia.com/User:Chriskang/VisualGGPK2)
-* [chuanhsing](https://www.reddit.com/u/chuanhsing) ([poedb](http://poedb.tw/us/index.php)) for helping with meaning of certain specification values and retrieving monster stats
+```text
+{{Item
+|name                                    = Silver Flask
+|class_id                                = UtilityFlask
+|flask_duration                          = 6
+|charges_max                             = 60
+|charges_per_use                         = 40
+}}
+```
 
+Use `--write` in place of `--print` to save the result as `out/item_Silver Flask.txt`. Both modes work without a wiki account.
 
-## Credits - Libraries
--------
-* [pyside2](https://wiki.qt.io/Qt_for_Python) ([pypi](https://pypi.org/project/PySide2/))
-* [configobj](http://www.voidspace.org.uk/python/configobj.html) ([pypi](https://pypi.org/project/configobj/))
-* colorama ([pypi](https://pypi.org/project/colorama/))
-* sphinx ([pypi](https://pypi.org/project/sphinx/))
-* pytest ([pypi](https://pypi.org/project/pytest/))
-* PyOpenGL ([pypi](https://pypi.org/project/PyOpenGL/))
-* tqdm ([pypi](https://pypi.org/project/tqdm/))
-* graphviz ([pypi](https://pypi.org/project/graphviz/))
-* mwclient ([pypi](https://pypi.org/project/mwclient/))
-* mwclientparserfromhell ([pypi](https://pypi.org/project/mwparserfromhell/))
-* rapidfuzz ([pypi](https://pypi.org/project/rapidfuzz/))
-* pydds ([pypi](https://pypi.org/project/pydds/))
-* pyooz ([pypi](https://pypi.org/project/pyooz/))
+### Path of Exile 2: Lesser Life Flask
+
+Refresh the PoE 2 schema before trying this example with current game data. The first command rewrites the PoE 2 schema file in your checkout. The `POE2` setting selects that schema and controls automatic discovery; choosing the `poe2wiki` command alone does not switch the data source.
+
+```bash
+poetry run pypoe_schema_import --poe2 -a poe2
+poetry run pypoe_exporter config set version POE2
+poetry run pypoe_exporter setup perform
+poetry run pypoe_exporter poe2wiki items item name "Lesser Life Flask" --print
+```
+
+The checked-in PoE 2 schema can fail on `Mods.dat64` while loading `BaseItemTypes.datc64`. With the refreshed schema, the export may print schema warnings before the infobox:
+
+```text
+{{Item
+|name                                    = Lesser Life Flask
+|class_id                                = LifeFlask
+|flask_life                              = 50
+|flask_duration                          = 3
+|charges_max                             = 60
+|charges_per_use                         = 10
+}}
+```
+
+If a freshly generated schema still fails, see [Updating the schemas](#updating-the-schemas).
+
+### Use a specific game installation
+
+Set `ggpk_path` to the game directory before running the example for that game:
+
+```bash
+poetry run pypoe_exporter config set ggpk_path "/path/to/Path of Exile"
+```
+
+If you switch games, update that path or clear it with `poetry run pypoe_exporter config set ggpk_path ""` to restore automatic discovery.
+
+## Batch exports and wiki updates
+
+`export.bash` runs one or more exporters. Pass a name such as `items` to limit the run; leaving the name out runs every exporter. Use `poetry run -- ./export.bash --help` for the full list.
+
+```bash
+poetry run -- ./export.bash items --write
+```
+
+`--write` saves files locally. Wiki maintainers can use `--dry-run` to compare against the wiki and review the resulting files under `out/diff/`. A dry run signs in to the wiki without publishing edits.
+
+```bash
+poetry run -- ./export.bash items --dry-run
+```
+
+After reviewing the diff, use `--export` in place of `--dry-run` to publish. **`--export` edits the live wiki.** The script prompts for credentials if you omit them; the current password prompt echoes what you type. For PoE 2, add `--poe2` and make sure the schema and game path are already set for PoE 2.
+
+See the wiki team's [item-exporting guide](https://github.com/Project-Path-of-Exile-Wiki/PyPoE/wiki/PyPoE-101:-Item-exporting) for more about this workflow.
+
+## Updating the schemas
+
+A schema describes the columns in the game's `.dat` tables. A game patch can change those columns, in which case PyPoE may fail before it reaches the item or other record you asked for.
+
+These commands download the current upstream schema and regenerate the corresponding Python file in the checkout. Run only the command for the game you are updating, and review the diff before using it for an export.
+
+```bash
+# PoE 1: updates the GENERATED schema
+poetry run pypoe_schema_import -a stable
+
+# PoE 2: updates the POE2 schema
+poetry run pypoe_schema_import --poe2 -a poe2
+```
+
+Column aliases and virtual fields live in [`virtual_fields.py`](PyPoE/poe/file/specification/generation/virtual_fields.py). A new upstream schema may still need changes there or in the exporter.
+
+## Development
+
+The Python library is in [`PyPoE/poe`](PyPoE/poe), with [reference docs](docs/source/index.rst) in the repo. The old Qt file browser is currently nonfunctional. See the [contribution guide](CONTRIBUTING.md) for branch and pull request conventions.
+
+```bash
+poetry run pre-commit install
+poetry run pytest -s -v .
+```
+
+Installing the Git hooks is optional. The test suite currently stops during collection because the item parser test references `_SKILL_ID_TO_PROJECTILE_MAP`, which no longer exists on `ItemsParser`.
+
+If you use VS Code, select the project's Poetry interpreter. The Python and Pylance extensions provide Python editing support. Black Formatter, isort, and Flake8 match the tools configured in this repo.
+
+### Install PyPoE in another project
+
+Run `poetry build` in the PyPoE checkout. In the other project's environment, install the resulting wheel with `python -m pip install /path/to/PyPoE/dist/<wheel-filename>`, replacing `<wheel-filename>` with the actual `.whl` file.
+
+## Docker
+
+The [Dockerfile](Dockerfile) creates `/pypoe/out` and `/pypoe/temp`. Set the game version in the same container that runs the exporter:
+
+```bash
+docker build -t pypoe .
+docker run --rm pypoe bash -c '
+  pypoe_exporter config set version GENERATED &&
+  pypoe_exporter setup perform &&
+  pypoe_exporter wiki items item name "Silver Flask" --print
+'
+```
+
+To keep exported files, mount a host directory at `/pypoe/out`. To read a local game installation, mount the game directory and set `ggpk_path` to its path inside the container before running setup.
+
+```bash
+mkdir -p out
+docker run --rm \
+  -v "$PWD/out:/pypoe/out" \
+  -v "/path/to/Path of Exile:/game:ro" \
+  pypoe bash -c '
+    pypoe_exporter config set version GENERATED &&
+    pypoe_exporter config set ggpk_path /game &&
+    pypoe_exporter setup perform &&
+    pypoe_exporter wiki items item name "Silver Flask" --write
+  '
+```
+
+The build can finish after logging `The requested command export does not exist`. Poetry 2 needs the export plugin for that step. When it is missing, the subsequent wheel install resolves dependencies without using `poetry.lock`.
+
+## Credits
+
+The [Community Wiki](https://poewiki.net) forked [RePoE](https://github.com/brather1ng/RePoE) in August 2021. RePoE was a fork of the original [OmegaK2/PyPoE](https://github.com/OmegaK2/PyPoE). For questions and contributions, visit `#tools-dev` on [Discord](https://discord.gg/nbfFuznJGk) or open an issue.
+
+- [Grinding Gear Games](http://www.grindinggear.com/) created the games and many of the file formats. Ask for permission before reusing their files.
+- [OmegaK2](https://github.com/OmegaK2) wrote the original PyPoE; [brather1ng](https://github.com/brather1ng) maintained RePoE.
+- [Chriskang](http://pathofexile.gamepedia.com/User:Chriskang) wrote the original [VisualGGPK2](http://pathofexile.gamepedia.com/User:Chriskang/VisualGGPK2).
+- [chuanhsing](https://www.reddit.com/u/chuanhsing) ([poedb](http://poedb.tw/us/index.php)) helped interpret schema values and retrieve monster stats.
+
+PyPoE has used [PySide2](https://wiki.qt.io/Qt_for_Python), [configobj](https://pypi.org/project/configobj/), [colorama](https://pypi.org/project/colorama/), [Sphinx](https://pypi.org/project/sphinx/), [pytest](https://pypi.org/project/pytest/), [PyOpenGL](https://pypi.org/project/PyOpenGL/), [tqdm](https://pypi.org/project/tqdm/), [graphviz](https://pypi.org/project/graphviz/), [mwclient](https://pypi.org/project/mwclient/), [mwparserfromhell](https://pypi.org/project/mwparserfromhell/), [rapidfuzz](https://pypi.org/project/rapidfuzz/), [pydds](https://pypi.org/project/pydds/), and [pyooz](https://pypi.org/project/pyooz/).

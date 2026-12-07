@@ -646,7 +646,7 @@ class SkillParserShared(parser.BaseParser):
         # From ActiveSkills.dat64
         if act_skill:
             if act_skill["Description"]:
-                infobox["gem_description"] = parser.process_keywords(
+                infobox["gem_description"] = self._format_keywords(
                     "<br>".join(act_skill["Description"].splitlines())
                 )
             if act_skill["DisplayedName"]:
@@ -670,7 +670,7 @@ class SkillParserShared(parser.BaseParser):
                             break
                     reqiured_eq = ", ".join(wieldable)
 
-                infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
+                infobox["equipment_requirement"] = self._format_keywords(reqiured_eq)
 
         # From GrantedEffects.dat64
         infobox["skill_id"] = gra_eff["Id"]
@@ -749,7 +749,7 @@ class SkillParserShared(parser.BaseParser):
                     ).string.split("\n")
                 )
 
-            infobox[prefix + "stat_text"] = parser.process_keywords(self._format_lines(lines))
+            infobox[prefix + "stat_text"] = self._format_keywords(self._format_lines(lines))
             if breakpoints:
                 infobox[prefix + "breakpoints"] = ",".join(breakpoints)
 
@@ -884,7 +884,7 @@ class SkillParserShared(parser.BaseParser):
             if added:
                 lines = added + lines
 
-        infobox["stat_text"] = parser.process_keywords(self._format_lines(lines))
+        infobox["stat_text"] = self._format_keywords(self._format_lines(lines))
 
         #
         # Output handling for progression
@@ -1053,7 +1053,7 @@ class SkillParser(SkillParserShared):
                 else None
             )
             if gem_effect and gem_effect["SupportText"]:
-                data["gem_description"] = parser.process_keywords(
+                data["gem_description"] = self._format_keywords(
                     "<br>".join(gem_effect["SupportText"].splitlines())
                 )
             if skill_gem:

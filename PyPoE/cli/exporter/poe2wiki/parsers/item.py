@@ -142,7 +142,9 @@ def _type_factory(
                 else:
                     raise Exception(f"Multiple matches found for {base_item_type['Id']}")
 
-        parser.apply_simple_column_map(infobox, data_mapping, data)
+        parser.apply_simple_column_map(
+            infobox, data_mapping, data, keyword_formatter=self._format_keywords
+        )
 
         if function:
             function(self, infobox, base_item_type, data)
@@ -1448,7 +1450,7 @@ class ItemsParser(SkillParserShared):
                 infobox.pop("drop_level")
 
             if gem_type["SupportText"]:
-                infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
+                infobox["gem_description"] = self._format_keywords(gem_type["SupportText"])
 
         # Skip more complicated skills
         if ge["AdditionalStatSets"] or additional:
@@ -1617,7 +1619,7 @@ class ItemsParser(SkillParserShared):
                 full_result=True,
                 lang=self._language,
             )
-            infobox["buff_stat_text"] = parser.process_keywords(
+            infobox["buff_stat_text"] = self._format_keywords(
                 self._format_lines([parser.make_inter_wiki_links(line) for line in tr.lines])
             )
 
@@ -1747,7 +1749,8 @@ class ItemsParser(SkillParserShared):
                 {
                     "template": "help_text",
                     "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords(v["Text"]),
+                    "format": lambda v: v["Text"],
+                    "format_keywords": True,
                 },
             ),
             (
@@ -1755,7 +1758,8 @@ class ItemsParser(SkillParserShared):
                 {
                     "template": "description",
                     "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords(v["Text"]),
+                    "format": lambda v: v["Text"],
+                    "format_keywords": True,
                 },
             ),
         ),
@@ -1763,14 +1767,14 @@ class ItemsParser(SkillParserShared):
 
     def _currency_extra(self, infobox, base_item_type, currency):
         if infobox.get("description"):
-            infobox["description"] = parser.process_keywords(
+            infobox["description"] = self._format_keywords(
                 parser.parse_and_handle_description_tags(
                     rr=self.rr,
                     text=infobox["description"],
                 )
             )
         if infobox.get("help_text"):
-            infobox["help_text"] = parser.process_keywords(
+            infobox["help_text"] = self._format_keywords(
                 parser.parse_and_handle_description_tags(
                     rr=self.rr,
                     text=infobox["help_text"],
@@ -1864,7 +1868,7 @@ class ItemsParser(SkillParserShared):
 
         results = []
         for mod in essence_mods:
-            target = parser.process_keywords(mod["TargetItemCategory"]["Text"])
+            target = self._format_keywords(mod["TargetItemCategory"]["Text"])
             desc = mod["Text"]
 
             # Extract from Mod or DisplayMod if no explicit text
@@ -1875,7 +1879,7 @@ class ItemsParser(SkillParserShared):
                         desc = "<br>".join(stats)
                         break
 
-            results.append((target, parser.process_keywords(desc)))
+            results.append((target, self._format_keywords(desc)))
 
         # Append results to infobox
         for target, desc in results:
@@ -1986,7 +1990,7 @@ class ItemsParser(SkillParserShared):
         # Join stats into one string
         for key, value in results.items():
             if value:
-                results[key] = parser.process_keywords(
+                results[key] = self._format_keywords(
                     "<br>".join(f"{target}: {desc}" for target, desc in value)
                 )
 
@@ -2019,11 +2023,8 @@ class ItemsParser(SkillParserShared):
                 {
                     "template": "augment_limit",
                     "condition": lambda v: v,
-                    "format": lambda v: (
-                        parser.process_keywords(v["Text"].format(v["Limit"]))
-                        if v["Text"]
-                        else v["Limit"]
-                    ),
+                    "format": lambda v: v["Text"].format(v["Limit"]) if v["Text"] else v["Limit"],
+                    "format_keywords": True,
                 },
             ),
             (
@@ -2301,13 +2302,13 @@ class ItemsParser(SkillParserShared):
 
         description = ot["Stack"].get("function_text")
         if description:
-            infobox["description"] = parser.process_keywords(
+            infobox["description"] = self._format_keywords(
                 self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
             )
 
         help_text = ot["Base"].get("description_text")
         if help_text:
-            infobox["help_text"] = parser.process_keywords(
+            infobox["help_text"] = self._format_keywords(
                 "<br>".join(
                     self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"].splitlines()
                 )

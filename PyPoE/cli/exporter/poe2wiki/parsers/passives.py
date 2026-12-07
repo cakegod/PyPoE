@@ -207,7 +207,7 @@ class BasePassiveSkillParser(parser.BaseParser):
             values.append(passive["Stat%sValue" % j])
             infobox["stat%s_value" % j] = passive["Stat%sValue" % j]
 
-        stat_text = parser.process_keywords(
+        stat_text = self._format_keywords(
             "<br>".join(
                 self._get_stats(
                     stats=stats,
@@ -239,7 +239,7 @@ class BasePassiveSkillParser(parser.BaseParser):
                 infobox["stat%s_id" % j] = sid
                 infobox["stat%s_value" % j] = val
 
-            buff_stat_text = parser.process_keywords(
+            buff_stat_text = self._format_keywords(
                 "<br>".join(
                     self._get_stats(
                         stats=stat_ids,
@@ -515,7 +515,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
                 key = key_singular if amount == 1 else key_plural
                 frm = cs.index["Id"][key]["Text"]
-                return parser.process_keywords(frm.format(amount))
+                return self._format_keywords(frm.format(amount))
 
             # Temporary for WeaponPointsGranted
             granted_weapon_passives = grant_text(
@@ -698,7 +698,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 infobox["stat%s_min" % j] = passive["Stat%sMin" % j]
                 infobox["stat%s_max" % j] = passive["Stat%sMax" % j]
 
-            infobox["stat_text"] = parser.process_keywords(
+            infobox["stat_text"] = self._format_keywords(
                 "<br>".join(
                     self._get_stats(
                         stat_ids, values, translation_file=get_translation_file(passive["Id"])

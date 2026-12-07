@@ -1167,6 +1167,13 @@ class RelationalReader(AbstractFileCache[DatFile]):
         * self['Data/DF.dat'] <==> read_file('Data/{language}DF.dat').reader
         * self['DF.dat64'] <==> self['DF.datc64']
         """
+        return self._read_localized(item, self.get_file)
+
+    def read_unlinked(self, item: str) -> DatReader:
+        """Read a table without resolving references or caching it as a linked table."""
+        return self._read_localized(item, self._create_instance)
+
+    def _read_localized(self, item, read_file):
         data_dir = "Data/Balance/" if self.specification.sequel == 2 else "Data/"
         if item.startswith(data_dir):
             item = item[len(data_dir) :]
@@ -1174,12 +1181,12 @@ class RelationalReader(AbstractFileCache[DatFile]):
 
         if self._language:
             try:
-                return self.get_file(data_dir + self._language + item).reader
+                return read_file(data_dir + self._language + item).reader
             except (KeyError, FileNotFoundError):
                 # Not all dat files have/need translations
                 pass
 
-        return self.get_file(data_dir + item).reader
+        return read_file(data_dir + item).reader
 
     def _set_value(self, obj, other, key, offset):
         if obj is None:

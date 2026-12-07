@@ -56,7 +56,7 @@ import os
 import re
 import warnings
 from collections import OrderedDict
-from functools import lru_cache, partial
+from functools import cached_property, lru_cache, partial
 
 # Python
 from hashlib import md5
@@ -800,6 +800,13 @@ class BaseParser:
 
     def _format_lines(self, lines):
         return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")
+
+    @cached_property
+    def _keyword_index(self):
+        return self.rr.read_unlinked("KeywordPopups.dat64").index["Id"]
+
+    def _format_keywords(self, text):
+        return process_keywords(text, get_keyword_index=lambda: self._keyword_index)
 
     def _format_wiki_title(self, title):
         return title.replace("_", "~").replace("~~~", "_~~_~~_")
@@ -2116,27 +2123,25 @@ _KEYWORD_LINK_MAP = {
 }
 
 
-# There should be better way to do get rr, right?
 @lru_cache(maxsize=1)
-def get_keywords_rr():
+def _get_default_keyword_index():
     specification = load(version=config.get_option("version"))
-    return RelationalReader(
-        path_or_file_system=FileSystem(root_path=get_content_path(specification.sequel)),
-        files=["KeywordPopups.dat64"],
+    reader = RelationalReader(
+        path_or_file_system=get_content_path(specification.sequel),
         read_options={
             "use_dat_value": False,
             "auto_build_index": True,
             "x64": True,
         },
         specification=specification,
-        raise_error_on_missing_relation=False,
         language=config.get_option("language"),
     )
+    return reader.read_unlinked("KeywordPopups.dat64").index["Id"]
 
 
 # NOTE: Any changes here should be reflected in the wiki Module:Keyword
 #       to ensure 100% compatibility.
-def process_keywords(text: str):
+def process_keywords(text: str, *, get_keyword_index=_get_default_keyword_index):
     if "[DNT" in text or "[UNUSED" in text:
         # Don't treat these tags as keywords
         return text
@@ -2146,10 +2151,10 @@ def process_keywords(text: str):
         """Resolve link using the _KEYWORD_LINK_MAP structure."""
         info = _KEYWORD_LINK_MAP.get(key)
 
-        rr = get_keywords_rr()
+        keywords = get_keyword_index()
         try:
             # TODO: Might need to handle keys with different capitalisation
-            term = rr["KeywordPopups.dat64"].index["Id"][key]["Term"]
+            term = keywords[key]["Term"]
         except KeyError:
             term = key
 
@@ -2403,7 +2408,11 @@ def parse_and_handle_description_tags(rr, text):
 
 
 def apply_simple_column_map(
-    infobox, column_map: tuple[tuple[str, dict], ...], list_object: DatRecord | list[DatRecord]
+    infobox,
+    column_map: tuple[tuple[str, dict], ...],
+    list_object: DatRecord | list[DatRecord],
+    *,
+    keyword_formatter=process_keywords,
 ):
     """
     Copy over simple fields from the .dat64
@@ -2413,6 +2422,7 @@ def apply_simple_column_map(
     infobox: Dictionary in which values should be added
     column_map: Map to apply
     list_object: File to search for keys
+    keyword_formatter: Formatter for mapped text with keyword links
     """
     if not isinstance(list_object, (DatRecord, IndexResult)):
         list_object = list_object[0]
@@ -2425,5 +2435,8 @@ def apply_simple_column_map(
 
         if data.get("format"):
             value = data["format"](value)
+
+        if data.get("format_keywords") and isinstance(value, str):
+            value = keyword_formatter(value)
 
         infobox[data["template"]] = value

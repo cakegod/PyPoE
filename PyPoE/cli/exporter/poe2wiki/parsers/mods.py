@@ -299,7 +299,7 @@ class ModParser(parser.BaseParser):
                 stats.append(stat)
                 values.append(value)
 
-            infobox["stat_text"] = parser.process_keywords(
+            infobox["stat_text"] = self._format_keywords(
                 "<br>".join(self._get_stats(stats, values, mod))
             )
 

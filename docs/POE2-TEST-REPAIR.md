@@ -14,8 +14,8 @@ No wiki connection is made by the test suite.
 |---|---:|---:|---:|---:|---:|
 | Agreed baseline | 397 | 1,477 | 4 | — | 3 |
 | My baseline at `f17dc11` | 396 | 1,478 | 51 | 20 | 3 |
-| **After repair** | **1,873** | **0** | **0** | **490** | **3** |
-| No data directory | 396 | 0 | 0 | 1,550 | 3 |
+| **After repair** | **1,877** | **0** | **0** | **463** | **26** |
+| No data directory | 400 | 0 | 0 | 1,546 | 3 |
 
 The difference between the agreed baseline and my baseline is the full PoE 2
 cache. It made 45 legacy item-parser tests and 2 legacy parser tests error
@@ -23,7 +23,9 @@ instead of skip, and 3 translation tests error on a missing PoE 1 table. Those
 are now explicit skips.
 
 The no-data run still uses the 22 KB `tests/fixtures/minimal_data` fixture.
-Both of its tests pass without a download.
+Both of its tests pass without a download. The three DDS tests and the stat
+filter test use minimal synthetic data, so they need neither the cache nor a
+download.
 
 ## What changed
 
@@ -77,14 +79,18 @@ These were code defects, not test defects:
   `passive_skills_dat_file["PassiveSkills.dat"]`, so it follows the
   Data/Balance Prefix for PoE 2.
 
-### 4. Asset and legacy-fixture skips
+### 4. Asset fixes and legacy-fixture skips
 
-These tests need files that a data-only table cache cannot contain:
+The DDS reader now has three real tests with a minimal valid DDS header: an
+uncompressed texture, a Brotli-compressed texture with its size prefix, and a
+`*reference.dds` lookup in a temporary file system. The stat-filter parser
+now reads a minimal UTF-16 group and skill section and asserts the parsed
+groups and stats. Neither test depends on a texture or text asset being in the
+data-only cache.
 
-- 3 DDS tests: `Art/Textures/.../adventurerPalid_colour.dds`,
-  `Art/2DArt/BuffIcons/AssassinsMark.dds`, and its reference slice.
-- 1 stat-filter test:
-  `Metadata/StatDescriptions/skillpopup_stat_filters.txt`.
+The translation tests still need rows and assets that the data-only cache does
+not have:
+
 - 1 translation test: `ClientStrings` has no `ReminderTextLowLife` row in
   this patch.
 - 1 translation test has an empty live-parameter set.
@@ -100,20 +106,31 @@ it directly.
 | Count | Tests | Reason |
 |---:|---|---|
 | 395 | `test_data.py` definition/unique cases | Table has no record in the 0.5.5.10 cache. The skip message names the table and both attempted paths. |
-| 19 | `test_uniqueness` | The specification marks the field unique, but the 0.5.5.10 data has duplicates. |
-| 3 | `test_uniqueness` | Field is list-valued; uniqueness does not apply. |
-| 1 | `test_missing` | The cache has 10 tables with no generated specification. |
 | 47 | Legacy wiki parser tests | Need a PoE 1 export temp directory with extracted Data files. |
 | 15 | Patch-server tests | Patch server unavailable: connection refused. |
 | 3 | Patch-server tests | Unconditional skip in the test file. |
 | 1 | Patch-server test | Marked expensive. |
-| 3 | DDS tests | Texture assets are not in the data-only cache. |
-| 1 | Stat-filter test | `skillpopup_stat_filters.txt` is not in the data-only cache. |
 | 1 | Translation test | `ClientStrings` has no `ReminderTextLowLife` in this patch. |
 | 1 | Translation test | Empty live-functionality parameter set. |
-| **490** | | |
+| **463** | | |
 
-The 19 duplicate-field skips are:
+### Expected failures
+
+These tests run and report the mismatch as an explicit xfail instead of
+silently skipping. If the specification or data changes, a test that starts
+passing is visible as XPASS.
+
+| Count | Tests | Reason |
+|---:|---|---|
+| 19 | `test_uniqueness` | The specification marks the field unique, but the 0.5.5.10 data has duplicates. |
+| 3 | `test_uniqueness` | Field is list-valued; uniqueness does not apply. |
+| 1 | `test_missing` | The cache has 10 tables with no generated specification. |
+| **23** | | Expected specification/data mismatches |
+
+Three more xfails pre-date this repair. They are not in the 23 above; the
+suite total is 26 xfailed.
+
+The 19 duplicate-field xfails are:
 
 ```
 BindableVirtualKeys.dat.Id
@@ -137,7 +154,7 @@ TalkingPetNPCAudio.dat.Id
 Words.dat.Text
 ```
 
-The 3 list-valued skips are:
+The 3 list-valued xfails are:
 
 ```
 DamageHitEffects.dat.DamageEffectPC
@@ -174,9 +191,9 @@ were rewritten, not removed.
 ```bash
 # Full suite with the PoE 2 cache
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q
-# 1873 passed, 490 skipped, 3 xfailed
+# 1877 passed, 463 skipped, 26 xfailed
 
 # No-data suite and its 22 KB fixture
 env -u PYPOE_DATA_DIR poetry run pytest -q
-# 396 passed, 1550 skipped, 3 xfailed
+# 400 passed, 1546 skipped, 3 xfailed
 ```

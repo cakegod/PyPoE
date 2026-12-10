@@ -30,8 +30,6 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-import pytest
-
 from PyPoE.poe.file import stat_filters
 
 # self
@@ -49,11 +47,21 @@ from PyPoE.poe.file import stat_filters
 # =============================================================================
 
 
-def test_stat_filter_file(file_system):
-    path = "Metadata/StatDescriptions/skillpopup_stat_filters.txt"
-    try:
-        raw = file_system.get_file(path)
-    except FileNotFoundError:
-        pytest.skip("%s is not in this data-only cache; a full client install is needed" % path)
+def test_stat_filter_file():
+    # The parser needs UTF-16 and brace sections. This is the minimal file
+    # syntax, so the test runs without the game text asset.
+    text = (
+        "group damage\r\n{\r\nbase_damage\r\nmore_damage\r\n}\r\n"
+        'skill_id "stats.txt"\r\n{\r\n$damage\r\nfinal_damage\r\n}\r\n'
+    )
+    raw = text.encode("utf-16")
+
     f = stat_filters.StatFilterFile()
     f.read(raw)
+    assert f.groups["damage"] == ["base_damage", "more_damage"]
+    assert f.skills["skill_id"].translation_file_path == "stats.txt"
+    assert f.skills["skill_id"].stats == [
+        "base_damage",
+        "more_damage",
+        "final_damage",
+    ]

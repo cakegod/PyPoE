@@ -33,7 +33,6 @@ import os
 import re
 import sys
 import time
-from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor, wait
 
 # Python
@@ -41,7 +40,6 @@ from difflib import unified_diff
 from itertools import islice
 from queue import Empty, SimpleQueue
 from threading import Lock
-from typing import List, Union
 
 from requests.exceptions import HTTPError
 
@@ -55,6 +53,9 @@ except Exception:
 from PyPoE import __version__
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
+from PyPoE.cli.exporter.poe2wiki.page import ExporterResult
+from PyPoE.cli.exporter.poe2wiki.parser import use_data_context
+from PyPoE.cli.exporter.poe2wiki.runner import BuilderCommand, output_pages
 from PyPoE.cli.exporter.util import fix_path, get_content_path
 from PyPoE.cli.handler import BaseHandler
 
@@ -74,10 +75,6 @@ WIKIS = {
 
 
 class WikiHandler:
-    # These namespaces exist but contain no pages on poe2wiki.net. Do not
-    # mass-create pages there until Fábio decides the page model.
-    EMPTY_NAMESPACES = ("Skill:", "Monster:")
-
     def add_arguments(self, parser):
         add_parser_arguments(parser)
         parser.add_argument(
@@ -178,12 +175,12 @@ class WikiHandler:
 
     def add_data_pages_to_queue(self, pages, warn_not_exists=True):
         if pages:
-            if not isinstance(pages, List):
+            if isinstance(pages, str):
                 pages = [pages]
             for wiki_page in pages:
                 try:
                     page = self.site.pages[wiki_page]
-                except mwclient.errors.InvalidPageTitle:
+                except self.mwclient.errors.InvalidPageTitle:
                     console(
                         f"Invalid name for data page {wiki_page}. Skipping",
                         msg=Msg.warning,
@@ -205,107 +202,75 @@ class WikiHandler:
                         msg=Msg.warning,
                     )
 
-    def _empty_namespace_pages(self, row):
-        pages = (
-            row["wiki_page"]
-            if not isinstance(row["wiki_page"], str)
-            else [{"page": row["wiki_page"]}]
-        )
-        return [p["page"] for p in pages if p["page"].startswith(self.EMPTY_NAMESPACES)]
-
     def handle_page(self, *a, row=None, rownum=None):
-        if isinstance(row["wiki_page"], str):
-            pages = [
-                {"page": row["wiki_page"], "condition": None},
-            ]
-        else:
-            pages = row["wiki_page"]
-        console('Scanning for wiki page candidates "%s"' % ", ".join([p["page"] for p in pages]))
+        titles = [candidate.title for candidate in row.candidates]
+        console('Scanning for wiki page candidates "%s"' % ", ".join(titles))
         if self.cmdargs.quiet:
             if self.cmdargs.wiki_threads == 1 or self.print_lock.acquire(False):
                 print(f"processed: {rownum:>5}", end="\r")
                 self.cmdargs.wiki_threads == 1 or self.print_lock.release()
         page_found = False
         new = False
-        for pdata in pages:
-            if pdata["page"].startswith(self.EMPTY_NAMESPACES):
+        match = None
+        previous_text = ""
+        for candidate in row.candidates:
+            title = candidate.title
+            if candidate.blocked:
                 console(
-                    f'Refusing to write "{pdata["page"]}": its namespace has no pages '
+                    f'Refusing to write "{title}": its namespace has no pages '
                     "on poe2wiki. This needs a wiki-side decision first.",
                     msg=Msg.error,
                 )
                 continue
 
             try:
-                page = self.site.pages[pdata["page"]]
-            except mwclient.errors.InvalidPageTitle:
+                page = self.site.pages[title]
+            except self.mwclient.errors.InvalidPageTitle:
                 console(
-                    f"Invalid page name {pdata['page']}. Skipping",
+                    f"Invalid page name {title}. Skipping",
                     msg=Msg.warning,
                 )
                 continue
 
             if not self.cmdargs.dry_run and not page.can("edit"):
                 console(
-                    f"Cannot edit {pdata['page']}. Skipping",
+                    f"Cannot edit {title}. Skipping",
                     msg=Msg.warning,
                 )
                 continue
 
             if page.exists:
-                condition = pdata.get("condition")
-                success = True
-                if condition is None:
+                previous_text = page.text()
+                match = candidate.match(previous_text)
+                if match is None:
                     console(
-                        'No conditions given - page content on "%s" will be overriden'
-                        % pdata["page"],
-                        msg=Msg.warning,
+                        f'Page "{title}" does not match the template. Skipping.', msg=Msg.warning
                     )
-                    success = True
-                elif callable(condition):
-                    success = condition(page=page)
-                elif isinstance(condition, Iterable):
-                    for cond in condition:
-                        success = cond(page=page)
-                        if not success:
-                            break
-                else:
-                    raise ValueError('Invalid condition type "%s"' % type(condition))
-                if success:
-                    console('All conditions met on page "%s". Editing.' % pdata["page"])
-                    page_found = True
-                    break
-                else:
-                    console(
-                        'One or more conditions failed on page "%s". Skipping.' % pdata["page"],
-                        msg=Msg.warning,
-                    )
+                    continue
+                if candidate.condition is None:
+                    console(f'No condition given; replacing content on "{title}".', msg=Msg.warning)
+                page_found = True
+                break
             elif self.cmdargs.only_existing:
                 console(
                     'Page "%s" does not exist. Bot is set to only write to '
-                    "existing pages, skipping." % pdata["page"],
+                    "existing pages, skipping." % title,
                     msg=Msg.warning,
                 )
                 return
             else:
-                console('Page "%s" does not exist. It will be created.' % pdata["page"])
+                console('Page "%s" does not exist. It will be created.' % title)
                 page_found = True
                 new = True
                 break
 
         if page_found:
-            text = row["text"]
-            if callable(text):
-                kwargs = {}
-                if not new:
-                    kwargs["page"] = page
-                text = text(**kwargs)
-
+            text = row.render(match)
             if not self.cmdargs.dry_run and self.cmdargs.purge_cache == "all" and not new:
                 self.pages_to_recache.put(page)
-                self.add_data_pages_to_queue(pdata.get("data_pages"))
+                self.add_data_pages_to_queue(candidate.data_pages)
 
-            wiki_lines = page.text().splitlines()
+            wiki_lines = previous_text.splitlines() if not new else []
             new_lines = text.splitlines()
             if wiki_lines == new_lines:
                 console("No update required. Skipping.")
@@ -328,14 +293,14 @@ class WikiHandler:
                     )
                     if previous_revision == new_lines:
                         console(
-                            f"Update to {pdata['page']} would be a manual revert, skipping this row.",
+                            f"Update to {title} would be a manual revert, skipping this row.",
                             msg=Msg.warning,
                         )
                         if self.cmdargs.wiki_diff and self.cmdargs.write:
                             os.makedirs(os.path.join(self.out_dir, "diff"), exist_ok=True)
-                            out_path = os.path.join(self.out_dir, "diff", fix_path(row["out_file"]))
+                            out_path = os.path.join(self.out_dir, "diff", fix_path(row.out_file))
                             with open(out_path + ".norevert", "w") as f:
-                                f.write(pdata["page"])
+                                f.write(title)
                         return
                 except Exception:
                     pass
@@ -345,7 +310,7 @@ class WikiHandler:
                     u_diff = unified_diff(wiki_lines, new_lines, page.name, "Export", lineterm="")
                     if self.cmdargs.write:
                         os.makedirs(os.path.join(self.out_dir, "diff"), exist_ok=True)
-                        out_path = os.path.join(self.out_dir, "diff", fix_path(row["out_file"]))
+                        out_path = os.path.join(self.out_dir, "diff", fix_path(row.out_file))
                         with open(out_path + ".patch", "w") as f:
                             f.write("\n".join(u_diff))
                     else:
@@ -359,7 +324,7 @@ class WikiHandler:
                         summary="PyPoE/ExporterBot/%s: %s"
                         % (
                             self.get_version_string(),
-                            self.cmdargs.wiki_message or row["wiki_message"],
+                            self.cmdargs.wiki_message or row.wiki_message,
                         ),
                     )
                 if response["result"] == "Success":
@@ -368,22 +333,21 @@ class WikiHandler:
                     )
                     if self.cmdargs.purge_cache == "edit":
                         self.pages_to_recache.put(page)
-                        self.add_data_pages_to_queue(pdata.get("data_pages"))
+                        self.add_data_pages_to_queue(candidate.data_pages)
                 else:
                     # TODO: what happens if it fails?
                     console("Something went wrong, status code:", msg=Msg.error)
                     console(response, msg=Msg.error)
         else:
             console(
-                f"No wiki page candidates found from {[page['page'] for page in pages]}, skipping"
-                " this row.",
+                f"No wiki page candidates found from {titles}, skipping this row.",
                 msg=Msg.warning,
             )
             if self.cmdargs.wiki_diff and self.cmdargs.write:
                 os.makedirs(os.path.join(self.out_dir, "diff"), exist_ok=True)
-                out_path = os.path.join(self.out_dir, "diff", fix_path(row["out_file"]))
+                out_path = os.path.join(self.out_dir, "diff", fix_path(row.out_file))
                 with open(out_path + ".skip", "w") as f:
-                    f.write("\n".join(p["page"] for p in pages))
+                    f.write("\n".join(titles))
 
     def get_version_string(self) -> str:
         if hasattr(self, "_version_string") and self._version_string:
@@ -446,7 +410,7 @@ class WikiHandler:
         # connection, so it cannot write or ask for credentials.
         if cmdargs.dry_run and not cmdargs.wiki_diff:
             for row in result:
-                blocked = self._empty_namespace_pages(row)
+                blocked = [candidate.title for candidate in row.candidates if candidate.blocked]
                 if blocked:
                     console(
                         "Refusing dry-run output for %s: its namespace is empty on poe2wiki."
@@ -454,8 +418,7 @@ class WikiHandler:
                         msg=Msg.error,
                     )
                     continue
-                text = row["text"]
-                console(text() if callable(text) else text)
+                console(row.render())
             return
 
         # First row is handled separately to prompt the user for his password
@@ -520,53 +483,31 @@ class ExporterHandler(BaseHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-    def get_wrap(self, cls, func, handler, wiki_handler):
-        def wrapper(pargs, *args, **kwargs):
-            # Check outdir, if specified:
-            if hasattr(pargs, "outdir") and pargs.outdir:
-                out_dir = pargs.outdir
-            else:
-                out_dir = config.get_option("out_dir", safe=False)
-            temp_dir = config.get_option("temp_dir", safe=False)
+    def get_wrap(self, cls, func, handler, wiki_handler, *, command=None):
+        command = command or BuilderCommand(cls, func)
 
-            for item in (out_dir, temp_dir):
-                if not os.path.exists(item):
-                    console('Path "%s" does not exist' % item, msg=Msg.error)
-                    return -1
+        def wrapper(pargs, *args, **kwargs):
+            out_dir = getattr(pargs, "outdir", None) or config.option.get("out_dir") or os.getcwd()
+            temp_dir = config.option.get("temp_dir") or os.getcwd()
+            if getattr(pargs, "write", False) and not os.path.isdir(out_dir):
+                console(f'Output directory "{out_dir}" does not exist', msg=Msg.error)
+                return 1
 
             console("Reading .dat files...")
-            parser = cls(base_path=temp_dir, parsed_args=pargs)
+            parser = command.open(temp_dir, pargs)
 
             console("Parsing...")
             if handler:
-                return handler(parser, pargs, out_dir=out_dir)
+                with use_data_context(getattr(parser, "data_context", None)):
+                    return handler(parser, pargs, out_dir=out_dir)
             else:
-                result = func(parser, pargs, *args, **kwargs)
-
-                for item in result:
-                    if callable(item["text"]):
-                        text = item["text"]()
-                    else:
-                        text = item["text"]
-                    if pargs.print:
-                        console(text)
-
-                    if pargs.write:
-                        out_path = os.path.join(out_dir, fix_path(item["out_file"]))
-
-                        console('Writing data to "%s"...' % out_path)
-                        with open(out_path, "w", encoding="utf-8") as f:
-                            f.write(text)
+                result = command.build(parser, pargs, *args, **kwargs)
+                output_pages(result, pargs, out_dir)
 
                 if pargs.wiki:
-                    if mwclient is None:
-                        try:
-                            # Will raise the exception appropriately
-                            __import__("")
-                        except ImportError:
-                            console("Run pip install -e cli", msg=Msg.error)
-                        except Exception:
-                            raise
+                    if mwclient is None and (not pargs.dry_run or pargs.wiki_diff):
+                        console("The mwclient package is required for wiki access.", msg=Msg.error)
+                        return 1
 
                     if wiki_handler is None:
                         console("No wiki-handler defined for this function", msg=Msg.error)
@@ -709,7 +650,11 @@ class ExporterHandler(BaseHandler):
                 wiki_handler = WikiHandler()
             wiki_handler.add_arguments(parser)
 
-        parser.set_defaults(func=self.get_wrap(cls, func, handler, wiki_handler))
+        command = BuilderCommand(cls, func)
+        parser.set_defaults(
+            builder_command=command,
+            func=self.get_wrap(cls, func, handler, wiki_handler, command=command),
+        )
         parser.add_argument(
             "-d", "--outdir", help="Destination directory. If empty, uses current directory."
         )
@@ -758,32 +703,6 @@ class ExporterHandler(BaseHandler):
             choices=["template", "module"],
             default="template",
         )
-
-
-class ExporterResult(list):
-    def add_result(
-        self,
-        text=None,
-        out_file=None,
-        wiki_page=None,
-        wiki_message="",
-        data_pages: Union[List[str], None] = None,
-        **extra,
-    ):
-        data = {
-            "text": text,
-            "out_file": out_file,
-            "wiki_page": wiki_page,
-            "wiki_message": wiki_message,
-            "data_pages": data_pages,
-        }
-        data.update(extra)
-        self.append(data)
-
-
-# =============================================================================
-# Functions
-# =============================================================================
 
 
 def add_parser_arguments(parser):

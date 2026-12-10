@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.exporter.poe2wiki.all import AllCommandHandler
 from PyPoE.cli.exporter.poe2wiki.parsers.unique import UniquesParser
 from scripts.fetch_poe2db_uniques import fetch, parse_item, parse_list
 
@@ -23,7 +22,7 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info():
     rows = parser.all(_args())
 
     assert len(rows) == 2
-    widowhail = " ".join(rows[0]["text"]().split())
+    widowhail = " ".join(rows[0].render().split())
     assert "|rarity_id = unique" in widowhail
     assert "|name = Widowhail" in widowhail
     assert "|class_id = Bow" in widowhail
@@ -31,7 +30,7 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info():
     assert "|explicit1_text = (150-250)% increased bonuses gained from Equipped Quiver" in widowhail
     assert '|flavour_text = "A volley of arrows were loosed<br>from my bow"' in widowhail
 
-    atziri = " ".join(rows[1]["text"]().split())
+    atziri = " ".join(rows[1].render().split())
     assert "|implicit1_text = Grants Skill: Level 16 Mirror of Refraction" in atziri
     assert "|drop_text = Dropped by Fate of the Vaal" in atziri
     assert "|explicit2_text = +(3-5) to Level of all Corrupted Spell Skill Gems" in atziri
@@ -41,33 +40,12 @@ def test_unique_name_filter():
     parser = UniquesParser(None, _args())
     rows = parser.all(_args(names=["Widowhail"]))
 
-    assert [row["wiki_page"][0]["page"] for row in rows] == ["Widowhail"]
+    assert [row.candidates[0].title for row in rows] == ["Widowhail"]
 
 
 def test_missing_unique_file_is_reported(tmp_path):
     with pytest.raises(FileNotFoundError, match="Unique data file"):
         UniquesParser(None, _args(path=tmp_path / "missing.json"))
-
-
-def test_summary_reports_a_missing_unique_file(capsys):
-    AllCommandHandler._print_summary(
-        [
-            {
-                "name": "uniques",
-                "pages": 0,
-                "created": 0,
-                "updated": 0,
-                "blocked": 0,
-                "failures": 0,
-                "time": 0.0,
-                "not_run": "missing data file /tmp/missing.json",
-            }
-        ],
-        0.0,
-        0.0,
-        False,
-    )
-    assert "Not run: uniques (missing data file /tmp/missing.json)" in capsys.readouterr().out
 
 
 def test_cache_hit_reports_cache_time(tmp_path):

@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli.exporter.poe2wiki.handler import WikiHandler
+from PyPoE.cli.exporter.poe2wiki.page import PageCandidate, PageResult
 
 
 def _export(*, dry_run=True, wiki_diff=False, wiki_threads=1, purge_cache="all"):
@@ -41,11 +42,11 @@ def _export(*, dry_run=True, wiki_diff=False, wiki_threads=1, purge_cache="all")
     handler.handle(
         mwclient=client,
         result=[
-            {
-                "wiki_page": [{"page": page.name, "data_pages": [data_page.name]}],
-                "text": "new content",
-                "wiki_message": "Test",
-            }
+            PageResult(
+                "new content",
+                candidates=(PageCandidate(page.name, data_pages=(data_page.name,)),),
+                wiki_message="Test",
+            )
         ],
         cmdargs=args,
         parser=None,

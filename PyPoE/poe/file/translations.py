@@ -114,6 +114,8 @@ import re
 import warnings
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 # Python
 from dataclasses import dataclass
@@ -952,6 +954,19 @@ class TranslationRange(TranslationReprMixin):
         return -100
 
 
+_QUANTIFIER_OVERRIDES = ContextVar("translation_quantifier_overrides", default=None)
+
+
+@contextmanager
+def use_translation_quantifiers(overrides):
+    """Use data-dependent quantifiers for one export without changing global defaults."""
+    token = _QUANTIFIER_OVERRIDES.set(overrides)
+    try:
+        yield
+    finally:
+        _QUANTIFIER_OVERRIDES.reset(token)
+
+
 class TranslationQuantifierHandler(TranslationReprMixin):
     """
     Class to represent and handle translation quantifiers.
@@ -1025,8 +1040,12 @@ class TranslationQuantifierHandler(TranslationReprMixin):
         -------
         """
 
-        cls.handlers[quantifier.id] = quantifier
-        cls.reverse_handlers[quantifier.id] = quantifier
+        overrides = _QUANTIFIER_OVERRIDES.get()
+        if overrides is not None:
+            overrides[quantifier.id] = quantifier
+        else:
+            cls.handlers[quantifier.id] = quantifier
+            cls.reverse_handlers[quantifier.id] = quantifier
 
     @classmethod
     def init(cls):
@@ -1039,9 +1058,15 @@ class TranslationQuantifierHandler(TranslationReprMixin):
         # if self.registered_handlers != other.registered_handlers:
         _diff_dict(self.index_handlers, other.index_handlers)
 
+    def _lookup_quantifier(self, name, reverse=False):
+        overrides = _QUANTIFIER_OVERRIDES.get()
+        if overrides is not None and name in overrides:
+            return overrides[name]
+        return (self.reverse_handlers if reverse else self.handlers)[name]
+
     def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier":
         try:
-            f = self.handlers[handler_name]
+            f = self._lookup_quantifier(handler_name)
         except KeyError:
             self._warn_uncaptured(handler_name)
             return None
@@ -1065,7 +1090,10 @@ class TranslationQuantifierHandler(TranslationReprMixin):
             partial = partial.strip()
             if partial == "":
                 continue
-            handler = self.handlers.get(partial)
+            try:
+                handler = self._lookup_quantifier(partial)
+            except KeyError:
+                handler = None
             if handler:
                 # As of version 3.30, translation quantifiers sometimes take more than one stat index argument
                 args = values.__next__().split() if handler.arg_size > 0 else []
@@ -1164,7 +1192,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
         indexes = set(range(0, len(values)))
         for handler_name in self.index_handlers:
             try:
-                f = self.reverse_handlers[handler_name].reverse_handler
+                f = self._lookup_quantifier(handler_name, reverse=True).reverse_handler
             except KeyError:
                 self._warn_uncaptured(handler_name)
                 break

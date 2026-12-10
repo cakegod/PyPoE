@@ -56,7 +56,9 @@ import os
 import re
 import warnings
 from collections import OrderedDict
-from functools import lru_cache, partial
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cached_property, lru_cache, partial
 
 # Python
 from hashlib import md5
@@ -71,7 +73,7 @@ from dds import decode_dds
 # self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.util import fix_path, get_content_path
+from PyPoE.cli.exporter.util import fix_path
 from PyPoE.poe import constants as gameconstants
 from PyPoE.poe import poe2constants as constants
 from PyPoE.poe.file.dat import DatFile, DatRecord, IndexResult, RelationalReader
@@ -79,11 +81,13 @@ from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.it import ITFileCache
 from PyPoE.poe.file.ot import OTFileCache
 from PyPoE.poe.file.specification import load
+from PyPoE.poe.file.table_paths import find_table, table_is_64bit
 from PyPoE.poe.file.translations import (
     MissingIdentifierWarning,
     TranslationFileCache,
     get_custom_translation_file,
     install_data_dependant_quantifiers,
+    use_translation_quantifiers,
 )
 from PyPoE.poe.sim.mods import get_mod_translation_file
 from PyPoE.poe.text import parse_description_tags
@@ -92,9 +96,7 @@ from PyPoE.poe.text import parse_description_tags
 # Globals
 # =============================================================================
 
-# The all command can reuse the expensive table and translation caches.
-# Each key is a data root plus language.
-_SHARED_CONTEXTS = {}
+_ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
 
 __all__ = [
     "BaseParser",
@@ -118,8 +120,11 @@ def _is_poe2_root(path):
         return False
     try:
         file_system = FileSystem(path)
-        file_system.index.get_file_record("Data/Balance/BaseItemTypes.datc64")
-        return True
+        path = "Data/Balance/BaseItemTypes.datc64"
+        if file_system.index is not None:
+            file_system.index.get_file_record(path)
+            return True
+        return os.path.isfile(os.path.join(file_system.root_path, path))
     except (FileNotFoundError, AttributeError, TypeError):
         return False
 
@@ -149,18 +154,13 @@ def _get_poe2_data_path(base_path):
         cache_root = os.path.join(root, ".cache", "pypoe2")
         if not os.path.isdir(cache_root):
             continue
-        caches = [
-            os.path.join(cache_root, name)
-            for name in os.listdir(cache_root)
-            if _is_poe2_root(os.path.join(cache_root, name))
-        ]
-        if caches:
-            return max(caches)
+        for name in sorted(os.listdir(cache_root), reverse=True):
+            candidate = os.path.join(cache_root, name)
+            if _is_poe2_root(candidate):
+                return candidate
 
-    try:
-        fallback = get_content_path(2)
-    except (KeyError, OSError):
-        fallback = None
+    # An offline export without a local root must not query the patch server.
+    fallback = config.option.get("ggpk_path")
     if _is_poe2_root(fallback):
         return fallback
 
@@ -767,6 +767,74 @@ _inter_wiki_re = _make_inter_wiki_re()
 # =============================================================================
 
 
+class DataContext:
+    """Game data owned by one export invocation, loaded only when needed."""
+
+    def __init__(self, base_path, language):
+        self.base_path = base_path
+        self.language = language
+        self._translations = {}
+
+    @cached_property
+    def specification(self):
+        return load(version=gameconstants.VERSION.POE2)
+
+    @cached_property
+    def file_system(self):
+        return FileSystem(root_path=self.base_path)
+
+    @cached_property
+    def rr(self):
+        return RelationalReader(
+            path_or_file_system=self.file_system,
+            read_options={"use_dat_value": False, "auto_build_index": True, "x64": True},
+            specification=self.specification,
+            raise_error_on_missing_relation=False,
+            language=self.language,
+        )
+
+    @cached_property
+    def quantifiers(self):
+        overrides = {}
+        with use_translation_quantifiers(overrides):
+            install_data_dependant_quantifiers(self.rr)
+        return overrides
+
+    def translation_cache(self, **options):
+        key = tuple(sorted(options.items()))
+        if key not in self._translations:
+            self._translations[key] = TranslationFileCache(
+                path_or_file_system=self.file_system, sequel=2, **options
+            )
+        return self._translations[key]
+
+    @cached_property
+    def ot(self):
+        return OTFileCache(path_or_file_system=self.file_system)
+
+    @cached_property
+    def it(self):
+        return ITFileCache(path_or_file_system=self.file_system)
+
+    @cached_property
+    def custom(self):
+        return get_custom_translation_file(sequel=2)
+
+    @cached_property
+    def keywords(self):
+        return _read_keywords(self.file_system, self.specification)
+
+
+@contextmanager
+def use_data_context(context):
+    token = _ACTIVE_DATA_CONTEXT.set(context)
+    try:
+        with use_translation_quantifiers(context.quantifiers if context else None):
+            yield
+    finally:
+        _ACTIVE_DATA_CONTEXT.reset(token)
+
+
 class BaseParser:
     """
     :ivar str base_path:
@@ -791,72 +859,31 @@ class BaseParser:
     _translations = []
     _TC_KWARGS = {}
 
-    def __init__(self, base_path, parsed_args=[]):
+    def __init__(self, base_path, parsed_args=None):
         self.parsed_args = parsed_args
         self.base_path = base_path
         self._img_path = None
-        self.lang = config.get_option("language", safe=False)
+        shared = getattr(parsed_args, "data_context", None)
+        self.data_context = shared or DataContext(
+            _get_poe2_data_path(base_path), config.option.get("language", "English")
+        )
+        self.lang = self.data_context.language
+        self.specification = self.data_context.specification
+        self.file_system = self.data_context.file_system
+        self.rr = self.data_context.rr
+        self.tc = self.data_context.translation_cache(**self._TC_KWARGS)
+        self.ot = self.data_context.ot
+        self.it = self.data_context.it
+        self.custom = self.data_context.custom
 
-        # This exporter is PoE 2 only. Do not depend on the global version.
-        specification = load(version=gameconstants.VERSION.POE2)
-        data_root = _get_poe2_data_path(base_path)
-        shared = bool(getattr(parsed_args, "shared_context", False))
-        shared_key = (os.path.abspath(data_root), self.lang)
-
-        if shared and shared_key in _SHARED_CONTEXTS:
-            context = _SHARED_CONTEXTS[shared_key]
-            self.specification = context["specification"]
-            self.file_system = context["file_system"]
-            self.rr = context["rr"]
-            self.tc = context["tc"]
-            self.ot = context["ot"]
-            self.it = context["it"]
-            self.custom = context["custom"]
-        else:
-            self.specification = specification
-            self.file_system = FileSystem(root_path=data_root)
-
-            opt = {
-                "use_dat_value": False,
-                "auto_build_index": True,
-                "x64": True,
-            }
-
-            # Load rr and translations which will be undoubtedly be needed for
-            # parsing.
-            self.rr = RelationalReader(
-                path_or_file_system=self.file_system,
-                files=self._files,
-                read_options=opt,
-                specification=self.specification,
-                raise_error_on_missing_relation=False,
-                language=self.lang,
-            )
-            install_data_dependant_quantifiers(self.rr)
-            self.tc = TranslationFileCache(
-                path_or_file_system=self.file_system, sequel=2, **self._TC_KWARGS
-            )
-            self.ot = OTFileCache(
-                path_or_file_system=self.file_system,
-            )
-            self.it = ITFileCache(
-                path_or_file_system=self.file_system,
-            )
-            self.custom = get_custom_translation_file(sequel=2)
-
-            if shared:
-                _SHARED_CONTEXTS[shared_key] = {
-                    "specification": self.specification,
-                    "file_system": self.file_system,
-                    "rr": self.rr,
-                    "tc": self.tc,
-                    "ot": self.ot,
-                    "it": self.it,
-                    "custom": self.custom,
-                }
-
-        for file_name in self._translations:
-            self.tc[file_name]
+        # A standalone command eagerly checks its declared inputs. The batch
+        # runner checks its primary table itself and reads other tables lazily.
+        if shared is None:
+            for file_name in self._files:
+                self.rr[file_name]
+        with use_data_context(self.data_context):
+            for file_name in self._translations:
+                self.tc[file_name]
 
     def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
         self.rr[dat_file_name].build_index(column_id)
@@ -1235,62 +1262,45 @@ class WikiCondition:
     def __init__(self, data, cmdargs, handler=None):
         self.data = data
         self.cmdargs = cmdargs
-        if handler is None:
-            self.handler = self._handler
-        self.template_arguments = None
+        self.handler = handler if handler is not None else self._handler
 
-    def __call__(self, *args, **kwargs):
-        page = kwargs.get("page")
+    def match(self, existing_text):
+        """Return the matched template without storing state on the renderer."""
+        template = find_template(existing_text, self.MATCH or self.NAME)
+        return template if len(template["texts"]) > 1 else None
 
-        if page is not None:
-            # Abuse this so it can be called as "text" and "condition"
-            if self.template_arguments is None:
-                self.template_arguments = find_template(page.text(), self.MATCH or self.NAME)
-                if len(self.template_arguments["texts"]) == 1:
-                    self.template_arguments = None
-                    return False
+    def render(self, template=None, existing_text=""):
+        if template is None:
+            return self.handler(self._get_text(self.data))
 
-                return True
+        data = self.data.copy()
+        previous = template["kwargs"]
+        for key in self.COPY_KEYS:
+            if key in previous:
+                data[key] = previous[key]
+        if self.COPY_MATCH:
+            for key, value in previous.items():
+                if self.COPY_MATCH.match(key):
+                    data[key] = value
+        for key, condition in self.COPY_CONDITIONS.items():
+            if key in previous and condition(previous[key], data.get(key)):
+                data[key] = previous[key]
 
-            for k in self.COPY_KEYS:
-                try:
-                    self.data[k] = self.template_arguments["kwargs"][k]
-                except KeyError:
-                    pass
-
-            if self.COPY_MATCH:
-                for k, v in self.template_arguments["kwargs"].items():
-                    if self.COPY_MATCH.match(k):
-                        self.data[k] = v
-
-            for k, condition in self.COPY_CONDITIONS.items():
-                if k in self.template_arguments["kwargs"] and condition(
-                    self.template_arguments["kwargs"][k], self.data.get(k, None)
-                ):
-                    self.data[k] = self.template_arguments["kwargs"][k]
-
-            prefix = ""
-            if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in page.text():
-                prefix = "<onlyinclude></onlyinclude>"
-
-            return self.handler(
-                prefix
-                + self.template_arguments["texts"][0]
-                + self._get_text()
-                + "".join(self.template_arguments["texts"][1:])
-            )
-        else:
-            return self.handler(self._get_text())
+        prefix = ""
+        if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in existing_text:
+            prefix = "<onlyinclude></onlyinclude>"
+        before, *after = template["texts"]
+        return self.handler(prefix + before + self._get_text(data) + "".join(after))
 
     def _handler(self, text):
         return text
 
-    def _get_text(self):
+    def _get_text(self, data):
         return format_result_rows(
             parsed_args=self.cmdargs,
             template_name=self.NAME,
             indent=self.INDENT,
-            ordered_dict=self.data,
+            ordered_dict=data,
         )
 
     def tagsets_equal(page_value: str, new_value: str):
@@ -1332,9 +1342,8 @@ def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_
                 out.append(("|{0: <%s}= {1}\n" % indent).format(k, v))
         out.append("}}")
     elif parsed_args.format == "module":
-        ordered_dict["debug_id"] = 1
         out = ["{"]
-        for k, v in ordered_dict.items():
+        for k, v in dict(ordered_dict, debug_id=1).items():
             if v is not None:
                 out.append('{0} = "{1}", '.format(k, v))
         out[-1] = out[-1].strip(", ")
@@ -2233,19 +2242,25 @@ _KEYWORD_LINK_MAP = {
 }
 
 
-# There should be better way to do get rr, right?
-@lru_cache(maxsize=1)
-def get_keywords_rr():
-    """Load only KeywordPopups; a full relational read pulls in the world."""
-    specification = load(version=gameconstants.VERSION.POE2)
-    file_system = FileSystem(root_path=_get_poe2_data_path(None))
-    dat_file = DatFile("KeywordPopups.datc64", specification)
-    dat_file.read(
-        file_path_or_raw=file_system.get_file("Data/Balance/KeywordPopups.datc64"),
-        x64=True,
-    )
+def _read_keywords(file_system, specification):
+    # The keyword renderer only needs one table, not a full relational read.
+    path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
+    dat_file = DatFile("KeywordPopups.dat", specification)
+    dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path))
     dat_file.reader.build_index("Id")
     return dat_file.reader
+
+
+@lru_cache(maxsize=1)
+def _keywords_for_root(root):
+    return _read_keywords(FileSystem(root), load(version=gameconstants.VERSION.POE2))
+
+
+def get_keywords_rr():
+    context = _ACTIVE_DATA_CONTEXT.get()
+    if context is not None:
+        return context.keywords
+    return _keywords_for_root(_get_poe2_data_path(None))
 
 
 # NOTE: Any changes here should be reflected in the wiki Module:Keyword

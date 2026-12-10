@@ -57,10 +57,10 @@ class AscendancyWikiCondition(parser.WikiCondition):
     ADD_INCLUDE = False
     INDENT = 2
 
-    def _get_text(self):
+    def _get_text(self, data):
         return ("{{Ascendancy class\n|name = %s\n|flavour_text = %s\n}}") % (
-            self.data["name"],
-            self.data["flavour_text"],
+            data["name"],
+            data["flavour_text"],
         )
 
 

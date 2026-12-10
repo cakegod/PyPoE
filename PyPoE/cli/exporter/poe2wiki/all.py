@@ -27,26 +27,6 @@ from PyPoE.cli import core
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki import parser as wiki_parser
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
-from PyPoE.cli.exporter.poe2wiki.parsers.area import AreaParser
-from PyPoE.cli.exporter.poe2wiki.parsers.ascendancy import AscendancyParser
-from PyPoE.cli.exporter.poe2wiki.parsers.incursion import IncursionRoomParser
-from PyPoE.cli.exporter.poe2wiki.parsers.item import ItemsParser
-from PyPoE.cli.exporter.poe2wiki.parsers.lua import (
-    GemTagsParser,
-    KeywordParser,
-    MinimapIconsParser,
-    MonsterPackParser,
-    MonsterParser,
-    OTStatsParser,
-    TagsParser,
-)
-from PyPoE.cli.exporter.poe2wiki.parsers.mods import ModParser
-from PyPoE.cli.exporter.poe2wiki.parsers.passives import (
-    AlternatePassiveSkillParser,
-    PassiveSkillParser,
-)
-from PyPoE.cli.exporter.poe2wiki.parsers.unique import UniquesParser
 
 __all__ = ["AllCommandHandler"]
 
@@ -98,61 +78,10 @@ def release_memory(level=2, trim=True):
         pass
 
 
-class Builder:
-    def __init__(self, name, parser_class, method, chunk=0, table=None, required_file=None):
-        self.name = name
-        self.parser_class = parser_class
-        self.method = method
-        if chunk and not table:
-            raise ValueError(f"Chunked builder {name!r} requires a table name")
-        self.chunk = chunk
-        self.table = table
-        self.required_file = required_file
-
-
-# Fixed release-day order. The order puts the largest and most stable builders
-# first, then the builders that can be absent from a patch.
-BUILDERS = (
-    # Chunk the large row sets. The item parser and its tables are large;
-    # one small result at a time keeps the run below the VM memory limit.
-    Builder("items", ItemsParser, "by_rowid", chunk=25, table="BaseItemTypes.dat64"),
-    Builder("uniques", UniquesParser, "all", required_file=UniquesParser.DATA_FILE),
-    Builder("mods", ModParser, "by_rowid", chunk=250, table="Mods.dat64"),
-    Builder(
-        "passive",
-        PassiveSkillParser,
-        "by_rowid",
-        chunk=100,
-        table="PassiveSkills.dat64",
-    ),
-    Builder(
-        "alternate passive",
-        AlternatePassiveSkillParser,
-        "by_rowid",
-        chunk=100,
-        table="AlternatePassiveSkills.dat64",
-    ),
-    Builder("area", AreaParser, "by_rowid", chunk=50, table="WorldAreas.dat64"),
-    Builder(
-        "incursion rooms",
-        IncursionRoomParser,
-        "by_rowid",
-        chunk=100,
-        table="IncursionRooms.dat64",
-    ),
-    Builder("lua ot", OTStatsParser, "main"),
-    Builder("lua minimap", MinimapIconsParser, "main"),
-    Builder("lua monster", MonsterParser, "main"),
-    Builder("lua packs", MonsterPackParser, "main"),
-    Builder("lua keywords", KeywordParser, "main"),
-    Builder("lua tags", TagsParser, "main"),
-    Builder("lua gemtags", GemTagsParser, "main"),
-    Builder("ascendancy", AscendancyParser, "by_rowid", chunk=50, table="Ascendancy.dat"),
-)
-
-
-class AllCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser):
+class AllCommandHandler:
+    def __init__(self, sub_parser, *, wiki_parser, jobs):
+        self.wiki_parser = wiki_parser
+        self.jobs = jobs
         self.parser = sub_parser.add_parser(
             "all",
             help="Run every working PoE 2 builder in one process.",
@@ -190,45 +119,6 @@ class AllCommandHandler(ExporterHandler):
             help="Stop at the first builder failure, including a rendering error.",
         )
 
-    def _base_args(self, args):
-        return dict(
-            outdir=None,
-            print=False,
-            write=False,
-            store_images=False,
-            convert_images=None,
-            format="template",
-            wiki=False,
-            dry_run=True,
-            wiki_diff=False,
-            wiki_threads=1,
-            only_existing=True,
-            wiki_sleep=0,
-            purge_cache=None,
-            user="",
-            password="",
-            wiki_url="",
-            wiki_message="",
-            game_version="",
-            quiet=True,
-            shared_context=True,
-            start=0,
-            end=None,
-            name=[],
-            id=[],
-            skill_id=[],
-            allow_skill_gems=True,
-            omit_skill_data=True,
-            english_file_link=True,
-            re_id=None,
-            re_name=None,
-            item_class=[],
-            item_class_id=[],
-        )
-
-    def _namespace(self, args):
-        return argparse.Namespace(**self._base_args(args))
-
     def _existing_titles(self, path):
         if not path:
             return None
@@ -260,49 +150,27 @@ class AllCommandHandler(ExporterHandler):
             return prefix + ":" + name
         return title[:1].upper() + title[1:] if title else title
 
-    def _count_pages(self, result, titles):
-        pages = created = updated = blocked = 0
-        for row in result:
-            wiki_pages = row.get("wiki_page")
-            if isinstance(wiki_pages, str):
-                wiki_pages = [{"page": wiki_pages}]
-            if not wiki_pages:
-                continue
-            for item in wiki_pages:
-                title = item.get("page") if isinstance(item, dict) else None
-                if not title:
-                    continue
-                pages += 1
-                if title.startswith(self._empty_namespaces()):
-                    blocked += 1
-                elif titles is None:
-                    pass
-                elif self._title_key(title) in titles:
-                    updated += 1
-                else:
-                    created += 1
-        return pages, created, updated, blocked
-
-    @staticmethod
-    def _render_result(result, fail_fast=False):
-        """Render each page once, as the normal exporter wrapper does."""
-        failures = 0
+    def _render_result(self, result, titles, fail_fast=False):
+        pages = created = updated = blocked = failures = 0
         for row in result:
             try:
-                text = row["text"]
-                text() if callable(text) else text
+                row.render()
             except Exception as exc:
                 failures += 1
-                console("Failed to render a page: %s" % exc, msg=Msg.error)
+                console(f"Failed to render a page: {exc}", msg=Msg.error)
                 if fail_fast:
                     break
-        return failures
-
-    @staticmethod
-    def _empty_namespaces():
-        from PyPoE.cli.exporter.poe2wiki.handler import WikiHandler
-
-        return WikiHandler.EMPTY_NAMESPACES
+                continue
+            for candidate in row.candidates:
+                pages += 1
+                if candidate.blocked:
+                    blocked += 1
+                elif titles is not None:
+                    if self._title_key(candidate.title) in titles:
+                        updated += 1
+                    else:
+                        created += 1
+        return pages, created, updated, blocked, failures
 
     def run(self, args):
         try:
@@ -311,17 +179,14 @@ class AllCommandHandler(ExporterHandler):
             console(str(exc), msg=Msg.error)
             return 1
 
-        base_path = os.environ.get("PYPOE2_DATA_DIR", "")
-        if not base_path:
-            base_path = config.option.get("poe2_data_dir", "")
-        if not base_path:
-            try:
-                base_path = wiki_parser._get_poe2_data_path("")
-            except Exception as exc:
-                console("Could not find PoE 2 data: %s" % exc, msg=Msg.error)
-                return 1
+        try:
+            base_path = wiki_parser._get_poe2_data_path("")
+        except (OSError, ValueError) as exc:
+            console(f"Could not find PoE 2 data: {exc}", msg=Msg.error)
+            return 1
 
         console("PoE 2 data: %s" % base_path)
+        data_context = wiki_parser.DataContext(base_path, config.option.get("language", "English"))
 
         results = []
         failures = 0
@@ -335,7 +200,7 @@ class AllCommandHandler(ExporterHandler):
             tracemalloc.start()
         started = time.perf_counter()
         try:
-            for builder in BUILDERS:
+            for builder in self.jobs:
                 if os.environ.get("PYPOE_ALL_DEBUG"):
                     print("START %s" % builder.name, flush=True)
                 if sampler:
@@ -344,7 +209,8 @@ class AllCommandHandler(ExporterHandler):
                 pages = created = updated = blocked = 0
                 builder_failures = 0
                 error = ""
-                if builder.required_file and not os.path.isfile(builder.required_file):
+                not_run = ""
+                if builder.optional_file and not os.path.isfile(builder.optional_file):
                     elapsed = time.perf_counter() - builder_started
                     results.append(
                         {
@@ -356,52 +222,53 @@ class AllCommandHandler(ExporterHandler):
                             "failures": 0,
                             "time": elapsed,
                             "error": "",
-                            "not_run": "missing data file %s" % builder.required_file,
+                            "not_run": "missing data file %s" % builder.optional_file,
                         }
                     )
                     continue
                 try:
-                    parsed_args = self._namespace(args)
-                    source = builder.parser_class(
-                        base_path=base_path,
-                        parsed_args=parsed_args,
-                    )
+                    parsed_args = self.wiki_parser.parse_args(builder.argv)
+                    parsed_args.quiet = True
+                    command = parsed_args.builder_command
+                    source = command.open(base_path, parsed_args, data_context=data_context)
                     if sampler:
                         print(
                             "INIT %s %.1f MB" % (builder.name, sampler.current),
                             flush=True,
                         )
                     if builder.chunk:
-                        start = 0
-                        chunk_number = 0
-                        total_rows = len(source.rr[builder.table].table_data)
-                        while start < total_rows:
+                        try:
+                            total_rows = len(source.rr[builder.table].table_data)
+                        except FileNotFoundError:
+                            if not builder.optional_table:
+                                raise
+                            total_rows = 0
+                            not_run = f"optional table {builder.table} missing"
+                        starts = range(0, total_rows, builder.chunk)
+                    else:
+                        starts = (None,)
+                    for chunk_number, start in enumerate(starts, 1):
+                        if start is not None:
                             parsed_args.start = start
                             parsed_args.end = min(start + builder.chunk, total_rows)
-                            result = getattr(source, builder.method)(parsed_args)
-                            builder_failures += self._render_result(
-                                result, fail_fast=args.fail_fast
+                        result = command.build(source, parsed_args)
+                        try:
+                            p, c, u, b, f = self._render_result(
+                                result, titles, fail_fast=args.fail_fast
                             )
-                            p, c, u, b = self._count_pages(result, titles)
-                            pages += p
-                            created += c
-                            updated += u
-                            blocked += b
+                        finally:
                             del result
-                            if builder_failures and args.fail_fast:
-                                break
-                            chunk_number += 1
-                            if chunk_number % 8 == 0:
-                                release_memory()
-                            elif chunk_number % 4 == 0:
-                                release_memory(level=0, trim=False)
-                            start += builder.chunk
-                    else:
-                        result = getattr(source, builder.method)(parsed_args)
-                        builder_failures += self._render_result(result, fail_fast=args.fail_fast)
-                        pages, created, updated, blocked = self._count_pages(result, titles)
-                        del result
-                        release_memory()
+                        pages += p
+                        created += c
+                        updated += u
+                        blocked += b
+                        builder_failures += f
+                        if builder_failures and args.fail_fast:
+                            break
+                        if chunk_number % 8 == 0:
+                            release_memory()
+                        elif chunk_number % 4 == 0:
+                            release_memory(level=0, trim=False)
                 except Exception as exc:
                     builder_failures += 1
                     error = "%s: %s (data root: %s)" % (
@@ -413,18 +280,11 @@ class AllCommandHandler(ExporterHandler):
                         core.quiet = old_quiet
                         console(traceback.format_exc(), msg=Msg.error)
                         core.quiet = True
-                # Release the parser, its data tables and the result before
-                # the next builder starts. The item result alone can exceed
-                # 4 GB on 0.5.5.10.
-                try:
-                    del source
-                except UnboundLocalError:
-                    pass
-                try:
-                    del result
-                except UnboundLocalError:
-                    pass
-                release_memory()
+                finally:
+                    # Release the builder and its pages before the next job;
+                    # the per-run context retains only the shared data caches.
+                    source = None
+                    release_memory()
 
                 elapsed = time.perf_counter() - builder_started
                 if os.environ.get("PYPOE_ALL_DEBUG"):
@@ -455,6 +315,7 @@ class AllCommandHandler(ExporterHandler):
                         "failures": builder_failures,
                         "time": elapsed,
                         "error": error,
+                        "not_run": not_run,
                     }
                 )
                 if error:

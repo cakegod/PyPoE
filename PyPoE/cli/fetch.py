@@ -17,6 +17,7 @@ import hashlib
 import json
 import sys
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -163,7 +164,25 @@ def read_index(path):
     return index
 
 
+DEBUG = False
+
+
 def main(args=None):
+    """Run the fetch and turn failures into one short error line."""
+    try:
+        return _main(args)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        if DEBUG or "--debug" in sys.argv or (args and "--debug" in args):
+            traceback.print_exc()
+        else:
+            print("pypoe_fetch: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+        return 1
+
+
+def _main(args=None):
+    global DEBUG
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--poe2",
@@ -194,7 +213,11 @@ def main(args=None):
         action="store_true",
         help="verify the cache and exit; do not download",
     )
+    parser.add_argument(
+        "--debug", action="store_true", help="show a traceback when the fetch fails"
+    )
     options = parser.parse_args(args)
+    DEBUG = options.debug
 
     options.patch = options.patch or (DEFAULT_PATCH_POE2 if options.poe2 else DEFAULT_PATCH_POE1)
     options.cache = options.cache or (DEFAULT_CACHE_POE2 if options.poe2 else DEFAULT_CACHE_POE1)

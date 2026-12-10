@@ -36,6 +36,11 @@ Expected: `cache complete` and exit 0. If this fails, stop. Do not continue
 with a partial cache. If the patch changes, replace `0.5.5.10` with the new
 version in every command.
 
+The cache used for the 2026-12-10 measurement was made before the manifest
+file was added. `--check` reports it as incomplete. A fresh fetch writes
+`manifest.json`; use a fresh cache for release day, or run `--force` once to
+add the manifest.
+
 ## 3. Set the paths
 
 `pypoe_fetch` writes the cache where the exporter finds it automatically when
@@ -63,12 +68,20 @@ Expected on 0.5.5.10:
 - 27,495 pages
 - 520 new and 26,975 updated with the 2026-12-10 title snapshot
 - 0 failures
-- about 201 seconds
+- about 189 seconds
 - peak memory about 5.3 GB
 - `Not run: skill gems` because `Skill:` has no pages on poe2wiki
 
-The old one-process-per-builder run took 389 seconds. The new run is one
-coordinator process and one summary.
+The old one-process-per-builder run took 389 seconds, but that total includes
+63 seconds for the skipped skill-gem builder. The old run over the same
+working builders took 326 seconds. The new run is 137 seconds faster than the
+like-for-like 326 seconds, and it is one coordinator process and one summary.
+
+Created and updated need the title snapshot. If the snapshot is missing, the
+command still prints pages, failures, time and memory, but those two columns
+are `-`. The snapshot is a JSON object that maps namespace IDs to title lists;
+the measured file has SHA-256
+`d2850bc05d9ff7d46a465f1ea0da77fba74303cd6b8cdaf838eb44e851a40a6b`.
 
 Without `--wiki-titles`, the command still runs and reports pages and
 failures, but it prints `-` for created and updated. That is expected.

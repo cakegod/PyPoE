@@ -27,13 +27,15 @@ location.
 ## Run a dry run
 
 ```bash
-pypoe_exporter poe2wiki all --wiki-dry-run
+pypoe_exporter poe2wiki all --wiki-dry-run \
+  --wiki-titles poe2wiki_titles.json
 ```
 
 This runs every working builder in one process, prints one summary, and makes
-no wiki connection. Add `--wiki-titles SNAPSHOT.json` to count pages that
-already exist on the wiki. The separate builders are also available; run
-`pypoe_exporter poe2wiki --help` for the list.
+no wiki connection. `--wiki-titles` is the title snapshot from the last
+release; it supplies the created and updated columns. Without it, the command
+prints `-` for those two columns. The separate builders are also available;
+run `pypoe_exporter poe2wiki --help` for the list.
 
 ## Check the install
 

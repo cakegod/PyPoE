@@ -30,7 +30,7 @@ def find_table_path(file_system, file_name, specification, x64):
     return None
 
 
-def missing_table_reason(file_system, file_name, specification, x64):
+def missing_table_reason(file_name, specification, x64):
     candidates = table_candidates(file_name, specification, x64)
     return "%s is not in the cache (tried %s)" % (
         file_name,
@@ -41,7 +41,7 @@ def missing_table_reason(file_system, file_name, specification, x64):
 def read_dat_file(file_system, file_name, specification, x64):
     path = find_table_path(file_system, file_name, specification, x64)
     if path is None:
-        raise FileNotFoundError(missing_table_reason(file_system, file_name, specification, x64))
+        raise FileNotFoundError(missing_table_reason(file_name, specification, x64))
     data_file = dat.DatFile(file_name, specification=specification)
     data_file.read(
         file_path_or_raw=file_system.get_file(path),

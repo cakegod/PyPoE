@@ -42,6 +42,6 @@ def test_cache_parses_real_tables(poe_version):
 
     for name, expected_rows in tables.items():
         if find_table_path(file_system, name, specification, x64) is None:
-            pytest.skip(missing_table_reason(file_system, name, specification, x64))
+            pytest.skip(missing_table_reason(name, specification, x64))
         data_file, _ = read_dat_file(file_system, name, specification, x64)
         assert data_file.reader.table_rows == expected_rows, name

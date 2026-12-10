@@ -70,7 +70,7 @@ def test_definitions(dat_file_name, file_system, poe_version):
     x64 = poe_version.name == "POE2"
     path = find_table_path(file_system, dat_file_name, specification, x64)
     if path is None:
-        pytest.skip(missing_table_reason(file_system, dat_file_name, specification, x64))
+        pytest.skip(missing_table_reason(dat_file_name, specification, x64))
 
     data_file, path = read_dat_file(file_system, dat_file_name, specification, x64)
     assert data_file.reader.table_rows == len(data_file.reader.table_data)
@@ -87,7 +87,7 @@ def test_known_base_item_type_values(file_system, poe_version):
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"
     if find_table_path(file_system, "BaseItemTypes.dat", specification, x64) is None:
-        pytest.skip(missing_table_reason(file_system, "BaseItemTypes.dat", specification, x64))
+        pytest.skip(missing_table_reason("BaseItemTypes.dat", specification, x64))
 
     data_file, _ = read_dat_file(file_system, "BaseItemTypes.dat", specification, x64)
     reader = data_file.reader
@@ -128,7 +128,7 @@ def test_missing(files, file_system, poe_version):
         shown = ", ".join(unexpected[:8])
         if len(unexpected) > 8:
             shown += ", ..."
-        pytest.skip(
+        pytest.xfail(
             "the cache contains %d tables with no generated specification: %s"
             % (len(unexpected), shown)
         )
@@ -145,7 +145,7 @@ def test_uniqueness(unique_dat_file_name, unique_dat_field_name, file_system, po
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"
     if find_table_path(file_system, unique_dat_file_name, specification, x64) is None:
-        pytest.skip(missing_table_reason(file_system, unique_dat_file_name, specification, x64))
+        pytest.skip(missing_table_reason(unique_dat_file_name, specification, x64))
     df, _ = read_dat_file(file_system, unique_dat_file_name, specification, x64)
     reader = df.reader
     index = reader.table_columns[unique_dat_field_name]["index"]
@@ -163,14 +163,14 @@ def test_uniqueness(unique_dat_file_name, unique_dat_field_name, file_system, po
     try:
         unique = set(data)
     except TypeError:
-        pytest.skip(
+        pytest.xfail(
             "%s.%s is a list-valued field; uniqueness does not apply"
             % (unique_dat_file_name, unique_dat_field_name)
         )
 
     if len(data) != len(unique):
         if poe_version.name == "POE2":
-            pytest.skip(
+            pytest.xfail(
                 "spec marks %s.%s unique, but the 0.5.5.10 data has %d duplicate values"
                 % (
                     unique_dat_file_name,

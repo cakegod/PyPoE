@@ -1328,7 +1328,6 @@ class ItemsParser(SkillParserShared):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
-        self._base_it_cache = {}
         self._language = config.get_option("language", safe=False)
         if self._language != "English":
             self.rr2 = RelationalReader(
@@ -2286,19 +2285,15 @@ class ItemsParser(SkillParserShared):
             else:
                 infobox["drop_level"] = base_item_type["DropLevel"]
 
-        inherits = base_item_type["InheritsFrom"]
-        if inherits not in self._base_it_cache:
-            base_ot = ITFile(parent_or_file_system=self.file_system)
-            try:
-                base_ot.read(self.file_system.get_file(inherits + ".it"))
-            except (FileNotFoundError, KeyError):
-                console(
-                    f'Base .it file missing for "{m_id}"; rendering without it.',
-                    msg=Msg.warning,
-                )
-                base_ot = None
-            self._base_it_cache[inherits] = base_ot
-        base_ot = self._base_it_cache[inherits]
+        base_ot = ITFile(parent_or_file_system=self.file_system)
+        try:
+            base_ot.read(self.file_system.get_file(base_item_type["InheritsFrom"] + ".it"))
+        except (FileNotFoundError, KeyError):
+            console(
+                f'Base .it file missing for "{m_id}"; rendering without it.',
+                msg=Msg.warning,
+            )
+            base_ot = None
         try:
             ot = self.it[m_id + ".it"]
         except FileNotFoundError:

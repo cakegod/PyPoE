@@ -168,7 +168,6 @@ class AllCommandHandler(ExporterHandler):
             wiki_message="",
             game_version="",
             quiet=True,
-            count_only=False,
             shared_context=True,
             start=0,
             end=None,
@@ -185,12 +184,7 @@ class AllCommandHandler(ExporterHandler):
         )
 
     def _namespace(self, args):
-        values = self._base_args(args)
-        values.update(self._builder_options(args))
-        return argparse.Namespace(**values)
-
-    def _builder_options(self, args):
-        return {}
+        return argparse.Namespace(**self._base_args(args))
 
     def _existing_titles(self, path):
         if not path:
@@ -224,7 +218,7 @@ class AllCommandHandler(ExporterHandler):
         return title[:1].upper() + title[1:] if title else title
 
     def _count_pages(self, result, titles):
-        pages = created = updated = blocked = pending = 0
+        pages = created = updated = blocked = 0
         for row in result:
             wiki_pages = row.get("wiki_page")
             if isinstance(wiki_pages, str):
@@ -239,12 +233,12 @@ class AllCommandHandler(ExporterHandler):
                 if title.startswith(self._empty_namespaces()):
                     blocked += 1
                 elif titles is None:
-                    pending += 1
+                    pass
                 elif self._title_key(title) in titles:
                     updated += 1
                 else:
                     created += 1
-        return pages, created, updated, blocked, pending
+        return pages, created, updated, blocked
 
     @staticmethod
     def _render_result(result):
@@ -294,7 +288,7 @@ class AllCommandHandler(ExporterHandler):
                 if os.environ.get("PYPOE_ALL_DEBUG"):
                     print("START %s" % builder.name, flush=True)
                 builder_started = time.perf_counter()
-                pages = created = updated = blocked = pending = 0
+                pages = created = updated = blocked = 0
                 builder_failures = 0
                 error = ""
                 try:
@@ -316,9 +310,8 @@ class AllCommandHandler(ExporterHandler):
                             parsed_args.start = start
                             parsed_args.end = start + builder.chunk
                             result = getattr(source, builder.method)(parsed_args)
-                            row_count = len(result)
                             builder_failures += self._render_result(result)
-                            p, c, u, b, _ = self._count_pages(result, titles)
+                            p, c, u, b = self._count_pages(result, titles)
                             pages += p
                             created += c
                             updated += u
@@ -331,7 +324,7 @@ class AllCommandHandler(ExporterHandler):
                     else:
                         result = getattr(source, builder.method)(parsed_args)
                         builder_failures += self._render_result(result)
-                        pages, created, updated, blocked, pending = self._count_pages(
+                        pages, created, updated, blocked = self._count_pages(
                             result, titles
                         )
                         del result
@@ -369,7 +362,6 @@ class AllCommandHandler(ExporterHandler):
                         "created": created,
                         "updated": updated,
                         "blocked": blocked,
-                        "pending": pending,
                         "failures": builder_failures,
                         "time": elapsed,
                         "error": error,

@@ -800,8 +800,7 @@ class BaseParser:
         # This exporter is PoE 2 only. Do not depend on the global version.
         specification = load(version=gameconstants.VERSION.POE2)
         data_root = _get_poe2_data_path(base_path)
-        count_only = bool(getattr(parsed_args, "count_only", False))
-        shared = count_only or bool(getattr(parsed_args, "shared_context", False))
+        shared = bool(getattr(parsed_args, "shared_context", False))
         shared_key = (os.path.abspath(data_root), self.lang)
 
         if shared and shared_key in _SHARED_CONTEXTS:
@@ -833,8 +832,7 @@ class BaseParser:
                 raise_error_on_missing_relation=False,
                 language=self.lang,
             )
-            if not count_only:
-                install_data_dependant_quantifiers(self.rr)
+            install_data_dependant_quantifiers(self.rr)
             self.tc = TranslationFileCache(
                 path_or_file_system=self.file_system, sequel=2, **self._TC_KWARGS
             )

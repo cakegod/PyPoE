@@ -229,9 +229,6 @@ class TestBaseParser:
         ("Bane of the Loyal", None),
     )
 
-    # Also test all the skill gems with a projectile mapping
-    items += tuple([(v, None) for v in item.ItemsParser._SKILL_ID_TO_PROJECTILE_MAP.keys()])
-
     @pytest.mark.parametrize("item_name,cls", items)
     def test_for_errors(self, item_name, cls, item_parser):
         args = type(

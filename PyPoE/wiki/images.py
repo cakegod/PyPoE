@@ -1,7 +1,52 @@
 """Image operations shared by wiki item icons and map sigils."""
 
+from io import BytesIO
+from struct import pack, unpack_from
+
 import numpy as np
 from PIL import Image, ImageOps
+
+# DXGI format IDs for game textures not recognized by Pillow's DDS loader.
+_DXGI_SRGB_BLOCKS = {72: 71, 75: 74, 78: 77}  # BC1, BC2, BC3: same encoded bytes
+_DXGI_RAW_MODES = {
+    49: ("LA", "LA", 2),  # R8G8_UNORM, remapped to red and green below
+    87: ("RGBA", "BGRA", 4),  # B8G8R8A8_UNORM
+    88: ("RGB", "BGRX", 4),  # B8G8R8X8_UNORM
+}
+
+
+def decode_dds(data: bytes) -> Image.Image:
+    """Decode the top level of a DDS texture, including legacy game variants."""
+    if data.startswith(b"DDS ") and len(data) >= 128:
+        fourcc = data[84:88]
+        if fourcc == b"DXT4":
+            # Incursion atlases use DXT4; keep the original DXT5 interpretation.
+            data = data[:84] + b"DXT5" + data[88:]
+        elif fourcc == b"DX10" and len(data) >= 148:
+            (dxgi_format,) = unpack_from("<I", data, 128)
+            if dxgi_format in _DXGI_SRGB_BLOCKS:
+                data = data[:128] + pack("<I", _DXGI_SRGB_BLOCKS[dxgi_format]) + data[132:]
+            elif dxgi_format in _DXGI_RAW_MODES:
+                mode, raw_mode, bytes_per_pixel = _DXGI_RAW_MODES[dxgi_format]
+                flags, height, width, pitch = unpack_from("<4I", data, 8)
+                stride = max(width * bytes_per_pixel, pitch if flags & 8 else 0)
+                if not width or not height or stride * height > len(data) - 148:
+                    raise OSError("Incomplete DDS pixel data")
+                image = Image.frombytes(mode, (width, height), data[148:], "raw", raw_mode, stride)
+                if mode == "LA":
+                    red, green = image.split()
+                    return Image.merge("RGB", (red, green, Image.new("L", image.size)))
+                return image
+    with Image.open(BytesIO(data), formats=["DDS"]) as image:
+        image.load()
+        return image
+
+
+def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Image.Image:
+    """Crop an atlas icon using the IDL's origin and size."""
+    if not (0 <= x < x + width <= image.width and 0 <= y < y + height <= image.height):
+        raise ValueError(f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas")
+    return image.crop((x, y, x + width, y + height))
 
 
 def _srgb_to_linear(img):
@@ -45,4 +90,50 @@ def _shade_sigil(self, tex, color):
     tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
     final = color * tex_colour
     final[:, :, :3] = _linear_to_srgb(final[:, :, :3])
-    return Image.fromarray(np.uint8(final * 255.0), "RGBA")
+    return Image.fromarray(np.uint8(final * 255.0))
+
+
+def _rgb_to_hsv(rgb):
+    red, green, blue = np.moveaxis(rgb, -1, 0)
+    value = rgb.max(axis=-1)
+    chroma = value - rgb.min(axis=-1)
+    # Avoid division by zero for black and grayscale pixels.
+    spread = np.where(chroma > 0, chroma, 1.0)
+    hue = np.select(
+        [blue == value, green == value],
+        [4.0 + (red - green) / spread, 2.0 + (blue - red) / spread],
+        default=(green - blue) / spread,
+    )
+    hue = np.where(chroma > 0, (hue / 6.0) % 1.0, 0.0)
+    saturation = np.divide(chroma, value, out=np.zeros_like(value), where=value > 0)
+    return hue, saturation, value
+
+
+def _hsv_to_rgb(hue, saturation, value):
+    sextant = hue * 6.0
+    whole = sextant.astype(int)
+    frac = sextant - whole
+    sector = whole % 6
+    low = value * (1.0 - saturation)
+    falling = value * (1.0 - saturation * frac)
+    rising = value * (1.0 - saturation * (1.0 - frac))
+    red = np.choose(sector, [value, falling, low, low, rising, value])
+    green = np.choose(sector, [rising, value, value, falling, low, low])
+    blue = np.choose(sector, [low, low, rising, value, value, falling])
+    return np.stack((red, green, blue), axis=-1).astype(value.dtype, copy=False)
+
+
+def _shade_gem(base, constants):
+    """Apply the game's gem color shifts without quantizing intermediate HSV values."""
+    rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
+    rgb = rgba[..., :3]
+    lum = rgb[..., 0] * 0.2999 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+    mix = (lum[..., None] ** 0.02) * (1.0 - constants.lum_factor)
+
+    hue, saturation, value = _rgb_to_hsv(rgb)
+    hue = np.maximum(np.modf(hue + constants.hue_factor)[0], 0.024)
+    saturation = np.clip(saturation + constants.sat_factor, 0.0, 1.0)
+    value = np.clip(value + constants.val_factor, 0.0, 1.0)
+    shifted = _hsv_to_rgb(hue, saturation, value)
+    rgba[..., :3] = shifted * (1.0 - mix) + rgb * mix
+    return Image.fromarray(np.uint8(_linear_to_srgb(rgba) * 255.0))

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from PyPoE.wiki.poe2.parser import WikiCondition
+from PyPoE.wiki.wikitext import TemplateMatch
 
 BLOCKED_NAMESPACES = ("Skill:", "Monster:")
 
@@ -11,7 +12,7 @@ BLOCKED_NAMESPACES = ("Skill:", "Monster:")
 @dataclass(frozen=True, slots=True)
 class PageMatch:
     previous_text: str
-    template: dict | None = None
+    template: TemplateMatch | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +25,7 @@ class PageCandidate:
     def blocked(self):
         return self.title.startswith(BLOCKED_NAMESPACES)
 
-    def match(self, existing_text):
+    def match(self, existing_text: str) -> PageMatch | None:
         if self.condition is None:
             return PageMatch(existing_text)
         template = self.condition.match(existing_text)
@@ -38,12 +39,12 @@ class PageResult:
     candidates: tuple[PageCandidate, ...] = ()
     wiki_message: str = ""
 
-    def render(self, match=None):
+    def render(self, match: PageMatch | None = None) -> str:
         if isinstance(self.text, WikiCondition):
             if match is not None:
                 return self.text.render(match.template, match.previous_text)
             return self.text.render()
-        return self.text() if callable(self.text) else self.text
+        return self.text if isinstance(self.text, str) else self.text()
 
 
 class ExporterResult(list[PageResult]):

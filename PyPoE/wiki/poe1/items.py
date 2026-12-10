@@ -13,8 +13,6 @@ import warnings
 from collections import OrderedDict
 from dataclasses import dataclass
 
-import matplotlib.colors
-import numpy as np
 from PIL import Image
 
 from PyPoE.cli.console import Msg, console
@@ -25,8 +23,8 @@ from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import add_item_filter_arguments
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
-from PyPoE.wiki.images import _linear_to_srgb, _srgb_to_linear
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
+from PyPoE.wiki.images import _shade_gem
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ItemSelection
@@ -3526,60 +3524,7 @@ class ItemsParser(ItemSelection, parser.BaseParser):
 
         def shade(base, style):
             const = SHADE_LUT[(attr.abbr_lower, style)]
-            base_rgba = _srgb_to_linear(np.float32(np.asarray(base)) / 255.0)
-
-            # Shade algorithm:
-            # * compute luminance influence
-            #   float Luminance(float3 color)
-            #   {
-            #       return dot(float3(0.299, 0.587, 0.114), color);
-            #   }
-            #   const float luminance_influence = pow(Luminance(original_rgb), 0.02);
-            base_rgb = base_rgba[:, :, :3]
-            base_a = base_rgba[:, :, 3]
-            lum_f = (
-                base_rgba[:, :, 0] * 0.2999
-                + base_rgba[:, :, 1] * 0.587
-                + base_rgba[:, :, 2] * 0.114
-            )
-            lum_f = np.expand_dims(lum_f, axis=2)
-            luminance_influence = lum_f**0.02
-
-            # * convert to HSV
-            # Not using the same algorithm, leveraging matplotlib
-            hsv = matplotlib.colors.rgb_to_hsv(base_rgb)
-
-            # * shift HSV by XYZ, clamp H
-            #   max(modf( hsv_sample.x + effect_params.x, ignore ), 0.024),
-            #   saturate( hsv_sample.y + effect_params.y ),
-            #   saturate( hsv_sample.z + effect_params.z )
-            h2 = np.maximum(np.modf(hsv[:, :, 0] + const.hue_factor)[0], 0.024)
-            s2 = np.clip(hsv[:, :, 1] + const.sat_factor, 0.0, 1.0)
-            v2 = np.clip(hsv[:, :, 2] + const.val_factor, 0.0, 1.0)
-
-            # * convert to "modified" RGB
-            # Not using the same HSV algorithm, leveraging matplotlib
-            modified_rgb = matplotlib.colors.hsv_to_rgb(np.stack([h2, s2, v2], axis=2))
-
-            # * mix original RGB and modified RGB by luminance influence weighted by W
-            #   const float3 final_rgb = lerp(
-            #       modified_rgb,
-            #       original_rgb,
-            #       lerp(luminance_influence, 0.f, effect_params.w)
-            #   );
-            def lerp(a, b, f):
-                return a * (1.0 - f) + b * f
-
-            final_mix_f = lerp(luminance_influence, 0.0, const.lum_factor)
-            final_rgb = lerp(modified_rgb, base_rgb, final_mix_f)
-
-            shifted_rgba = np.dstack((final_rgb, base_a))
-            shifted_base = Image.fromarray(np.uint8(_linear_to_srgb(shifted_rgba) * 255.0), "RGBA")
-
-            # * desaturate, but the parameter for that seems to be 1 so won't bother
-            #   return Desaturate(float4(final_rgb, 1.f) * original_a, saturation) * input.colour;
-
-            return shifted_base
+            return _shade_gem(base, const)
 
         def overlay(base, style):
             file_name = posixpath.basename(self._GEM_OVERLAY_MAP[style]).replace(".dds", ".png")

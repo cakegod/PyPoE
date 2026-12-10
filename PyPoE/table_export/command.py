@@ -79,6 +79,11 @@ class DatExportHandler:
         args.spec = spec
 
     def _read_dat_files(self, args, prefix=""):
+        dat_files = dict(self._iter_dat_files(args, prefix))
+        args.files = list(dat_files)
+        return dat_files
+
+    def _iter_dat_files(self, args, prefix=""):
         path = get_content_path(args.spec.sequel)
 
         console(prefix + "Loading file system...")
@@ -87,7 +92,7 @@ class DatExportHandler:
 
         console(prefix + "Reading .dat files")
 
-        dat_files = {}
+        found = False
         lang = args.language or config.get_option("language")
         for name in tqdm(args.files):
             requested = getattr(args, "file_requests", {}).get(name, name)
@@ -111,13 +116,10 @@ class DatExportHandler:
             df = dat.DatFile(name, args.spec)
             df.read(file_path_or_raw=data, use_dat_value=False, x64=table_is_64bit(file_path))
 
-            dat_files[name] = df
+            found = True
+            yield name, df
 
-        if not dat_files:
+        if not found:
             raise DatExportError(
                 "No tables found under %s for: %s" % (file_system.root_path, ", ".join(args.files))
             )
-
-        args.files = list(dat_files)
-
-        return dat_files

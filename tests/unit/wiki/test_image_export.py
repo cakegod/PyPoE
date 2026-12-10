@@ -1,0 +1,122 @@
+from argparse import Namespace
+from io import BytesIO
+from struct import pack
+from types import SimpleNamespace
+
+import brotli
+import pytest
+from PIL import Image
+
+from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.wiki.images import _shade_gem, crop_icon, decode_dds
+from PyPoE.wiki.parser_base import ParserPrimitives
+
+
+def _dds(image, pixel_format=None):
+    with BytesIO() as buffer:
+        image.save(buffer, format="DDS", pixel_format=pixel_format)
+        return buffer.getvalue()
+
+
+def _dx10_dds(format_id, pixels):
+    header = _dds(Image.new("RGBA", (4, 4)))[:128]
+    return (
+        header[:8]
+        + pack("<I", 0x1007)
+        + header[12:80]  # No explicit row pitch.
+        + pack("<I4s5I", 4, b"DX10", 0, 0, 0, 0, 0)
+        + header[108:]
+        + pack("<5I", format_id, 3, 0, 1, 0)
+        + pixels
+    )
+
+
+@pytest.mark.parametrize(
+    "pixel_format,alpha", [(None, 136), ("DXT1", 255), ("DXT3", 136), ("DXT5", 136)]
+)
+def test_dds_preserves_pixels(pixel_format, alpha):
+    source = Image.new("RGBA", (4, 4), (255, 0, 0, 136))
+    result = decode_dds(_dds(source, pixel_format))
+    assert result.mode == "RGBA" and result.size == (4, 4)
+    assert result.tobytes() == bytes((255, 0, 0, alpha)) * 16
+
+
+def test_dx10_dds_bc7():
+    # Mode 6 BC7 block with identical endpoints (254, 24, 40, 128).
+    block = bytes.fromhex("c0ff9fc1a05080400000000000000000")
+    image = decode_dds(_dx10_dds(98, block))
+    assert image.mode == "RGBA" and image.size == (4, 4)
+    assert image.tobytes() == bytes((254, 24, 40, 128)) * 16
+
+
+@pytest.mark.parametrize(
+    "format_id,pixel,output",
+    [
+        (49, (60, 120), (60, 120, 0)),
+        (87, (9, 6, 3, 42), (3, 6, 9, 42)),
+        (88, (9, 6, 3, 0), (3, 6, 9)),
+    ],
+)
+def test_dx10_dds_legacy_raw_formats(format_id, pixel, output):
+    image = decode_dds(_dx10_dds(format_id, bytes(pixel) * 16))
+    assert image.tobytes() == bytes(output) * 16
+
+
+def test_dds_srgb_blocks_and_dxt4_atlas_compatibility():
+    source = _dds(Image.new("RGBA", (4, 4), (255, 0, 0, 136)), "DXT5")
+    expected = bytes((255, 0, 0, 136)) * 16
+    assert decode_dds(_dx10_dds(78, source[128:])).tobytes() == expected
+    assert decode_dds(source[:84] + b"DXT4" + source[88:]).tobytes() == expected
+
+
+def test_dds_atlas_crop_uses_origin_and_size():
+    source = Image.new("RGBA", (4, 4))
+    source.putpixel((1, 2), (10, 20, 30, 40))
+    atlas = decode_dds(_dds(source))
+    icon = crop_icon(atlas, 1, 2, 2, 1)
+    assert icon.tobytes() == bytes((10, 20, 30, 40, 0, 0, 0, 0))
+    with pytest.raises(ValueError, match="outside"):
+        crop_icon(atlas, 3, 1, 2, 2)
+
+
+@pytest.mark.parametrize("storage", ["raw", "brotli", "reference"])
+def test_image_export_converts_each_storage_type(storage, tmp_path):
+    original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
+    contents = _dds(original)
+    if storage != "raw":
+        contents = len(contents).to_bytes(4, "little") + brotli.compress(contents)
+    if storage == "reference":
+        (tmp_path / "texture.dds").write_bytes(contents)
+        contents = b"*texture.dds"
+
+    parser = ParserPrimitives()
+    parser.file_system = FileSystem(str(tmp_path))
+    parser._write_dds(contents, str(tmp_path / "icon.dds"), Namespace(convert_images=".png"))
+    with Image.open(tmp_path / "icon.png") as exported:
+        assert exported.tobytes() == original.tobytes()
+
+
+@pytest.mark.parametrize(
+    "shifts,pixels",
+    [
+        (
+            (-0.09, -0.05, 0.17, 0.1),
+            "72727200fe2912fe46fe1080134efe01fefefefefef90f4010fef81717629bde",
+        ),
+        (
+            (0.62, 0.44, -0.13, 0.77),
+            "000000008278d6fed583788078d68101ccd8f3fedb83d540d5db83174c6d49de",
+        ),
+    ],
+)
+def test_gem_shader_matches_previous_output(shifts, pixels):
+    # Reference pixels captured from the former Matplotlib-based shader.
+    raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
+    image = Image.frombytes("RGBA", (4, 2), raw)
+    constants = SimpleNamespace(
+        **dict(zip(("hue_factor", "sat_factor", "val_factor", "lum_factor"), shifts))
+    )
+    result = _shade_gem(image, constants)
+    assert result.mode == "RGBA" and result.size == image.size
+    assert result.tobytes() == bytes.fromhex(pixels)
+    assert image.tobytes() == raw

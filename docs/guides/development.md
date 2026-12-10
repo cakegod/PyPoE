@@ -24,7 +24,7 @@ The installed package remains `PyPoE`. New code should use the current names:
 | `tests/unit/`, `tests/integration/`, `tests/live/` | Unit tests, workflows, and opt-in network tests |
 | `tools/`, `docs/guides/`, `docs/history/` | Operational scripts, current guides, and historical reports |
 
-Use `poetry install` from the checkout before running tools or tests. The
+Use `uv sync --locked` from the checkout before running tools or tests. The
 published CLI names have not changed. Former Python import paths still resolve
 through a compatibility bridge, but use the feature-based paths above in new
 code. For example, `PyPoE.poe.file.dat` becomes `PyPoE.game.formats.dat`, and
@@ -50,23 +50,38 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
 1. Install:
 
-    - Python 3.11 - https://www.python.org/downloads/release/python-3110/
-    - Poetry - https://python-poetry.org/docs/#installation
+    - [uv](https://docs.astral.sh/uv/getting-started/installation/)
+    - Python 3.11 or newer. uv can install Python for you; CI tests 3.11 through
+      3.15 and the container uses 3.15.
 
 2. Clone:
 
     `git clone https://github.com/Project-Path-of-Exile-Wiki/PyPoE`
 
-3. Setup:
+3. Setup from the checkout:
 
-    - In the cloned folder run - `poetry install` to set up all dependencies and install project.
-    - To run under the virtual environment that Poetry will make for you simply call `poetry shell` once for the lifetime of your terminal session. For the remainder of this documentation just assume you should always be in the active venv which Poetry will active for you using that command.
-    - To exit the virtual environment Poetry activated simply type `deactivate` in the terminal window where you ran `poetry shell`.
-    - to activate pre-commit hooks for your local repository, run `pre-commit install` while in the poetry shell.
+    ```sh
+    uv python install 3.15
+    uv sync --locked --python 3.15
+    uv run --locked pre-commit install
+    ```
+
+    Use `uv run --locked` before commands, or activate `.venv` for the examples
+    below (`source .venv/bin/activate` on bash/zsh, `source .venv/bin/activate.fish`
+    on fish, or `.venv\Scripts\Activate.ps1` on PowerShell).
 
 4. Testing:
 
-    `pytest -q` runs the fast, offline suite in CI. Use `pytest -q -m slow` for the full-table specification checks and set `PYPOE_DATA_DIR` to a game data cache. Use `pytest -q -m live` to opt in to tests that contact the live patch server.
+    `uv run --locked pytest -q` runs the fast, offline suite in CI. Use
+    `uv run --locked pytest -q -m slow` for the full-table specification checks
+    and set `PYPOE_DATA_DIR` to a game data cache. Use
+    `uv run --locked pytest -q -m live` to opt in to patch-server tests.
+
+    Parser property tests use Hypothesis and are part of the offline suite.
+    `uv run --locked ty check` checks the fetch manifest and shared wiki matching
+    interfaces; the scope is listed in `pyproject.toml`.
+    `uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py`
+    runs the optional Parquet export tests with PyArrow installed.
 
 5. Updating the specification from the source-of-truth schema:
 
@@ -97,11 +112,19 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
     - Update the wiki (Caution! Updates the live site!):\
     `./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --export`
 
-6. Installing as a dependency
+7. Building and upgrading dependencies
 
-    - To install PyPoE as a dependency of a project that doesn't use poetry, run `poetry build`, then `pip install ./dist/pypoe-*.*.*.tar.gz`.
+    - Build a source distribution and wheel with `uv build`. Install the wheel
+      in another environment with `python -m pip install dist/*.whl`.
+    - To refresh dependencies, run `uv lock --upgrade` and commit `uv.lock`
+      with any `pyproject.toml` changes. Use `uv lock --upgrade-package NAME`
+      to update one package. On Python 3.11, uv keeps NumPy on the compatible
+      2.4 series; newer interpreters get 2.5.
+    - Keep the Ruff version in `pyproject.toml` and `.pre-commit-config.yaml`
+      in sync. `pyooz` is still required: Brotli and other general-purpose
+      codecs cannot decode the game's Oodle bundles.
 
-7. Running in docker
+8. Running in docker
 
     - Build the docker image with:\
     `docker build . -t pypoe`
@@ -162,13 +185,8 @@ VSCode has some great integrations with all this tooling. In order for you to be
 # merge the last commit before the repository was formatted
 git merge 0f61251e463b3a43780a0e019e008c9ab0cdd35a
 
-# follow the steps above to setup to setup poetry,
-# or if poetry has already been set up in this directory
-# just run:
-poetry shell
-
 # run the formatter on the merged code and create a new commit:
-pre-commit run --all-files
+uv run --locked pre-commit run --all-files
 git commit -am 'format all'
 
 # merge with the formatted commit
@@ -197,7 +215,7 @@ git merge dev
 ## Credits - Libraries
 -------
 * [pyside2](https://wiki.qt.io/Qt_for_Python) ([pypi](https://pypi.org/project/PySide2/))
-* [configobj](http://www.voidspace.org.uk/python/configobj.html) ([pypi](https://pypi.org/project/configobj/))
+* [configobj](https://configobj.readthedocs.io/) ([pypi](https://pypi.org/project/configobj/))
 * colorama ([pypi](https://pypi.org/project/colorama/))
 * sphinx ([pypi](https://pypi.org/project/sphinx/))
 * pytest ([pypi](https://pypi.org/project/pytest/))
@@ -207,5 +225,5 @@ git merge dev
 * mwclient ([pypi](https://pypi.org/project/mwclient/))
 * mwclientparserfromhell ([pypi](https://pypi.org/project/mwparserfromhell/))
 * rapidfuzz ([pypi](https://pypi.org/project/rapidfuzz/))
-* pydds ([pypi](https://pypi.org/project/pydds/))
+* [Pillow](https://python-pillow.org/) ([pypi](https://pypi.org/project/Pillow/))
 * pyooz ([pypi](https://pypi.org/project/pyooz/))

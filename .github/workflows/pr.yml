@@ -7,60 +7,56 @@ on:
     branches:
       - '**'
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
-      - uses: actions/checkout@v3
-      - name: Install Python
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: "3.11"
-      - name: Install poetry
-        uses: abatilo/actions-poetry@v2
-      - name: Setup a local virtual environment (if no poetry.toml file)
-        run: |
-          poetry config virtualenvs.create true --local
-          poetry config virtualenvs.in-project true --local
-      - uses: actions/cache@v3
-        name: Define a cache for the virtual environment based on the dependencies lock file
-        with:
-          path: ./.venv
-          key: venv-${{ hashFiles('poetry.lock') }}
-      - name: Install the project dependencies
-        run: poetry install
-      - uses: actions/cache@v3
-        with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-3|${{ env.pythonLocation }}|${{ hashFiles('.pre-commit-config.yaml') }}
+          version: '0.13.14'
+          python-version: ${{ matrix.python-version }}
       - name: Run commit checks
-        run: poetry run pre-commit run --all-files
+        if: matrix.python-version == '3.15'
+        run: uv run --locked pre-commit run --all-files
+      - name: Type-check selected interfaces
+        if: matrix.python-version == '3.15'
+        run: uv run --locked ty check
+      - name: Test optional Parquet export
+        if: matrix.python-version == '3.15'
+        run: uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py
       - name: Run offline tests
-        run: poetry run pytest -q
+        run: uv run --locked pytest -q
 
   wheel-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.11.14'
-      - name: Build wheel
-        run: |
-          python -m pip install 'poetry==2.2.1'
-          poetry build --format wheel
+          version: '0.13.14'
+          python-version: '3.15'
+      - name: Build wheel and source distribution
+        run: uv build
       - name: Run installed CLI outside the checkout
         run: |
-          python -m venv "$RUNNER_TEMP/pypoe-wheel"
-          export PATH="$RUNNER_TEMP/pypoe-wheel/bin:$PATH"
-          python -m pip install dist/*.whl
+          uv venv "$RUNNER_TEMP/pypoe-wheel"
+          export VIRTUAL_ENV="$RUNNER_TEMP/pypoe-wheel"
+          export PATH="$VIRTUAL_ENV/bin:$PATH"
+          uv pip install dist/*.whl
           cd "$RUNNER_TEMP"
           python -I "$GITHUB_WORKSPACE/tools/ci/smoke_install.py"
 
   image-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build container image
         run: docker build --tag pypoe:smoke .
       - name: Run installed CLI without network access

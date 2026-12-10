@@ -28,6 +28,7 @@ from PyPoE.cli.export_config import config, load_config
 from PyPoE.game import constants
 from PyPoE.support.config.validator import IntEnumValidator
 from PyPoE.table_export.json import JSONExportHandler
+from PyPoE.table_export.parquet import ParquetExportHandler
 from PyPoE.wiki.poe1.command import WikiHandler
 from PyPoE.wiki.poe2.command import WikiHandler as WikiHandler2
 
@@ -80,6 +81,7 @@ HELP_EXAMPLES = {
     "wiki mods rowid": "pypoe_exporter wiki mods rowid 0 5 --print",
     "dat": "pypoe_exporter dat json out.json --files Data/Balance/BaseItemTypes.datc64",
     "dat json": "pypoe_exporter dat json out.json --files Data/Balance/BaseItemTypes.datc64",
+    "dat parquet": "pypoe_exporter dat parquet out --files Data/Balance/ItemClasses.datc64",
     "setup": "pypoe_exporter setup perform",
     "config": "pypoe_exporter config",
     "config show": "pypoe_exporter config show",
@@ -172,7 +174,9 @@ def _main():
         setup_config()
         dat_parser = main_sub.add_parser("dat", help=".dat export")
         dat_parser.set_defaults(func=lambda args: dat_parser.print_help())
-        JSONExportHandler(dat_parser.add_subparsers(help="Export type"))
+        formats = dat_parser.add_subparsers(help="Export type")
+        JSONExportHandler(formats)
+        ParquetExportHandler(formats)
         WikiHandler(main_sub)
         WikiHandler2(main_sub)
         # In that order..

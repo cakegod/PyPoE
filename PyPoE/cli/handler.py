@@ -39,6 +39,8 @@ Documentation
 # =============================================================================
 
 # Python
+import argparse
+import os
 import traceback
 
 # 3rd Party
@@ -77,7 +79,7 @@ class BaseHandler:
 
     def _show_error(self, e):
         console("%s: %s" % (e.__class__.__name__, "".join(e.args)), msg=Msg.error)
-        return -1
+        return 1
 
     def print_sep(self, char="-"):
         console(char * 70)
@@ -113,9 +115,24 @@ class ConfigHandler(BaseHandler):
             raise ConfigError("Config validation failed.")
 
         # Parsing stuff
-        self.parser = sub_parser.add_parser("config", help="Edit config options")
-        self.parser.set_defaults(func=self._help)
+        self.parser = sub_parser.add_parser(
+            "config",
+            help="Show and edit config options",
+            epilog=(
+                "Examples:\n"
+                "  pypoe_exporter config\n"
+                "  pypoe_exporter config set poe2_data_dir /data/0.5.5.10\n"
+                "  pypoe_exporter config get poe2_data_dir"
+            ),
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+        self.parser.set_defaults(func=self.show)
         config_sub = self.parser.add_subparsers()
+
+        show_parser = config_sub.add_parser(
+            "show", help="Show the config file, its values and missing options"
+        )
+        show_parser.set_defaults(func=self.show)
 
         print_debug_parser = config_sub.add_parser(
             "print_debug", help="Prints out all registered and internal options for debugging."
@@ -147,6 +164,45 @@ class ConfigHandler(BaseHandler):
             action="store",
             help="Value to set",
         )
+
+    def show(self, args):
+        """Print the config file in use, current values and missing options.
+
+        Parameters
+        ----------
+        args : argparse.Namespace
+            namespace object as passed from argument parser
+
+        Returns
+        -------
+        int
+            success code
+        """
+        path = getattr(self.config, "filename", None) or "<unknown>"
+        console("Config file: %s" % path)
+        console("File exists: %s" % ("yes" if path and os.path.isfile(path) else "no"))
+
+        spec = set(self.config.optionspec.keys())
+        real = set(self.config.option.keys())
+        missing = sorted(spec.difference(real))
+        configured = sorted(spec.intersection(real))
+
+        console("")
+        console("Values:")
+        if configured:
+            for key in configured:
+                console("  %s = %s" % (key, self.config.option[key]))
+        else:
+            console("  (none)")
+
+        console("")
+        console("Missing:")
+        if missing:
+            for key in missing:
+                console("  %s" % key, msg=Msg.error)
+        else:
+            console("  (none)")
+        return 0
 
     def print_debug(self, args):
         """

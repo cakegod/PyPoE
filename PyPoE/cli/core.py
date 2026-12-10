@@ -162,15 +162,35 @@ def run(parser, config):
     if hasattr(args, "func"):
         try:
             code = args.func(args)
-        except Exception:
-            console(traceback.format_exc(), msg=Msg.error)
-            code = -1
+        except KeyboardInterrupt:
+            console("Interrupted.", msg=Msg.error)
+            sys.exit(130)
+        except SystemExit:
+            raise
+        except Exception as exc:
+            if getattr(args, "debug", False):
+                console(traceback.format_exc(), msg=Msg.error)
+            else:
+                console("Error: %s: %s" % (type(exc).__name__, exc), msg=Msg.error)
+            code = 1
     else:
         parser.print_help()
         code = 0
 
-    config.validate(config.validator)
-    config.write()
+    try:
+        config.validate(config.validator)
+        config.write()
+    except Exception as exc:
+        if getattr(args, "debug", False):
+            console(traceback.format_exc(), msg=Msg.error)
+        else:
+            console("Config error: %s" % exc, msg=Msg.error)
+        code = 1
+
+    if code is None:
+        code = 0
+    elif isinstance(code, int) and code < 0:
+        code = 1
     sys.exit(code)
 
 

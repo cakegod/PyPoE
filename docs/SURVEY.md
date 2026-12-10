@@ -270,6 +270,35 @@ This measurement is for a small slice. A full export will pay the same fixed
 cost once. The fix is still worth it: it is the difference between a 1-second
 and an 8-second command, and it removes a 1.4 GB floor.
 
+## Suite triage (2026-12-10)
+
+The first run stopped in collection. After the repairs below, `pytest -q` reports
+**395 passed, 3 failed, 1,548 skipped, 0 errors**. The 3 failures are the wiki
+links left for Fábio.
+
+No failure came from a moved game table, column or id. The dat and translation
+tests use local fixtures; the patchserver tests need a live server.
+
+| File | Test(s) | Error | Verdict | Evidence |
+|---|---|---|---|---|
+| `test_wiki_item_parser.py` | `TestBaseParser` collection | `AttributeError: _SKILL_ID_TO_PROJECTILE_MAP` | stale test | `ItemsParser` has no projectile map. The mapping no longer exists, so the auto-add line was removed. |
+| `test_parser.py` | `test_interwiki_linker` (3) | expected `[[Level|level]]`, `[[Stun Support|level 6 Stun]]`, `[[Faster Casting Support|level 10 Faster Casting]]` | stale test, needs Fábio | `_inter_wiki_map` has a `Stun` link but no `Level` or `Faster Casting` entry. The desired wiki text is not documented. |
+| `test_dat.py` | `test_dat_file` | `KeyError: 'TestSpec.dat'` | stale test | `dat_testspec.py` used `Specification({...})`; the constructor needs `Specification(1, {...})`. |
+| `test_dat.py` | `test_validation_errors` (8) | `DID NOT RAISE` | stale test | The 8 validation fixtures used the same old constructor. All 13 specification fixtures now pass `1`. |
+| `test_dat.py` | `test_runtime_missing_specification` | `TypeError: missing specification` | stale test | `DatFile` requires a specification in `dev` as well. The test now passes `specification=None`. |
+| `test_dat.py` | `test_runtime_rowsize_mismatch` | `DID NOT RAISE` | stale test | The fixture spec was 4 bytes, data rows were 24. `DatReader` raises only when the spec is larger (`cast_size > table_record_length`); the fixture is now 28 bytes. The new smaller-spec test proves the accepted side. |
+| `test_dat.py` | `test_runtime_missing_foreign_key[runtime_missing_foreign_key1.py]` | duplicate `specification` keyword | stale test | The test put the spec in `read_options`. It now passes `specification` to the constructor. |
+| `test_dat.py` | `test_runtime_missing_foreign_key[runtime_missing_foreign_key2.py]` | `DID NOT RAISE` | code defect | A missing key returns an empty `IndexResult`, which is false. `_set_value` now raises `KeyError` and reports the missing foreign key. |
+| `test_dat.py` | `test_relations[True]`, `test_enums[True]` | `int has no attribute is_pointer` | code defect | `get_file` passed the dereferenced `row[key]`; `_dv_set_value` needs the raw `row[index]`. Fixed. |
+| `test_dat.py` | `test_relations[False]`, `test_enums[False]`, `test_getitem` | duplicate `specification` keyword | stale test | Same `read_options` API misuse; moved the spec to the constructor. |
+| `test_translations.py` | `test_get_translation_simple[tags0]`, `test_reverse_translation_simple[tags0]` | empty result | code defect | The `no_description` regex used `\s*` and consumed the following `description` token. It now uses spaces and tabs only. tags0 also needed the tuple-to-list test fix below. |
+| `test_translations.py` | `test_get_translation_simple[tags1-9]` (9) | empty result, `TranslationWarning` | stale test | The tests passed a tuple `(1,)`; `get_translation` accepts a list or dict. The test now passes `list(values)`. |
+| `test_translations.py` | `test_functionality` (4) | empty result | code defect | Same swallowed first `description` block; fixed by the regex change. |
+| `test_mods.py` | `TestGetModFromId::test` | `AttributeError: parent` | stale test | `DatRecordOverride` did not set `parent` or `rowid`; added both. |
+| `test_mods.py` | `test_domain_and_generation_type` | expected one record, got `[]` | stale test | The fake used `GenerationTYpe`; the field is `GenerationType`. The function returns a list, so the test expects `[record]`. |
+| `test_mods.py` | `test_level` | expected a level 50 mod at level 30 | stale test | `30 < 50` correctly excludes it. The test now uses level 50 and expects both eligible prefixes. |
+| `test_patchserver.py` | 15 tests | `ConnectionRefusedError` | stale test | The tests have no skip guard for a filtered network. The fixtures now skip on `OSError`; 15 skipped. |
+
 ## Confirmed defects, in order of value
 
 1. **DAT export is silently broken on current bundles.** Exit 0, `[]` output.

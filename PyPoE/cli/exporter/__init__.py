@@ -25,35 +25,30 @@ Agreement
 See PyPoE/LICENSE
 """
 
-# =============================================================================
-# Imports
-# =============================================================================
+from pathlib import Path
 
-# Python
-import os
-import warnings
-
-# 3rd-Party
-from colorama import init
-
-# self
-from PyPoE import APP_DIR
+from PyPoE import _get_app_dir
 from PyPoE.cli.config import ConfigHelper
-from PyPoE.cli.core import OutputHook
-
-# =============================================================================
-# Globals
-# =============================================================================
 
 __all__ = ["CONFIG_PATH", "config"]
 
-CONFIG_PATH = os.path.join(APP_DIR, "exporter.conf")
+# All exporter modules share this object; keep it in memory until the CLI runs.
+config = ConfigHelper(infile=[])
 
-config = ConfigHelper(infile=CONFIG_PATH)
 
-# =============================================================================
-# Init
-# =============================================================================
+def _config_path():
+    return Path(_get_app_dir()) / "exporter.conf"
 
-init()
-OutputHook(warnings.showwarning)
+
+def __getattr__(name):
+    if name == "CONFIG_PATH":
+        return str(_config_path())
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def load_config():
+    """Load persisted options at CLI startup, retaining the shared object."""
+    path = _config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    config.clear()
+    config.__init__(infile=str(path))

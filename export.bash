@@ -6,6 +6,7 @@ IMG=()
 export ALL_EXPORTERS=(gem-skills items passives skills masteries mods monsters areas maps incursion-rooms modules)
 EXPORTERS=()
 WIKI=wiki
+CACHE_MODE=false
 
 # check if value is in array
 # https://stackoverflow.com/a/68702551/2063518
@@ -51,7 +52,7 @@ options:
   -t, --threads         number of threads that can read wiki pages simultaneously (equivalent to the -w-mt pypoe argument)
   -u, --username        wiki username (if not supplied pypoe will prompt several times during the export)
   -p, --password        wiki password (if not supplied pypoe will prompt several times during the export)
-  -2, --poe2            export poe2 data to poe2wiki.net (if the code is working yet)
+  -2, --poe2            export PoE 2 data (prefer: pypoe_exporter poe2wiki all --wiki-dry-run)
 
   -w, --write           export to the file system
                       - alias for '$(basename $0)' -- --write
@@ -62,7 +63,7 @@ options:
   -e, --export          perform a full export to the wiki
                       - alias for '$(basename $0)' -i .png -- -w -w-pc
 
-  -c, --cache           perform a null edit and cache purge of every page managed by the exporter
+  -c, --cache           PoE 1 only: perform a null edit and cache purge of managed pages
                       - alias for '$(basename $0)' -- -w -w-dr -w-pc all'
   exit $1
 }
@@ -122,6 +123,7 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
     -c | --cache)
+        CACHE_MODE=true
         ARGS+=(-w -w-dr -w-pc all)
         IMG=(--store-images --convert-images)
         shift
@@ -151,6 +153,12 @@ while [[ $# -gt 0 ]]; do
         ;;
   esac
 done
+
+if [[ $WIKI == poe2wiki && $CACHE_MODE == true ]]; then
+  echo "export.bash: --cache is not supported with --poe2; PoE 2 dry runs do not purge pages." >&2
+  echo "For an offline PoE 2 export, run: pypoe_exporter poe2wiki all --wiki-dry-run" >&2
+  exit 2
+fi
 
 set -e
 

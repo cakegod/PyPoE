@@ -38,7 +38,7 @@ from pathlib import Path
 # 3rd-party
 import pytest
 
-from PyPoE.cli.exporter import config
+from PyPoE.cli.exporter import CONFIG_PATH, config, load_config
 from PyPoE.cli.exporter.core import setup_config
 
 # self
@@ -193,7 +193,10 @@ def rr(file_system: FileSystem, poe_version: VERSION) -> dat.RelationalReader:
 
 
 @pytest.fixture(scope="session")
-def cli_config():
+def cli_config(poe_version):
+    # The legacy game-data tests opt into the user's extracted table setup.
+    if poe_version != VERSION.POE2 and Path(CONFIG_PATH).is_file():
+        load_config()
     setup_config()
     config.set_option("language", "English")
 

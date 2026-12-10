@@ -1,9 +1,15 @@
-[tool.black]
+[tool.ruff]
 line-length = 100
-target-version = ["py311"]
+target-version = "py311"
+extend-exclude = ["PyPoE/ui", "*.md"]
 
-[tool.isort]
-profile = "black"
+[tool.ruff.lint]
+select = ["E", "W", "F", "I"]
+ignore = ["E203"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.pytest.ini_options]
 markers = [
@@ -44,11 +50,10 @@ numpy = "^2.2.1"
 
 
 [tool.poetry.group.dev.dependencies]
-isort = "^5.11.4"
-black = "^22.12.0"
-flake8 = "^6.0.0"
-pytest = "^7.2.0"
-pre-commit = "^2.21.0"
+pytest = "^8"
+pre-commit = "^4"
+ruff = "^0.17.6"
+
 
 [build-system]
 requires = ["poetry-core"]

@@ -389,6 +389,29 @@ class ItemsParser(SkillParserShared):
         "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
     }
 
+    # Inherent skills on these item classes can roll levels 1-20.
+    _INHERENT_SKILL_LEVEL_CLASSES = {
+        "Claw",
+        "Dagger",
+        "One Hand Sword",
+        "One Hand Axe",
+        "One Hand Mace",
+        "Bow",
+        "Two Hand Sword",
+        "Two Hand Axe",
+        "Two Hand Mace",
+        "Talisman",
+        "FishingRod",
+        "Warstaff",
+        "Crossbow",
+        "Flail",
+        "Sceptre",
+        "Wand",
+        "Staff",
+    }
+    _INHERENT_SKILL_MAX_LEVEL = 20
+    _INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}
+
     _FORCE_INVENTORY_ICON_BY_ID = {
         # =================================================================
         # Skill Gems
@@ -1468,6 +1491,13 @@ class ItemsParser(SkillParserShared):
 
         return True
 
+    def _inherent_skill_max_level(self, effect_id):
+        max_level = 0
+        for row in self.rr["GrantedEffectsPerLevel.dat64"]:
+            if row["GrantedEffect"] and row["GrantedEffect"]["Id"] == effect_id:
+                max_level = max(max_level, row["Level"])
+        return min(max_level, self._INHERENT_SKILL_MAX_LEVEL)
+
     def _type_inherent_skill(self, infobox, base_item_type):
         if "BaseItemType" not in self.rr["ItemInherentSkills.dat64"].index:
             self.rr["ItemInherentSkills.dat64"].build_index("BaseItemType")
@@ -1486,13 +1516,19 @@ class ItemsParser(SkillParserShared):
         if base_item_type["ItemClass"]["Id"] == "Spear":
             skills.append("SpearThrowPlayer")
 
+        can_roll_levels = base_item_type["ItemClass"]["Id"] in self._INHERENT_SKILL_LEVEL_CLASSES
         i = 0
         while i < len(skills):
-            infobox[f"inherent_skill{i + 1}_id"] = skills[i]
-            # Level 0 by default
-            if skills[i] in {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}:
-                infobox[f"inherent_skill{i + 1}_min_level"] = 0
-                infobox[f"inherent_skill{i + 1}_max_level"] = 0
+            prefix = f"inherent_skill{i + 1}_"
+            infobox[prefix + "id"] = skills[i]
+            if skills[i] in self._INHERENT_SKILL_FIXED_LEVELS:
+                infobox[prefix + "min_level"] = 0
+                infobox[prefix + "max_level"] = 0
+            elif can_roll_levels:
+                max_level = self._inherent_skill_max_level(skills[i])
+                if max_level > 1:
+                    infobox[prefix + "min_level"] = 1
+                    infobox[prefix + "max_level"] = max_level
             i = i + 1
 
         return True

@@ -30,6 +30,8 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
+import pytest
+
 from PyPoE.poe.file import psg
 
 # self
@@ -48,5 +50,10 @@ from PyPoE.poe.file import psg
 
 
 def test_psg(file_system, rr):
+    path = "Metadata/PassiveSkillGraph.psg"
+    try:
+        raw = file_system.get_file(path)
+    except FileNotFoundError:
+        pytest.skip("%s is not in this data-only cache" % path)
     f = psg.PSGFile(passive_skills_dat_file=rr)
-    f.read(file_system.get_file("Metadata/PassiveSkillGraph.psg"))
+    f.read(raw)

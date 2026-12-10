@@ -38,6 +38,7 @@ import pytest
 # self
 from PyPoE.cli.exporter.core import config
 from PyPoE.cli.exporter.wiki.parsers import item
+from PyPoE.poe import constants
 
 # =============================================================================
 # Globals
@@ -52,14 +53,22 @@ ERR = "Test relies on the cli client being setup properly to run."
 
 @pytest.fixture(scope="module")
 def item_parser(poe_version, cli_config):
+    if poe_version == constants.VERSION.POE2:
+        pytest.skip(
+            "legacy wiki item parser test needs a PoE 1 export temp dir; "
+            "the PoE 2 cache has no extracted Data files"
+        )
     # TODO: A bit of hacky bandaid
     try:
         path = config["Config"]["temp_dir"]
     except KeyError:
         pytest.skip(ERR)
 
-    if not os.path.exists(path):
-        pytest.skip(ERR)
+    if not os.path.exists(path) or not (
+        os.path.exists(os.path.join(path, "Data", "BaseItemTypes.dat"))
+        or os.path.exists(os.path.join(path, "Data", "BaseItemTypes.datc64"))
+    ):
+        pytest.skip(ERR + " The temp dir has no extracted Data tables.")
 
     return item.ItemsParser(base_path=path)
 

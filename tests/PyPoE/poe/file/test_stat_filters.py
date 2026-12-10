@@ -30,6 +30,8 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
+import pytest
+
 from PyPoE.poe.file import stat_filters
 
 # self
@@ -48,5 +50,10 @@ from PyPoE.poe.file import stat_filters
 
 
 def test_stat_filter_file(file_system):
+    path = "Metadata/StatDescriptions/skillpopup_stat_filters.txt"
+    try:
+        raw = file_system.get_file(path)
+    except FileNotFoundError:
+        pytest.skip("%s is not in this data-only cache; a full client install is needed" % path)
     f = stat_filters.StatFilterFile()
-    f.read(file_system.get_file("Metadata/StatDescriptions/skillpopup_stat_filters.txt"))
+    f.read(raw)

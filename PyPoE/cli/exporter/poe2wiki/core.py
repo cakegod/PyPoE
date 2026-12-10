@@ -30,10 +30,12 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
+import argparse
 
 # self
 from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki.admin import ADMIN_HANDLERS
+from PyPoE.cli.exporter.poe2wiki.all import AllCommandHandler
 from PyPoE.cli.exporter.poe2wiki.parsers import WIKI_HANDLERS
 from PyPoE.cli.handler import BaseHandler
 
@@ -59,7 +61,17 @@ class WikiHandler(BaseHandler):
         )
 
         # Parser
-        self.parser = sub_parser.add_parser("poe2wiki", help="PoE2 Wiki Exporter")
+        self.parser = sub_parser.add_parser(
+            "poe2wiki",
+            help="PoE2 Wiki Exporter",
+            epilog=(
+                "Examples:\n"
+                "  pypoe_exporter poe2wiki all --wiki-dry-run\n"
+                "  pypoe_exporter poe2wiki ascendancy name Deadeye Titan -w --wiki-dry-run\n"
+                "  pypoe_exporter poe2wiki items item rowid 0 5 --print"
+            ),
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
         self.parser.set_defaults(func=lambda args: self.parser.print_help())
         wiki_sub = self.parser.add_subparsers()
 
@@ -68,3 +80,6 @@ class WikiHandler(BaseHandler):
 
         for handler in ADMIN_HANDLERS:
             handler(wiki_sub)
+
+        # The all command is not a builder parser; it owns the one-process run.
+        AllCommandHandler(wiki_sub)

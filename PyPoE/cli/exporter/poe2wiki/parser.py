@@ -92,6 +92,10 @@ from PyPoE.poe.text import parse_description_tags
 # Globals
 # =============================================================================
 
+# The all command can reuse the expensive table and translation caches.
+# Each key is a data root plus language.
+_SHARED_CONTEXTS = {}
+
 __all__ = [
     "BaseParser",
     "WikiCondition",
@@ -135,11 +139,16 @@ def _get_poe2_data_path(base_path):
     if _is_poe2_root(base_path):
         return base_path
 
-    repo_root = os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-    )
-    cache_root = os.path.join(repo_root, ".cache", "pypoe2")
-    if os.path.isdir(cache_root):
+    roots = [
+        os.getcwd(),
+        os.path.dirname(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+        ),
+    ]
+    for root in roots:
+        cache_root = os.path.join(root, ".cache", "pypoe2")
+        if not os.path.isdir(cache_root):
+            continue
         caches = [
             os.path.join(cache_root, name)
             for name in os.listdir(cache_root)
@@ -784,47 +793,72 @@ class BaseParser:
 
     def __init__(self, base_path, parsed_args=[]):
         self.parsed_args = parsed_args
-        # This exporter is PoE 2 only. Do not depend on the global version.
-        self.specification = load(version=gameconstants.VERSION.POE2)
-
         self.base_path = base_path
-        self.file_system = FileSystem(root_path=_get_poe2_data_path(base_path))
-
-        opt = {
-            "use_dat_value": False,
-            "auto_build_index": True,
-            "x64": True,
-        }
-
-        # Load rr and translations which will be undoubtedly be needed for
-        # parsing
-        self.rr = RelationalReader(
-            path_or_file_system=self.file_system,
-            files=self._files,
-            read_options=opt,
-            specification=self.specification,
-            raise_error_on_missing_relation=False,
-            language=config.get_option("language", safe=False),
-        )
-        install_data_dependant_quantifiers(self.rr)
-        self.tc = TranslationFileCache(
-            path_or_file_system=self.file_system, sequel=2, **self._TC_KWARGS
-        )
-        for file_name in self._translations:
-            self.tc[file_name]
-
-        self.ot = OTFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.it = ITFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.custom = get_custom_translation_file(sequel=2)
-
         self._img_path = None
         self.lang = config.get_option("language", safe=False)
+
+        # This exporter is PoE 2 only. Do not depend on the global version.
+        specification = load(version=gameconstants.VERSION.POE2)
+        data_root = _get_poe2_data_path(base_path)
+        count_only = bool(getattr(parsed_args, "count_only", False))
+        shared = count_only or bool(getattr(parsed_args, "shared_context", False))
+        shared_key = (os.path.abspath(data_root), self.lang)
+
+        if shared and shared_key in _SHARED_CONTEXTS:
+            context = _SHARED_CONTEXTS[shared_key]
+            self.specification = context["specification"]
+            self.file_system = context["file_system"]
+            self.rr = context["rr"]
+            self.tc = context["tc"]
+            self.ot = context["ot"]
+            self.it = context["it"]
+            self.custom = context["custom"]
+        else:
+            self.specification = specification
+            self.file_system = FileSystem(root_path=data_root)
+
+            opt = {
+                "use_dat_value": False,
+                "auto_build_index": True,
+                "x64": True,
+            }
+
+            # Load rr and translations which will be undoubtedly be needed for
+            # parsing.
+            self.rr = RelationalReader(
+                path_or_file_system=self.file_system,
+                files=self._files,
+                read_options=opt,
+                specification=self.specification,
+                raise_error_on_missing_relation=False,
+                language=self.lang,
+            )
+            if not count_only:
+                install_data_dependant_quantifiers(self.rr)
+            self.tc = TranslationFileCache(
+                path_or_file_system=self.file_system, sequel=2, **self._TC_KWARGS
+            )
+            self.ot = OTFileCache(
+                path_or_file_system=self.file_system,
+            )
+            self.it = ITFileCache(
+                path_or_file_system=self.file_system,
+            )
+            self.custom = get_custom_translation_file(sequel=2)
+
+            if shared:
+                _SHARED_CONTEXTS[shared_key] = {
+                    "specification": self.specification,
+                    "file_system": self.file_system,
+                    "rr": self.rr,
+                    "tc": self.tc,
+                    "ot": self.ot,
+                    "it": self.it,
+                    "custom": self.custom,
+                }
+
+        for file_name in self._translations:
+            self.tc[file_name]
 
     def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
         self.rr[dat_file_name].build_index(column_id)

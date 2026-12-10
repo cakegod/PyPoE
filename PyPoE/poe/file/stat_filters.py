@@ -99,9 +99,14 @@ class StatFilterFile(AbstractFileReadOnly):
 
     _re_find_sections = re.compile(
         # header
-        r"^(?:" r"group (?P<group>[\w]+)|" r'(?P<skill_id>[\w]+) "(?P<file>[\w/\.]+)"' r")[\r\n]+"
+        r"^(?:"
+        r"group (?P<group>[\w]+)|"
+        r'(?P<skill_id>[\w]+) "(?P<file>[\w/\.]+)"'
+        r")[\r\n]+"
         # contents
-        r"^{" r"(?P<contents>[^}]*)" r"^}",
+        r"^{"
+        r"(?P<contents>[^}]*)"
+        r"^}",
         re.UNICODE | re.MULTILINE,
     )
 

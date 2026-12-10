@@ -57,7 +57,6 @@ Index Records
 # Imports
 # =============================================================================
 
-
 # python
 import struct
 from array import array

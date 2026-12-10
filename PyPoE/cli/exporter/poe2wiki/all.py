@@ -377,9 +377,7 @@ class AllCommandHandler(ExporterHandler):
                     else:
                         result = getattr(source, builder.method)(parsed_args)
                         builder_failures += self._render_result(result)
-                        pages, created, updated, blocked = self._count_pages(
-                            result, titles
-                        )
+                        pages, created, updated, blocked = self._count_pages(result, titles)
                         del result
                         release_memory()
                 except Exception as exc:

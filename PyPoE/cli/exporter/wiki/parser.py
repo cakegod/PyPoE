@@ -1624,7 +1624,7 @@ class BaseParser:
         # Warn about missing translations
         if result.missing_ids:
             warnings.warn(
-                f'Mod {mod["Id"] if mod is not None else "??"}: Missing translations for ids'
+                f"Mod {mod['Id'] if mod is not None else '??'}: Missing translations for ids"
                 f" {result.missing_ids} and values {result.missing_values}",
                 MissingIdentifierWarning,
             )

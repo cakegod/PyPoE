@@ -91,18 +91,14 @@ HELP_EXAMPLES = {
     "poe2wiki mods": "pypoe_exporter poe2wiki mods rowid 0 5 --print",
     "poe2wiki mods rowid": "pypoe_exporter poe2wiki mods rowid 0 5 --print",
     "poe2wiki passive": "pypoe_exporter poe2wiki passive passive rowid 0 5 --print",
-    "poe2wiki passive passive rowid": (
-        "pypoe_exporter poe2wiki passive passive rowid 0 5 --print"
-    ),
+    "poe2wiki passive passive rowid": ("pypoe_exporter poe2wiki passive passive rowid 0 5 --print"),
     "poe2wiki passive alternate rowid": (
         "pypoe_exporter poe2wiki passive alternate rowid 0 5 --print"
     ),
     "poe2wiki area": "pypoe_exporter poe2wiki area rowid 0 5 --print",
     "poe2wiki area rowid": "pypoe_exporter poe2wiki area rowid 0 5 --print",
     "poe2wiki incursion": "pypoe_exporter poe2wiki incursion rooms rowid 0 5 --print",
-    "poe2wiki incursion rooms rowid": (
-        "pypoe_exporter poe2wiki incursion rooms rowid 0 5 --print"
-    ),
+    "poe2wiki incursion rooms rowid": ("pypoe_exporter poe2wiki incursion rooms rowid 0 5 --print"),
     "poe2wiki lua": "pypoe_exporter poe2wiki lua keywords --print",
     "poe2wiki lua ot": "pypoe_exporter poe2wiki lua ot --print",
     "poe2wiki lua minimap": "pypoe_exporter poe2wiki lua minimap --print",
@@ -119,7 +115,7 @@ HELP_EXAMPLES = {
     "poe2wiki ascendancy rowid": (
         "pypoe_exporter poe2wiki ascendancy rowid 0 37 -w --wiki-dry-run"
     ),
-    "wiki": "pypoe_exporter wiki items item name \"Silver Flask\" --print",
+    "wiki": 'pypoe_exporter wiki items item name "Silver Flask" --print',
     "wiki items item rowid": "pypoe_exporter wiki items item rowid 0 5 --print",
     "wiki mods rowid": "pypoe_exporter wiki mods rowid 0 5 --print",
     "dat": "pypoe_exporter dat json out.json --files Data/Balance/BaseItemTypes.datc64",

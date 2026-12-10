@@ -33,9 +33,7 @@ TABLES_POE1 = {
 
 def test_cache_parses_real_tables(poe_version):
     if not (CACHE / "Bundles2" / "_.index.bin").is_file():
-        pytest.skip(
-            "data cache not found at %s; run pypoe_fetch --poe2 --patch 0.5.5.10" % CACHE
-        )
+        pytest.skip("data cache not found at %s; run pypoe_fetch --poe2 --patch 0.5.5.10" % CACHE)
 
     specification = load(version=poe_version)
     x64 = poe_version == constants.VERSION.POE2
@@ -45,9 +43,7 @@ def test_cache_parses_real_tables(poe_version):
     for name, expected_rows in tables.items():
         if find_table_path(file_system, name, specification, x64) is None:
             pytest.skip(
-                missing_table_reason(
-                    name, specification, x64, data_root=file_system.root_path
-                )
+                missing_table_reason(name, specification, x64, data_root=file_system.root_path)
             )
         data_file, _ = read_dat_file(file_system, name, specification, x64)
         assert data_file.reader.table_rows == expected_rows, name

@@ -58,12 +58,10 @@ class AscendancyWikiCondition(parser.WikiCondition):
     INDENT = 2
 
     def _get_text(self):
-        return (
-            "{{Ascendancy class\n"
-            "|name = %s\n"
-            "|flavour_text = %s\n"
-            "}}"
-        ) % (self.data["name"], self.data["flavour_text"])
+        return ("{{Ascendancy class\n|name = %s\n|flavour_text = %s\n}}") % (
+            self.data["name"],
+            self.data["flavour_text"],
+        )
 
 
 class AscendancyCommandHandler(ExporterHandler):
@@ -141,9 +139,7 @@ class AscendancyParser(parser.BaseParser):
             return r
 
         for row in rows:
-            flavour_text = (row["FlavourText"] or "").replace("\r\n", "\n").replace(
-                "\r", "\n"
-            )
+            flavour_text = (row["FlavourText"] or "").replace("\r\n", "\n").replace("\r", "\n")
             if not row["Id"] or not flavour_text:
                 console(
                     'Skipping ascendancy "%s" with no Id or FlavourText' % row["Name"],

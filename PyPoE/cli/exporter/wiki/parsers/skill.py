@@ -532,7 +532,7 @@ class SkillParserShared(parser.BaseParser):
                 lvl_effects = gra_eff_per_lvl[level]
             if lvl_effects is None:
                 console(
-                    f"Missing level data for \"{gra_eff['Id']}\" at level {level}. Skipping.",
+                    f'Missing level data for "{gra_eff["Id"]}" at level {level}. Skipping.',
                     msg=Msg.error,
                 )
                 return
@@ -545,7 +545,7 @@ class SkillParserShared(parser.BaseParser):
                 lvl_stats = gra_eff_stats_pl[level]
             if lvl_stats is None:
                 console(
-                    f"Missing level stats data for \"{gra_eff['Id']}\" at level {level}. Skipping.",
+                    f'Missing level stats data for "{gra_eff["Id"]}" at level {level}. Skipping.',
                     msg=Msg.error,
                 )
                 return
@@ -1089,7 +1089,7 @@ class SkillParser(SkillParserShared):
                 )
             except Exception:
                 console(
-                    f"Error when parsing skill \"{skill['Id']}\" at {skill.rowid}:", msg=Msg.error
+                    f'Error when parsing skill "{skill["Id"]}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 

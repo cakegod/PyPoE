@@ -74,9 +74,7 @@ def test_definitions(dat_file_name, file_system, poe_version):
     path = find_table_path(file_system, dat_file_name, specification, x64)
     if path is None:
         pytest.skip(
-            missing_table_reason(
-                dat_file_name, specification, x64, data_root=file_system.root_path
-            )
+            missing_table_reason(dat_file_name, specification, x64, data_root=file_system.root_path)
         )
 
     data_file, path = read_dat_file(file_system, dat_file_name, specification, x64)

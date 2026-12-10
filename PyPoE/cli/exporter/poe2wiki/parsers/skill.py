@@ -501,14 +501,14 @@ class SkillParserShared(parser.BaseParser):
             else:
                 lvl_effects = None
                 warnings.warn(
-                    f'GrantedEffectsPerLevel is missing level {lvl_stats["GemLevel"]} which'
+                    f"GrantedEffectsPerLevel is missing level {lvl_stats['GemLevel']} which"
                     " GrantedEffectStatSetsPerLevel has."
                 )
 
             if lvl_effects is not None and lvl_effects["Level"] != lvl_stats["GemLevel"]:
                 lvl_effects = None
                 warnings.warn(
-                    f'GrantedEffectsPerLevel is missing level {lvl_stats["GemLevel"]} which'
+                    f"GrantedEffectsPerLevel is missing level {lvl_stats['GemLevel']} which"
                     " GrantedEffectStatSetsPerLevel has."
                 )
 
@@ -1060,7 +1060,7 @@ class SkillParser(SkillParserShared):
             if skill_gem:
                 if not parsed_args.allow_skill_gems:
                     console(
-                        f"Skipping skill gem skill \"{skill['Id']}\" at row {skill.rowid}",
+                        f'Skipping skill gem skill "{skill["Id"]}" at row {skill.rowid}',
                         msg=Msg.warning,
                     )
                     continue
@@ -1081,7 +1081,7 @@ class SkillParser(SkillParserShared):
                 )
             except Exception:
                 console(
-                    f"Error when parsing skill \"{skill['Id']}\" at {skill.rowid}:", msg=Msg.error
+                    f'Error when parsing skill "{skill["Id"]}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 

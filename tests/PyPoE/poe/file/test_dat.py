@@ -272,12 +272,12 @@ class TestDatValue:
         assert self.dv_pointer.get_value() == "test", "Value should be identical"
 
         # Property Tests
-        assert (
-            self.dv_pointer.data_size == self.dv_pointer.child.size
-        ), "Should return the size of the child"
-        assert (
-            self.dv_pointer.data_start_offset == self.dv_pointer.value
-        ), "Should return the self.dv_pointer.value, i.e. the pointer"
+        assert self.dv_pointer.data_size == self.dv_pointer.child.size, (
+            "Should return the size of the child"
+        )
+        assert self.dv_pointer.data_start_offset == self.dv_pointer.value, (
+            "Should return the self.dv_pointer.value, i.e. the pointer"
+        )
         assert (
             self.dv_pointer.data_end_offset == self.dv_pointer.value + self.dv_pointer.data_size
         ), "Should be the pointer + sizeof(child)"
@@ -306,15 +306,15 @@ class TestDatValue:
         assert self.dv_list.get_value() == [1, 2, 3], "Value should be identical"
 
         # Property Tests
-        assert (
-            self.dv_list.data_size == self.dv_list.value[0] * self.dv_list.children[0].size
-        ), "Should return sizeof(self) + sizeof(child)"
-        assert (
-            self.dv_list.data_start_offset == self.dv_list.value[1]
-        ), "Should return the self.dv_list.value, i.e. the pointer"
-        assert (
-            self.dv_list.data_end_offset == self.dv_list.value[1] + self.dv_list.data_size
-        ), "Should be the pointer + sizeof(child)"
+        assert self.dv_list.data_size == self.dv_list.value[0] * self.dv_list.children[0].size, (
+            "Should return sizeof(self) + sizeof(child)"
+        )
+        assert self.dv_list.data_start_offset == self.dv_list.value[1], (
+            "Should return the self.dv_list.value, i.e. the pointer"
+        )
+        assert self.dv_list.data_end_offset == self.dv_list.value[1] + self.dv_list.data_size, (
+            "Should be the pointer + sizeof(child)"
+        )
         assert self.dv_list.is_data is False, "Should not be data"
         assert self.dv_list.has_data is True, "Should have data"
         assert self.dv_list.is_pointer is False, "Should not be a pointer"

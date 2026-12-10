@@ -126,9 +126,9 @@ class TestTranslationFileCache:
         pass
 
     def test_get_file(self, tcache, dbase, dextended):
-        assert (
-            tcache.get_file("Metadata/StatDescriptions/descriptions_base.txt") == dbase
-        ), "Files should be identical"
+        assert tcache.get_file("Metadata/StatDescriptions/descriptions_base.txt") == dbase, (
+            "Files should be identical"
+        )
         assert (
             tcache.get_file("Metadata/StatDescriptions/descriptions_extended.txt") == dextended
         ), "Files should be identical"

@@ -145,9 +145,9 @@ class TestPatch:
             )
 
     def test_version(self, patch):
-        assert (
-            _re_version.match(patch.version) is not None
-        ), "patch.version result is expected to match the x.x.x.x format"
+        assert _re_version.match(patch.version) is not None, (
+            "patch.version result is expected to match the x.x.x.x format"
+        )
 
 
 @pytest.mark.dependency(depends=["test_socket"])

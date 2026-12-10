@@ -55,8 +55,7 @@ def test_psg(file_system, rr):
         raw = file_system.get_file(path)
     except FileNotFoundError:
         pytest.skip(
-            "%s is not in this data-only cache (data root: %s)"
-            % (path, file_system.root_path)
+            "%s is not in this data-only cache (data root: %s)" % (path, file_system.root_path)
         )
     f = psg.PSGFile(passive_skills_dat_file=rr)
     f.read(raw)

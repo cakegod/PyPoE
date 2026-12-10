@@ -101,19 +101,19 @@ class TestIDLRecord:
     def test_eq(self, idl_record, idl_record_extra):
         record, d = idl_record
         assert record == record, "Record should be equal to itself"
-        assert record == IDLRecord(
-            *d
-        ), "Record should be equal to record initialized with the same data"
-        assert (
-            not record == idl_record_extra
-        ), "Record should not be equal to record initialized with different data"
+        assert record == IDLRecord(*d), (
+            "Record should be equal to record initialized with the same data"
+        )
+        assert not record == idl_record_extra, (
+            "Record should not be equal to record initialized with different data"
+        )
         assert not record == 5, "Record should not be equal to other data types"
 
     def test_repr(self, idl_record):
         record, d = idl_record
-        assert (
-            eval(repr(record)) == record
-        ), "repr() should return an object that would create a valid IDLRecord"
+        assert eval(repr(record)) == record, (
+            "repr() should return an object that would create a valid IDLRecord"
+        )
 
 
 class TestIDLFile:
@@ -146,6 +146,6 @@ class TestIDLFile:
 
             with open(tmp_path, "rb") as f1:
                 with open(idl_path_result, "rb") as f2:
-                    assert (
-                        f1.read() == f2.read()
-                    ), "Written file should be equal to the write test file."
+                    assert f1.read() == f2.read(), (
+                        "Written file should be equal to the write test file."
+                    )

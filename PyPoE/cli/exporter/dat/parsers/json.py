@@ -9,7 +9,7 @@ Overview
 +----------+------------------------------------------------------------------+
 | Version  | 1.0.0a0                                                          |
 +----------+------------------------------------------------------------------+
-| Revision | $Id$                  |
+| Revision | $Id: 489a0179ffa032fd5451d862a2dfd70b96b5bd86 $                  |
 +----------+------------------------------------------------------------------+
 | Author   | Omega_K2                                                         |
 +----------+------------------------------------------------------------------+
@@ -34,8 +34,8 @@ import argparse
 from json import dump
 
 # self
-from PyPoE.cli.core import console
-from PyPoE.cli.exporter.dat.handler import DatExportHandler
+from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter.dat.handler import DatExportError, DatExportHandler
 
 # =============================================================================
 # Globals
@@ -101,13 +101,16 @@ class JSONExportHandler(DatExportHandler):
         self.add_default_arguments(self.json)
 
     def handle(self, args):
-        super().handle(args)
+        try:
+            super().handle(args)
+            dat_files = self._read_dat_files(args)
+        except DatExportError as e:
+            console(str(e), msg=Msg.error)
+            return 1
 
         dict_spec = args.spec.as_dict()
 
         with open(args.target, mode="w", encoding="ascii" if args.ascii else "utf-8") as f:
-            dat_files = self._read_dat_files(args)
-
             console("Building data object...")
             out = []
 

@@ -5,7 +5,6 @@ committed poe2db snapshot supplies those fields, so this builder does not need
 the game data. It never contacts the wiki.
 """
 
-import argparse
 import json
 import os
 from collections import OrderedDict
@@ -13,7 +12,6 @@ from pathlib import Path
 
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.poe2wiki import parser
 from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.cli.exporter.poe2wiki.parsers.item import ItemWikiCondition
 
@@ -46,10 +44,6 @@ class UniquesParser:
         self.fetched_at = data.get("fetched_at", "")
         self.source = data.get("source", "")
         self.uniques = data["uniques"]
-
-    @classmethod
-    def available(cls):
-        return DATA_FILE.is_file()
 
     def _rows(self, parsed_args):
         names = set(getattr(parsed_args, "name", []) or [])
@@ -155,7 +149,6 @@ class UniquesHandler(ExporterHandler):
             default="template",
             help="Output format.",
         )
-        self.parser.add_argument("--debug", action="store_true", help=argparse.SUPPRESS)
 
     def run(self, parsed_args):
         try:
@@ -178,5 +171,8 @@ class UniquesHandler(ExporterHandler):
                 path = os.path.join(out_dir, row["out_file"])
                 with open(path, "w", encoding="utf-8") as handle:
                     handle.write(text)
-        console("Rendered %s unique pages from %s" % (len(result), parser.path))
+        console(
+            "Rendered %s unique pages from %s (source %s, fetched %s)"
+            % (len(result), parser.path, parser.source, parser.fetched_at)
+        )
         return 0

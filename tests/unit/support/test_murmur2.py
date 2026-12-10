@@ -8,6 +8,6 @@ data = [
 ]
 
 
-@pytest.mark.parametrize("data,result,seed", data)
+@pytest.mark.parametrize(("data", "result", "seed"), data)
 def test_murmur2_32(data, result, seed):
     assert murmur2.murmur2_32(data, seed) == result

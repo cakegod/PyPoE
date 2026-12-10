@@ -26,11 +26,11 @@ Functions
 import os
 import re
 import warnings
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
 from pathlib import Path
-from typing import Callable
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
@@ -64,15 +64,15 @@ _ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
 
 __all__ = [
     "BaseParser",
-    "WikiCondition",
     "TagHandler",
+    "WikiCondition",
+    "apply_simple_column_map",
     "find_template",
     "format_result_rows",
     "make_inter_wiki_links",
     "parse_and_handle_description_tags",
     "process_keywords",
     "strip_keywords",
-    "apply_simple_column_map",
 ]
 
 DEFAULT_INDENT = 32
@@ -883,9 +883,10 @@ class BaseParser(ParserPrimitives):
                     stats.append(stat)
                     values.append(value)
         if mod is not None:
-            values = dict(
-                (stat, self._fix_sign(value, mod["Id"], stat)) for stat, value in zip(stats, values)
-            )
+            values = {
+                stat: self._fix_sign(value, mod["Id"], stat)
+                for stat, value in zip(stats, values, strict=False)
+            }
 
         result = self.tc[translation_file].get_translation(
             stats,

@@ -21,7 +21,7 @@ Documentation
     :exclude-members: clear, copy, default_factory, fromkeys, get, items, keys, pop, popitem, setdefault, update, values
 
 .. autoclass:: OTFileCache
-"""  # noqa
+"""
 
 from PyPoE.game.formats.common.keyvalues import (
     AbstractKeyValueFile,
@@ -73,8 +73,8 @@ class OTFile(AbstractKeyValueFile):
     Representation of a .ot file.
     """
 
-    SECTIONS = dict(
-        (s.NAME, s)
+    SECTIONS = {
+        s.NAME: s
         for s in [
             ActionKeyValueSection,
             AnimatedKeyValueSection,
@@ -85,7 +85,7 @@ class OTFile(AbstractKeyValueFile):
             SocketsKeyValueSection,
             StatsKeyValueSection,
         ]
-    )
+    }
 
     EXTENSION = ".ot"
 

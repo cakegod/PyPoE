@@ -45,7 +45,7 @@ class TestTags:
         ),
     ]
 
-    @pytest.mark.parametrize("input,output,handler_ids", sample_strings)
+    @pytest.mark.parametrize(("input", "output", "handler_ids"), sample_strings)
     def test_parsing_results(self, input, output, handler_ids):
         handlers = {hid: partial(sample_parser, id=hid) for hid in handler_ids}
 

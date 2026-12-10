@@ -161,13 +161,12 @@ Documentation
 """
 
 from collections import OrderedDict
-from typing import Tuple
 
 from PyPoE.game import constants
 from PyPoE.game.schemas.errors import SpecificationError
 from PyPoE.support.mixins import ReprMixin
 
-__all__ = ["Specification", "File", "Field", "VirtualField"]
+__all__ = ["Field", "File", "Specification", "VirtualField"]
 
 
 class _Common:
@@ -352,7 +351,9 @@ class File:
     ]
 
     def __init__(
-        self, fields: Tuple["Field", ...] = None, virtual_fields: Tuple["VirtualField", ...] = None
+        self,
+        fields: tuple["Field", ...] | None = None,
+        virtual_fields: tuple["VirtualField", ...] | None = None,
     ):
         """
         Parameters
@@ -369,16 +370,15 @@ class File:
             self.fields = OrderedDict[str, Field]()
         else:
             starting_fields_length = len(fields)
-            self.fields = OrderedDict(((field.name, field) for field in fields))
-        assert starting_fields_length == len(fields), (
-            "Field names must be unique within each file definition."
-        )
+            self.fields = OrderedDict((field.name, field) for field in fields)
+        if starting_fields_length != len(self.fields):
+            raise ValueError("Field names must be unique within each file definition.")
         fields = self.fields
 
         if virtual_fields is None:
             self.virtual_fields = OrderedDict[str, VirtualField]()
         else:
-            self.virtual_fields = OrderedDict(((field.name, field) for field in virtual_fields))
+            self.virtual_fields = OrderedDict((field.name, field) for field in virtual_fields)
         virtual_fields = self.virtual_fields
 
         # Set utility columns from the given data
@@ -507,17 +507,17 @@ class Field(_Common, ReprMixin):
     def __init__(
         self,
         type: str,
-        key: str = None,
-        key_id: str = None,
+        key: str | None = None,
+        key_id: str | None = None,
         key_offset: int = 0,
-        enum: str = None,
+        enum: str | None = None,
         unique: bool = False,
         file_path: bool = False,
-        file_ext: str = None,
-        display: str = None,
-        display_type: str = None,
-        description: str = None,
-        name: str = None,
+        file_ext: str | None = None,
+        display: str | None = None,
+        display_type: str | None = None,
+        description: str | None = None,
+        name: str | None = None,
     ):
         """
         All parameters except type are optional.
@@ -595,7 +595,7 @@ class VirtualField(_Common, ReprMixin):
 
     __slots__ = ["name", "fields", "zip", "alias"]
 
-    def __init__(self, name: str, fields: Tuple[str, ...], zip: bool = False, alias: bool = False):
+    def __init__(self, name: str, fields: tuple[str, ...], zip: bool = False, alias: bool = False):
         """
 
         Parameters
@@ -627,5 +627,5 @@ class Alias(VirtualField):
 
 
 class Zip(VirtualField):
-    def __init__(self, name: str, fields: Tuple[str, str]):
+    def __init__(self, name: str, fields: tuple[str, str]):
         super().__init__(name, fields, zip=True)

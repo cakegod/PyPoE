@@ -63,7 +63,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
     ```sh
     uv python install 3.15
     uv sync --locked --python 3.15
-    uv run --locked pre-commit install
+    uv run --locked pre-commit install --hook-type pre-commit --hook-type pre-push
     ```
 
     Use `uv run --locked` before commands, or activate `.venv` for the examples
@@ -78,8 +78,18 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
     `uv run --locked pytest -q -m live` to opt in to patch-server tests.
 
     Parser property tests use Hypothesis and are part of the offline suite.
-    `uv run --locked ty check` checks the fetch manifest and shared wiki matching
-    interfaces; the scope is listed in `pyproject.toml`.
+    `uv run --locked --extra parquet ty check` checks the entire repository,
+    including tests, tools, generated schemas, and archived UI. PyArrow is
+    installed for type checking, not required for normal use. The tracked
+    `.quality/ty-baseline.json` allows known diagnostics only; new errors and
+    warnings fail CI and the pre-push hook. To shrink the baseline after fixing
+    existing errors, run the same command with `--update-baseline` and review
+    the diff. Don't refresh it to silence new errors.
+
+    `uv run --locked ruff check .` runs linting. Use `ruff check --fix .`
+    for safe auto-fixes and `ruff format .` for formatting. CI and commit hooks
+    check rather than rewriting files. Archived Qt UI remains excluded from
+    Ruff, but not from type checking.
     `uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py`
     runs the optional Parquet export tests with PyArrow installed.
 
@@ -121,7 +131,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
       to update one package. On Python 3.11, uv keeps NumPy on the compatible
       2.4 series; newer interpreters get 2.5.
     - Keep the Ruff version in `pyproject.toml` and `.pre-commit-config.yaml`
-      in sync. `pyooz` is still required: Brotli and other general-purpose
+      in sync. The ty version is pinned while its baseline format is in preview. `pyooz` is still required: Brotli and other general-purpose
       codecs cannot decode the game's Oodle bundles.
 
 8. Running in docker

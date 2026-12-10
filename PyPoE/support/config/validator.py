@@ -22,7 +22,7 @@ from enum import IntEnum
 
 from validate import ValidateError, is_boolean
 
-__all__ = ["IntEnumValidator", "is_directory", "is_file", "functions"]
+__all__ = ["IntEnumValidator", "functions", "is_directory", "is_file"]
 
 
 class IntEnumValidator:
@@ -56,10 +56,12 @@ class IntEnumValidator:
         elif isinstance(default, enum):
             self._default = default
         elif isinstance(default, int):
-            self._default = enum(int)
+            try:
+                self._default = enum(default)
+            except ValueError as exc:
+                raise TypeError("default must be a valid enum value") from exc
         else:
-            raise TypeError("default must be a subtype of default")
-        self._default = None
+            raise TypeError("default must be an enum member or an integer")
 
     def _get_enum_from_val(self, value):
         """
@@ -81,7 +83,9 @@ class IntEnumValidator:
         try:
             return self._enum(value)
         except ValueError:
-            raise ValidateError("%s The value is not accepted by the enum." % self._enum.__name__)
+            raise ValidateError(
+                "%s The value is not accepted by the enum." % self._enum.__name__
+            ) from None
 
     def __call__(self, value):
         """
@@ -116,7 +120,7 @@ class IntEnumValidator:
                     raise ValidateError(
                         "The value is neither an integer or a valid %s attribute"
                         % self._enum.__name__
-                    )
+                    ) from None
             else:
                 value = self._get_enum_from_val(value)
         elif isinstance(value, int):

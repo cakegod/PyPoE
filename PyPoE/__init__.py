@@ -7,7 +7,7 @@ import os
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-__all__ = ["APP_DIR", "DIR", "DATA_DIR"]
+__all__ = ["APP_DIR", "DATA_DIR", "DIR"]
 
 try:
     __version__ = version("PyPoE")

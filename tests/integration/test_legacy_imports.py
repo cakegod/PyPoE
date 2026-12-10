@@ -4,7 +4,7 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    "legacy, canonical",
+    ("legacy", "canonical"),
     [
         ("PyPoE.poe.file.dat", "PyPoE.game.formats.dat"),
         ("PyPoE.poe.file.ggpk", "PyPoE.game.storage.ggpk"),
@@ -26,7 +26,7 @@ def test_legacy_modules_are_the_canonical_objects(legacy, canonical):
 
 def test_legacy_from_imports_and_configuration_share_bindings():
     namespace = {}
-    exec(
+    exec(  # noqa: S102 - Exercise literal legacy import statements in isolation.
         "from PyPoE.poe import file, poe2constants\n"
         "from PyPoE.poe.file import specification, dat\n"
         "from PyPoE.cli.exporter import config\n"

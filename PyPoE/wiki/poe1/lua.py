@@ -293,9 +293,9 @@ class MinimapIconsParser(GenericLuaParser):
             data["minimap_icons_lookup"][row["Id"]] = row.rowid + 1
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -507,9 +507,9 @@ class BestiaryParser(GenericLuaParser):
                 )
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="bestiary_%s.lua" % key,
                 wiki_page=[
                     {
@@ -636,9 +636,9 @@ class BlightParser(GenericLuaParser):
             row_data["cost"] = per_level[0]["Cost"]
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -836,7 +836,7 @@ class DelveParser(GenericLuaParser):
                 row, self._DELVE_UPGRADES_COLUMN_MAP, data["delve_upgrades"]
             )
             row_data["cost"] = row["Cost"]
-            for i, (stat, value) in enumerate(row["Stats"]):
+            for stat, value in row["Stats"]:
                 row_data = self._apply_column_map(
                     row, self._DELVE_UPGRADES_COLUMN_MAP, data["delve_upgrade_stats"]
                 )
@@ -863,9 +863,9 @@ class DelveParser(GenericLuaParser):
                     data["fossil_weights"].append(weight_data)
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -971,9 +971,9 @@ class HarvestParser(GenericLuaParser):
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1136,9 +1136,9 @@ class HeistParser(GenericLuaParser):
                 )
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1230,7 +1230,7 @@ class PantheonParser(GenericLuaParser):
                 )
                 data["pantheon_souls"].append(row_data)
 
-                for j, (stat, value) in enumerate(zip(stats, values), start=1):
+                for j, (stat, value) in enumerate(zip(stats, values, strict=False), start=1):
                     stat_data = {
                         "pantheon_id": row["Id"],
                         "pantheon_ordinal": i,
@@ -1241,9 +1241,9 @@ class PantheonParser(GenericLuaParser):
                     data["pantheon_stats"].append(stat_data)
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1346,9 +1346,9 @@ class SynthesisParser(GenericLuaParser):
             )
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1656,9 +1656,9 @@ class MonsterParser(GenericLuaParser):
             data[key] = map_multi
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1706,7 +1706,7 @@ class CraftingBenchParser(GenericLuaParser):
             {
                 "template": "mod_id",
                 "condition": lambda v: any(v),
-                "format": lambda v: [r["Id"] for r in v if r is not None][0],
+                "format": lambda v: next(r["Id"] for r in v if r is not None),
             },
         ),
         (
@@ -1823,9 +1823,9 @@ class CraftingBenchParser(GenericLuaParser):
                 data["crafting_bench_options_costs"].append(costs_data)
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="%s.lua" % key,
                 wiki_page=[
                     {
@@ -1868,7 +1868,7 @@ class MonsterPackParser(GenericLuaParser):
             data = self._copy_from_keys(pack, self._DATA, rtr=True)
             data["areas"] = [
                 {"area_id": area["Id"], "name": area["Name"], "weight": weight}
-                for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"])
+                for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
             ]
             data["monsters"] = [
                 monster(entry["MonsterVarietiesKey"])
@@ -2274,9 +2274,9 @@ class MercenariesParser(GenericLuaParser):
                     )
 
         r = ExporterResult()
-        for key, data in data.items():
+        for key, module_data in data.items():
             r.add_result(
-                text=LuaFormatter.format_module(data),
+                text=LuaFormatter.format_module(module_data),
                 out_file="mercenaries_%s.lua" % key,
                 wiki_page=[
                     {

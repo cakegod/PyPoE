@@ -60,7 +60,7 @@ def temp(tmpdir_factory):
     return tempdir
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def patch_temp():
     return _make_patch()
 
@@ -93,7 +93,7 @@ class TestPatch:
         )
 
     def test_missing_dst_error(self, patch):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Either dst_dir or dst_file"):
             patch.download(
                 file_path=_TEST_FILE,
             )
@@ -112,13 +112,13 @@ class TestPatch:
 
 @pytest.mark.dependency(depends=["test_socket"])
 class TestPatchFileList:
-    @pytest.mark.dependency()
+    @pytest.mark.dependency
     def test_init(self, patch_file_list):
         assert isinstance(patch_file_list.directory, patchserver.DirectoryNodeExtended)
         assert len(patch_file_list.directory.children) > 1
 
     @pytest.mark.dependency(name="test_updatelist", depends="TestPatchFileList::test_init")
-    @pytest.mark.parametrize("node_path", [_TEST_FILE] + _TEST_NODE_PATHS + [_TEST_FILE])
+    @pytest.mark.parametrize("node_path", [_TEST_FILE, *_TEST_NODE_PATHS])
     def test_updatelist(self, patch_file_list, node_path):
         try:
             node = patch_file_list.directory[node_path]
@@ -127,13 +127,13 @@ class TestPatchFileList:
             if node.children:
                 return
         except FileNotFoundError:
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match="Queried folder unknown"):
                 # test update_filelist will not query an unknown path
                 patch_file_list.update_filelist([node_path])
             return
         # test update_filelist will not query a file
         if node.is_file:
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match="Must only query folders"):
                 patch_file_list.update_filelist([node_path])
         else:
             patch_file_list.update_filelist([node_path])
@@ -151,7 +151,7 @@ class TestPatchFileList:
     name="test_node_check_hash", depends=["test_updatelist", "test_download_file"]
 )
 @pytest.mark.parametrize(
-    "recurse,node_path",
+    ("recurse", "node_path"),
     [
         (True, _TEST_FILE),
         (True, _TEST_FILE.rsplit("/", 1)[0]),
@@ -172,7 +172,7 @@ def test_node_check_hash(temp, patch_file_list, recurse, node_path):
 
 @pytest.mark.dependency(name="test_node_outdated_files", depends=["test_node_check_hash"])
 @pytest.mark.parametrize(
-    "recurse,node_path",
+    ("recurse", "node_path"),
     [
         (True, _TEST_FILE),
         (False, _TEST_FILE),
@@ -188,10 +188,8 @@ def test_node_outdated_files(temp, patch_file_list, recurse, node_path):
         node = patch_file_list.directory[node_path]
     except FileNotFoundError:
         # check that error is raised if node_path not found
-        with pytest.raises(ValueError):
-            files_needed = patchserver.node_outdated_files(
-                patch_file_list, node_path, str(temp), recurse=recurse
-            )
+        with pytest.raises(FileNotFoundError):
+            patchserver.node_outdated_files(patch_file_list, node_path, str(temp), recurse=recurse)
         return
 
     temp = temp.join(node_path.rsplit("/", 1)[0])
@@ -211,7 +209,7 @@ def test_node_outdated_files(temp, patch_file_list, recurse, node_path):
         max_depth = -1
     else:
         max_depth = 1
-    for walk_node, depth in node.gen_walk(max_depth=max_depth):
+    for walk_node, _depth in node.gen_walk(max_depth=max_depth):
         if walk_node.is_file:
             files_in_node.append(walk_node)
 
@@ -224,7 +222,7 @@ def test_node_outdated_files(temp, patch_file_list, recurse, node_path):
 
 
 @pytest.mark.dependency(depends=["test_node_check_hash"])
-@pytest.mark.parametrize("recurse,node_path", [(False, _TEST_NODE_PATHS[-1])])
+@pytest.mark.parametrize(("recurse", "node_path"), [(False, _TEST_NODE_PATHS[-1])])
 @pytest.mark.skip(
     reason=(
         "not run: requires the live patch server and a full node tree; "
@@ -239,7 +237,7 @@ def test_node_update_files(patch_file_list, temp, recurse, node_path):
         max_depth = -1
     else:
         max_depth = 1
-    for walk_node, depth in node.gen_walk(max_depth=max_depth):
+    for walk_node, _depth in node.gen_walk(max_depth=max_depth):
         if walk_node.is_file:
             assert os.path.exists(os.path.join(str(temp), node.get_path()))
 

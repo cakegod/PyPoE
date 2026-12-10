@@ -83,7 +83,7 @@ class AbstractKeyValueSection(dict):
 
     def __init__(self, parent, name=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.parent: "AbstractKeyValueFile" = parent
+        self.parent: AbstractKeyValueFile = parent
         if name:
             self.name: str = name
         elif self.NAME:
@@ -201,18 +201,18 @@ class AbstractKeyValueFile(AbstractFile, defaultdict):
     def __init__(
         self,
         parent_or_file_system: Union["AbstractKeyValueFile", FileSystem, None] = None,
-        version: Union[int, None] = None,
-        extends: Union[str, None] = None,
+        version: int | None = None,
+        extends: str | None = None,
         keys=None,
     ):
         AbstractFile.__init__(self)
         defaultdict.__init__(self, keys)
 
-        self.version: Union[int, None] = version
-        self.extends: Union[str, None] = extends
+        self.version: int | None = version
+        self.extends: str | None = extends
 
-        self._parent_file: Union[AbstractKeyValueFile, None] = None
-        self._parent_file_system: Union[FileSystem, None] = None
+        self._parent_file: AbstractKeyValueFile | None = None
+        self._parent_file_system: FileSystem | None = None
 
         if isinstance(parent_or_file_system, AbstractKeyValueFile):
             self._parent_file = parent_or_file_system

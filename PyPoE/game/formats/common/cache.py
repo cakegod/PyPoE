@@ -15,7 +15,7 @@ Documentation
     :private-members:
 """
 
-from typing import Any, Dict, Generic, List, TypeVar, Union
+from typing import Any, Generic, TypeVar
 
 from PyPoE.game.formats.common import AbstractFileReadOnly
 from PyPoE.game.storage.filesystem import FileSystem
@@ -42,11 +42,11 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
 
     def __init__(
         self,
-        path_or_file_system: Union[str, FileSystem] = None,
-        files: List[str] = None,
+        path_or_file_system: str | FileSystem = None,
+        files: list[str] | None = None,
         files_shortcut: bool = True,
-        instance_options: Dict[str, Any] = None,
-        read_options: Dict[str, Any] = None,
+        instance_options: dict[str, Any] | None = None,
+        read_options: dict[str, Any] | None = None,
     ):
         """
         Parameters
@@ -78,10 +78,10 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         else:
             self.file_system: FileSystem = FileSystem(root_path=path_or_file_system)
 
-        self.instance_options: Dict[str, Any] = {} if instance_options is None else instance_options
-        self.read_options: Dict[str, Any] = {} if read_options is None else read_options
+        self.instance_options: dict[str, Any] = {} if instance_options is None else instance_options
+        self.read_options: dict[str, Any] = {} if read_options is None else read_options
 
-        self.files: Dict[str, FileType] = {}
+        self.files: dict[str, FileType] = {}
 
         read_func = self.__getitem__ if files_shortcut else self.get_file
 
@@ -113,7 +113,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         """
         return self.get_file(item)
 
-    def _get_file_instance_args(self, file_name: str, *args, **kwargs) -> Dict[str, Any]:
+    def _get_file_instance_args(self, file_name: str, *args, **kwargs) -> dict[str, Any]:
         """
         Returns a dictionary of keyword arguments to pass to the file's
         __init__ method upon initial reading.
@@ -132,7 +132,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         options = dict(self.instance_options)
         return options
 
-    def _get_read_args(self, file_name: str, *args, **kwargs) -> Dict[str, Any]:
+    def _get_read_args(self, file_name: str, *args, **kwargs) -> dict[str, Any]:
         """
         Returns a dictionary of keyword arguments to pass to the file's
         read method upon initial reading.
@@ -171,8 +171,8 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
 
             File instance
         """
-        f = self.FILE_TYPE(**self._get_file_instance_args(file_name=file_name, *args, **kwargs))
-        f.read(**self._get_read_args(file_name=file_name, *args, **kwargs))
+        f = self.FILE_TYPE(**self._get_file_instance_args(file_name, *args, **kwargs))
+        f.read(**self._get_read_args(file_name, *args, **kwargs))
         return f
 
     def get_file(self, file_name: str, *args, **kwargs) -> FileType:

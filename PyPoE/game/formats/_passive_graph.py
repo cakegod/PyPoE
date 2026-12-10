@@ -233,19 +233,19 @@ class PSGFileBase(AbstractFileReadOnly):
         offset += 4
 
         self.groups = []
-        for i in range(0, group_length):
+        for _ in range(group_length):
             group_offset = offset
             # This passive header format was divined by skipping root_length*4 bytes after the
             # root_length integer, and then figuring out which integer gave us a reasonable
             # (aka small) passive_length value
-            x, y, flag, unknown1, unknown2, passive_length = struct.unpack_from(
+            x, y, flag, _unknown1, _unknown2, passive_length = struct.unpack_from(
                 "<ffIIbI", data, offset=offset
             )
             offset += 4 * 2 + 4 + 4 * 2 + 1
 
             group = self._group_type(x=x, y=y, id=len(self.groups), flag=flag)
 
-            for j in range(0, passive_length):
+            for _j in range(0, passive_length):
                 rowid, radius, position, connections_length = struct.unpack_from(
                     "<IIII", data, offset=offset
                 )

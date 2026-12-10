@@ -15,7 +15,7 @@ from tests.data_utils import find_table_path, missing_table_reason, read_dat_fil
 
 @pytest.fixture(scope="module")
 def files(poe_version):
-    return [section for section in load(version=poe_version)]
+    return list(load(version=poe_version))
 
 
 # dat_file_name is parametrized in conftest.py.

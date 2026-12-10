@@ -66,7 +66,7 @@ def testspec_dat_file():
 
     # ref|ref|ref|int
     # the two extra refs, and integer value
-    for i in range(0, 2):
+    for _i in range(0, 2):
         temp_file.append(struct.pack("<i", baseptr))
         baseptr += 4
     temp_file.append(struct.pack("<i", 0x1337))
@@ -197,10 +197,9 @@ class TestDatValue:
         assert self.dv_basic.get_value() == 5, "Value should be identical"
 
         # Property Tests
-        with pytest.raises(TypeError):
-            self.dv_basic.data_size
-            self.dv_basic.data_start_offset
-            self.dv_basic.data_end_offset
+        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
+            with pytest.raises(TypeError):
+                getattr(self.dv_basic, attribute)
         assert self.dv_basic.is_data is False, "Should not be data"
         assert self.dv_basic.has_data is False, "Should not have any data"
         assert self.dv_basic.is_pointer is False, "Should not be a pointer"
@@ -215,10 +214,9 @@ class TestDatValue:
         assert self.dv_raw.get_value() == b"\x00\x00", "Value should be identical"
 
         # Property Tests
-        with pytest.raises(TypeError):
-            self.dv_raw.data_size
-            self.dv_raw.data_start_offset
-            self.dv_raw.data_end_offset
+        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
+            with pytest.raises(TypeError):
+                getattr(self.dv_raw, attribute)
         assert self.dv_raw.is_data is False, "Should not be data"
         assert self.dv_raw.has_data is False, "Should not have any data"
         assert self.dv_raw.is_pointer is False, "Should not be a pointer"
@@ -249,10 +247,9 @@ class TestDatValue:
         assert self.dv_pointer.is_parsed is True, "Should count as parsed value"
 
         # Child Property tests
-        with pytest.raises(TypeError):
-            self.dv_pointer.child.data_size
-            self.dv_pointer.child.data_start_offset
-            self.dv_pointer.child.data_end_offset
+        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
+            with pytest.raises(TypeError):
+                getattr(self.dv_pointer.child, attribute)
         assert self.dv_pointer.child.is_data is True, "Should be data"
         assert self.dv_pointer.child.has_data is False, "Should not have any data"
         assert self.dv_pointer.child.is_pointer is False, "Should not be a pointer"
@@ -285,10 +282,9 @@ class TestDatValue:
         # Child property tests
         for i in range(0, len(self.dv_list.children)):
             child = self.dv_list.children[i]
-            with pytest.raises(TypeError):
-                child.data_size
-                child.data_start_offset
-                child.data_end_offset
+            for attribute in ("data_size", "data_start_offset", "data_end_offset"):
+                with pytest.raises(TypeError):
+                    getattr(child, attribute)
             assert child.is_data is True, "Should be data"
             assert child.has_data is False, "Should not have any data"
             assert child.is_pointer is False, "Should not be a pointer"
@@ -312,12 +308,12 @@ class TestDatValue:
         [dv_list, dv_list_reversed],
         [dv_list, [8]],
     ]
-    for item in zip(types, [True, True, False, True, False, False]):
+    for item in zip(types, [True, True, False, True, False, False], strict=False):
         item = list(item)
         for vars in basic_tests:
             cmp_tests.append(item + vars)
 
-    @pytest.mark.parametrize("cmp_type,result,a,b", cmp_tests)
+    @pytest.mark.parametrize(("cmp_type", "result", "a", "b"), cmp_tests)
     def test_cmp(self, cmp_type, result, a, b):
         assert getattr(a, cmp_type)(b) == result, "%s for %s and %s should return %s" % (
             cmp_type,
@@ -387,7 +383,7 @@ class TestSpecificationErrors:
         ),
     )
 
-    @pytest.mark.parametrize("file_name,error", errors)
+    @pytest.mark.parametrize(("file_name", "error"), errors)
     def test_validation_errors(self, file_name, error):
         with pytest.raises(dat.SpecificationError) as e:
             load(os.path.join(spec_dir, file_name))
@@ -441,7 +437,7 @@ class TestRelationalReader:
         "ForeignKeyCellValue": [0, 1, 2],
     }
 
-    @pytest.mark.parametrize("use_dat_value", (True, False))
+    @pytest.mark.parametrize("use_dat_value", [True, False])
     def test_relations(self, rr_temp_dir, use_dat_value):
         rr = dat.RelationalReader(
             path_or_file_system=rr_temp_dir,
@@ -463,7 +459,7 @@ class TestRelationalReader:
         "ConstTest": (constants.MOD_DOMAIN(1), constants.MOD_DOMAIN(2), constants.MOD_DOMAIN(3)),
     }
 
-    @pytest.mark.parametrize("use_dat_value", (True, False))
+    @pytest.mark.parametrize("use_dat_value", [True, False])
     def test_enums(self, rr_temp_dir, use_dat_value):
         rr = dat.RelationalReader(
             path_or_file_system=rr_temp_dir,

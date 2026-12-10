@@ -32,7 +32,7 @@ def _dx10_dds(format_id, pixels):
 
 
 @pytest.mark.parametrize(
-    "pixel_format,alpha", [(None, 136), ("DXT1", 255), ("DXT3", 136), ("DXT5", 136)]
+    ("pixel_format", "alpha"), [(None, 136), ("DXT1", 255), ("DXT3", 136), ("DXT5", 136)]
 )
 def test_dds_preserves_pixels(pixel_format, alpha):
     source = Image.new("RGBA", (4, 4), (255, 0, 0, 136))
@@ -50,7 +50,7 @@ def test_dx10_dds_bc7():
 
 
 @pytest.mark.parametrize(
-    "format_id,pixel,output",
+    ("format_id", "pixel", "output"),
     [
         (49, (60, 120), (60, 120, 0)),
         (87, (9, 6, 3, 42), (3, 6, 9, 42)),
@@ -97,7 +97,7 @@ def test_image_export_converts_each_storage_type(storage, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "shifts,pixels",
+    ("shifts", "pixels"),
     [
         (
             (-0.09, -0.05, 0.17, 0.1),
@@ -114,7 +114,7 @@ def test_gem_shader_matches_previous_output(shifts, pixels):
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)
     constants = SimpleNamespace(
-        **dict(zip(("hue_factor", "sat_factor", "val_factor", "lum_factor"), shifts))
+        **dict(zip(("hue_factor", "sat_factor", "val_factor", "lum_factor"), shifts, strict=False))
     )
     result = _shade_gem(image, constants)
     assert result.mode == "RGBA" and result.size == image.size

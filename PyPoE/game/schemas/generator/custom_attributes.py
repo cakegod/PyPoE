@@ -1,5 +1,5 @@
 class CustomizedField:
-    def __init__(self, enum: str = None):
+    def __init__(self, enum: str | None = None):
         self.enum = enum
 
 

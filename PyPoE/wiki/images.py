@@ -85,7 +85,7 @@ def _resize_icon(self, img: Image):
 
 
 def _shade_sigil(self, tex, color):
-    color = np.reshape(np.array(color + (255,)), (1, 1, 4)) / 255.0
+    color = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
     samples = np.asarray(tex, np.float32) / 255.0
     tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
     final = color * tex_colour

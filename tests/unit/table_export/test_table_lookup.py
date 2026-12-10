@@ -55,7 +55,7 @@ def test_missing_table_raises_with_candidates(data_root, spec, monkeypatch):
     assert data_root in message
 
 
-@pytest.mark.parametrize("suffix, x64", [(".dat", False), (".dat64", True), (".datc64", True)])
+@pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(tmp_path, suffix, x64):
     spec = Specification(2, {"TestSpec.dat": File(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"

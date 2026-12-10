@@ -5,7 +5,7 @@ __all__ = []
 
 class InheritedDocStringsMeta(type):
     def __new__(cls, name, args, attrs):
-        if not ("__doc__" in attrs and attrs["__doc__"]):
+        if not (attrs.get("__doc__")):
             for mro in cls.mro(cls):
                 docstring = mro.__doc__
                 if docstring is not None:

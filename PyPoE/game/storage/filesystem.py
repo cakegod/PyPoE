@@ -7,7 +7,6 @@
 """
 
 import os
-from typing import Union
 
 import brotli
 
@@ -21,7 +20,7 @@ __all__ = ["FileSystem"]
 class FileSystemNode(AbstractFileSystemNode):
     _REPR_ARGUMENTS_IGNORE = {"parent"}
 
-    __slots__ = ["file_system"] + AbstractFileSystemNode.__slots__
+    __slots__ = ["file_system", *AbstractFileSystemNode.__slots__]
 
     def __init__(
         self,
@@ -37,7 +36,7 @@ class FileSystemNode(AbstractFileSystemNode):
             *args, parent=parent, file_system_type=file_system_type, is_file=is_file, **kwargs
         )
 
-        self.file_system: "FileSystem" = file_system
+        self.file_system: FileSystem = file_system
         self._name: str = name
 
     @property
@@ -71,10 +70,10 @@ class FileSystem:
         root_path
             The root game directory path (where PathOfExile.exe is located)
         """
-        self.directory: Union[FileSystemNode, None] = None
+        self.directory: FileSystemNode | None = None
 
         self.root_path: str = root_path
-        self.ggpk: Union[GGPKFile, None] = None
+        self.ggpk: GGPKFile | None = None
 
         ggpk_path = os.path.join(root_path, "Content.ggpk")
         if os.path.exists(os.path.join(root_path, "Content.ggpk")):
@@ -82,7 +81,7 @@ class FileSystem:
             self.ggpk.read(ggpk_path)
             self.ggpk.directory_build()
 
-        self.index: Union[Index, None] = Index()
+        self.index: Index | None = Index()
         try:
             if self.ggpk:
                 self.index.read(self.ggpk[self.index.PATH].record.extract())
@@ -137,7 +136,7 @@ class FileSystem:
         except FileNotFoundError:
             raise FileNotFoundError(
                 f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
-            )
+            ) from None
 
     def extract_dds(self, data: bytes) -> bytes:
         """
@@ -208,8 +207,8 @@ class FileSystem:
         )
 
         for path, directories, files in os.walk(self.root_path):
-            p = os.path.commonprefix([self.root_path, path])
-            node = self.directory[path.replace(p, "")]
+            relative = os.path.relpath(path, self.root_path)
+            node = self.directory if relative == os.curdir else self.directory[relative]
             params = {
                 "file_system": self,
                 "parent": node,

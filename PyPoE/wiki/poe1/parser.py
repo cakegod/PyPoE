@@ -23,8 +23,8 @@ Functions
 
 import re
 import warnings
+from collections.abc import Callable
 from functools import partial
-from typing import Callable
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
@@ -53,14 +53,14 @@ from PyPoE.wiki.wikitext import (
 
 __all__ = [
     "BaseParser",
-    "WikiCondition",
     "TagHandler",
+    "WikiCondition",
+    "apply_simple_column_map",
     "find_template",
     "format_result_rows",
     "make_inter_wiki_links",
-    "strip_keywords",
     "process_keywords",
-    "apply_simple_column_map",
+    "strip_keywords",
 ]
 
 DEFAULT_INDENT = 32
@@ -728,7 +728,7 @@ _inter_wiki_map = {
         # Charges
         #
         (
-            "(?:Endurance|Frenzy|Power), (?:Endurance|Frenzy|Power)(?:|,) (?:and|or) (?:Endurance|Frenzy|Power) Charge(?:|s)",  # noqa
+            "(?:Endurance|Frenzy|Power), (?:Endurance|Frenzy|Power)(?:|,) (?:and|or) (?:Endurance|Frenzy|Power) Charge(?:|s)",
             {"link": "Charge"},
         ),
         ("Endurance Charge(?:|s)", {"link": "Endurance Charge"}),
@@ -1286,8 +1286,8 @@ class BaseParser(ParserPrimitives):
     _translations = []
     _TC_KWARGS = {}
 
-    def __init__(self, base_path, parsed_args=[]):
-        self.parsed_args = parsed_args
+    def __init__(self, base_path, parsed_args=None):
+        self.parsed_args = [] if parsed_args is None else parsed_args
         # Make sure to load the appropriate version of the specification
         self.specification = load(version=config.get_option("version"))
 
@@ -1387,9 +1387,10 @@ class BaseParser(ParserPrimitives):
                     stats.append(stat)
                     values.append(value)
         if mod is not None:
-            values = dict(
-                (stat, self._fix_sign(value, mod["Id"], stat)) for stat, value in zip(stats, values)
-            )
+            values = {
+                stat: self._fix_sign(value, mod["Id"], stat)
+                for stat, value in zip(stats, values, strict=False)
+            }
 
         result = self.tc[translation_file].get_translation(
             stats,

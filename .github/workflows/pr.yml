@@ -25,9 +25,9 @@ jobs:
       - name: Run commit checks
         if: matrix.python-version == '3.15'
         run: uv run --locked pre-commit run --all-files
-      - name: Type-check selected interfaces
+      - name: Type-check the repository
         if: matrix.python-version == '3.15'
-        run: uv run --locked ty check
+        run: uv run --locked --extra parquet ty check
       - name: Test optional Parquet export
         if: matrix.python-version == '3.15'
         run: uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py

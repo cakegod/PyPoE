@@ -56,7 +56,7 @@ def pytest_addoption(parser):
     parser.addoption(
         "--poe-version",
         action="store",
-        choices=list(_argparse_versions) + ["auto"],
+        choices=[*list(_argparse_versions), "auto"],
         default="auto",
         help=(
             "Target version of path of exile; auto detects PoE 2 from a "
@@ -67,7 +67,7 @@ def pytest_addoption(parser):
 
 def pytest_generate_tests(metafunc):
     if "dat_file_name" in metafunc.fixturenames:
-        file_names = [fn for fn in load(version=get_version(metafunc.config))]
+        file_names = list(load(version=get_version(metafunc.config)))
 
         metafunc.parametrize("dat_file_name", file_names)
     elif (

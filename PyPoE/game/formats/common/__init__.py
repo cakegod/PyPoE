@@ -40,10 +40,11 @@ Exceptions & Warnings
 
 import os
 import re
+from collections.abc import Callable
 from enum import IntEnum
 from io import BytesIO
 from time import sleep
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Union
+from typing import TYPE_CHECKING, Any, Union
 from urllib import parse, request
 
 from PyPoE.cli.console import Msg, console
@@ -54,11 +55,11 @@ if TYPE_CHECKING:
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
+    "FILE_SYSTEM_TYPES",
+    "AbstractFile",
+    "AbstractFileSystemNode",
     "ParserError",
     "ParserWarningAbstractFileReadOnly",
-    "AbstractFile",
-    "FILE_SYSTEM_TYPES",
-    "AbstractFileSystemNode",
 ]
 
 # Exceptions
@@ -100,7 +101,7 @@ class AbstractFileReadOnly(ReprMixin):
         raise NotImplementedError()
 
     def get_read_buffer(
-        self, file_path_or_raw: Union[BytesIO, bytes, str], function: Callable, *args, **kwargs
+        self, file_path_or_raw: BytesIO | bytes | str, function: Callable, *args, **kwargs
     ) -> Any:
         """
         Will attempt to open the given file_path_or_raw in read mode and pass
@@ -154,7 +155,7 @@ class AbstractFileReadOnly(ReprMixin):
         else:
             raise TypeError("file_path_or_raw must be a file path or bytes object")
 
-    def read(self, file_path_or_raw: Union[BytesIO, bytes, str], *args, **kwargs) -> Any:
+    def read(self, file_path_or_raw: BytesIO | bytes | str, *args, **kwargs) -> Any:
         """
         Reads the file contents into the specified path or buffer. This will
         also reset any existing contents of the file.
@@ -207,7 +208,7 @@ class AbstractFile(AbstractFileReadOnly):
         raise NotImplementedError()
 
     def get_write_buffer(
-        self, file_path_or_raw: Union[BytesIO, bytes, str], function: Callable, *args, **kwargs
+        self, file_path_or_raw: BytesIO | bytes | str, function: Callable, *args, **kwargs
     ) -> Any:
         """
         Will attempt to open the given file_path_or_raw in write mode and pass
@@ -245,7 +246,7 @@ class AbstractFile(AbstractFileReadOnly):
         else:
             raise TypeError("file_path_or_raw must be a file path or bytes object")
 
-    def write(self, file_path_or_raw: Union[BytesIO, bytes, str], *args, **kwargs) -> Any:
+    def write(self, file_path_or_raw: BytesIO | bytes | str, *args, **kwargs) -> Any:
         """
         Write the contents of file to the specified path or buffer.
 
@@ -293,10 +294,10 @@ class AbstractFileSystemNode(ReprMixin):
     def __init__(
         self, parent: "FileSystemNode", file_system_type: FILE_SYSTEM_TYPES, is_file: bool
     ):
-        self.parent: "FileSystemNode" = parent
+        self.parent: FileSystemNode = parent
         self.file_system_type: FILE_SYSTEM_TYPES = file_system_type
         self.is_file: bool = is_file
-        self.children: Dict[str, "FileSystemNode"] = {}
+        self.children: dict[str, FileSystemNode] = {}
 
     def __getitem__(self, item: str) -> "AbstractFileSystemNode":
         """
@@ -373,7 +374,7 @@ class AbstractFileSystemNode(ReprMixin):
         raise NotImplementedError
 
     @property
-    def files(self) -> List["FileSystemNode"]:
+    def files(self) -> list["FileSystemNode"]:
         """
         Returns a list of nodes which belong to files
 
@@ -385,7 +386,7 @@ class AbstractFileSystemNode(ReprMixin):
         return [child for child in self.children.values() if child.is_file]
 
     @property
-    def directories(self) -> List["FileSystemNode"]:
+    def directories(self) -> list["FileSystemNode"]:
         """
         Returns a list of nodes which belong to directories
 
@@ -405,7 +406,7 @@ class AbstractFileSystemNode(ReprMixin):
 
     def search(
         self, regex: re.Pattern, search_files: bool = True, search_directories: bool = True
-    ) -> List["AbstractFileSystemNode"]:
+    ) -> list["AbstractFileSystemNode"]:
         """
 
         Parameters
@@ -436,7 +437,7 @@ class AbstractFileSystemNode(ReprMixin):
         while len(q) > 0:
             node = q.pop()
             if (
-                search_files and node.is_file or search_directories and node.is_directory
+                (search_files and node.is_file) or (search_directories and node.is_directory)
             ) and re.search(regex, node.name):
                 nodes.append(node)
 

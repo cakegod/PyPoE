@@ -47,15 +47,19 @@ class TestIntEnumValidator:
     def test_init(self, int_enum_tester):
         with pytest.raises(TypeError):
             validator.IntEnumValidator(enum=int)
-            validator.IntEnumValidator(enum=MyIntEnum, default=5)
-            validator.IntEnumValidator(enum=MyIntEnum, default="c")
-            validator.IntEnumValidator(enum=MyIntEnum, default=int)
+        for invalid in (5, "c", int):
+            with pytest.raises(TypeError):
+                validator.IntEnumValidator(enum=MyIntEnum, default=invalid)
 
-    @pytest.mark.parametrize("value,expected", values)
+    @pytest.mark.parametrize("default", [MyIntEnum.a.value, MyIntEnum.a])
+    def test_numeric_and_member_defaults(self, default):
+        assert validator.IntEnumValidator(enum=MyIntEnum, default=default)(None) is MyIntEnum.a
+
+    @pytest.mark.parametrize(("value", "expected"), values)
     def test_success(self, int_enum_tester, value, expected):
         assert int_enum_tester(value) == expected
 
-    @pytest.mark.parametrize("value,errmsg", fvalues)
+    @pytest.mark.parametrize(("value", "errmsg"), fvalues)
     def test_fail(self, int_enum_tester, value, errmsg):
         with pytest.raises(ValidateError):
             int_enum_tester(value)

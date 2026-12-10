@@ -62,7 +62,7 @@ def download(url: str, destination: str | Path) -> None:
     temporary = destination.with_suffix(destination.suffix + ".part")
     print("download", url)
     try:
-        with urllib.request.urlopen(url, timeout=120) as response:
+        with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
             with open(temporary, "wb") as handle:
                 while chunk := response.read(1024 * 1024):
                     handle.write(chunk)

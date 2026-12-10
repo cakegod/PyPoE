@@ -33,7 +33,7 @@ def _export(*, dry_run=True, wiki_diff=False, wiki_threads=1, purge_cache="all")
         quiet=False,
         only_existing=True,
         user="user",
-        password="password",
+        password="password",  # noqa: S106 - Fake wiki credentials.
         wiki_message="",
         write=False,
     )

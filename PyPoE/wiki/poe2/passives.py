@@ -146,7 +146,7 @@ class BasePassiveSkillParser(PassiveSelection, parser.BaseParser):
             stat_ids = [stat["Id"] for stat in buff_defs["Stats"]]
             values = ps_buff["Buff_StatValues"]
 
-            for i, (sid, val) in enumerate(zip(stat_ids, values)):
+            for _i, (sid, val) in enumerate(zip(stat_ids, values, strict=False)):
                 j += 1
                 infobox["stat%s_id" % j] = sid
                 infobox["stat%s_value" % j] = val
@@ -165,7 +165,7 @@ class BasePassiveSkillParser(PassiveSelection, parser.BaseParser):
                 radius = ps_buff["AuraRadius"] / 10
                 buff_stat_text = re.sub(
                     r"\[\[Nearby\|?([^]]*)]]",
-                    lambda match: f"{{{{Radius|{match.group(1)}|{radius}m}}}}",
+                    lambda match, radius=radius: f"{{{{Radius|{match.group(1)}|{radius}m}}}}",
                     buff_stat_text,
                 )
 

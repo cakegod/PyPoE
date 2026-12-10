@@ -33,7 +33,9 @@ TABLES_POE1 = {
 
 def test_cache_parses_real_tables(poe_version):
     if not (CACHE / "Bundles2" / "_.index.bin").is_file():
-        pytest.skip("data cache not found at %s; run scripts/fetch_poe_data.py --poe2" % CACHE)
+        pytest.skip(
+            "data cache not found at %s; run pypoe_fetch --poe2 --patch 0.5.5.10" % CACHE
+        )
 
     specification = load(version=poe_version)
     x64 = poe_version == constants.VERSION.POE2

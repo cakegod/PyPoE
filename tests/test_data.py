@@ -42,10 +42,6 @@ from PyPoE.poe.file import dat
 from PyPoE.poe.file.specification import load
 from tests.data_utils import find_table_path, missing_table_reason, read_dat_file
 
-# Full specification coverage reads every table and is the slow part of the
-# suite. The default run excludes it; use `-m slow` to run it.
-pytestmark = pytest.mark.slow
-
 # =============================================================================
 # Functions
 # =============================================================================
@@ -69,6 +65,9 @@ def files(poe_version):
 # dat_file_name is parametrized in conftest.py.
 # This test used to call DatFile(name), which no longer exists. The shared
 # helper builds the DatFile with the specification and the right PoE 2 path.
+# Reading every table is the slow part of the suite; the default run excludes
+# this test.
+@pytest.mark.slow
 def test_definitions(dat_file_name, file_system, poe_version):
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"
@@ -153,6 +152,7 @@ def test_missing(files, file_system, poe_version):
 
 
 # unique_dat_file_name & unique_field_name are parametrized in conftest.py
+@pytest.mark.slow
 def test_uniqueness(unique_dat_file_name, unique_dat_field_name, file_system, poe_version):
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"

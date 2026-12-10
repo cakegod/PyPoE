@@ -1,13 +1,8 @@
 """Run the reader and one export path against the small real table fixture."""
 
-import argparse
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
-from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.core import setup_config
-from PyPoE.cli.exporter.dat.parsers.json import JSONExportHandler
 from PyPoE.poe import constants
 from PyPoE.poe.file import dat
 from PyPoE.poe.file.file_system import FileSystem
@@ -27,30 +22,14 @@ def test_reader_and_specification():
     assert len(data_file.reader.table_data) == 105
 
 
-def test_json_export_path(tmp_path):
-    setup_config()
-    old = {key: config.get_option(key) for key in ("version", "ggpk_path", "language")}
-    config.set_option("version", constants.VERSION.GENERATED)
-    config.set_option("ggpk_path", str(ROOT))
-    config.set_option("language", "English")
+def test_json_export_path(tmp_path, exporter_cli):
+    for key, value in (("version", "GENERATED"), ("ggpk_path", ROOT)):
+        result = exporter_cli("config", "set", key, value)
+        assert result.returncode == 0, result.stdout + result.stderr
 
     target = tmp_path / "itemclasses.json"
-    args = SimpleNamespace(
-        files=[TABLE],
-        language="English",
-        target=str(target),
-        use_object_format=False,
-        include_virtual_fields=False,
-        ascii=False,
-        include_record_length=False,
-    )
-    parser = argparse.ArgumentParser()
-    handler = JSONExportHandler(parser.add_subparsers())
-    try:
-        handler.handle(args)
-    finally:
-        for key, value in old.items():
-            config.set_option(key, value)
+    result = exporter_cli("dat", "json", target, "--files", TABLE)
+    assert result.returncode == 0, result.stdout + result.stderr
 
     with open(target, encoding="utf-8") as handle:
         output = json.load(handle)

@@ -11,14 +11,16 @@ All runs use one process and `--wiki-dry-run`; no wiki writes were made.
 | Snapshot SHA-256 | `d2850bc05d9ff7d46a465f1ea0da77fba74303cd6b8cdaf838eb44e851a40a6b` |
 | Baseline wall time | **191.5 s** |
 | Baseline peak RSS | **5,256.4 MB** |
-| Final wall time | **109.3 s** |
-| Final peak RSS | **5,171.9 MB** |
+| Final wall time | **116.1 s** |
+| Final peak RSS | **5,172.1 MB** |
 | Pages / new / update / failed | **27,495 / 520 / 26,975 / 0** (both) |
 | Rendered output | 27,495 length-prefixed title/text rows, 22,235,026 bytes |
 | Output SHA-256 | `fdabc609a94908413e4b812b968e379b2ffb26528ac3d4fddac0c5173ab9d7b0` (both) |
 
-The second post-change run was 109.3 s / 5,171.9 MB with the same count and hash.
-A preceding post-change run was 112.0 s / 5,172.2 MB, also with the same hash.
+Two final runs held: 119.2 s / 5,172.2 MB and, with the sampler enabled,
+116.1 s / 5,172.1 MB. Both had the same page count, byte count and hash.
+The unsampled baseline was 191.5 s; the per-builder baseline run took 197.8 s
+with sampling enabled.
 
 Reproduce with:
 
@@ -30,34 +32,49 @@ poetry run pypoe_exporter poe2wiki all --wiki-dry-run \
 ```
 
 Per-builder timings and peaks use `PYPOE_ALL_DEBUG=1 PYPOE_ALL_MEMORY=1`.
-The detailed baseline run took 197.8 s with that sampling enabled; the unsampled
-baseline is the 191.5 s above.
+
+## Checkpoint proof
+
+Each checkpoint was a full run with the same cache, title snapshot and hash
+harness. The tag-handler checkpoint was produced from a temporary worktree at
+baseline plus only that change; the GC checkpoint adds only the new cleanup
+cadence; the final checkpoint adds the raw-buffer release.
+
+| Checkpoint | Pages | Hash | Wall | Peak RMS | Target moved |
+| --- | ---: | --- | ---: | ---: | --- |
+| Baseline | 27,495 | `fdabc609…` | 191.5 s | 5,256.4 MB | — |
+| Tag handler reuse | 27,495 | `fdabc609…` | 168.5 s | 5,256.8 MB | −23.0 s time |
+| Tag handler + GC cadence | 27,495 | `fdabc609…` | 120.5 s | 5,257.0 MB | −48.0 s time |
+| + raw-buffer release (final) | 27,495 | `fdabc609…` | 116.1 s | 5,172.1 MB | −4.4 s, −84.9 MB |
+
+The base `.it` cache was tested as an extra checkpoint: 174.5 s / 5,256.6 MB,
+slower than the 168.5 s tag-only run. It was not kept.
 
 ## Per-builder time and peak RSS
 
-Baseline peaks are from the sampled baseline run. After peaks are from the
-sampled final run; after times are from the final unsampled run.
+Baseline values are from the sampled baseline run. After values are from the
+sampled final run.
 
 | Builder | Pages | Before time | Before peak | After time | After peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| items | 1,627 | 108.5 s | 5,184.2 MB | 54.1 s | 5,152.3 MB |
-| mods | 16,911 | 26.5 s | 4,988.9 MB | 12.9 s | 4,902.7 MB |
-| passive | 8,424 | 36.2 s | 5,022.5 MB | 18.9 s | 4,948.6 MB |
-| alternate passive | 76 | 1.3 s | 5,022.1 MB | 1.3 s | 4,945.4 MB |
-| area | 421 | 4.1 s | 5,037.4 MB | 2.5 s | 4,960.7 MB |
-| incursion rooms | 0 | 1.3 s | 5,037.4 MB | 1.3 s | 4,953.3 MB |
-| lua ot | 2 | 2.6 s | 5,030.3 MB | 2.5 s | 4,953.3 MB |
-| lua minimap | 2 | 2.6 s | 5,030.3 MB | 2.5 s | 4,953.3 MB |
-| lua monster | 4 | 2.7 s | 5,041.5 MB | 2.6 s | 4,964.6 MB |
-| lua packs | 1 | 2.7 s | 5,036.5 MB | 2.6 s | 4,964.6 MB |
-| lua keywords | 2 | 2.7 s | 5,041.5 MB | 2.5 s | 4,965.8 MB |
-| lua tags | 1 | 2.6 s | 5,041.5 MB | 2.5 s | 4,965.8 MB |
-| lua gemtags | 1 | 2.6 s | 5,041.5 MB | 2.5 s | 4,963.8 MB |
-| ascendancy | 23 | 1.3 s | 5,041.5 MB | 1.2 s | 4,963.8 MB |
-| **total** | **27,495** | **197.8 s** | **5,256.5 MB** | **109.3 s** | **5,171.9 MB** |
+| items | 1,627 | 108.5 s | 5,184.2 MB | 57.9 s | 5,151.6 MB |
+| mods | 16,911 | 26.5 s | 4,988.9 MB | 13.9 s | 4,902.8 MB |
+| passive | 8,424 | 36.2 s | 5,022.5 MB | 20.3 s | 4,949.0 MB |
+| alternate passive | 76 | 1.3 s | 5,022.1 MB | 1.3 s | 4,946.0 MB |
+| area | 421 | 4.1 s | 5,037.4 MB | 2.6 s | 4,961.2 MB |
+| incursion rooms | 0 | 1.3 s | 5,037.4 MB | 1.3 s | 4,953.9 MB |
+| lua ot | 2 | 2.6 s | 5,030.3 MB | 2.5 s | 4,953.9 MB |
+| lua minimap | 2 | 2.6 s | 5,030.3 MB | 2.5 s | 4,953.9 MB |
+| lua monster | 4 | 2.7 s | 5,041.5 MB | 2.6 s | 4,965.3 MB |
+| lua packs | 1 | 2.7 s | 5,036.5 MB | 2.5 s | 4,960.2 MB |
+| lua keywords | 2 | 2.7 s | 5,041.5 MB | 2.5 s | 4,966.6 MB |
+| lua tags | 1 | 2.6 s | 5,041.5 MB | 2.5 s | 4,964.4 MB |
+| lua gemtags | 1 | 2.6 s | 5,041.5 MB | 2.6 s | 4,964.4 MB |
+| ascendancy | 23 | 1.3 s | 5,041.5 MB | 1.3 s | 4,964.4 MB |
+| **total** | **27,495** | **197.8 s** | **5,256.5 MB** | **116.1 s** | **5,172.1 MB** |
 
-The item builder sets the peak. It starts at about 4.36 GB after its parser
-setup (4.44 GB before the raw-buffer change) and reaches 5.15 GB while it
+The item builder sets the peak. It starts at 4,358.0 MB after parser setup
+(4,442.6 MB before the raw-buffer change) and reaches 5,151.6 MB while it
 renders. The later builders reuse that context and do not exceed the item peak.
 
 ## Profile: top 10 functions by own time
@@ -87,7 +104,10 @@ Cold start is dominated by translation parsing: `TranslationFile._read` has
 4.462 s own time and 17.450 s cumulative time, and `Bundle._read` has 4.792 s
 own and 12.838 s cumulative. `DatReader.get_file` is 19.667 s cumulative.
 `specification.load` is import-cached; no second specification build was
-observed.
+observed. The baseline `ItemsParser.__init__` cumulative time is 38.826 s;
+`FileSystem.__init__` is 12.838 s and `RelationalReader.__init__` is 14.362 s.
+Those setup times were not separately re-measured after the changes; the
+memory change at item setup was 84.6 MB.
 
 ## Memory holders and sharing
 
@@ -111,7 +131,7 @@ step:
 | translation cache plus first `.csd` | 2,992.7 MB |
 | all four item `.csd` files | 3,019.0 MB |
 | item parser ready (90 tables, before raw-buffer change) | 4,442.6 MB |
-| item parser ready (after raw-buffer change) | 4,360.0 MB |
+| item parser ready (after raw-buffer change) | 4,358.0 MB |
 
 The shared reader, not per-builder copies, holds most memory. The item parser
 adds the remaining tables and indexes that it needs while it processes rows.
@@ -148,29 +168,30 @@ the final result.
 1. **Reuse the tag handler and its indexes** (`parser.py`).
    `TagHandler` now checks for an existing index before building it, and one
    handler is cached on the reader. This removes the 2,724 repeated index builds.
-2. **Cache base `.it` files per base type** (`item.py`).
-   The item builder reads an inherited `.it` file for every item. The same
-   base files were read repeatedly; they are now read once per `InheritsFrom`.
-3. **Collect the full heap only every eight chunks** (`all.py`).
+2. **Collect the full heap only every eight chunks** (`all.py`).
    Four-chunk cleanups now use a young-generation collection. Every eighth
    cleanup and every builder boundary still does a full collection plus
    `malloc_trim(0)`. This removes most of the 151 s spent in `gc.collect` while
-   holding peak RSS at the baseline value.
-4. **Drop `DatReader._file_raw` after parsing** (`dat.py`).
+   holding peak RSS near the baseline.
+3. **Drop `DatReader._file_raw` after parsing** (`dat.py`).
    The raw bytes are only needed while rows are cast. Releasing the second
-   reference saves about 83 MB at item setup and 84.5 MB at the final peak.
+   reference saves 84.9 MB at the final peak.
+
+Focused tests cover tag-handler reuse and the raw-buffer release. The full
+data-backed suite passed: 1,879 passed, 463 skipped, 26 xfailed in 38.80 s.
 
 ## Experiments rejected
 
 | Experiment | Result | Decision |
 | --- | --- | --- |
+| Base `.it` cache | 174.5 s, 5,256.6 MB, same hash | Rejected: slower than 168.5 s tag-only |
 | Young-generation cleanup only | 70.5 s, 5,497.3 MB, same hash | Rejected: +240.9 MB peak for the extra speed |
 | Lazy indexes (`auto_build_index=False` for `all`) | 127.4 s, 5,467.4 MB, only 26,355 pages, different hash | Rejected: output loss and higher peak |
 | Trim after each item translation file | 133.6 s, 5,256.1 MB, same hash | Rejected: 10 s slower, no memory gain |
 
 The speed-for-memory trade that was kept is the eight-chunk cadence: it keeps
 the baseline peak while removing most of the GC time. The raw-buffer release is
-a pure memory win with no measured time cost.
+a pure memory win.
 
 ## What I would do next for memory
 

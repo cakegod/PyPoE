@@ -51,17 +51,16 @@ def download(url, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     print("download", url)
-    with urllib.request.urlopen(url, timeout=120) as response:
-        with open(temporary, "wb") as handle:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                handle.write(chunk)
-    if temporary.stat().st_size == 0:
-        temporary.unlink()
-        raise RuntimeError("empty download: %s" % url)
-    temporary.replace(destination)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            with open(temporary, "wb") as handle:
+                while chunk := response.read(1024 * 1024):
+                    handle.write(chunk)
+        if temporary.stat().st_size == 0:
+            raise RuntimeError(f"empty download: {url}")
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def verify_bundle(path, file_records):
@@ -80,13 +79,20 @@ def verify_bundle(path, file_records):
 def load_manifest(path):
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle)
+            manifest = json.load(handle)
     except (FileNotFoundError, ValueError):
         return None
+    if not isinstance(manifest, dict) or not all(
+        isinstance(manifest.get(key), dict) for key in ("files", "tables")
+    ):
+        return None
+    return manifest
 
 
 def save_manifest(path, patch, files, tables):
     previous = load_manifest(path) or {}
+    if previous.get("patch") != patch:
+        previous = {}
     merged_files = dict(previous.get("files", {}))
     merged_files.update(files)
     merged_tables = dict(previous.get("tables", {}))
@@ -97,24 +103,39 @@ def save_manifest(path, patch, files, tables):
         "tables": merged_tables,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump(data, handle, indent=2, sort_keys=True)
-        handle.write("\n")
+    temporary = path.with_suffix(".json.part")
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, indent=2, sort_keys=True)
+            handle.write("\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
     return data
 
 
+def _file_matches(path, expected):
+    return (
+        isinstance(expected, dict)
+        and expected.get("size") is not None
+        and expected.get("sha256") is not None
+        and path.is_file()
+        and path.stat().st_size == expected["size"]
+        and sha256(path) == expected["sha256"]
+    )
+
+
 def cache_is_valid(manifest, cache, tables):
-    if not manifest or manifest.get("patch") is None:
+    if not manifest or manifest.get("patch") != cache.name:
         return False
-    if set(tables) - set(manifest.get("tables", {})):
-        return False
-    for relative, expected in manifest.get("files", {}).items():
-        path = cache / relative
-        if not path.is_file() or path.stat().st_size != expected["size"]:
+    entries = manifest["tables"]
+    files = {Index.PATH}
+    for table in tables:
+        bundle = entries.get(table)
+        if not isinstance(bundle, str) or not bundle:
             return False
-        if sha256(path) != expected["sha256"]:
-            return False
-    return True
+        files.add(f"Bundles2/{bundle}")
+    return all(_file_matches(cache / path, manifest["files"].get(path)) for path in files)
 
 
 def all_poe2_tables(index):
@@ -183,8 +204,9 @@ def _main(args=None):
         default=None,
         help="tables to fetch; PoE 2 defaults to every data table",
     )
-    parser.add_argument("--force", action="store_true", help="download again")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--force", action="store_true", help="download again")
+    mode.add_argument(
         "--check",
         action="store_true",
         help="verify the cache and exit; do not download",
@@ -202,6 +224,8 @@ def _main(args=None):
     cache = options.cache / options.patch
     manifest_path = cache / "manifest.json"
     manifest = load_manifest(manifest_path)
+    if manifest and manifest.get("patch") != options.patch:
+        manifest = None
     tables = options.tables
     if tables is None and not options.poe2:
         tables = DEFAULT_TABLES_POE1
@@ -224,13 +248,7 @@ def _main(args=None):
 
     index_path = cache / "Bundles2" / "_.index.bin"
     index_manifest = (manifest or {}).get("files", {}).get("Bundles2/_.index.bin")
-    index_ok = (
-        not options.force
-        and index_path.is_file()
-        and index_manifest is not None
-        and index_path.stat().st_size == index_manifest["size"]
-        and sha256(index_path) == index_manifest["sha256"]
-    )
+    index_ok = not options.force and _file_matches(index_path, index_manifest)
     if not index_ok:
         if options.check:
             print("cache incomplete: %s" % cache)
@@ -247,12 +265,9 @@ def _main(args=None):
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return 1
-        if cache_is_valid(manifest, cache, tables):
+        if not options.force and cache_is_valid(manifest, cache, tables):
             print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
             return 0
-        if options.check:
-            print("cache incomplete: %s" % cache)
-            return 1
 
     if options.check:
         if cache_is_valid(manifest, cache, tables):
@@ -275,13 +290,7 @@ def _main(args=None):
         relative = "Bundles2/" + bundle_name
         path = cache / relative
         expected = (manifest or {}).get("files", {}).get(relative)
-        if (
-            options.force
-            or not path.is_file()
-            or expected is None
-            or path.stat().st_size != expected["size"]
-            or sha256(path) != expected["sha256"]
-        ):
+        if options.force or not _file_matches(path, expected):
             download(base_url + "/" + bundle_name, path)
         size = verify_bundle(path, records)
         files[relative] = {"size": path.stat().st_size, "sha256": sha256(path)}

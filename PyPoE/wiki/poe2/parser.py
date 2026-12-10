@@ -53,6 +53,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.parser_base import ParserPrimitives
 from PyPoE.wiki.wikitext import (
+    TemplateMatch,
     apply_simple_column_map,
     compile_inter_wiki_rules,
     find_template,
@@ -1141,12 +1142,12 @@ class WikiCondition:
         self.cmdargs = cmdargs
         self.handler = handler if handler is not None else self._handler
 
-    def match(self, existing_text):
+    def match(self, existing_text: str) -> TemplateMatch | None:
         """Return the matched template without storing state on the renderer."""
         template = find_template(existing_text, self.MATCH or self.NAME)
         return template if len(template["texts"]) > 1 else None
 
-    def render(self, template=None, existing_text=""):
+    def render(self, template: TemplateMatch | None = None, existing_text: str = "") -> str:
         if template is None:
             return self.handler(self._get_text(self.data))
 

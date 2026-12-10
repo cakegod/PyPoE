@@ -2,126 +2,54 @@
 
 import re
 from collections import OrderedDict
-from functools import partial
+from typing import TypedDict
+
+from mwparserfromhell import parse
+from mwparserfromhell.nodes import Tag, Template, Text
+from mwparserfromhell.wikicode import Wikicode
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 
 
-def find_template(wikitext, template_name):
+class TemplateMatch(TypedDict):
+    texts: list[str]
+    args: list[list[str]]
+    kwargs: OrderedDict[str, str]
+
+
+_INCLUDE_TAGS = {"includeonly", "noinclude", "onlyinclude"}
+
+
+def find_template(wikitext: str, template_name: str) -> TemplateMatch:
+    """Split the original page around matching infoboxes and collect their parameters.
+
+    Search the page body and include-tag contents, not comments, literal markup,
+    or another template's parameters. Matches are visited in source order; as
+    before, the last named parameter with a given name wins across matches.
     """
-    Finds a template within wikitext and parses the arguments.
+    code = parse(wikitext)
+    marker = "\0pypoe-template:"
+    while marker in wikitext:
+        marker += ":"
+    positional: list[list[str]] = []
+    named: OrderedDict[str, str] = OrderedDict()
 
-    Parameters
-    ----------
-    wikitext: string
-        wiktext
-    template_name: string
-        Name of the template to find
+    def separate_matches(body: Wikicode) -> None:
+        for index, node in enumerate(body.nodes):
+            if isinstance(node, Template) and node.name.matches(template_name):
+                for parameter in node.params:
+                    value = str(parameter.value).strip(" \n\t")
+                    if parameter.showkey:
+                        named[str(parameter.name).strip(" \n\t")] = value
+                    elif value:
+                        positional.append([value])
+                body.nodes[index] = Text(marker)
+            elif isinstance(node, Tag) and not node.self_closing:
+                if str(node.tag).casefold() in _INCLUDE_TAGS:
+                    separate_matches(node.contents)
 
-    Returns
-    -------
-    dict[str, object]
-        returns a dictionary containing 3 keys:
-
-        texts: list[str]
-            text not included in the template itself; each template call
-            inbetween
-        args: list[str]
-            positional arguments passed to the template
-        kwargs: OrderedDict[str, str]
-            keyword arguments passed to the template in the order they
-            appeared in the wikitext
-
-    """
-
-    def f(scanner, result, tid):
-        return tid, scanner.match, result
-
-    scanner = re.Scanner(
-        [
-            # Need to have this look ahead to avoid matching templates that start
-            # with the same name.
-            (r"{{%s(?=[^\w}\|]*\||}})" % template_name, partial(f, tid="template")),
-            (r"{{", partial(f, tid="l_brace")),
-            (r"}}", partial(f, tid="r_brace")),
-            (r"\[\[", partial(f, tid="l_brackets")),
-            (r"\]\]", partial(f, tid="r_brackets")),
-            (r"\|", partial(f, tid="pipe")),
-            (r"=", partial(f, tid="equals")),
-            (r"[{}]{1}", partial(f, tid="single_brace")),
-            (r"[\[\]]{1}", partial(f, tid="single_bracket")),
-            (r"[^{}\|=\[\]]+", partial(f, tid="text")),
-        ],
-        re.UNICODE | re.MULTILINE,
-    )
-
-    # Returns
-    texts = [
-        [],
-    ]
-    kw_arguments = OrderedDict()
-    arguments = []
-
-    # Loop parameters
-    in_template = False
-    pre_equal = True
-    brace_count = 0
-    bracket_count = 0
-    template_argument = ["", ""]
-
-    for tid, match, text in scanner.scan(wikitext)[0]:
-        if tid == "template":
-            in_template = True
-        elif in_template:
-            # r_brace is needed to capture the last argument, as it's not
-            # delimited by a pipe
-            # It also prevents reaching the second condition in that case
-            if tid in ("pipe", "r_brace") and brace_count == 0 and bracket_count == 0:
-                pre_equal = True
-                for i in range(0, 2):
-                    template_argument[i] = template_argument[i].strip(" \n\t")
-
-                if template_argument[1]:
-                    kw_arguments[template_argument[0]] = template_argument[1]
-                elif template_argument[0]:
-                    arguments.append([template_argument[0]])
-                template_argument = ["", ""]
-            elif tid in (
-                "text",
-                "l_brace",
-                "r_brace",
-                "single_brace",
-                "pipe",
-                "l_brackets",
-                "r_brackets",
-                "single_bracket",
-            ) or (tid == "equals" and brace_count >= 1):
-                index = 0 if pre_equal else 1
-                template_argument[index] += text
-            elif tid == "equals" and brace_count == 0:
-                pre_equal = False
-
-            # Brace counting must be done after the text parsing because
-            # the previous brace count is needed up there
-            if tid == "l_brace":
-                brace_count += 1
-            elif tid == "r_brace":
-                if brace_count == 0:
-                    in_template = False
-                    texts.append([])
-                else:
-                    brace_count -= 1
-            elif tid == "l_brackets":
-                bracket_count += 1
-            elif tid == "r_brackets":
-                bracket_count -= 1
-        else:
-            texts[-1].append(text)
-
-    # Don't really need the list anymore
-    texts = ["".join(t) for t in texts]
-
-    return {"texts": texts, "args": arguments, "kwargs": kw_arguments}
+    separate_matches(code)
+    return {"texts": str(code).split(marker), "args": positional, "kwargs": named}
 
 
 def apply_simple_column_map(

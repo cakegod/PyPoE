@@ -2,7 +2,6 @@ import json
 import struct
 
 import pytest
-from fnvhash import fnv1a_64
 
 from PyPoE.cli import fetch
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
@@ -28,9 +27,10 @@ def _bundle(data):
 
 @pytest.fixture
 def fetch_fixture(tmp_path, monkeypatch):
+    table_hash = 0xA6871C8FFA4A0449  # FNV-1a of b"data/itemclasses.datc64++".
     index = _bundle(
         struct.pack("<II4sII", 1, 4, b"test", len(RAW_DAT), 1)
-        + struct.pack("<QIII", fnv1a_64(TABLE.lower().encode() + b"++"), 0, 0, len(RAW_DAT))
+        + struct.pack("<QIII", table_hash, 0, 0, len(RAW_DAT))
         + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
         + _bundle(b"\0")
     )
@@ -138,3 +138,22 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixt
     calls.clear()
     assert run("--check") == 0
     assert calls == []
+
+
+def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
+    path = tmp_path / "manifest.json"
+    entry = {"size": 20, "sha256": "abcd"}
+    path.write_text(
+        json.dumps(
+            {
+                "patch": "0.0.0",
+                "files": {"valid": entry, "bad_size": {"size": True, "sha256": "abcd"}},
+                "tables": {"valid": "test.bundle.bin", "bad_bundle": 5},
+            }
+        )
+    )
+    assert fetch.load_manifest(path) == {
+        "patch": "0.0.0",
+        "files": {"valid": entry},
+        "tables": {"valid": "test.bundle.bin"},
+    }

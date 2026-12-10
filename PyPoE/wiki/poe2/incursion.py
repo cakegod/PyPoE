@@ -4,11 +4,10 @@ import os
 from collections import OrderedDict
 from functools import partialmethod
 
-from dds import decode_dds
-
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.game.formats.idl import IDLFile
+from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 
@@ -186,7 +185,7 @@ class IncursionRoomParser(parser.BaseParser):
 
         console("Additional files may be loaded. Processing information - this may take a while...")
         self._image_init(parsed_args)
-        idl_sources = set()
+        atlases = {}
         if parsed_args.store_images:
             idl = IDLFile()
             idl.read(file_path_or_raw=self.file_system.get_file("Art/UIImages1.txt"))
@@ -233,29 +232,16 @@ class IncursionRoomParser(parser.BaseParser):
 
             if parsed_args.store_images and incursion_room["UIIcon"]:
                 idl_record = idl_lookup[incursion_room["UIIcon"]]
-                src = os.path.join(self._img_path, os.path.split(idl_record.source)[-1])
-                if src not in idl_sources:
-                    console('Writing source file "%s" to images' % src)
-                    with open(src, "wb") as f:
-                        img_data = self.file_system.extract_dds(
-                            self.file_system.get_file(idl_record.source)
-                        )
-                        f.write(img_data[:84])
-                        if img_data[84:88].decode("ascii") == "DXT4":
-                            f.write("DXT5".encode("ascii"))
-                        else:
-                            f.write(img_data[84:88])
-                        f.write(img_data[88:])
-                    idl_sources.add(src)
-
-                with open(src, "rb") as fh:
-                    src_data = fh.read()
-                    crop = (idl_record.x1, idl_record.y1, idl_record.w, idl_record.h)
-                    dst_img = decode_dds(src_data, crop)
-                    dst_img.save(
-                        "%(dst)s incursion room icon.png"
-                        % {"dst": os.path.join(self._img_path, data["icon"])}
-                    )
+                source = idl_record.source
+                if source not in atlases:
+                    data_dds = self.file_system.extract_dds(self.file_system.get_file(source))
+                    atlases[source] = decode_dds(data_dds)
+                dst_img = crop_icon(
+                    atlases[source], idl_record.x1, idl_record.y1, idl_record.w, idl_record.h
+                )
+                dst_img.save(
+                    os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
+                )
 
             r.add_result(
                 text=cond,
@@ -278,10 +264,5 @@ class IncursionRoomParser(parser.BaseParser):
                 ],
                 wiki_message="Incursion room updater",
             )
-
-        if idl_sources:
-            console("Cleaning up image files that are no longer necessary")
-            for src in idl_sources:
-                os.remove(os.path.join(self._img_path, src))
 
         return r

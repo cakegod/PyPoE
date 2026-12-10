@@ -6,13 +6,13 @@ default_stages:
 repos:
   # Pre-commit and plugins
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+    rev: v6.0.0
     hooks:
       - id: no-commit-to-branch
         name: Don't commit to master
   # Formatter and linter
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: ["--fix"]

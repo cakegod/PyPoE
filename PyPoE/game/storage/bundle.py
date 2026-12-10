@@ -34,7 +34,6 @@ from io import BytesIO
 from typing import Dict, List, Tuple, Union
 
 import ooz
-from fnvhash import fnv1a_64
 
 from PyPoE.game.formats.common import AbstractFileReadOnly
 from PyPoE.support.mixins import ReprMixin
@@ -142,6 +141,8 @@ class Bundle(AbstractFileReadOnly):
         self.chunks = struct.unpack_from("<%sI" % self.entry_count, raw, offset=offset)
         offset += self.entry_count * 4
 
+        if offset + sum(self.chunks) > len(raw):
+            raise struct.error("Truncated bundle chunk data")
         for i in range(0, self.entry_count):
             offset2 = offset + self.chunks[i]
             self.data[i] = raw[offset:offset2]
@@ -368,6 +369,14 @@ class DirectoryRecord(IndexRecord):
         return [x.rsplit(b"/", maxsplit=1)[-1].decode() for x in self._path_bytes()]
 
 
+def fnv1a_64(data: bytes) -> int:
+    """Compute the unsigned 64-bit FNV-1a hash used in older bundle indexes."""
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return value
+
+
 def _hash_path_3_21_2(path, seed):
     if isinstance(path, str):
         path = path.encode("utf-8")
@@ -473,6 +482,21 @@ class Index(Bundle):
             self._directory_bundle = None
         return self._directory_data
 
+    def _read_file_entries(self, raw: bytes, offset: int, count: int) -> None:
+        import numpy as np
+
+        dtype = np.dtype([("hash", "<u8"), ("bundle", "<u4"), ("offset", "<u4"), ("size", "<u4")])
+        entries = np.frombuffer(raw, dtype, count, offset)
+        # Copy into native-endian compact arrays so the input index can be released.
+        for field, column in (
+            ("hash", self._file_hashes),
+            ("bundle", self._file_bundles),
+            ("offset", self._file_offsets),
+            ("size", self._file_sizes),
+        ):
+            native = entries[field].astype(entries.dtype[field].newbyteorder("="), copy=False)
+            column.frombytes(native.tobytes())
+
     def _build_file_lookup(self):
         count = len(self._file_hashes)
         capacity = 8
@@ -573,13 +597,9 @@ class Index(Bundle):
         file_count = struct.unpack_from("<I", raw, offset=offset)[0]
         offset += 4
         file_end = offset + file_count * FileRecord.SIZE
-        file_view = memoryview(raw)[offset:file_end]
-        for file_hash, bundle_id, file_offset, file_size in struct.iter_unpack("<QIII", file_view):
-            self._file_hashes.append(file_hash)
-            self._file_bundles.append(bundle_id)
-            self._file_offsets.append(file_offset)
-            self._file_sizes.append(file_size)
-        file_view.release()
+        if file_end + 4 > len(raw):
+            raise struct.error("Truncated bundle index file entries")
+        self._read_file_entries(raw, offset, file_count)
         offset = file_end
 
         count = struct.unpack_from("<I", raw, offset=offset)[0]

@@ -119,7 +119,8 @@ def rr_instance(rr_temp_dir):
     )
 
 
-def test_load():
+@pytest.fixture
+def dat_specification():
     return load(os.path.join(spec_dir, "dat_testspec.py"))
 
 
@@ -331,10 +332,8 @@ class TestDatValue:
 #
 
 
-def test_dat_file(testspec_dat_file):
-    spec = test_load()
-
-    df = dat.DatFile("TestSpec.dat", specification=spec)
+def test_dat_file(testspec_dat_file, dat_specification):
+    df = dat.DatFile("TestSpec.dat", specification=dat_specification)
     dr = df.read(testspec_dat_file)
 
     # Rows own their cast values; the raw file bytes are not needed after read.

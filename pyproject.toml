@@ -1,3 +1,51 @@
+[project]
+name = "PyPoE"
+version = "1.1.0"
+description = "A suite of tools to export game data for Path of Exile"
+authors = [{ name = "Fábio Rodrigues Sousa", email = "cakegod@users.noreply.github.com" }]
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "brotli>=1.2.1",
+    "colorama>=0.4.6",
+    "configobj>=5.0.9",
+    "mwclient>=0.11.0",
+    "mwparserfromhell>=0.7.3",
+    "numpy>=2.4.6,<3",
+    "pillow>=13.0.0",
+    "pyooz>=0.0.8,<0.1",
+    "rapidfuzz>=3.14.7,<4",
+    "requests>=2.34.2,<3",
+    "tqdm>=4.70.1,<5",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=26.0.1,<27"]
+
+[project.scripts]
+pypoe_exporter = "PyPoE.cli.export:main"
+pypoe_fetch = "PyPoE.cli.fetch:main"
+pypoe_schema_import = "PyPoE.game.schemas.generator.import_schema:main"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.40,<7",
+    "pre-commit>=4.7.0,<5",
+    "pytest>=9.2.0,<10",
+    "ruff==0.17.7",
+    "ty>=1.4.0,<2",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "PyPoE"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
@@ -19,44 +67,8 @@ markers = [
 ]
 addopts = "-m 'not slow and not live'"
 
-[tool.poetry]
-name = "PyPoE"
-version = "1.1.0"
-description = "A suite of tools to export game data for Path of Exile"
-authors = ["Fábio Rodrigues Sousa <cakegod@users.noreply.github.com>"]
-license = "GPL-3.0-only"
-readme = "README.md"
-packages = [
-    { include = "PyPoE" },
-]
+[tool.ty.environment]
+python-version = "3.11"
 
-[tool.poetry.scripts]
-pypoe_exporter = 'PyPoE.cli.export:main'
-pypoe_fetch = 'PyPoE.cli.fetch:main'
-pypoe_schema_import = 'PyPoE.game.schemas.generator.import_schema:main'
-
-[tool.poetry.dependencies]
-python = "^3.11"
-configobj = "^5.0.6"
-colorama = "^0.4.6"
-tqdm = "^4.64.1"
-mwclient = "^0.11.0"
-mwparserfromhell = "^0.6.4"
-rapidfuzz = "^3.11.0"
-pydds = "~0.0.5"
-pyooz = "~0.0.6"
-fnvhash = "^0.1.0"
-brotli = "^1.0.9"
-matplotlib = "^3.8.2"
-numpy = "^2.2.1"
-
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^8"
-pre-commit = "^4"
-ruff = "^0.17.6"
-
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[tool.ty.src]
+include = ["PyPoE/cli/fetch.py", "PyPoE/wiki/wikitext.py", "PyPoE/wiki/poe2/page.py"]

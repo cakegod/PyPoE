@@ -223,7 +223,7 @@ article with an infobox-only stub.
 
 ```bash
 PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  poetry run pypoe_exporter poe2wiki ascendancy name Deadeye Titan \
+  uv run --locked pypoe_exporter poe2wiki ascendancy name Deadeye Titan \
   -w --wiki-dry-run
 # 2 ascendancy classes left for processing.
 ```
@@ -232,7 +232,7 @@ The all-rows dry run is:
 
 ```bash
 PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  poetry run pypoe_exporter poe2wiki ascendancy rowid 0 37 \
+  uv run --locked pypoe_exporter poe2wiki ascendancy rowid 0 37 \
   -w --wiki-dry-run
 # 23 ascendancy classes left for processing.
 ```

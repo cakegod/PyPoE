@@ -241,7 +241,7 @@ copies of `Words.dat`, `LeagueInfo.dat` and endgame reward tables. The scan
 is reproducible with [poe2wiki_unique_scan.py](../../tools/release/scan_unique_catalogue.py):
 
 ```bash
-poetry run python tools/release/scan_unique_catalogue.py \
+uv run --locked python tools/release/scan_unique_catalogue.py \
   --data-dir .cache/pypoe2/0.5.5.10
 # table paths indexed: 2998
 # tables scanned: 2997
@@ -467,7 +467,7 @@ Run the probe with:
 
 ```bash
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  poetry run python tools/release/probe_unique_data.py \
+  uv run --locked python tools/release/probe_unique_data.py \
   --data-dir .cache/pypoe2/0.5.5.10
 # unique names in UniqueStashLayout.dat: 449
 # UniqueItems.dat in specification: False

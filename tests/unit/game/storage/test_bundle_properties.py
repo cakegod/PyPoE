@@ -1,0 +1,79 @@
+import struct
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from PyPoE.game.storage.bundle import ENCODE_TYPES, Bundle, Index
+
+
+def _bundle(chunks):
+    size = sum(map(len, chunks))
+    sizes = struct.pack(f"<{len(chunks)}I", *map(len, chunks))
+    return (
+        struct.pack("<III", size, size, 48 + len(sizes))
+        + struct.pack(
+            "<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, size, len(chunks), 256, 0, 0, 0, 0
+        )
+        + sizes
+        + b"".join(chunks)
+    )
+
+
+def _raw_index(entries):
+    return (
+        struct.pack("<II4sII", 1, 4, b"test", 256, len(entries))
+        + b"".join(
+            struct.pack("<QIII", file_hash, 0, offset, size) for file_hash, offset, size in entries
+        )
+        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
+        + _bundle([b"paths"])
+    )
+
+
+class _UncompressedIndex(Index):
+    def decompress(self):
+        # Exercise only the index parser, not the native decoder, with generated data.
+        self.data = b"".join(self.data.values())
+
+
+_hashes = st.one_of(st.integers(0, 4), st.integers(0, 2**64 - 1), st.just(2**64 - 1))
+_u32 = st.integers(0, 2**32 - 1)
+_entries = st.lists(st.tuples(_hashes, _u32, _u32), max_size=30)
+
+
+@given(_entries)
+def test_index_records_and_duplicate_hashes(entries):
+    index = _UncompressedIndex()
+    index.read(_bundle([_raw_index(entries)]))
+    assert list(index.files) == [row[0] for row in entries]
+    for key, offset, size in {key: (key, offset, size) for key, offset, size in entries}.values():
+        record = index.files[key]
+        assert (record.hash, record.file_offset, record.file_size) == (key, offset, size)
+        assert type(record.hash) is int
+        assert type(record.file_offset) is int
+        assert type(record.file_size) is int
+        assert record.bundle.name == "test"
+    missing = next(key for key in range(len(entries) + 1) if key not in [row[0] for row in entries])
+    with pytest.raises(KeyError):
+        index.files[missing]
+
+
+@given(_entries.filter(bool), st.data())
+def test_index_rejects_truncated_file_record_sections(entries, data):
+    cutoff = data.draw(st.integers(20, 20 + 20 * len(entries) - 1))
+    index = _UncompressedIndex()
+    with pytest.raises(struct.error):
+        index.read(_bundle([_raw_index(entries)[:cutoff]]))
+
+
+@given(st.lists(st.binary(min_size=1, max_size=30), min_size=1, max_size=8), st.data())
+def test_bundle_chunk_boundaries_and_truncation(chunks, data):
+    raw = _bundle(chunks)
+    bundle = Bundle()
+    bundle.read(raw)
+    assert list(bundle.data.values()) == chunks
+
+    cutoff = data.draw(st.integers(0, len(raw) - 1))
+    with pytest.raises(struct.error):
+        Bundle().read(raw[:cutoff])

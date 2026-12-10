@@ -12,7 +12,9 @@ Python 3.11 or newer is required.
 python -m pip install "git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git"
 ```
 
-This installs `pypoe_exporter` and `pypoe_fetch`.
+This installs `pypoe_exporter`, `pypoe_fetch`, and `pypoe_schema_import`.
+For a development checkout, use `uv sync --locked` and run commands with
+`uv run --locked`.
 
 ## Fetch a patch
 
@@ -23,6 +25,26 @@ pypoe_fetch --poe2 --patch 0.5.5.10
 The cache is written to `.cache/pypoe2/0.5.5.10` in the current directory. The
 PoE 2 exporters find this cache automatically. Use `--cache PATH` for another
 location.
+
+## Export tables to Parquet
+
+From a checkout, install the optional Parquet support and export one file
+per table. This uses the same game path and schema settings as `dat json`.
+
+```bash
+uv sync --locked --extra parquet
+uv run --locked --extra parquet pypoe_exporter dat parquet out --files ItemClasses.dat
+```
+
+In DuckDB, for example:
+
+```sql
+SELECT _rowid, Id FROM read_parquet('out/ItemClasses.parquet') LIMIT 10;
+```
+
+`_rowid` is the table's zero-based row index. The other columns are raw DAT
+fields; references stay numeric, and lists stay lists. Join references only
+between tables from the same game version and patch. JSON export is unchanged.
 
 ## Run a dry run
 

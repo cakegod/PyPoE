@@ -5,11 +5,11 @@ from hashlib import md5
 from math import copysign
 from typing import Callable
 
-import PIL
-from dds import decode_dds
+from PIL.Image import Image
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_paths import fix_path
+from PyPoE.wiki.images import decode_dds
 
 
 class ParserPrimitives:
@@ -58,14 +58,14 @@ class ParserPrimitives:
                 os.makedirs(self._img_path)
 
     def _write_dds(
-        self, data, out_path, parsed_args, process: Callable[[PIL.Image], PIL.Image] = None
+        self, data, out_path, parsed_args, process: Callable[[Image], Image] | None = None
     ):
         out_path = fix_path(out_path)
         if parsed_args.convert_images == "md5sum":
             with open(out_path.replace(".dds", ".md5sum"), "w") as f:
                 f.write(md5(data).hexdigest())
         elif parsed_args.convert_images:
-            out_img = decode_dds(data)
+            out_img = decode_dds(self.file_system.extract_dds(data))
             if process:
                 out_img = process(out_img)
             if out_img:

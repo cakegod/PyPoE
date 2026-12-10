@@ -1,7 +1,9 @@
 """.. autofunction:: load"""
 
 import importlib
+import os
 from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_file_location
 
 from PyPoE.game import constants
 
@@ -16,13 +18,8 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
     :py:mod:`PyPoE.game.schemas.fields` and expose the specification
     with a variable "specification" for this to work properly.
 
-    Since this function is using python imports specifications are
-    automatically cached once loaded. If using a cached version is not desired
-    set the reload parameter to True.
-
-    .. warning::
-        Please note that many usages of the reload function will cause a memory
-        leak since python does not remove old modules from it's cache.
+    Built-in specifications are cached by Python's import system. Custom
+    specifications are read when this function is called.
 
     Parameters
     ----------
@@ -32,7 +29,7 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
         Version of the game to load the specification for; only works if
         path is not specified.
     reload : bool
-        Whether to reload the specified specification.
+        Whether to reload a cached built-in specification.
     validate : bool or None
         Whether additional validation will be run on the Specification.
         By default (None), this will only occur when custom specifications are
@@ -40,8 +37,8 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
 
     Returns
     -------
-    :class:`ConfigObj`
-        returns the ConfigObj of the read file.
+    :class:`.fields.Specification`
+        The specification defined by the module.
 
 
     Raises
@@ -68,14 +65,17 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
             module = importlib.import_module(f"{__package__}.{schema_name}")
         else:
             raise ValueError("Unknown version or version currently not supported: %s" % version)
+        if reload:
+            module = importlib.reload(module)
     else:
         if validate is None:
             validate = True
 
-        module = SourceFileLoader("", path).load_module()
-
-    if reload:
-        importlib.reload(module)
+        name = "_pypoe_custom_schema"
+        loader = SourceFileLoader(name, os.fspath(path))
+        spec = spec_from_file_location(name, loader.path, loader=loader)
+        module = module_from_spec(spec)
+        loader.exec_module(module)
 
     if validate:
         module.specification.validate()

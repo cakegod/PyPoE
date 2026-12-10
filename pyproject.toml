@@ -5,6 +5,12 @@ target-version = ["py311"]
 [tool.isort]
 profile = "black"
 
+[tool.pytest.ini_options]
+markers = [
+    "slow: full-table specification checks; run with -m slow",
+]
+addopts = "-m 'not slow'"
+
 [tool.poetry]
 name = "PyPoE"
 version = "1.1.0"

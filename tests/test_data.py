@@ -42,6 +42,10 @@ from PyPoE.poe.file import dat
 from PyPoE.poe.file.specification import load
 from tests.data_utils import find_table_path, missing_table_reason, read_dat_file
 
+# Full specification coverage reads every table and is the slow part of the
+# suite. The default run excludes it; use `-m slow` to run it.
+pytestmark = pytest.mark.slow
+
 # =============================================================================
 # Functions
 # =============================================================================
@@ -70,7 +74,11 @@ def test_definitions(dat_file_name, file_system, poe_version):
     x64 = poe_version.name == "POE2"
     path = find_table_path(file_system, dat_file_name, specification, x64)
     if path is None:
-        pytest.skip(missing_table_reason(dat_file_name, specification, x64))
+        pytest.skip(
+            missing_table_reason(
+                dat_file_name, specification, x64, data_root=file_system.root_path
+            )
+        )
 
     data_file, path = read_dat_file(file_system, dat_file_name, specification, x64)
     assert data_file.reader.table_rows == len(data_file.reader.table_data)
@@ -87,7 +95,11 @@ def test_known_base_item_type_values(file_system, poe_version):
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"
     if find_table_path(file_system, "BaseItemTypes.dat", specification, x64) is None:
-        pytest.skip(missing_table_reason("BaseItemTypes.dat", specification, x64))
+        pytest.skip(
+            missing_table_reason(
+                "BaseItemTypes.dat", specification, x64, data_root=file_system.root_path
+            )
+        )
 
     data_file, _ = read_dat_file(file_system, "BaseItemTypes.dat", specification, x64)
     reader = data_file.reader
@@ -145,7 +157,14 @@ def test_uniqueness(unique_dat_file_name, unique_dat_field_name, file_system, po
     specification = load(version=poe_version)
     x64 = poe_version.name == "POE2"
     if find_table_path(file_system, unique_dat_file_name, specification, x64) is None:
-        pytest.skip(missing_table_reason(unique_dat_file_name, specification, x64))
+        pytest.skip(
+            missing_table_reason(
+                unique_dat_file_name,
+                specification,
+                x64,
+                data_root=file_system.root_path,
+            )
+        )
     df, _ = read_dat_file(file_system, unique_dat_file_name, specification, x64)
     reader = df.reader
     index = reader.table_columns[unique_dat_field_name]["index"]

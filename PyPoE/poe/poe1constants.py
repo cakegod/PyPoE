@@ -52,7 +52,9 @@ Documentation
 
 # Python
 
-from enum import Enum, EnumMeta, IntEnum
+from enum import Enum, IntEnum
+
+from PyPoE.poe._enum import NumericEnumMeta
 
 # 3rd-party
 
@@ -210,12 +212,8 @@ MOD_SELL_PRICES = {
 # =============================================================================
 
 
-class IntEnumMetaOverride(EnumMeta):
-    def __getitem__(self, item):
-        if isinstance(item, int):
-            return self(item)
-        else:
-            return super().__getitem__(item)
+class IntEnumMetaOverride(NumericEnumMeta):
+    pass
 
 
 class IntEnumOverride(IntEnum, metaclass=IntEnumMetaOverride):

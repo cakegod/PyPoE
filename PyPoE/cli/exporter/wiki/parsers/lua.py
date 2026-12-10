@@ -34,10 +34,11 @@ See PyPoE/LICENSE
 # Python
 import os
 import posixpath
-import re
 from collections import OrderedDict, defaultdict
 from functools import partial
 
+from PyPoE.cli.exporter._lua_tokens import lua_format_value as lua_format_value
+from PyPoE.cli.exporter._lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 
@@ -50,24 +51,6 @@ __all__ = ["LuaHandler"]
 # =============================================================================
 # Functions
 # =============================================================================
-
-
-def lua_format_value(key, value):
-    if isinstance(value, int):
-        f = "\t\t%s=%s,\n"
-    else:
-        f = '\t\t%s="%s",\n'
-    return f % (key, value)
-
-
-def markup_to_wiki(text: str):
-    return re.sub(
-        r"<([^>]+)>{([^}]+)}",
-        lambda match: "\n".join(
-            "{{c|%s|%s}}" % (match.group(1).lower(), line) for line in match.group(2).splitlines()
-        ),
-        text,
-    )
 
 
 class LuaFormatter:

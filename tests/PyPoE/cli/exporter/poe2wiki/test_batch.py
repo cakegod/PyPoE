@@ -58,11 +58,16 @@ def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
     assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().out
 
 
-def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, capsys):
+def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
+    monkeypatch.setattr(batch, "release_memory", lambda: pytest.fail("a skipped job has no work"))
     path = tmp_path / "missing.json"
     builder = (BatchJob("uniques", ("uniques",), optional_file=path), None, "all")
     assert run_batch(builder) == 0
-    assert f"Not run: uniques (missing data file {path})" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"Not run: uniques (missing data file {path})" in out
+    assert "START uniques" in out
+    assert "TIME uniques" not in out
 
 
 @pytest.mark.parametrize("fail_fast", [False, True])

@@ -37,11 +37,11 @@ Interal API
 # =============================================================================
 
 # Python
-import re
 from functools import partialmethod
 
 # self
 from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter._selectors import AreaSelection
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 
@@ -108,7 +108,7 @@ class AreaCommandHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
-class AreaParser(parser.BaseParser):
+class AreaParser(AreaSelection, parser.BaseParser):
     _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ATLASNODE_FILE_NAME = "AtlasNode.datc64"
@@ -344,36 +344,6 @@ class AreaParser(parser.BaseParser):
             },
         ),
     )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr[self._WORLDAREAS_FILE_NAME][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Id", arg_list=parsed_args.id),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Name", arg_list=parsed_args.name),
-        )
-
-    def by_filter(self, parsed_args):
-        re_id = re.compile(parsed_args.re_id) if parsed_args.re_id else None
-
-        areas = []
-        for row in self.rr[self._WORLDAREAS_FILE_NAME]:
-            if re_id:
-                if not re_id.match(row["Id"]):
-                    continue
-            areas.append(row)
-
-        return self.export(parsed_args, areas)
 
     def export(self, parsed_args, areas):
         r = ExporterResult()

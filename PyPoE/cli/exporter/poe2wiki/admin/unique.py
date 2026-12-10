@@ -36,15 +36,13 @@ Documentation
 # =============================================================================
 
 # Python
-import traceback
 from collections import defaultdict
 
 # 3rd-party
 import mwclient
-import mwparserfromhell
-from rapidfuzz import fuzz
 
 from PyPoE.cli.core import console
+from PyPoE.cli.exporter._unique_copy import UniqueCopyActions
 from PyPoE.cli.exporter.poe2wiki.handler import (
     WIKIS,
     ExporterHandler,
@@ -142,7 +140,7 @@ class UniqueCommandHandler(ExporterHandler):
         )
 
 
-class UniqueCopy(BaseParser):
+class UniqueCopy(UniqueCopyActions, BaseParser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -178,170 +176,6 @@ class UniqueCopy(BaseParser):
         for row in self.rr_english["BaseItemTypes.dat"]:
             self.cache[row["ItemClassesKey"]["Id"]].append(row)
             self.cache[row["ItemClassesKey"]["Id"]].index["Name"][row["Name"]].append(row)
-
-    def fuzzy_find_text(
-        self, text, file_name, key, source_list=None, fuzzy_func=fuzz.partial_ratio
-    ):
-        text = text.strip()
-
-        if source_list is None:
-            source_list = self.rr_english[file_name]
-
-        # Try faster indexed search first and see if we get any perfect results
-        if key not in self.rr_english[file_name].index:
-            self.rr_english[file_name].build_index(key)
-        results = self.rr_english[file_name].index[key][text]
-        if isinstance(results, str) or len(results) == 1:
-            return self.rr[file_name][results[0].rowid][key]
-
-        # Try to find translation for the name using fuzzy search
-        results = []
-        for row in source_list:
-            ratio = fuzzy_func(row[key], text)
-            if ratio > 90:
-                results.append(
-                    {
-                        "id": row.rowid,
-                        "text": row[key],
-                        "ratio": ratio,
-                    }
-                )
-
-        if len(results) == 0:
-            console("No matching text found for %s." % key)
-            text = input("Enter translated text.\n")
-            if text == "":
-                console('No text specified - skipping search for "%s".' % text)
-                return
-            return text
-        elif len(results) >= 2:
-            console("Multiple matching values found for %s\n" % key)
-            for i, row in enumerate(results):
-                row["i"] = i
-                console("%(i)s: %(ratio)s\n%(text)s\n----------------" % row)
-
-            try:
-                correct = results[int(input("Enter index of correct translation:\n"))]
-            except Exception:
-                traceback.print_exc()
-
-            return self.rr[file_name][correct["id"]][key]
-        else:
-            return self.rr[file_name][results[0]["id"]][key]
-
-    def copy(self, parsed_args, pn):
-        console("Processing %s" % pn)
-        page = self.site_english.pages[pn]
-        if not page.exists:
-            raise Exception("Page %s not found" % pn)
-
-        mwtext = mwparserfromhell.parse(page.text())
-        for mwtemplate in mwtext.filter_templates():
-            if mwtemplate.name.strip().lower() == "item":
-                break
-        else:
-            raise Exception("Item template not found")
-
-        console("Finding flavour text...")
-        ftext = None
-        if not mwtemplate.has("flavour_text_id") and mwtemplate.has("flavour_text"):
-            console("Missing flavour_text_id. Trying to find flavour text in FlavourText.dat")
-
-            ftext = self.fuzzy_find_text(
-                mwtemplate.get("flavour_text"),
-                "FlavourText.dat",
-                "Text",
-                fuzzy_func=fuzz.partial_ratio,
-            )
-            mwtemplate.get("flavour_text").value = ftext
-        # Grab flavour text from other language
-        elif mwtemplate.has("flavour_text_id"):
-            ftext = self.rr["FlavourText.dat"].index["Id"][
-                mwtemplate.get("flavour_text_id").value.strip()
-            ]["Text"]
-
-        if ftext:
-            mwtemplate.get("flavour_text").value = " %s\n" % ftext.replace("\r", "").replace(
-                "\n", "<br>"
-            )
-
-        # Need this for multiple things
-        name = mwtemplate.get("name").value.strip()
-
-        # Add inventory icon so it shows up correctly
-        if not mwtemplate.has("inventory_icon"):
-            mwtemplate.add("{0: <40}".format("inventory_icon"), name)
-
-        # Find translated item name
-        console("Finding item name...")
-        new = self.fuzzy_find_text(name, "Words.dat", "Text2", source_list=self.words)
-        if new is None:
-            console("Didn't get an english name for this item, skipping.")
-            return
-
-        mwtemplate.get("name").value = " %s\n" % new
-
-        # Find the correct name of the base item
-        console("Finding base item...")
-        if mwtemplate.has("base_item_id"):
-            # TODO
-            pass
-        elif mwtemplate.has("base_item_page"):
-            # TODO
-            pass
-        elif mwtemplate.has("base_item"):
-            base = self.fuzzy_find_text(
-                mwtemplate.get("base_item").value,
-                "BaseItemTypes.dat",
-                "Name",
-                source_list=self.cache[mwtemplate.get("class_id").value.strip()],
-            )
-            if base is None:
-                console("Base item is required for unique items. Skipping.")
-                return
-
-            mwtemplate.get("base_item").value = " %s\n" % base
-
-        if self.parsed_args.copy_upgraded_from:
-            # TODO
-            pass
-        else:
-            # Need to copy the list or it won't be deleted properly as it deletes from itself
-            for mwparam in list(mwtemplate.params):
-                pname = mwparam.name.strip()
-                if pname.startswith("upgraded_from") and pname != "upgraded_from_disabled":
-                    mwtemplate.remove(mwparam.name)
-                elif pname in ("class"):
-                    mwtemplate.remove(mwparam.name)
-
-        if mwtemplate.has("drop_text") and not parsed_args.ignore_drop_text:
-            console(
-                "Drop text might need a translation. Current text:\n\n%s"
-                % mwtemplate.get("drop_text").value.strip()
-            )
-            text = input("\nNew text (leave empty to copy old):\n")
-            if text:
-                mwtemplate.get("drop_text").value = " %s\n" % text
-
-        if pn == name:
-            page = self.site_other.pages[new]
-        else:
-            console("Name of page doesn't equal item name. \nOld: %s\nItem:%s" % (pn, new))
-            cont = True
-            while cont:
-                t = "%s (%s)" % (new, input("Enter phrase for parenthesis:\n"))
-                console("Is this correct?:\n%s" % t)
-                cont = input("y/n?\n") != "y"
-            page = self.site_other.pages[t]
-
-        console('Saving to "%s" on other wiki...' % page.name)
-        page.save("%s\n\n[[en:%s]]" % (str(mwtemplate), pn))
-        console("Done.")
-
-    def run(self, parsed_args, **kwargs):
-        console("Parsing...")
-        for item in parsed_args.page:
-            self.copy(parsed_args, item)
 
 
 class BaseItemCacheInstance(list):

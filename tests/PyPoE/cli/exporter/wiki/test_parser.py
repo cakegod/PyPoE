@@ -38,6 +38,7 @@ from collections import OrderedDict
 import pytest
 
 from PyPoE.cli.exporter import config
+from PyPoE.cli.exporter.poe2wiki import parser as poe2_parser
 from PyPoE.cli.exporter.wiki import parser
 
 # self
@@ -283,8 +284,9 @@ def test_interwiki_linker(string, result):
 
 
 @pytest.mark.parametrize("string,template,texts,args,kwargs", ftdata)
-def test_find_template(string, template, texts, args, kwargs):
-    result = parser.find_template(string, template)
+@pytest.mark.parametrize("wiki_parser", [parser, poe2_parser])
+def test_find_template(string, template, texts, args, kwargs, wiki_parser):
+    result = wiki_parser.find_template(string, template)
     assert result["texts"] == texts
     assert result["args"] == args
     assert result["kwargs"] == kwargs

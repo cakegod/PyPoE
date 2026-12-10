@@ -42,6 +42,7 @@ from typing import Dict, List, Union
 # Self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
+from PyPoE.cli.exporter._selectors import SkillSelection
 from PyPoE.cli.exporter.poe2wiki import parser
 from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.poe.file.stat_filters import StatFilterFile
@@ -964,37 +965,7 @@ class SkillParserShared(parser.BaseParser):
             )
 
 
-class SkillParser(SkillParserShared):
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="GrantedEffects.dat64",
-                column_id="Id",
-                arg_list=parsed_args.skill_id,
-            ),
-        )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["GrantedEffects.dat64"][parsed_args.start : parsed_args.end],
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._effects_from_named_skills(
-                self._column_index_filter(
-                    dat_file_name="ActiveSkills.dat64",
-                    column_id="DisplayedName",
-                    arg_list=parsed_args.name,
-                )
-                if parsed_args.name
-                else self.rr["ActiveSkills.dat64"]
-            ),
-        )
-
+class SkillParser(SkillSelection, SkillParserShared):
     def by_gem(self, parsed_args):
         parsed_args.allow_skill_gems = True
         return self.export(

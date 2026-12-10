@@ -42,6 +42,7 @@ from functools import partialmethod
 
 # Self
 from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter._selectors import ModSelection
 from PyPoE.cli.exporter.poe2wiki import parser
 from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.poe import poe2constants as constants
@@ -117,7 +118,7 @@ class ModsHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
-class ModParser(parser.BaseParser):
+class ModParser(ModSelection, parser.BaseParser):
     _MODS_FILE_NAME = "Mods.datc64"
     _STATS_FILE_NAME = "Stats.datc64"
 
@@ -201,22 +202,6 @@ class ModParser(parser.BaseParser):
             },
         ),
     )
-
-    def by_rowid(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self.rr[self._MODS_FILE_NAME][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self._export(
-            parsed_args, self._mod_column_index_filter(column_id="Id", arg_list=parsed_args.id)
-        )
-
-    def by_name(self, parsed_args):
-        return self._export(
-            parsed_args, self._mod_column_index_filter(column_id="Name", arg_list=parsed_args.name)
-        )
 
     def by_filter(self, parsed_args):
         if parsed_args.re_id:

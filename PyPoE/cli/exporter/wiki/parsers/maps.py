@@ -35,19 +35,16 @@ import os
 import re
 import warnings
 
-import numpy as np
-
 # 3rd-party
 from PIL import Image
 
 from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter._icon_math import _shade_sigil as _shade_map_sigil
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.cli.exporter.wiki.parsers.item import (
     ItemsParser,
     WikiCondition,
-    _linear_to_srgb,
-    _srgb_to_linear,
     _type_factory,
 )
 from PyPoE.cli.exporter.wiki.parsers.lua import LuaFormatter
@@ -581,13 +578,7 @@ class MapsParser(ItemsParser):
 
         return process
 
-    def _shade_sigil(self, tex, color):
-        color = np.reshape(np.array(color + (255,)), (1, 1, 4)) / 255.0
-        samples = np.asarray(tex, np.float32) / 255.0
-        tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
-        final = color * tex_colour
-        final[:, :, :3] = _linear_to_srgb(final[:, :, :3])
-        return Image.fromarray(np.uint8(final * 255.0), "RGBA")
+    _shade_sigil = _shade_map_sigil
 
     def _export_legacy_maps(self, map_series):
         parsed_args = self._parsed_args

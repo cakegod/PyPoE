@@ -238,7 +238,8 @@ def _main(args=None):
     if tables is not None and not options.force and cache_is_valid(manifest, cache, tables):
         print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
         return 0
-    if options.check and tables is None and not (cache / "Bundles2/_.index.bin").is_file():
+    index_path = cache / Index.PATH
+    if options.check and tables is None and not index_path.is_file():
         print("cache incomplete: %s" % cache)
         return 1
 
@@ -253,26 +254,25 @@ def _main(args=None):
         if options.check:
             print("cache incomplete: %s" % cache)
             return 1
-        download(base_url + "/_.index.bin", index_path)
-    files["Bundles2/_.index.bin"] = {
+        download(base_url + "/" + index_path.name, index_path)
+    files[Index.PATH] = {
         "size": index_path.stat().st_size,
         "sha256": sha256(index_path),
     }
 
     index = read_index(index_path)
+    discovery_cache_hit = False
     if tables is None:
         tables = {path: path for path in all_poe2_tables(index)}
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return 1
-        if not options.force and cache_is_valid(manifest, cache, tables):
-            print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
-            return 0
+        discovery_cache_hit = not options.force and cache_is_valid(manifest, cache, tables)
 
+    if discovery_cache_hit or (options.check and cache_is_valid(manifest, cache, tables)):
+        print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+        return 0
     if options.check:
-        if cache_is_valid(manifest, cache, tables):
-            print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
-            return 0
         print("cache incomplete: %s" % cache)
         return 1
 

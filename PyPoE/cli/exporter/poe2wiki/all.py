@@ -189,7 +189,6 @@ class AllCommandHandler:
         data_context = wiki_parser.DataContext(base_path, config.option.get("language", "English"))
 
         results = []
-        failures = 0
         old_quiet = core.quiet
         core.quiet = True
         sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
@@ -212,99 +211,86 @@ class AllCommandHandler:
                 not_run = ""
                 if builder.optional_file and not os.path.isfile(builder.optional_file):
                     elapsed = time.perf_counter() - builder_started
-                    results.append(
-                        {
-                            "name": builder.name,
-                            "pages": 0,
-                            "created": 0,
-                            "updated": 0,
-                            "blocked": 0,
-                            "failures": 0,
-                            "time": elapsed,
-                            "error": "",
-                            "not_run": "missing data file %s" % builder.optional_file,
-                        }
-                    )
-                    continue
-                try:
-                    parsed_args = self.wiki_parser.parse_args(builder.argv)
-                    parsed_args.quiet = True
-                    command = parsed_args.builder_command
-                    source = command.open(base_path, parsed_args, data_context=data_context)
+                    not_run = "missing data file %s" % builder.optional_file
+                else:
+                    try:
+                        parsed_args = self.wiki_parser.parse_args(builder.argv)
+                        parsed_args.quiet = True
+                        command = parsed_args.builder_command
+                        source = command.open(base_path, parsed_args, data_context=data_context)
+                        if sampler:
+                            print(
+                                "INIT %s %.1f MB" % (builder.name, sampler.current),
+                                flush=True,
+                            )
+                        if builder.chunk:
+                            try:
+                                total_rows = len(source.rr[builder.table].table_data)
+                            except FileNotFoundError:
+                                if not builder.optional_table:
+                                    raise
+                                total_rows = 0
+                                not_run = f"optional table {builder.table} missing"
+                            starts = range(0, total_rows, builder.chunk)
+                        else:
+                            starts = (None,)
+                        for chunk_number, start in enumerate(starts, 1):
+                            if start is not None:
+                                parsed_args.start = start
+                                parsed_args.end = min(start + builder.chunk, total_rows)
+                            result = command.build(source, parsed_args)
+                            try:
+                                p, c, u, b, f = self._render_result(
+                                    result, titles, fail_fast=args.fail_fast
+                                )
+                            finally:
+                                del result
+                            pages += p
+                            created += c
+                            updated += u
+                            blocked += b
+                            builder_failures += f
+                            if builder_failures and args.fail_fast:
+                                break
+                            if chunk_number % 8 == 0:
+                                release_memory()
+                            elif chunk_number % 4 == 0:
+                                release_memory(level=0, trim=False)
+                    except Exception as exc:
+                        builder_failures += 1
+                        error = "%s: %s (data root: %s)" % (
+                            type(exc).__name__,
+                            exc,
+                            base_path,
+                        )
+                        if getattr(args, "debug", False):
+                            core.quiet = old_quiet
+                            console(traceback.format_exc(), msg=Msg.error)
+                            core.quiet = True
+                    finally:
+                        # Release the builder and its pages before the next job;
+                        # the per-run context retains only the shared data caches.
+                        source = None
+                        release_memory()
+
+                    elapsed = time.perf_counter() - builder_started
+                    if os.environ.get("PYPOE_ALL_DEBUG"):
+                        print("TIME %s %.1fs" % (builder.name, elapsed), flush=True)
                     if sampler:
                         print(
-                            "INIT %s %.1f MB" % (builder.name, sampler.current),
+                            "PEAK %s %.1f MB" % (builder.name, sampler.peak),
                             flush=True,
                         )
-                    if builder.chunk:
-                        try:
-                            total_rows = len(source.rr[builder.table].table_data)
-                        except FileNotFoundError:
-                            if not builder.optional_table:
-                                raise
-                            total_rows = 0
-                            not_run = f"optional table {builder.table} missing"
-                        starts = range(0, total_rows, builder.chunk)
-                    else:
-                        starts = (None,)
-                    for chunk_number, start in enumerate(starts, 1):
-                        if start is not None:
-                            parsed_args.start = start
-                            parsed_args.end = min(start + builder.chunk, total_rows)
-                        result = command.build(source, parsed_args)
-                        try:
-                            p, c, u, b, f = self._render_result(
-                                result, titles, fail_fast=args.fail_fast
-                            )
-                        finally:
-                            del result
-                        pages += p
-                        created += c
-                        updated += u
-                        blocked += b
-                        builder_failures += f
-                        if builder_failures and args.fail_fast:
-                            break
-                        if chunk_number % 8 == 0:
-                            release_memory()
-                        elif chunk_number % 4 == 0:
-                            release_memory(level=0, trim=False)
-                except Exception as exc:
-                    builder_failures += 1
-                    error = "%s: %s (data root: %s)" % (
-                        type(exc).__name__,
-                        exc,
-                        base_path,
-                    )
-                    if getattr(args, "debug", False):
-                        core.quiet = old_quiet
-                        console(traceback.format_exc(), msg=Msg.error)
-                        core.quiet = True
-                finally:
-                    # Release the builder and its pages before the next job;
-                    # the per-run context retains only the shared data caches.
-                    source = None
-                    release_memory()
-
-                elapsed = time.perf_counter() - builder_started
-                if os.environ.get("PYPOE_ALL_DEBUG"):
-                    print("TIME %s %.1fs" % (builder.name, elapsed), flush=True)
-                if sampler:
-                    print(
-                        "PEAK %s %.1f MB" % (builder.name, sampler.peak),
-                        flush=True,
-                    )
-                if trace_memory:
-                    current, peak = tracemalloc.get_traced_memory()
-                    snapshot = tracemalloc.take_snapshot()
-                    print(
-                        "TRACE %s current=%.1f peak=%.1f MB"
-                        % (builder.name, current / 1048576.0, peak / 1048576.0),
-                        flush=True,
-                    )
-                    for stat in snapshot.statistics("lineno")[:10]:
-                        print("TRACE %s" % stat, flush=True)
-                failures += builder_failures
+                    if trace_memory:
+                        current, peak = tracemalloc.get_traced_memory()
+                        snapshot = tracemalloc.take_snapshot()
+                        print(
+                            "TRACE %s current=%.1f peak=%.1f MB"
+                            % (builder.name, current / 1048576.0, peak / 1048576.0),
+                            flush=True,
+                        )
+                        for stat in snapshot.statistics("lineno")[:10]:
+                            print("TRACE %s" % stat, flush=True)
                 results.append(
                     {
                         "name": builder.name,
@@ -336,8 +322,9 @@ class AllCommandHandler:
             peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
         else:
             peak = 0.0
+        failed = any(row["failures"] for row in results)
         self._print_summary(results, total_time, peak, titles is not None)
-        return 1 if failures else 0
+        return 1 if failed else 0
 
     @staticmethod
     def _print_summary(results, total_time, peak_mb, titles_supplied):

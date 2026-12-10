@@ -1187,6 +1187,8 @@ class RelationalReader(AbstractFileCache[DatFile]):
         elif key:
             try:
                 obj = other.index[key][obj]
+                if not obj:
+                    raise KeyError(obj)
             except KeyError:
                 msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
                     key,
@@ -1319,7 +1321,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 for i, row in enumerate(df.reader.table_data):
                     try:
                         df.reader.table_data[i][index] = vf(
-                            row[key],
+                            row[index],
                             df_other_reader,
                             key_id,
                             key_offset,

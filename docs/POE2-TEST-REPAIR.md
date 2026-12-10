@@ -10,22 +10,35 @@ No wiki connection is made by the test suite.
 
 ## Before and after
 
-| Run | Passed | Failed | Errors | Skipped | xfailed |
-|---|---:|---:|---:|---:|---:|
-| Agreed baseline | 397 | 1,477 | 4 | — | 3 |
-| My baseline at `f17dc11` | 396 | 1,478 | 51 | 20 | 3 |
-| **After repair** | **1,877** | **0** | **0** | **463** | **26** |
-| No data directory | 400 | 0 | 0 | 1,546 | 3 |
+Measured on 2026-12-10. The baseline is commit `f17dc11`, before the test
+repairs. The new suite splits the full specification checks in
+`tests/test_data.py` with `-m slow`.
 
-The difference between the agreed baseline and my baseline is the full PoE 2
-cache. It made 45 legacy item-parser tests and 2 legacy parser tests error
-instead of skip, and 3 translation tests error on a missing PoE 1 table. Those
-are now explicit skips.
+| Run | Passed | Failed | Errors | Skipped | xfailed | Deselected | Time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Before, no data | 395 | 2 | 47 | 1,501 | 3 | 0 | 10.2 s |
+| Before, with data | 395 | 1,479 | 51 | 20 | 3 | 0 | 26.9 s |
+| Before, with data, `-m "not slow"` | 395 | 1,479 | 51 | 20 | 3 | 0 | 24.8 s |
+| **After, no data (fast default)** | **400** | **0** | **0** | **73** | **3** | **1,473** | **5.4 s** |
+| **After, with data (fast default)** | **405** | **0** | **0** | **68** | **3** | **1,890** | **22.9 s** |
+| **After, with data, `-m "not slow"`** | **405** | **0** | **0** | **68** | **3** | **1,890** | **25.7 s** |
+| **After, with data, `-m slow`** | **1,472** | **0** | **0** | **395** | **23** | **476** | **30.9 s** |
+| **After, with data, all tests** | **1,877** | **0** | **0** | **463** | **26** | **0** | **—** |
 
-The no-data run still uses the 22 KB `tests/fixtures/minimal_data` fixture.
-Both of its tests pass without a download. The three DDS tests and the stat
-filter test use minimal synthetic data, so they need neither the cache nor a
-download.
+The old data run has 1,479 failures and 51 errors; that is the 1,477 dead
+data-test group in the task, measured one test apart. The 45 legacy item-parser
+tests and 2 legacy parser tests errored instead of skipping on the PoE 2 cache.
+Those are now explicit skips. The three translation tests also error on a
+missing PoE 1 table; they now skip with the missing name.
+
+The fast default excludes the 1,890 full-table specification cases. The slow
+run covers them. The full data run is the sum of both groups.
+
+The default no-data run still uses the 36 KB `tests/fixtures/minimal_data`
+fixture. Both of its tests pass without a download. The three DDS tests and the
+stat filter test use minimal synthetic data, so they need neither the cache nor
+a download. The default run is the fast suite; `-m slow` runs the full-table
+checks.
 
 ## What changed
 
@@ -189,11 +202,22 @@ were rewritten, not removed.
 ## Verification
 
 ```bash
-# Full suite with the PoE 2 cache
+# Fast default suite with the PoE 2 cache
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q
-# 1877 passed, 463 skipped, 26 xfailed
+# 405 passed, 68 skipped, 3 xfailed, 1,890 deselected, 22.9 s
 
-# No-data suite and its 22 KB fixture
+# Fast default suite without data; uses the 36 KB fixture
 env -u PYPOE_DATA_DIR poetry run pytest -q
-# 400 passed, 1546 skipped, 3 xfailed
+# 400 passed, 73 skipped, 3 xfailed, 1,473 deselected, 5.4 s
+
+# Full-table specification checks
+PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q -m slow
+# 1,472 passed, 395 skipped, 23 xfailed, 476 deselected, 30.9 s
+
+# Every test with the cache
+PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q -m "slow or not slow"
+# 1,877 passed, 463 skipped, 26 xfailed, 42.8 s
 ```
+
+`pytest` defaults to the fast suite. Use `-m slow` for the full-table checks,
+and use `-m "slow or not slow"` when every test must run.

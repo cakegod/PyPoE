@@ -1,7 +1,7 @@
-# PoE 2 unique page builder
+# PoE 2 unique page builder: blocked, no pages produced
 
-Status: **blocked before page generation**. The current data has no table that
-links a unique item name to its base item, its explicit modifiers, or its
+No builder was added and no page was generated. The current data has no table
+that links a unique item name to its base item, its explicit modifiers, or its
 flavour text. I did not guess a link.
 
 Date: 2026-12-10. Data cache: `.cache/pypoe2/0.5.5.10`. No wiki writes.
@@ -10,7 +10,14 @@ Date: 2026-12-10. Data cache: `.cache/pypoe2/0.5.5.10`. No wiki writes.
 
 The direct poe2wiki API returns HTTP 403 (Cloudflare). The same
 `action=parse&prop=wikitext` API request succeeded through the Wayback
-Machine's live-save route. These are the exact API responses used below.
+Machine's live-save route on 2026-12-10. The URL shape was:
+
+```
+https://web.archive.org/save/https://www.poe2wiki.net/w/api.php
+  ?action=parse&page=<PAGE>&prop=wikitext&format=json
+```
+
+These are the exact API responses used below.
 
 | Type | Page | API page id |
 |---|---|---:|
@@ -54,6 +61,7 @@ Manual `<br>` line breaks and an attribution are part of that single string on
 '''Widowhail''' is a [[unique]] {{il|Crude Bow}}.
 
 ==Mechanics==
+
 
 {{Item acquisition}}
 
@@ -224,9 +232,12 @@ specifications. These are the relevant tables:
 `UniqueStashLayout.dat` can supply the unique name, the stash category, and the
 art. It cannot supply the required page values:
 
-- **Base type and item class:** the layout has a stash category such as `Bow`
-  or `Body Armour`, not `Crude Bow` or `Tattered Robe`. `BaseItemTypes.dat`
-  has no `Widowhail`, `Ghostwrithe`, or `The Everlasting Gaze` row.
+- **Base type:** the layout has a stash category such as `Bow` or
+  `Body Armour`, not `Crude Bow` or `Tattered Robe`. `BaseItemTypes.dat` has
+  no `Widowhail`, `Ghostwrithe`, or `The Everlasting Gaze` row.
+- **Item class:** the stash category supplies `Bow`, `Body Armour`, and
+  `Amulet` for these samples, and is close to `class_id`. It is not the exact
+  item class for every category, so the base item remains authoritative.
 - **Drop level:** it comes from the base item row, which cannot be selected.
 - **Implicit modifiers:** they come from the base item, which cannot be
   selected.
@@ -239,10 +250,11 @@ art. It cannot supply the required page values:
   layout; the inherent skill is visible only on the live page, not linked to
   the unique name in the loaded tables.
 
-The missing table is **`UniqueItems.dat`**. It is absent from both the
-generated PoE 2 specification (1,312 tables) and the 0.5.5.10 cache (1,026
-`Data/Balance` table records). The conventional `UniqueItems.dat` definition
-would need at least:
+The required mapping table is conventionally named **`UniqueItems.dat`**.
+No such path exists in the 4,325,204-entry bundle index, the 1,312-table
+specification, or the 1,026-table cache. If GGG does not ship this table, a
+curated unique table is required; it is not a table that can be fetched from
+the current patch. The definition would need at least:
 
 ```
 unique name, base item, implicit mods, explicit mods,
@@ -256,8 +268,7 @@ guesses, not data.
 
 The modifier ids resolve to stats, and the stat description files can format
 their display text. The absent input is the unique-to-mod ownership and the
-per-unique display override such as `explicit2_text`. PoB maintains its unique
-mod list by hand; the game composes unique rolls at runtime. That is a second
+per-unique display override such as `explicit2_text`. That is a second
 missing input, separate from the base item link.
 
 ## Result of the run
@@ -270,16 +281,29 @@ I did not add a builder that would produce blank or guessed pages.
 - Pages produced: **0**.
 - Pages failed: **0**.
 - Pages blocked: **449**.
-- Builder run time: not started. The probe stopped at the missing
+- Builder run time: not started. The read-only probe stopped at the missing
   `UniqueItems.dat` link.
+- Probe run time: **6.76 s**.
+
+Run the probe with:
+
+```bash
+PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 \
+  poetry run python scripts/poe2wiki_unique_probe.py \
+  --data-dir .cache/pypoe2/0.5.5.10
+# unique names in UniqueStashLayout.dat: 449
+# UniqueItems.dat in specification: False
+# UniqueItems.dat in bundle index: False
+# probe time: 6.76 s
+# status: blocked on the missing UniqueItems.dat mapping
+```
 
 The empty-namespace guard was not touched. No wiki page was written.
 
 ## Next step
 
-Add `UniqueItems.dat` to the PoE 2 specification and fetch it into the cache,
-or add an equivalent curated unique table with the fields above. Then the
-builder can resolve:
+Provide a curated `UniqueItems.dat` mapping (or add the game table if a future
+patch ships it) with the fields above. Then the builder can resolve:
 
 ```
 UniqueStashLayout.WordsKey -> UniqueItems.dat.unique

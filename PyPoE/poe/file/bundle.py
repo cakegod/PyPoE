@@ -376,7 +376,7 @@ class DirectoryRecord(IndexRecord):
 
     def _path_bytes(self) -> List[bytes]:
         if self._paths is None:
-            data = self.parent._directory_data
+            data = self.parent._get_directory_data()
             self._paths = self.parent._make_paths(data[self.offset : self.offset + self.size])
         return self._paths
 
@@ -451,7 +451,8 @@ class Index(Bundle):
         self.bundles: Dict[int, BundleRecord] = {}
         self.files: FileRecordMap = FileRecordMap(self)
         self.directories: Dict[int, DirectoryRecord] = {}
-        self._directory_data: bytes = b""
+        self._directory_bundle: Union[Bundle, None] = None
+        self._directory_data: Union[bytes, None] = None
         self._file_hashes = array("Q")
         self._file_bundles = array("I")
         self._file_offsets = array("I")
@@ -507,6 +508,15 @@ class Index(Bundle):
         if row is None:
             raise FileNotFoundError()
         return self._file_record(row)
+
+    def _get_directory_data(self) -> bytes:
+        if self._directory_data is None:
+            if self._directory_bundle is None:
+                return b""
+            self._directory_bundle.decompress()
+            self._directory_data = self._directory_bundle.data
+            self._directory_bundle = None
+        return self._directory_data
 
     def _build_file_lookup(self):
         count = len(self._file_hashes)
@@ -626,8 +636,7 @@ class Index(Bundle):
 
         directory_bundle = Bundle()
         directory_bundle.read(raw[offset:])
-        directory_bundle.decompress()
-        self._directory_data = directory_bundle.data
+        self._directory_bundle = directory_bundle
 
         self.hash_algorithm = None
         if len(dirs := self.directories) > 0:

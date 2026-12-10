@@ -558,6 +558,9 @@ class Patch:
         Automatically close the patchserver connection and socket.
         """
 
+        if not hasattr(self, "sock_fd"):
+            return
+
         sock = socket_fd_open(self.sock_fd)
         try:
             sock.shutdown(socket.SHUT_RDWR)

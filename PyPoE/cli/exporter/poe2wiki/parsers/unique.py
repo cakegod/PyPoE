@@ -14,6 +14,7 @@ from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.cli.exporter.poe2wiki.parsers.item import ItemWikiCondition
+from PyPoE.cli.exporter.poe2wiki.runner import BuilderCommand, output_pages
 
 __all__ = ["UniquesHandler", "UniquesParser"]
 
@@ -113,7 +114,9 @@ class UniquesHandler(ExporterHandler):
                 "data. This command is offline and has no wiki-write option."
             ),
         )
-        self.parser.set_defaults(func=self.run)
+        self.parser.set_defaults(
+            func=self.run, builder_command=BuilderCommand(UniquesParser, UniquesParser.all)
+        )
         self.parser.add_argument(
             "--file",
             dest="unique_file",
@@ -152,25 +155,20 @@ class UniquesHandler(ExporterHandler):
 
     def run(self, parsed_args):
         try:
-            parser = UniquesParser(None, parsed_args)
-            result = parser.all(parsed_args)
+            command = parsed_args.builder_command
+            parser = command.open(None, parsed_args)
+            result = command.build(parser, parsed_args)
         except (FileNotFoundError, ValueError) as exc:
             console(str(exc), msg=Msg.error)
             return 1
 
-        out_dir = parsed_args.outdir or config.get_option("out_dir", safe=False)
-        for row in result:
-            text = row["text"]()
-            if parsed_args.print:
-                console(text)
-            if parsed_args.write:
-                if not out_dir:
-                    console("No outdir is configured", msg=Msg.error)
-                    return 1
-                os.makedirs(out_dir, exist_ok=True)
-                path = os.path.join(out_dir, row["out_file"])
-                with open(path, "w", encoding="utf-8") as handle:
-                    handle.write(text)
+        out_dir = parsed_args.outdir or config.option.get("out_dir")
+        if parsed_args.write:
+            if not out_dir:
+                console("No outdir is configured", msg=Msg.error)
+                return 1
+            os.makedirs(out_dir, exist_ok=True)
+        output_pages(result, parsed_args, out_dir)
         console(
             "Rendered %s unique pages from %s (source %s, fetched %s)"
             % (len(result), parser.path, parser.source, parser.fetched_at)

@@ -86,7 +86,9 @@ the measured file has SHA-256
 Without `--wiki-titles`, the command still runs and reports pages and
 failures, but it prints `-` for created and updated. That is expected.
 
-No wiki connection is opened. The command has no wiki write option.
+No wiki connection is opened. The command has no wiki write option. A missing required table or rendering error makes the run fail; optional inputs missing from the patch are shown as `Not run`. Use `--fail-fast` to stop at the first failure.
+
+For a standalone builder invoked with `--wiki`, `--wiki-dry-run` is also offline unless you add `--wiki-diff` to read existing wiki pages. A dry-run diff does not log in, save, or purge pages.
 
 ## 5. Check the summary
 

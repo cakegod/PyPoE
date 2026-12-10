@@ -49,7 +49,7 @@ import traceback
 
 from PyPoE.cli.core import Msg, console, run
 from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.dat import DatHandler
+from PyPoE.cli.exporter.dat.parsers.json import JSONExportHandler
 from PyPoE.cli.exporter.poe2wiki.core import WikiHandler as WikiHandler2
 from PyPoE.cli.exporter.wiki.core import WikiHandler
 from PyPoE.cli.handler import ConfigHandler, SetupHandler
@@ -206,7 +206,9 @@ def main():
     setup_config()
 
     try:
-        DatHandler(main_sub)
+        dat_parser = main_sub.add_parser("dat", help=".dat export")
+        dat_parser.set_defaults(func=lambda args: dat_parser.print_help())
+        JSONExportHandler(dat_parser.add_subparsers(help="Export type"))
         WikiHandler(main_sub)
         WikiHandler2(main_sub)
         # In that order..

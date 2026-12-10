@@ -49,7 +49,6 @@ from PIL import Image, ImageOps
 
 # Self
 from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki import parser
 from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.cli.exporter.poe2wiki.parsers.skill import SkillParserShared
@@ -265,7 +264,7 @@ class ItemsHandler(ExporterHandler):
         # Generic base item export
         #
         item_parser = core_sub.add_parser("item", help="Regular item export")
-        item_parser.set_defaults(func=lambda args: parser.print_help())
+        item_parser.set_defaults(func=lambda args: item_parser.print_help())
         sub = item_parser.add_subparsers()
 
         self.add_default_subparser_filters(sub, cls=ItemsParser, type="item")
@@ -1351,7 +1350,7 @@ class ItemsParser(SkillParserShared):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
-        self._language = config.get_option("language", safe=False)
+        self._language = self.lang
         if self._language != "English":
             self.rr2 = RelationalReader(
                 path_or_file_system=self.file_system,
@@ -1360,6 +1359,7 @@ class ItemsParser(SkillParserShared):
                     "use_dat_value": False,
                     "auto_build_index": True,
                 },
+                specification=self.specification,
                 raise_error_on_missing_relation=False,
                 language="English",
             )

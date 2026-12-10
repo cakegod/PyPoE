@@ -36,7 +36,7 @@ import argparse
 from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki.admin import ADMIN_HANDLERS
 from PyPoE.cli.exporter.poe2wiki.all import AllCommandHandler
-from PyPoE.cli.exporter.poe2wiki.parsers import WIKI_HANDLERS
+from PyPoE.cli.exporter.poe2wiki.parsers import WIKI_BUILDERS
 from PyPoE.cli.handler import BaseHandler
 
 # =============================================================================
@@ -75,11 +75,13 @@ class WikiHandler(BaseHandler):
         self.parser.set_defaults(func=lambda args: self.parser.print_help())
         wiki_sub = self.parser.add_subparsers()
 
-        for handler in WIKI_HANDLERS:
+        jobs = []
+        for handler, batch_jobs in WIKI_BUILDERS:
             handler(wiki_sub)
+            jobs.extend(batch_jobs)
 
         for handler in ADMIN_HANDLERS:
             handler(wiki_sub)
 
         # The all command is not a builder parser; it owns the one-process run.
-        AllCommandHandler(wiki_sub)
+        AllCommandHandler(wiki_sub, wiki_parser=self.parser, jobs=jobs)

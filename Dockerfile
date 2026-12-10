@@ -31,6 +31,7 @@ COPY --from=builder /venv /venv
 WORKDIR /pypoe
 
 COPY export.bash ./
+COPY tools/legacy/export.bash ./tools/legacy/export.bash
 RUN mkdir ./out ./temp \
     && pypoe_exporter config set out_dir ./out \
     && pypoe_exporter config set temp_dir ./temp \

@@ -1,7 +1,7 @@
 """Shared helpers for tests that read real game tables."""
 
-from PyPoE.poe.file import dat
-from PyPoE.poe.file.table_paths import find_table, table_candidates, table_is_64bit, table_key
+from PyPoE.game.formats import dat
+from PyPoE.game.formats.table_paths import find_table, table_candidates, table_is_64bit, table_key
 
 
 def find_table_path(file_system, file_name, specification, x64):

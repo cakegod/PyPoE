@@ -21,8 +21,8 @@ import traceback
 import urllib.request
 from pathlib import Path
 
-from PyPoE.poe.file.bundle import Bundle, Index
-from PyPoE.poe.file.table_paths import find_table, table_candidates
+from PyPoE.game.formats.table_paths import find_table, table_candidates
+from PyPoE.game.storage.bundle import Bundle, Index
 
 DEFAULT_PATCH_POE1 = "3.30.0.6"
 DEFAULT_PATCH_POE2 = "0.5.5.10"
@@ -139,8 +139,8 @@ def cache_is_valid(manifest, cache, tables):
 
 
 def all_poe2_tables(index):
-    from PyPoE.poe import constants
-    from PyPoE.poe.file.specification import load
+    from PyPoE.game import constants
+    from PyPoE.game.schemas import load
 
     specification = load(version=constants.VERSION.POE2)
     found = []

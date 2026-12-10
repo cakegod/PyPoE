@@ -1,0 +1,634 @@
+import os.path
+import posixpath
+import re
+import warnings
+from functools import partialmethod
+
+from PyPoE.cli.console import Msg, console
+from PyPoE.game.constants import poe1 as constants
+from PyPoE.game.formats.passive_graph_poe2 import PSGFile
+from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
+from PyPoE.wiki.selection import normalize as normalize
+
+__all__ = []
+
+
+class WikiCondition(parser.WikiCondition):
+    COPY_KEYS = ("is_in_game",)
+
+    NAME = "Passive skill"
+    ADD_INCLUDE = False
+    INDENT = 36
+
+
+class PassiveSkillCommandHandler(ExporterHandler):
+    def __init__(self, sub_parser, *args, **kwargs):
+        super().__init__(self, sub_parser, *args, **kwargs)
+        self.parser = sub_parser.add_parser(
+            "passive",
+            help="Passive skill exporter",
+        )
+        self.parser.set_defaults(func=lambda args: self.parser.print_help())
+        passive_sub = self.parser.add_subparsers()
+
+        # Passives
+        parser = passive_sub.add_parser("passive", help="Export passive skills")
+        parser.set_defaults(func=lambda args: parser.print_help())
+        sub = parser.add_subparsers()
+        self.add_default_subparser_filters(sub, cls=PassiveSkillParser)
+
+        # Alternate Passives
+        parser = passive_sub.add_parser("alternate", help="Export alternate passive skills")
+        parser.set_defaults(func=lambda args: parser.print_help())
+        sub = parser.add_subparsers()
+        self.add_default_subparser_filters(sub, cls=AlternatePassiveSkillParser)
+
+    def add_default_parsers(self, *args, **kwargs):
+        super().add_default_parsers(*args, **kwargs)
+        self.add_format_argument(kwargs["parser"])
+        self.add_image_arguments(kwargs["parser"])
+        kwargs["parser"].add_argument(
+            "-ft-id",
+            "--filter-id",
+            "--filter-metadata-id",
+            help="Regular expression on the id",
+            type=str,
+            dest="re_id",
+        )
+
+
+class BasePassiveSkillParser(PassiveSelection, parser.BaseParser):
+    _passive_column_index_filter = partialmethod(
+        parser.BaseParser._column_index_filter,
+        error_msg="Several passives have not been found:\n%s",
+    )
+
+    def _build_psg(self, psg_filename):
+        return index_passive_graph(self.file_system, psg_filename, PSGFile)
+
+    def _handle_icon(self, infobox, passive):
+        file_path = passive["Icon_DDSFile"]
+        if not file_path:
+            warnings.warn(f"Icon path file not found for {passive['Id']}: {passive['Name']}")
+            return
+
+        infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
+        if file_path.startswith("Art/2DArt/SkillIcons/passives/"):
+            parts = file_path.split("/")
+            if parts[-2] != "passives":
+                infobox["icon"] = "%s (%s)" % (infobox["icon"], parts[-2])
+
+        # Extract icons if specified
+        if self.parsed_args.store_images:
+            file_path_4k = posixpath.join(
+                posixpath.dirname(file_path), "4k", posixpath.basename(file_path)
+            )
+            try:
+                icon = self.file_system.get_file(file_path_4k)
+            except FileNotFoundError:
+                icon = self.file_system.get_file(file_path)
+            self._write_dds(
+                data=icon,
+                out_path=os.path.join(
+                    self._img_path, "%s passive skill icon.dds" % infobox["icon"]
+                ),
+                parsed_args=self.parsed_args,
+            )
+
+    def _get_stat_text(self, infobox, j, passive):
+        """
+        Handle regular stats, adds stat ids and values to infobox
+        """
+        stats = []
+        values = []
+
+        for i in range(0, self._MAX_STAT_ID):
+            try:
+                stat = passive["Stats"][i]
+            except IndexError:
+                break
+            j = i + 1
+            value = passive["Stat%sValue" % j]
+            if value == 0:
+                j = j - 1
+                continue
+            stats.append(stat["Id"])
+            infobox["stat%s_id" % j] = stat["Id"]
+            values.append(passive["Stat%sValue" % j])
+            infobox["stat%s_value" % j] = passive["Stat%sValue" % j]
+
+        stat_text = parser.process_keywords(
+            "<br>".join(
+                self._get_stats(
+                    stats=stats,
+                    values=values,
+                    translation_file=get_translation_file(passive["Id"]),
+                )
+            )
+        )
+
+        return stat_text, j
+
+    def _get_buff_stat_text(self, infobox, j, passive):
+        """
+        Handle buff stats, adds stat ids and values to infobox
+        For now this is being added to the stat text
+        """
+        stat_text = None
+        for ps_buff in passive["PassiveSkillBuffs"]:
+            buff_defs = ps_buff["BuffDefinition"]
+            # if buff_defs["Binary_StatsKeys"]:
+            #    stat_ids = [stat["Id"] for stat in buff_defs["Binary_StatsKeys"]]
+            #    values = [1 for _ in stat_ids]
+            # else:
+            stat_ids = [stat["Id"] for stat in buff_defs["Stats"]]
+            values = ps_buff["Buff_StatValues"]
+
+            for i, (sid, val) in enumerate(zip(stat_ids, values)):
+                j += 1
+                infobox["stat%s_id" % j] = sid
+                infobox["stat%s_value" % j] = val
+
+            buff_stat_text = parser.process_keywords(
+                "<br>".join(
+                    self._get_stats(
+                        stats=stat_ids,
+                        values=values,
+                        translation_file="passive_skill_aura_stat_descriptions.csd",
+                    )
+                )
+            )
+
+            if ps_buff["AuraRadius"]:
+                radius = ps_buff["AuraRadius"] / 10
+                buff_stat_text = re.sub(
+                    r"\[\[Nearby\|?([^]]*)]]",
+                    lambda match: f"{{{{Radius|{match.group(1)}|{radius}m}}}}",
+                    buff_stat_text,
+                )
+
+            if stat_text:
+                stat_text += "<br>" + buff_stat_text
+            else:
+                stat_text = buff_stat_text
+
+        return stat_text, j
+
+
+class PassiveSkillParser(BasePassiveSkillParser):
+    _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
+    _files = [
+        _PASSIVES_FILE_NAME,
+    ]
+
+    # PassiveSkills in 0.5.5.10 has Stats plus Stat1Value through Stat7Value.
+    # Do not use the old PassiveType / StatNMin / StatNMax fields here.
+    _MAX_STAT_ID = 7
+
+    _COPY_KEYS = (
+        (
+            "Id",
+            {
+                "template": "id",
+            },
+        ),
+        (
+            "Name",
+            {
+                "template": "name",
+                "condition": lambda v: v,
+                "format": lambda v: parser.strip_keywords(v),
+            },
+        ),
+        (
+            "FlavourText",
+            {
+                "template": "flavour_text",
+                "condition": lambda v: v,
+                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            },
+        ),
+        (
+            "ReminderStrings",
+            {
+                "template": "reminder_text",
+                "condition": lambda v: v,
+                "format": lambda v: "<br>".join([x["Text"] for x in v]),
+            },
+        ),
+        (
+            "AtlasSubTree",
+            {
+                "template": "atlas_sub_tree",
+                "condition": lambda v: v,
+                "format": lambda v: v["Id"],
+            },
+        ),
+        (
+            "Ascendancy",
+            {
+                "template": "ascendancy_class",
+                "condition": lambda v: v,
+                "format": lambda v: v["Name"],
+            },
+        ),
+        (
+            "PassiveSkillBuffs",
+            {
+                "template": "buff_id",
+                "condition": lambda v: v,
+                "format": lambda v: ",".join([x["BuffDefinitionsKey"]["Id"] for x in v]),
+            },
+        ),
+        (
+            "SkillPointsGranted",
+            {
+                "template": "skill_points",
+                "condition": lambda v: v > 0,
+            },
+        ),
+        (
+            "WeaponPointsGranted",
+            {
+                "template": "weapon_points_granted",
+                "condition": lambda v: v > 0,
+            },
+        ),
+        (
+            "GrantedSkill",
+            {
+                "template": "granted_skill",
+                "condition": lambda v: v,
+                "format": lambda v: v["GemEffects"][0]["GrantedEffect"]["Id"],
+            },
+        ),
+        (
+            "IsRootOfAtlasTree",
+            {
+                "template": "is_atlas_starting_node",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsAscendancyStartingNode",
+            {
+                "template": "is_ascendancy_starting_node",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsKeystone",
+            {
+                "template": "is_keystone",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsNotable",
+            {
+                "template": "is_notable",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsAttribute",
+            {
+                "template": "is_attribute",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsMultipleChoice",
+            {
+                "template": "is_multiple_choice",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsMultipleChoiceOption",
+            {
+                "template": "is_multiple_choice_option",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsJustIcon",
+            {
+                "template": "is_icon_only",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsJewelSocket",
+            {
+                "template": "is_jewel_socket",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "IsFree",
+            {
+                "template": "is_free",
+                "condition": lambda v: v,
+            },
+        ),
+    )
+
+    def export(self, parsed_args, passives):
+        r = ExporterResult()
+
+        passives = self._apply_filter(parsed_args, passives)
+
+        console("Removing disabled passives...")
+        passives = [
+            p for p in passives if p["Name"] and not p["Name"].startswith(("[DNT", "[UNUSED"))
+        ]
+        console("%s passives left for processing." % len(passives))
+
+        if not passives:
+            console(
+                "No passives found for the specified parameters. Quitting.",
+                msg=Msg.warning,
+            )
+            return r
+
+        console("Accessing additional data...")
+        skill_trees = {
+            row["Id"]: self._build_psg(row["PassiveSkillGraph"] + ".psg")
+            for row in self.rr["PassiveSkillTrees.dat64"]
+        }
+        self.rr["PassiveSkills.dat64"].build_index("PassiveSkillGraphId")
+        console("Found %s passives, processing..." % len(passives))
+
+        self._image_init(parsed_args)
+
+        for rowid, passive in enumerate(passives, start=1):
+            infobox = {}
+
+            # Print out the row number every 100 rows, and every 1/100th of completion,
+            # with a minimum increment of 1
+            print_increment = max(len(passives) // 100, 1)
+            if (rowid % 100 == 0) or (rowid % print_increment == 0):
+                console(f"Processing passive {passive['Id']} at {rowid}")
+
+            # Copy over simple fields from the .dat64
+            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+
+            # Flag if it's a special type of passive skill
+            skill_type = passive["SkillType"]
+            if skill_type == constants.PASSIVE_SKILL_TYPES.ATLAS:
+                infobox["is_atlas_passive"] = True
+
+            # Handle icon
+            self._handle_icon(infobox, passive)
+
+            # Handle stats
+            j = 0
+            stat_text, j = self._get_stat_text(infobox, j, passive)
+            # For now this is being added to the stat text
+            buff_stat_text, j = self._get_buff_stat_text(infobox, j, passive)
+
+            # Temporary for granted skills
+            granted_skill_stat_text = None
+            if passive["GrantedSkill"]:
+                frm = "Grants Skill: [[{}]]"
+                skill = passive["GrantedSkill"]
+                granted_skill_stat_text = frm.format(skill["BaseItemType"]["Name"])
+
+            def grant_text(key_singular, key_plural, amount):
+                if not amount or amount <= 0:
+                    return None
+
+                cs = self.rr["ClientStrings.dat64"]
+                if "Id" not in cs.index:
+                    cs.build_index("Id")
+
+                key = key_singular if amount == 1 else key_plural
+                frm = cs.index["Id"][key]["Text"]
+                return parser.process_keywords(frm.format(amount))
+
+            # Temporary for WeaponPointsGranted
+            granted_weapon_passives = grant_text(
+                "PassiveNodeGrantsSpecialisationPoint",
+                "PassiveNodeGrantsSpecialisationPoints",
+                passive["WeaponPointsGranted"],
+            )
+
+            # Temporary for SkillPointsGranted
+            granted_skill_passives = grant_text(
+                "PassiveNodeGrantsPassivePoint",
+                "PassiveNodeGrantsPassivePoints",
+                passive["SkillPointsGranted"],
+            )
+
+            stat_parts = []
+            if granted_skill_stat_text:
+                stat_parts.append(granted_skill_stat_text)
+            if granted_skill_passives:
+                stat_parts.append(granted_skill_passives)
+            if granted_weapon_passives:
+                stat_parts.append(granted_weapon_passives)
+            if stat_text:
+                stat_parts.append(stat_text)
+            if buff_stat_text:
+                stat_parts.append(buff_stat_text)
+
+            infobox["stat_text"] = "<br>".join(stat_parts)
+
+            # Handle connections
+            tree_count = 0
+            for tree, node_index in skill_trees.items():
+                node = node_index.get(normalize(passive["PassiveSkillGraphId"]))
+                if node and node.connections:
+                    tree_count = tree_count + 1
+                    infobox["tree%s_id" % tree_count] = tree
+                    infobox["tree%s_connections" % tree_count] = ",".join(
+                        [
+                            self.rr[self._PASSIVES_FILE_NAME].index["PassiveSkillGraphId"][
+                                normalize(psg_id)
+                            ]["Id"]
+                            for psg_id in node.connections
+                        ]
+                    )
+            if infobox.get("tree1_connections"):
+                infobox["connections"] = infobox["tree1_connections"]
+
+            cond = WikiCondition(
+                data=infobox,
+                cmdargs=parsed_args,
+            )
+
+            r.add_result(
+                text=cond,
+                out_file="passive_skill_%s.txt" % infobox["id"],
+                wiki_page=[
+                    {
+                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                        "condition": cond,
+                    },
+                ],
+                wiki_message="Passive skill updater",
+            )
+
+        return r
+
+
+class AlternatePassiveSkillParser(BasePassiveSkillParser):
+    _PASSIVES_FILE_NAME = "AlternatePassiveSkills.datc64"
+    _files = [
+        _PASSIVES_FILE_NAME,
+    ]
+
+    _MAX_STAT_ID = 4
+
+    _COPY_KEYS = (
+        (
+            "Id",
+            {
+                "template": "id",
+            },
+        ),
+        (
+            "Name",
+            {
+                "template": "name",
+                "condition": lambda v: v,
+            },
+        ),
+        (
+            "FlavourText",
+            {
+                "template": "flavour_text",
+                "condition": lambda v: v,
+                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            },
+        ),
+        (
+            "AlternateTreeVersion",
+            {
+                "template": "alternate_tree",
+                "condition": lambda v: v,
+                "format": lambda v: v["ConquerorType"],
+            },
+        ),
+        (
+            "RandomMin",
+            {
+                "template": "random_stats_min",
+                "condition": lambda v: v > 0,
+            },
+        ),
+        (
+            "RandomMax",
+            {
+                "template": "random_stats_max",
+                "condition": lambda v: v > 0,
+            },
+        ),
+    )
+
+    def export(self, parsed_args, passives):
+        r = ExporterResult()
+
+        passives = self._apply_filter(parsed_args, passives)
+
+        if not passives:
+            console(
+                "No passives found for the specified parameters. Quitting.",
+                msg=Msg.warning,
+            )
+            return r
+
+        console("Removing disabled passives...")
+        passives = [
+            p for p in passives if p["Name"] and not p["Name"].startswith(("[DNT", "[UNUSED"))
+        ]
+        # poe1 passives
+        passives = [
+            p
+            for p in passives
+            if p["Id"]
+            and not p["Id"].startswith(("vaal_", "karui_", "maraketh_", "templar_", "eternal_"))
+        ]
+
+        console("Found %s passives, processing..." % len(passives))
+
+        self._image_init(parsed_args)
+
+        for passive in passives:
+            infobox = {}
+
+            # Copy over simple fields from the .dat64
+            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+
+            # Set passive type flags
+            for i in range(len(passive["PassiveType"])):
+                if passive["PassiveType"][i] == constants.PASSIVE_SKILL_SIZES.KEYSTONE:
+                    infobox["is_keystone"] = True
+                elif passive["PassiveType"][i] == constants.PASSIVE_SKILL_SIZES.NOTABLE:
+                    infobox["is_notable"] = True
+
+            # Handle icon
+            self._handle_icon(infobox, passive)
+
+            # Handle stats
+            stat_ids = []
+            values = []
+            j = 0
+            for i in range(0, self._MAX_STAT_ID):
+                try:
+                    stat = passive["StatsKeys"][i]
+                except IndexError:
+                    break
+                j = i + 1
+                stat_ids.append(stat["Id"])
+                infobox["stat%s_id" % j] = stat["Id"]
+                value = passive["Stat%sMin" % j], passive["Stat%sMax" % j]
+                values.append(value)
+                infobox["stat%s_min" % j] = passive["Stat%sMin" % j]
+                infobox["stat%s_max" % j] = passive["Stat%sMax" % j]
+
+            infobox["stat_text"] = parser.process_keywords(
+                "<br>".join(
+                    self._get_stats(
+                        stat_ids, values, translation_file=get_translation_file(passive["Id"])
+                    )
+                )
+            )
+            if infobox["stat_text"] == "":
+                infobox.pop("stat_text")
+
+            cond = WikiCondition(
+                data=infobox,
+                cmdargs=parsed_args,
+            )
+
+            r.add_result(
+                text=cond,
+                out_file="passive_skill_%s.txt" % infobox["id"],
+                wiki_page=[
+                    {
+                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                        "condition": cond,
+                    },
+                ],
+                wiki_message="Alternate passive skill updater",
+            )
+
+        return r
+
+
+def get_translation_file(passive_id: str):
+    """
+    Determines which translation file should be used based on the passive skill ID.
+
+    Parameters
+    ----------
+    passive_id: the Id of the passive skill
+    """
+    if passive_id.lower().startswith("atlas"):
+        return "atlas_stat_descriptions.csd"
+    else:
+        return "passive_skill_stat_descriptions.csd"

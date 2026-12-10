@@ -16,8 +16,8 @@ repos:
     hooks:
       - id: ruff-check
         args: ["--fix"]
-        exclude: ^PyPoE/ui/
+        exclude: ^PyPoE/legacy_ui/
         name: Lint and sort imports with Ruff
       - id: ruff-format
-        exclude: ^PyPoE/ui/
+        exclude: ^PyPoE/legacy_ui/
         name: Format with Ruff

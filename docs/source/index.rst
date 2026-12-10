@@ -35,27 +35,27 @@ GUI
 
 .. toctree::
 
-    GUI/overview
-    GUI/ggpk_viewer
+    gui/overview
+    gui/ggpk_viewer
 
 CLI
 ==============================================================================
 
 .. toctree::
 
-    CLI/overview
-    CLI/config
-    CLI/setup
-    CLI/dat
-    CLI/wiki
+    cli/overview
+    cli/config
+    cli/setup
+    cli/dat
+    cli/wiki
 
 Developer Overview
 ==============================================================================
 
 .. toctree::
 
-    API/overview
-    API/structure
+    api/overview
+    api/structure
 
 Indices and tables
 ==================

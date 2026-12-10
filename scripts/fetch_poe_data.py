@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Compatibility wrapper for the installed ``pypoe_fetch`` command."""
+"""Compatibility launcher for tools/legacy/fetch_poe_data.py."""
 
-from PyPoE.cli.fetch import main
+import runpy
+import sys
+from pathlib import Path
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root))
+    runpy.run_path(str(root / "tools/legacy/fetch_poe_data.py"), run_name="__main__")

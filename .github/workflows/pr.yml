@@ -55,7 +55,7 @@ jobs:
           export PATH="$RUNNER_TEMP/pypoe-wheel/bin:$PATH"
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          python -I "$GITHUB_WORKSPACE/scripts/smoke_install.py"
+          python -I "$GITHUB_WORKSPACE/tools/ci/smoke_install.py"
 
   image-smoke:
     runs-on: ubuntu-latest
@@ -64,4 +64,4 @@ jobs:
       - name: Build container image
         run: docker build --tag pypoe:smoke .
       - name: Run installed CLI without network access
-        run: docker run --rm --network none -i pypoe:smoke python -I - < scripts/smoke_install.py
+        run: docker run --rm --network none -i pypoe:smoke python -I - < tools/ci/smoke_install.py

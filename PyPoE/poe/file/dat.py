@@ -1006,6 +1006,10 @@ class DatReader(ReprMixin):
         if self.auto_build_index:
             self.build_index()
 
+        # The raw file is only needed while rows are parsed. Keeping a
+        # second reference to every bundle costs hundreds of MB.
+        self._file_raw = b""
+
         return self.table_data
 
     def print_data(self):

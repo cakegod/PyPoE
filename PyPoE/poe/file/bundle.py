@@ -60,6 +60,8 @@ Index Records
 
 # python
 import struct
+from array import array
+from collections.abc import Mapping
 from enum import IntEnum
 from io import BytesIO
 from typing import Dict, List, Tuple, Union
@@ -316,6 +318,24 @@ class FileRecord(IndexRecord):
         self.file_offset: int = data[2]
         self.file_size: int = data[3]
 
+    @classmethod
+    def from_parts(
+        cls,
+        parent: "Index",
+        file_hash: int,
+        bundle: BundleRecord,
+        file_offset: int,
+        file_size: int,
+    ) -> "FileRecord":
+        """Build a record from the compact index arrays."""
+        record = cls.__new__(cls)
+        record.parent = parent
+        record.hash = file_hash
+        record.bundle = bundle
+        record.file_offset = file_offset
+        record.file_size = file_size
+        return record
+
     def get_file(self) -> bytes:
         """
         Returns the file contents associated with this record. For this to work
@@ -354,6 +374,12 @@ class DirectoryRecord(IndexRecord):
         self.unknown: int = data[3]
         self._paths = None
 
+    def _path_bytes(self) -> List[bytes]:
+        if self._paths is None:
+            data = self.parent._directory_data
+            self._paths = self.parent._make_paths(data[self.offset : self.offset + self.size])
+        return self._paths
+
     @property
     def path(self) -> str:
         """
@@ -361,9 +387,9 @@ class DirectoryRecord(IndexRecord):
         -------
             The common path of all file paths contained within this directory
         """
-        # Paths can be empty
-        if self._paths:
-            return self.paths[0].rsplit("/", maxsplit=1)[0]
+        paths = self._path_bytes()
+        if paths:
+            return paths[0].decode().rsplit("/", maxsplit=1)[0]
         else:
             return ""
 
@@ -375,7 +401,7 @@ class DirectoryRecord(IndexRecord):
             A list of all files with their full paths (relative to the game
             root) contained within this directory
         """
-        return [x.decode() for x in self._paths]
+        return [x.decode() for x in self._path_bytes()]
 
     @property
     def files(self) -> List[str]:
@@ -384,7 +410,7 @@ class DirectoryRecord(IndexRecord):
         -------
             A list of files contained in this directory.
         """
-        return [x.rsplit("/", maxsplit=1)[-1] for x in self.paths]
+        return [x.rsplit(b"/", maxsplit=1)[-1].decode() for x in self._path_bytes()]
 
 
 def _hash_path_3_21_2(path, seed):
@@ -398,14 +424,41 @@ def _hash_path_3_21_2(path, seed):
     return murmur2_64a(path, seed)
 
 
+class FileRecordMap(Mapping):
+    """Mapping of file hash to a record built on demand."""
+
+    def __init__(self, parent: "Index"):
+        self.parent = parent
+
+    def __getitem__(self, key: int) -> FileRecord:
+        row = self.parent._find_file_row(key)
+        if row is None:
+            raise KeyError(key)
+        return self.parent._file_record(row)
+
+    def __iter__(self):
+        return iter(self.parent._file_hashes)
+
+    def __len__(self):
+        return len(self.parent._file_hashes)
+
+
 class Index(Bundle):
     PATH = "Bundles2/_.index.bin"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.bundles: Dict[int, BundleRecord] = {}
-        self.files: Dict[int, FileRecord] = {}
+        self.files: FileRecordMap = FileRecordMap(self)
         self.directories: Dict[int, DirectoryRecord] = {}
+        self._directory_data: bytes = b""
+        self._file_hashes = array("Q")
+        self._file_bundles = array("I")
+        self._file_offsets = array("I")
+        self._file_sizes = array("I")
+        self._file_slot_hashes = None
+        self._file_slot_rows = None
+        self._file_mask = 0
 
     def get_dir_record(self, path: Union[str, bytes]) -> DirectoryRecord:
         """
@@ -450,10 +503,56 @@ class Index(Bundle):
         FileNotFoundError
             if the path is not valid
         """
-        try:
-            return self.files[self.get_hash(path, type=PATH_TYPES.FILE)]
-        except KeyError:
+        row = self._find_file_row(self.get_hash(path, type=PATH_TYPES.FILE))
+        if row is None:
             raise FileNotFoundError()
+        return self._file_record(row)
+
+    def _build_file_lookup(self):
+        count = len(self._file_hashes)
+        capacity = 8
+        while capacity < count * 2:
+            capacity <<= 1
+
+        slot_hashes = array("Q", [0]) * capacity
+        slot_rows = array("I", [0]) * capacity
+        mask = capacity - 1
+
+        for row, file_hash in enumerate(self._file_hashes):
+            slot = (file_hash * 11400714819323198485) & mask
+            while slot_rows[slot]:
+                if slot_hashes[slot] == file_hash:
+                    slot_rows[slot] = row + 1
+                    break
+                slot = (slot + 1) & mask
+            else:
+                slot_hashes[slot] = file_hash
+                slot_rows[slot] = row + 1
+
+        self._file_slot_hashes = slot_hashes
+        self._file_slot_rows = slot_rows
+        self._file_mask = mask
+
+    def _find_file_row(self, file_hash: int):
+        slot_rows = self._file_slot_rows
+        if slot_rows is None:
+            return None
+
+        slot = (file_hash * 11400714819323198485) & self._file_mask
+        while slot_rows[slot]:
+            if self._file_slot_hashes[slot] == file_hash:
+                return slot_rows[slot] - 1
+            slot = (slot + 1) & self._file_mask
+        return None
+
+    def _file_record(self, row: int) -> FileRecord:
+        return FileRecord.from_parts(
+            self,
+            self._file_hashes[row],
+            self.bundles[self._file_bundles[row]],
+            self._file_offsets[row],
+            self._file_sizes[row],
+        )
 
     def get_hash(self, path: Union[str, bytes], type: PATH_TYPES = None) -> int:
         """
@@ -508,11 +607,15 @@ class Index(Bundle):
 
         file_count = struct.unpack_from("<I", raw, offset=offset)[0]
         offset += 4
-
-        for i in range(0, file_count):
-            fr = FileRecord(raw, self, offset)
-            self.files[fr.hash] = fr
-            offset += fr.SIZE
+        file_end = offset + file_count * FileRecord.SIZE
+        file_view = memoryview(raw)[offset:file_end]
+        for file_hash, bundle_id, file_offset, file_size in struct.iter_unpack("<QIII", file_view):
+            self._file_hashes.append(file_hash)
+            self._file_bundles.append(bundle_id)
+            self._file_offsets.append(file_offset)
+            self._file_sizes.append(file_size)
+        file_view.release()
+        offset = file_end
 
         count = struct.unpack_from("<I", raw, offset=offset)[0]
         offset += 4
@@ -524,13 +627,7 @@ class Index(Bundle):
         directory_bundle = Bundle()
         directory_bundle.read(raw[offset:])
         directory_bundle.decompress()
-
-        for directory_record in self.directories.values():
-            directory_record._paths = self._make_paths(
-                directory_bundle.data[
-                    directory_record.offset : directory_record.offset + directory_record.size
-                ]
-            )
+        self._directory_data = directory_bundle.data
 
         self.hash_algorithm = None
         if len(dirs := self.directories) > 0:
@@ -546,6 +643,9 @@ class Index(Bundle):
                 h ^= h >> 47
                 self.hash_algorithm = HASH_ALGORITHM.MURMURHASH64A
                 self.hash_seed = h
+
+        self._build_file_lookup()
+        self.data = b""
 
     def _make_paths(self, raw: bytes) -> List[bytes]:
         """

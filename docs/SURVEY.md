@@ -354,7 +354,7 @@ The current choice keeps the index just under 300 MB peak and just over 2 s.
 ## Suite triage (2026-12-10)
 
 The first run stopped in collection. After the repairs below, `pytest -q` reports
-**395 passed, 0 failed, 1,548 skipped, 3 xfailed, 0 errors**. The 3 xfails are
+**397 passed, 0 failed, 1,548 skipped, 3 xfailed, 0 errors**. The 3 xfails are
 the wiki links left for Fábio.
 
 No failure came from a moved game table, column or id. The dat and translation
@@ -379,6 +379,54 @@ tests use local fixtures; the patchserver tests need a live server.
 | `test_mods.py` | `test_domain_and_generation_type` | expected one record, got `[]` | stale test | The fake used `GenerationTYpe`; the field is `GenerationType`. The function returns a list, so the test expects `[record]`. |
 | `test_mods.py` | `test_level` | expected a level 50 mod at level 30 | stale test | `30 < 50` correctly excludes it. The test now uses level 50 and expects both eligible prefixes. |
 | `test_patchserver.py` | 15 tests | `ConnectionRefusedError` | stale test | The tests have no skip guard for a filtered network. The fixtures now skip on `OSError`; 15 skipped. |
+
+## Data seam and skip audit (2026-12-10)
+
+The suite now reads `PYPOE_DATA_DIR` first. It must point at a directory that
+contains `Bundles2/_.index.bin`. If the variable is unset or the index is
+missing, the skip says exactly what to set. The install check is still the
+fallback when the variable is unset. `tests/conftest.py` calls `setup_config()`
+only once, so a test that loads the config cannot make later fixtures fail with
+`Duplicate key: version`.
+
+Without data: **397 passed, 1,548 skipped, 3 xfailed, 0 failed, 0 errors**.
+With `PYPOE_DATA_DIR=.cache/pypoe/3.30.0.6`: **397 passed, 1,477 failed,
+67 skipped, 3 xfailed, 4 errors**.
+
+All 1,481 tests that skipped for missing data now run. **0 of them pass, 1,477
+fail, and 4 error.** The 397 passes are the existing core tests plus the two
+new minimal-fixture tests.
+
+The 1,481 outcomes group as follows:
+
+| Count | Test | Cause |
+|---:|---|---|
+| 999 | `test_data.py::test_definitions` | Stale test API: `DatFile(name)` has no `specification` argument. |
+| 472 | `test_data.py::test_uniqueness` | Cache has 4 table bundles; every other table raises `FileNotFoundError` (for example `Data/AbyssObjects.dat`). |
+| 1 | `test_data.py::test_missing` | Index `Data/` contains two tables that the generated spec does not list: `languages.dat` and `mat_table.dat`. |
+| 3 | `test_ggpk.py::TestDDSExtract` | Cache has no texture assets: `Adventurer.bundle.bin`, `Tiny.bundle.bin`, and a reference slice outside the cached bundle. |
+| 1 | `test_psg.py::test_psg` | Missing `Data/PassiveSkills.dat`. |
+| 1 | `test_stat_filters.py::test_stat_filter_file` | Missing `Metadata/StatDescriptions/skillpopup_stat_filters.txt`. |
+| 3 errors | `test_translations.py::TestTranslationResults` | Missing `Bundles2/Folders/C/data.datc64.bundle.bin` for `ClientStrings.dat64`. |
+| 1 error | `test_parser.py::TestTagHandler::test_handlers` | `struct.error` while casting a pointer in the cached `BaseItemTypes.dat64`; not a missing-bundle error. |
+
+The 67 remaining skips are unrelated: 19 patch-server tests with no live
+server, 45 item-parser tests with no exporter temp directory, 2 parser tests
+with no temp directory, and 1 empty translation parameter set.
+
+### Minimal no-download fixture
+
+`tests/fixtures/minimal_data/` contains one real table:
+
+- `Data/ItemClasses.datc64`, **22,081 bytes**, 105 rows.
+- Source: Path of Exile 3.30.0.6, bundle
+  `Bundles2/Folders/6/data.datc64.bundle.bin`.
+- Extracted with `FileSystem.get_file("Data/ItemClasses.datc64")`.
+- No index and no GGPK; `FileSystem` falls back to the file on disk.
+
+`tests/test_minimal_data.py` checks the reader and generated specification, and
+runs the real `JSONExportHandler` against this directory. Both tests pass with
+no download. `README.md` in the fixture directory records the source.
 
 ## Confirmed defects, in order of value
 

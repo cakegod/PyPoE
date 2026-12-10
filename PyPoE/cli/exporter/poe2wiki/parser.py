@@ -917,9 +917,17 @@ class BaseParser:
             else:
                 stats = []
                 values = []
+                columns = mod.parent.table_columns
                 for i in constants.MOD_STATS_RANGE:
-                    k = mod["StatsKey%s" % i]
-                    if k is None:
+                    if "StatsKey%s" % i in columns:
+                        k = mod["StatsKey%s" % i]
+                    elif "Stat%s" % i in columns:
+                        # PoE 2 renamed the stat reference column from
+                        # StatsKeyN to StatN.
+                        k = mod["Stat%s" % i]
+                    else:
+                        continue
+                    if k is None or "Stat%sMin" % i not in columns:
                         continue
 
                     stat = k["Id"]
@@ -943,6 +951,18 @@ class BaseParser:
         )
         out = []
 
+        def _translation_text(value):
+            if value is None:
+                return ""
+            if isinstance(value, str):
+                return value
+            if hasattr(value, "string"):
+                return value.string
+            try:
+                return value[0]
+            except (TypeError, IndexError):
+                return str(value)
+
         if mod and mod["Domain"] == constants.MOD_DOMAIN.MONSTER:
             default = self.tc["stat_descriptions.csd"].get_translation(
                 result.source_ids, result.source_values, full_result=True, lang=self.lang
@@ -955,12 +975,16 @@ class BaseParser:
                     if tr.ids != tr2.ids:
                         continue
 
-                    r1 = tr.get_language(self.lang).format_string(default.values[i])
-                    r2 = tr2.get_language(self.lang).format_string(result.values[j])
-                    if r1 and r2 and r1[0] != r2[0]:
-                        temp_trans.append(self._format_detailed(r1[0], r2[0]))
-                    elif r2 and r2[0]:
-                        temp_trans.append(self._format_hidden(r2[0]))
+                    r1 = _translation_text(
+                        tr.get_language(self.lang).format_string(default.values[i])
+                    )
+                    r2 = _translation_text(
+                        tr2.get_language(self.lang).format_string(result.values[j])
+                    )
+                    if r1 and r2 and r1 != r2:
+                        temp_trans.append(self._format_detailed(r1, r2))
+                    elif r2:
+                        temp_trans.append(self._format_hidden(r2))
                     temp_ids.append(tr.ids)
 
                 is_missing = False
@@ -972,9 +996,9 @@ class BaseParser:
                 if not is_missing:
                     continue
 
-                r1 = tr.get_language(self.lang).format_string(default.values[i])
-                if r1 and r1[0]:
-                    temp_trans.append(self._format_hidden(r1[0]))
+                r1 = _translation_text(tr.get_language(self.lang).format_string(default.values[i]))
+                if r1:
+                    temp_trans.append(self._format_hidden(r1))
                     temp_ids.append(tr.ids)
 
                 for tid in tr.ids:
@@ -994,7 +1018,9 @@ class BaseParser:
                     temp_trans.insert(
                         index,
                         make_inter_wiki_links(
-                            tr.get_language(self.lang).format_string(result.values[i])[0]
+                            _translation_text(
+                                tr.get_language(self.lang).format_string(result.values[i])
+                            )
                         ),
                     )
                 else:

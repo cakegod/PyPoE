@@ -1860,7 +1860,13 @@ class ItemsParser(SkillParserShared):
 
         results = []
         for mod in essence_mods:
-            target = parser.process_keywords(mod["TargetItemCategory"]["Text"])
+            target_row = mod["TargetItemCategory"]
+            if isinstance(target_row, int):
+                try:
+                    target_row = self.rr["EssenceTargetItemCategories.dat64"][target_row]
+                except (KeyError, FileNotFoundError):
+                    target_row = None
+            target = parser.process_keywords(target_row["Text"]) if target_row else ""
             desc = mod["Text"]
 
             # Extract from Mod or DisplayMod if no explicit text
@@ -2027,7 +2033,7 @@ class ItemsParser(SkillParserShared):
                 {
                     "template": "augment_type_id",
                     "conditon": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: v["Id"] if isinstance(v, dict) else v,
                 },
             ),
             (
@@ -2035,7 +2041,9 @@ class ItemsParser(SkillParserShared):
                 {
                     "template": "augment_type",
                     "conditon": lambda v: v,
-                    "format": lambda v: parser.strip_keywords(v["Name"]),
+                    "format": lambda v: (
+                        parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v
+                    ),
                 },
             ),
         ),
@@ -2278,7 +2286,14 @@ class ItemsParser(SkillParserShared):
                 infobox["drop_level"] = base_item_type["DropLevel"]
 
         base_ot = ITFile(parent_or_file_system=self.file_system)
-        base_ot.read(self.file_system.get_file(base_item_type["InheritsFrom"] + ".it"))
+        try:
+            base_ot.read(self.file_system.get_file(base_item_type["InheritsFrom"] + ".it"))
+        except (FileNotFoundError, KeyError):
+            console(
+                f'Base .it file missing for "{m_id}"; rendering without it.',
+                msg=Msg.warning,
+            )
+            base_ot = None
         try:
             ot = self.it[m_id + ".it"]
         except FileNotFoundError:
@@ -2286,22 +2301,25 @@ class ItemsParser(SkillParserShared):
             ot = base_ot
         else:
             # If we did find an ot for the specific item, use it and add things from the base to it.
-            ot.merge(base_ot)
+            if base_ot is not None:
+                ot.merge(base_ot)
 
-        if "enable_rarity" in ot["Mods"]:
+        if ot is not None and "enable_rarity" in ot.get("Mods", {}):
             infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
 
         tags = [t["Id"] for t in base_item_type["TagsKeys"]]
-        infobox["tags"] = ", ".join(tags + list(ot["Base"]["tag"]))
+        if ot is not None:
+            tags += list(ot.get("Base", {}).get("tag", []))
+        infobox["tags"] = ", ".join(tags)
         infobox["metadata_id"] = m_id
 
-        description = ot["Stack"].get("function_text")
+        description = ot.get("Stack", {}).get("function_text") if ot is not None else None
         if description:
             infobox["description"] = parser.process_keywords(
                 self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
             )
 
-        help_text = ot["Base"].get("description_text")
+        help_text = ot.get("Base", {}).get("description_text") if ot is not None else None
         if help_text:
             infobox["help_text"] = parser.process_keywords(
                 "<br>".join(
@@ -2414,6 +2432,12 @@ class ItemsParser(SkillParserShared):
             name = base_item_type["Name"]
             cls_id = base_item_type["ItemClass"]["Id"]
             m_id = base_item_type["Id"]
+            if not name:
+                console(
+                    f'ITEM_SKIP id="{m_id}" class="{cls_id}": empty item name',
+                    msg=Msg.warning,
+                )
+                continue
 
             self._print_item_rowid(len(items), base_item_type)
 
@@ -2427,7 +2451,15 @@ class ItemsParser(SkillParserShared):
                 for f in funcs:
                     next_infoboxes = []
                     for item in infoboxes:
-                        result = f(self, item, base_item_type)
+                        try:
+                            result = f(self, item, base_item_type)
+                        except Exception as exc:
+                            console(
+                                f'ITEM_ERROR name="{name}" id="{m_id}" class="{cls_id}": '
+                                f"{type(exc).__name__}: {exc}",
+                                msg=Msg.error,
+                            )
+                            result = False
                         if result is False:
                             console(
                                 f'Required extra info for item "{name}" with class id '

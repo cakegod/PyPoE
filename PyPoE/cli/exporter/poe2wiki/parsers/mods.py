@@ -285,9 +285,15 @@ class ModParser(parser.BaseParser):
             stats = []
             values = []
             buffstats = mod["BuffTemplate"]["StatsKey"] if mod["BuffTemplate"] else []
+            columns = mod.parent.table_columns
             for i in constants.MOD_STATS_RANGE:
-                k = mod["StatsKey%s" % i]
-                if k is None or k in buffstats:
+                if "StatsKey%s" % i in columns:
+                    k = mod["StatsKey%s" % i]
+                elif "Stat%s" % i in columns:
+                    k = mod["Stat%s" % i]
+                else:
+                    continue
+                if k is None or k in buffstats or "Stat%sMin" % i not in columns:
                     continue
 
                 stat = k["Id"]

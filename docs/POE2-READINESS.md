@@ -2,7 +2,12 @@
 
 Patch surveyed: **0.5.5.10**, fetched from `https://patch-poe2.poecdn.com/0.5.5.10/Bundles2/`.
 Target wiki: `https://www.poe2wiki.net/api.php` (MediaWiki 1.40.0).
-No wiki writes were made. The only exporter run used `--wiki-dry-run` and failed before login.
+No wiki writes were made. All proof runs below used `--wiki-dry-run` or `--print`.
+
+> **Fix status:** the spec, forced-version, item and passive blockers described in
+> §3–§4 are fixed below. Those sections are kept as the historical survey. The
+> current proof is in §6. Two things remain open: the `Skill:`/`Monster:` page
+> model (now guarded) and the `skill by_gem` parser error noted in §6.4.
 
 ## 1. What PyPoE can build, and what the wiki has
 
@@ -232,3 +237,143 @@ Ranked by what blocks the most pages:
 - Unique and ascendancy samples establish the missing builder; they are not an exhaustive page-by-page audit of all 450 uniques or 31 classes.
 - The item and passive values in §2 match; their `fine*` label means “live values are current”, not “the builder works”. The builder is blocked by `Mods`.
 - Two modifier and two area entries cannot be compared numerically because their tables do not read. They are marked `gap` for “no usable PyPoE output”, not because the wiki content is absent.
+
+## 6. Fix status — 2026-12-10
+
+### 6.1 Specification regenerated from the schema
+
+The shipped importer was run against the cached 0.5.5.10 data:
+
+```
+poetry run pypoe_schema_import --poe2 -a poe2 -o /tmp/poe2_adapted.py
+```
+
+Exit 0. It imported **1,312 tables** and merged the existing PoE 2 virtual
+fields (`Mods` 27, `WorldAreas` 6, `PassiveSkills` 12). The result was installed
+at `PyPoE/poe/file/specification/data/poe2.py`.
+
+Reading the real tables with `DatFile(..., x64=True)`:
+
+| Table | Rows | Spec stride | Read |
+|---|---:|---:|---|
+| `Mods.datc64` | 16,911 | 693 | OK |
+| `WorldAreas.datc64` | 448 | 736 | OK |
+| `BaseItemTypes.datc64` | 5,496 | 360 | OK, no `struct.error` |
+| `PassiveSkills.datc64` | 9,731 | 487 | OK |
+
+The importer reads the upstream `dat-schema`; it is not reading a schema
+embedded in the game bundle. `--poe2` selects the PoE 2 schema and `-a poe2`
+keeps the existing virtual fields.
+
+### 6.2 `poe2wiki` forces its own version and data root
+
+`BaseParser` now loads `VERSION.POE2` directly and resolves the data root in
+this order: `PYPOE2_DATA_DIR`, `poe2_data_dir`, the supplied root if it
+contains `Data/Balance/BaseItemTypes.datc64`, the newest
+`.cache/pypoe2/<patch>`, then `get_content_path(2)`. A PoE 1 root cannot win.
+
+Proof command, with no version flag and with the global config still set to
+`version = 8`:
+
+```
+poetry run pypoe_exporter poe2wiki items item name 'Aberrant Sledge' \
+  -w --wiki-dry-run
+```
+
+Exit 0. Page produced:
+
+```
+{{Item
+|rarity_id                               = normal
+|name                                    = Aberrant Sledge
+|class_id                                = Two Hand Mace
+|size_x                                  = 2
+|size_y                                  = 4
+|drop_level                              = 70
+|drop_rarities_ids                       = normal, magic, rare, unique
+|tags                                    = mace, two_hand_weapon, twohand, weapon, default
+|metadata_id                             = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMaceUnique1
+|required_level                          = 70
+|required_strength                       = 163
+|critical_strike_chance                  = 5
+|attack_speed                            = 1.2
+|physical_damage_min                     = 74
+|physical_damage_max                     = 154
+|weapon_range                            = 1.5
+}}
+```
+
+### 6.3 Passive schema
+
+`PassiveSkillParser` uses `Stats` plus `Stat1Value`…`Stat7Value`; the old
+`PassiveType`/`StatNMin`/`StatNMax` fields are not used for keystones or
+notables. The keyword lookup was changed to load only `KeywordPopups` instead
+of a full relational closure, which removes the OOM.
+
+Keystone proof:
+
+```
+poetry run pypoe_exporter poe2wiki passive passive name 'Conduit' \
+  -w --wiki-dry-run
+```
+
+```
+|id                                  = passive_keystone_conduit
+|name                                = Conduit
+|flavour_text                        = To me, brave companions! Feel my radiance flow through you!
+|is_keystone                         = True
+|icon                                = KeystoneConduit
+|stat1_id                            = keystone_conduit
+|stat1_value                         = 1
+|stat_text                           = If you would gain a [[Charge]], [[Allies]] in your [[Presence]] gain that [[Charge]] instead
+```
+
+Notable proof:
+
+```
+poetry run pypoe_exporter poe2wiki passive passive name 'Crystalline Resistance' \
+  -w --wiki-dry-run
+```
+
+```
+|id                                  = attributes99
+|name                                = Crystalline Resistance
+|is_notable                          = True
+|icon                                = GemlingNode (Gemling)
+|stat1_id                            = additional_maximum_all_element_resistances_%_if_at_least_5_red_green_blue_supports_socketed
+|stat1_value                         = 1
+|stat_text                           = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]] if you have at<br>least 5 Red, Green and Blue [[Support Gem]]s Socketed
+```
+
+### 6.4 Empty namespaces are now refused
+
+`WikiHandler` has a hard guard for `Skill:` and `Monster:`. It refuses in both
+the offline dry-run path and the real page path; no wiki connection is made for
+a plain dry run. Proof:
+
+```
+poetry run pypoe_exporter poe2wiki monster name 'Abyssal Shambler' \
+  -w --wiki-dry-run
+```
+
+```
+Refusing dry-run output for Monster:Metadata/Monsters/LeagueAbyss/Fodder/PaleWalker2/KulemaksGrasp~: its namespace is empty on poe2wiki.
+...
+```
+
+The same guard triggers for `Skill:FireballPlayer`. The page model for both
+namespaces is still a question for Fábio; nothing was written.
+
+### 6.5 What is still broken
+
+1. `skill by_gem` parses `Fireball` but raises `TypeError: 'NoneType' object is
+   not subscriptable` at `ItemExperienceType`. The guard still refuses the
+   `Skill:` page, so this cannot cause a write, but skill page generation is not
+   complete.
+2. Unique items and ascendancy classes still have no builder.
+3. `scripts/fetch_poe_data.py` still targets PoE 1 and `Data/<table>.datc64`.
+4. Several Lua module families still target pages that do not exist.
+5. The `PassiveSkillVariantTypes.datc64` foreign key warning remains; the table
+   is absent from this patch and the warning is non-fatal.
+
+No page was created or edited on poe2wiki.net.

@@ -33,7 +33,7 @@ These are the code paths that exist. **None of them produced a page on 2026-12-1
 | Lua modules: tags | `parsers/lua.py`, `TagsParser.main` (line 875) | `Module:Game/tags` |
 | Lua modules: gem tags | `parsers/lua.py`, `GemTagsParser.main` (line 905) | `Module:Game/gem_tags` |
 
-Unique-item note: `admin/unique.py`, `UniqueCopy.run` (line 146) is **not a builder**. It copies an existing English unique page to another language and refuses to export *to* English. There is no unique-item parser and no ascendancy-class parser in `poe2wiki`.
+Unique-item note: `admin/unique.py`, `UniqueCopy.run` (line 146) is **not a builder**. It copies an existing English unique page to another language and refuses to export *to* English. There is no unique-item parser. The ascendancy parser exists, but it updates only the infobox; the article body is still manual.
 
 ### 1.2 Live wiki inventory (API)
 
@@ -84,7 +84,7 @@ Representative titles sampled through the API:
 **Wiki has, PyPoE cannot build:**
 
 1. **Unique items.** 450 uniques, 39 subcategories. No parser exists; the admin command only copies existing pages.
-2. **Ascendancy classes.** 23 pages (31 category members, including 8 subcategories). No parser; `Deadeye` is `{{Ascendancy class|name = Ranger1}}`.
+2. **Ascendancy classes.** 23 pages (31 category members, including 8 subcategories). The infobox parser exists; `Deadeye` is `{{Ascendancy class|name = Ranger1}}`.
 3. **Main-namespace monsters.** 555 pages. `MonsterParser` writes to `Monster:`, which has **0 pages**, so the builder does not reach the live monster pages.
 4. **Guides, buffs and map/mechanics pages.** 11 guides, 26 buffs, 115 map areas. No corresponding parser.
 5. **Main-namespace unique/skill prose and mechanics.** No builder; item pages only cover base items and gem items.
@@ -127,7 +127,7 @@ Method: live `action=parse&prop=wikitext` for each page, then the same values fr
 | 21 | `Area:Abyss~Depths1` | area | `id=Abyss_Depths1`, `name=Abyssal Depths`, `act=2`, `area_level=22` | Same `WorldAreas` read failure. | `gap` (supported type, blocked table) |
 | 22 | `Abyssal Shambler` | monster | main namespace `{{MonsterBox}}`, `name=Abyssal Shambler`; no `Monster:` page | `MonsterVarieties.Name=Abyssal Shambler`, ids include `Metadata/Monsters/LeagueAbyss/Fodder/PaleWalker2/KulemaksGrasp_` (4 rows). `MonsterParser` target is `Monster:<metadata id>`; `Monster:` namespace has 0 pages. | `gap` |
 | 23 | `Alpha Primate` | monster | main namespace `{{MonsterBox}}`, `name=Alpha Primate`; no `Monster:` page | `MonsterVarieties.Name=Alpha Primate`, `Id=Metadata/Monsters/BloodChieftain/MonkeyChiefJungle`, `ExperienceMultiplier=175`; target `Monster:` has 0 pages. | `gap` |
-| 24 | `Deadeye` | ascendancy class | `{{Ascendancy class|name = Ranger1}}` | No ascendancy parser. | `gap` |
+| 24 | `Deadeye` | ascendancy class | `{{Ascendancy class|name = Ranger1}}` | Infobox parser resolves; article body remains manual. | `partial` |
 | 25 | `Skill:FireballPlayer` | skill page target | **Page does not exist**; `Skill` namespace has 0 pages | `GemEffects.Fireball.GrantedEffect=7639`; `GrantedEffects.Id=FireballPlayer`. `SkillParser` would write to this empty namespace. | `gap` (PyPoE-only page type) |
 
 Totals: **10 fine**, **3 stale**, **12 gap**. The ten fine entries are seven items and three passives. The three stale entries are two gem pages and one removed passive.

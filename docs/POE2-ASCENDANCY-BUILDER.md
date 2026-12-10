@@ -60,8 +60,8 @@ One real row:
 | `StartingPassive` | a `PassiveSkills` row, id `Marauder2` |
 | `PassiveTreeImage` | `Art/2DArt/BaseClassIllustrations/WarriorAscendancy.dds` |
 
-The `BaseClass=Marauder` value is an internal legacy label. The live page
-class is `Warrior`, which is `Characters.Name`.
+The table value is `BaseClass=Marauder`. The live page class is `Warrior`,
+which is `Characters.Name`. The table does not explain why these differ.
 
 ### `PassiveSkills.dat`
 
@@ -202,7 +202,7 @@ from `Module:Game` constants and stored in Cargo.
 | `flavour_text` | `Ascendancy.FlavourText`, wrapped in `''...''` | **23/23 resolve** |
 | `character` (derived) | `Ascendancy.Character.Name`, reached by the `name` constant | **23/23 resolve** |
 | `id` (derived) | `Module:Game` lookup of `name`; same value as `Ascendancy.Id` | **23/23 resolve** |
-| `character_id` (derived) | `Characters.Id` through `Ascendancy.Character` | **23/23 resolve** |
+| `character_id` (derived) | `Module:Game` lookup of `name`; the value is compatible with `Characters.Id`, but the module is not a direct table link | **23/23 resolve** |
 | overview prose | none | **missing** |
 | official art file | none; `PassiveTreeImage` is a DDS, not the wiki `official art.jpg` | **missing** |
 | version history | none | **missing** |
@@ -214,21 +214,30 @@ a live page with only the infobox.
 
 ## 5. Dry run
 
-Added [poe2wiki_ascendancy_pages.py](../scripts/poe2wiki_ascendancy_pages.py).
-It reads only the cache and writes local `.wiki` files. It never connects to
-a wiki.
+Added the `ascendancy` handler at
+[ascendancy.py](../PyPoE/cli/exporter/poe2wiki/parsers/ascendancy.py). It uses
+the normal `poe2wiki` command surface and the normal dry-run path. Its
+`WikiCondition` replaces only the first `{{Ascendancy class}}` template; it
+keeps the existing article body. The handler therefore cannot replace a live
+article with an infobox-only stub.
 
 ```bash
 PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  poetry run python scripts/poe2wiki_ascendancy_pages.py \
-  --data-dir .cache/pypoe2/0.5.5.10 \
-  --out-dir /tmp/ascendancy-dry-run
-# generated: 23
-# fields: name=23 flavour_text=23
-# body fields: prose, official art, version history, passive table: unresolved
+  poetry run pypoe_exporter poe2wiki ascendancy name Deadeye Titan \
+  -w --wiki-dry-run
+# 2 ascendancy classes left for processing.
 ```
 
-The run produced **23 files**. Every file has both fields. The two samples
+The all-rows dry run is:
+
+```bash
+PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
+  poetry run pypoe_exporter poe2wiki ascendancy rowid 0 37 \
+  -w --wiki-dry-run
+# 23 ascendancy classes left for processing.
+```
+
+The run produced **23 infoboxes**. Every one has both fields. The two samples
 match the live infobox byte for byte:
 
 | Page | Generated template | Live template |
@@ -254,9 +263,9 @@ Generated Titan:
 }}
 ```
 
-The files contain **only the infobox**. They are not full replacements for
-the live articles. No page was created or edited on `poe2wiki.net`; the
-empty-namespace guard was not changed.
+The generated infobox is not a full article. The body remains the live body.
+No page was created or edited on `poe2wiki.net`; the empty-namespace guard
+was not changed.
 
 ## 6. Decision
 
@@ -266,7 +275,9 @@ rest of the live page. The missing fields are the overview prose, the official
 art file, the version history and the manually ordered passive table with
 prerequisites.
 
-The correct next step is to keep the infobox generator offline, or add a
-separate page-body source/editor workflow. Do not point this builder at live
+The correct next step is to keep the infobox updater limited to the infobox,
+or add a separate page-body source/editor workflow. Do not point it at new
 pages yet. The 31-member category is not 31 data rows: it is 23 pages plus
-8 class subcategories.
+8 class subcategories. The literal 31-page request cannot be built from the
+cache because the 8 extra members are subcategories and 4 other live links
+are unreleased rows with no cache data.

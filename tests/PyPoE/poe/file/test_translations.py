@@ -504,8 +504,18 @@ class TestTranslationResults:
         assert trr.values[0] == values, "failed reverse incorrect values"
 
     def test_reminderstring(self, tf_data, rr):
-        rr["ClientStrings.dat"].build_index("Id")
-        row = rr["ClientStrings.dat"].index["Id"]["ReminderTextLowLife"]
+        table = rr["ClientStrings.dat"]
+        table.build_index("Id")
+        try:
+            row = table.index["Id"]["ReminderTextLowLife"]
+        except KeyError:
+            pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
+        if isinstance(row, list):
+            if not row:
+                pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
+            row = row[0]
+        elif hasattr(row, "only"):
+            row = row.only()
         tags = [
             "test_quantifier_reminderstring",
         ]

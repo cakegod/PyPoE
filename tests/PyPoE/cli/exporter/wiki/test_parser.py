@@ -41,7 +41,7 @@ from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.wiki import parser
 
 # self
-from PyPoE.poe import poe1constants as constants
+from PyPoE.poe import constants as poe_constants, poe1constants as constants
 from PyPoE.poe.text import parse_description_tags
 
 # =============================================================================
@@ -51,13 +51,23 @@ from PyPoE.poe.text import parse_description_tags
 
 @pytest.fixture(scope="module")
 def parserobj(poe_version, cli_config):
+    if poe_version == poe_constants.VERSION.POE2:
+        pytest.skip(
+            "legacy wiki parser fixture needs a PoE 1 export temp dir; "
+            "the PoE 2 cache has no extracted Data files"
+        )
     try:
         path = config.option["temp_dir"]
         fail = not os.path.exists(path)
+        if not fail and not (
+            os.path.exists(os.path.join(path, "Data", "BaseItemTypes.dat"))
+            or os.path.exists(os.path.join(path, "Data", "BaseItemTypes.datc64"))
+        ):
+            fail = True
     except KeyError:
         fail = True
     if fail:
-        pytest.skip("temp dir from pypoe_exporter not found")
+        pytest.skip("temp dir with extracted Data tables from pypoe_exporter not found")
     return parser.BaseParser(base_path=path)
 
 

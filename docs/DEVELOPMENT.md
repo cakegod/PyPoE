@@ -106,7 +106,7 @@ VSCode has some great integrations with all this tooling. In order for you to be
 ### VSCode Extensions
 
 - Python
-- isort
+- Ruff
 - Pylance
 
 ### VSCode `user-settings.json`
@@ -114,16 +114,13 @@ VSCode has some great integrations with all this tooling. In order for you to be
 ```json
     ...
     "[python]": {
-        "editor.defaultFormatter": "ms-python.black-formatter",
+        "editor.defaultFormatter": "charliermarsh.ruff",
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
-            "source.organizeImports": true,
+            "source.organizeImports.ruff": "explicit",
+            "source.fixAll.ruff": "explicit"
         },
     },
-    "flake8.args": [
-        "--config",
-        ".flake8"
-    ],
     "editor.formatOnSave": true,
     ...
 ```

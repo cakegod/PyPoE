@@ -35,7 +35,6 @@ Documentation
 # Imports
 # =============================================================================
 
-
 # Python
 import traceback
 from collections import defaultdict

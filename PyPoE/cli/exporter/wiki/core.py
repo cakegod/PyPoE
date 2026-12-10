@@ -66,7 +66,7 @@ class WikiHandler(BaseHandler):
             help="Wiki Exporter",
             epilog=(
                 "Examples:\n"
-                "  pypoe_exporter wiki items item name \"Silver Flask\" --print\n"
+                '  pypoe_exporter wiki items item name "Silver Flask" --print\n'
                 "  pypoe_exporter wiki mods rowid 0 5 --print"
             ),
             formatter_class=argparse.RawDescriptionHelpFormatter,

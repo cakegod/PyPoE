@@ -413,9 +413,9 @@ class File:
         else:
             starting_fields_length = len(fields)
             self.fields = OrderedDict(((field.name, field) for field in fields))
-        assert starting_fields_length == len(
-            fields
-        ), "Field names must be unique within each file definition."
+        assert starting_fields_length == len(fields), (
+            "Field names must be unique within each file definition."
+        )
         fields = self.fields
 
         if virtual_fields is None:

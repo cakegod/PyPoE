@@ -30,7 +30,6 @@ See PyPoE/LICENSE
 # Imports
 # =============================================================================
 
-
 # Python
 import os
 from importlib import import_module

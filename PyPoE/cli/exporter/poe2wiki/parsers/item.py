@@ -1489,11 +1489,11 @@ class ItemsParser(SkillParserShared):
 
         i = 0
         while i < len(skills):
-            infobox[f"inherent_skill{i+1}_id"] = skills[i]
+            infobox[f"inherent_skill{i + 1}_id"] = skills[i]
             # Level 0 by default
             if skills[i] in {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}:
-                infobox[f"inherent_skill{i+1}_min_level"] = 0
-                infobox[f"inherent_skill{i+1}_max_level"] = 0
+                infobox[f"inherent_skill{i + 1}_min_level"] = 0
+                infobox[f"inherent_skill{i + 1}_max_level"] = 0
             i = i + 1
 
         return True

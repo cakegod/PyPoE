@@ -375,7 +375,7 @@ class WikiHandler:
                     console(response, msg=Msg.error)
         else:
             console(
-                f'No wiki page candidates found from {[page["page"] for page in pages]}, skipping'
+                f"No wiki page candidates found from {[page['page'] for page in pages]}, skipping"
                 " this row.",
                 msg=Msg.warning,
             )

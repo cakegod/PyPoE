@@ -98,9 +98,19 @@ class IncursionCommandHandler(ExporterHandler):
 
 
 class IncursionRoomParser(parser.BaseParser):
-    _files = [
-        "IncursionRooms.datc64",
-    ]
+    # IncursionRooms is absent from the 0.5.5.10 index.
+    _files = []
+
+    def _has_rooms(self):
+        try:
+            self.file_system.index.get_file_record("Data/Balance/IncursionRooms.datc64")
+            return True
+        except (FileNotFoundError, KeyError):
+            console(
+                "IncursionRooms.datc64 is absent from this patch; skipping incursions.",
+                msg=Msg.warning,
+            )
+            return False
 
     _incursion_column_index_filter = partialmethod(
         parser.BaseParser._column_index_filter,
@@ -187,18 +197,24 @@ class IncursionRoomParser(parser.BaseParser):
     }
 
     def by_rowid(self, parsed_args):
+        if not self._has_rooms():
+            return ExporterResult()
         return self.export(
             parsed_args,
             self.rr["IncursionRooms.dat64"][parsed_args.start : parsed_args.end],
         )
 
     def by_id(self, parsed_args):
+        if not self._has_rooms():
+            return ExporterResult()
         return self.export(
             parsed_args,
             self._incursion_column_index_filter(column_id="Id", arg_list=parsed_args.id),
         )
 
     def by_name(self, parsed_args):
+        if not self._has_rooms():
+            return ExporterResult()
         return self.export(
             parsed_args,
             self._incursion_column_index_filter(column_id="Name", arg_list=parsed_args.name),

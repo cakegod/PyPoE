@@ -176,7 +176,12 @@ class GenericLuaParser(BaseParser):
     def _copy_from_keys(self, row, keys, out_data=None, index=None, rtr=False):
         copyrow = OrderedDict()
         for k, copy_data in keys:
-            value = row[k]
+            try:
+                value = row[k]
+            except KeyError:
+                # A table can lose a column between patches. Skip it; the
+                # remaining Lua data is still usable.
+                continue
             # print(k)
             if value is not None and value != "":
                 if "value" in copy_data:
@@ -401,13 +406,6 @@ class MonsterParser(GenericLuaParser):
                 #     'key': 'tags',
                 #     'value': lambda v: ', '.join([r['Id'] for r in v]),
                 # }),
-                (
-                    "MonsterResistancesKey",
-                    {
-                        "key": "monster_resistance_id",
-                        "value": lambda v: v["Id"],
-                    },
-                ),
                 (
                     "Armour",
                     {
@@ -634,30 +632,7 @@ class MonsterParser(GenericLuaParser):
                 ),
             ),
         },
-        "monster_life_scaling": {
-            "MagicMonsterLifeScalingPerLevel.dat64": (
-                (
-                    "Level",
-                    {
-                        "key": "level",
-                    },
-                ),
-                (
-                    "Life",
-                    {
-                        "key": "magic",
-                    },
-                ),
-            ),
-            "RareMonsterLifeScalingPerLevel.dat64": (
-                (
-                    "Life",
-                    {
-                        "key": "rare",
-                    },
-                ),
-            ),
-        },
+        # Magic/RareMonsterLifeScalingPerLevel are absent in 0.5.5.10.
     }
 
     def main(self, parsed_args):
@@ -696,8 +671,6 @@ class MonsterPackParser(GenericLuaParser):
     _files = [
         "MonsterPacks.datc64",
         "MonsterPackEntries.datc64",
-        "NecropolisPacks.datc64",
-        "ItemisedNecropolisPacks.datc64",
     ]
 
     _DATA = (
@@ -719,83 +692,41 @@ class MonsterPackParser(GenericLuaParser):
 
         for pack in self.rr["MonsterPacks.dat64"]:
             data = self._copy_from_keys(pack, self._DATA, rtr=True)
-            data["areas"] = [
-                {"area_id": area["Id"], "name": area["Name"], "weight": weight}
-                for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"])
-            ]
+            columns = pack.parent.table_columns
+            data["areas"] = []
+            if "WorldAreasKeys" in columns and "Data0" in columns:
+                data["areas"] = [
+                    {"area_id": area["Id"], "name": area["Name"], "weight": weight}
+                    for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"])
+                ]
             data["monsters"] = [
                 monster(entry["MonsterVarietiesKey"])
-                for entry in self.rr["MonsterPackEntries.dat64"].index["MonsterPacksKey"][pack]
+                for entry in self.rr["MonsterPackEntries.dat64"]
+                .index["MonsterPacksKey"]
+                .get(pack, [])
                 if entry["MonsterVarietiesKey"]
             ]
-            data["boss_monsters"] = [
-                monster(boss) for boss in pack["BossMonster_MonsterVarietiesKeys"]
-            ]
+            data["boss_monsters"] = []
+            if "BossMonster_MonsterVarietiesKeys" in columns:
+                data["boss_monsters"] = [
+                    monster(boss) for boss in pack["BossMonster_MonsterVarietiesKeys"]
+                ]
             monsterpack_data[data["id"]] = data
 
-        if "NecropolisPack" not in self.rr["MonsterPacks.dat64"].index:
-            self.rr["MonsterPacks.dat64"].build_index("NecropolisPack")
-        necro_data = {}
-        for pack in self.rr["NecropolisPacks.dat64"]:
-            data = {"id": pack["Id"], "name": pack["Name"]}
-
-            description = markup_to_wiki(pack["Description"]).splitlines()
-            for type_tag in self.rr["CorpseTypeTags.dat64"]:
-                if type_tag["Name"] in description[0]:
-                    description[0] = "{{moncat|%s}}%s" % (
-                        type_tag["Tag"]["Id"],
-                        description[0],
-                    )
-            data["description"] = "\n* ".join(description)
-
-            if pack["PackLeader2"]:
-                leader: list[str] = markup_to_wiki(pack["PackLeader2"]).splitlines()
-
-                first = True
-                for i, line in enumerate(leader):
-                    if first:
-                        first = False
-                    elif "Pack Leader" in line:
-                        pass
-                    elif line.startswith("{{c|white|"):
-                        leader[i] = f"* {line}"
-                    elif line:
-                        leader[i] = f"** {line}"
-                    data["leader"] = "\n".join(leader)
-
-            if pack["Mod"]:
-                data["mod_id"] = pack["Mod"]["Id"]
-
-            monster_packs = self.rr["MonsterPacks.dat64"].index["NecropolisPack"][pack]
-            if monster_packs:
-                data["monster_pack_ids"] = [m["Id"] for m in monster_packs]
-
-            necro_data[pack["Id"]] = data
-
-        ember_data = {}
-        for ember in self.rr["ItemisedNecropolisPacks.dat64"]:
-            ember_data[ember["Item"]["Name"]] = {
-                "item_id": ember["Item"]["Id"],
-                "pack_id": ember["Pack"]["Id"],
-            }
-
+        # NecropolisPacks and ItemisedNecropolisPacks are absent in PoE 2.
+        # The current patch only has the regular monster-pack tables.
         r = ExporterResult()
-        for key, data in [
-            ("Monster_packs", monsterpack_data),
-            ("Necropolis_packs", necro_data),
-            ("Necropolis_pack_lookup", ember_data),
-        ]:
-            r.add_result(
-                text=LuaFormatter.format_module(data, br=False),
-                out_file=f"lua_module_{key.lower()}.lua",
-                wiki_page=[
-                    {
-                        "page": f"Module:{key}/data",
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
-            )
+        r.add_result(
+            text=LuaFormatter.format_module(monsterpack_data, br=False),
+            out_file="lua_module_monster_packs.lua",
+            wiki_page=[
+                {
+                    "page": "Module:Monster_packs/data",
+                    "condition": None,
+                }
+            ],
+            wiki_message="Lua module updater",
+        )
 
         return r
 

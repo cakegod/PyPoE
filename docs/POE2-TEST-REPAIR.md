@@ -19,20 +19,22 @@ repairs. The new suite splits the full specification checks in
 | Before, no data | 395 | 2 | 47 | 1,501 | 3 | 0 | 10.2 s |
 | Before, with data | 395 | 1,479 | 51 | 20 | 3 | 0 | 26.9 s |
 | Before, with data, `-m "not slow"` | 395 | 1,479 | 51 | 20 | 3 | 0 | 24.8 s |
-| **After, no data (fast default)** | **400** | **0** | **0** | **73** | **3** | **1,473** | **5.4 s** |
-| **After, with data (fast default)** | **405** | **0** | **0** | **68** | **3** | **1,890** | **22.9 s** |
-| **After, with data, `-m "not slow"`** | **405** | **0** | **0** | **68** | **3** | **1,890** | **25.7 s** |
-| **After, with data, `-m slow`** | **1,472** | **0** | **0** | **395** | **23** | **476** | **30.9 s** |
-| **After, with data, all tests** | **1,877** | **0** | **0** | **463** | **26** | **0** | **—** |
+| **After, no data (fast default)** | **400** | **0** | **0** | **75** | **3** | **1,471** | **5.9 s** |
+| **After, with data (fast default)** | **406** | **0** | **0** | **68** | **4** | **1,888** | **24.4 s** |
+| **After, with data, `-m "not slow"`** | **406** | **0** | **0** | **68** | **4** | **1,888** | **24.8 s** |
+| **After, with data, `-m slow`** | **1,471** | **0** | **0** | **395** | **22** | **478** | **30.5 s** |
+| **After, with data, all tests** | **1,877** | **0** | **0** | **463** | **26** | **0** | **45.3 s** |
 
-The old data run has 1,479 failures and 51 errors; that is the 1,477 dead
-data-test group in the task, measured one test apart. The 45 legacy item-parser
-tests and 2 legacy parser tests errored instead of skipping on the PoE 2 cache.
-Those are now explicit skips. The three translation tests also error on a
-missing PoE 1 table; they now skip with the missing name.
+The task calls this the 1,477 dead data-test group. The measured `f17dc11`
+baseline has 1,479 failures and 51 errors, plus 20 skips. The 45 legacy
+item-parser tests and 2 legacy parser tests errored instead of skipping on the
+PoE 2 cache. Those are now explicit skips. The translation tests that need a
+missing PoE 1 table now skip with the missing name.
 
-The fast default excludes the 1,890 full-table specification cases. The slow
-run covers them. The full data run is the sum of both groups.
+The fast default excludes the 1,888 full-table specification cases. The slow
+run covers them. The full data run is the sum of both groups. These are one
+run on a warm 0.5.5.10 cache; disk and CPU changes make the times vary by a few
+seconds.
 
 The default no-data run still uses the 36 KB `tests/fixtures/minimal_data`
 fixture. Both of its tests pass without a download. The three DDS tests and the
@@ -106,7 +108,8 @@ not have:
 
 - 1 translation test: `ClientStrings` has no `ReminderTextLowLife` row in
   this patch.
-- 1 translation test has an empty live-parameter set.
+- 1 translation test has no live translation fixture under
+  `tests/PyPoE/poe/file/_data`.
 
 The 45 wiki item-parser tests and 2 wiki parser tests are PoE 1 tests that
 need a `pypoe_exporter` temp directory with extracted `Data/BaseItemTypes.dat`.
@@ -204,20 +207,34 @@ were rewritten, not removed.
 ```bash
 # Fast default suite with the PoE 2 cache
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q
-# 405 passed, 68 skipped, 3 xfailed, 1,890 deselected, 22.9 s
+# 406 passed, 68 skipped, 4 xfailed, 1,888 deselected, 24.4 s
 
 # Fast default suite without data; uses the 36 KB fixture
 env -u PYPOE_DATA_DIR poetry run pytest -q
-# 400 passed, 73 skipped, 3 xfailed, 1,473 deselected, 5.4 s
+# 400 passed, 75 skipped, 3 xfailed, 1,471 deselected, 5.9 s
 
 # Full-table specification checks
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q -m slow
-# 1,472 passed, 395 skipped, 23 xfailed, 476 deselected, 30.9 s
+# 1,471 passed, 395 skipped, 22 xfailed, 478 deselected, 30.5 s
 
 # Every test with the cache
 PYPOE_DATA_DIR=.cache/pypoe2/0.5.5.10 poetry run pytest -q -m "slow or not slow"
-# 1,877 passed, 463 skipped, 26 xfailed, 42.8 s
+# 1,877 passed, 463 skipped, 26 xfailed, 45.3 s
 ```
 
 `pytest` defaults to the fast suite. Use `-m slow` for the full-table checks,
 and use `-m "slow or not slow"` when every test must run.
+
+## Export regression
+
+The four-table JSON export was rerun against `.cache/pypoe/3.30.0.6` with the
+same table list as `docs/SURVEY.md`:
+
+```bash
+pypoe_exporter dat json /tmp/four.json \
+  --files BaseItemTypes.dat ItemClasses.dat SkillGems.dat Stats.dat
+```
+
+It produced 17,062,912 bytes and SHA-256
+`dc9d62c62345d4fb0eb6a1d33a14dba48ab52bc33d7f6f80dcd0ab10e7c9098a`.
+That matches the survey baseline byte for byte.

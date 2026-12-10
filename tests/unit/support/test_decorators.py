@@ -51,33 +51,30 @@ def make_objects(uncallables=False):
 
 
 class TestDeprecated:
-    def run_test(self, decorator, callobj, obj):
-        with pytest.warns(DeprecationWarning) as record:
-            o = decorator(callobj)
-            args = (1, 2, 3)
-            kwargs = {"a": 1, "b": 2, "c": 3}
-            if obj:
-                o(obj(), *args, **kwargs)
-            else:
-                o(*args, **kwargs)
-            return record
+    def run_test(self, decorator, callobj, obj, message="deprecated"):
+        o = decorator(callobj)
+        args = (obj(), 1, 2, 3) if obj else (1, 2, 3)
+        kwargs = {"a": 1, "b": 2, "c": 3}
+        with pytest.warns(DeprecationWarning, match=message) as record:
+            o(*args, **kwargs)
+        return record
 
-    @pytest.mark.parametrize("callobj,obj", make_objects())
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects())
     def test_simple(self, callobj, obj):
         self.run_test(decorators.deprecated, callobj, obj)
 
-    @pytest.mark.parametrize("callobj,obj", make_objects())
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects())
     def test_empty_args(self, callobj, obj):
         self.run_test(decorators.deprecated(), callobj, obj)
 
-    @pytest.mark.parametrize("callobj,obj", make_objects())
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects())
     def test_message_arg(self, callobj, obj):
         deco = decorators.deprecated(message="Test")
 
-        for warn in self.run_test(deco, callobj, obj):
+        for warn in self.run_test(deco, callobj, obj, message="^Test$"):
             assert warn.message.args[0] == "Test"
 
-    @pytest.mark.parametrize("callobj,obj", make_objects())
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects())
     def test_message_arg_2(self, callobj, obj):
         deco = decorators.deprecated(doc_message="Test")
 
@@ -88,33 +85,33 @@ class TestDeprecated:
 class TestDoc:
     """Test"""
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_simple(self, callobj, obj):
         decorators.doc(callobj)
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_empty_args(self, callobj, obj):
         decorators.doc()(callobj)
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_arg_prepend(self, callobj, obj):
         o = decorators.doc(prepend="Test")(callobj)
 
         assert o.__doc__.startswith("Test")
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_arg_append(self, callobj, obj):
         o = decorators.doc(append="Test")(callobj)
 
         assert o.__doc__.endswith("Test")
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_arg_doc_with_str(self, callobj, obj):
         o = decorators.doc(doc="Test")(callobj)
 
         assert o.__doc__ == "Test"
 
-    @pytest.mark.parametrize("callobj,obj", make_objects(True))
+    @pytest.mark.parametrize(("callobj", "obj"), make_objects(True))
     def test_arg_doc_with_obj(self, callobj, obj):
         o = decorators.doc(doc=TestDoc)(callobj)
 

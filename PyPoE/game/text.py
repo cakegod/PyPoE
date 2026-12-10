@@ -9,8 +9,9 @@ Documentation
 """
 
 import re
+from collections.abc import Callable
 from functools import partial
-from typing import Callable, Dict, List, Union
+from typing import Union
 
 from PyPoE.support.mixins import ReprMixin
 
@@ -48,10 +49,10 @@ class Tag(ReprMixin):
 
     def __init__(
         self,
-        id: Union[str, None] = None,
+        id: str | None = None,
         parent: Union["Tag", None] = None,
-        children: Union[List[Union[str, "Tag"]], None] = None,
-        parameter: Union[str, None] = None,
+        children: list[Union[str, "Tag"]] | None = None,
+        parameter: str | None = None,
     ):
         """
         Parameters
@@ -65,11 +66,11 @@ class Tag(ReprMixin):
         parameter
             parameter specified in the text to this tag if any
         """
-        self.id: Union[str, None] = id
-        self.parent: Union["Tag", None] = parent
-        self.parameter: Union[str, None] = parameter
+        self.id: str | None = id
+        self.parent: Tag | None = parent
+        self.parameter: str | None = parameter
         if children is None:
-            self.children: List[Union[str, "Tag"]] = []
+            self.children: list[str | Tag] = []
 
     def append_to_children(self, text: str):
         """
@@ -103,7 +104,7 @@ class Tag(ReprMixin):
 
         return parent
 
-    def handle_tags(self, handlers: Dict[str, Callable]) -> str:
+    def handle_tags(self, handlers: dict[str, Callable]) -> str:
         """
         Handle this and child tags with the handlers passed to this function.
 
@@ -178,7 +179,8 @@ def parse_description_tags(text: str) -> Tag:
     out = Tag(id=None)
     last = out
 
-    for tid, match, text in scanner.scan(text)[0]:
+    tokens, _ = scanner.scan(text)
+    for tid, _match, text in tokens:
         if tid == "lt":
             depth += 1
             in_tag.append(True)

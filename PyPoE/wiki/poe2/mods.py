@@ -257,7 +257,7 @@ class ModParser(ModSelection, parser.BaseParser):
                 "<br>".join(self._get_stats(stats, values, mod))
             )
 
-            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values), start=1):
+            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values, strict=False), start=1):
                 infobox["stat%s_id" % i] = sid
                 infobox["stat%s_min" % i] = vmin
                 infobox["stat%s_max" % i] = vmax

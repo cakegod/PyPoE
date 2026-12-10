@@ -31,7 +31,7 @@ from time import strftime
 
 from colorama import Fore, Style
 
-__all__ = ["Msg", "OutputHook", "run", "console"]
+__all__ = ["Msg", "OutputHook", "console", "run"]
 
 
 class Msg(Enum):

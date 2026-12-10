@@ -45,7 +45,6 @@ import io
 import os
 import struct
 import warnings
-from typing import Dict, Union
 
 from PyPoE.game.formats.common import (
     FILE_SYSTEM_TYPES,
@@ -157,13 +156,13 @@ class GGPKRecord(BaseRecord):
 
     tag = "GGPK"
 
-    __slots__ = BaseRecord.__slots__.copy() + ["offsets"]
+    __slots__ = [*BaseRecord.__slots__.copy(), "offsets"]
 
     @doc(doc=BaseRecord.read)
     def read(self, ggpkfile):
         self._container.version = struct.unpack("<i", ggpkfile.read(4))[0]
         self.offsets = []
-        for i in range(2):
+        for _i in range(2):
             self.offsets.append(struct.unpack("<q", ggpkfile.read(8))[0])
 
     @doc(doc=BaseRecord.write)
@@ -218,7 +217,8 @@ class DirectoryRecord(MixinRecord, BaseRecord):
 
     tag = "PDIR"
 
-    __slots__ = BaseRecord.__slots__.copy() + [
+    __slots__ = [
+        *BaseRecord.__slots__.copy(),
         "_name",
         "_name_length",
         "entries_length",
@@ -242,7 +242,7 @@ class DirectoryRecord(MixinRecord, BaseRecord):
         # Null Termination
         ggpkfile.seek(wchar_width, os.SEEK_CUR)
         self.entries = []
-        for i in range(0, self.entries_length):
+        for _i in range(0, self.entries_length):
             self.entries.append(
                 DirectoryRecordEntry(
                     hash=struct.unpack("<I", ggpkfile.read(4))[0],
@@ -293,7 +293,8 @@ class FileRecord(MixinRecord, BaseRecord):
 
     tag = "FILE"
 
-    __slots__ = BaseRecord.__slots__.copy() + [
+    __slots__ = [
+        *BaseRecord.__slots__.copy(),
         "_name",
         "_name_length",
         "hash",
@@ -397,7 +398,7 @@ class FreeRecord(BaseRecord):
 
     tag = "FREE"
 
-    __slots__ = BaseRecord.__slots__.copy() + ["next_free"]
+    __slots__ = [*BaseRecord.__slots__.copy(), "next_free"]
 
     @doc(doc=BaseRecord.read)
     def read(self, ggpkfile):
@@ -426,7 +427,7 @@ class DirectoryNode(AbstractFileSystemNode):
         some kind of hash the game uses
     """
 
-    __slots__ = ["record", "hash"] + AbstractFileSystemNode.__slots__
+    __slots__ = ["record", "hash", *AbstractFileSystemNode.__slots__]
 
     _REPR_ARGUMENTS_IGNORE = {"parent"}
 
@@ -435,14 +436,14 @@ class DirectoryNode(AbstractFileSystemNode):
         *args,
         parent: "DirectoryNode",
         is_file: bool,
-        record: Union[DirectoryRecord, FileRecord],
+        record: DirectoryRecord | FileRecord,
         hash: str,
         **kwargs,
     ):
         super().__init__(
             *args, parent=parent, is_file=is_file, file_system_type=FILE_SYSTEM_TYPES.GGPK, **kwargs
         )
-        self.record: Union[DirectoryRecord, FileRecord] = record
+        self.record: DirectoryRecord | FileRecord = record
         self.hash: str = hash
 
     @property
@@ -473,8 +474,8 @@ class GGPKFile(AbstractFileReadOnly, metaclass=InheritedDocStringsMeta):
 
     def __init__(self, *args, **kwargs):
         AbstractFileReadOnly.__init__(self, *args, **kwargs)
-        self.directory: Union[DirectoryNode, None] = None
-        self.records: Dict[int, BaseRecord] = {}
+        self.directory: DirectoryNode | None = None
+        self.records: dict[int, BaseRecord] = {}
 
     def __getitem__(self, item: str) -> DirectoryNode:
         """
@@ -603,7 +604,7 @@ class GGPKFile(AbstractFileReadOnly, metaclass=InheritedDocStringsMeta):
         for gdict in data:
             gdict["files"] = {}
 
-            def add_file(node, depth):
+            def add_file(node, depth, gdict=gdict):
                 if not isinstance(node.record, FileRecord):
                     return
                 gdict["files"][node.get_path()] = node.record.hash
@@ -612,10 +613,10 @@ class GGPKFile(AbstractFileReadOnly, metaclass=InheritedDocStringsMeta):
 
             gdict["set"] = set(gdict["files"].keys())
 
-        new_files = sorted(list(data[0]["set"].difference(data[1]["set"])))
-        deleted_files = sorted(list(data[1]["set"].difference(data[0]["set"])))
+        new_files = sorted(data[0]["set"].difference(data[1]["set"]))
+        deleted_files = sorted(data[1]["set"].difference(data[0]["set"]))
         changed_files = []
-        for fn in sorted(list(data[0]["set"].union(data[1]["set"]))):
+        for fn in sorted(data[0]["set"].union(data[1]["set"])):
             try:
                 if data[0]["files"][fn] != data[1]["files"][fn]:
                     changed_files.append(fn)

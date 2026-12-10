@@ -15,7 +15,7 @@ Documentation
     :exclude-members: clear, copy, default_factory, fromkeys, get, items, keys, pop, popitem, setdefault, update, values
 
 .. autoclass:: ITFileCache
-"""  # noqa
+"""
 
 from PyPoE.game.formats.common.keyvalues import (
     AbstractKeyValueFile,
@@ -55,8 +55,8 @@ class ITFile(AbstractKeyValueFile):
     Representation of a .it file.
     """
 
-    SECTIONS = dict(
-        (s.NAME, s)
+    SECTIONS = {
+        s.NAME: s
         for s in [
             BaseKeyValueSection,
             ModsKeyValueSection,
@@ -64,7 +64,7 @@ class ITFile(AbstractKeyValueFile):
             StatsKeyValueSection,
             ImprintKeyValueSection,
         ]
-    )
+    }
 
     EXTENSION = ".it"
 

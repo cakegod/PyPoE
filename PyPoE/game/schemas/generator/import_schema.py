@@ -9,6 +9,7 @@ import urllib.request
 from argparse import ArgumentParser, BooleanOptionalAction
 from collections import defaultdict
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 from PyPoE.game import constants
 from PyPoE.game import schemas as specification
@@ -40,7 +41,7 @@ def main():
         "--adapt-version",
         "-a",
         nargs="*",
-        choices=[k.name.lower() for k in virtual_fields_mappings.keys()],
+        choices=[k.name.lower() for k in virtual_fields_mappings],
         default=[],
         help="Adapt the input schema to be compatible with another spec",
     )
@@ -64,12 +65,14 @@ def main():
 
 
 def _read_latest_dat_schema_release(url) -> str:
-    response = urllib.request.urlopen(url)
-    return response.read().decode()
+    if urlsplit(url).scheme not in {"http", "https"}:
+        raise ValueError("Schema URL must use HTTP or HTTPS; use --schema-file for local files")
+    with urllib.request.urlopen(url) as response:  # noqa: S310 - Scheme validated above.
+        return response.read().decode()
 
 
 def _read_dat_schema_local(path) -> str:
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 
@@ -86,7 +89,7 @@ def _convert_tables(
 ) -> str:
     spec = ""
     converted_tables = [_convert_table(table, virtual_fields.get(table.name)) for table in tables]
-    with open(os.path.join(os.path.dirname(__file__), "template.py"), "r") as f:
+    with open(os.path.join(os.path.dirname(__file__), "template.py")) as f:
         f.readline()
         for line in f:
             if line == "        # <specification>\n":
@@ -204,7 +207,7 @@ def _adapt_to_spec(
         table = table.removesuffix(".dat")
         if table not in source:
             continue
-        for name, field in file.fields.items():
+        for name in file.fields:
             if name not in virtual_fields[table] and name not in source[table]:
                 for mapped in common_aliases(name):
                     if mapped not in virtual_fields[table] and mapped in source[table]:

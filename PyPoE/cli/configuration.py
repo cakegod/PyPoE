@@ -23,7 +23,7 @@ from validate import Validator
 
 from PyPoE.support.config.validator import functions
 
-__all__ = ["ConfigError", "SetupError", "ConfigHelper"]
+__all__ = ["ConfigError", "ConfigHelper", "SetupError"]
 
 # Exceptions
 
@@ -176,7 +176,7 @@ class ConfigHelper(ConfigObj):
             raise ConfigError(
                 'Config variable "%s" is not configured. Run: config set "%s" "<value>"'
                 % (key, key)
-            )
+            ) from None
 
         return self.validator.check(self.optionspec[key], value)
 

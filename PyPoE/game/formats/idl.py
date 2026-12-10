@@ -16,7 +16,7 @@ import re
 from PyPoE.game.formats.common import AbstractFile
 from PyPoE.support.containers import Record, TypedContainerMeta, TypedList
 
-__all__ = ["IDLRecord", "IDLFile"]
+__all__ = ["IDLFile", "IDLRecord"]
 
 
 class IDLRecord(Record):

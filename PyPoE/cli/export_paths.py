@@ -10,8 +10,8 @@ from PyPoE.cli.export_config import config
 from PyPoE.game.installation import PoEPath
 
 __all__ = [
-    "get_content_path",
     "fix_path",
+    "get_content_path",
 ]
 
 

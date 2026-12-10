@@ -634,7 +634,7 @@ class MonsterPackParser(GenericLuaParser):
             if "WorldAreasKeys" in columns and "Data0" in columns:
                 data["areas"] = [
                     {"area_id": area["Id"], "name": area["Name"], "weight": weight}
-                    for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"])
+                    for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
                 ]
             data["monsters"] = [
                 monster(entry["MonsterVarietiesKey"])

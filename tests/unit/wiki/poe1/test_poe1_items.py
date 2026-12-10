@@ -175,7 +175,7 @@ class TestBaseParser:
         ("Bane of the Loyal", None),
     )
 
-    @pytest.mark.parametrize("item_name,cls", items)
+    @pytest.mark.parametrize(("item_name", "cls"), items)
     def test_for_errors(self, item_name, cls, item_parser):
         args = type(
             "Args",

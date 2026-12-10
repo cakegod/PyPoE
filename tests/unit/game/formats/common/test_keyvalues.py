@@ -57,15 +57,15 @@ class KeyValuesSectionHash(keyvalues.AbstractKeyValueSection):
 class KeyValuesFile(keyvalues.AbstractKeyValueFile):
     EXTENSION = ".kv"
 
-    SECTIONS = dict(
-        (s.NAME, s)
+    SECTIONS = {
+        s.NAME: s
         for s in [
             KeyValuesSectionAppend,
             KeyValuesSectionOverride,
             KeyValuesSectionOverrideGeneric,
             KeyValuesSectionHash,
         ]
-    )
+    }
 
 
 class KeyValuesFileCache(keyvalues.AbstractKeyValueFileCache[KeyValuesFile]):
@@ -105,7 +105,7 @@ class TestKeyValuesFile:
         assert kf_file.version == 2
         assert kf_file.extends == "keyvalues_base"
 
-    @pytest.mark.parametrize("section,key,value", data)
+    @pytest.mark.parametrize(("section", "key", "value"), data)
     def test_read_keyvalues(self, kf_file, section, key, value):
         assert kf_file[section][key] == value
 

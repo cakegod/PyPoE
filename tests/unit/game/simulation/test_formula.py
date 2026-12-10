@@ -141,7 +141,7 @@ for gem in gems:
             cmp_tests.append((row[1], g["gtype"], multi, row[2 + i]))
 
 
-@pytest.mark.parametrize("lvl,gtype,multi,result", cmp_tests)
+@pytest.mark.parametrize(("lvl", "gtype", "multi", "result"), cmp_tests)
 def test_stat_requirement(lvl, gtype, multi, result):
     r = poe1formula.gem_stat_requirement(level=lvl, gtype=gtype, multi=multi)
     assert r == result, 'Result mismatch "%s" vs expected "%s"' % (r, result)
@@ -149,12 +149,12 @@ def test_stat_requirement(lvl, gtype, multi, result):
 
 
 def test_stat_requirement_invalid_gtype():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid gtype"):
         poe1formula.gem_stat_requirement(1, 5, 100)
 
 
 def test_stat_requirement_invalid_multi():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unsupported multi"):
         poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1)
 
 

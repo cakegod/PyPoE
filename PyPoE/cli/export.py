@@ -187,7 +187,7 @@ def _main():
             console(traceback.format_exc(), msg=Msg.error)
         else:
             console("Config error: %s: %s" % (type(exc).__name__, exc), msg=Msg.error)
-        raise SystemExit(1)
+        raise SystemExit(1) from None
 
     main_parser.add_argument("--quiet", action="store_true")
     main_parser.add_argument("--mem", type=int, help="Memory limit in bytes (linux only)")

@@ -9,15 +9,28 @@ repos:
     rev: v6.0.0
     hooks:
       - id: no-commit-to-branch
-        name: Don't commit to master
+        name: Protect main branches
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
   # Formatter and linter
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7
     hooks:
       - id: ruff-check
-        args: ["--fix"]
         exclude: ^PyPoE/legacy_ui/
         name: Lint and sort imports with Ruff
       - id: ruff-format
+        args: ["--check"]
         exclude: ^PyPoE/legacy_ui/
         name: Format with Ruff
+  - repo: local
+    hooks:
+      - id: ty
+        name: Type-check the repository
+        entry: uv run --locked --extra parquet ty check
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        types_or: [python, pyi, toml]
+        always_run: true

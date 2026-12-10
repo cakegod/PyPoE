@@ -23,21 +23,13 @@ class Record:
         if not isinstance(other, self.__class__):
             return object.__eq__(self, other)
 
-        for attr in self.__slots__:
-            if not getattr(self, attr) == getattr(other, attr):
-                return False
-
-        return True
+        return all(getattr(self, attr) == getattr(other, attr) for attr in self.__slots__)
 
     def __ne__(self, other):
         if not isinstance(other, self.__class__):
             return object.__eq__(self, other)
 
-        for attr in self.__slots__:
-            if not getattr(self, attr) != getattr(other, attr):
-                return False
-
-        return True
+        return all(getattr(self, attr) != getattr(other, attr) for attr in self.__slots__)
 
 
 class TypedContainerMeta(type):

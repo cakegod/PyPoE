@@ -110,19 +110,19 @@ class TestGetSpawnChanceCalculator:
         }
 
     def test_total_weight(self, scc):
-        assert 5000 == scc["default"].get_total_spawn_weight()
-        assert 4500 == scc["half"].get_total_spawn_weight()
-        assert 4000 == scc["nope"].get_total_spawn_weight()
+        assert scc["default"].get_total_spawn_weight() == 5000
+        assert scc["half"].get_total_spawn_weight() == 4500
+        assert scc["nope"].get_total_spawn_weight() == 4000
 
     def test_spawn_chance_no_remove(self, scc):
-        assert 1000 / 5000 == scc["default"].spawn_chance("0", remove=False)
-        assert 1000 / 4500 == scc["half"].spawn_chance("0", remove=False)
-        assert 500 / 4500 == scc["half"].spawn_chance("4", remove=False)
+        assert scc["default"].spawn_chance("0", remove=False) == 1000 / 5000
+        assert scc["half"].spawn_chance("0", remove=False) == 1000 / 4500
+        assert scc["half"].spawn_chance("4", remove=False) == 500 / 4500
 
     def test_spawn_chance_remove(self, scc):
-        assert 1000 / 5000 == scc["default"].spawn_chance("0", remove=True)
-        assert 1000 / 2000 == scc["default"].spawn_chance("3", remove=True)
-        assert 0 == scc["default"].spawn_chance("0", remove=False)
+        assert scc["default"].spawn_chance("0", remove=True) == 1000 / 5000
+        assert scc["default"].spawn_chance("3", remove=True) == 1000 / 2000
+        assert scc["default"].spawn_chance("0", remove=False) == 0
 
 
 class TestGetSpawnWeight:
@@ -142,23 +142,29 @@ class TestGetSpawnWeight:
     )
 
     def test_basic(self):
-        assert 1000 == mods.get_spawn_weight(
-            self.data,
-            [
-                "default",
-            ],
+        assert (
+            mods.get_spawn_weight(
+                self.data,
+                [
+                    "default",
+                ],
+            )
+            == 1000
         )
-        assert 1 == mods.get_spawn_weight(
-            self.data,
-            [
-                "a",
-            ],
+        assert (
+            mods.get_spawn_weight(
+                self.data,
+                [
+                    "a",
+                ],
+            )
+            == 1
         )
 
     def test_order(self):
-        assert 1 == mods.get_spawn_weight(self.data, ["a", "default"])
-        assert 1 == mods.get_spawn_weight(self.data, ["default", "a"])
-        assert 2 == mods.get_spawn_weight(self.data, ["b", "c", "default"])
+        assert mods.get_spawn_weight(self.data, ["a", "default"]) == 1
+        assert mods.get_spawn_weight(self.data, ["default", "a"]) == 1
+        assert mods.get_spawn_weight(self.data, ["b", "c", "default"]) == 2
 
 
 class TestGenerateSpawnableModList:
@@ -201,10 +207,13 @@ class TestGenerateSpawnableModList:
     ]
 
     def test_domain_and_generation_type(self):
-        assert [] == mods.generate_spawnable_mod_list(
-            self.mod_list,
-            domain=MOD_DOMAIN.AREA,
-            generation_type=MOD_GENERATION_TYPE.PREFIX,
+        assert (
+            mods.generate_spawnable_mod_list(
+                self.mod_list,
+                domain=MOD_DOMAIN.AREA,
+                generation_type=MOD_GENERATION_TYPE.PREFIX,
+            )
+            == []
         ), "Got a list for something should not match anything"
         assert [self.mod_list[1]] == mods.generate_spawnable_mod_list(
             self.mod_list,
@@ -221,9 +230,12 @@ class TestGenerateSpawnableModList:
         ), "Should have found both eligible prefixes"
 
     def test_tags(self):
-        assert [] == mods.generate_spawnable_mod_list(
-            self.mod_list,
-            domain=MOD_DOMAIN.AREA,
-            generation_type=MOD_GENERATION_TYPE.PREFIX,
-            tags=["different"],
+        assert (
+            mods.generate_spawnable_mod_list(
+                self.mod_list,
+                domain=MOD_DOMAIN.AREA,
+                generation_type=MOD_GENERATION_TYPE.PREFIX,
+                tags=["different"],
+            )
+            == []
         ), "Should have found only one match"

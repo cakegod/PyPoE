@@ -25,7 +25,7 @@ import re
 from PyPoE.game.formats.common import AbstractFile, ParserError
 from PyPoE.support.containers import Record, TypedContainerMeta, TypedList
 
-__all__ = ["IDTFile", "TextureRecord", "CoordinateRecord"]
+__all__ = ["CoordinateRecord", "IDTFile", "TextureRecord"]
 
 
 class CoordinateRecord(Record):

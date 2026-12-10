@@ -202,7 +202,7 @@ class BuilderArguments:
 
         """
         a_name = sub_parser.add_parser("name", help="Extract via a list of names.")
-        self.add_default_parsers(parser=a_name, cls=cls, func=cls.by_name, *args, **kwargs)
+        self.add_default_parsers(*args, parser=a_name, cls=cls, func=cls.by_name, **kwargs)
         a_name.add_argument(
             "name",
             help="Visible name (i.e. the name you see in game). Can be specified multiple times.",
@@ -225,7 +225,7 @@ class BuilderArguments:
 
         """
         a_rid = sub_parser.add_parser("rowid", help="Extract via rowid in the primary dat file.")
-        self.add_default_parsers(parser=a_rid, cls=cls, func=cls.by_rowid, *args, **kwargs)
+        self.add_default_parsers(*args, parser=a_rid, cls=cls, func=cls.by_rowid, **kwargs)
         a_rid.add_argument(
             "start",
             help="Starting index",
@@ -256,7 +256,7 @@ class BuilderArguments:
 
         """
         a_id = sub_parser.add_parser("id", help="Extract via a list of internal ids.")
-        self.add_default_parsers(parser=a_id, cls=cls, func=cls.by_id, *args, **kwargs)
+        self.add_default_parsers(*args, parser=a_id, cls=cls, func=cls.by_id, **kwargs)
         a_id.add_argument(
             "id",
             help="Internal id. Can be specified multiple times.",

@@ -25,7 +25,7 @@ def spec_unknown(size, i=0):
         i += 1
 
     mod = size % 4
-    for j in range(0, mod):
+    for _j in range(0, mod):
         out.append(spec)
         out.append("    name='Unknown%s'," % i)
         out.append("    type='byte',")

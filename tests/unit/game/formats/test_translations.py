@@ -399,11 +399,11 @@ class TestTranslationResults:
     def test_read_with_include(self, dextended):
         pass
 
-    @pytest.mark.parametrize("tags,values,result", test_data)
+    @pytest.mark.parametrize(("tags", "values", "result"), test_data)
     def test_get_translation_simple(self, dbase, tags, values, result):
         assert dbase.get_translation(tags, list(values))[0] == result
 
-    @pytest.mark.parametrize("tags,values,string", test_data)
+    @pytest.mark.parametrize(("tags", "values", "string"), test_data)
     def test_reverse_translation_simple(self, dbase, string, values, tags):
         trr = dbase.reverse_translation(string)
         # Returns a list of matching translations/values, but our test data
@@ -411,7 +411,9 @@ class TestTranslationResults:
         assert trr.values[0] == list(values)
         assert trr.translations[0].ids == tags
 
-    @pytest.mark.parametrize("tags,values,result,message,kwargs,rkwargs", functionality_tests)
+    @pytest.mark.parametrize(
+        ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
+    )
     def test_functionality(self, dbase, tags, values, result, message, kwargs, rkwargs):
         self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
 

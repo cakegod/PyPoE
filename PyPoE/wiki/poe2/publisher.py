@@ -3,8 +3,10 @@
 Base classes and related functions for Wiki Export Parsers.
 """
 
+import logging
 import os
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -238,7 +240,9 @@ class WikiHandler(WikiArguments):
                                 f.write(title)
                         return
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug(
+                        "Could not check earlier wiki revisions", exc_info=True
+                    )
 
             if self.cmdargs.dry_run:
                 if self.cmdargs.wiki_diff:
@@ -291,8 +295,11 @@ class WikiHandler(WikiArguments):
         try:
             import subprocess
 
-            status = subprocess.run(
-                ["git", "status", "--porcelain"],
+            git = shutil.which("git")
+            if git is None:
+                raise FileNotFoundError("git is not on PATH")
+            status = subprocess.run(  # noqa: S603
+                [git, "status", "--porcelain"],
                 capture_output=True,
                 text=True,
                 check=True,
@@ -313,8 +320,8 @@ class WikiHandler(WikiArguments):
                     if ans in ("n", "no"):
                         raise SystemExit("Aborted due to uncommitted changes.")
 
-            self._version_string = subprocess.run(
-                ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+            self._version_string = subprocess.run(  # noqa: S603
+                [git, "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
             ).stdout.strip()
 
         except Exception as e:

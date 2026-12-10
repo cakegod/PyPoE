@@ -328,7 +328,7 @@ class AreaParser(AreaSelection, parser.BaseParser):
             parser.apply_simple_column_map(infobox, self._COPY_KEYS, area)
 
             for i, (tag, value) in enumerate(
-                zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"]), start=1
+                zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"], strict=False), start=1
             ):
                 infobox["spawn_weight%s_tag" % i] = tag["Id"]
                 infobox["spawn_weight%s_value" % i] = value

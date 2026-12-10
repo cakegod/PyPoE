@@ -12,9 +12,10 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 LIST_URL = "https://poe2db.tw/us/Unique_item"
 SITE_ROOT = "https://poe2db.tw"
@@ -149,36 +150,40 @@ def fetch(url, cache_path, delay):
         # A cache hit did not contact the site now. Report when the cached
         # file was written, so the snapshot does not claim a newer fetch.
         fetched_at = (
-            datetime.fromtimestamp(cache_path.stat().st_mtime, tz=timezone.utc)
+            datetime.fromtimestamp(cache_path.stat().st_mtime, tz=UTC)
             .replace(microsecond=0)
             .isoformat()
         )
         return cache_path.read_text(encoding="utf-8"), fetched_at
 
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    if urlsplit(url).scheme != "https":
+        raise ValueError("PoE2DB URL must use HTTPS")
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - HTTPS only.
     for attempt in range(1, 4):
         time.sleep(delay)
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - HTTPS only.
                 body = response.read()
                 content_type = response.headers.get("content-type", "")
         except urllib.error.HTTPError as exc:
             if exc.code in (403, 429):
-                raise SystemExit("poe2db refused the fetch with HTTP %s for %s" % (exc.code, url))
+                raise SystemExit(
+                    "poe2db refused the fetch with HTTP %s for %s" % (exc.code, url)
+                ) from None
             if attempt == 3:
                 raise
             time.sleep(5 * attempt)
             continue
         except urllib.error.URLError as exc:
             if attempt == 3:
-                raise SystemExit("poe2db fetch failed for %s: %s" % (url, exc))
+                raise SystemExit("poe2db fetch failed for %s: %s" % (url, exc)) from None
             time.sleep(5 * attempt)
             continue
         if not body or "text/html" not in content_type:
             raise SystemExit("poe2db returned no HTML for %s (type %s)" % (url, content_type))
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_bytes(body)
-        fetched_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        fetched_at = datetime.now(UTC).replace(microsecond=0).isoformat()
         return body.decode("utf-8", errors="replace"), fetched_at
     raise AssertionError("unreachable")
 

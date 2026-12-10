@@ -1163,9 +1163,10 @@ class ItemsParser(ItemSelection, SkillParserShared):
     def _build_skip_list(self):
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
-            if item["ItemClass"]["Id"] in self._EXCLUDE_CLASSES:
-                skip_list.add(item["Id"])
-            elif item["Id"] in self._SKIP_ITEMS_BY_ID:
+            if (
+                item["ItemClass"]["Id"] in self._EXCLUDE_CLASSES
+                or item["Id"] in self._SKIP_ITEMS_BY_ID
+            ):
                 skip_list.add(item["Id"])
             elif item["ItemClass"]["Id"] in self._ITEM_SKIP_PATTERNS:
                 for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClass"]["Id"]]:

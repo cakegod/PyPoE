@@ -287,7 +287,7 @@ class ModParser(ModSelection, parser.BaseParser):
             #         data["stat_text"],
             #     )
 
-            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values), start=1):
+            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values, strict=False), start=1):
                 data["stat%s_id" % i] = sid
                 data["stat%s_min" % i] = vmin
                 data["stat%s_max" % i] = vmax

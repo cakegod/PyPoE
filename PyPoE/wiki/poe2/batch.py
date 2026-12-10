@@ -126,7 +126,7 @@ class AllCommandHandler:
             with open(path, encoding="utf-8") as handle:
                 data = json.load(handle)
         except (OSError, ValueError) as exc:
-            raise ValueError("could not read --wiki-titles %s: %s" % (path, exc))
+            raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc
         titles = set()
         if isinstance(data, dict):
             for values in data.values():

@@ -30,6 +30,7 @@ from hashlib import sha256
 from hmac import compare_digest
 from urllib import request
 from urllib.error import URLError
+from urllib.parse import urlsplit
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode
 from PyPoE.support.mixins import ReprMixin
@@ -260,7 +261,7 @@ def node_check_hash(directory_node, folder_path=None, ggpk=None, recurse=True, b
             hash_test = compare_digest(node_hash.hexdigest(), format(self.record.hash, "064x"))
         # put folder hash at end of list if recurse and not root
         if self.record is not None and recurse:
-            return hash_list + [(self, node_hash, hash_test)]
+            return [*hash_list, (self, node_hash, hash_test)]
 
         return hash_list
 
@@ -342,7 +343,7 @@ def node_outdated_files(
     )
 
     download_list = {}
-    for node, checksum, match in node_hash_list:
+    for node, _checksum, match in node_hash_list:
         # For files that did not match
         if node.is_file and not match:
             try:
@@ -609,8 +610,10 @@ class Patch:
         """
         hosts = [self.patch_url]
         for index, host in enumerate(hosts):
+            if urlsplit(host).scheme not in {"http", "https"}:
+                raise ValueError("Patch server URL must use HTTP or HTTPS")
             try:
-                with request.urlopen(
+                with request.urlopen(  # noqa: S310 - Scheme validated above.
                     url="%s%s" % (host, file_path),
                 ) as robj:
                     if robj.getcode() != 200:
@@ -913,7 +916,7 @@ class PatchFileList:
                         "Queried folder unknown."
                         + " Must traverse patchserver"
                         + " top (root) to bottom"
-                    )
+                    ) from None
 
                 query_folder_length = struct.pack("B", len(folder))
                 query_folder_name = folder.encode("utf-16le")
@@ -949,7 +952,7 @@ class PatchFileList:
 
             folder_directory_nodes = {}
 
-            for item in range(0, item_count):
+            for _item in range(0, item_count):
                 header = struct.unpack("2s", self.read(2))[0]
                 if header not in (b"\x00\x00", b"\x01\x00"):
                     raise KeyError(

@@ -1,9 +1,9 @@
 """Table selection and presentation shared by both wiki parser families."""
 
 import os
+from collections.abc import Callable
 from hashlib import md5
 from math import copysign
-from typing import Callable
 
 from PIL.Image import Image
 
@@ -63,7 +63,7 @@ class ParserPrimitives:
         out_path = fix_path(out_path)
         if parsed_args.convert_images == "md5sum":
             with open(out_path.replace(".dds", ".md5sum"), "w") as f:
-                f.write(md5(data).hexdigest())
+                f.write(md5(data, usedforsecurity=False).hexdigest())
         elif parsed_args.convert_images:
             out_img = decode_dds(self.file_system.extract_dds(data))
             if process:

@@ -665,21 +665,33 @@ class ItemsParser(ItemSelection, parser.BaseParser):
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOrionWings1",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOrionWings2",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOrionWings3",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionImaginationCharacterEffect1",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionImaginationCharacterEffect2",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionImaginationCharacterEffect3",
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionImaginationCharacterEffect1"
+        ),
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionImaginationCharacterEffect2"
+        ),
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionImaginationCharacterEffect3"
+        ),
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGlimmerwoodWings1",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGlimmerwoodWings2",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionGlimmerwoodWings3",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionCelestialTentaclesCharacterEffect1",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionCelestialTentaclesCharacterEffect2",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionCelestialTentaclesCharacterEffect3",
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionCelestialTentaclesCharacterEffect1"
+        ),
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionCelestialTentaclesCharacterEffect2"
+        ),
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionCelestialTentaclesCharacterEffect3"
+        ),
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMarkOfTheWarriorWings",
         "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionFireBallFrame",
         "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionLightningBallFrame",
@@ -702,8 +714,10 @@ class ItemsParser(ItemSelection, parser.BaseParser):
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAltDunShield",
         "Metadata/Items/MicrotransactionCharacterEffects/MicrotransactionDarkDeicidePortraitFrame",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKitavaWings",
-        "Metadata/Items/MicrotransactionCharacterEffects/"
-        "MicrotransactionBenevolenceCharacterEffect",
+        (
+            "Metadata/Items/MicrotransactionCharacterEffects/"
+            "MicrotransactionBenevolenceCharacterEffect"
+        ),
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionEternalSyndicatePortalEffect",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHighPriestWeapon",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionSurvivorsGoggles",
@@ -713,10 +727,14 @@ class ItemsParser(ItemSelection, parser.BaseParser):
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionChieftainBodyArmour",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionReaperPortalEffect",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDoomGauntletShield",
-        "Metadata/Items/MicrotransactionItemEffects/"
-        "MicrotransactionChieftainApparitionPortalEffect",
-        "Metadata/Items/MicrotransactionItemEffects/"
-        "MicrotransactionInfernalSteamPoweredPortalEffect",
+        (
+            "Metadata/Items/MicrotransactionItemEffects/"
+            "MicrotransactionChieftainApparitionPortalEffect"
+        ),
+        (
+            "Metadata/Items/MicrotransactionItemEffects/"
+            "MicrotransactionInfernalSteamPoweredPortalEffect"
+        ),
         "Metadata/Items/Pets/Eyeball1",
         "Metadata/Items/Pets/Eyeball2",
         "Metadata/Items/Pets/Eyeball3",
@@ -787,11 +805,10 @@ class ItemsParser(ItemSelection, parser.BaseParser):
         "Metadata/Items/MicrotransactionCurrency/ProxySkinTransferPack5",
         "Metadata/Items/MicrotransactionCurrency/ProxySkinTransferPack10",
         "Metadata/Items/MicrotransactionCurrency/ProxySkinTransferPack50",
-        "Metadata/Items/MicrotransactionCurrency/TradeMarketBuyoutTabTemporary",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAltLioneyesGlare",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionAlchemistsBelt",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionAnnihilationSmiteEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSurvivorsGogglesHelmetAttachment",  # noqa
+        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSurvivorsGogglesHelmetAttachment",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionReLinkQuary",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCathedralWings1",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCathedralWings2",
@@ -850,7 +867,6 @@ class ItemsParser(ItemSelection, parser.BaseParser):
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionKnightmasterWeaponEffect",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMasqueradeCloak",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionMossyGreatbow",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionNullifierHood",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOblivionGroundSlamEffect",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOblivionRainofArrowsEffect",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOmniscienceScalingBodyArmour",
@@ -1560,9 +1576,10 @@ class ItemsParser(ItemSelection, parser.BaseParser):
     def _build_skip_list(self):
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
-            if item["ItemClassesKey"]["Id"] in self._EXCLUDE_CLASSES:
-                skip_list.add(item["Id"])
-            elif item["Id"] in self._SKIP_ITEMS_BY_ID:
+            if (
+                item["ItemClassesKey"]["Id"] in self._EXCLUDE_CLASSES
+                or item["Id"] in self._SKIP_ITEMS_BY_ID
+            ):
                 skip_list.add(item["Id"])
             elif item["ItemClassesKey"]["Id"] in self._ITEM_SKIP_PATTERNS:
                 for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClassesKey"]["Id"]]:
@@ -3487,7 +3504,7 @@ class ItemsParser(ItemSelection, parser.BaseParser):
             img = img.crop((0, 0, 78, 78))
             return img
 
-        for k, file_path in self._GEM_OVERLAY_MAP.items():
+        for _k, file_path in self._GEM_OVERLAY_MAP.items():
             file_name = posixpath.basename(file_path)
             ico = os.path.join(self._img_path, file_name)
             self._write_dds(

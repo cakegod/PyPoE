@@ -27,9 +27,9 @@ __all__ = [
     "SpawnChanceCalculator",
     "generate_spawnable_mod_list",
     "get_mod_from_id",
+    "get_mod_translation_file",
     "get_spawn_weight",
     "get_translation",
-    "get_mod_translation_file",
 ]
 
 
@@ -301,9 +301,7 @@ def generate_spawnable_mod_list(
     domain,
     generation_type,
     level=1,
-    tags=[
-        "default",
-    ],
+    tags=("default",),
 ):
     """
     Generates a list of modifiers that can be spawned for the specified

@@ -21,7 +21,7 @@ def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(modul
     assert list(fields) == ["name", "skip", "wiki", "count"]
 
 
-@pytest.mark.parametrize("module, mutates", [(poe1_parser, True), (poe2_parser, False)])
+@pytest.mark.parametrize(("module", "mutates"), [(poe1_parser, True), (poe2_parser, False)])
 def test_module_formatting_retains_each_games_mutation_contract(module, mutates):
     fields = {"name": "Item", "skip": None}
     assert module.format_result_rows(Namespace(format="module"), fields, "unused") == (

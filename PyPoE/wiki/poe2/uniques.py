@@ -40,7 +40,9 @@ class UniquesParser:
                 "tools/release/fetch_unique_snapshot.py to create it." % self.path
             ) from exc
         except ValueError as exc:
-            raise ValueError('Unique data file "%s" is not valid JSON: %s' % (self.path, exc))
+            raise ValueError(
+                'Unique data file "%s" is not valid JSON: %s' % (self.path, exc)
+            ) from exc
         if not isinstance(data.get("uniques"), list):
             raise ValueError('Unique data file "%s" has no uniques list' % self.path)
         self.fetched_at = data.get("fetched_at", "")

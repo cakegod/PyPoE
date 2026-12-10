@@ -115,10 +115,7 @@ class UniqueCopyActions:
 
         # Find the correct name of the base item
         console("Finding base item...")
-        if mwtemplate.has("base_item_id"):
-            # TODO
-            pass
-        elif mwtemplate.has("base_item_page"):
+        if mwtemplate.has("base_item_id") or mwtemplate.has("base_item_page"):
             # TODO
             pass
         elif mwtemplate.has("base_item"):
@@ -141,9 +138,9 @@ class UniqueCopyActions:
             # Need to copy the list or it won't be deleted properly as it deletes from itself
             for mwparam in list(mwtemplate.params):
                 pname = mwparam.name.strip()
-                if pname.startswith("upgraded_from") and pname != "upgraded_from_disabled":
-                    mwtemplate.remove(mwparam.name)
-                elif pname in ("class"):
+                if (
+                    pname.startswith("upgraded_from") and pname != "upgraded_from_disabled"
+                ) or pname in ("class"):
                     mwtemplate.remove(mwparam.name)
 
         if mwtemplate.has("drop_text") and not parsed_args.ignore_drop_text:

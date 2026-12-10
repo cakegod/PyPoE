@@ -39,7 +39,7 @@ from collections import OrderedDict, defaultdict
 from collections.abc import Iterable
 from enum import IntEnum
 from io import BytesIO
-from typing import Any, Dict
+from typing import Any
 
 from PyPoE.game.formats.common import AbstractFileReadOnly
 from PyPoE.game.formats.common.cache import AbstractFileCache
@@ -53,9 +53,9 @@ from PyPoE.support.mixins import ReprMixin
 __all__ = [
     "DAT_FILE_MAGIC_NUMBER",
     "DatFile",
-    "RelationalReader",
     "DatRecord",
     "IndexResult",
+    "RelationalReader",
 ]
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
@@ -360,7 +360,7 @@ class DatRecord(list):
                 field = self.parent.specification["virtual_fields"][item]
                 value = [self[fn] for fn in field["fields"]]
                 if field["zip"]:
-                    value = zip(*value)
+                    value = zip(*value, strict=False)
                 if field["alias"]:
                     value = next(filter(lambda v: v is not None, value), None)
                 return value
@@ -586,7 +586,7 @@ class DatReader(ReprMixin):
         """
         self.auto_build_index = auto_build_index
         self.x64 = x64
-        self.index: Dict[str, Dict[Any, IndexResult]] = {}
+        self.index: dict[str, dict[Any, IndexResult]] = {}
         self.data_parsed = []
         self.data_offset = 0
         self.file_length = 0
@@ -686,7 +686,7 @@ class DatReader(ReprMixin):
                 columns.add(aliases.get(c, c))
 
         for column in columns:
-            self.index[column] = defaultdict(lambda: IndexResult(self, column))
+            self.index[column] = defaultdict(lambda column=column: IndexResult(self, column))
             for alias in inv_alias[column]:
                 self.index[alias] = self.index[column]
 
@@ -717,7 +717,7 @@ class DatReader(ReprMixin):
         list
             Values per column
         """
-        for ci, column in enumerate(self.table_columns):
+        for ci, _column in enumerate(self.table_columns):
             yield [item[ci] for item in self]
 
     def _get_cast_type(self, caststr):
@@ -938,7 +938,7 @@ class DatReader(ReprMixin):
         self.table_data = []
 
         # Prepare data section
-        self.data_parsed = list()
+        self.data_parsed = []
 
         for i in range(0, self.table_rows):
             self.table_data.append(self._process_row(i))
@@ -958,7 +958,7 @@ class DatReader(ReprMixin):
         """
         for row in self.table_data:
             print("Row: %s" % row.rowid)
-            for k in row.keys():
+            for k in row.keys():  # noqa: SIM118 - DatRecord iterates values, not keys.
                 v = row[k]
                 print("|- %s: %s" % (k, v))
 
@@ -1098,7 +1098,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
         self.specification = specification
         self._language = language
-        super().__init__(instance_options={"specification": specification}, *args, **kwargs)
+        super().__init__(*args, instance_options={"specification": specification}, **kwargs)
 
     def __getitem__(self, item) -> DatReader:
         """Resolve a logical table name (or an exact client path) and read it."""
@@ -1124,7 +1124,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 obj = other.index[key][obj]
                 if not obj:
                     raise KeyError(obj)
-            except KeyError:
+            except KeyError as exc:
                 msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
                     key,
                     obj,
@@ -1133,7 +1133,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 if self.raise_error_on_missing_relation:
                     raise SpecificationError(
                         SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
+                    ) from exc
                 else:
                     warnings.warn(msg, SpecificationWarning)
                     obj = None
@@ -1141,7 +1141,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
             # offset is default 0
             try:
                 obj = other[obj - offset]
-            except IndexError:
+            except IndexError as exc:
                 msg = "Did not find proper value at index %s in %s" % (
                     obj - offset,
                     other.file_name,
@@ -1149,11 +1149,11 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 if self.raise_error_on_missing_relation:
                     raise SpecificationError(
                         SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
+                    ) from exc
                 else:
                     warnings.warn(msg, SpecificationWarning)
                     obj = None
-            except ValueError:
+            except ValueError as exc:
                 # probably need to add a value to the enum in <game>constants.py
                 msg = "Did not find proper value for %s in %s" % (
                     obj - offset,
@@ -1162,7 +1162,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 if self.raise_error_on_missing_relation:
                     raise SpecificationError(
                         SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
+                    ) from exc
                 else:
                     warnings.warn(msg, SpecificationWarning)
                     obj = None
@@ -1230,12 +1230,12 @@ class RelationalReader(AbstractFileCache[DatFile]):
                 spec_row_key = spec_row.key
                 try:
                     df_other_reader = self[spec_row_key]
-                except FileNotFoundError:
+                except FileNotFoundError as exc:
                     msg = f'Did not find table {spec_row_key} for foreign ref column "{key}" in {file_name}'
                     if self.raise_error_on_missing_relation:
                         raise SpecificationError(
                             SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                        )
+                        ) from exc
                     else:
                         warnings.warn(msg, SpecificationWarning)
                         continue
@@ -1267,7 +1267,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
                                 "on": spec_row.key,
                                 "msg": e.msg,
                             },
-                        )
+                        ) from e
             elif spec_row.enum:
                 const_enum = getattr(self.specification.constants, spec_row.enum)
                 index = df.reader.table_columns[key]["index"]

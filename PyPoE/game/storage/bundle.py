@@ -31,7 +31,6 @@ from array import array
 from collections.abc import Mapping
 from enum import IntEnum
 from io import BytesIO
-from typing import Dict, List, Tuple, Union
 
 import ooz
 
@@ -43,12 +42,12 @@ __all__ = [
     "ENCODE_TYPES",
     "ENCODE_TYPES_HEX",
     "PATH_TYPES",
-    "IndexRecord",
-    "BundleRecord",
-    "FileRecord",
-    "DirectoryRecord",
     "Bundle",
+    "BundleRecord",
+    "DirectoryRecord",
+    "FileRecord",
     "Index",
+    "IndexRecord",
 ]
 
 
@@ -96,18 +95,18 @@ class ENCODE_TYPES(IntEnum):
 class Bundle(AbstractFileReadOnly):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, *kwargs)
-        self.encoder: Union[ENCODE_TYPES, None] = None
-        self.unknown: Union[int, None] = None
-        self.size_decompressed: Union[int, None] = None
-        self.size_compressed: Union[int, None] = None
-        self.entry_count: Union[int, None] = None
-        self.chunk_size: Union[int, None] = None
-        self.unknown3: Union[int, None] = None
-        self.unknown4: Union[int, None] = None
-        self.unknown5: Union[int, None] = None
-        self.unknown6: Union[int, None] = None
-        self.chunks: Union[Tuple[int, ...], None] = None
-        self.data: Union[Dict[int, bytes], bytes] = {}
+        self.encoder: ENCODE_TYPES | None = None
+        self.unknown: int | None = None
+        self.size_decompressed: int | None = None
+        self.size_compressed: int | None = None
+        self.entry_count: int | None = None
+        self.chunk_size: int | None = None
+        self.unknown3: int | None = None
+        self.unknown4: int | None = None
+        self.unknown5: int | None = None
+        self.unknown6: int | None = None
+        self.chunks: tuple[int, ...] | None = None
+        self.data: dict[int, bytes] | bytes = {}
 
     @property
     def is_decompressed(self) -> bool:
@@ -149,7 +148,7 @@ class Bundle(AbstractFileReadOnly):
 
             offset = offset2
 
-    def decompress(self, start: int = 0, end: int = None):
+    def decompress(self, start: int = 0, end: int | None = None):
         """
         Decompresses this bundle's contents.
 
@@ -201,7 +200,7 @@ class BundleRecord(IndexRecord):
 
     __slots__ = ["parent", "name", "size", "contents", "BYTES"]
 
-    _REPR_EXTRA_ATTRIBUTES = {x: None for x in __slots__}
+    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
 
     def __init__(self, raw: bytes, parent: "Index", offset: int):
         self.parent: Index = parent
@@ -214,7 +213,7 @@ class BundleRecord(IndexRecord):
 
         self.BYTES: int = name_length + 8
 
-        self.contents: Union[Bundle, None] = None
+        self.contents: Bundle | None = None
 
     @property
     def file_name(self) -> str:
@@ -234,7 +233,7 @@ class BundleRecord(IndexRecord):
         """
         return "Bundles2/" + self.file_name
 
-    def read(self, file_path_or_raw: Union[str, bytes]):
+    def read(self, file_path_or_raw: str | bytes):
         """
         Reads the contents of this bundle if they haven't been read already
 
@@ -262,7 +261,7 @@ class FileRecord(IndexRecord):
 
     __slots__ = ["parent", "hash", "bundle", "file_offset", "file_size"]
 
-    _REPR_EXTRA_ATTRIBUTES = {x: None for x in __slots__}
+    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
     def __init__(self, raw: bytes, parent: "Index", offset: int):
@@ -317,7 +316,7 @@ class DirectoryRecord(IndexRecord):
 
     __slots__ = ["parent", "hash", "offset", "size", "unknown", "_paths"]
 
-    _REPR_EXTRA_ATTRIBUTES = {x: None for x in __slots__}
+    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
     def __init__(self, raw: bytes, parent: "Index", offset: int):
@@ -330,7 +329,7 @@ class DirectoryRecord(IndexRecord):
         self.unknown: int = data[3]
         self._paths = None
 
-    def _path_bytes(self) -> List[bytes]:
+    def _path_bytes(self) -> list[bytes]:
         if self._paths is None:
             data = self.parent._get_directory_data()
             self._paths = self.parent._make_paths(data[self.offset : self.offset + self.size])
@@ -350,7 +349,7 @@ class DirectoryRecord(IndexRecord):
             return ""
 
     @property
-    def paths(self) -> List[str]:
+    def paths(self) -> list[str]:
         """
         Returns
         -------
@@ -360,7 +359,7 @@ class DirectoryRecord(IndexRecord):
         return [x.decode() for x in self._path_bytes()]
 
     @property
-    def files(self) -> List[str]:
+    def files(self) -> list[str]:
         """
         Returns
         -------
@@ -412,11 +411,11 @@ class Index(Bundle):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.bundles: Dict[int, BundleRecord] = {}
+        self.bundles: dict[int, BundleRecord] = {}
         self.files: FileRecordMap = FileRecordMap(self)
-        self.directories: Dict[int, DirectoryRecord] = {}
-        self._directory_bundle: Union[Bundle, None] = None
-        self._directory_data: Union[bytes, None] = None
+        self.directories: dict[int, DirectoryRecord] = {}
+        self._directory_bundle: Bundle | None = None
+        self._directory_data: bytes | None = None
         self._file_hashes = array("Q")
         self._file_bundles = array("I")
         self._file_offsets = array("I")
@@ -425,7 +424,7 @@ class Index(Bundle):
         self._file_slot_rows = None
         self._file_mask = 0
 
-    def get_dir_record(self, path: Union[str, bytes]) -> DirectoryRecord:
+    def get_dir_record(self, path: str | bytes) -> DirectoryRecord:
         """
         Returns the directory record for the given directory path
 
@@ -447,9 +446,9 @@ class Index(Bundle):
         try:
             return self.directories[self.get_hash(path, type=PATH_TYPES.DIR)]
         except KeyError:
-            raise FileNotFoundError()
+            raise FileNotFoundError() from None
 
-    def get_file_record(self, path: Union[str, bytes]) -> FileRecord:
+    def get_file_record(self, path: str | bytes) -> FileRecord:
         """
         Returns the file record for the given file path
 
@@ -543,7 +542,7 @@ class Index(Bundle):
             self._file_sizes[row],
         )
 
-    def get_hash(self, path: Union[str, bytes], type: PATH_TYPES = None) -> int:
+    def get_hash(self, path: str | bytes, type: PATH_TYPES = None) -> int:
         """
         Calculates the 64 bit FNA1a or MurmurHash64A hash value for a given path
 
@@ -604,7 +603,7 @@ class Index(Bundle):
 
         count = struct.unpack_from("<I", raw, offset=offset)[0]
         offset += 4
-        for i in range(0, count):
+        for _ in range(count):
             dr = DirectoryRecord(raw, self, offset)
             self.directories[dr.hash] = dr
             offset += dr.SIZE
@@ -632,7 +631,7 @@ class Index(Bundle):
 
         self._build_file_lookup()
 
-    def _make_paths(self, raw: bytes) -> List[bytes]:
+    def _make_paths(self, raw: bytes) -> list[bytes]:
         """
 
         Parameters

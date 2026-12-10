@@ -24,7 +24,7 @@ def _column(name, type_, **changes):
     }
 
 
-@pytest.mark.parametrize("sequel, suffix, width", [(1, ".dat", "I"), (2, ".datc64", "Q")])
+@pytest.mark.parametrize(("sequel", "suffix", "width"), [(1, ".dat", "I"), (2, ".datc64", "Q")])
 def test_schema_import_filters_and_generates_working_alias_and_relation(
     tmp_path, sequel, suffix, width
 ):

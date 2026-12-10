@@ -63,7 +63,8 @@ def murmur2_32(byte_data, seed=DEFAULT_SEED):
 
 
 def bytes_to_long(bytes):
-    assert len(bytes) == 8
+    if len(bytes) != 8:
+        raise ValueError("MurmurHash64A requires an 8-byte block")
     return sum((b << (k * 8) for k, b in enumerate(bytes)))
 
 

@@ -69,10 +69,11 @@ class TestIDLRecord:
         assert not record == 5, "Record should not be equal to other data types"
 
     def test_repr(self, idl_record):
-        record, d = idl_record
-        assert eval(repr(record)) == record, (
-            "repr() should return an object that would create a valid IDLRecord"
+        record, values = idl_record
+        arguments = ", ".join(
+            f"{name}={value!r}" for name, value in zip(record.__slots__, values, strict=True)
         )
+        assert repr(record) == f"IDLRecord({arguments})"
 
 
 class TestIDLFile:
@@ -84,10 +85,9 @@ class TestIDLFile:
         for record in idl_records:
             idl_file.append(record)
         # Should raise type error
-        with pytest.raises(TypeError):
-            idl_file.append(5)
-            idl_file.append("test")
-            idl_file.append(object())
+        for invalid in (5, "test", object()):
+            with pytest.raises(TypeError):
+                idl_file.append(invalid)
 
     def test_read(self, idl_file, idl_records):
         idl_file.read(idl_path)

@@ -414,11 +414,11 @@ class MapsParser(ItemsParser):
                 and map_data["BaseItemTypesKey"]["Id"] in self._MAPS_UBER_MEMORY
             ):
                 continue
-            if legacy:
-                maps.append(map_data)
-            elif self._get_map_series_tier(map_data, map_series) > 0:
-                maps.append(map_data)
-            elif map_data["BaseItemTypesKey"]["Id"] in self._MAPS_OFF_ATLAS:
+            if (
+                legacy
+                or self._get_map_series_tier(map_data, map_series) > 0
+                or map_data["BaseItemTypesKey"]["Id"] in self._MAPS_OFF_ATLAS
+            ):
                 maps.append(map_data)
         return maps
 
@@ -494,8 +494,10 @@ class MapsParser(ItemsParser):
         base_item_type,
         do_coloring=False,
         do_compositing=False,
-        tablet_images: dict = {},
+        tablet_images: dict | None = None,
     ):
+        if tablet_images is None:
+            tablet_images = {}
 
         def process(img: Image):
             # Recolor the map icon if appropriate and layer the map icon with the base icon.
@@ -503,9 +505,9 @@ class MapsParser(ItemsParser):
                 color = None
                 if 5 < map_tier <= 10:
                     color = self._MAP_COLORS["mid tier"]
-                if 10 < map_tier:
+                if map_tier > 10:
                     color = self._MAP_COLORS["high tier"]
-                if 16 < map_tier:
+                if map_tier > 16:
                     color = self._MAP_COLORS["purple tier"]
 
                 # This isn't quite how the game actually makes these map icons,
@@ -854,7 +856,7 @@ class MapsParser(ItemsParser):
             ),
         )
 
-        nodes = [node for node in self.rr["AtlasNode.dat64"]]
+        nodes = list(self.rr["AtlasNode.dat64"])
         console(f"Found {len(nodes)} Atlas nodes in {map_series['Name']} series. Processing...")
 
         if parsed_args.store_images:

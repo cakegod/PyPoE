@@ -10,7 +10,6 @@ import posixpath
 import traceback
 import warnings
 from collections import OrderedDict, defaultdict
-from typing import Dict, List, Union
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
@@ -314,7 +313,7 @@ class SkillParserShared(parser.BaseParser):
     def _translate_stats(
         self,
         stats,
-        values: Union[List[StatValue], Dict[str, StatValue]],
+        values: list[StatValue] | dict[str, StatValue],
         trans_file: TranslationFile,
         data: defaultdict,
         stat_order: defaultdict,
@@ -484,6 +483,7 @@ class SkillParserShared(parser.BaseParser):
                 + lvl_stats["AdditionalStatsValues"]
                 + const_stat_vals
                 + impl_stat_vals,
+                strict=False,
             ):
                 values[k] = values[k] + v
 
@@ -498,7 +498,7 @@ class SkillParserShared(parser.BaseParser):
                 data,
                 stat_order,
             )
-            for tr_stat in translated_stats.keys():
+            for tr_stat in translated_stats:
                 stat_key_order["stats"][tr_stat] = translated_stats[tr_stat]
 
             if lvl_effects is not None:
@@ -561,7 +561,7 @@ class SkillParserShared(parser.BaseParser):
         const_data = defaultdict()
         const_tr_stats = self._translate_stats(
             [stat for stat in const_stats + impl_stats if stat not in dynamic["stat_keys"]],
-            dict(zip(const_stats + impl_stats, const_stat_vals + impl_stat_vals)),
+            dict(zip(const_stats + impl_stats, const_stat_vals + impl_stat_vals, strict=False)),
             tf,
             const_data,
             stat_order,
@@ -570,7 +570,7 @@ class SkillParserShared(parser.BaseParser):
         # Later code that generates the infobox expects static stats to be in static,
         # and to have values in level 0 of the gem.
         # It also expects them to be in the master list in stat_key_order
-        for tr_stat in const_tr_stats.keys():
+        for tr_stat in const_tr_stats:
             static["stats"][tr_stat] = const_tr_stats[tr_stat]
             static["stat_keys"].update(const_data["stats"][tr_stat]["stats"])
             level_data[0]["stats"][tr_stat] = const_data["stats"][tr_stat]
@@ -585,12 +585,12 @@ class SkillParserShared(parser.BaseParser):
 
         # Copy BaseDuration Data to skill_level's 'BaseDuration' node where the infobox expects it
         # Add 'BaseDuration' to the list of dynamic columns.
-        if "base_skill_effect_duration" in dynamic["stats"].keys():
+        if "base_skill_effect_duration" in dynamic["stats"]:
             dynamic["columns"].add("BaseDuration")
             for row in level_data:
                 if "base_skill_effect_duration" in row["stats"]:
                     row["BaseDuration"] = row["stats"]["base_skill_effect_duration"]["values"][0]
-        elif "base_skill_effect_duration" in static["stats"].keys():
+        elif "base_skill_effect_duration" in static["stats"]:
             static["columns"].add("BaseDuration")
             level_data[0]["BaseDuration"] = level_data[0]["stats"]["base_skill_effect_duration"][
                 "values"
@@ -661,9 +661,7 @@ class SkillParserShared(parser.BaseParser):
 
             abs_stats = [abs(v) for v in row["StatsValuesPermille"]]
             lowest = max(50, min(1000, min(abs_stats)))
-            breakpoints = [
-                str(v) for v in sorted(set(1000 / v for v in abs_stats if v and v < 1000))
-            ]
+            breakpoints = [str(v) for v in sorted({1000 / v for v in abs_stats if v and v < 1000})]
 
             bp_tr = tf.get_translation(
                 tags=stat_ids,
@@ -712,7 +710,7 @@ class SkillParserShared(parser.BaseParser):
 
             self._write_stats(
                 infobox,
-                zip(stat_ids, row["StatsValuesPermille"]),
+                zip(stat_ids, row["StatsValuesPermille"], strict=False),
                 prefix,
             )
 
@@ -726,9 +724,9 @@ class SkillParserShared(parser.BaseParser):
                 continue
 
             default = column_data.get("default")
-            if column in gra_eff_per_lvl[0].keys():
+            if column in gra_eff_per_lvl[0]:
                 raw_value = gra_eff_per_lvl[0][column]
-            elif column in gra_eff_stats_pl[0].keys():
+            elif column in gra_eff_stats_pl[0]:
                 raw_value = gra_eff_stats_pl[0][column]
             else:
                 raw_value = level_data[0][column]
@@ -804,7 +802,7 @@ class SkillParserShared(parser.BaseParser):
             if line:
                 lines.append(line)
 
-        self._write_stats(infobox, zip(stats, values), "static_")
+        self._write_stats(infobox, zip(stats, values, strict=False), "static_")
 
         # Add the attack damage stat from the game data
         if act_skill:
@@ -919,7 +917,11 @@ class SkillParserShared(parser.BaseParser):
                 infobox[prefix + "stat_text"] = parser.strip_keywords(self._format_lines(lines))
             self._write_stats(
                 infobox,
-                [(s, v) for s, v in zip(stats, values) if s not in static["stat_keys"]],
+                [
+                    (s, v)
+                    for s, v in zip(stats, values, strict=False)
+                    if s not in static["stat_keys"]
+                ],
                 prefix,
             )
 
@@ -951,7 +953,6 @@ class SkillParser(SkillSelection, SkillParserShared):
 
     def _effects_from_gems(self, gem_effects):
         gra_eff = OrderedDict()
-        self._SKILL_COLUMN_MAP
         for gem in gem_effects:
             for key in self._GEM_EFFECT_COLUMNS:
                 effect = gem[key]

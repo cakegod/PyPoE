@@ -56,7 +56,7 @@ def test_psg_decodes_local_graph(module):
 
 
 @pytest.mark.parametrize(
-    "module, method, table",
+    ("module", "method", "table"),
     [
         (psg, "getitem", "PassiveSkills.dat"),
         (psg2, "get_file", "Data/PassiveSkills.dat"),

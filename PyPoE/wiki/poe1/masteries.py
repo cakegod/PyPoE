@@ -176,7 +176,7 @@ class MasteryParser(parser.BaseParser):
             self._handle_icon(infobox, mastery)
 
             # Parse effects
-            effects = [effect for effect in mastery["MasteryEffects"]]
+            effects = list(mastery["MasteryEffects"])
             effect_index = 1
             for effect in effects:
                 infobox[f"effect{effect_index}_id"] = effect["Id"]

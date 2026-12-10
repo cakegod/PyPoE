@@ -3,8 +3,10 @@
 Base classes and related functions for Wiki Export Parsers.
 """
 
+import logging
 import os
 import re
+import shutil
 import sys
 import time
 from collections.abc import Iterable
@@ -13,7 +15,6 @@ from difflib import unified_diff
 from itertools import islice
 from queue import Empty, SimpleQueue
 from threading import Lock
-from typing import List, Union
 
 from requests.exceptions import HTTPError
 
@@ -109,7 +110,7 @@ class WikiHandler(WikiArguments):
 
     def add_data_pages_to_queue(self, pages, warn_not_exists=True):
         if pages:
-            if not isinstance(pages, List):
+            if not isinstance(pages, list):
                 pages = [pages]
             for wiki_page in pages:
                 try:
@@ -253,7 +254,9 @@ class WikiHandler(WikiArguments):
                                 f.write(pdata["page"])
                         return
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug(
+                        "Could not check earlier wiki revisions", exc_info=True
+                    )
 
             if self.cmdargs.dry_run:
                 if self.cmdargs.wiki_diff:
@@ -307,8 +310,11 @@ class WikiHandler(WikiArguments):
         try:
             import subprocess
 
-            status = subprocess.run(
-                ["git", "status", "--porcelain"],
+            git = shutil.which("git")
+            if git is None:
+                raise FileNotFoundError("git is not on PATH")
+            status = subprocess.run(  # noqa: S603
+                [git, "status", "--porcelain"],
                 capture_output=True,
                 text=True,
                 check=True,
@@ -329,8 +335,8 @@ class WikiHandler(WikiArguments):
                     if ans in ("n", "no"):
                         raise SystemExit("Aborted due to uncommitted changes.")
 
-            self._version_string = subprocess.run(
-                ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+            self._version_string = subprocess.run(  # noqa: S603
+                [git, "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
             ).stdout.strip()
 
         except Exception as e:
@@ -395,7 +401,7 @@ class WikiHandler(WikiArguments):
             if cmdargs.quiet:
                 print(f"processed: {len(result):>5}")
 
-            for i in range(cmdargs.wiki_threads):
+            for _i in range(cmdargs.wiki_threads):
                 tp.submit(self.recache_pages)
 
             tp.shutdown(wait=True)
@@ -524,7 +530,7 @@ class ExporterResult(list):
         out_file=None,
         wiki_page=None,
         wiki_message="",
-        data_pages: Union[List[str], None] = None,
+        data_pages: list[str] | None = None,
         **extra,
     ):
         data = {

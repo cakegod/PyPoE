@@ -30,6 +30,7 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
+import argparse
 
 # self
 from PyPoE.cli.core import Msg, console
@@ -60,7 +61,16 @@ class WikiHandler(BaseHandler):
         config.add_setup_listener("ggpk_path", self._ver_dist_changed)
 
         # Parser
-        self.parser = sub_parser.add_parser("wiki", help="Wiki Exporter")
+        self.parser = sub_parser.add_parser(
+            "wiki",
+            help="Wiki Exporter",
+            epilog=(
+                "Examples:\n"
+                "  pypoe_exporter wiki items item name \"Silver Flask\" --print\n"
+                "  pypoe_exporter wiki mods rowid 0 5 --print"
+            ),
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
         self.parser.set_defaults(func=lambda args: self.parser.print_help())
         wiki_sub = self.parser.add_subparsers()
 

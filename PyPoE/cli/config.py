@@ -46,7 +46,6 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-import sys
 from collections.abc import Iterable
 
 # 3rd party
@@ -218,12 +217,10 @@ class ConfigHelper(ConfigObj):
         try:
             value = self.option[key]
         except KeyError:
-            console(
-                'Config variable "%s" is not configured. Consider running:' % key, msg=Msg.error
+            raise ConfigError(
+                'Config variable "%s" is not configured. Run: config set "%s" "<value>"'
+                % (key, key)
             )
-            console('config set "%s" "<value>"' % key, msg=Msg.error)
-            console("Exiting...", msg=Msg.error)
-            sys.exit(-1)
 
         return self.validator.check(self.optionspec[key], value)
 

@@ -29,9 +29,6 @@ See PyPoE/LICENSE
 # Imports
 # =============================================================================
 
-# Python
-import struct
-
 # 3rd-party
 from tqdm import tqdm
 
@@ -42,6 +39,7 @@ from PyPoE.cli.exporter.util import get_content_path
 # self
 from PyPoE.poe.file import dat, specification
 from PyPoE.poe.file.file_system import FileSystem
+from PyPoE.poe.file.table_paths import find_table, table_is_64bit, table_key
 
 # =============================================================================
 # Globals
@@ -93,60 +91,31 @@ class DatExportHandler:
         if args.files is None:
             args.files = list(spec)
         else:
-            files = set()
+            files = {}
             unknown = []
 
             for requested in args.files:
-                file_name = requested
-                for suffix in (".datc64", ".dat64"):
-                    if file_name.endswith(suffix):
-                        file_name = file_name[: -len(suffix)] + ".dat"
-                        break
-                else:
-                    if not file_name.endswith(".dat"):
-                        file_name += ".dat"
-
-                if file_name in spec:
-                    files.add(file_name)
-                else:
+                file_name = table_key(requested)
+                if file_name not in spec:
                     unknown.append(requested)
+                elif file_name not in files or "/" in requested:
+                    files[file_name] = requested
 
             if unknown:
                 raise DatExportError(
                     "Table(s) not in the specification: %s" % ", ".join(sorted(unknown))
                 )
 
-            files = list(files)
-            files.sort()
-            args.files = files
+            args.file_requests = files
+            args.files = sorted(files)
 
         if not args.files:
             raise DatExportError("No tables selected.")
 
         args.spec = spec
 
-    def _find_dat_file(self, file_system, dir_path, name):
-        """Find the bundle file for a table and return its path and bytes."""
-        stem = name[:-4] if name.endswith(".dat") else name
-        candidates = [
-            dir_path + stem + ".datc64",
-            dir_path + stem + ".dat64",
-            dir_path + stem + ".dat",
-        ]
-
-        for file_path in candidates:
-            try:
-                return file_path, file_system.get_file(file_path)
-            except FileNotFoundError:
-                continue
-
-        raise DatExportError(
-            'Table "%s" not found. Looked for: %s (root: %s).'
-            % (name, ", ".join(candidates), file_system.root_path)
-        )
-
     def _read_dat_files(self, args, prefix=""):
-        path = get_content_path()
+        path = get_content_path(args.spec.sequel)
 
         console(prefix + "Loading file system...")
 
@@ -156,16 +125,19 @@ class DatExportHandler:
 
         dat_files = {}
         lang = args.language or config.get_option("language")
-        dir_path = "Data/"
-        if lang != "English":
-            # ggpk_data = index.get_dir_record("Data/%s" % lang)
-            dir_path = "Data/%s/" % lang
         for name in tqdm(args.files):
+            requested = getattr(args, "file_requests", {}).get(name, name)
             try:
-                file_path, data = self._find_dat_file(file_system, dir_path, name)
-            except DatExportError:
+                file_path, data = find_table(
+                    requested,
+                    file_system.get_file,
+                    sequel=args.spec.sequel,
+                    language=lang,
+                    prefer_x64=True,
+                )
+            except FileNotFoundError as exc:
                 if getattr(args, "fail_on_missing", False):
-                    raise
+                    raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
                 console(
                     'Skipping table "%s": not in %s' % (name, file_system.root_path),
                     msg=Msg.warning,
@@ -173,15 +145,7 @@ class DatExportHandler:
                 continue
 
             df = dat.DatFile(name, args.spec)
-
-            if len(data) >= 4 and struct.unpack("<I", data[:4])[0] == 0:
-                # A zero-row table has no record to validate the row size against.
-                # Keep it as a present, empty table instead of failing the read.
-                df.reader = dat.DatReader(
-                    name, specification=args.spec, use_dat_value=False, x64=True
-                )
-            else:
-                df.read(file_path_or_raw=data, use_dat_value=False, x64=True)
+            df.read(file_path_or_raw=data, use_dat_value=False, x64=table_is_64bit(file_path))
 
             dat_files[name] = df
 

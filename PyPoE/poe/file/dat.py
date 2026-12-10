@@ -77,6 +77,7 @@ from PyPoE.poe.file.shared.cache import AbstractFileCache
 from PyPoE.poe.file.specification.data import stable
 from PyPoE.poe.file.specification.errors import SpecificationError, SpecificationWarning
 from PyPoE.poe.file.specification.fields import Specification
+from PyPoE.poe.file.table_paths import find_table, table_is_64bit, table_key
 
 # self
 from PyPoE.shared.decorators import deprecated, doc
@@ -643,12 +644,6 @@ class DatReader(ReprMixin):
         file_name = file_name.replace(".datc64", ".dat64")
         self.file_name = file_name
 
-        # Fix for the look up
-        if x64:
-            _file_name = file_name.replace(".dat64", ".dat")
-        else:
-            _file_name = file_name
-
         self.use_dat_value = use_dat_value
         # Process specification
         if specification is None:
@@ -657,7 +652,7 @@ class DatReader(ReprMixin):
                 'No specification for "%s"' % file_name,
             )
         self.constants = specification.constants
-        self.specification = specification[_file_name]
+        self.specification = specification[table_key(file_name)]
 
         # Prepare the casts
         self.table_columns = OrderedDict()
@@ -673,7 +668,7 @@ class DatReader(ReprMixin):
                 try:
                     remainder, cast_type = self._get_cast_type(remainder)
                 except UnboundLocalError as e:
-                    warnings.warn(f"{_file_name}, field {k.name} has unknown cast type.")
+                    warnings.warn(f"{file_name}, field {k.name} has unknown cast type.")
                     raise e
                 casts.append(cast_type)
             self.cast_size += casts[0][1]
@@ -959,32 +954,21 @@ class DatReader(ReprMixin):
         self.table_rows = struct.unpack("<I", self._file_raw[0 : self._table_offset])[0]
         # Jump to last byte to get length
         self.file_length = len(self._file_raw)
-        self.table_length = 0
+        marker = self._table_offset
         if self.table_rows:
             while True:
-                self.table_length = (
-                    self._file_raw.find(
-                        DAT_FILE_MAGIC_NUMBER, self.table_length + self._table_offset
-                    )
-                    - self._table_offset
-                )
-                if self.table_length == -1:
+                marker = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, marker)
+                if marker == -1:
                     raise ValueError(f'Did not find data magic number in "{self.file_name}"')
-
-                if self.table_length % self.table_rows:
-                    # Not aligned to the end of a row; check again starting from next byte
-                    self.table_length = self.table_length + 1
-                else:
+                if (marker - self._table_offset) % self.table_rows == 0:
                     break
+                marker += 1
+        elif not self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, marker):
+            raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
 
-        self.data_offset = self.table_length + self._table_offset
-        if self.table_rows > 0:
-            self.table_record_length = self.table_length // self.table_rows
-        elif self.table_rows == 0 and self.table_length == 0:
-            self.table_record_length = 0
-        else:
-            # TODO
-            raise ValueError("WTF")
+        self.data_offset = marker
+        self.table_length = marker - self._table_offset
+        self.table_record_length = self.table_length // self.table_rows if self.table_rows else 0
 
         if self.specification is None:
             self.cast_size = self.table_record_length
@@ -1157,38 +1141,24 @@ class RelationalReader(AbstractFileCache[DatFile]):
     ):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
         self.specification = specification
-        if language == "English" or language is None:
-            self._language = ""
-        else:
-            self._language = language + "/"
+        self._language = language
         super().__init__(instance_options={"specification": specification}, *args, **kwargs)
 
     def __getitem__(self, item) -> DatReader:
-        """
-        Shortcut that prepends Data/{language} if missing and transforms plain
-        Data/ prefixes into language-specific prefixes.
+        """Resolve a logical table name (or an exact client path) and read it."""
+        _, table = find_table(
+            item,
+            self.get_file,
+            sequel=self.specification.sequel,
+            language=self._language,
+            prefer_x64=self.read_options.get("x64"),
+        )
+        return table.reader
 
-        The following calls are equivalent:
-
-        * self['DF.dat'] <==> read_file('Data/{language}DF.dat').reader
-        * self['Data/DF.dat'] <==> read_file('Data/{language}DF.dat').reader
-        * self['DF.dat64'] <==> self['DF.datc64']
-        """
-        data_dir = "Data/Balance/" if self.specification.sequel == 2 else "Data/"
-        if item.startswith(data_dir):
-            item = item[len(data_dir) :]
-        if self.specification.sequel == 2 and item.endswith(".dat"):
-            item += "c64"
-        item = item.replace(".dat64", ".datc64")
-
-        if self._language:
-            try:
-                return self.get_file(data_dir + self._language + item).reader
-            except (KeyError, FileNotFoundError):
-                # Not all dat files have/need translations
-                pass
-
-        return self.get_file(data_dir + item).reader
+    def _get_read_args(self, file_name, *args, **kwargs):
+        options = super()._get_read_args(file_name, *args, **kwargs)
+        options["x64"] = table_is_64bit(file_name)
+        return options
 
     def _set_value(self, obj, other, key, offset):
         if obj is None:
@@ -1301,11 +1271,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
 
         for key, spec_row in df.reader.specification.fields.items():
             if spec_row.key:
-                if df.reader.x64:
-                    spec_row_key = spec_row.key.replace(".dat", ".datc64")
-                else:
-                    spec_row_key = spec_row.key
-
+                spec_row_key = spec_row.key
                 try:
                     df_other_reader = self[spec_row_key]
                 except FileNotFoundError:

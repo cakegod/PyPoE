@@ -1,6 +1,7 @@
 """Run the reader and one export path against the small real table fixture."""
 
 import json
+import struct
 from pathlib import Path
 
 from PyPoE.poe import constants
@@ -37,3 +38,33 @@ def test_json_export_path(tmp_path, exporter_cli):
     assert len(output) == 1
     assert output[0]["filename"] == TABLE
     assert len(output[0]["data"]) == 105
+
+
+def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli):
+    root = tmp_path / "poe2"
+    client_path = "Data/Balance/ItemClasses.datc64"
+    (root / client_path).parent.mkdir(parents=True)
+    (root / client_path).write_bytes(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
+    for key, value in (("version", "POE2"), ("ggpk_path", root)):
+        result = exporter_cli("config", "set", key, value)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    outputs = []
+    for i, request in enumerate((TABLE, client_path)):
+        target = tmp_path / f"items-{i}.json"
+        result = exporter_cli("dat", "json", target, "--include-record-length", "--files", request)
+        assert result.returncode == 0, result.stdout + result.stderr
+        outputs.append(json.loads(target.read_text()))
+    assert outputs[0] == outputs[1]
+    assert outputs[0][0]["data"] == []
+    assert outputs[0][0]["record_length"] == 0
+
+    target = tmp_path / "missing.json"
+    result = exporter_cli("dat", "json", target, "--files", "Data/ItemClasses.datc64")
+    assert result.returncode == 1
+    assert "Data/ItemClasses.datc64" in result.stdout
+    assert not target.exists()
+    result = exporter_cli("dat", "json", target, "--files", "NotATable.dat")
+    assert result.returncode == 1
+    assert "not in the specification" in result.stdout
+    assert not target.exists()

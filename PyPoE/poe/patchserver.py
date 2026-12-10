@@ -64,7 +64,7 @@ from hmac import compare_digest
 from urllib import request
 from urllib.error import URLError
 
-from PyPoE.poe.file.ggpk import DirectoryNode, DirectoryRecord, FileRecord
+from PyPoE.poe.file.shared import FILE_SYSTEM_TYPES, AbstractFileSystemNode
 
 # self
 from PyPoE.shared.mixins import ReprMixin
@@ -244,7 +244,7 @@ def node_check_hash(directory_node, folder_path=None, ggpk=None, recurse=True, b
     hash_test = False
     self = directory_node
 
-    if isinstance(self.record, FileRecord):
+    if self.is_file:
         if folder_path:
             file = os.path.join(folder_path, self.record.name)
             try:
@@ -273,16 +273,15 @@ def node_check_hash(directory_node, folder_path=None, ggpk=None, recurse=True, b
 
         return [(self, node_hash, hash_test)]
 
-    elif isinstance(self.record, DirectoryRecord) or self.record is None:
+    else:
         if folder_path:
             folder = ""
             if self.record is not None:
                 folder = self.record.name
             folder_path = os.path.join(folder_path, folder)
-            children = self.children
-        elif ggpk:
-            # PyPoE ggpk children are reversed
-            children = self.children[::-1]
+        children = self.children.values()
+        if self.file_system_type == FILE_SYSTEM_TYPES.GGPK:
+            children = reversed(children)
 
         child_hash_list = []
         hash_list = []
@@ -290,7 +289,7 @@ def node_check_hash(directory_node, folder_path=None, ggpk=None, recurse=True, b
         # need the order of items in folder to generate hash
         for node in children:
             # if node is directory and do not want to recurse
-            if not (isinstance(node.record, DirectoryRecord) and not recurse):
+            if node.is_file or recurse:
                 child_node_hash = node_check_hash(
                     node, folder_path=folder_path, ggpk=ggpk, recurse=recurse, bufsize=bufsize
                 )
@@ -301,7 +300,7 @@ def node_check_hash(directory_node, folder_path=None, ggpk=None, recurse=True, b
                 child_hash_list.append(child_node_hash[-1])
                 # store all hash results to return
                 hash_list += child_node_hash
-        if missing_files is False and recurse:
+        if not missing_files and recurse and self.record is not None:
             folder_hash_concat = b"".join(item[1].digest() for item in child_hash_list)
             node_hash = sha256(folder_hash_concat)
             hash_test = compare_digest(node_hash.hexdigest(), format(self.record.hash, "064x"))
@@ -357,29 +356,17 @@ def node_outdated_files(
                 :class:`PyPoE.poe.file.ggpk.DirectoryNode`
     """
 
-    # get needed depth of directory node first
-    try:
-        directory_node = patch_file_list.directory[directory_node_path]
-        # if directory and no child metadata
-        if isinstance(directory_node.record, DirectoryRecord) and not directory_node.children:
-            raise FileNotFoundError("Just here to trigger the except")
-    except FileNotFoundError:
-        directory_paths = directory_node_path.split("/")
-        cdir = ""
-        for index, dir_name in enumerate(directory_paths):
-            if cdir:
-                cdir += "/"
-            cdir += dir_name
-            # do not know if node is file or folder
-            # if file, second last node is final
-            if (len(directory_paths) - index) < 1:
-                directory_node = patch_file_list.directory[directory_node_path]
-                if directory_node.record is not None and isinstance(
-                    directory_node.record, FileRecord
-                ):
-                    break
-            patch_file_list.update_filelist([cdir])
-    directory_node = patch_file_list.directory[directory_node_path]
+    directory_node = patch_file_list.directory
+    for part in filter(None, directory_node_path.split("/")):
+        if directory_node.parent is not None and not directory_node.children:
+            patch_file_list.update_filelist([directory_node.get_path()])
+        directory_node = directory_node[part]
+    if (
+        directory_node.is_directory
+        and directory_node.parent is not None
+        and not directory_node.children
+    ):
+        patch_file_list.update_filelist([directory_node.get_path()])
 
     # walk metadata
     if recurse:
@@ -388,7 +375,7 @@ def node_outdated_files(
         while directories:
             child = directories.pop()
             # if child is directory
-            if isinstance(child.record, DirectoryRecord):
+            if child.is_directory:
                 # if metadata is not present
                 if not child.children:
                     patch_file_list.update_filelist([child.get_path()])
@@ -403,7 +390,7 @@ def node_outdated_files(
     download_list = {}
     for node, checksum, match in node_hash_list:
         # For files that did not match
-        if isinstance(node.record, FileRecord) and not match:
+        if node.is_file and not match:
             try:
                 # expected hash as key,
                 # so not downloading same file many times
@@ -594,12 +581,12 @@ class Patch:
             struct.unpack("33s", data.read(33))[0]
 
             url_length = struct.unpack("B", data.read(1))[0]
-            self.patch_url = data.read(url_length * 2).decode("utf-16")
+            self.patch_url = data.read(url_length * 2).decode("utf-16-le")
 
             struct.unpack("B", data.read(1))[0]
 
             url2_length = struct.unpack("B", data.read(1))[0]
-            self.patch_cdn_url = data.read(url2_length * 2).decode("utf-16")
+            self.patch_cdn_url = data.read(url2_length * 2).decode("utf-16-le")
 
             # Close this later!
             self.sock_fd = sock.detach()
@@ -810,7 +797,7 @@ class PatchFileList:
     data : :class:`io.BytesIO`
         Store server_data from socket, for processing in multiple methods.
     directory : :class:`.DirectoryNodeExtended`
-        Store patch file list data as :class:`PyPoE.poe.file.ggpk.DirectoryNode`
+        Store patch file list metadata independently of GGPK archives.
     """
 
     _PROTO_PRE = b"\x03\x00"
@@ -833,18 +820,18 @@ class PatchFileList:
         # Want socket fd details from Patch instance
         self.sock = socket_fd_open(patch.sock_fd)
         self.sock_timeout = socket_timeout
-        self.data = bytes
-
-        self.directory = DirectoryNodeExtended(None, None, None)
+        self.data = io.BytesIO()
+        self.directory = DirectoryNodeExtended()
 
         # Get the root filelist
         self.update_filelist([""])
 
     def __del__(self):
         """
-        Detach socket on instance deletion
+        Close the duplicate of the socket owned by Patch.
         """
-        self.patch.sock_fd = self.sock.detach()
+        if hasattr(self, "sock"):
+            self.sock.close()
 
     def read(self, read_length):
         """
@@ -921,7 +908,7 @@ class PatchFileList:
         # Sometimes (root), length is 0, string is empty
         varchar_name = ""
         if varchar_length > 0:
-            varchar_name = self.read(varchar_length_blob).decode("utf-16")
+            varchar_name = self.read(varchar_length_blob).decode("utf-16-le")
         return varchar_name
 
     def update_filelist(self, folders):
@@ -970,8 +957,7 @@ class PatchFileList:
             else:
                 # test if folder is known
                 try:
-                    test_directory = self.directory[folder].record
-                    if not isinstance(test_directory, DirectoryRecord):
+                    if self.directory[folder].is_file:
                         raise ValueError("Must only query folders.")
                 except FileNotFoundError:
                     raise ValueError(
@@ -1012,15 +998,11 @@ class PatchFileList:
 
             parent = self.directory[folder]
 
-            folder_directory_nodes = []
+            folder_directory_nodes = {}
 
             for item in range(0, item_count):
                 header = struct.unpack("2s", self.read(2))[0]
-                if header == b"\x00\x00":
-                    tag = "FILE"
-                elif header == b"\x01\x00":
-                    tag = "PDIR"
-                else:
+                if header not in (b"\x00\x00", b"\x01\x00"):
                     raise KeyError(
                         "Unknown patch server"
                         + " item type:"
@@ -1036,221 +1018,92 @@ class PatchFileList:
                 # store sha256sum as int
                 sha256sum = int.from_bytes(sha256sum, byteorder="big")
 
-                if tag == DirectoryRecord.tag:
-                    temp_record = VirtualDirectoryRecord(name=name, hash=sha256sum)
-                elif tag == FileRecord.tag:
-                    temp_record = VirtualFileRecord(name=name, hash=sha256sum, size=size)
+                if header == b"\x01\x00":
+                    record = VirtualDirectoryRecord(name=name, hash=sha256sum)
+                else:
+                    record = VirtualFileRecord(name=name, hash=sha256sum, size=size)
 
-                folder_directory_nodes.append(
-                    DirectoryNodeExtended(
-                        record=temp_record,
-                        hash=murmur2_32(name.lower().encode("utf-16le")),
-                        parent=parent,
-                    )
-                )
+                node = DirectoryNodeExtended(record=record, parent=parent)
+                previous = parent.children.get(name)
+                if previous and previous.is_directory and node.is_directory:
+                    if previous.record.hash == record.hash:
+                        node = previous
+                folder_directory_nodes[name] = node
 
             parent.children = folder_directory_nodes
 
 
 class BaseRecordData(ReprMixin):
-    """
-    Sibling to :class:`PyPoE.poe.file.ggpk.BaseRecord`.
-
-    :attr:`PyPoE.poe.file.ggpk.DirectoryNode.record` item base class.
-    Built from record data, rather than pointer details
-    from GGPK file.
-
-    Used for each item detailed by patchserver.
-
-    Attributes
-    ---------
-    _name :  str
-        Name of item
-    hash :  int
-        SHA256 hash of file contents
-    """
+    """The name and content hash reported by a patch listing."""
 
     def __init__(self, name, hash):
-        self._name = name
+        self.name = name
         self.hash = hash
 
 
-class VirtualDirectoryRecord(BaseRecordData, DirectoryRecord):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+class VirtualDirectoryRecord(BaseRecordData):
+    pass
 
 
-class VirtualFileRecord(BaseRecordData, FileRecord):
+class VirtualFileRecord(BaseRecordData):
     def __init__(self, name, hash, size):
-        self.data_length = size
         super().__init__(name, hash)
+        self.data_length = size
 
 
-class DirectoryNodeExtended(DirectoryNode):
-    """
-    Adds methods:
-        :meth:`.get_dict`
+class DirectoryNodeExtended(AbstractFileSystemNode):
+    """A patch listing entry; it has metadata but no archive or file data."""
 
-        :meth:`.load_dict`
+    def __init__(self, *, record=None, parent=None):
+        self.record = record
+        super().__init__(
+            parent=parent,
+            file_system_type=FILE_SYSTEM_TYPES.PATCH,
+            is_file=isinstance(record, VirtualFileRecord),
+        )
+        self.hash = murmur2_32(self.name.lower().encode("utf-16le")) if record else None
 
-        :meth:`.gen_walk`
-    """
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    @property
+    def name(self):
+        return self.record.name if self.record else ""
 
     def get_dict(self, recurse=True):
-        """
-        Get a dict of :class:`PyPoE.poe.file.ggpk.DirectoryNode`
-        record item details
-
-        Example::
-
-            from json import dump
-            dump_dict = patch_file_list.directory.get_dict()
-            dump_dict['version'] = patch_file_list.patch.version
-            file_handle = open('poe_file_details.json', 'w', encoding='utf-8')
-            dump(dump_dict, file_handle)
-            file_handle.close()
-
-        Parameters
-        --------
-        recurse : bool
-            True = include children
-
-        Returns
-        ------
-        collections.OrderedDict
-            keys:
-                hash
-
-                name
-
-                size
-
-                type: folder or file
-
-                Folders have children[]
-        """
-        record_dict = OrderedDict()
-
-        if isinstance(self.record, BaseRecordData):
-            record_dict["name"] = self.record._name
-
-            pretty_hash = format(self.record.hash, "064x")
-            record_dict["hash"] = pretty_hash
-
-            if isinstance(self.record, VirtualDirectoryRecord):
-                record_dict["type"] = "folder"
-            elif isinstance(self.record, VirtualFileRecord):
-                record_dict["type"] = "file"
-                record_dict["size"] = self.record.data_length
+        """Serialize to the patch metadata JSON format."""
+        if self.record is None:
+            result = OrderedDict(name="ROOT")
         else:
-            record_dict["name"] = "ROOT"
-
-        if recurse is True:
-            if len(self.children) > 1:
-                children = []
-                record_dict["children"] = children
-
-                for child in self.children:
-                    children.append(child.get_dict())
-
-        return record_dict
+            result = OrderedDict(
+                name=self.name,
+                hash=f"{self.record.hash:064x}",
+                type="file" if self.is_file else "folder",
+            )
+            if self.is_file:
+                result["size"] = self.record.data_length
+        if recurse and self.children:
+            result["children"] = [child.get_dict() for child in self.children.values()]
+        return result
 
     def load_dict(self, node_dict, parent=None):
-        """
-        Fill a :class:`DirectoryNode` from a dict
-
-        Example::
-
-            import json
-            from collections import OrderedDict
-            file_handle = open('poe_file_details.json', 'r', encoding='utf-8')
-            file_dict = json.load(file_handle, object_pairs_hook=OrderedDict)
-            file_handle.close()
-
-        Parameters
-        ---------
-        node_dict : collections.OrderedDict
-            Ordered dict from :meth:`DirectoryNodeExtended.get_dict`
-
-        """
-        if not isinstance(node_dict, OrderedDict):
-            raise TypeError("OrderedDict required")
-
-        node_children = []
-
-        node_name = node_dict["name"]
-        if node_name == "ROOT":
-            temp_record = None
-            node_hash = None
-        else:
-            node_type = node_dict["type"]
-
-            # unpretty hash. str hex bytes -> bytes
-            pretty_hash = node_dict["hash"]
-            # store sha256sum as int
-            node_hash = int(pretty_hash, 16)
-
-            if node_type == "file":
-                node_file_size = node_dict["size"]
-
-                temp_record = VirtualFileRecord(name=node_name, hash=node_hash, size=node_file_size)
-
-            elif node_type == "folder":
-                temp_record = VirtualDirectoryRecord(name=node_name, hash=node_hash)
-
+        """Replace this node and its subtree from a decoded metadata snapshot."""
+        name = node_dict["name"]
+        record = None
+        if name != "ROOT" or "type" in node_dict:
+            digest = int(node_dict["hash"], 16)
+            if node_dict["type"] == "file":
+                record = VirtualFileRecord(name, digest, node_dict["size"])
+            elif node_dict["type"] == "folder":
+                record = VirtualDirectoryRecord(name, digest)
             else:
-                raise KeyError("Unknown type: {}".format(node_type))
-
-        if parent is None:
-            self.record = temp_record
-            self.hash = node_hash
-            self.parent = None
-            child_node = self
-        else:
-            child_node = DirectoryNodeExtended(record=temp_record, hash=node_name, parent=parent)
-            parent.children.append(child_node)
-
-        try:
-            node_children = node_dict["children"]
-            if node_children:
-                for child in node_children:
-                    child_node.load_dict(child, child_node)
-        except KeyError:
-            pass
+                raise ValueError(f"Unknown node type: {node_dict['type']}")
+        self.__init__(record=record, parent=parent)
+        for entry in node_dict.get("children", ()):
+            child = DirectoryNodeExtended()
+            child.load_dict(entry, self)
+            self.children[child.name] = child
 
     def gen_walk(self, max_depth=-1, _depth=0):
-        """
-        A depth first recursive generator for a DirectoryNode
-
-        Example::
-
-            for node, depth in patch_file_list.directory.gen_walk():
-              try:
-                name = node.record.name
-              except:
-                name = 'ROOT'
-              print('{blank:>{width}}{name}'.format(
-                name=name, width=depth, blank=''))
-
-        Parameters
-        ---------
-        max_depth : int
-            how many levels of children to walk
-
-        Returns
-        ------
-        tuple
-            (:class:`.DirectoryNodeExtended`, depth)
-        """
-        # only continue if not past maximum depth
-        if max_depth == -1 or _depth <= max_depth:
-            yield (self, _depth)
-            _depth += 1
-            # don't recurse it that goes over max_depth
-            if max_depth == -1 or _depth <= max_depth:
-                # depth first
-                for child in self.children:
-                    yield from child.gen_walk(max_depth, _depth)
+        """Yield (node, depth) in listing order, including this node."""
+        yield self, _depth
+        if max_depth == -1 or _depth < max_depth:
+            for child in self.children.values():
+                yield from child.gen_walk(max_depth, _depth + 1)

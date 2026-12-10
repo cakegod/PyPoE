@@ -293,7 +293,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
         _PASSIVES_FILE_NAME,
     ]
 
-    _MAX_STAT_ID = 5
+    # PassiveSkills in 0.5.5.10 has Stats plus Stat1Value through Stat7Value.
+    # Do not use the old PassiveType / StatNMin / StatNMax fields here.
+    _MAX_STAT_ID = 7
 
     _COPY_KEYS = (
         (

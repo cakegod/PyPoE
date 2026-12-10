@@ -1,0 +1,292 @@
+# PoE 2 unique page builder
+
+Status: **blocked before page generation**. The current data has no table that
+links a unique item name to its base item, its explicit modifiers, or its
+flavour text. I did not guess a link.
+
+Date: 2026-12-10. Data cache: `.cache/pypoe2/0.5.5.10`. No wiki writes.
+
+## Live pages read through the API
+
+The direct poe2wiki API returns HTTP 403 (Cloudflare). The same
+`action=parse&prop=wikitext` API request succeeded through the Wayback
+Machine's live-save route. These are the exact API responses used below.
+
+| Type | Page | API page id |
+|---|---|---:|
+| Weapon | `Widowhail` | 701 |
+| Armour | `Ghostwrithe` | 3605 |
+| Jewellery | `The Everlasting Gaze` | 2602 |
+
+### Template shape
+
+All three use the same `{{Item}}` template. The parameters are one per line,
+in this order:
+
+- Weapon `Widowhail`: `rarity_id`, `name`, `class_id`, `base_item`,
+  `explicit1`, `flavour_text`, `release_version`.
+- Armour `Ghostwrithe`: `rarity_id`, `name`, `class_id`, `base_item`,
+  `explicit1` through `explicit3`, `flavour_text`, `release_version`.
+- Jewellery `The Everlasting Gaze`: `rarity_id`, `name`, `class_id`,
+  `base_item`, `inherent_skill1_id`, `inherent_skill1_min_level`,
+  `inherent_skill1_max_level`, `explicit1`, `explicit2_text`, `explicit3`,
+  `explicit4`, `explicit5_text`, `flavour_text`, `release_version`.
+
+The modifier parameters are usually **modifier ids**, not display text.
+`explicitN_text` is a display-text override. Flavour text is one parameter.
+Manual `<br>` line breaks and an attribution are part of that single string on
+`Widowhail`; `Ghostwrithe` uses plain text; `The Everlasting Gaze` uses manual
+`<br>`.
+
+### Widowhail
+
+```wikitext
+{{Item
+|rarity_id                               = unique
+|name                                    = Widowhail
+|class_id                                = Bow
+|base_item                               = Crude Bow
+|explicit1                               = UniqueQuiverModifierEffect1
+|flavour_text                            = "A volley of arrows were loosed<br>from my bow into the heart of<br>the man who slew my beloved.<br>I felt nothing but cold fury."<br>- Chieftain Enoroa
+|release_version                         = 0.1.0
+}}
+
+'''Widowhail''' is a [[unique]] {{il|Crude Bow}}.
+
+==Mechanics==
+
+{{Item acquisition}}
+
+==Gallery==
+<gallery>
+</gallery>
+
+==Version history==
+{{Version history table header}}
+{{Version history table row|0.1.0|
+* Introduced to the game.
+}}
+{{Version history table end}}
+
+{{Navbox Unique Items}}
+{{sister|poewiki}}
+```
+
+### Ghostwrithe
+
+```wikitext
+{{Item
+|rarity_id                               = unique
+|name                                    = Ghostwrithe
+|class_id                                = Body Armour
+|base_item                               = Tattered Robe
+|explicit1                               = UniqueLocalIncreasedEnergyShield3
+|explicit2                               = UniqueChaosResist4
+|explicit3                               = UniqueLifeConvertedToEnergyShield1
+|flavour_text                            = Faith Springs Abundant at the edge of Death
+|release_version                         = 0.1.0
+}}
+
+'''Ghostwrithe''' is a [[unique]] {{il|Tattered Robe}}.
+
+==Mechanics==
+
+{{Item acquisition}}
+
+==Gallery==
+<gallery>
+</gallery>
+
+==Legacy variants==
+Ghostwrithe has [[legacy variant]]s.
+
+{{legacy variant table header}}
+{{legacy variant table row|0.4.0
+|explicit=
+* +100 to Energy Shield
+* +(29-37)% to Chaos Resistance
+* {{c|mod|25% of Maximum Life Converted to Energy Shield}}
+}}
+{{legacy variant table row|0.2.0
+|explicit=
+* +100 to Energy Shield
+* +(29-37)% to Chaos Resistance
+* {{c|mod|50% of Maximum Life Converted to Energy Shield}}
+}}
+{{Legacy variant table end}}
+
+==Trivia==
+Just like in POE1, Ghostwrithe had a bug that caused its textures to become transparent in certain circumstances, displaying a nude character model.<ref>https://www.reddit.com/r/PathOfExile2/comments/1icwxl4/and_just_like_that_i_wasnt_mad_anymore_about/</ref>
+
+==Version history==
+{{Version history table header}}
+{{Version history table row|0.4.0|
+* Ghostwrithe now has "35% of Maximum Life Converted to Energy Shield" (previously 25%).
+}}
+{{Version history table row|0.2.0|
+* The Ghostwrithe Unique Body Armour now provides 25% of Maximum Life converted to Energy Shield (previously 50%). Existing versions of this unique can be updated with a Divine Orb.
+}}
+{{Version history table row|0.1.0|
+* Introduced to the game.
+}}
+{{Version history table end}}
+
+{{Navbox Unique Items}}
+{{sister|poewiki}}
+```
+
+### The Everlasting Gaze
+
+```wikitext
+{{Item
+|rarity_id                               = unique
+|name                                    = The Everlasting Gaze
+|class_id                                = Amulet
+|base_item                               = Azure Amulet
+|inherent_skill1_id                      = BlessingOfLunarisPlayer
+|inherent_skill1_min_level               = 
+|inherent_skill1_max_level               = 20
+|explicit1                               = UniqueIncreasedMana7 <!--UniqueIncreasedMana9, UniqueIncreasedMana15, UniqueIncreasedMana17, UniqueIncreasedMana18, UniqueIncreasedMana21, UniqueIncreasedMana29, UniqueIncreasedMana30, UniqueIncreasedMana35-->
+|explicit2_text                               = (4.1) Life Regeneration per second
+|explicit3                               = UniqueManaRegeneration22
+|explicit4                               = UniqueGainManaAsExtraEnergyShield1
+|explicit5_text                               = Zealot's Oath
+|flavour_text                            = What they saw was what they believed, and<br>they believed Lunaris had not abandoned them.
+|release_version                         = 0.1.0
+}}
+
+'''The Everlasting Gaze''' is a [[unique]] {{il|Azure Amulet}}.
+
+==Mechanics==
+{{sl|Blessing of Lunaris}}: Costs Energy Shield to grant you a cold damage buff, and hitting enemies with Cold Skills calls down the aid of Lunaris sending Moonbeams at your foes.
+
+The extra maximum [[Energy Shield]] is not affected by the [[Carapace Catalyst]] defence modifier.
+
+{{Item acquisition}}
+
+==Legacy variants==
+The Everlasting Gaze has [[legacy variant]]s.
+
+{{legacy variant table header}}
+{{legacy variant table row|1.0.0
+|implicit=
+* {{c|mod|<No granted skill>}}
+* (20-30%) increased Mana Regeneration Rate
+|explicit=
+* +(40-60) to maximum Mana
+* (40-60)% increased Mana Regeneration Rate
+* Gain (4-6)% of maximum Mana as Extra maximum Energy Shield
+}}
+{{legacy variant table row|0.2.0
+|implicit=
+* {{c|mod|<No granted skill>}}
+* (20-30%) increased Mana Regeneration Rate
+|explicit=
+* {{c|mod|+50 to maximum Mana}}
+* {{c|mod|50% increased Mana Regeneration Rate}}
+* {{c|mod|Gain (20-30)% of Maximum Mana as Extra Maximum Energy Shield}}
+}}
+{{Legacy variant table end}}
+
+==Version history==
+{{Version history table header}}
+{{Version history table row|1.0.0|
+* Now grants Regenerate 4-6 Life Per Second, and Zealot's Oath.
+* Now grants the Blessing of Lunaris Skill, which costs Energy Shield to grant you a cold damage buff, and hitting enemies with Cold Skills calls down the aid of Lunaris sending Moonbeams at your foes.
+* Existing Items will not be affected by these changes.
+}}
+{{Version history table row|0.2.0|
+* The Everlasting Gaze Unique Amulet now causes you to gain 4-6% of Maximum Mana as Extra Maximum Energy Shield (previously 20-30%), provides 40-60% increased Mana Regeneration Rate (previously 50%), and +40-60 to maximum Mana (previously +50).
+}}
+{{Version history table row|0.1.0|
+* Introduced to the game.
+}}
+{{Version history table end}}
+
+{{Navbox Unique Items}}
+```
+
+## Why the builder cannot be made from this data
+
+The loaded 0.5.5.10 data has 1,026 table records and 1,312 generated
+specifications. These are the relevant tables:
+
+| Table | Rows | Fields | Has unique base/item link? |
+|---|---:|---|---|
+| `UniqueStashLayout.dat` | 449 | `WordsKey`, `ItemVisualIdentityKey`, `UniqueStashTypesKey`, width/height, rename/base flags, alternate art | **No** |
+| `UniqueStashTypes.dat` | 34 | stash category, counts, image | **No** |
+| `UniqueOrigins.dat` | 126 | `Unique`, `Origin` | **No** |
+| `Words.dat` | 3,246 | word list, text, weights | unique names only |
+| `BaseItemTypes.dat` | 5,496 | base item id, class, drop level, implicit mods, flavour | **No unique names** |
+| `Mods.dat` | 16,911 | stat ids/ranges; 10,574 unique-generation rows | **No unique owner** |
+| `FlavourText.dat` | 3,591 | id and text | **No unique link** |
+
+`UniqueStashLayout.dat` can supply the unique name, the stash category, and the
+art. It cannot supply the required page values:
+
+- **Base type and item class:** the layout has a stash category such as `Bow`
+  or `Body Armour`, not `Crude Bow` or `Tattered Robe`. `BaseItemTypes.dat`
+  has no `Widowhail`, `Ghostwrithe`, or `The Everlasting Gaze` row.
+- **Drop level:** it comes from the base item row, which cannot be selected.
+- **Implicit modifiers:** they come from the base item, which cannot be
+  selected.
+- **Explicit modifiers:** the live pages use ids such as
+  `UniqueQuiverModifierEffect1`, and those rows exist in `Mods.dat`. But
+  `Mods.dat` has no unique-name field, and `UniqueStashLayout.dat` has no mod
+  list. The ownership link is absent.
+- **Flavour text:** no loaded table links a unique name to a flavour row.
+- **Release version and inherent skills:** release version is not in the
+  layout; the inherent skill is visible only on the live page, not linked to
+  the unique name in the loaded tables.
+
+The missing table is **`UniqueItems.dat`**. It is absent from both the
+generated PoE 2 specification (1,312 tables) and the 0.5.5.10 cache (1,026
+`Data/Balance` table records). The conventional `UniqueItems.dat` definition
+would need at least:
+
+```
+unique name, base item, implicit mods, explicit mods,
+flavour text, release version
+```
+
+The base item row would then provide the item class and drop level. Without
+that table, a builder would have to infer a base from the stash category or
+the art path, and infer a mod list from the unique mod id pattern. Those are
+guesses, not data.
+
+The modifier ids resolve to stats, and the stat description files can format
+their display text. The absent input is the unique-to-mod ownership and the
+per-unique display override such as `explicit2_text`. PoB maintains its unique
+mod list by hand; the game composes unique rolls at runtime. That is a second
+missing input, separate from the base item link.
+
+## Result of the run
+
+I did not add a builder that would produce blank or guessed pages.
+
+- Unique names found in `UniqueStashLayout.dat`: **449**.
+- Wiki-reported unique pages: **450** (the wiki count includes modifier
+  variants).
+- Pages produced: **0**.
+- Pages failed: **0**.
+- Pages blocked: **449**.
+- Builder run time: not started. The probe stopped at the missing
+  `UniqueItems.dat` link.
+
+The empty-namespace guard was not touched. No wiki page was written.
+
+## Next step
+
+Add `UniqueItems.dat` to the PoE 2 specification and fetch it into the cache,
+or add an equivalent curated unique table with the fields above. Then the
+builder can resolve:
+
+```
+UniqueStashLayout.WordsKey -> UniqueItems.dat.unique
+UniqueItems.dat.base_item -> BaseItemTypes.dat
+UniqueItems.dat.explicit_mods -> Mods.dat
+UniqueItems.dat.flavour_text -> FlavourText.dat
+```
+
+At that point the three live pages above give the exact `{{Item}}` template
+and parameter order for the dry-run comparison.

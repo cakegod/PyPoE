@@ -14,6 +14,7 @@ import ctypes
 import gc
 import json
 import os
+import threading
 import time
 import traceback
 
@@ -49,9 +50,46 @@ from PyPoE.cli.exporter.poe2wiki.parsers.passives import (
 __all__ = ["AllCommandHandler"]
 
 
-def release_memory():
+class MemorySampler:
+    """Sample the current RSS so each builder gets its own peak."""
+
+    def __init__(self):
+        self.current = 0.0
+        self.peak = 0.0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    @staticmethod
+    def _rss_mb():
+        try:
+            with open("/proc/self/statm", encoding="ascii") as handle:
+                pages = int(handle.read().split()[1])
+            return pages * os.sysconf("SC_PAGE_SIZE") / 1024.0 / 1024.0
+        except (OSError, ValueError, IndexError):
+            return 0.0
+
+    def _run(self):
+        while not self._stop.is_set():
+            rss = self._rss_mb()
+            if rss:
+                self.current = rss
+                self.peak = max(self.peak, rss)
+            self._stop.wait(0.05)
+
+    def reset(self):
+        self.peak = self.current
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join(timeout=1)
+
+
+def release_memory(level=2, trim=True):
     """Drop cyclic result objects and return freed heap pages to the OS."""
-    gc.collect()
+    gc.collect(level)
+    if not trim:
+        return
     try:
         libc = ctypes.CDLL("libc.so.6")
         libc.malloc_trim(0)
@@ -282,11 +320,19 @@ class AllCommandHandler(ExporterHandler):
         failures = 0
         old_quiet = core.quiet
         core.quiet = True
+        sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
+        trace_memory = bool(os.environ.get("PYPOE_ALL_TRACEMALLOC"))
+        if trace_memory:
+            import tracemalloc
+
+            tracemalloc.start()
         started = time.perf_counter()
         try:
             for builder in BUILDERS:
                 if os.environ.get("PYPOE_ALL_DEBUG"):
                     print("START %s" % builder.name, flush=True)
+                if sampler:
+                    sampler.reset()
                 builder_started = time.perf_counter()
                 pages = created = updated = blocked = 0
                 builder_failures = 0
@@ -297,6 +343,11 @@ class AllCommandHandler(ExporterHandler):
                         base_path=base_path,
                         parsed_args=parsed_args,
                     )
+                    if sampler:
+                        print(
+                            "INIT %s %.1f MB" % (builder.name, sampler.current),
+                            flush=True,
+                        )
                     if builder.chunk:
                         start = 0
                         chunk_number = 0
@@ -318,8 +369,10 @@ class AllCommandHandler(ExporterHandler):
                             blocked += b
                             del result
                             chunk_number += 1
-                            if chunk_number % 4 == 0:
+                            if chunk_number % 8 == 0:
                                 release_memory()
+                            elif chunk_number % 4 == 0:
+                                release_memory(level=0, trim=False)
                             start += builder.chunk
                     else:
                         result = getattr(source, builder.method)(parsed_args)
@@ -354,6 +407,23 @@ class AllCommandHandler(ExporterHandler):
                 release_memory()
 
                 elapsed = time.perf_counter() - builder_started
+                if os.environ.get("PYPOE_ALL_DEBUG"):
+                    print("TIME %s %.1fs" % (builder.name, elapsed), flush=True)
+                if sampler:
+                    print(
+                        "PEAK %s %.1f MB" % (builder.name, sampler.peak),
+                        flush=True,
+                    )
+                if trace_memory:
+                    current, peak = tracemalloc.get_traced_memory()
+                    snapshot = tracemalloc.take_snapshot()
+                    print(
+                        "TRACE %s current=%.1f peak=%.1f MB"
+                        % (builder.name, current / 1048576.0, peak / 1048576.0),
+                        flush=True,
+                    )
+                    for stat in snapshot.statistics("lineno")[:10]:
+                        print("TRACE %s" % stat, flush=True)
                 failures += builder_failures
                 results.append(
                     {
@@ -375,6 +445,10 @@ class AllCommandHandler(ExporterHandler):
                         break
         finally:
             core.quiet = old_quiet
+            if sampler:
+                sampler.stop()
+            if trace_memory:
+                tracemalloc.stop()
 
         total_time = time.perf_counter() - started
         if resource is not None:

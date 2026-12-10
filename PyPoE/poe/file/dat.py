@@ -960,19 +960,22 @@ class DatReader(ReprMixin):
         # Jump to last byte to get length
         self.file_length = len(self._file_raw)
         self.table_length = 0
-        while True:
-            self.table_length = (
-                self._file_raw.find(DAT_FILE_MAGIC_NUMBER, self.table_length + self._table_offset)
-                - self._table_offset
-            )
-            if self.table_length == -1:
-                raise ValueError(f'Did not find data magic number in "{self.file_name}"')
+        if self.table_rows:
+            while True:
+                self.table_length = (
+                    self._file_raw.find(
+                        DAT_FILE_MAGIC_NUMBER, self.table_length + self._table_offset
+                    )
+                    - self._table_offset
+                )
+                if self.table_length == -1:
+                    raise ValueError(f'Did not find data magic number in "{self.file_name}"')
 
-            if self.table_length % self.table_rows:
-                # Not aligned to the end of a row; check again starting from next byte
-                self.table_length = self.table_length + 1
-            else:
-                break
+                if self.table_length % self.table_rows:
+                    # Not aligned to the end of a row; check again starting from next byte
+                    self.table_length = self.table_length + 1
+                else:
+                    break
 
         self.data_offset = self.table_length + self._table_offset
         if self.table_rows > 0:
@@ -986,7 +989,7 @@ class DatReader(ReprMixin):
         if self.specification is None:
             self.cast_size = self.table_record_length
 
-        if self.cast_size > self.table_record_length:
+        if self.table_rows and self.cast_size > self.table_record_length:
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
                 f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
@@ -1170,6 +1173,8 @@ class RelationalReader(AbstractFileCache[DatFile]):
         data_dir = "Data/Balance/" if self.specification.sequel == 2 else "Data/"
         if item.startswith(data_dir):
             item = item[len(data_dir) :]
+        if self.specification.sequel == 2 and item.endswith(".dat"):
+            item += "c64"
         item = item.replace(".dat64", ".datc64")
 
         if self._language:

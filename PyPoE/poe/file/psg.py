@@ -253,7 +253,8 @@ class PSGFile(AbstractFileReadOnly):
             # TODO: check whether is read and raise exception
             self._passive_skills = passive_skills_dat_file.reader
         elif isinstance(passive_skills_dat_file, RelationalReader):
-            self._passive_skills = passive_skills_dat_file.get_file("Data/PassiveSkills.dat").reader
+            # __getitem__ selects Data/Balance for a PoE 2 specification.
+            self._passive_skills = passive_skills_dat_file["PassiveSkills.dat"]
         elif passive_skills_dat_file is None:
             self._passive_skills = passive_skills_dat_file
         else:

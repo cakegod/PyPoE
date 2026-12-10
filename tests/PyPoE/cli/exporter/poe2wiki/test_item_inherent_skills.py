@@ -51,5 +51,5 @@ def test_inherent_skill_on_weapon_gets_level_range():
     infobox = OrderedDict()
     assert ItemsParser._type_inherent_skill(parser, infobox, _base_item()) is True
     assert infobox["inherent_skill1_id"] == "TestPlayer"
-    assert infobox["inherent_skill1_min_level"] == 1
+    assert "inherent_skill1_min_level" not in infobox
     assert infobox["inherent_skill1_max_level"] == 20

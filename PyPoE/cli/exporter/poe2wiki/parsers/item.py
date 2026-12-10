@@ -409,6 +409,7 @@ class ItemsParser(SkillParserShared):
         "Wand",
         "Staff",
     }
+    # The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.
     _INHERENT_SKILL_MAX_LEVEL = 20
     _INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}
 
@@ -1527,7 +1528,7 @@ class ItemsParser(SkillParserShared):
             elif can_roll_levels:
                 max_level = self._inherent_skill_max_level(skills[i])
                 if max_level > 1:
-                    infobox[prefix + "min_level"] = 1
+                    # The wiki derives the minimum from the item's required level.
                     infobox[prefix + "max_level"] = max_level
             i = i + 1
 

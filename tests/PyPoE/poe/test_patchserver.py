@@ -77,9 +77,16 @@ _TEST_NODE_PATHS = get_node_folders(_TEST_FILE)
 # =============================================================================
 
 
+def _make_patch():
+    try:
+        return patchserver.Patch()
+    except ConnectionError as exc:
+        pytest.skip("patch server unavailable: %s" % exc)
+
+
 @pytest.fixture(scope="module")
 def patch():
-    return patchserver.Patch()
+    return _make_patch()
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +97,7 @@ def temp(tmpdir_factory):
 
 @pytest.fixture(scope="function")
 def patch_temp():
-    return patchserver.Patch()
+    return _make_patch()
 
 
 @pytest.fixture(scope="module")

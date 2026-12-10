@@ -901,7 +901,7 @@ class BaseParser:
         return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
 
     def _format_description_tags(self, text, tag_handler=None):
-        tag_handler = tag_handler or TagHandler(self.rr)
+        tag_handler = tag_handler or _tag_handler_for(self.rr)
         try:
             text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
         except KeyError as e:
@@ -1140,8 +1140,12 @@ class TagHandler:
             'real' for linking purposes
         """
         self.rr = rr
-        self.rr["BaseItemTypes.dat64"].build_index("Name")
-        self.rr["Words.dat64"].build_index("Text")
+        base_items = self.rr["BaseItemTypes.dat64"]
+        if "Name" not in base_items.index:
+            base_items.build_index("Name")
+        words = self.rr["Words.dat64"]
+        if "Text" not in words.index:
+            words.build_index("Text")
 
         self.tag_handlers = {}
         for key, func in self.__class__.tag_handlers.items():
@@ -2486,6 +2490,15 @@ def find_template(wikitext, template_name):
     return {"texts": texts, "args": arguments, "kwargs": kw_arguments}
 
 
+def _tag_handler_for(rr):
+    """Reuse one TagHandler for an immutable RelationalReader."""
+    handler = getattr(rr, "_pypoe_tag_handler", None)
+    if handler is None:
+        handler = TagHandler(rr)
+        rr._pypoe_tag_handler = handler
+    return handler
+
+
 def parse_and_handle_description_tags(rr, text):
     """
     Parses and handles description texts
@@ -2504,7 +2517,7 @@ def parse_and_handle_description_tags(rr, text):
     """
     return (
         parse_description_tags(text)
-        .handle_tags(TagHandler(rr).tag_handlers)
+        .handle_tags(_tag_handler_for(rr).tag_handlers)
         .replace("{0}", "#")  # Numerical placeholder
         .replace("\n", "<br>")
         .replace("\r", "")

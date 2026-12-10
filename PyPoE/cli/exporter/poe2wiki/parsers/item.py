@@ -1727,7 +1727,7 @@ class ItemsParser(SkillParserShared):
                 "SpiritGranted",
                 {
                     "template": "spirit",
-                    "condition": lambda v: v > 0,
+                    "condition": lambda v: v is not None,
                 },
             ),
         ),

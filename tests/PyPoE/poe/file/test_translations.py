@@ -443,7 +443,7 @@ class TestTranslationResults:
 
     @pytest.mark.parametrize("tags,values,result", test_data)
     def test_get_translation_simple(self, dbase, tags, values, result):
-        assert dbase.get_translation(tags, values)[0] == result
+        assert dbase.get_translation(tags, list(values))[0] == result
 
     @pytest.mark.parametrize("tags,values,string", test_data)
     def test_reverse_translation_simple(self, dbase, string, values, tags):

@@ -1,8 +1,8 @@
 default_language_version:
   python: python3
 default_stages:
-  - commit
-  - push
+  - pre-commit
+  - pre-push
 repos:
   # Pre-commit and plugins
   - repo: https://github.com/pre-commit/pre-commit-hooks

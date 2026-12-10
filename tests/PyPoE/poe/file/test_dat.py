@@ -377,6 +377,9 @@ def test_dat_file(testspec_dat_file):
     df = dat.DatFile("TestSpec.dat", specification=spec)
     dr = df.read(testspec_dat_file)
 
+    # Rows own their cast values; the raw file bytes are not needed after read.
+    assert df.reader._file_raw == b""
+
     for row in dr:
         for test in test_data:
             assert row[test[0]] == test[2], "Value mismatch - int"

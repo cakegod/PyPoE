@@ -51,7 +51,7 @@ Selected category sizes from `list=allcategories` (the category member count, no
 | Mods | 16,839 | `Modifier:` pages |
 | Areas | 250 | `Area:` pages |
 | Monsters | 555 | main-namespace `{{MonsterBox}}` pages |
-| Ascendancy classes | 31 | main-namespace class pages |
+| Ascendancy classes | 31 members (23 pages + 8 subcategories) | main-namespace class pages |
 | Guides | 11 | guide/mechanics pages |
 | Buffs | 26 | buff pages |
 | Map areas | 115 | map area pages |
@@ -84,7 +84,7 @@ Representative titles sampled through the API:
 **Wiki has, PyPoE cannot build:**
 
 1. **Unique items.** 450 uniques, 39 subcategories. No parser exists; the admin command only copies existing pages.
-2. **Ascendancy classes.** 31 pages. No parser; `Deadeye` is `{{Ascendancy class|name = Ranger1}}`.
+2. **Ascendancy classes.** 23 pages (31 category members, including 8 subcategories). No parser; `Deadeye` is `{{Ascendancy class|name = Ranger1}}`.
 3. **Main-namespace monsters.** 555 pages. `MonsterParser` writes to `Monster:`, which has **0 pages**, so the builder does not reach the live monster pages.
 4. **Guides, buffs and map/mechanics pages.** 11 guides, 26 buffs, 115 map areas. No corresponding parser.
 5. **Main-namespace unique/skill prose and mechanics.** No builder; item pages only cover base items and gem items.
@@ -224,7 +224,7 @@ Ranked by what blocks the most pages:
 3. **P1 — Update `PassiveSkillParser` to the 0.5.5.10 schema.** Use `Stats`/`StatNValue`, `IsKeystone`/`IsNotable`; remove the `PassiveType` expectation. Otherwise passives remain broken after P0.
 4. **P1 — Force PoE 2 in the `poe2wiki` entry point.** Set `constants.VERSION.POE2` in `BaseParser` (or add an explicit `--poe2`) and read `Data/Balance/`; do not rely on a global config value.
 5. **P1 — Decide the `Skill:` and `Monster:` targets.** Both namespaces have 0 live pages. Either write to the live main-namespace item/monster pages or disable these builders. As written, a successful run would create 1,191 empty-namespace skill pages and 2,794 empty-namespace monster pages, not update the wiki.
-6. **P2 — Add unique and ascendancy builders, or declare them out of scope.** 450 uniques and 31 ascendancy pages have no builder. The admin `unique copy` command cannot fill this hole.
+6. **P2 — Add unique and ascendancy builders, or declare them out of scope.** 450 uniques and 23 ascendancy pages have no builder. The admin `unique copy` command cannot fill this hole.
 7. **P2 — Make `scripts/fetch_poe_data.py` PoE 2-capable.** Add `patch-poe2.poecdn.com`, `Data/Balance/`, the PoE 2 default patch and relation-bundle closure. The manual 65-bundle fetch is not repeatable.
 8. **P2 — Make dry run independent of credentials.** `WikiHandler.handle()` logs in before checking `dry_run`; a dry run currently needs a live login and cannot be used offline/CI.
 9. **P2 — Map Lua modules to existing pages.** `Module:Monster/*`, `Module:Minimap/*`, `Module:Data tables/*` and pack modules are missing; only `Module:Game/*` and `Module:Keyword/*` exist. Do not mass-create the missing families without a decision.
@@ -234,7 +234,7 @@ Ranked by what blocks the most pages:
 
 - Direct API requests from this VM got Cloudflare HTTP 403. The live inventory and wikitext were fetched through an HTTP proxy with the Anubis proof-of-work challenge solved. All requests were read-only GETs.
 - No login was attempted and no page was edited, created or moved.
-- Unique and ascendancy samples establish the missing builder; they are not an exhaustive page-by-page audit of all 450 uniques or 31 classes.
+- Unique and ascendancy samples establish the missing builder; they are not an exhaustive page-by-page audit of all 450 uniques or 23 classes.
 - The item and passive values in §2 match; their `fine*` label means “live values are current”, not “the builder works”. The builder is blocked by `Mods`.
 - Two modifier and two area entries cannot be compared numerically because their tables do not read. They are marked `gap` for “no usable PyPoE output”, not because the wiki content is absent.
 
@@ -370,7 +370,7 @@ namespaces is still a question for Fábio; nothing was written.
    not subscriptable` at `ItemExperienceType`. The guard still refuses the
    `Skill:` page, so this cannot cause a write, but skill page generation is not
    complete.
-2. Unique items and ascendancy classes still have no builder.
+2. Unique items have no builder. Ascendancy infoboxes have an offline generator, but no full-page builder.
 3. `scripts/fetch_poe_data.py` still targets PoE 1 and `Data/<table>.datc64`.
 4. Several Lua module families still target pages that do not exist.
 5. The `PassiveSkillVariantTypes.datc64` foreign key warning remains; the table

@@ -181,7 +181,12 @@ class TestPatchFileList:
         assert patch_file_list.directory[node_path].record
 
 
-@pytest.mark.skip
+@pytest.mark.skip(
+    reason=(
+        "not run: requires the live patch server, a full node tree, and "
+        "the patchserver download fixtures"
+    )
+)
 @pytest.mark.dependency(
     name="test_node_check_hash", depends=["test_updatelist", "test_download_file"]
 )
@@ -262,7 +267,12 @@ def test_node_outdated_files(temp, patch_file_list, recurse, node_path):
 
 @pytest.mark.dependency(depends=["test_node_check_hash"])
 @pytest.mark.parametrize("recurse,node_path", [(False, _TEST_NODE_PATHS[-1])])
-@pytest.mark.skip(reason="expensive test")
+@pytest.mark.skip(
+    reason=(
+        "not run: requires the live patch server and a full node tree; "
+        "the test is intentionally expensive"
+    )
+)
 def test_node_update_files(patch_file_list, temp, recurse, node_path):
     patchserver.node_update_files(patch_file_list, node_path, str(temp), recurse=recurse)
 

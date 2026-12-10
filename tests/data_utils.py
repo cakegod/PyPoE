@@ -30,12 +30,15 @@ def find_table_path(file_system, file_name, specification, x64):
     return None
 
 
-def missing_table_reason(file_name, specification, x64):
+def missing_table_reason(file_name, specification, x64, data_root=None):
     candidates = table_candidates(file_name, specification, x64)
-    return "%s is not in the cache (tried %s)" % (
+    reason = "%s is not in the cache (tried %s)" % (
         file_name,
         ", ".join(candidates),
     )
+    if data_root:
+        reason += " (data root: %s)" % data_root
+    return reason
 
 
 def read_dat_file(file_system, file_name, specification, x64):

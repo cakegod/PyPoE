@@ -37,6 +37,31 @@ cold process per builder. Index loading is included in each builder's time.
 The Lua subtotal covers `ot`, `minimap`, `keywords`, `tags`, `gemtags`,
 `monster`, and `packs`.
 
+## One-process run
+
+`pypoe_exporter poe2wiki all --wiki-dry-run --wiki-titles
+/tmp/poe2wiki_titles.json` ran the working builders in one process on
+0.5.5.10. It rendered every page and took **200.9 s**. It peaked at
+**5,256.0 MB** and produced **27,495 pages**: **520 new** and **26,975
+updates**, with **0 failures**.
+The 2026-12-10 title snapshot was used for the new/update split. The skill gem
+builder is not run because its `Skill:` target namespace has no pages; the old
+389 s run included its 1,148 blocked pages. The new total also includes 23
+ascendancy pages, so it is not a pure replacement of the old 27,472 writable
+pages. The new run is **188 s faster** than the old 389 s run.
+
+| Builder | Pages | New | Update | Failures | Time |
+|---|---:|---:|---:|---:|---:|
+| items | 1,627 | 2 | 1,625 | 0 | 110.7 s |
+| mods | 16,911 | 482 | 16,429 | 0 | 26.2 s |
+| passive | 8,424 | 15 | 8,409 | 0 | 37.2 s |
+| alternate passive | 76 | 0 | 76 | 0 | 1.4 s |
+| area | 421 | 10 | 411 | 0 | 4.0 s |
+| incursion rooms | 0 | 0 | 0 | 0 | 1.2 s |
+| Lua modules | 13 | 10 | 3 | 0 | 18.7 s |
+| ascendancy | 23 | 0 | 23 | 0 | 1.3 s |
+| **Total** | **27,495** | **520** | **26,975** | **0** | **200.9 s** |
+
 One run would therefore touch **27,472 pages**: **27,019 updates** and
 **453 creates**. Another **1,148 `Skill:` pages** are generated but cannot be
 written because that namespace has no pages on poe2wiki.

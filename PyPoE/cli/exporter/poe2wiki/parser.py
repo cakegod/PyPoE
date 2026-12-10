@@ -72,8 +72,9 @@ from dds import decode_dds
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.util import fix_path, get_content_path
+from PyPoE.poe import constants as gameconstants
 from PyPoE.poe import poe2constants as constants
-from PyPoE.poe.file.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.poe.file.dat import DatFile, DatRecord, IndexResult, RelationalReader
 from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.it import ITFileCache
 from PyPoE.poe.file.ot import OTFileCache
@@ -105,6 +106,60 @@ __all__ = [
 ]
 
 DEFAULT_INDENT = 32
+
+
+def _is_poe2_root(path):
+    """True when the path contains a PoE 2 balance table, not a PoE 1 one."""
+    if not path:
+        return False
+    try:
+        file_system = FileSystem(path)
+        file_system.index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+        return True
+    except (FileNotFoundError, AttributeError, TypeError):
+        return False
+
+
+def _get_poe2_data_path(base_path):
+    """Return the PoE 2 data root, never the PoE 1 root by accident."""
+    env_path = os.environ.get("PYPOE2_DATA_DIR")
+    if env_path:
+        return env_path
+
+    configured = ""
+    if "poe2_data_dir" in config.option:
+        configured = config.get_option("poe2_data_dir", safe=False)
+    if configured:
+        return configured
+
+    if _is_poe2_root(base_path):
+        return base_path
+
+    repo_root = os.path.dirname(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+    )
+    cache_root = os.path.join(repo_root, ".cache", "pypoe2")
+    if os.path.isdir(cache_root):
+        caches = [
+            os.path.join(cache_root, name)
+            for name in os.listdir(cache_root)
+            if _is_poe2_root(os.path.join(cache_root, name))
+        ]
+        if caches:
+            return max(caches)
+
+    try:
+        fallback = get_content_path(2)
+    except (KeyError, OSError):
+        fallback = None
+    if _is_poe2_root(fallback):
+        return fallback
+
+    raise FileNotFoundError(
+        "No PoE 2 data root found. Set poe2_data_dir or PYPOE2_DATA_DIR to a PoE 2 "
+        "Bundles2 directory."
+    )
+
 
 _LANG = {
     "English": {
@@ -729,11 +784,11 @@ class BaseParser:
 
     def __init__(self, base_path, parsed_args=[]):
         self.parsed_args = parsed_args
-        # Make sure to load the appropriate version of the specification
-        self.specification = load(version=config.get_option("version"))
+        # This exporter is PoE 2 only. Do not depend on the global version.
+        self.specification = load(version=gameconstants.VERSION.POE2)
 
         self.base_path = base_path
-        self.file_system = FileSystem(root_path=get_content_path(self.specification.sequel))
+        self.file_system = FileSystem(root_path=_get_poe2_data_path(base_path))
 
         opt = {
             "use_dat_value": False,
@@ -749,7 +804,7 @@ class BaseParser:
             read_options=opt,
             specification=self.specification,
             raise_error_on_missing_relation=False,
-            language=config.get_option("language"),
+            language=config.get_option("language", safe=False),
         )
         install_data_dependant_quantifiers(self.rr)
         self.tc = TranslationFileCache(
@@ -769,7 +824,7 @@ class BaseParser:
         self.custom = get_custom_translation_file(sequel=2)
 
         self._img_path = None
-        self.lang = config.get_option("language")
+        self.lang = config.get_option("language", safe=False)
 
     def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
         self.rr[dat_file_name].build_index(column_id)
@@ -1241,7 +1296,7 @@ def make_inter_wiki_links(string):
         String formatted with inter wiki links
     """
 
-    _inter_wiki = _inter_wiki_re.get(config.get_option("language"))
+    _inter_wiki = _inter_wiki_re.get(config.get_option("language", safe=False))
     if _inter_wiki is None:
         return string
 
@@ -2119,19 +2174,16 @@ _KEYWORD_LINK_MAP = {
 # There should be better way to do get rr, right?
 @lru_cache(maxsize=1)
 def get_keywords_rr():
-    specification = load(version=config.get_option("version"))
-    return RelationalReader(
-        path_or_file_system=FileSystem(root_path=get_content_path(specification.sequel)),
-        files=["KeywordPopups.dat64"],
-        read_options={
-            "use_dat_value": False,
-            "auto_build_index": True,
-            "x64": True,
-        },
-        specification=specification,
-        raise_error_on_missing_relation=False,
-        language=config.get_option("language"),
+    """Load only KeywordPopups; a full relational read pulls in the world."""
+    specification = load(version=gameconstants.VERSION.POE2)
+    file_system = FileSystem(root_path=_get_poe2_data_path(None))
+    dat_file = DatFile("KeywordPopups.datc64", specification)
+    dat_file.read(
+        file_path_or_raw=file_system.get_file("Data/Balance/KeywordPopups.datc64"),
+        x64=True,
     )
+    dat_file.reader.build_index("Id")
+    return dat_file.reader
 
 
 # NOTE: Any changes here should be reflected in the wiki Module:Keyword
@@ -2146,12 +2198,11 @@ def process_keywords(text: str):
         """Resolve link using the _KEYWORD_LINK_MAP structure."""
         info = _KEYWORD_LINK_MAP.get(key)
 
-        rr = get_keywords_rr()
-        try:
-            # TODO: Might need to handle keys with different capitalisation
-            term = rr["KeywordPopups.dat64"].index["Id"][key]["Term"]
-        except KeyError:
-            term = key
+        term = key
+        keyword_reader = get_keywords_rr()
+        for record in keyword_reader.index["Id"].get(key, []):
+            term = record["Term"]
+            break
 
         # Get keyword title as link
         # Usually better than e.g. "DamagingAilments"

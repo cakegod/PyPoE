@@ -3,6 +3,7 @@
 Date: 2026-12-10  
 Base commit: `f29af416946b58a11250b861b88e8416382bb467` (`dev`)  
 Working branch: `fix/survey`  
+Push rule: the remote is authoritative. At the start of every turn run `git fetch origin fix/survey` and `git reset --hard origin/fix/survey`. This VM has no saved HTTPS credentials. App-created commits get new SHAs; a temporary SSH deploy key pushes the local commits unchanged. Reset before work either way.  
 Environment: Ubuntu 24.04, Python 3.12.3, Poetry 1.8.5. No Python 3.11
 interpreter is installed in this cloud VM. `pyproject.toml` allows `^3.11`, so
 3.12.3 is inside the declared range. CI and the README still target 3.11. The

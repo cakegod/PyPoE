@@ -1,50 +1,47 @@
-"""Check that the downloaded data cache can parse real tables.
+"""Check that the local data cache parses real PoE tables.
 
-The cache is built only when the index is missing. A second run reuses it.
+The cache is produced by ``scripts/fetch_poe_data.py``. This test does not
+download anything; the small no-download fixture lives in
+``tests/fixtures/minimal_data``.
 """
 
 import os
-import subprocess
-import sys
 from pathlib import Path
 
+import pytest
+
 from PyPoE.poe import constants
-from PyPoE.poe.file.dat import DatFile
 from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.specification import load
+from tests.data_utils import find_table_path, missing_table_reason, read_dat_file
 
 REPO = Path(__file__).resolve().parents[1]
-CACHE = Path(os.environ.get("PYPOE_DATA_DIR", REPO / ".cache" / "pypoe" / "3.30.0.6"))
-TABLES = {
-    "BaseItemTypes.dat": ("Data/BaseItemTypes.datc64", 5670),
-    "ItemClasses.dat": ("Data/ItemClasses.datc64", 105),
-    "SkillGems.dat": ("Data/SkillGems.datc64", 860),
-    "Stats.dat": ("Data/Stats.datc64", 23651),
+CACHE = Path(os.environ.get("PYPOE_DATA_DIR", REPO / ".cache" / "pypoe2" / "0.5.5.10"))
+TABLES_POE2 = {
+    "BaseItemTypes.dat": 5496,
+    "ItemClasses.dat": 118,
+    "SkillGems.dat": 1191,
+    "Stats.dat": 27299,
+}
+TABLES_POE1 = {
+    "BaseItemTypes.dat": 5670,
+    "ItemClasses.dat": 105,
+    "SkillGems.dat": 860,
+    "Stats.dat": 23651,
 }
 
 
-def test_cache_parses_real_tables():
+def test_cache_parses_real_tables(poe_version):
     if not (CACHE / "Bundles2" / "_.index.bin").is_file():
-        subprocess.run(
-            [
-                sys.executable,
-                str(REPO / "scripts" / "fetch_poe_data.py"),
-                "--cache",
-                str(CACHE.parent),
-                "--patch",
-                CACHE.name,
-            ],
-            check=True,
-        )
+        pytest.skip("data cache not found at %s; run scripts/fetch_poe_data.py --poe2" % CACHE)
 
-    specification = load(version=constants.VERSION.GENERATED)
+    specification = load(version=poe_version)
+    x64 = poe_version == constants.VERSION.POE2
     file_system = FileSystem(str(CACHE))
+    tables = TABLES_POE2 if x64 else TABLES_POE1
 
-    for name, (path, expected_rows) in TABLES.items():
-        data_file = DatFile(name, specification)
-        data_file.read(
-            file_path_or_raw=file_system.get_file(path),
-            use_dat_value=False,
-            x64=True,
-        )
-        assert len(data_file.reader.table_data) == expected_rows, name
+    for name, expected_rows in tables.items():
+        if find_table_path(file_system, name, specification, x64) is None:
+            pytest.skip(missing_table_reason(file_system, name, specification, x64))
+        data_file, _ = read_dat_file(file_system, name, specification, x64)
+        assert data_file.reader.table_rows == expected_rows, name

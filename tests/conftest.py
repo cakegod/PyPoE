@@ -41,6 +41,7 @@ from PyPoE.cli.exporter.core import setup_config
 # self
 from PyPoE.poe.constants import DISTRIBUTOR, VERSION
 from PyPoE.poe.file import dat
+from PyPoE.poe.file.bundle import Index
 from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.specification import load
 from PyPoE.poe.path import PoEPath
@@ -55,7 +56,9 @@ _argparse_versions = {
     "beta": VERSION.BETA,
     "alpha": VERSION.ALPHA,
     "generated": VERSION.GENERATED,
+    "poe2": VERSION.POE2,
 }
+_detected_version = None
 
 # =============================================================================
 # Classes
@@ -67,7 +70,27 @@ _argparse_versions = {
 
 
 def get_version(config):
-    return _argparse_versions[config.getoption("--poe-version")]
+    global _detected_version
+    option = config.getoption("--poe-version")
+    if option != "auto":
+        return _argparse_versions[option]
+    if _detected_version is not None:
+        return _detected_version
+
+    data_dir = os.environ.get("PYPOE_DATA_DIR")
+    _detected_version = VERSION.GENERATED
+    if data_dir:
+        index_path = os.path.join(data_dir, "Bundles2", "_.index.bin")
+        if os.path.isfile(index_path):
+            index = Index()
+            index.read(index_path)
+            try:
+                index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+            except FileNotFoundError:
+                pass
+            else:
+                _detected_version = VERSION.POE2
+    return _detected_version
 
 
 # =============================================================================
@@ -79,11 +102,11 @@ def pytest_addoption(parser):
     parser.addoption(
         "--poe-version",
         action="store",
-        choices=list(_argparse_versions.keys()),
-        default="generated",
+        choices=list(_argparse_versions) + ["auto"],
+        default="auto",
         help=(
-            "Target version of path of exile; different version will test "
-            "against different specifications."
+            "Target version of path of exile; auto detects PoE 2 from a "
+            "Data/Balance table in PYPOE_DATA_DIR."
         ),
     )
 
@@ -142,7 +165,7 @@ def poe_path(poe_version: VERSION) -> str:
 
     pytest.skip(
         "Game data not found. Set PYPOE_DATA_DIR to a directory containing "
-        "Bundles2/_.index.bin (for example .cache/pypoe/3.30.0.6), or install "
+        "Bundles2/_.index.bin (for example .cache/pypoe2/0.5.5.10), or install "
         "Path of Exile."
     )
 
@@ -153,13 +176,14 @@ def file_system(poe_path) -> FileSystem:
 
 
 @pytest.fixture(scope="session")
-def rr(file_system: FileSystem) -> dat.RelationalReader:
+def rr(file_system: FileSystem, poe_version: VERSION) -> dat.RelationalReader:
     return dat.RelationalReader(
         path_or_file_system=file_system,
+        specification=load(version=poe_version),
         read_options={
             # When we use this, speed > dat value features
             "use_dat_value": False,
-            "x64": True,
+            "x64": poe_version == VERSION.POE2,
         },
         raise_error_on_missing_relation=False,
     )

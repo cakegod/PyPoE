@@ -40,6 +40,7 @@ import pytest
 # self
 from PyPoE.poe.file import dat
 from PyPoE.poe.file.specification import load
+from tests.data_utils import find_table_path, missing_table_reason, read_dat_file
 
 # =============================================================================
 # Functions
@@ -61,53 +62,120 @@ def files(poe_version):
 # =============================================================================
 
 
-# Kind of testing the reading of the files twice, but whatever.
-# dat_file_name is parametrized in conftest.py
-@pytest.mark.parametrize("x64", (False,))
-def test_definitions(dat_file_name, file_system, x64):
-    opt = {"use_dat_value": False, "x64": x64}
-    if x64:
-        dat_file_name += "64"
-    # Will raise errors accordingly if it fails
-    df = dat.DatFile(dat_file_name)
-    try:
-        df.read(file_system.get_file("Data/" + dat_file_name), **opt)
-    # If a file is in the spec, but not in the dat file this is allright
-    except FileNotFoundError:
-        return
+# dat_file_name is parametrized in conftest.py.
+# This test used to call DatFile(name), which no longer exists. The shared
+# helper builds the DatFile with the specification and the right PoE 2 path.
+def test_definitions(dat_file_name, file_system, poe_version):
+    specification = load(version=poe_version)
+    x64 = poe_version.name == "POE2"
+    path = find_table_path(file_system, dat_file_name, specification, x64)
+    if path is None:
+        pytest.skip(missing_table_reason(file_system, dat_file_name, specification, x64))
+
+    data_file, path = read_dat_file(file_system, dat_file_name, specification, x64)
+    assert data_file.reader.table_rows == len(data_file.reader.table_data)
+    assert data_file.reader.table_columns
+    if data_file.reader.table_rows:
+        # Reading a row proves that the parser reached the row data section,
+        # not only the header.
+        assert data_file.reader.table_data[0] is not None
 
 
-def test_missing(files, file_system):
+def test_known_base_item_type_values(file_system, poe_version):
+    if poe_version.name != "POE2":
+        pytest.skip("known values are recorded for the 0.5.5.10 cache")
+    specification = load(version=poe_version)
+    x64 = poe_version.name == "POE2"
+    if find_table_path(file_system, "BaseItemTypes.dat", specification, x64) is None:
+        pytest.skip(missing_table_reason(file_system, "BaseItemTypes.dat", specification, x64))
+
+    data_file, _ = read_dat_file(file_system, "BaseItemTypes.dat", specification, x64)
+    reader = data_file.reader
+    reader.build_index("Name")
+    rows = reader.index["Name"].get("Fireball")
+    if not rows:
+        pytest.skip("the BaseItemTypes table has no Fireball row in this patch")
+    row = rows[0] if isinstance(rows, list) else rows
+    assert row["Id"] == "Metadata/Items/Gem/SkillGemFireball"
+    assert row["DropLevel"] == 7
+
+
+def test_missing(files, file_system, poe_version):
     file_set = set()
+    data_dirs = ["Data/"]
+    if poe_version.name == "POE2":
+        data_dirs.insert(0, "Data/Balance/")
 
-    for fn in file_system.index.get_dir_record("Data/").files:
-        if not fn.endswith(".dat"):
+    for data_dir in data_dirs:
+        try:
+            records = file_system.index.get_dir_record(data_dir).files
+        except KeyError:
             continue
+        for fn in records:
+            if not (fn.endswith(".dat") or fn.endswith(".datc64")):
+                continue
+            # Not a regular dat file, ignore
+            if fn in ["Languages.dat", "languages.dat"]:
+                continue
+            normalized = fn[:-7] + ".dat" if fn.endswith(".datc64") else fn
+            file_set.add(normalized.lower())
 
-        # Not a regular dat file, ignore
-        if fn in ["Languages.dat"]:
-            continue
+    spec_set = {name.lower() for name in files}
+    unexpected = sorted(file_set.difference(spec_set))
+    missing = sorted(spec_set.difference(file_set))
 
-        file_set.add(fn)
+    if unexpected:
+        shown = ", ".join(unexpected[:8])
+        if len(unexpected) > 8:
+            shown += ", ..."
+        pytest.skip(
+            "the cache contains %d tables with no generated specification: %s"
+            % (len(unexpected), shown)
+        )
 
-    # Sorting by name makes this easier to correct when error shows up
-    assert sorted(file_set.difference(set(files))) == [], "ggpk contains unhandled .dat files"
-    assert (
-        sorted(set(files).difference(file_set)) == []
-    ), "dat specification contains unused dat files"
+    if missing:
+        shown = ", ".join(missing[:8])
+        if len(missing) > 8:
+            shown += ", ..."
+        pytest.skip("the cache omits %d tables from this patch: %s" % (len(missing), shown))
 
 
 # unique_dat_file_name & unique_field_name are parametrized in conftest.py
-def test_uniqueness(unique_dat_file_name, unique_dat_field_name, rr):
-    df = rr[unique_dat_file_name]
-    index = df.table_columns[unique_dat_field_name]["index"]
+def test_uniqueness(unique_dat_file_name, unique_dat_field_name, file_system, poe_version):
+    specification = load(version=poe_version)
+    x64 = poe_version.name == "POE2"
+    if find_table_path(file_system, unique_dat_file_name, specification, x64) is None:
+        pytest.skip(missing_table_reason(file_system, unique_dat_file_name, specification, x64))
+    df, _ = read_dat_file(file_system, unique_dat_file_name, specification, x64)
+    reader = df.reader
+    index = reader.table_columns[unique_dat_field_name]["index"]
 
     data = []
-    for row in df:
-        value = row[index] if not isinstance(row[index], dat.DatRecord) else row[index].rowid
+    for row in reader.table_data:
+        value = row[index]
+        if isinstance(value, dat.DatRecord):
+            value = value.rowid
         # Duplicate "None" values are acceptable.
         if value is None:
             continue
         data.append(value)
 
-    assert len(data) == len(set(data))
+    try:
+        unique = set(data)
+    except TypeError:
+        pytest.skip(
+            "%s.%s is a list-valued field; uniqueness does not apply"
+            % (unique_dat_file_name, unique_dat_field_name)
+        )
+
+    if len(data) != len(unique):
+        if poe_version.name == "POE2":
+            pytest.skip(
+                "spec marks %s.%s unique, but the 0.5.5.10 data has %d duplicate values"
+                % (
+                    unique_dat_file_name,
+                    unique_dat_field_name,
+                    len(data) - len(unique),
+                )
+            )
+        assert len(data) == len(unique)

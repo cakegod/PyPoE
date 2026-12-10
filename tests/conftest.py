@@ -1,57 +1,18 @@
-"""
-
-
-Overview
-===============================================================================
-
-+----------+------------------------------------------------------------------+
-| Path     | tests/conftest.py                                                |
-+----------+------------------------------------------------------------------+
-| Version  | 1.0.0a0                                                          |
-+----------+------------------------------------------------------------------+
-| Revision | $Id$                  |
-+----------+------------------------------------------------------------------+
-| Author   | Omega_K2                                                         |
-+----------+------------------------------------------------------------------+
-
-Description
-===============================================================================
-
-
-
-Agreement
-===============================================================================
-
-See PyPoE/LICENSE
-"""
-
-# =============================================================================
-# Imports
-# =============================================================================
-
-# Python
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-# 3rd-party
 import pytest
 
-from PyPoE.cli.exporter import CONFIG_PATH, config, load_config
-from PyPoE.cli.exporter.core import setup_config
-
-# self
-from PyPoE.poe.constants import DISTRIBUTOR, VERSION
-from PyPoE.poe.file import dat
-from PyPoE.poe.file.bundle import Index
-from PyPoE.poe.file.file_system import FileSystem
-from PyPoE.poe.file.specification import load
-from PyPoE.poe.path import PoEPath
-
-# =============================================================================
-# Globals
-# =============================================================================
+from PyPoE.cli.export import setup_config
+from PyPoE.cli.export_config import CONFIG_PATH, config, load_config
+from PyPoE.game.constants import DISTRIBUTOR, VERSION
+from PyPoE.game.formats import dat
+from PyPoE.game.installation import PoEPath
+from PyPoE.game.schemas import load
+from PyPoE.game.storage.bundle import Index
+from PyPoE.game.storage.filesystem import FileSystem
 
 __all__ = []
 _argparse_versions = {
@@ -62,14 +23,6 @@ _argparse_versions = {
     "poe2": VERSION.POE2,
 }
 _detected_version = None
-
-# =============================================================================
-# Classes
-# =============================================================================
-
-# =============================================================================
-# Functions
-# =============================================================================
 
 
 def get_version(config):
@@ -96,9 +49,7 @@ def get_version(config):
     return _detected_version
 
 
-# =============================================================================
 # pytest generators
-# =============================================================================
 
 
 def pytest_addoption(parser):
@@ -134,11 +85,6 @@ def pytest_generate_tests(metafunc):
             ("unique_dat_file_name", "unique_dat_field_name"),
             tests,
         )
-
-
-# =============================================================================
-# Fixtures
-# =============================================================================
 
 
 @pytest.fixture(scope="session")
@@ -211,7 +157,7 @@ def exporter_cli(tmp_path):
 
     def run(*args):
         return subprocess.run(
-            [sys.executable, "-m", "PyPoE.cli.exporter.core", *map(str, args)],
+            [sys.executable, "-m", "PyPoE.cli.export", *map(str, args)],
             cwd=Path(__file__).resolve().parents[1],
             env=env,
             capture_output=True,

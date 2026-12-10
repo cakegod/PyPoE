@@ -10,7 +10,7 @@ without a game install or a network download.
 - Extracted with `FileSystem.get_file("Data/ItemClasses.datc64")`.
 - There is no `Bundles2/_.index.bin` and no `Content.ggpk`. `FileSystem` falls
   back to the file on disk.
-- `tests/test_minimal_data.py` reads the table and runs the real JSON export
+- `tests/integration/test_dat_export.py` reads the table and runs the real JSON export
   handler against this directory.
 
 The data is a small sample for tests. It is not a full game data set.

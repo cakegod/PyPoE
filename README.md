@@ -52,8 +52,8 @@ The legacy `export.bash --poe2 --cache` combination is not supported: PoE 2 dry 
 
 ## More
 
-- [Release-day runbook](docs/RELEASE-DAY.md)
-- [PoE 2 dry-run evidence](docs/POE2-DRYRUN.md)
-- [Ascendancy builder](docs/POE2-ASCENDANCY-BUILDER.md)
-- [Development guide](docs/DEVELOPMENT.md)
+- [Release-day runbook](docs/guides/release.md)
+- [PoE 2 dry-run evidence](docs/history/poe2-dryrun.md)
+- [Ascendancy builder](docs/guides/poe2-ascendancy-builder.md)
+- [Development guide and source layout](docs/guides/development.md#source-layout)
 - [Contributing](CONTRIBUTING.md)

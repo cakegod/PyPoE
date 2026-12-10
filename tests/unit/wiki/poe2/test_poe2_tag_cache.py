@@ -1,0 +1,47 @@
+"""Focused tests for the PoE 2 wiki performance changes."""
+
+from PyPoE.wiki.poe2 import parser
+
+
+class _Table:
+    def __init__(self):
+        self.index = {}
+        self.built = []
+
+    def build_index(self, column):
+        self.built.append(column)
+        self.index[column] = {}
+
+
+class _Reader(dict):
+    pass
+
+
+def test_tag_handler_reuses_reader_indexes():
+    reader = _Reader()
+    base_items = _Table()
+    words = _Table()
+    reader["BaseItemTypes.dat64"] = base_items
+    reader["Words.dat64"] = words
+
+    first = parser._tag_handler_for(reader)
+    second = parser._tag_handler_for(reader)
+
+    assert first is second
+    assert base_items.built == ["Name"]
+    assert words.built == ["Text"]
+
+
+def test_tag_handler_keeps_existing_indexes():
+    reader = _Reader()
+    base_items = _Table()
+    words = _Table()
+    base_items.index["Name"] = {}
+    words.index["Text"] = {}
+    reader["BaseItemTypes.dat64"] = base_items
+    reader["Words.dat64"] = words
+
+    parser._tag_handler_for(reader)
+
+    assert base_items.built == []
+    assert words.built == []

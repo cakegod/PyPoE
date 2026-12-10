@@ -1,54 +1,14 @@
-"""
-GGPK User Interface Classes
+"""Compatibility namespace for the former exporter package."""
 
-Overview
-===============================================================================
-
-+----------+------------------------------------------------------------------+
-| Path     | PyPoE/cli/exporter/__init__.py                                   |
-+----------+------------------------------------------------------------------+
-| Version  | 1.0.0a0                                                          |
-+----------+------------------------------------------------------------------+
-| Revision | $Id$                  |
-+----------+------------------------------------------------------------------+
-| Author   | Omega_K2                                                         |
-+----------+------------------------------------------------------------------+
-
-Description
-===============================================================================
-
-Creates a qt User Interface to browse GGPK files.
-
-Agreement
-===============================================================================
-
-See PyPoE/LICENSE
-"""
-
-from pathlib import Path
-
-from PyPoE import _get_app_dir
-from PyPoE.cli.config import ConfigHelper
+from PyPoE._compat import install
+from PyPoE.cli import export_config
+from PyPoE.cli.export_config import config
+from PyPoE.cli.export_config import load_config as load_config
 
 __all__ = ["CONFIG_PATH", "config"]
 
-# All exporter modules share this object; keep it in memory until the CLI runs.
-config = ConfigHelper(infile=[])
-
-
-def _config_path():
-    return Path(_get_app_dir()) / "exporter.conf"
+install()
 
 
 def __getattr__(name):
-    if name == "CONFIG_PATH":
-        return str(_config_path())
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-def load_config():
-    """Load persisted options at CLI startup, retaining the shared object."""
-    path = _config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    config.clear()
-    config.__init__(infile=str(path))
+    return getattr(export_config, name)

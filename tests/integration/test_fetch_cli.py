@@ -1,0 +1,140 @@
+import json
+import struct
+
+import pytest
+from fnvhash import fnv1a_64
+
+from PyPoE.cli import fetch
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
+from PyPoE.game.storage.filesystem import FileSystem
+
+TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
+BUNDLE = "test.bundle.bin"
+RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
+
+
+def _bundle(data):
+    # Oodle raw block in a single Kraken chunk. No native encoder is needed.
+    raw = b"\x4c\x06" + data
+    size = len(data)
+    return (
+        struct.pack("<III", size, len(raw), 52)
+        + struct.pack("<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, len(raw), 1, 256, 0, 0, 0, 0)
+        + struct.pack("<I", len(raw))
+        + raw
+    )
+
+
+@pytest.fixture
+def fetch_fixture(tmp_path, monkeypatch):
+    index = _bundle(
+        struct.pack("<II4sII", 1, 4, b"test", len(RAW_DAT), 1)
+        + struct.pack("<QIII", fnv1a_64(TABLE.lower().encode() + b"++"), 0, 0, len(RAW_DAT))
+        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
+        + _bundle(b"\0")
+    )
+    downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
+    calls = []
+
+    def download(url, destination):
+        name = url.rsplit("/", 1)[-1]
+        calls.append(name)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(downloads[name])
+
+    monkeypatch.setattr(fetch, "download", download)
+
+    def run(*extra):
+        return fetch.main(["--poe2", "--cache", str(tmp_path), "--patch", "0.0.0", *extra])
+
+    return run, tmp_path / "0.0.0", calls, downloads
+
+
+def test_fetch_cache_hit_and_refetch(fetch_fixture):
+    run, root, calls, _ = fetch_fixture
+    assert run("--tables", "ItemClasses") == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    path = root / Index.PATH
+    assert path.is_file()
+    assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
+    manifest = root / "manifest.json"
+    content = json.loads(manifest.read_text())
+    assert content["tables"] == {"Data/Balance/ItemClasses.datc64": BUNDLE}
+
+    calls.clear()
+    assert run("--tables", "ItemClasses", "--check") == 0
+    assert run("--tables", "ItemClasses") == 0
+    assert calls == []
+
+    bundle = root / "Bundles2" / BUNDLE
+    for invalidate in (lambda: bundle.unlink(), lambda: bundle.write_bytes(b"corrupt")):
+        invalidate()
+        assert run("--tables", "ItemClasses", "--check") == 1
+        assert calls == []
+        assert run("--tables", "ItemClasses") == 0
+        assert calls == [BUNDLE]
+        calls.clear()
+
+    assert run("--tables", "ItemClasses", "--force") == 0
+    assert calls == ["_.index.bin", BUNDLE]
+
+
+def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
+    run, root, calls, downloads = fetch_fixture
+    downloads[BUNDLE] = _bundle(b"too short")
+    assert run("--tables", TABLE) == 1
+    assert "is short" in capsys.readouterr().err
+    assert not (root / "manifest.json").exists()
+    calls.clear()
+    assert run("--tables", TABLE, "--check") == 1
+    assert calls == []
+
+
+def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
+    run, root, calls, _ = fetch_fixture
+    assert run("--check") == 1
+    assert "cache incomplete:" in capsys.readouterr().out
+    assert calls == []
+
+    assert run() == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    content = json.loads((root / "manifest.json").read_text())
+    assert content["tables"] == {TABLE: BUNDLE}
+    capsys.readouterr()
+
+    index_reads = []
+    read_index = fetch.read_index
+
+    def track_index(path):
+        index_reads.append(path)
+        return read_index(path)
+
+    monkeypatch.setattr(fetch, "read_index", track_index)
+    calls.clear()
+    assert run("--tables", TABLE, "--check") == 0
+    assert index_reads == []  # Explicit requests can use the manifest alone.
+    assert "cache complete:" in capsys.readouterr().out
+    assert run("--check") == 0
+    assert index_reads == [root / Index.PATH]
+    assert "cache complete:" in capsys.readouterr().out
+    assert calls == []
+
+
+def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixture, monkeypatch):
+    run, root, calls, downloads = fetch_fixture
+    assert run() == 0
+    bundle = root / "Bundles2" / BUNDLE
+    bundle.unlink()
+    cache_is_valid = fetch.cache_is_valid
+
+    def finish_bundle_after_check(*args):
+        valid = cache_is_valid(*args)
+        if not valid:
+            bundle.write_bytes(downloads[BUNDLE])
+        return valid
+
+    monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
+    calls.clear()
+    assert run("--check") == 0
+    assert calls == []

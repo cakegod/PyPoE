@@ -1,0 +1,83 @@
+""".. autofunction:: load"""
+
+import importlib
+from importlib.machinery import SourceFileLoader
+
+from PyPoE.game import constants
+
+__all__ = ["load"]
+
+
+def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=None):
+    """
+    Loads a specification from a python module that can be used for the dat
+    files.
+    The file must implement the classes from
+    :py:mod:`PyPoE.game.schemas.fields` and expose the specification
+    with a variable "specification" for this to work properly.
+
+    Since this function is using python imports specifications are
+    automatically cached once loaded. If using a cached version is not desired
+    set the reload parameter to True.
+
+    .. warning::
+        Please note that many usages of the reload function will cause a memory
+        leak since python does not remove old modules from it's cache.
+
+    Parameters
+    ----------
+    path :  str
+        If specified, read the specified python module as specification
+    version : constants.VERSION
+        Version of the game to load the specification for; only works if
+        path is not specified.
+    reload : bool
+        Whether to reload the specified specification.
+    validate : bool or None
+        Whether additional validation will be run on the Specification.
+        By default (None), this will only occur when custom specifications are
+        loaded and not when default specifications are loaded.
+
+    Returns
+    -------
+    :class:`ConfigObj`
+        returns the ConfigObj of the read file.
+
+
+    Raises
+    ------
+    ValueError
+        if version passed is not valid
+    SpecificationError
+        if validation is enabled and any issues occur
+    """
+    if path is None:
+        if validate is None:
+            validate = False
+
+        if version in (
+            constants.VERSION.STABLE,
+            constants.VERSION.BETA,
+            constants.VERSION.ALPHA,
+            constants.VERSION.GENERATED,
+            constants.VERSION.POE2,
+        ):
+            schema_name = (
+                "poe2" if version == constants.VERSION.POE2 else f"poe1.{version.name.lower()}"
+            )
+            module = importlib.import_module(f"{__package__}.{schema_name}")
+        else:
+            raise ValueError("Unknown version or version currently not supported: %s" % version)
+    else:
+        if validate is None:
+            validate = True
+
+        module = SourceFileLoader("", path).load_module()
+
+    if reload:
+        importlib.reload(module)
+
+    if validate:
+        module.specification.validate()
+
+    return module.specification

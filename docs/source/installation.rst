@@ -96,7 +96,7 @@ Invoking PIP
 To use the development install which allows editable you can specify **-e** on
 the commandline.
 
-By default, PyPoE only installs the dependencies for the core (PyPoE.poe).
+By default, PyPoE only installs the dependencies for the core (PyPoE.game).
 However, there are additional packages available:
 
 +-----------+-----------------------------------------------------------------+

@@ -1,7 +1,7 @@
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["PyPoE/ui", "*.md"]
+extend-exclude = ["PyPoE/legacy_ui", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I"]
@@ -27,13 +27,13 @@ authors = ["Fábio Rodrigues Sousa <cakegod@users.noreply.github.com>"]
 license = "GPL-3.0-only"
 readme = "README.md"
 packages = [
-    { include = "PyPoE", from = "." },
+    { include = "PyPoE" },
 ]
 
 [tool.poetry.scripts]
-pypoe_exporter = 'PyPoE.cli.exporter.core:main'
+pypoe_exporter = 'PyPoE.cli.export:main'
 pypoe_fetch = 'PyPoE.cli.fetch:main'
-pypoe_schema_import = 'PyPoE.poe.file.specification.generation.import_dat_schema:main'
+pypoe_schema_import = 'PyPoE.game.schemas.generator.import_schema:main'
 
 [tool.poetry.dependencies]
 python = "^3.11"

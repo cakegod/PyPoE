@@ -1,0 +1,1 @@
+"""PyPoE game storage."""

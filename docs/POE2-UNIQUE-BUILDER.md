@@ -9,8 +9,9 @@ committed poe2db snapshot instead:
 - Data: `PyPoE/cli/exporter/poe2wiki/data/poe2db_uniques.json`
 - Fetch script: `scripts/fetch_poe2db_uniques.py`
 - Builder: `pypoe_exporter poe2wiki uniques`
-- Snapshot: 432 unique pages, fetched 2026-12-10, with the poe2db source URL on
-  every row.
+- Snapshot: 432 unique pages from 495 list cards, fetched 2026-12-10, with the
+  poe2db source URL on every row. The other 63 cards are variants that point
+  to existing pages.
 
 The historical client-data investigation is kept below. It explains why the
 snapshot is needed and what the client data still cannot supply.

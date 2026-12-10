@@ -99,13 +99,13 @@ def release_memory(level=2, trim=True):
 
 
 class Builder:
-    def __init__(self, name, parser_class, method, chunk=0, table=None, data_file=None):
+    def __init__(self, name, parser_class, method, chunk=0, table=None, required_file=None):
         self.name = name
         self.parser_class = parser_class
         self.method = method
         self.chunk = chunk
         self.table = table
-        self.data_file = data_file
+        self.required_file = required_file
 
 
 # Fixed release-day order. The order puts the largest and most stable builders
@@ -114,7 +114,7 @@ BUILDERS = (
     # Chunk the large row sets. The item parser and its tables are large;
     # one small result at a time keeps the run below the VM memory limit.
     Builder("items", ItemsParser, "by_rowid", chunk=25, table="BaseItemTypes.dat64"),
-    Builder("uniques", UniquesParser, "all", data_file=UniquesParser.DATA_FILE),
+    Builder("uniques", UniquesParser, "all", required_file=UniquesParser.DATA_FILE),
     Builder("mods", ModParser, "by_rowid", chunk=250, table="Mods.dat64"),
     Builder(
         "passive",
@@ -340,11 +340,7 @@ class AllCommandHandler(ExporterHandler):
                 pages = created = updated = blocked = 0
                 builder_failures = 0
                 error = ""
-                if builder.name == "uniques" and not os.path.isfile(builder.data_file):
-                    console(
-                        "Not run: uniques (missing data file %s)" % builder.data_file,
-                        msg=Msg.warning,
-                    )
+                if builder.required_file and not os.path.isfile(builder.required_file):
                     elapsed = time.perf_counter() - builder_started
                     results.append(
                         {
@@ -356,6 +352,7 @@ class AllCommandHandler(ExporterHandler):
                             "failures": 0,
                             "time": elapsed,
                             "error": "",
+                            "not_run": "missing data file %s" % builder.required_file,
                         }
                     )
                     continue
@@ -524,6 +521,9 @@ class AllCommandHandler(ExporterHandler):
             console("Peak memory: %.1f MB" % peak_mb)
         else:
             console("Peak memory: not available on this platform")
+        for row in results:
+            if row.get("not_run"):
+                console("Not run: %s (%s)" % (row["name"], row["not_run"]), msg=Msg.warning)
         console(
             "Not run: skill gems (1,148 pages; Skill: namespace has no pages on poe2wiki).",
             msg=Msg.warning,

@@ -183,6 +183,11 @@ def canonical_url(href):
     return SITE_ROOT + "/us/" + href
 
 
+def count_list_cards(html):
+    root = parse_html(html)
+    return sum(node.tag == "div" and node.attrs.get("class") == "col" for node in walk(root))
+
+
 def parse_list(html):
     root = parse_html(html)
     rows = []
@@ -432,7 +437,12 @@ def main():
         "schema_version": 1,
         "source": LIST_URL,
         "fetched_at": fetched_at,
+        "list_cards": count_list_cards(list_html),
         "count": len(uniques),
+        "coverage_note": (
+            "The list has variant cards that point to existing unique pages. "
+            "Pages that are not linked from the list are not included."
+        ),
         "uniques": uniques,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

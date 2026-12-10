@@ -214,6 +214,63 @@ The Everlasting Gaze has [[legacy variant]]s.
 {{Navbox Unique Items}}
 ```
 
+## Value hunt: every table and every name hit
+
+I scanned all **2,997** `.datc64`/`.dat` files under `Data/` in the cache.
+The scan used the raw UTF-16 string data, then parsed every hit table to get
+the row and column. The exact names are in **four English tables**. The other
+hits are localized copies of `Words.dat` and endgame reward tables.
+
+| Table | Column | Row | Exact value |
+|---|---|---:|---|
+| `Words.dat` | `Text`, `Text2` | 1466 | `Widowhail` |
+| `Words.dat` | `Text`, `Text2` | 1428 | `Ghostwrithe` |
+| `Words.dat` | `Text`, `Text2` | 1683 | `The Everlasting Gaze` |
+| `LeagueInfo.dat` | `PanelItems` | 245 | `Metadata/LeagueInfoPanelItems/Crucible/Widowhail.itemblob` |
+| `LeagueInfo.dat` | `PanelItems` | 211 | `Metadata/LeagueInfoPanelItems/Kalandra/Ghostwrithe.itemblob` |
+| `EndgamePlayerHideoutRewards.dat` | `Id`, `Unknown2` | 1164 | `Widowhail` |
+| `EndgamePlayerHideoutRewards.dat` | `Id`, `Unknown2` | 876 | `Ghostwrithe` |
+| `EndgamePlayerHideoutRewards.dat` | `Unknown2` | 1051 | `The Everlasting Gaze` |
+| `ItemVisualIdentity.dat` | `DDSFile`, `AOFile`, `AOFile2` | 15982 | `.../Widowhail.dds`, `.../WidowhailDrop.ao` |
+| `ItemVisualIdentity.dat` | `DDSFile`, `AOFile` | 15348 | `.../Ghostwrithe.dds`, `.../GhostwritheDrop.ao` |
+| `ItemVisualIdentity.dat` | `DDSFile`, `AOFile` | 14322 | `.../WidowhailBow.dds`, `.../WidowHailDrop.ao` |
+
+The `LeagueInfo` `.itemblob` paths are not in the 4,325,204-entry bundle
+index. `get_file()` raises `FileNotFoundError`, so those blobs cannot be read.
+
+### What the hit tables can link
+
+| Table | Possible link | What it cannot supply |
+|---|---|---|
+| `Words.dat` | `Text`/`Text2` name; `UniqueStashLayout.WordsKey` points here | base item, mods, flavour |
+| `UniqueStashLayout.dat` | `WordsKey` -> name; `ItemVisualIdentityKey` -> art; `UniqueStashTypesKey` -> stash category | base item, mod ids, flavour |
+| `EndgamePlayerHideoutRewards.dat` | `Id`/`Unknown2` -> name; `Unknown0` reward number | base item, mods, flavour |
+| `LeagueInfo.dat` | `PanelItems` -> `.itemblob` path | path is absent from the index |
+| `ItemVisualIdentity.dat` | `DDSFile`/`AOFile` -> art; `UniqueStat1..4` are null for these rows | base item, mods, flavour |
+| `Mods.dat` | `Id` -> `UniqueQuiverModifierEffect1`; `Stat1..8`, `StatNMin`, `StatNMax` -> display text | no owner: no unique name or base |
+| `FlavourText.dat` | `Id` -> text | no unique name or base link |
+
+The parsed `UniqueStashLayout` rows are:
+
+| Row | `WordsKey.Text` | `UniqueStashTypesKey.Id` | `ItemVisualIdentityKey.Id` |
+|---:|---|---|---|
+| 214 | `Widowhail` | `Bow` | `FourUniqueBow1` |
+| 18 | `Ghostwrithe` | `Body Armour` | `FourUniqueBodyInt1_` |
+| 142 | `The Everlasting Gaze` | `Amulet` | `FourUniqueAmulet3` |
+
+No table has both a unique name and a base item, a mod list, or a flavour
+text. The link is not a name-string link that was missed: the only name
+strings are the four tables above, and none has the needed second column.
+
+The full path list is [poe2_unique_paths.csv](poe2_unique_paths.csv):
+**5,416 paths** whose names contain `Unique`, `Relic`, `Stash`, `Words` or
+`Itemised`, with `file_size`. Of those, **197** are `.dat`/`.datc64` files.
+No `UniqueItems.dat` path is present.
+
+PoE 1 does not have a builder to port. Its `admin/unique.py` copies a live
+wiki page and fuzzy-matches names; it does not read a unique definition from
+tables. PoE 1 `UniqueStashLayout` has the same name, art and category shape.
+
 ## Why the builder cannot be made from this data
 
 The loaded 0.5.5.10 data has 1,026 table records and 1,312 generated

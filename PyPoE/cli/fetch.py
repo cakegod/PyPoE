@@ -22,6 +22,7 @@ import urllib.request
 from pathlib import Path
 
 from PyPoE.poe.file.bundle import Bundle, Index
+from PyPoE.poe.file.table_paths import find_table, table_candidates
 
 DEFAULT_PATCH_POE1 = "3.30.0.6"
 DEFAULT_PATCH_POE2 = "0.5.5.10"
@@ -35,8 +36,6 @@ DEFAULT_TABLES_POE1 = (
 )
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
-TABLE_PREFIX_POE1 = "Data"
-TABLE_PREFIX_POE2 = "Data/Balance"
 
 
 def sha256(path):
@@ -118,25 +117,6 @@ def cache_is_valid(manifest, cache, tables):
     return True
 
 
-def table_stem(name):
-    for suffix in (".datc64", ".dat64", ".dat"):
-        if name.endswith(suffix):
-            return name[: -len(suffix)]
-    return name
-
-
-def table_path(name, poe2=False):
-    suffix = ".datc64" if poe2 else ".dat"
-    prefix = TABLE_PREFIX_POE2 if poe2 else TABLE_PREFIX_POE1
-    return "%s/%s%s" % (prefix, table_stem(name), suffix)
-
-
-def table_file(name, poe2=False):
-    if name.startswith("Data/"):
-        return name
-    return table_path(name, poe2=poe2)
-
-
 def all_poe2_tables(index):
     from PyPoE.poe import constants
     from PyPoE.poe.file.specification import load
@@ -146,15 +126,11 @@ def all_poe2_tables(index):
     for name in specification:
         if not name.endswith(".dat"):
             continue
-        stem = name[:-4]
-        for prefix in (TABLE_PREFIX_POE2, TABLE_PREFIX_POE1):
-            path = "%s/%s.datc64" % (prefix, stem)
-            try:
-                index.get_file_record(path)
-            except FileNotFoundError:
-                continue
-            found.append(path)
-            break
+        try:
+            path, _ = find_table(name, index.get_file_record, sequel=2)
+        except FileNotFoundError:
+            continue
+        found.append(path)
     return sorted(set(found))
 
 
@@ -229,10 +205,13 @@ def _main(args=None):
     tables = options.tables
     if tables is None and not options.poe2:
         tables = DEFAULT_TABLES_POE1
+    sequel = 2 if options.poe2 else 1
     if tables is not None:
-        tables = [table_file(table, poe2=options.poe2) for table in tables]
+        # Keep the primary candidate as a stable manifest key, even when the
+        # table is found at a fallback path inside the index.
+        tables = {table_candidates(name, sequel=sequel)[0]: name for name in tables}
 
-    if tables is not None and cache_is_valid(manifest, cache, tables):
+    if tables is not None and not options.force and cache_is_valid(manifest, cache, tables):
         print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
         return 0
     if options.check and tables is None and not (cache / "Bundles2/_.index.bin").is_file():
@@ -264,7 +243,7 @@ def _main(args=None):
 
     index = read_index(index_path)
     if tables is None:
-        tables = all_poe2_tables(index)
+        tables = {path: path for path in all_poe2_tables(index)}
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return 1
@@ -283,12 +262,11 @@ def _main(args=None):
         return 1
 
     bundle_records = {}
-    for table in tables:
-        file_name = table_file(table, poe2=options.poe2)
+    for table, requested in tables.items():
         try:
-            record = index.get_file_record(file_name)
-        except FileNotFoundError:
-            print("table not found in index: %s" % file_name, file=sys.stderr)
+            _, record = find_table(requested, index.get_file_record, sequel=sequel)
+        except FileNotFoundError as exc:
+            print(f"Table not found in index: {exc}", file=sys.stderr)
             return 1
         table_bundles[table] = record.bundle.file_name
         bundle_records.setdefault(record.bundle.file_name, []).append(record)

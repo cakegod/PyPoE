@@ -154,10 +154,15 @@ class FileSystem:
             except FileNotFoundError:
                 pass
             else:
-                if self.ggpk:
-                    fr.bundle.read(self.ggpk[fr.bundle.ggpk_path].record.extract())
-                else:
-                    fr.bundle.read(os.path.join(self.root_path, fr.bundle.ggpk_path))
+                try:
+                    if self.ggpk:
+                        fr.bundle.read(self.ggpk[fr.bundle.ggpk_path].record.extract())
+                    else:
+                        fr.bundle.read(os.path.join(self.root_path, fr.bundle.ggpk_path))
+                except FileNotFoundError as exc:
+                    raise OSError(
+                        f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
+                    ) from exc
                 return fr.get_file()
 
         # If the file is in the index, this section can't be reached
@@ -172,7 +177,7 @@ class FileSystem:
         try:
             with open(os.path.join(self.root_path, path), "rb") as f:
                 return f.read()
-        except (OSError, FileNotFoundError):
+        except FileNotFoundError:
             raise FileNotFoundError(
                 f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
             )

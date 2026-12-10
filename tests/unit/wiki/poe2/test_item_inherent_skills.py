@@ -1,6 +1,7 @@
 """Focused test for inherent skill level ranges on weapons."""
 
 from collections import OrderedDict
+from unittest.mock import MagicMock
 
 from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -23,7 +24,8 @@ class _Record(dict):
 
 def _parser(**tables):
     parser = object.__new__(ItemsParser)
-    parser.rr = tables
+    parser.rr = MagicMock()
+    parser.rr.__getitem__.side_effect = tables.__getitem__
     return parser
 
 

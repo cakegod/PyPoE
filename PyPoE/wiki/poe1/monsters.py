@@ -1,7 +1,6 @@
 """https://poewiki.net"""
 
 from collections import OrderedDict
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.poe1 import parser
@@ -108,16 +107,10 @@ class MonsterCommandHandler(ExporterHandler):
         self.add_format_argument(parser)
 
 
-class MonsterParser(MonsterSelection, parser.BaseParser):
+class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
     _files = [
         "MonsterVarieties.datc64",
     ]
-
-    _area_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name="MonsterVarieties.datc64",
-        error_msg="Several monsters have not been found:\n%s",
-    )
 
     _COPY_KEYS = OrderedDict(
         (

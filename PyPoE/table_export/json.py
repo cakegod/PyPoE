@@ -3,17 +3,44 @@
 .dat export to JSON
 """
 
+from __future__ import annotations
+
 import argparse
+from collections.abc import Mapping, Sequence
 from json import dump
+from pathlib import Path
+from typing import NotRequired, TypedDict
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.schemas.fields import Field, VirtualField
 from PyPoE.table_export.command import DatExportError, DatExportHandler
 
 __all__ = ["JSONExportHandler"]
 
 
+ColumnHeader = dict[str, object]
+Header = list[ColumnHeader] | dict[str, ColumnHeader]
+
+
+class JSONTable(TypedDict):
+    filename: str
+    header: Header
+    data: Sequence[DatRecord | dict[str, object]]
+    virtual_header: NotRequired[Header]
+    record_length: NotRequired[int]
+
+
+def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> Header:
+    columns = {
+        name: {"name": name, "rowid": index, **field.as_dict()}
+        for index, (name, field) in enumerate(fields.items())
+    }
+    return columns if by_name else list(columns.values())
+
+
 class JSONExportHandler(DatExportHandler):
-    def __init__(self, sub_parser):
+    def __init__(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         """
 
         :type sub_parser: argparse._SubParsersAction
@@ -25,6 +52,7 @@ class JSONExportHandler(DatExportHandler):
         )
         self.json.add_argument(
             "target",
+            type=Path,
             help="target to export to",
         )
 
@@ -64,59 +92,39 @@ class JSONExportHandler(DatExportHandler):
 
         self.add_default_arguments(self.json)
 
-    def handle(self, args):
+    def handle(self, args: argparse.Namespace) -> int:
         try:
-            super().handle(args)
-            dat_files = self._read_dat_files(args)
+            plan = self._plan(args)
+            tables = list(self._iter_dat_files(plan))
         except DatExportError as e:
             console(str(e), msg=Msg.error)
             return 1
 
-        dict_spec = args.spec.as_dict()
-
         with open(args.target, mode="w", encoding="ascii" if args.ascii else "utf-8") as f:
             console("Building data object...")
-            out = []
-
-            for file_name in args.files:
-                dat_file = dat_files[file_name]
-
-                header = [
-                    dict({"name": name, "rowid": index}, **props)
-                    for index, (name, props) in enumerate(dict_spec[file_name]["fields"].items())
-                ]
-
-                virtual_header = [
-                    dict({"name": name, "rowid": index}, **props)
-                    for index, (name, props) in enumerate(
-                        dict_spec[file_name]["virtual_fields"].items()
-                    )
-                ]
-
-                if args.use_object_format:
-                    out_obj = {
-                        "filename": file_name,
-                        "header": {row["name"]: row for row in header},
-                        "data": [
-                            {cid: row[i] for i, cid in enumerate(dat_file.reader.columns_data)}
-                            for row in dat_file.reader.table_data
-                        ],
-                    }
-
-                    virtual_header = {row["name"]: row for row in virtual_header}
+            out: list[JSONTable] = []
+            by_name: bool = args.use_object_format
+            for table in tables:
+                file_name, reader = table.request.key, table.reader
+                spec = reader.specification
+                data: Sequence[DatRecord | dict[str, object]]
+                if by_name:
+                    data = [
+                        {name: row[index] for index, name in enumerate(spec.columns_data)}
+                        for row in reader.table_data
+                    ]
                 else:
-                    out_obj = {
-                        "filename": file_name,
-                        "header": header,
-                        "data": dat_file.reader.table_data,
-                    }
+                    data = reader.table_data
 
+                out_obj: JSONTable = {
+                    "filename": file_name,
+                    "header": _header(spec.fields, by_name),
+                    "data": data,
+                }
                 if args.include_virtual_fields:
-                    out_obj["virtual_header"] = virtual_header
-
+                    out_obj["virtual_header"] = _header(spec.virtual_fields, by_name)
                 if args.include_record_length:
-                    out_obj["record_length"] = dat_files[file_name].reader.table_record_length
-
+                    out_obj["record_length"] = reader.table_record_length
                 out.append(out_obj)
 
             console('Dumping data to "%s"...' % args.target)
@@ -124,3 +132,4 @@ class JSONExportHandler(DatExportHandler):
             dump(out, f, ensure_ascii=args.ascii, indent=4)
 
         console("Done.")
+        return 0

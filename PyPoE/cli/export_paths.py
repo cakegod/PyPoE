@@ -15,7 +15,7 @@ __all__ = [
 ]
 
 
-def get_content_path(sequel=1):
+def get_content_path(sequel: int = 1) -> str:
     """
     Returns the path to the current content.ggpk based on the specified
     config variables for the version & distributor.
@@ -25,7 +25,9 @@ def get_content_path(sequel=1):
 
     :raises SetupError: if no valid path was found.
     """
-    path = config.get_option("ggpk_path")
+    path: object = config.get_option("ggpk_path")
+    if not isinstance(path, str):
+        raise ValueError("ggpk_path must be a filesystem path or URL")
     if path == "":
         args = config.get_option("version"), config.get_option("distributor")
         paths = PoEPath(*args).get_installation_paths()

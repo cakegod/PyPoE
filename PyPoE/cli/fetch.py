@@ -15,13 +15,15 @@ so a second run checks the cache and skips the network.
 import argparse
 import hashlib
 import json
+import re
 import sys
 import time
 import traceback
 import urllib.request
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
-from typing import TypedDict
 
 from PyPoE.game.formats.table_paths import find_table, table_candidates
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
@@ -40,15 +42,87 @@ BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
 
 
-class FileDigest(TypedDict):
+@dataclass(frozen=True, slots=True)
+class PatchVersion:
+    value: str
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value):
+            raise ValueError(f"Invalid patch version {self.value!r}; expected dotted numbers")
+
+
+class FetchGame(Enum):
+    POE1 = 1
+    POE2 = 2
+
+    @property
+    def cache_root(self) -> Path:
+        return DEFAULT_CACHE_POE2 if self is FetchGame.POE2 else DEFAULT_CACHE_POE1
+
+    @property
+    def default_patch(self) -> str:
+        return DEFAULT_PATCH_POE2 if self is FetchGame.POE2 else DEFAULT_PATCH_POE1
+
+    def cdn_url(self, patch: PatchVersion) -> str:
+        base_url = BASE_URL_POE2 if self is FetchGame.POE2 else BASE_URL_POE1
+        return base_url.format(patch=patch.value)
+
+
+class FetchMode(Enum):
+    REUSE = "reuse"
+    FORCE = "force"
+    CHECK = "check"
+
+
+@dataclass(frozen=True, slots=True)
+class FetchRequest:
+    game: FetchGame
+    patch: PatchVersion
+    cache_root: Path
+    tables: tuple[str, ...] | None
+    mode: FetchMode
+
+    @property
+    def cache(self) -> Path:
+        return self.cache_root / self.patch.value
+
+
+@dataclass(frozen=True, slots=True)
+class FileDigest:
     size: int
     sha256: str
 
+    def __post_init__(self) -> None:
+        if self.size < 0 or not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
+            raise ValueError("Invalid file size or SHA-256 digest")
 
-class CacheManifest(TypedDict):
-    patch: str
+    @classmethod
+    def from_file(cls, path: Path) -> "FileDigest":
+        return cls(path.stat().st_size, sha256(path))
+
+    @classmethod
+    def from_json(cls, entry: object) -> "FileDigest | None":
+        if not isinstance(entry, dict):
+            return None
+        size = entry.get("size")
+        digest = entry.get("sha256")
+        if not isinstance(size, int) or isinstance(size, bool) or not isinstance(digest, str):
+            return None
+        try:
+            return cls(size, digest)
+        except ValueError:
+            return None
+
+
+@dataclass(frozen=True, slots=True)
+class CacheManifest:
+    patch: PatchVersion
     files: dict[str, FileDigest]
     tables: dict[str, str]
+
+    @property
+    def size(self) -> int:
+        return sum(entry.size for entry in self.files.values())
 
 
 def sha256(path: str | Path) -> str:
@@ -76,20 +150,18 @@ def download(url: str, destination: str | Path) -> None:
 def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
     bundle = Bundle()
     bundle.read(str(path))
-    bundle.decompress()
+    payload = bundle.decompress()
     for record in file_records:
-        end = record.file_offset + record.file_size
-        if end > len(bundle.data):
-            raise RuntimeError(
-                "%s is short: need %d bytes, have %d" % (path, end, len(bundle.data))
-            )
-    return len(bundle.data)
+        end = record.span.end
+        if end > len(payload):
+            raise RuntimeError("%s is short: need %d bytes, have %d" % (path, end, len(payload)))
+    return len(payload)
 
 
 def load_manifest(path: Path) -> CacheManifest | None:
     try:
         with open(path, encoding="utf-8") as handle:
-            manifest = json.load(handle)
+            manifest: object = json.load(handle)
     except (FileNotFoundError, ValueError):
         return None
     if not isinstance(manifest, dict):
@@ -100,25 +172,38 @@ def load_manifest(path: Path) -> CacheManifest | None:
     if not isinstance(patch, str) or not isinstance(files, dict) or not isinstance(tables, dict):
         return None
 
+    try:
+        version = PatchVersion(patch)
+    except ValueError:
+        return None
     valid_files: dict[str, FileDigest] = {}
     for key, entry in files.items():
-        if isinstance(entry, dict):
-            size = entry.get("size")
-            digest = entry.get("sha256")
-            if isinstance(size, int) and not isinstance(size, bool) and isinstance(digest, str):
-                valid_files[key] = {"size": size, "sha256": digest}
-    valid_tables = {key: value for key, value in tables.items() if isinstance(value, str)}
-    return {"patch": patch, "files": valid_files, "tables": valid_tables}
+        if isinstance(key, str):
+            digest = FileDigest.from_json(entry)
+            if digest is not None:
+                valid_files[key] = digest
+    valid_tables = {
+        key: value
+        for key, value in tables.items()
+        if isinstance(key, str) and isinstance(value, str)
+    }
+    return CacheManifest(version, valid_files, valid_tables)
 
 
-def save_manifest(
-    path: Path, patch: str, files: dict[str, FileDigest], tables: dict[str, str]
-) -> CacheManifest:
+def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     previous = load_manifest(path)
-    if previous is not None and previous["patch"] == patch:
-        files = previous["files"] | files
-        tables = previous["tables"] | tables
-    data: CacheManifest = {"patch": patch, "files": files, "tables": tables}
+    if previous is not None and previous.patch == manifest.patch:
+        manifest = CacheManifest(
+            manifest.patch, previous.files | manifest.files, previous.tables | manifest.tables
+        )
+    data = {
+        "patch": manifest.patch.value,
+        "files": {
+            name: {"size": entry.size, "sha256": entry.sha256}
+            for name, entry in manifest.files.items()
+        },
+        "tables": manifest.tables,
+    }
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".json.part")
     try:
@@ -128,29 +213,29 @@ def save_manifest(
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
-    return data
+    return manifest
 
 
 def _file_matches(path: Path, expected: FileDigest | None) -> bool:
     return (
         expected is not None
         and path.is_file()
-        and path.stat().st_size == expected["size"]
-        and sha256(path) == expected["sha256"]
+        and path.stat().st_size == expected.size
+        and sha256(path) == expected.sha256
     )
 
 
 def cache_is_valid(manifest: CacheManifest | None, cache: Path, tables: Iterable[str]) -> bool:
-    if manifest is None or manifest["patch"] != cache.name:
+    if manifest is None or manifest.patch.value != cache.name:
         return False
-    entries = manifest["tables"]
+    entries = manifest.tables
     files = {Index.PATH}
     for table in tables:
         bundle = entries.get(table)
         if not bundle:
             return False
         files.add(f"Bundles2/{bundle}")
-    return all(_file_matches(cache / path, manifest["files"].get(path)) for path in files)
+    return all(_file_matches(cache / path, manifest.files.get(path)) for path in files)
 
 
 def all_poe2_tables(index: Index) -> list[str]:
@@ -176,25 +261,22 @@ def read_index(path: Path) -> Index:
     return index
 
 
-DEBUG = False
-
-
 def main(args: Sequence[str] | None = None) -> int:
     """Run the fetch and turn failures into one short error line."""
+    argv = tuple(sys.argv[1:] if args is None else args)
     try:
-        return _main(args)
+        return _fetch(_parse_request(argv))
     except SystemExit:
         raise
     except Exception as exc:
-        if DEBUG or "--debug" in sys.argv or (args and "--debug" in args):
+        if "--debug" in argv:
             traceback.print_exc()
         else:
             print("pypoe_fetch: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
         return 1
 
 
-def _main(args: Sequence[str] | None = None) -> int:
-    global DEBUG
+def _parse_request(args: Sequence[str]) -> FetchRequest:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--poe2",
@@ -230,55 +312,62 @@ def _main(args: Sequence[str] | None = None) -> int:
         "--debug", action="store_true", help="show a traceback when the fetch fails"
     )
     options = parser.parse_args(args)
-    DEBUG = options.debug
+    game = FetchGame.POE2 if options.poe2 else FetchGame.POE1
+    mode = (
+        FetchMode.CHECK if options.check else FetchMode.FORCE if options.force else FetchMode.REUSE
+    )
+    return FetchRequest(
+        game,
+        PatchVersion(options.patch or game.default_patch),
+        options.cache or game.cache_root,
+        tuple(options.tables) if options.tables is not None else None,
+        mode,
+    )
 
-    options.patch = options.patch or (DEFAULT_PATCH_POE2 if options.poe2 else DEFAULT_PATCH_POE1)
-    options.cache = options.cache or (DEFAULT_CACHE_POE2 if options.poe2 else DEFAULT_CACHE_POE1)
 
+def _fetch(request: FetchRequest) -> int:
     started = time.perf_counter()
-    cache = options.cache / options.patch
+    cache = request.cache
     manifest_path = cache / "manifest.json"
     manifest = load_manifest(manifest_path)
-    if manifest and manifest.get("patch") != options.patch:
+    if manifest is not None and manifest.patch != request.patch:
         manifest = None
-    tables = options.tables
-    if tables is None and not options.poe2:
-        tables = DEFAULT_TABLES_POE1
-    sequel = 2 if options.poe2 else 1
-    if tables is not None:
+    names = request.tables
+    if names is None and request.game is FetchGame.POE1:
+        names = DEFAULT_TABLES_POE1
+    sequel = request.game.value
+    tables: dict[str, str] | None = None
+    if names is not None:
         # Keep the primary candidate as a stable manifest key, even when the
         # table is found at a fallback path inside the index.
-        tables = {table_candidates(name, sequel=sequel)[0]: name for name in tables}
+        tables = {table_candidates(name, sequel=sequel)[0]: name for name in names}
 
     if (
         manifest is not None
         and tables is not None
-        and not options.force
+        and request.mode is not FetchMode.FORCE
         and cache_is_valid(manifest, cache, tables)
     ):
-        print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return 0
     index_path = cache / Index.PATH
-    if options.check and tables is None and not index_path.is_file():
+    if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
         print("cache incomplete: %s" % cache)
         return 1
 
-    base_url = (BASE_URL_POE2 if options.poe2 else BASE_URL_POE1).format(patch=options.patch)
+    base_url = request.game.cdn_url(request.patch)
     files: dict[str, FileDigest] = {}
     table_bundles: dict[str, str] = {}
-    manifest_files = manifest["files"] if manifest is not None else {}
+    manifest_files = manifest.files if manifest is not None else {}
 
     index_manifest = manifest_files.get(Index.PATH)
-    index_ok = not options.force and _file_matches(index_path, index_manifest)
+    index_ok = request.mode is not FetchMode.FORCE and _file_matches(index_path, index_manifest)
     if not index_ok:
-        if options.check:
+        if request.mode is FetchMode.CHECK:
             print("cache incomplete: %s" % cache)
             return 1
         download(base_url + "/" + index_path.name, index_path)
-    files[Index.PATH] = {
-        "size": index_path.stat().st_size,
-        "sha256": sha256(index_path),
-    }
+    files[Index.PATH] = FileDigest.from_file(index_path)
 
     index = read_index(index_path)
     if tables is None:
@@ -286,18 +375,26 @@ def _main(args: Sequence[str] | None = None) -> int:
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return 1
-        if manifest is not None and not options.force and cache_is_valid(manifest, cache, tables):
-            print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+        if (
+            manifest is not None
+            and request.mode is not FetchMode.FORCE
+            and cache_is_valid(manifest, cache, tables)
+        ):
+            print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
             return 0
 
-    if options.check and manifest is not None and cache_is_valid(manifest, cache, tables):
-        print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+    if (
+        request.mode is FetchMode.CHECK
+        and manifest is not None
+        and cache_is_valid(manifest, cache, tables)
+    ):
+        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return 0
-    if options.check:
+    if request.mode is FetchMode.CHECK:
         print("cache incomplete: %s" % cache)
         return 1
 
-    bundle_records = {}
+    bundle_records: dict[str, list[FileRecord]] = {}
     for table, requested in tables.items():
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)
@@ -311,17 +408,17 @@ def _main(args: Sequence[str] | None = None) -> int:
         relative = "Bundles2/" + bundle_name
         path = cache / relative
         expected = manifest_files.get(relative)
-        if options.force or not _file_matches(path, expected):
+        if request.mode is FetchMode.FORCE or not _file_matches(path, expected):
             download(base_url + "/" + bundle_name, path)
         size = verify_bundle(path, records)
-        files[relative] = {"size": path.stat().st_size, "sha256": sha256(path)}
+        files[relative] = FileDigest.from_file(path)
         print("verified %s (%d bytes unpacked)" % (relative, size))
 
-    manifest = save_manifest(manifest_path, options.patch, files, table_bundles)
-    total = sum(item["size"] for item in manifest["files"].values())
+    manifest = save_manifest(manifest_path, CacheManifest(request.patch, files, table_bundles))
+    total = manifest.size
     print(
         "cache ready: %s, %d files, %.1f MB, %.1f s"
-        % (cache, len(manifest["files"]), total / 1024 / 1024, time.perf_counter() - started)
+        % (cache, len(manifest.files), total / 1024 / 1024, time.perf_counter() - started)
     )
     return 0
 

@@ -1,17 +1,27 @@
 """Export physical DAT columns and row IDs to one Parquet file per table."""
 
+from __future__ import annotations
+
+from argparse import ArgumentParser, Namespace, _SubParsersAction
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import TYPE_CHECKING
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.game.formats.dat import DatReader
 from PyPoE.table_export.command import DatExportError, DatExportHandler
+
+if TYPE_CHECKING:
+    from pyarrow import DataType
 
 _BATCH_ROWS = 16_384
 
 
-def _arrow_type(pa, dat_type, x64):
+def _arrow_type(dat_type: str, x64: bool) -> DataType:
+    import pyarrow as pa
+
     if dat_type.startswith("ref|list|"):
-        return pa.list_(_arrow_type(pa, dat_type.removeprefix("ref|list|"), x64))
+        return pa.list_(_arrow_type(dat_type.removeprefix("ref|list|"), x64))
     if dat_type in {"ref|out", "ref|generic", "ref|self"}:
         return pa.uint64() if x64 else pa.uint32()
     dat_type = dat_type.removeprefix("ref|")
@@ -34,15 +44,18 @@ def _arrow_type(pa, dat_type, x64):
     return types[dat_type]()
 
 
-def _write_table(pa, parquet, target, reader):
-    fields = reader.specification["fields"]
+def _write_table(target: Path, reader: DatReader) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as parquet
+
+    fields = reader.specification.fields
     if "_rowid" in fields:
         raise DatExportError(f"{reader.file_name}: _rowid is reserved in Parquet exports")
     schema = pa.schema(
         [pa.field("_rowid", pa.int64(), nullable=False)]
         + [
-            pa.field(name, _arrow_type(pa, fields[name]["type"], reader.x64))
-            for name in reader.columns_data
+            pa.field(name, _arrow_type(fields[name].type, reader.x64))
+            for name in reader.specification.columns_data
         ]
     )
     # Publish complete tables only, leaving an existing file intact if writing fails.
@@ -64,15 +77,14 @@ def _write_table(pa, parquet, target, reader):
 
 
 class ParquetExportHandler(DatExportHandler):
-    def __init__(self, sub_parser):
+    def __init__(self, sub_parser: _SubParsersAction[ArgumentParser]) -> None:
         parser = sub_parser.add_parser("parquet", help="Export one Parquet file per DAT table")
         parser.add_argument("target", type=Path, help="directory to write the Parquet files into")
         self.add_default_arguments(parser)
 
-    def handle(self, args):
+    def handle(self, args: Namespace) -> int:
         try:
-            import pyarrow as pa
-            import pyarrow.parquet as parquet
+            import pyarrow.parquet  # noqa: F401 - Check the optional dependency before loading data.
         except ModuleNotFoundError as exc:
             if exc.name != "pyarrow":
                 raise
@@ -83,11 +95,12 @@ class ParquetExportHandler(DatExportHandler):
             return 1
 
         try:
-            super().handle(args)
-            for name, df in self._iter_dat_files(args):
-                args.target.mkdir(parents=True, exist_ok=True)
-                target = args.target / Path(name).with_suffix(".parquet").name
-                _write_table(pa, parquet, target, df.reader)
+            plan = self._plan(args)
+            target_dir: Path = args.target
+            for table in self._iter_dat_files(plan):
+                target_dir.mkdir(parents=True, exist_ok=True)
+                target = target_dir / Path(table.request.key).with_suffix(".parquet").name
+                _write_table(target, table.reader)
                 console(f'Wrote "{target}"')
         except DatExportError as exc:
             console(str(exc), msg=Msg.error)

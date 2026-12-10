@@ -32,9 +32,13 @@ def _raw_index(entries):
 
 
 class _UncompressedIndex(Index):
-    def decompress(self):
+    def decompress(self, start: int = 0, end: int | None = None) -> bytes:
         # Exercise only the index parser, not the native decoder, with generated data.
-        self.data = b"".join(self.data.values())
+        chunks = self.data
+        assert isinstance(chunks, dict)
+        payload = b"".join(chunks.values())
+        self.data = payload
+        return payload
 
 
 _hashes = st.one_of(st.integers(0, 4), st.integers(0, 2**64 - 1), st.just(2**64 - 1))
@@ -77,3 +81,19 @@ def test_bundle_chunk_boundaries_and_truncation(chunks, data):
     cutoff = data.draw(st.integers(0, len(raw) - 1))
     with pytest.raises(struct.error):
         Bundle().read(raw[:cutoff])
+
+
+def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch):
+    bundle = Bundle()
+    block = b"x" * 256
+    bundle.read(_bundle([block, block]))
+    lengths: list[int] = []
+
+    def decode(chunk: bytes, length: int) -> bytes:
+        lengths.append(length)
+        return chunk
+
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    assert bundle.decompress() == block * 2
+    assert lengths == [256, 256]
+    assert bundle.payload == block * 2

@@ -78,8 +78,8 @@ def test_psg_relational_reader_preserves_lookup_and_record_identity(module, meth
             calls.append(("getitem", path))
             return reader
 
-        def get_file(self, path):
-            calls.append(("get_file", path))
+        def get_file(self, file_name):
+            calls.append(("get_file", file_name))
             return SimpleNamespace(reader=reader)
 
     graph = module.PSGFile(FixtureReader())

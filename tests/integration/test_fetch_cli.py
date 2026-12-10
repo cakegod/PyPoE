@@ -142,7 +142,7 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixt
 
 def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
     path = tmp_path / "manifest.json"
-    entry = {"size": 20, "sha256": "abcd"}
+    entry = {"size": 20, "sha256": "a" * 64}
     path.write_text(
         json.dumps(
             {
@@ -152,8 +152,15 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
             }
         )
     )
-    assert fetch.load_manifest(path) == {
-        "patch": "0.0.0",
-        "files": {"valid": entry},
-        "tables": {"valid": "test.bundle.bin"},
-    }
+    assert fetch.load_manifest(path) == fetch.CacheManifest(
+        fetch.PatchVersion("0.0.0"),
+        {"valid": fetch.FileDigest(20, "a" * 64)},
+        {"valid": "test.bundle.bin"},
+    )
+
+
+def test_invalid_patch_is_rejected_before_fetching(fetch_fixture, capsys):
+    run, _, calls, _ = fetch_fixture
+    assert run("--patch", "../invalid", "--tables", TABLE) == 1
+    assert calls == []
+    assert "Invalid patch version" in capsys.readouterr().err

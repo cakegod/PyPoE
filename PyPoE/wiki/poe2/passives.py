@@ -2,7 +2,6 @@ import os.path
 import posixpath
 import re
 import warnings
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
@@ -11,6 +10,7 @@ from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -59,12 +59,7 @@ class PassiveSkillCommandHandler(ExporterHandler):
         )
 
 
-class BasePassiveSkillParser(PassiveSelection, parser.BaseParser):
-    _passive_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        error_msg="Several passives have not been found:\n%s",
-    )
-
+class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
     def _build_psg(self, psg_filename):
         return index_passive_graph(self.file_system, psg_filename, PSGFile)
 
@@ -187,7 +182,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     # Do not use the old PassiveType / StatNMin / StatNMax fields here.
     _MAX_STAT_ID = 7
 
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {
@@ -483,7 +478,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
 
     _MAX_STAT_ID = 4
 
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {

@@ -26,15 +26,17 @@ Index Records
 .. autoclass: DirectoryRecord
 """
 
+from __future__ import annotations
+
 import struct
 from array import array
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from enum import IntEnum
-from io import BytesIO
 
 import ooz
 
-from PyPoE.game.formats.common import AbstractFileReadOnly
+from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
 from PyPoE.support.mixins import ReprMixin
 from PyPoE.support.murmur2 import murmur2_64a
 
@@ -92,9 +94,9 @@ class ENCODE_TYPES(IntEnum):
     LEVIATHAN = 13
 
 
-class Bundle(AbstractFileReadOnly):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, *kwargs)
+class Bundle(AbstractFileReadOnly[None]):
+    def __init__(self) -> None:
+        super().__init__()
         self.encoder: ENCODE_TYPES | None = None
         self.unknown: int | None = None
         self.size_decompressed: int | None = None
@@ -112,7 +114,7 @@ class Bundle(AbstractFileReadOnly):
     def is_decompressed(self) -> bool:
         return isinstance(self.data, bytes)
 
-    def _read(self, buffer: BytesIO):
+    def _read(self, buffer: ReadBuffer) -> None:
         if self.is_decompressed:
             raise ValueError("Bundle has been decompressed already")
 
@@ -142,40 +144,39 @@ class Bundle(AbstractFileReadOnly):
 
         if offset + sum(self.chunks) > len(raw):
             raise struct.error("Truncated bundle chunk data")
-        for i in range(0, self.entry_count):
-            offset2 = offset + self.chunks[i]
-            self.data[i] = raw[offset:offset2]
+        chunks: dict[int, bytes] = {}
+        for i, size in enumerate(self.chunks):
+            end = offset + size
+            chunks[i] = raw[offset:end]
+            offset = end
+        self.data = chunks
 
-            offset = offset2
-
-    def decompress(self, start: int = 0, end: int | None = None):
-        """
-        Decompresses this bundle's contents.
-
-        Parameters
-        ----------
-        start
-            Start chunk
-        end
-            End chunk
-        """
-        if not self.data:
-            raise ValueError()
-
+    def decompress(self, start: int = 0, end: int | None = None) -> bytes:
+        """Decode the requested chunks and return the bundle's payload."""
+        chunks = self.data
+        if isinstance(chunks, bytes):
+            return chunks
+        chunk_size = self.chunk_size
+        decoded_size = self.size_decompressed
+        if not chunks or not chunk_size or decoded_size is None:
+            raise ValueError("Bundle does not contain a loaded chunk table")
         if end is None:
-            end = self.entry_count
-
-        last = self.entry_count - 1
+            end = len(chunks)
         for i in range(start, end):
-            if i != last:
-                size = self.chunk_size
-            else:
-                size = self.size_decompressed % self.chunk_size
+            size = min(chunk_size, decoded_size - i * chunk_size)
+            if size <= 0:
+                raise ValueError(f"Invalid decoded size for bundle chunk {i}")
+            chunks[i] = bytes(ooz.decompress(chunks[i], size))
+        payload = b"".join(chunks.values())
+        self.data = payload
+        return payload
 
-            out = ooz.decompress(self.data[i], size)
-            self.data[i] = bytes(out)
-
-        self.data = b"".join(self.data.values())
+    @property
+    def payload(self) -> bytes:
+        data = self.data
+        if not isinstance(data, bytes):
+            raise ValueError("Bundle has not been decompressed")
+        return data
 
 
 class PATH_TYPES(IntEnum):
@@ -202,7 +203,7 @@ class BundleRecord(IndexRecord):
 
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
 
-    def __init__(self, raw: bytes, parent: "Index", offset: int):
+    def __init__(self, raw: bytes, parent: Index, offset: int):
         self.parent: Index = parent
 
         name_length = struct.unpack_from("<I", raw, offset=offset)[0]
@@ -233,7 +234,7 @@ class BundleRecord(IndexRecord):
         """
         return "Bundles2/" + self.file_name
 
-    def read(self, file_path_or_raw: str | bytes):
+    def read(self, file_path_or_raw: FileSource) -> None:
         """
         Reads the contents of this bundle if they haven't been read already
 
@@ -243,9 +244,27 @@ class BundleRecord(IndexRecord):
             see Bundle.read
         """
         if self.contents is None:
-            self.contents = Bundle()
-            self.contents.read(file_path_or_raw)
-            self.contents.decompress()
+            contents = Bundle()
+            contents.read(file_path_or_raw)
+            contents.decompress()
+            self.contents = contents
+
+
+@dataclass(frozen=True, slots=True)
+class BundleSpan:
+    """A file's byte range within its decompressed bundle."""
+
+    offset: int
+    size: int
+
+    @property
+    def end(self) -> int:
+        return self.offset + self.size
+
+    def extract(self, payload: bytes) -> bytes:
+        if self.end > len(payload):
+            raise ValueError("Indexed file extends past the unpacked bundle")
+        return payload[self.offset : self.end]
 
 
 class FileRecord(IndexRecord):
@@ -264,7 +283,7 @@ class FileRecord(IndexRecord):
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
-    def __init__(self, raw: bytes, parent: "Index", offset: int):
+    def __init__(self, raw: bytes, parent: Index, offset: int):
         data = struct.unpack_from("<QIII", raw, offset=offset)
 
         self.parent: Index = parent
@@ -276,12 +295,12 @@ class FileRecord(IndexRecord):
     @classmethod
     def from_parts(
         cls,
-        parent: "Index",
+        parent: Index,
         file_hash: int,
         bundle: BundleRecord,
         file_offset: int,
         file_size: int,
-    ) -> "FileRecord":
+    ) -> FileRecord:
         """Build a record from the compact index arrays."""
         record = cls.__new__(cls)
         record.parent = parent
@@ -290,6 +309,10 @@ class FileRecord(IndexRecord):
         record.file_offset = file_offset
         record.file_size = file_size
         return record
+
+    @property
+    def span(self) -> BundleSpan:
+        return BundleSpan(self.file_offset, self.file_size)
 
     def get_file(self) -> bytes:
         """
@@ -300,7 +323,10 @@ class FileRecord(IndexRecord):
         -------
         The contents of the file associated with this record.
         """
-        return self.bundle.contents.data[self.file_offset : self.file_offset + self.file_size]
+        contents = self.bundle.contents
+        if contents is None:
+            raise ValueError(f"Bundle {self.bundle.file_name!r} is not loaded")
+        return self.span.extract(contents.payload)
 
 
 class DirectoryRecord(IndexRecord):
@@ -319,7 +345,7 @@ class DirectoryRecord(IndexRecord):
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
-    def __init__(self, raw: bytes, parent: "Index", offset: int):
+    def __init__(self, raw: bytes, parent: Index, offset: int):
         self.parent: Index = parent
         data = struct.unpack_from("<QIII", raw, offset=offset)
 
@@ -387,10 +413,10 @@ def _hash_path_3_21_2(path, seed):
     return murmur2_64a(path, seed)
 
 
-class FileRecordMap(Mapping):
+class FileRecordMap(Mapping[int, FileRecord]):
     """Mapping of file hash to a record built on demand."""
 
-    def __init__(self, parent: "Index"):
+    def __init__(self, parent: Index):
         self.parent = parent
 
     def __getitem__(self, key: int) -> FileRecord:
@@ -399,18 +425,25 @@ class FileRecordMap(Mapping):
             raise KeyError(key)
         return self.parent._file_record(row)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[int]:
         return iter(self.parent._file_hashes)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.parent._file_hashes)
+
+
+@dataclass(frozen=True, slots=True)
+class _FileLookup:
+    hashes: array[int]
+    rows: array[int]
+    mask: int
 
 
 class Index(Bundle):
     PATH = "Bundles2/_.index.bin"
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self) -> None:
+        super().__init__()
         self.bundles: dict[int, BundleRecord] = {}
         self.files: FileRecordMap = FileRecordMap(self)
         self.directories: dict[int, DirectoryRecord] = {}
@@ -420,9 +453,9 @@ class Index(Bundle):
         self._file_bundles = array("I")
         self._file_offsets = array("I")
         self._file_sizes = array("I")
-        self._file_slot_hashes = None
-        self._file_slot_rows = None
-        self._file_mask = 0
+        self._file_lookup: _FileLookup | None = None
+        self.hash_algorithm: HASH_ALGORITHM | None = None
+        self.hash_seed = 0
 
     def get_dir_record(self, path: str | bytes) -> DirectoryRecord:
         """
@@ -473,13 +506,12 @@ class Index(Bundle):
         return self._file_record(row)
 
     def _get_directory_data(self) -> bytes:
-        if self._directory_data is None:
-            if self._directory_bundle is None:
-                return b""
-            self._directory_bundle.decompress()
-            self._directory_data = self._directory_bundle.data
+        data = self._directory_data
+        if data is None and self._directory_bundle is not None:
+            data = self._directory_bundle.decompress()
+            self._directory_data = data
             self._directory_bundle = None
-        return self._directory_data
+        return data if data is not None else b""
 
     def _read_file_entries(self, raw: bytes, offset: int, count: int) -> None:
         import numpy as np
@@ -496,7 +528,7 @@ class Index(Bundle):
             native = entries[field].astype(entries.dtype[field].newbyteorder("="), copy=False)
             column.frombytes(native.tobytes())
 
-    def _build_file_lookup(self):
+    def _build_file_lookup(self) -> None:
         count = len(self._file_hashes)
         capacity = 8
         while capacity < count * 2:
@@ -517,20 +549,18 @@ class Index(Bundle):
                 slot_hashes[slot] = file_hash
                 slot_rows[slot] = row + 1
 
-        self._file_slot_hashes = slot_hashes
-        self._file_slot_rows = slot_rows
-        self._file_mask = mask
+        self._file_lookup = _FileLookup(slot_hashes, slot_rows, mask)
 
-    def _find_file_row(self, file_hash: int):
-        slot_rows = self._file_slot_rows
-        if slot_rows is None:
+    def _find_file_row(self, file_hash: int) -> int | None:
+        lookup = self._file_lookup
+        if lookup is None:
             return None
 
-        slot = (file_hash * 11400714819323198485) & self._file_mask
-        while slot_rows[slot]:
-            if self._file_slot_hashes[slot] == file_hash:
-                return slot_rows[slot] - 1
-            slot = (slot + 1) & self._file_mask
+        slot = (file_hash * 11400714819323198485) & lookup.mask
+        while lookup.rows[slot]:
+            if lookup.hashes[slot] == file_hash:
+                return lookup.rows[slot] - 1
+            slot = (slot + 1) & lookup.mask
         return None
 
     def _file_record(self, row: int) -> FileRecord:
@@ -542,7 +572,7 @@ class Index(Bundle):
             self._file_sizes[row],
         )
 
-    def get_hash(self, path: str | bytes, type: PATH_TYPES = None) -> int:
+    def get_hash(self, path: str | bytes, type: PATH_TYPES | None = None) -> int:
         """
         Calculates the 64 bit FNA1a or MurmurHash64A hash value for a given path
 
@@ -576,13 +606,13 @@ class Index(Bundle):
             return fnv1a_64(path)
         elif self.hash_algorithm == HASH_ALGORITHM.MURMURHASH64A:
             return _hash_path_3_21_2(path, self.hash_seed)
+        raise ValueError("Bundle index does not identify a path hash algorithm")
 
-    def _read(self, buffer: BytesIO):
+    def _read(self, buffer: ReadBuffer) -> None:
         if self.bundles:
             raise ValueError("Index bundle has been read already.")
         super()._read(buffer)
-        self.decompress()
-        raw = self.data
+        raw = self.decompress()
 
         bundle_count = struct.unpack_from("<I", raw)[0]
         offset = 4
@@ -612,7 +642,7 @@ class Index(Bundle):
         directory_bundle.read(raw[offset:])
         self._directory_bundle = directory_bundle
         self.data = b""
-        raw = None
+        del raw
 
         self.hash_algorithm = None
         if len(dirs := self.directories) > 0:

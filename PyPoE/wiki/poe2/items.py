@@ -25,9 +25,11 @@ from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_gem
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.selection import ItemSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 
 def log_error(msg, func):
@@ -60,7 +62,7 @@ def _skip(*_):
 
 def _type_factory(
     data_file: str,
-    data_mapping: tuple[tuple[str, dict], ...],
+    data_mapping: ColumnMap,
     index_column="BaseItemType",
     row_index=None,
     function=None,
@@ -226,7 +228,7 @@ class ItemsHandler(ExporterHandler):
             self.add_image_arguments(parser)
 
 
-class ItemsParser(ItemSelection, SkillParserShared):
+class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
     # Core files we need to load
@@ -1862,7 +1864,7 @@ class ItemsParser(ItemSelection, SkillParserShared):
                 "Type",
                 {
                     "template": "augment_type_id",
-                    "conditon": lambda v: v,
+                    "condition": bool,
                     "format": lambda v: v["Id"] if isinstance(v, dict) else v,
                 },
             ),
@@ -1870,7 +1872,7 @@ class ItemsParser(ItemSelection, SkillParserShared):
                 "Type",
                 {
                     "template": "augment_type",
-                    "conditon": lambda v: v,
+                    "condition": bool,
                     "format": lambda v: (
                         parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v
                     ),
@@ -2293,7 +2295,7 @@ class ItemsParser(ItemSelection, SkillParserShared):
                     cmdargs=parsed_args,
                 )
 
-                wiki_page = [
+                wiki_page: list[WikiPageEntry] = [
                     {
                         "page": page,
                         "condition": cond,

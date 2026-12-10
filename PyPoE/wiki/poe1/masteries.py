@@ -9,6 +9,7 @@ from functools import partialmethod
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -65,7 +66,7 @@ class MasteryParser(parser.BaseParser):
         error_msg="Several masteries have not been found:\n%s",
     )
 
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {

@@ -3,6 +3,7 @@
 import json
 import struct
 from pathlib import Path
+from typing import assert_type
 
 from PyPoE.game import constants
 from PyPoE.game.formats import dat
@@ -18,9 +19,11 @@ def test_reader_and_specification():
     data = FileSystem(str(ROOT)).get_file(FILE_PATH)
     specification = load(version=constants.VERSION.GENERATED)
     data_file = dat.DatFile(TABLE, specification)
-    data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True)
+    reader = assert_type(
+        data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True), dat.DatReader
+    )
 
-    assert len(data_file.reader.table_data) == 105
+    assert len(reader.table_data) == 105
 
 
 def test_json_export_path(tmp_path, exporter_cli):

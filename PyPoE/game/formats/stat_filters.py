@@ -40,7 +40,7 @@ class SkillEntry(ReprMixin):
         self.stats = stats
 
 
-class StatFilterFile(AbstractFileReadOnly):
+class StatFilterFile(AbstractFileReadOnly[None]):
     """
     Parser for Metadata/skillpopup_stat_filters.txt
 

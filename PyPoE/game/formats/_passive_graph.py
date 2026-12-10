@@ -157,7 +157,7 @@ class GraphGroupNodeBase(ReprMixin):
             self.connections[i] = dat_reader.index[PSG_COL][connection]
 
 
-class PSGFileBase(AbstractFileReadOnly):
+class PSGFileBase(AbstractFileReadOnly[None]):
     """
     Representation of a .psg (Passive Skill Tree Graph) file.
 

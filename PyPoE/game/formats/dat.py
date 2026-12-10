@@ -36,12 +36,11 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable
 from enum import IntEnum
 from io import BytesIO
-from typing import Any
 
-from PyPoE.game.formats.common import AbstractFileReadOnly
+from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
@@ -560,7 +559,7 @@ class DatReader(ReprMixin):
         file_name,
         *args,
         use_dat_value=True,
-        specification: Specification,
+        specification: Specification | None,
         auto_build_index=False,
         x64=False,
     ):
@@ -586,7 +585,7 @@ class DatReader(ReprMixin):
         """
         self.auto_build_index = auto_build_index
         self.x64 = x64
-        self.index: dict[str, dict[Any, IndexResult]] = {}
+        self.index: dict[str, dict[Hashable, IndexResult]] = {}
         self.data_parsed = []
         self.data_offset = 0
         self.file_length = 0
@@ -1017,7 +1016,7 @@ class DatReader(ReprMixin):
         return "".join(outstr)
 
 
-class DatFile(AbstractFileReadOnly):
+class DatFile(AbstractFileReadOnly[DatReader]):
     """
     Representation of a .dat file.
 
@@ -1027,7 +1026,7 @@ class DatFile(AbstractFileReadOnly):
         reference to the DatReader instance once :meth:`read` has been called
     """
 
-    def __init__(self, file_name, specification):
+    def __init__(self, file_name: str, specification: Specification | None) -> None:
         """
         Parameters
         ----------
@@ -1041,11 +1040,24 @@ class DatFile(AbstractFileReadOnly):
     def __repr__(self):
         return 'DatFile<%s>(file_name="%s")' % (hex(id(self)), self._file_name)
 
-    def _read(self, buffer, *args, **kwargs):
-        self.reader = DatReader(self._file_name, specification=self.specification, **kwargs)
-        self.reader.read(buffer.read())
-
-        return self.reader
+    def _read(
+        self,
+        buffer: ReadBuffer,
+        *args: object,
+        use_dat_value: bool = True,
+        auto_build_index: bool = False,
+        x64: bool = False,
+    ) -> DatReader:
+        reader = DatReader(
+            self._file_name,
+            specification=self.specification,
+            use_dat_value=use_dat_value,
+            auto_build_index=auto_build_index,
+            x64=x64,
+        )
+        self.reader = reader
+        reader.read(buffer.read())
+        return reader
 
 
 @doc(
@@ -1073,7 +1085,7 @@ class DatFile(AbstractFileReadOnly):
     specific value.
 """,
 )
-class RelationalReader(AbstractFileCache[DatFile]):
+class RelationalReader(AbstractFileCache[DatFile, DatReader]):
     FILE_TYPE = DatFile
 
     @doc(
@@ -1100,15 +1112,18 @@ class RelationalReader(AbstractFileCache[DatFile]):
         self._language = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
 
-    def __getitem__(self, item) -> DatReader:
+    def __getitem__(self, item: str) -> DatReader:
         """Resolve a logical table name (or an exact client path) and read it."""
+        prefer_x64 = self.read_options.get("x64")
         _, table = find_table(
             item,
             self.get_file,
             sequel=self.specification.sequel,
             language=self._language,
-            prefer_x64=self.read_options.get("x64"),
+            prefer_x64=prefer_x64 if isinstance(prefer_x64, bool) else None,
         )
+        if table.reader is None:
+            raise RuntimeError(f"Table {item!r} has no parsed reader")
         return table.reader
 
     def _get_read_args(self, file_name, *args, **kwargs):
@@ -1189,7 +1204,7 @@ class RelationalReader(AbstractFileCache[DatFile]):
         opts["file_name"] = file_name.split("/")[-1]
         return opts
 
-    def get_file(self, file_name):
+    def get_file(self, file_name: str) -> DatFile:
         """
         Attempts to return a dat file from the cache and if it isn't available,
         reads it in.

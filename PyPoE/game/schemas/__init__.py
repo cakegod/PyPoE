@@ -6,11 +6,17 @@ from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
 
 from PyPoE.game import constants
+from PyPoE.game.schemas.fields import Specification
 
 __all__ = ["load"]
 
 
-def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=None):
+def load(
+    path: str | os.PathLike[str] | None = None,
+    version: constants.VERSION = constants.VERSION.DEFAULT,
+    reload: bool = False,
+    validate: bool | None = None,
+) -> Specification:
     """
     Loads a specification from a python module that can be used for the dat
     files.
@@ -74,10 +80,14 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
         name = "_pypoe_custom_schema"
         loader = SourceFileLoader(name, os.fspath(path))
         spec = spec_from_file_location(name, loader.path, loader=loader)
+        if spec is None:
+            raise ImportError(f"Could not load schema from {path}")
         module = module_from_spec(spec)
         loader.exec_module(module)
 
+    specification: object = getattr(module, "specification", None)
+    if not isinstance(specification, Specification):
+        raise ValueError(f"Schema module {module.__name__!r} did not define a Specification")
     if validate:
-        module.specification.validate()
-
-    return module.specification
+        specification.validate()
+    return specification

@@ -12,6 +12,7 @@ import brotli
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.bundle import Index
+from PyPoE.game.storage.ggpk import FileRecord as GGPKFileRecord
 from PyPoE.game.storage.ggpk import GGPKFile
 
 __all__ = ["FileSystem"]
@@ -25,13 +26,13 @@ class FileSystemNode(AbstractFileSystemNode):
     def __init__(
         self,
         *args,
-        parent: "FileSystemNode",
+        parent: AbstractFileSystemNode | None,
         file_system_type: FILE_SYSTEM_TYPES,
         is_file: bool,
         file_system: "FileSystem",
         name: str,
         **kwargs,
-    ):
+    ) -> None:
         super().__init__(
             *args, parent=parent, file_system_type=file_system_type, is_file=is_file, **kwargs
         )
@@ -51,6 +52,13 @@ class FileSystemNode(AbstractFileSystemNode):
         return self._name
 
 
+def _ggpk_file(archive: GGPKFile, path: str) -> GGPKFileRecord:
+    record = archive[path].record
+    if not isinstance(record, GGPKFileRecord):
+        raise FileNotFoundError(f"Not a file in Content.ggpk: {path}")
+    return record
+
+
 class FileSystem:
     """
     The FileSystem class is used to simplify accessing files from the game via
@@ -63,7 +71,7 @@ class FileSystem:
     when the get_file method is called.
     """
 
-    def __init__(self, root_path: str):
+    def __init__(self, root_path: str) -> None:
         """
         Parameters
         ----------
@@ -84,7 +92,7 @@ class FileSystem:
         self.index: Index | None = Index()
         try:
             if self.ggpk:
-                self.index.read(self.ggpk[self.index.PATH].record.extract())
+                self.index.read(_ggpk_file(self.ggpk, self.index.PATH).extract())
             else:
                 self.index.read(os.path.join(root_path, self.index.PATH))
         except FileNotFoundError:
@@ -112,7 +120,7 @@ class FileSystem:
             else:
                 try:
                     if self.ggpk:
-                        fr.bundle.read(self.ggpk[fr.bundle.ggpk_path].record.extract())
+                        fr.bundle.read(_ggpk_file(self.ggpk, fr.bundle.ggpk_path).extract())
                     else:
                         fr.bundle.read(os.path.join(self.root_path, fr.bundle.ggpk_path))
                 except FileNotFoundError as exc:
@@ -124,7 +132,7 @@ class FileSystem:
         # If the file is in the index, this section can't be reached
         if self.ggpk:
             try:
-                return self.ggpk[path].record.extract()
+                return _ggpk_file(self.ggpk, path).extract().read()
             except FileNotFoundError:
                 pass
 
@@ -198,7 +206,7 @@ class FileSystem:
         -------
             The directory.
         """
-        self.directory = FileSystemNode(
+        directory_root = FileSystemNode(
             file_system=self,
             name="",
             parent=None,
@@ -206,9 +214,10 @@ class FileSystem:
             is_file=False,
         )
 
+        self.directory = directory_root
         for path, directories, files in os.walk(self.root_path):
             relative = os.path.relpath(path, self.root_path)
-            node = self.directory if relative == os.curdir else self.directory[relative]
+            node = directory_root if relative == os.curdir else directory_root[relative]
             params = {
                 "file_system": self,
                 "parent": node,
@@ -219,15 +228,16 @@ class FileSystem:
             for name in files:
                 node.children[name] = FileSystemNode(name=name, is_file=True, **params)
 
-        if self.ggpk:
+        ggpk_directory = self.ggpk.directory if self.ggpk is not None else None
+        if ggpk_directory is not None:
 
-            def add_to_directory(node, depth):
+            def add_to_directory(node: AbstractFileSystemNode, depth: int) -> None:
                 # Return at depth 0? Root object
 
                 if node.parent:
-                    root = self.directory[node.parent.get_path()]
+                    root = directory_root[node.parent.get_path()]
                 else:
-                    root = self.directory
+                    root = directory_root
 
                 root.children[node.name] = FileSystemNode(
                     file_system=self,
@@ -237,10 +247,12 @@ class FileSystem:
                     parent=root,
                 )
 
-            self.ggpk.directory.walk(function=add_to_directory)
+            ggpk_directory.walk(function=add_to_directory)
 
+        if self.index is None:
+            return directory_root
         for dir_record in self.index.directories.values():
-            parent = self.directory
+            parent: AbstractFileSystemNode = directory_root
             for directory in dir_record.path.split("/"):
                 try:
                     parent = parent.children[directory]
@@ -265,4 +277,4 @@ class FileSystem:
                 )
                 parent.children[file_name] = node
 
-        return self.directory
+        return directory_root

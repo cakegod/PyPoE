@@ -1,11 +1,14 @@
 """Resolve logical DAT names to client paths, independently of storage."""
 
+from collections.abc import Callable
 from pathlib import PurePosixPath
+from typing import TypeVar
 
+_Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
 
 
-def table_key(name):
+def table_key(name: str) -> str:
     """Return the specification key for a bare name or a client path."""
     basename = PurePosixPath(name).name
     for suffix in _SUFFIXES:
@@ -15,11 +18,13 @@ def table_key(name):
     return basename + ".dat"
 
 
-def table_is_64bit(path):
+def table_is_64bit(path: str) -> bool:
     return path.endswith(_SUFFIXES[:2])
 
 
-def table_candidates(name, *, sequel=1, language=None, prefer_x64=None):
+def table_candidates(
+    name: str, *, sequel: int = 1, language: str | None = None, prefer_x64: bool | None = None
+) -> tuple[str, ...]:
     """Return paths in lookup order; a path specified by the caller is exact."""
     if "/" in name:
         return (name,)
@@ -43,9 +48,16 @@ def table_candidates(name, *, sequel=1, language=None, prefer_x64=None):
     return tuple(f"{root}/{stem}{suffix}" for root in (*localized, *roots) for suffix in suffixes)
 
 
-def find_table(name, read, **layout):
+def find_table(
+    name: str,
+    read: Callable[[str], _Table],
+    *,
+    sequel: int = 1,
+    language: str | None = None,
+    prefer_x64: bool | None = None,
+) -> tuple[str, _Table]:
     """Return the first (path, result) pair, preserving non-lookup errors."""
-    candidates = table_candidates(name, **layout)
+    candidates = table_candidates(name, sequel=sequel, language=language, prefer_x64=prefer_x64)
     for path in candidates:
         try:
             return path, read(path)

@@ -60,6 +60,7 @@ select = [
     "RUF",                        # additional correctness checks
     "SIM110", "SIM114", "SIM118", "SIM300",  # direct equivalents only
     "ISC004",                     # accidentally concatenated list entries
+    "ANN001", "ANN002", "ANN003", "ANN2", "ANN401", "TID251",
 ]
 ignore = [
     "E203", "E501",                # formatter decides line layout
@@ -73,6 +74,13 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S603"]  # pytest assertions and controlled CLI subprocesses.
 "tools/ci/smoke_install.py" = ["S101", "S603", "S607"]  # Runs fixed commands from the wheel venv.
+# Require complete signatures on typed modules; expand this list as legacy code is typed.
+"!{PyPoE/cli/fetch.py,PyPoE/game/formats/common/cache.py,PyPoE/game/formats/table_paths.py,PyPoE/wiki/wikitext.py,PyPoE/wiki/selection.py,PyPoE/wiki/poe2/page.py,PyPoE/wiki/poe2/batch.py,PyPoE/table_export/*.py}" = ["ANN001", "ANN002", "ANN003", "ANN2"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
+"typing_extensions.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
+
 
 [tool.ruff.format]
 quote-style = "double"

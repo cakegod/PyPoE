@@ -1,12 +1,12 @@
 """https://poe2wiki.net"""
 
 from collections import OrderedDict
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -109,18 +109,12 @@ class MonsterCommandHandler(ExporterHandler):
         self.add_format_argument(parser)
 
 
-class MonsterParser(MonsterSelection, parser.BaseParser):
+class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
     _files = [
         "MonsterVarieties.datc64",
     ]
 
-    _area_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name="MonsterVarieties.datc64",
-        error_msg="Several monsters have not been found:\n%s",
-    )
-
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {

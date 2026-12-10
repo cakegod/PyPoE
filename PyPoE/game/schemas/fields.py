@@ -365,14 +365,14 @@ class File:
             OrderedDict containing the field name as key and a
             :class:`VirtualField` instance as value
         """
-        starting_fields_length = 0
-        if fields is None:
-            self.fields = OrderedDict[str, Field]()
-        else:
-            starting_fields_length = len(fields)
-            self.fields = OrderedDict((field.name, field) for field in fields)
-        if starting_fields_length != len(self.fields):
-            raise ValueError("Field names must be unique within each file definition.")
+        self.fields: OrderedDict[str, Field] = OrderedDict()
+        for field in fields or ():
+            name = field.name
+            if name is None:
+                raise ValueError("Every field in a file definition must have a name.")
+            if name in self.fields:
+                raise ValueError("Field names must be unique within each file definition.")
+            self.fields[name] = field
         fields = self.fields
 
         if virtual_fields is None:

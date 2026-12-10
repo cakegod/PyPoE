@@ -1,16 +1,18 @@
-""".dat export base handler
+"""Resolve DAT export requests before passing them to a format writer."""
 
-.dat export base handler
-"""
+from argparse import ArgumentParser, Namespace
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 
 from tqdm import tqdm
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.cli.export_paths import get_content_path
-from PyPoE.game import schemas as specification
-from PyPoE.game.formats import dat
+from PyPoE.game import constants, schemas
+from PyPoE.game.formats.dat import DatFile, DatReader
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
 
 __all__ = ["DatExportError"]
@@ -20,106 +22,99 @@ class DatExportError(Exception):
     """A requested .dat table cannot be exported."""
 
 
-class DatExportHandler:
-    def add_default_arguments(self, parser):
-        """
+@dataclass(frozen=True, slots=True)
+class TableRequest:
+    key: str
+    requested: str
 
-        :param parser:
-        :type parser: argparse.ArgumentParser
 
-        :return:
-        """
-        parser.set_defaults(func=self.handle)
-        parser.add_argument(
-            "--files",
-            "--file",
-            help=".dat files to export",
-            nargs="*",
-        )
+@dataclass(frozen=True, slots=True)
+class ExportPlan:
+    specification: Specification
+    tables: tuple[TableRequest, ...]
+    language: str
+    require_all_tables: bool
 
-        parser.add_argument(
-            "-lang",
-            "--language",
-            help="Language subdirectory to use",
-            dest="language",
-            default=None,
-        )
-
-    def handle(self, args):
-        ver = config.get_option("version")
-
-        console("Loading specification for %s" % ver)
-
-        spec = specification.load(version=ver)
-        args.fail_on_missing = args.files is not None
-        if args.files is None:
-            args.files = list(spec)
+    @classmethod
+    def select(
+        cls, specification: Specification, names: Sequence[str] | None, language: str
+    ) -> "ExportPlan":
+        if names is None:
+            tables = tuple(TableRequest(name, name) for name in specification)
         else:
-            files = {}
-            unknown = []
-
-            for requested in args.files:
-                file_name = table_key(requested)
-                if file_name not in spec:
-                    unknown.append(requested)
-                elif file_name not in files or "/" in requested:
-                    files[file_name] = requested
-
+            selections: dict[str, TableRequest] = {}
+            unknown: list[str] = []
+            for name in names:
+                key = table_key(name)
+                if key not in specification:
+                    unknown.append(name)
+                elif key not in selections or "/" in name:
+                    selections[key] = TableRequest(key, name)
             if unknown:
                 raise DatExportError(
-                    "Table(s) not in the specification: %s" % ", ".join(sorted(unknown))
+                    f"Table(s) not in the specification: {', '.join(sorted(unknown))}"
                 )
-
-            args.file_requests = files
-            args.files = sorted(files)
-
-        if not args.files:
+            tables = tuple(selections[key] for key in sorted(selections))
+        if not tables:
             raise DatExportError("No tables selected.")
+        return cls(specification, tables, language, require_all_tables=names is not None)
 
-        args.spec = spec
 
-    def _read_dat_files(self, args, prefix=""):
-        dat_files = dict(self._iter_dat_files(args, prefix))
-        args.files = list(dat_files)
-        return dat_files
+@dataclass(frozen=True, slots=True)
+class LoadedTable:
+    request: TableRequest
+    reader: DatReader
 
-    def _iter_dat_files(self, args, prefix=""):
-        path = get_content_path(args.spec.sequel)
 
-        console(prefix + "Loading file system...")
+class DatExportHandler:
+    def add_default_arguments(self, parser: ArgumentParser) -> None:
+        parser.set_defaults(func=self.handle)
+        parser.add_argument("--files", "--file", help=".dat files to export", nargs="*")
+        parser.add_argument("-lang", "--language", help="Language subdirectory to use")
 
-        file_system = FileSystem(root_path=path)
+    def handle(self, args: Namespace) -> int:
+        raise NotImplementedError
 
-        console(prefix + "Reading .dat files")
+    def _plan(self, args: Namespace) -> ExportPlan:
+        version: object = config.get_option("version")
+        language: object = args.language or config.get_option("language")
+        names: object = args.files
+        if not isinstance(version, constants.VERSION) or not isinstance(language, str):
+            raise DatExportError("Invalid game version or language")
+        if names is not None and (
+            not isinstance(names, list) or not all(isinstance(n, str) for n in names)
+        ):
+            raise DatExportError("Expected a list of DAT table names")
+        console(f"Loading specification for {version}")
+        return ExportPlan.select(schemas.load(version=version), names, language)
 
+    def _iter_dat_files(self, plan: ExportPlan) -> Iterator[LoadedTable]:
+        console("Loading file system...")
+        sequel = plan.specification.sequel
+        file_system = FileSystem(root_path=get_content_path(sequel))
+        console("Reading .dat files")
         found = False
-        lang = args.language or config.get_option("language")
-        for name in tqdm(args.files):
-            requested = getattr(args, "file_requests", {}).get(name, name)
+        for table in tqdm(plan.tables):
             try:
                 file_path, data = find_table(
-                    requested,
+                    table.requested,
                     file_system.get_file,
-                    sequel=args.spec.sequel,
-                    language=lang,
+                    sequel=sequel,
+                    language=plan.language,
                     prefer_x64=True,
                 )
             except FileNotFoundError as exc:
-                if getattr(args, "fail_on_missing", False):
+                if plan.require_all_tables:
                     raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
                 console(
-                    'Skipping table "%s": not in %s' % (name, file_system.root_path),
-                    msg=Msg.warning,
+                    f'Skipping table "{table.key}": not in {file_system.root_path}', msg=Msg.warning
                 )
                 continue
-
-            df = dat.DatFile(name, args.spec)
-            df.read(file_path_or_raw=data, use_dat_value=False, x64=table_is_64bit(file_path))
-
-            found = True
-            yield name, df
-
-        if not found:
-            raise DatExportError(
-                "No tables found under %s for: %s" % (file_system.root_path, ", ".join(args.files))
+            reader = DatFile(table.key, plan.specification).read(
+                data, use_dat_value=False, x64=table_is_64bit(file_path)
             )
+            found = True
+            yield LoadedTable(table, reader)
+        if not found:
+            names = ", ".join(table.key for table in plan.tables)
+            raise DatExportError(f"No tables found under {file_system.root_path} for: {names}")

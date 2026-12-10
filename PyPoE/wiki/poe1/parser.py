@@ -1481,13 +1481,12 @@ class BaseParser(ParserPrimitives):
                     index = temp_ids.index(tr.ids)
                 except ValueError:
                     temp_ids.insert(index, tr.ids)
+                    formatted = tr.get_language(self.lang).format_string(result.values[i])
                     temp_trans.insert(
                         index,
-                        make_inter_wiki_links(
-                            process_keywords(
-                                tr.get_language(self.lang).format_string(result.values[i]).string
-                            )
-                        ),
+                        make_inter_wiki_links(process_keywords(formatted.string))
+                        if formatted
+                        else "",
                     )
                 else:
                     pass

@@ -41,7 +41,7 @@ def run():
     path = PoEPath(
         version=constants.VERSION.STABLE, distributor=constants.DISTRIBUTOR.GGG
     ).get_installation_paths()[0]
-    existing_set = set(specification.load(constants.VERSION.STABLE).keys())
+    existing_set = set(specification.load(version=constants.VERSION.STABLE).keys())
 
     ggpk = GGPKFile()
     ggpk.read(os.path.join(path, "content.ggpk"))

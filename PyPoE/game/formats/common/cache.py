@@ -15,7 +15,9 @@ Documentation
     :private-members:
 """
 
-from typing import Any, Generic, TypeVar
+from collections.abc import Iterable, Mapping
+from io import BytesIO
+from typing import Generic, TypeVar
 
 from PyPoE.game.formats.common import AbstractFileReadOnly
 from PyPoE.game.storage.filesystem import FileSystem
@@ -24,10 +26,11 @@ from PyPoE.support.mixins import ReprMixin
 __all__ = ["AbstractFileCache"]
 
 
-FileType = TypeVar("FileType", bound=AbstractFileReadOnly)
+FileType = TypeVar("FileType", bound=AbstractFileReadOnly[object])
+LookupType = TypeVar("LookupType", covariant=True)
 
 
-class AbstractFileCache(ReprMixin, Generic[FileType]):
+class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
     """
     Attributes
     ----------
@@ -38,16 +41,16 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         Dictionary of loaded file instances and their related path
     """
 
-    FILE_TYPE: FileType = None
+    FILE_TYPE: type[FileType]
 
     def __init__(
         self,
-        path_or_file_system: str | FileSystem = None,
-        files: list[str] | None = None,
+        path_or_file_system: str | FileSystem | None = None,
+        files: Iterable[str] | None = None,
         files_shortcut: bool = True,
-        instance_options: dict[str, Any] | None = None,
-        read_options: dict[str, Any] | None = None,
-    ):
+        instance_options: Mapping[str, object] | None = None,
+        read_options: Mapping[str, object] | None = None,
+    ) -> None:
         """
         Parameters
         ----------
@@ -73,13 +76,15 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
             not parsed
         """
 
+        if path_or_file_system is None:
+            raise TypeError("A game path or FileSystem is required")
         if isinstance(path_or_file_system, FileSystem):
             self.file_system: FileSystem = path_or_file_system
         else:
             self.file_system: FileSystem = FileSystem(root_path=path_or_file_system)
 
-        self.instance_options: dict[str, Any] = {} if instance_options is None else instance_options
-        self.read_options: dict[str, Any] = {} if read_options is None else read_options
+        self.instance_options = dict(instance_options) if instance_options is not None else {}
+        self.read_options = dict(read_options) if read_options is not None else {}
 
         self.files: dict[str, FileType] = {}
 
@@ -93,27 +98,13 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
                     print("Error reading", file)
                     raise
 
-    def __getitem__(self, item: str) -> Any:
-        """
-        Shortcut.
+    def __getitem__(self, item: str) -> LookupType:
+        """Project a cached file to the value exposed by this cache's lookup."""
+        raise NotImplementedError
 
-        Equivalent:
-
-        * AbstractFileCache[item] <==> AbstractFileCache.read_file(item)
-
-        Parameters
-        ----------
-        item : str
-            item to retrieve
-
-        Returns
-        -------
-        FileType
-            instance
-        """
-        return self.get_file(item)
-
-    def _get_file_instance_args(self, file_name: str, *args, **kwargs) -> dict[str, Any]:
+    def _get_file_instance_args(
+        self, file_name: str, *args: object, **kwargs: object
+    ) -> dict[str, object]:
         """
         Returns a dictionary of keyword arguments to pass to the file's
         __init__ method upon initial reading.
@@ -132,13 +123,10 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         options = dict(self.instance_options)
         return options
 
-    def _get_read_args(self, file_name: str, *args, **kwargs) -> dict[str, Any]:
+    def _get_read_args(self, file_name: str, *args: object, **kwargs: object) -> dict[str, object]:
         """
         Returns a dictionary of keyword arguments to pass to the file's
         read method upon initial reading.
-
-        In particular it sets file_path_or_raw based on how the cache was
-        instantiated.
 
         Parameters
         ----------
@@ -153,10 +141,9 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
         """
         options = dict(self.read_options)
         options["file_path_or_raw"] = self.file_system.get_file(file_name)
-
         return options
 
-    def _create_instance(self, file_name: str, *args, **kwargs) -> FileType:
+    def _create_instance(self, file_name: str, *args: object, **kwargs: object) -> FileType:
         """
         Creates a new instance for the given file name
 
@@ -172,10 +159,14 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
             File instance
         """
         f = self.FILE_TYPE(**self._get_file_instance_args(file_name, *args, **kwargs))
-        f.read(**self._get_read_args(file_name, *args, **kwargs))
+        read_options = self._get_read_args(file_name, *args, **kwargs)
+        source = read_options.pop("file_path_or_raw")
+        if not isinstance(source, (BytesIO, bytes, str)):
+            raise TypeError("Cache read options require a binary file source")
+        f.read(source, **read_options)
         return f
 
-    def get_file(self, file_name: str, *args, **kwargs) -> FileType:
+    def get_file(self, file_name: str) -> FileType:
         """
         Returns the the specified file from the cache.
 

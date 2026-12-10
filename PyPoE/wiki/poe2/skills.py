@@ -926,7 +926,7 @@ class SkillParserShared(parser.BaseParser):
             )
 
 
-class SkillParser(SkillSelection, SkillParserShared):
+class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
     def by_gem(self, parsed_args):
         parsed_args.allow_skill_gems = True
         return self.export(

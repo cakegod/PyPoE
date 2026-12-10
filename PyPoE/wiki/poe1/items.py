@@ -28,6 +28,7 @@ from PyPoE.wiki.images import _shade_gem
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ItemSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 
 @dataclass
@@ -45,7 +46,7 @@ def gemshade_constants_from_hex(hex_text: str):
 
 def _type_factory(
     data_file: str,
-    data_mapping: tuple[tuple[str, dict], ...],
+    data_mapping: ColumnMap,
     index_column="BaseItemTypesKey",
     row_index=None,
     function=None,
@@ -199,7 +200,7 @@ class ItemsHandler(ExporterHandler):
             self.add_image_arguments(parser)
 
 
-class ItemsParser(ItemSelection, parser.BaseParser):
+class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
     # Core files we need to load
@@ -2932,7 +2933,7 @@ class ItemsParser(ItemSelection, parser.BaseParser):
                 "Effects",
                 {
                     "template": "card_effects",
-                    "condition": lambda v: len(v),
+                    "condition": bool,
                     "format": lambda v: "-".join(effect.name_lower for effect in v),
                 },
             ),

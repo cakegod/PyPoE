@@ -1,42 +1,37 @@
 """Table selection and presentation shared by both wiki parser families."""
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from hashlib import md5
 from math import copysign
 
 from PIL.Image import Image
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.cli.console import console
 from PyPoE.cli.export_paths import fix_path
+from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.selection import Row, select_indexed_rows
 
 
 class ParserPrimitives:
     """Table filtering and image output; data and translation policy stay local."""
 
-    def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
-        self.rr[dat_file_name].build_index(column_id)
+    rr: RelationalReader
 
-        rows = []
-        missing = []
-
-        if column_id in self.rr[dat_file_name].columns_unique:
-            func = rows.append
-        else:
-            func = rows.extend
-
-        for argument in arg_list:
-            if argument in self.rr[dat_file_name].index[column_id]:
-                func(self.rr[dat_file_name].index[column_id][argument])
-            else:
-                missing.append(argument)
-
-        if missing:
-            error_msg = error_msg or "Several arguments have not been found:\n%s"
-            console(error_msg % "\n".join(missing), msg=Msg.warning)
-
-        return rows
+    def _column_index_filter(
+        self,
+        dat_file_name: str,
+        column_id: str,
+        arg_list: Iterable[str],
+        error_msg: str | None = None,
+    ) -> list[Row]:
+        return select_indexed_rows(
+            self.rr[dat_file_name],
+            column_id,
+            arg_list,
+            error_msg or "Several arguments have not been found:\n%s",
+        )
 
     def _format_lines(self, lines):
         return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")

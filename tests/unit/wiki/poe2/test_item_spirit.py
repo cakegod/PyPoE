@@ -37,12 +37,12 @@ def _base_item(cls_id="Sceptre", rowid=1):
     )
 
 
-def test_zero_spirit_is_kept():
+def test_zero_spirit_is_kept(monkeypatch):
     record = DatRecord(_SpiritParent(), 1)
     record.append(0)
     spirit = _Table({"BaseItemType": {1: [record]}})
     parser = object.__new__(ItemsParser)
-    parser.rr = {"ItemSpirit.dat64": spirit}
+    monkeypatch.setattr(parser, "rr", {"ItemSpirit.dat64": spirit}, raising=False)
 
     infobox = OrderedDict()
     assert ItemsParser._type_spirit(parser, infobox, _base_item()) is True

@@ -2,7 +2,8 @@
 
 import re
 from collections import OrderedDict
-from typing import TypedDict
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from typing import NotRequired, TypedDict
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Tag, Template, Text
@@ -52,9 +53,20 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
     return {"texts": str(code).split(marker), "args": positional, "kwargs": named}
 
 
+class ColumnMapping(TypedDict):
+    template: str
+    condition: NotRequired[Callable[..., bool] | None]
+    format: NotRequired[Callable[..., object] | None]
+
+
+ColumnMap = tuple[tuple[str, ColumnMapping], ...]
+
+
 def apply_simple_column_map(
-    infobox, column_map: tuple[tuple[str, dict], ...], list_object: DatRecord | list[DatRecord]
-):
+    infobox: MutableMapping[str, object],
+    column_map: ColumnMap,
+    list_object: DatRecord | Sequence[DatRecord],
+) -> None:
     """
     Copy over simple fields from the .dat64
 
@@ -70,16 +82,18 @@ def apply_simple_column_map(
     for k, data in column_map:
         value = list_object[k]
 
-        if data.get("condition") and not data["condition"](value):
+        condition = data.get("condition")
+        if condition is not None and not condition(value):
             continue
 
-        if data.get("format"):
-            value = data["format"](value)
+        formatter = data.get("format")
+        if formatter is not None:
+            value = formatter(value)
 
         infobox[data["template"]] = value
 
 
-def format_template(ordered_dict, template_name, indent):
+def format_template(ordered_dict: Mapping[str, object], template_name: str, indent: int) -> str:
     out = ["{{%s\n" % template_name]
     for k, v in ordered_dict.items():
         if v is not None:
@@ -91,7 +105,9 @@ def format_template(ordered_dict, template_name, indent):
     return "".join(out)
 
 
-def compile_inter_wiki_rules(mapping, max_terms):
+def compile_inter_wiki_rules(
+    mapping: Mapping[str, Sequence[tuple[str, Mapping[str, object]]]], max_terms: int
+) -> dict[str, list[re.Pattern[str]]]:
     out = {}
     for language, _inter_wiki_mapping in mapping.items():
         out[language] = []

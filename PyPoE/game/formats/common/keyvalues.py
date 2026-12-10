@@ -378,7 +378,10 @@ class AbstractKeyValueFile(AbstractFile, defaultdict):
 FileType = TypeVar("FileType", bound=AbstractKeyValueFile)
 
 
-class AbstractKeyValueFileCache(Generic[FileType], AbstractFileCache[FileType]):
+class AbstractKeyValueFileCache(Generic[FileType], AbstractFileCache[FileType, FileType]):
+    def __getitem__(self, item: str) -> FileType:
+        return self.get_file(item)
+
     @doc(doc=AbstractFileCache._get_file_instance_args)
     def _get_file_instance_args(self, file_name):
         options = super()._get_file_instance_args(file_name)

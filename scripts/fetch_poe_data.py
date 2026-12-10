@@ -21,15 +21,21 @@ from pathlib import Path
 
 from PyPoE.poe.file.bundle import Bundle, Index
 
-DEFAULT_PATCH = "3.30.0.6"
-DEFAULT_CACHE = Path(".cache/pypoe")
-DEFAULT_TABLES = (
+DEFAULT_PATCH_POE1 = "3.30.0.6"
+DEFAULT_PATCH_POE2 = "0.5.5.10"
+DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
+DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
+DEFAULT_TABLES_POE1 = (
     "BaseItemTypes.dat",
     "ItemClasses.dat",
     "SkillGems.dat",
     "Stats.dat",
 )
-BASE_URL = "https://patch.poecdn.com/{patch}/Bundles2"
+DEFAULT_TABLES_POE2 = ("BaseItemTypes.datc64",)
+BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
+BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
+TABLE_PREFIX_POE1 = "Data"
+TABLE_PREFIX_POE2 = "Data/Balance"
 
 
 def sha256(path):
@@ -102,20 +108,38 @@ def cache_is_valid(manifest, cache, tables):
 
 
 def table_stem(name):
-    if name.endswith(".datc64"):
-        return name[: -len(".datc64")]
-    if name.endswith(".dat64"):
-        return name[: -len(".dat64")]
-    if name.endswith(".dat"):
-        return name[: -len(".dat")]
+    for suffix in (".datc64", ".dat64", ".dat"):
+        if name.endswith(suffix):
+            return name[: -len(suffix)]
     return name
+
+
+def table_path(name, poe2=False):
+    suffix = ".datc64" if poe2 else ".dat"
+    prefix = TABLE_PREFIX_POE2 if poe2 else TABLE_PREFIX_POE1
+    return "%s/%s%s" % (prefix, table_stem(name), suffix)
 
 
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--patch", default=DEFAULT_PATCH)
-    parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
-    parser.add_argument("--tables", nargs="+", default=list(DEFAULT_TABLES))
+    parser.add_argument(
+        "--poe2",
+        action="store_true",
+        help="fetch PoE 2 data from patch-poe2.poecdn.com and Data/Balance",
+    )
+    parser.add_argument(
+        "--patch",
+        default=None,
+        help="patch version; defaults to %s (PoE 1) or %s (PoE 2)"
+        % (DEFAULT_PATCH_POE1, DEFAULT_PATCH_POE2),
+    )
+    parser.add_argument(
+        "--cache",
+        type=Path,
+        default=None,
+        help="cache root; defaults to .cache/pypoe or .cache/pypoe2",
+    )
+    parser.add_argument("--tables", nargs="+", default=None)
     parser.add_argument("--force", action="store_true", help="download again")
     parser.add_argument(
         "--check",
@@ -124,11 +148,17 @@ def main(args=None):
     )
     options = parser.parse_args(args)
 
+    options.patch = options.patch or (DEFAULT_PATCH_POE2 if options.poe2 else DEFAULT_PATCH_POE1)
+    options.cache = options.cache or (DEFAULT_CACHE_POE2 if options.poe2 else DEFAULT_CACHE_POE1)
+    options.tables = options.tables or (
+        DEFAULT_TABLES_POE2 if options.poe2 else DEFAULT_TABLES_POE1
+    )
+
     started = time.perf_counter()
     cache = options.cache / options.patch
     manifest_path = cache / "manifest.json"
     manifest = load_manifest(manifest_path)
-    tables = [table if table.endswith(".dat") else table + ".dat" for table in options.tables]
+    tables = options.tables
 
     if cache_is_valid(manifest, cache, tables):
         print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
@@ -137,7 +167,7 @@ def main(args=None):
         print("cache incomplete: %s" % cache)
         return 1
 
-    base_url = BASE_URL.format(patch=options.patch)
+    base_url = (BASE_URL_POE2 if options.poe2 else BASE_URL_POE1).format(patch=options.patch)
     files = {}
     table_bundles = {}
 
@@ -161,7 +191,7 @@ def main(args=None):
 
     bundle_records = {}
     for table in tables:
-        file_name = "Data/%s.datc64" % table_stem(table)
+        file_name = table_path(table, poe2=options.poe2)
         try:
             record = index.get_file_record(file_name)
         except FileNotFoundError:

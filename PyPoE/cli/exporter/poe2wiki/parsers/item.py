@@ -1328,7 +1328,7 @@ class ItemsParser(SkillParserShared):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
-        self._language = config.get_option("language")
+        self._language = config.get_option("language", safe=False)
         if self._language != "English":
             self.rr2 = RelationalReader(
                 path_or_file_system=self.file_system,
@@ -1473,19 +1473,15 @@ class ItemsParser(SkillParserShared):
         if "BaseItemType" not in self.rr["ItemInherentSkills.dat64"].index:
             self.rr["ItemInherentSkills.dat64"].build_index("BaseItemType")
 
-        try:
-            item = self.rr["ItemInherentSkills.dat64"].index["BaseItemType"][base_item_type.rowid]
-        except KeyError:
-            # Allow spear for spear throw
-            if base_item_type["ItemClass"]["Id"] == "Spear":
-                item = {"SkillsGranted": []}  # Fake it
-            else:
-                return True
+        items = (
+            self.rr["ItemInherentSkills.dat64"].index["BaseItemType"].get(base_item_type.rowid, [])
+        )
 
         skills = []
 
-        for skill in item["SkillsGranted"]:
-            skills.append(skill["GemEffects"][0]["GrantedEffect"]["Id"])
+        for item in items:
+            for skill in item["SkillsGranted"]:
+                skills.append(skill["GemEffects"][0]["GrantedEffect"]["Id"])
 
         # Spear throw
         if base_item_type["ItemClass"]["Id"] == "Spear":

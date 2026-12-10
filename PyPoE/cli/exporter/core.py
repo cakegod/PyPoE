@@ -70,6 +70,9 @@ from PyPoE.shared.config.validator import IntEnumValidator
 
 
 def setup_config():
+    if "version" in config.optionspec:
+        return
+
     config.validator.functions.update(
         {
             "is_version": IntEnumValidator(

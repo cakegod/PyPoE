@@ -1,5 +1,6 @@
 """Run the reader and one export path against the small real table fixture."""
 
+import argparse
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,9 +28,8 @@ def test_reader_and_specification():
 
 
 def test_json_export_path(tmp_path):
-    if "version" not in config.optionspec:
-        setup_config()
-    old_ggpk_path = config.get_option("ggpk_path")
+    setup_config()
+    old = {key: config.get_option(key) for key in ("version", "ggpk_path", "language")}
     config.set_option("version", constants.VERSION.GENERATED)
     config.set_option("ggpk_path", str(ROOT))
     config.set_option("language", "English")
@@ -44,10 +44,13 @@ def test_json_export_path(tmp_path):
         ascii=False,
         include_record_length=False,
     )
+    parser = argparse.ArgumentParser()
+    handler = JSONExportHandler(parser.add_subparsers())
     try:
-        JSONExportHandler.__new__(JSONExportHandler).handle(args)
+        handler.handle(args)
     finally:
-        config.set_option("ggpk_path", old_ggpk_path)
+        for key, value in old.items():
+            config.set_option(key, value)
 
     with open(target, encoding="utf-8") as handle:
         output = json.load(handle)

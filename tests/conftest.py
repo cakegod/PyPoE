@@ -31,6 +31,9 @@ See PyPoE/LICENSE
 
 # Python
 import os
+import subprocess
+import sys
+from pathlib import Path
 
 # 3rd-party
 import pytest
@@ -193,3 +196,23 @@ def rr(file_system: FileSystem, poe_version: VERSION) -> dat.RelationalReader:
 def cli_config():
     setup_config()
     config.set_option("language", "English")
+
+
+@pytest.fixture
+def exporter_cli(tmp_path):
+    """Run the actual exporter CLI with a fresh, writable application directory."""
+    home = tmp_path / "home"
+    home.mkdir()
+    env = dict(os.environ, HOME=str(home), APPDATA=str(home))
+    env.pop("PYPOE2_DATA_DIR", None)
+
+    def run(*args):
+        return subprocess.run(
+            [sys.executable, "-m", "PyPoE.cli.exporter.core", *map(str, args)],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    return run

@@ -52,6 +52,8 @@ from PyPoE.poe.file import ggpk
 # Setup
 # =============================================================================
 
+pytestmark = pytest.mark.live
+
 _TEST_FILE = "Bundles/Startup_x64.bundle.txt"
 _re_version = re.compile(r"[\d]+\.[\d]+\.[\d]+\.[\d]+", re.UNICODE)
 

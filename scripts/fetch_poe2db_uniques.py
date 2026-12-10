@@ -146,7 +146,14 @@ def parse_html(text):
 
 def fetch(url, cache_path, delay):
     if cache_path.exists():
-        return cache_path.read_text(encoding="utf-8")
+        # A cache hit did not contact the site now. Report when the cached
+        # file was written, so the snapshot does not claim a newer fetch.
+        fetched_at = (
+            datetime.fromtimestamp(cache_path.stat().st_mtime, tz=timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+        )
+        return cache_path.read_text(encoding="utf-8"), fetched_at
 
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     for attempt in range(1, 4):
@@ -171,7 +178,8 @@ def fetch(url, cache_path, delay):
             raise SystemExit("poe2db returned no HTML for %s (type %s)" % (url, content_type))
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_bytes(body)
-        return body.decode("utf-8", errors="replace")
+        fetched_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        return body.decode("utf-8", errors="replace"), fetched_at
     raise AssertionError("unreachable")
 
 
@@ -325,15 +333,24 @@ def parse_drop_info(root):
 def parse_item(html, row, fetched_at):
     root = parse_html(html)
     popup = None
+    name = ""
     for node in walk(root):
-        if node.tag == "div" and "newItemPopup" in classes(node) and "UniquePopup" in classes(node):
+        if node.tag != "div" or "newItemPopup" not in classes(node):
+            continue
+        if "UniquePopup" not in classes(node):
+            continue
+        item_names = [
+            child for child in walk(node) if child.tag == "div" and "itemName" in classes(child)
+        ]
+        candidate = clean(item_names[0].text()) if item_names else ""
+        if candidate == clean(row["name"]):
             popup = node
+            name = candidate
             break
     if popup is None:
-        raise ValueError("no unique item popup found")
+        raise ValueError("no unique item popup for %s" % row["name"])
 
     item_names = [node for node in walk(popup) if node.tag == "div" and "itemName" in classes(node)]
-    name = clean(item_names[0].text()) if item_names else ""
     type_line = ""
     for node in item_names[1:]:
         if "typeLine" in classes(node):
@@ -410,8 +427,7 @@ def main():
     parser.add_argument("--limit", type=int, help="Fetch only the first N pages, for a test.")
     args = parser.parse_args()
 
-    fetched_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    list_html = fetch(LIST_URL, args.cache / "Unique_item.html", args.delay)
+    list_html, list_fetched_at = fetch(LIST_URL, args.cache / "Unique_item.html", args.delay)
     rows = parse_list(list_html)
     if not rows:
         raise SystemExit("poe2db unique list had no unique links")
@@ -423,8 +439,10 @@ def main():
     for index, row in enumerate(rows, start=1):
         cache_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", row["slug"]) + ".html"
         try:
-            html = fetch(row["source_url"], args.cache / "pages" / cache_name, args.delay)
-            uniques.append(parse_item(html, row, fetched_at))
+            html, page_fetched_at = fetch(
+                row["source_url"], args.cache / "pages" / cache_name, args.delay
+            )
+            uniques.append(parse_item(html, row, page_fetched_at))
         except Exception as exc:
             errors.append("%s: %s" % (row["source_url"], exc))
         print("%4d/%d %s" % (index, len(rows), row["name"]), flush=True)
@@ -436,7 +454,7 @@ def main():
     result = {
         "schema_version": 1,
         "source": LIST_URL,
-        "fetched_at": fetched_at,
+        "fetched_at": list_fetched_at,
         "list_cards": count_list_cards(list_html),
         "count": len(uniques),
         "coverage_note": (

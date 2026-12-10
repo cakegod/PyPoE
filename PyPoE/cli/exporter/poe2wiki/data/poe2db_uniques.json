@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "source": "https://poe2db.tw/us/Unique_item",
- "fetched_at": "2026-12-10T15:48:44+00:00",
+ "fetched_at": "2026-12-10T15:23:40+00:00",
  "list_cards": 495,
  "count": 432,
  "coverage_note": "The list has variant cards that point to existing unique pages. Pages that are not linked from the list are not included.",
@@ -9,7 +9,7 @@
   {
    "name": "The Wicked Quill",
    "source_url": "https://poe2db.tw/us/The_Wicked_Quill",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:41+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Withered Wand",
@@ -36,7 +36,7 @@
   {
    "name": "Lifesprig",
    "source_url": "https://poe2db.tw/us/Lifesprig",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:42+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Attuned Wand",
@@ -63,7 +63,7 @@
   {
    "name": "Sanguine Diviner",
    "source_url": "https://poe2db.tw/us/Sanguine_Diviner",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:43+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Bone Wand",
@@ -90,7 +90,7 @@
   {
    "name": "Adonia's Ego",
    "source_url": "https://poe2db.tw/us/Adonias_Ego",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:44+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Siphoning Wand",
@@ -122,7 +122,7 @@
   {
    "name": "Enezun's Charge",
    "source_url": "https://poe2db.tw/us/Enezuns_Charge",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:45+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Volatile Wand",
@@ -150,7 +150,7 @@
   {
    "name": "Cursecarver",
    "source_url": "https://poe2db.tw/us/Cursecarver",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:45+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Acrid Wand",
@@ -179,7 +179,7 @@
   {
    "name": "Liminal Coil",
    "source_url": "https://poe2db.tw/us/Liminal_Coil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:46+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Twisted Wand",
@@ -209,7 +209,7 @@
   {
    "name": "Runeseeker's Call",
    "source_url": "https://poe2db.tw/us/Runeseekers_Call",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:47+00:00",
    "section": "Weapon Unique",
    "class_id": "Wand",
    "base_item": "Runic Fork",
@@ -236,7 +236,7 @@
   {
    "name": "Brynhand's Mark",
    "source_url": "https://poe2db.tw/us/Brynhands_Mark",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:48+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Wooden Club",
@@ -268,7 +268,7 @@
   {
    "name": "Frostbreath",
    "source_url": "https://poe2db.tw/us/Frostbreath",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:49+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Slim Mace",
@@ -302,7 +302,7 @@
   {
    "name": "Trenchtimbre",
    "source_url": "https://poe2db.tw/us/Trenchtimbre",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:49+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Spiked Club",
@@ -334,7 +334,7 @@
   {
    "name": "Sculpted Suffering",
    "source_url": "https://poe2db.tw/us/Sculpted_Suffering",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:50+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Warpick",
@@ -368,7 +368,7 @@
   {
    "name": "Brutus' Lead Sprinkler",
    "source_url": "https://poe2db.tw/us/Brutus_Lead_Sprinkler",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:51+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Morning Star",
@@ -404,7 +404,7 @@
   {
    "name": "Serle's Grit",
    "source_url": "https://poe2db.tw/us/Serles_Grit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:52+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Kalguuran Forgehammer",
@@ -439,7 +439,7 @@
   {
    "name": "Seeing Stars",
    "source_url": "https://poe2db.tw/us/Seeing_Stars",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:53+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Marching Mace",
@@ -475,7 +475,7 @@
   {
    "name": "Nebuloch",
    "source_url": "https://poe2db.tw/us/Nebuloch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:54+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Execratus Hammer",
@@ -508,7 +508,7 @@
   {
    "name": "Mjölner",
    "source_url": "https://poe2db.tw/us/Mj%C3%B6lner",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:55+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Torment Club",
@@ -543,7 +543,7 @@
   {
    "name": "Olrovasara",
    "source_url": "https://poe2db.tw/us/Olrovasara",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:56+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Torment Club",
@@ -578,7 +578,7 @@
   {
    "name": "Sadist's Mercy",
    "source_url": "https://poe2db.tw/us/Sadists_Mercy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:56+00:00",
    "section": "Weapon Unique",
    "class_id": "One Hand Mace",
    "base_item": "Flanged Mace",
@@ -613,7 +613,7 @@
   {
    "name": "Widowhail",
    "source_url": "https://poe2db.tw/us/Widowhail",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:58+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Crude Bow",
@@ -642,7 +642,7 @@
   {
    "name": "Quill Rain",
    "source_url": "https://poe2db.tw/us/Quill_Rain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:58+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Shortbow",
@@ -675,7 +675,7 @@
   {
    "name": "Ironbound",
    "source_url": "https://poe2db.tw/us/Ironbound",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:23:59+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Warden Bow",
@@ -714,7 +714,7 @@
   {
    "name": "Splinterheart",
    "source_url": "https://poe2db.tw/us/Splinterheart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:00+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Recurve Bow",
@@ -745,7 +745,7 @@
   {
    "name": "Doomfletch",
    "source_url": "https://poe2db.tw/us/Doomfletch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:01+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Composite Bow",
@@ -776,7 +776,7 @@
   {
    "name": "Death's Harp",
    "source_url": "https://poe2db.tw/us/Deaths_Harp",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:01+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Dualstring Bow",
@@ -811,7 +811,7 @@
   {
    "name": "Slivertongue",
    "source_url": "https://poe2db.tw/us/Slivertongue",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:02+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Zealot Bow",
@@ -844,7 +844,7 @@
   {
    "name": "Fairgraves' Curse",
    "source_url": "https://poe2db.tw/us/Fairgraves_Curse",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:03+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Artillery Bow",
@@ -883,7 +883,7 @@
   {
    "name": "Lioneye's Glare",
    "source_url": "https://poe2db.tw/us/Lioneyes_Glare",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:04+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Heavy Bow",
@@ -918,7 +918,7 @@
   {
    "name": "Periphery",
    "source_url": "https://poe2db.tw/us/Periphery",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:05+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Heartwood Shortbow",
@@ -957,7 +957,7 @@
   {
    "name": "Voltaxic Rift",
    "source_url": "https://poe2db.tw/us/Voltaxic_Rift",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:06+00:00",
    "section": "Weapon Unique",
    "class_id": "Bow",
    "base_item": "Fanatic Bow",
@@ -993,7 +993,7 @@
   {
    "name": "Dusk Vigil",
    "source_url": "https://poe2db.tw/us/Dusk_Vigil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:07+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Ashen Staff",
@@ -1022,7 +1022,7 @@
   {
    "name": "Taryn's Shiver",
    "source_url": "https://poe2db.tw/us/Taryns_Shiver",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:07+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Gelid Staff",
@@ -1049,7 +1049,7 @@
   {
    "name": "Earthbound",
    "source_url": "https://poe2db.tw/us/Earthbound",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:08+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Voltaic Staff",
@@ -1078,7 +1078,7 @@
   {
    "name": "The Searing Touch",
    "source_url": "https://poe2db.tw/us/The_Searing_Touch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:09+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Pyrophyte Staff",
@@ -1107,7 +1107,7 @@
   {
    "name": "Sire of Shards",
    "source_url": "https://poe2db.tw/us/Sire_of_Shards",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:10+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Chiming Staff",
@@ -1136,7 +1136,7 @@
   {
    "name": "The Burden of Shadows",
    "source_url": "https://poe2db.tw/us/The_Burden_of_Shadows",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:11+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Chiming Staff",
@@ -1163,7 +1163,7 @@
   {
    "name": "The Unborn Lich",
    "source_url": "https://poe2db.tw/us/The_Unborn_Lich",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:11+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Ravenous Staff",
@@ -1192,7 +1192,7 @@
   {
    "name": "The Raven's Flock",
    "source_url": "https://poe2db.tw/us/The_Ravens_Flock",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:12+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Perching Staff",
@@ -1221,7 +1221,7 @@
   {
    "name": "Atziri's Rule",
    "source_url": "https://poe2db.tw/us/Atziris_Rule",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:13+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Reflecting Staff",
@@ -1250,7 +1250,7 @@
   {
    "name": "The Whispering Ice",
    "source_url": "https://poe2db.tw/us/The_Whispering_Ice",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:14+00:00",
    "section": "Weapon Unique",
    "class_id": "Staff",
    "base_item": "Permafrost Staff",
@@ -1280,7 +1280,7 @@
   {
    "name": "Hoghunt",
    "source_url": "https://poe2db.tw/us/Hoghunt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:15+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Felled Greatclub",
@@ -1312,7 +1312,7 @@
   {
    "name": "Hrimnor's Hymn",
    "source_url": "https://poe2db.tw/us/Hrimnors_Hymn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:15+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Oak Greathammer",
@@ -1346,7 +1346,7 @@
   {
    "name": "Trephina",
    "source_url": "https://poe2db.tw/us/Trephina",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:16+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Forge Maul",
@@ -1380,7 +1380,7 @@
   {
    "name": "Brain Rattler",
    "source_url": "https://poe2db.tw/us/Brain_Rattler",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:17+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Studded Greatclub",
@@ -1414,7 +1414,7 @@
   {
    "name": "The Empty Roar",
    "source_url": "https://poe2db.tw/us/The_Empty_Roar",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:18+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Cultist Greathammer",
@@ -1449,7 +1449,7 @@
   {
    "name": "Shyaba",
    "source_url": "https://poe2db.tw/us/Shyaba",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:18+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Temple Maul",
@@ -1483,7 +1483,7 @@
   {
    "name": "Chober Chaber",
    "source_url": "https://poe2db.tw/us/Chober_Chaber",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:19+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Leaden Greathammer",
@@ -1517,7 +1517,7 @@
   {
    "name": "Quecholli",
    "source_url": "https://poe2db.tw/us/Quecholli",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:20+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Crumbling Maul",
@@ -1552,7 +1552,7 @@
   {
    "name": "Tidebreaker",
    "source_url": "https://poe2db.tw/us/Tidebreaker",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:21+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Pointed Maul",
@@ -1585,7 +1585,7 @@
   {
    "name": "Marohi Erqi",
    "source_url": "https://poe2db.tw/us/Marohi_Erqi",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:22+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Totemic Greatclub",
@@ -1621,7 +1621,7 @@
   {
    "name": "The Hammer of Faith",
    "source_url": "https://poe2db.tw/us/The_Hammer_of_Faith",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:22+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Giant Maul",
@@ -1654,7 +1654,7 @@
   {
    "name": "Twisted Empyrean",
    "source_url": "https://poe2db.tw/us/Twisted_Empyrean",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:23+00:00",
    "section": "Weapon Unique",
    "class_id": "Two Hand Mace",
    "base_item": "Aberrant Sledge",
@@ -1693,7 +1693,7 @@
   {
    "name": "The Dark Defiler",
    "source_url": "https://poe2db.tw/us/The_Dark_Defiler",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:24+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Rattling Sceptre",
@@ -1722,7 +1722,7 @@
   {
    "name": "Sylvan's Effigy",
    "source_url": "https://poe2db.tw/us/Sylvans_Effigy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:25+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Stoic Sceptre",
@@ -1755,7 +1755,7 @@
   {
    "name": "Font of Power",
    "source_url": "https://poe2db.tw/us/Font_of_Power",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:25+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Omen Sceptre",
@@ -1786,7 +1786,7 @@
   {
    "name": "Sacred Flame",
    "source_url": "https://poe2db.tw/us/Sacred_Flame",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:26+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Shrine Sceptre",
@@ -1817,7 +1817,7 @@
   {
    "name": "Guiding Palm of the Heart",
    "source_url": "https://poe2db.tw/us/Guiding_Palm_of_the_Heart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:27+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Shrine Sceptre",
@@ -1850,7 +1850,7 @@
   {
    "name": "Guiding Palm of the Eye",
    "source_url": "https://poe2db.tw/us/Guiding_Palm_of_the_Eye",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:28+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Shrine Sceptre",
@@ -1883,7 +1883,7 @@
   {
    "name": "Guiding Palm of the Mind",
    "source_url": "https://poe2db.tw/us/Guiding_Palm_of_the_Mind",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:28+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Shrine Sceptre",
@@ -1916,7 +1916,7 @@
   {
    "name": "Palm of the Dreamer",
    "source_url": "https://poe2db.tw/us/Palm_of_the_Dreamer",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:29+00:00",
    "section": "Weapon Unique",
    "class_id": "Sceptre",
    "base_item": "Shrine Sceptre",
@@ -1949,7 +1949,7 @@
   {
    "name": "The Blood Thorn",
    "source_url": "https://poe2db.tw/us/The_Blood_Thorn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:30+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Wrapped Quarterstaff",
@@ -1980,7 +1980,7 @@
   {
    "name": "Pillar of the Caged God",
    "source_url": "https://poe2db.tw/us/Pillar_of_the_Caged_God",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:31+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Long Quarterstaff",
@@ -2015,7 +2015,7 @@
   {
    "name": "The Sentry",
    "source_url": "https://poe2db.tw/us/The_Sentry",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:32+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Gothic Quarterstaff",
@@ -2053,7 +2053,7 @@
   {
    "name": "Matsya",
    "source_url": "https://poe2db.tw/us/Matsya",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:33+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Crescent Quarterstaff",
@@ -2092,7 +2092,7 @@
   {
    "name": "Nazir's Judgement",
    "source_url": "https://poe2db.tw/us/Nazirs_Judgement",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:33+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Steelpoint Quarterstaff",
@@ -2126,7 +2126,7 @@
   {
    "name": "Collapsing Horizon",
    "source_url": "https://poe2db.tw/us/Collapsing_Horizon",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:34+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Wyrm Quarterstaff",
@@ -2161,7 +2161,7 @@
   {
    "name": "Duality",
    "source_url": "https://poe2db.tw/us/Duality",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:35+00:00",
    "section": "Weapon Unique",
    "class_id": "Warstaff",
    "base_item": "Warding Quarterstaff",
@@ -2197,7 +2197,7 @@
   {
    "name": "Splinter of Lorrata",
    "source_url": "https://poe2db.tw/us/Splinter_of_Lorrata",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:36+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Hardwood Spear",
@@ -2231,7 +2231,7 @@
   {
    "name": "Tyranny's Grip",
    "source_url": "https://poe2db.tw/us/Tyrannys_Grip",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:36+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Ironhead Spear",
@@ -2267,7 +2267,7 @@
   {
    "name": "Chainsting",
    "source_url": "https://poe2db.tw/us/Chainsting",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:37+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Hunting Spear",
@@ -2304,7 +2304,7 @@
   {
    "name": "Skysliver",
    "source_url": "https://poe2db.tw/us/Skysliver",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:38+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Winged Spear",
@@ -2343,7 +2343,7 @@
   {
    "name": "Daevata's Wind",
    "source_url": "https://poe2db.tw/us/Daevatas_Wind",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:39+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "War Spear",
@@ -2380,7 +2380,7 @@
   {
    "name": "Tangletongue",
    "source_url": "https://poe2db.tw/us/Tangletongue",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:40+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Forked Spear",
@@ -2416,7 +2416,7 @@
   {
    "name": "Saitha's Spear",
    "source_url": "https://poe2db.tw/us/Saithas_Spear",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:40+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Barbed Spear",
@@ -2454,7 +2454,7 @@
   {
    "name": "Spire of Ire",
    "source_url": "https://poe2db.tw/us/Spire_of_Ire",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:41+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Helix Spear",
@@ -2493,7 +2493,7 @@
   {
    "name": "Atziri's Contempt",
    "source_url": "https://poe2db.tw/us/Atziris_Contempt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:42+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Pronged Spear",
@@ -2533,7 +2533,7 @@
   {
    "name": "The Ordained",
    "source_url": "https://poe2db.tw/us/The_Ordained",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:43+00:00",
    "section": "Weapon Unique",
    "class_id": "Spear",
    "base_item": "Grand Spear",
@@ -2572,7 +2572,7 @@
   {
    "name": "Mist Whisper",
    "source_url": "https://poe2db.tw/us/Mist_Whisper",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:44+00:00",
    "section": "Weapon Unique",
    "class_id": "Crossbow",
    "base_item": "Makeshift Crossbow",
@@ -2607,7 +2607,7 @@
   {
    "name": "Rampart Raptor",
    "source_url": "https://poe2db.tw/us/Rampart_Raptor",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:44+00:00",
    "section": "Weapon Unique",
    "class_id": "Crossbow",
    "base_item": "Tense Crossbow",
@@ -2642,7 +2642,7 @@
   {
    "name": "Double Vision",
    "source_url": "https://poe2db.tw/us/Double_Vision",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:45+00:00",
    "section": "Weapon Unique",
    "class_id": "Crossbow",
    "base_item": "Dyad Crossbow",
@@ -2679,7 +2679,7 @@
   {
    "name": "Redemption",
    "source_url": "https://poe2db.tw/us/Redemption",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:46+00:00",
    "section": "Weapon Unique",
    "class_id": "Crossbow",
    "base_item": "Trarthan Cannon",
@@ -2713,7 +2713,7 @@
   {
    "name": "The Last Lament",
    "source_url": "https://poe2db.tw/us/The_Last_Lament",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:47+00:00",
    "section": "Weapon Unique",
    "class_id": "Crossbow",
    "base_item": "Desolate Crossbow",
@@ -2751,7 +2751,7 @@
   {
    "name": "Amor Mandragora",
    "source_url": "https://poe2db.tw/us/Amor_Mandragora",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:47+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Changeling Talisman",
@@ -2783,7 +2783,7 @@
   {
    "name": "Spiteful Floret",
    "source_url": "https://poe2db.tw/us/Spiteful_Floret",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:48+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Nettle Talisman",
@@ -2819,7 +2819,7 @@
   {
    "name": "Hysseg's Claw",
    "source_url": "https://poe2db.tw/us/Hyssegs_Claw",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:49+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Familial Talisman",
@@ -2856,7 +2856,7 @@
   {
    "name": "The Flesh Poppet",
    "source_url": "https://poe2db.tw/us/The_Flesh_Poppet",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:50+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Vicious Talisman",
@@ -2890,7 +2890,7 @@
   {
    "name": "Surge of the Tide",
    "source_url": "https://poe2db.tw/us/Surge_of_the_Tide",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:51+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Lumbering Talisman",
@@ -2924,7 +2924,7 @@
   {
    "name": "Fury of the King",
    "source_url": "https://poe2db.tw/us/Fury_of_the_King",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:51+00:00",
    "section": "Weapon Unique",
    "class_id": "Talisman",
    "base_item": "Ashbark Talisman",
@@ -2964,7 +2964,7 @@
   {
    "name": "Northpaw",
    "source_url": "https://poe2db.tw/us/Northpaw",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:52+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Suede Bracers",
@@ -2991,7 +2991,7 @@
   {
    "name": "Painter's Servant",
    "source_url": "https://poe2db.tw/us/Painters_Servant",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:53+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Torn Gloves",
@@ -3020,7 +3020,7 @@
   {
    "name": "Facebreaker",
    "source_url": "https://poe2db.tw/us/Facebreaker",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:55+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Stocky Mitts",
@@ -3050,7 +3050,7 @@
   {
    "name": "Plaguefinger",
    "source_url": "https://poe2db.tw/us/Plaguefinger",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:55+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Gauze Wraps",
@@ -3082,7 +3082,7 @@
   {
    "name": "Gravebind",
    "source_url": "https://poe2db.tw/us/Gravebind",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:56+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Rope Cuffs",
@@ -3115,7 +3115,7 @@
   {
    "name": "Jarngreipr",
    "source_url": "https://poe2db.tw/us/Jarngreipr",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:57+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Ringmail Gauntlets",
@@ -3147,7 +3147,7 @@
   {
    "name": "Treefingers",
    "source_url": "https://poe2db.tw/us/Treefingers",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:58+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Riveted Mitts",
@@ -3177,7 +3177,7 @@
   {
    "name": "Grip of Winter",
    "source_url": "https://poe2db.tw/us/Grip_of_Winter",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:58+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Firm Bracers",
@@ -3206,7 +3206,7 @@
   {
    "name": "Candlemaker",
    "source_url": "https://poe2db.tw/us/Candlemaker",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:24:59+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Sombre Gloves",
@@ -3236,7 +3236,7 @@
   {
    "name": "Lochtonial Caress",
    "source_url": "https://poe2db.tw/us/Lochtonial_Caress",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:00+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Tempered Mitts",
@@ -3265,7 +3265,7 @@
   {
    "name": "Killjoy",
    "source_url": "https://poe2db.tw/us/Killjoy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:01+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Linen Wraps",
@@ -3297,7 +3297,7 @@
   {
    "name": "Aurseize",
    "source_url": "https://poe2db.tw/us/Aurseize",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:02+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Layered Gauntlets",
@@ -3327,7 +3327,7 @@
   {
    "name": "Shackles of the Wretched",
    "source_url": "https://poe2db.tw/us/Shackles_of_the_Wretched",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:02+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Aged Cuffs",
@@ -3360,7 +3360,7 @@
   {
    "name": "Doedre's Tenure",
    "source_url": "https://poe2db.tw/us/Doedres_Tenure",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:03+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Stitched Gloves",
@@ -3388,7 +3388,7 @@
   {
    "name": "Kitoko's Current",
    "source_url": "https://poe2db.tw/us/Kitokos_Current",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:04+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Jewelled Gloves",
@@ -3416,7 +3416,7 @@
   {
    "name": "Dreadfist",
    "source_url": "https://poe2db.tw/us/Dreadfist",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:05+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Bolstered Mitts",
@@ -3445,7 +3445,7 @@
   {
    "name": "Idle Hands",
    "source_url": "https://poe2db.tw/us/Idle_Hands",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:06+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Sectioned Bracers",
@@ -3474,7 +3474,7 @@
   {
    "name": "Atziri's Acuity",
    "source_url": "https://poe2db.tw/us/Atziris_Acuity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:07+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Moulded Mitts",
@@ -3505,7 +3505,7 @@
   {
    "name": "Snakebite",
    "source_url": "https://poe2db.tw/us/Snakebite",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:07+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Spined Bracers",
@@ -3534,7 +3534,7 @@
   {
    "name": "Demon Stitcher",
    "source_url": "https://poe2db.tw/us/Demon_Stitcher",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:08+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Intricate Gloves",
@@ -3562,7 +3562,7 @@
   {
    "name": "Hateforge",
    "source_url": "https://poe2db.tw/us/Hateforge",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:09+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Moulded Mitts",
@@ -3591,7 +3591,7 @@
   {
    "name": "Hand of Wisdom and Action",
    "source_url": "https://poe2db.tw/us/Hand_of_Wisdom_and_Action",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:10+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Spiral Wraps",
@@ -3622,7 +3622,7 @@
   {
    "name": "Maligaro's Virtuosity",
    "source_url": "https://poe2db.tw/us/Maligaros_Virtuosity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:11+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Fine Bracers",
@@ -3652,7 +3652,7 @@
   {
    "name": "Nightscale",
    "source_url": "https://poe2db.tw/us/Nightscale",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:11+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Pauascale Gloves",
@@ -3682,7 +3682,7 @@
   {
    "name": "Valako's Vice",
    "source_url": "https://poe2db.tw/us/Valakos_Vice",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:12+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Plate Gauntlets",
@@ -3715,7 +3715,7 @@
   {
    "name": "The Prisoner's Manacles",
    "source_url": "https://poe2db.tw/us/The_Prisoners_Manacles",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:13+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Kalguuran Cuffs",
@@ -3749,7 +3749,7 @@
   {
    "name": "Aerisvane's Wings",
    "source_url": "https://poe2db.tw/us/Aerisvanes_Wings",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:14+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Burnished Gauntlets",
@@ -3780,7 +3780,7 @@
   {
    "name": "Essentia Sanguis",
    "source_url": "https://poe2db.tw/us/Essentia_Sanguis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:14+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Furtive Wraps",
@@ -3812,7 +3812,7 @@
   {
    "name": "Leopold's Applause",
    "source_url": "https://poe2db.tw/us/Leopolds_Applause",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:15+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Embroidered Gloves",
@@ -3841,7 +3841,7 @@
   {
    "name": "Empire's Grasp",
    "source_url": "https://poe2db.tw/us/Empires_Grasp",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:16+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Titan Mitts",
@@ -3870,7 +3870,7 @@
   {
    "name": "Sine Aequo",
    "source_url": "https://poe2db.tw/us/Sine_Aequo",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:17+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Grand Manchettes",
@@ -3904,7 +3904,7 @@
   {
    "name": "Death Articulated",
    "source_url": "https://poe2db.tw/us/Death_Articulated",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:18+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Ornate Gauntlets",
@@ -3937,7 +3937,7 @@
   {
    "name": "Thunderfist",
    "source_url": "https://poe2db.tw/us/Thunderfist",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:19+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Utility Wraps",
@@ -3972,7 +3972,7 @@
   {
    "name": "Horror's Flight",
    "source_url": "https://poe2db.tw/us/Horrors_Flight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:20+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Engraved Bracers",
@@ -4003,7 +4003,7 @@
   {
    "name": "The Master's Reach",
    "source_url": "https://poe2db.tw/us/The_Masters_Reach",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:20+00:00",
    "section": "Armour Unique",
    "class_id": "Gloves",
    "base_item": "Tethering Bands",
@@ -4039,7 +4039,7 @@
   {
    "name": "Legionstride",
    "source_url": "https://poe2db.tw/us/Legionstride",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:21+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Rough Greaves",
@@ -4066,7 +4066,7 @@
   {
    "name": "Luminous Pace",
    "source_url": "https://poe2db.tw/us/Luminous_Pace",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:22+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Straw Sandals",
@@ -4094,7 +4094,7 @@
   {
    "name": "The Knight-errant",
    "source_url": "https://poe2db.tw/us/The_Knight-errant",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:23+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Mail Sabatons",
@@ -4126,7 +4126,7 @@
   {
    "name": "Wanderlust",
    "source_url": "https://poe2db.tw/us/Wanderlust",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:23+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Wrapped Sandals",
@@ -4154,7 +4154,7 @@
   {
    "name": "Corpsewade",
    "source_url": "https://poe2db.tw/us/Corpsewade",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:24+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Iron Greaves",
@@ -4184,7 +4184,7 @@
   {
    "name": "Briarpatch",
    "source_url": "https://poe2db.tw/us/Briarpatch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:25+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Laced Boots",
@@ -4213,7 +4213,7 @@
   {
    "name": "Bones of Ullr",
    "source_url": "https://poe2db.tw/us/Bones_of_Ullr",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:26+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Lattice Sandals",
@@ -4242,7 +4242,7 @@
   {
    "name": "Gamblesprint",
    "source_url": "https://poe2db.tw/us/Gamblesprint",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:27+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Embossed Boots",
@@ -4271,7 +4271,7 @@
   {
    "name": "Ghostmarch",
    "source_url": "https://poe2db.tw/us/Ghostmarch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:28+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Threaded Shoes",
@@ -4303,7 +4303,7 @@
   {
    "name": "The Infinite Pursuit",
    "source_url": "https://poe2db.tw/us/The_Infinite_Pursuit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:29+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Bronze Greaves",
@@ -4332,7 +4332,7 @@
   {
    "name": "Darkray Vectors",
    "source_url": "https://poe2db.tw/us/Darkray_Vectors",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:29+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Braced Sabatons",
@@ -4364,7 +4364,7 @@
   {
    "name": "Wake of Destruction",
    "source_url": "https://poe2db.tw/us/Wake_of_Destruction",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:30+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Secured Leggings",
@@ -4395,7 +4395,7 @@
   {
    "name": "Wondertrap",
    "source_url": "https://poe2db.tw/us/Wondertrap",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:31+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Silk Slippers",
@@ -4425,7 +4425,7 @@
   {
    "name": "Trampletoe",
    "source_url": "https://poe2db.tw/us/Trampletoe",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:32+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Trimmed Greaves",
@@ -4453,7 +4453,7 @@
   {
    "name": "Powertread",
    "source_url": "https://poe2db.tw/us/Powertread",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:33+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Hunting Shoes",
@@ -4485,7 +4485,7 @@
   {
    "name": "Windscream",
    "source_url": "https://poe2db.tw/us/Windscream",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:34+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Feathered Sandals",
@@ -4514,7 +4514,7 @@
   {
    "name": "Birth of Fury",
    "source_url": "https://poe2db.tw/us/Birth_of_Fury",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:35+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Stone Greaves",
@@ -4542,7 +4542,7 @@
   {
    "name": "Obern's Bastion",
    "source_url": "https://poe2db.tw/us/Oberns_Bastion",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:35+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Stacked Sabatons",
@@ -4575,7 +4575,7 @@
   {
    "name": "Bushwhack",
    "source_url": "https://poe2db.tw/us/Bushwhack",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:36+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Lizardscale Boots",
@@ -4603,7 +4603,7 @@
   {
    "name": "Shankgonne",
    "source_url": "https://poe2db.tw/us/Shankgonne",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:37+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Covered Sabatons",
@@ -4640,7 +4640,7 @@
   {
    "name": "Ab Aeterno",
    "source_url": "https://poe2db.tw/us/Ab_Aeterno",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:38+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Grand Cuisses",
@@ -4675,7 +4675,7 @@
   {
    "name": "Atziri's Step",
    "source_url": "https://poe2db.tw/us/Atziris_Step",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:38+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Cinched Boots",
@@ -4705,7 +4705,7 @@
   {
    "name": "Decree of Flight",
    "source_url": "https://poe2db.tw/us/Decree_of_Flight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:39+00:00",
    "section": "Armour Unique",
    "class_id": "Boots",
    "base_item": "Ancient Leggings",
@@ -4739,7 +4739,7 @@
   {
    "name": "Bristleboar",
    "source_url": "https://poe2db.tw/us/Bristleboar",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:40+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Leather Vest",
@@ -4768,7 +4768,7 @@
   {
    "name": "Ghostwrithe",
    "source_url": "https://poe2db.tw/us/Ghostwrithe",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:41+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Tattered Robe",
@@ -4795,7 +4795,7 @@
   {
    "name": "Tabula Rasa",
    "source_url": "https://poe2db.tw/us/Tabula_Rasa",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:42+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Garment",
@@ -4817,7 +4817,7 @@
   {
    "name": "Enfolding Dawn",
    "source_url": "https://poe2db.tw/us/Enfolding_Dawn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:42+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Pilgrim Vestments",
@@ -4847,7 +4847,7 @@
   {
    "name": "Bramblejack",
    "source_url": "https://poe2db.tw/us/Bramblejack",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:43+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Rusted Cuirass",
@@ -4876,7 +4876,7 @@
   {
    "name": "Coat of Red",
    "source_url": "https://poe2db.tw/us/Coat_of_Red",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:44+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Chain Mail",
@@ -4906,7 +4906,7 @@
   {
    "name": "Skin of the Loyal",
    "source_url": "https://poe2db.tw/us/Skin_of_the_Loyal",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:45+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Garment",
@@ -4932,7 +4932,7 @@
   {
    "name": "Foxshade",
    "source_url": "https://poe2db.tw/us/Foxshade",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:46+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Quilted Vest",
@@ -4961,7 +4961,7 @@
   {
    "name": "Blackbraid",
    "source_url": "https://poe2db.tw/us/Blackbraid",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:46+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Fur Plate",
@@ -4992,7 +4992,7 @@
   {
    "name": "Bitterbloom",
    "source_url": "https://poe2db.tw/us/Bitterbloom",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:47+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Feathered Robe",
@@ -5021,7 +5021,7 @@
   {
    "name": "The Black Doubt",
    "source_url": "https://poe2db.tw/us/The_Black_Doubt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:48+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Hexer's Robe",
@@ -5050,7 +5050,7 @@
   {
    "name": "Gloomform",
    "source_url": "https://poe2db.tw/us/Gloomform",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:49+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Waxed Jacket",
@@ -5083,7 +5083,7 @@
   {
    "name": "The Barrow Dweller",
    "source_url": "https://poe2db.tw/us/The_Barrow_Dweller",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:50+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Rogue Armour",
@@ -5116,7 +5116,7 @@
   {
    "name": "Ashrend",
    "source_url": "https://poe2db.tw/us/Ashrend",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:50+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Pathfinder Coat",
@@ -5146,7 +5146,7 @@
   {
    "name": "Icetomb",
    "source_url": "https://poe2db.tw/us/Icetomb",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:51+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Mail Vestments",
@@ -5178,7 +5178,7 @@
   {
    "name": "Sands of Silk",
    "source_url": "https://poe2db.tw/us/Sands_of_Silk",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:52+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Shrouded Vest",
@@ -5212,7 +5212,7 @@
   {
    "name": "Necromantle",
    "source_url": "https://poe2db.tw/us/Necromantle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:53+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Bone Raiment",
@@ -5242,7 +5242,7 @@
   {
    "name": "Irongrasp",
    "source_url": "https://poe2db.tw/us/Irongrasp",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:53+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Vagabond Armour",
@@ -5275,7 +5275,7 @@
   {
    "name": "Sierran Inheritance",
    "source_url": "https://poe2db.tw/us/Sierran_Inheritance",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:54+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Marabout Garb",
@@ -5309,7 +5309,7 @@
   {
    "name": "Titanrot Cataphract",
    "source_url": "https://poe2db.tw/us/Titanrot_Cataphract",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:55+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Maraketh Cuirass",
@@ -5339,7 +5339,7 @@
   {
    "name": "Cloak of Flame",
    "source_url": "https://poe2db.tw/us/Cloak_of_Flame",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:56+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Silk Robe",
@@ -5369,7 +5369,7 @@
   {
    "name": "Briskwrap",
    "source_url": "https://poe2db.tw/us/Briskwrap",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:57+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Rhoahide Coat",
@@ -5400,7 +5400,7 @@
   {
    "name": "Temporalis",
    "source_url": "https://poe2db.tw/us/Temporalis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:58+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Silk Robe",
@@ -5430,7 +5430,7 @@
   {
    "name": "Dustbloom",
    "source_url": "https://poe2db.tw/us/Dustbloom",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:59+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Studded Vest",
@@ -5462,7 +5462,7 @@
   {
    "name": "Pariah's Embrace",
    "source_url": "https://poe2db.tw/us/Pariahs_Embrace",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:25:59+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Cloaked Mail",
@@ -5495,7 +5495,7 @@
   {
    "name": "Wandering Reliquary",
    "source_url": "https://poe2db.tw/us/Wandering_Reliquary",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:00+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Steel Plate",
@@ -5525,7 +5525,7 @@
   {
    "name": "The Dancing Mirage",
    "source_url": "https://poe2db.tw/us/The_Dancing_Mirage",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:01+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Wayfarer Jacket",
@@ -5557,7 +5557,7 @@
   {
    "name": "Prayers for Rain",
    "source_url": "https://poe2db.tw/us/Prayers_for_Rain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:02+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Keth Raiment",
@@ -5587,7 +5587,7 @@
   {
    "name": "Reverie",
    "source_url": "https://poe2db.tw/us/Reverie",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:02+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Shaman Mantle",
@@ -5622,7 +5622,7 @@
   {
    "name": "The Rat Cage",
    "source_url": "https://poe2db.tw/us/The_Rat_Cage",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:03+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Scout's Vest",
@@ -5651,7 +5651,7 @@
   {
    "name": "Redflare Conduit",
    "source_url": "https://poe2db.tw/us/Redflare_Conduit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:04+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Anchorite Garb",
@@ -5684,7 +5684,7 @@
   {
    "name": "Tetzlapokal's Desire",
    "source_url": "https://poe2db.tw/us/Tetzlapokals_Desire",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:05+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Votive Raiment",
@@ -5714,7 +5714,7 @@
   {
    "name": "Kingsguard",
    "source_url": "https://poe2db.tw/us/Kingsguard",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:06+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Full Plate",
@@ -5744,7 +5744,7 @@
   {
    "name": "Belly of the Beast",
    "source_url": "https://poe2db.tw/us/Belly_of_the_Beast",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:06+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Explorer Armour",
@@ -5777,7 +5777,7 @@
   {
    "name": "Pragmatism",
    "source_url": "https://poe2db.tw/us/Pragmatism",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:07+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Explorer Armour",
@@ -5809,7 +5809,7 @@
   {
    "name": "Quatl's Molt",
    "source_url": "https://poe2db.tw/us/Quatls_Molt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:08+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Serpentscale Coat",
@@ -5840,7 +5840,7 @@
   {
    "name": "Soul Mantle",
    "source_url": "https://poe2db.tw/us/Soul_Mantle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:09+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Sacrificial Mantle",
@@ -5874,7 +5874,7 @@
   {
    "name": "Greed's Embrace",
    "source_url": "https://poe2db.tw/us/Greeds_Embrace",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:09+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Vaal Cuirass",
@@ -5904,7 +5904,7 @@
   {
    "name": "Doryani's Prototype",
    "source_url": "https://poe2db.tw/us/Doryanis_Prototype",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:10+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Scale Mail",
@@ -5937,7 +5937,7 @@
   {
    "name": "Zerphi's Serape",
    "source_url": "https://poe2db.tw/us/Zerphis_Serape",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:11+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Scalper's Jacket",
@@ -5971,7 +5971,7 @@
   {
    "name": "The Covenant",
    "source_url": "https://poe2db.tw/us/The_Covenant",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:12+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Altar Robe",
@@ -6002,7 +6002,7 @@
   {
    "name": "Loreweave",
    "source_url": "https://poe2db.tw/us/Loreweave",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:13+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Ornate Ringmail",
@@ -6038,7 +6038,7 @@
   {
    "name": "Widow's Reign",
    "source_url": "https://poe2db.tw/us/Widows_Reign",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:14+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Knight Armour",
@@ -6071,7 +6071,7 @@
   {
    "name": "The Mutable Star",
    "source_url": "https://poe2db.tw/us/The_Mutable_Star",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:14+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Cleric Vestments",
@@ -6105,7 +6105,7 @@
   {
    "name": "Perfidy",
    "source_url": "https://poe2db.tw/us/Perfidy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:15+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Knight Armour",
@@ -6140,7 +6140,7 @@
   {
    "name": "Gloamgown",
    "source_url": "https://poe2db.tw/us/Gloamgown",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:16+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Elementalist Robe",
@@ -6170,7 +6170,7 @@
   {
    "name": "The Sunken Vessel",
    "source_url": "https://poe2db.tw/us/The_Sunken_Vessel",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:17+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Knight Armour",
@@ -6204,7 +6204,7 @@
   {
    "name": "Lightning Coil",
    "source_url": "https://poe2db.tw/us/Lightning_Coil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:18+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Ancestral Mail",
@@ -6240,7 +6240,7 @@
   {
    "name": "Queen of the Forest",
    "source_url": "https://poe2db.tw/us/Queen_of_the_Forest",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:18+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Smuggler Coat",
@@ -6270,7 +6270,7 @@
   {
    "name": "Waveshaper",
    "source_url": "https://poe2db.tw/us/Waveshaper",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:19+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Tideseer Mantle",
@@ -6304,7 +6304,7 @@
   {
    "name": "Couture of Crimson",
    "source_url": "https://poe2db.tw/us/Couture_of_Crimson",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:20+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Gilded Vestments",
@@ -6336,7 +6336,7 @@
   {
    "name": "Yriel's Fostering",
    "source_url": "https://poe2db.tw/us/Yriels_Fostering",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:21+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Strider Vest",
@@ -6367,7 +6367,7 @@
   {
    "name": "The Brass Dome",
    "source_url": "https://poe2db.tw/us/The_Brass_Dome",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:21+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Champion Cuirass",
@@ -6396,7 +6396,7 @@
   {
    "name": "Vis Mortis",
    "source_url": "https://poe2db.tw/us/Vis_Mortis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:22+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Plated Raiment",
@@ -6425,7 +6425,7 @@
   {
    "name": "Voll's Protector",
    "source_url": "https://poe2db.tw/us/Volls_Protector",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:23+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Plated Vestments",
@@ -6457,7 +6457,7 @@
   {
    "name": "The Coming Calamity",
    "source_url": "https://poe2db.tw/us/The_Coming_Calamity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:24+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Heroic Armour",
@@ -6493,7 +6493,7 @@
   {
    "name": "Morior Invictus",
    "source_url": "https://poe2db.tw/us/Morior_Invictus",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:25+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Grand Regalia",
@@ -6527,7 +6527,7 @@
   {
    "name": "Cloak of Defiance",
    "source_url": "https://poe2db.tw/us/Cloak_of_Defiance",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:26+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Havoc Raiment",
@@ -6556,7 +6556,7 @@
   {
    "name": "Geofri's Sanctuary",
    "source_url": "https://poe2db.tw/us/Geofris_Sanctuary",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:26+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Revered Vestments",
@@ -6592,7 +6592,7 @@
   {
    "name": "Atziri's Splendour",
    "source_url": "https://poe2db.tw/us/Atziris_Splendour",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:27+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Sacrificial Regalia",
@@ -6629,7 +6629,7 @@
   {
    "name": "The Unleashed",
    "source_url": "https://poe2db.tw/us/The_Unleashed",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:28+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Revered Vestments",
@@ -6663,7 +6663,7 @@
   {
    "name": "The Auspex",
    "source_url": "https://poe2db.tw/us/The_Auspex",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:29+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Exquisite Vest",
@@ -6695,7 +6695,7 @@
   {
    "name": "Kaom's Heart",
    "source_url": "https://poe2db.tw/us/Kaoms_Heart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:30+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Conqueror Plate",
@@ -6724,7 +6724,7 @@
   {
    "name": "Silks of Veneration",
    "source_url": "https://poe2db.tw/us/Silks_of_Veneration",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:30+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Enlightened Robe",
@@ -6756,7 +6756,7 @@
   {
    "name": "Sacrosanctum",
    "source_url": "https://poe2db.tw/us/Sacrosanctum",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:31+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Corvus Mantle",
@@ -6792,7 +6792,7 @@
   {
    "name": "Decree of Loyalty",
    "source_url": "https://poe2db.tw/us/Decree_of_Loyalty",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:32+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Ancient Mail",
@@ -6826,7 +6826,7 @@
   {
    "name": "Forgotten Warden",
    "source_url": "https://poe2db.tw/us/Forgotten_Warden",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:33+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Primal Markings",
@@ -6862,7 +6862,7 @@
   {
    "name": "Hyrri's Ire",
    "source_url": "https://poe2db.tw/us/Hyrris_Ire",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:34+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Armoured Vest",
@@ -6894,7 +6894,7 @@
   {
    "name": "Cospri's Will",
    "source_url": "https://poe2db.tw/us/Cospris_Will",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:35+00:00",
    "section": "Armour Unique",
    "class_id": "Body Armour",
    "base_item": "Assassin Garb",
@@ -6930,7 +6930,7 @@
   {
    "name": "Innsmouth",
    "source_url": "https://poe2db.tw/us/Innsmouth",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:36+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Shabby Hood",
@@ -6958,7 +6958,7 @@
   {
    "name": "Crown of Thorns",
    "source_url": "https://poe2db.tw/us/Crown_of_Thorns",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:37+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Twig Circlet",
@@ -6985,7 +6985,7 @@
   {
    "name": "Wings of Caelyn",
    "source_url": "https://poe2db.tw/us/Wings_of_Caelyn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:38+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Rusted Greathelm",
@@ -7013,7 +7013,7 @@
   {
    "name": "Horns of Bynden",
    "source_url": "https://poe2db.tw/us/Horns_of_Bynden",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:38+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Rusted Greathelm",
@@ -7041,7 +7041,7 @@
   {
    "name": "Greymake",
    "source_url": "https://poe2db.tw/us/Greymake",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:39+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Brimmed Helm",
@@ -7073,7 +7073,7 @@
   {
    "name": "Crown of the Victor",
    "source_url": "https://poe2db.tw/us/Crown_of_the_Victor",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:40+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Iron Crown",
@@ -7104,7 +7104,7 @@
   {
    "name": "The Hollow Mask",
    "source_url": "https://poe2db.tw/us/The_Hollow_Mask",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:41+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Hewn Mask",
@@ -7139,7 +7139,7 @@
   {
    "name": "Goldrim",
    "source_url": "https://poe2db.tw/us/Goldrim",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:41+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Felt Cap",
@@ -7166,7 +7166,7 @@
   {
    "name": "Bronzebeard",
    "source_url": "https://poe2db.tw/us/Bronzebeard",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:42+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Horned Crown",
@@ -7199,7 +7199,7 @@
   {
    "name": "The Devouring Diadem",
    "source_url": "https://poe2db.tw/us/The_Devouring_Diadem",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:43+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Wicker Tiara",
@@ -7228,7 +7228,7 @@
   {
    "name": "Mask of the Sanguimancer",
    "source_url": "https://poe2db.tw/us/Mask_of_the_Sanguimancer",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:44+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Face Mask",
@@ -7261,7 +7261,7 @@
   {
    "name": "Erian's Cobble",
    "source_url": "https://poe2db.tw/us/Erians_Cobble",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:44+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Guarded Helm",
@@ -7303,7 +7303,7 @@
   {
    "name": "Black Sun Crest",
    "source_url": "https://poe2db.tw/us/Black_Sun_Crest",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:45+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Wrapped Greathelm",
@@ -7332,7 +7332,7 @@
   {
    "name": "Leer Cast",
    "source_url": "https://poe2db.tw/us/Leer_Cast",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:46+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Hooded Mask",
@@ -7364,7 +7364,7 @@
   {
    "name": "Visage of Ayah",
    "source_url": "https://poe2db.tw/us/Visage_of_Ayah",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:47+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Beaded Circlet",
@@ -7393,7 +7393,7 @@
   {
    "name": "Crown of the Pale King",
    "source_url": "https://poe2db.tw/us/Crown_of_the_Pale_King",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:48+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Cultist Crown",
@@ -7425,7 +7425,7 @@
   {
    "name": "Ironride",
    "source_url": "https://poe2db.tw/us/Ironride",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:48+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Visored Helm",
@@ -7457,7 +7457,7 @@
   {
    "name": "The Smiling Knight",
    "source_url": "https://poe2db.tw/us/The_Smiling_Knight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:49+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Cowled Helm",
@@ -7488,7 +7488,7 @@
   {
    "name": "Sandstorm Visage",
    "source_url": "https://poe2db.tw/us/Sandstorm_Visage",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:50+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Chain Tiara",
@@ -7516,7 +7516,7 @@
   {
    "name": "Thrillsteel",
    "source_url": "https://poe2db.tw/us/Thrillsteel",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:51+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Spired Greathelm",
@@ -7541,7 +7541,7 @@
   {
    "name": "Veil of the Night",
    "source_url": "https://poe2db.tw/us/Veil_of_the_Night",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:52+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Martyr Crown",
@@ -7572,7 +7572,7 @@
   {
    "name": "Atsak's Sight",
    "source_url": "https://poe2db.tw/us/Atsaks_Sight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:52+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Veiled Mask",
@@ -7604,7 +7604,7 @@
   {
    "name": "Deidbell",
    "source_url": "https://poe2db.tw/us/Deidbell",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:53+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Elite Greathelm",
@@ -7633,7 +7633,7 @@
   {
    "name": "Elevore",
    "source_url": "https://poe2db.tw/us/Elevore",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:54+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Hunter Hood",
@@ -7661,7 +7661,7 @@
   {
    "name": "The Vertex",
    "source_url": "https://poe2db.tw/us/The_Vertex",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:55+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Tribal Mask",
@@ -7691,7 +7691,7 @@
   {
    "name": "Mask of the Stitched Demon",
    "source_url": "https://poe2db.tw/us/Mask_of_the_Stitched_Demon",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:56+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Feathered Tiara",
@@ -7719,7 +7719,7 @@
   {
    "name": "The Vile Knight",
    "source_url": "https://poe2db.tw/us/The_Vile_Knight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:56+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Shielded Helm",
@@ -7750,7 +7750,7 @@
   {
    "name": "Cornathaum",
    "source_url": "https://poe2db.tw/us/Cornathaum",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:57+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Heavy Crown",
@@ -7781,7 +7781,7 @@
   {
    "name": "Glimpse of Chaos",
    "source_url": "https://poe2db.tw/us/Glimpse_of_Chaos",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:58+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Tribal Mask",
@@ -7815,7 +7815,7 @@
   {
    "name": "Corona of the Red Sun",
    "source_url": "https://poe2db.tw/us/Corona_of_the_Red_Sun",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:26:59+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Warrior Greathelm",
@@ -7844,7 +7844,7 @@
   {
    "name": "Constricting Command",
    "source_url": "https://poe2db.tw/us/Constricting_Command",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:00+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Viper Cap",
@@ -7872,7 +7872,7 @@
   {
    "name": "Atziri's Disdain",
    "source_url": "https://poe2db.tw/us/Atziris_Disdain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:01+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Gold Circlet",
@@ -7900,7 +7900,7 @@
   {
    "name": "Assailum",
    "source_url": "https://poe2db.tw/us/Assailum",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:01+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Closed Helm",
@@ -7931,7 +7931,7 @@
   {
    "name": "Keeper of the Arc",
    "source_url": "https://poe2db.tw/us/Keeper_of_the_Arc",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:02+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Spiritbone Crown",
@@ -7962,7 +7962,7 @@
   {
    "name": "The Three Dragons",
    "source_url": "https://poe2db.tw/us/The_Three_Dragons",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:03+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Solid Mask",
@@ -7994,7 +7994,7 @@
   {
    "name": "Crown of Eyes",
    "source_url": "https://poe2db.tw/us/Crown_of_Eyes",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:04+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Vermeil Circlet",
@@ -8023,7 +8023,7 @@
   {
    "name": "The Black Insignia",
    "source_url": "https://poe2db.tw/us/The_Black_Insignia",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:04+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Corsair Cap",
@@ -8052,7 +8052,7 @@
   {
    "name": "Starkonja's Head",
    "source_url": "https://poe2db.tw/us/Starkonjas_Head",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:05+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Leatherbound Hood",
@@ -8081,7 +8081,7 @@
   {
    "name": "Scold's Bridle",
    "source_url": "https://poe2db.tw/us/Scolds_Bridle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:06+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Jade Tiara",
@@ -8110,7 +8110,7 @@
   {
    "name": "Blood Price",
    "source_url": "https://poe2db.tw/us/Blood_Price",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:07+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Fierce Greathelm",
@@ -8139,7 +8139,7 @@
   {
    "name": "Heatshiver",
    "source_url": "https://poe2db.tw/us/Heatshiver",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:08+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Velvet Cap",
@@ -8168,7 +8168,7 @@
   {
    "name": "The Bringer of Rain",
    "source_url": "https://poe2db.tw/us/The_Bringer_of_Rain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:08+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Decorated Helm",
@@ -8203,7 +8203,7 @@
   {
    "name": "Myris Uxor",
    "source_url": "https://poe2db.tw/us/Myris_Uxor",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:09+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Covert Hood",
@@ -8231,7 +8231,7 @@
   {
    "name": "Mind of the Council",
    "source_url": "https://poe2db.tw/us/Mind_of_the_Council",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:10+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Death Mask",
@@ -8263,7 +8263,7 @@
   {
    "name": "Solus Ipse",
    "source_url": "https://poe2db.tw/us/Solus_Ipse",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:11+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Grand Visage",
@@ -8298,7 +8298,7 @@
   {
    "name": "Indigon",
    "source_url": "https://poe2db.tw/us/Indigon",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:12+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Magus Tiara",
@@ -8327,7 +8327,7 @@
   {
    "name": "Decree of Acuity",
    "source_url": "https://poe2db.tw/us/Decree_of_Acuity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:12+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Ancient Visor",
@@ -8359,7 +8359,7 @@
   {
    "name": "Vestige of Darkness",
    "source_url": "https://poe2db.tw/us/Vestige_of_Darkness",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:13+00:00",
    "section": "Armour Unique",
    "class_id": "Helmet",
    "base_item": "Tenebrous Crown",
@@ -8393,7 +8393,7 @@
   {
    "name": "Blood of the Warrior",
    "source_url": "https://poe2db.tw/us/Blood_of_the_Warrior",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:14+00:00",
    "section": "Other Unique",
    "class_id": "LifeFlask",
    "base_item": "Gargantuan Life Flask",
@@ -8421,7 +8421,7 @@
   {
    "name": "Olroth's Resolve",
    "source_url": "https://poe2db.tw/us/Olroths_Resolve",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:15+00:00",
    "section": "Other Unique",
    "class_id": "LifeFlask",
    "base_item": "Ultimate Life Flask",
@@ -8446,7 +8446,7 @@
   {
    "name": "Opportunity",
    "source_url": "https://poe2db.tw/us/Opportunity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:16+00:00",
    "section": "Other Unique",
    "class_id": "LifeFlask",
    "base_item": "Ultimate Life Flask",
@@ -8475,7 +8475,7 @@
   {
    "name": "Lavianga's Spirits",
    "source_url": "https://poe2db.tw/us/Laviangas_Spirits",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:16+00:00",
    "section": "Other Unique",
    "class_id": "ManaFlask",
    "base_item": "Gargantuan Mana Flask",
@@ -8499,7 +8499,7 @@
   {
    "name": "Uhtred's Chalice",
    "source_url": "https://poe2db.tw/us/Uhtreds_Chalice",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:17+00:00",
    "section": "Other Unique",
    "class_id": "ManaFlask",
    "base_item": "Transcendent Mana Flask",
@@ -8526,7 +8526,7 @@
   {
    "name": "Melting Maelstrom",
    "source_url": "https://poe2db.tw/us/Melting_Maelstrom",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:18+00:00",
    "section": "Other Unique",
    "class_id": "ManaFlask",
    "base_item": "Ultimate Mana Flask",
@@ -8552,7 +8552,7 @@
   {
    "name": "Igniferis",
    "source_url": "https://poe2db.tw/us/Igniferis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:19+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Crimson Amulet",
@@ -8580,7 +8580,7 @@
   {
    "name": "Idol of Uldurn",
    "source_url": "https://poe2db.tw/us/Idol_of_Uldurn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:19+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Crimson Amulet",
@@ -8608,7 +8608,7 @@
   {
    "name": "Ungil's Harmony",
    "source_url": "https://poe2db.tw/us/Ungils_Harmony",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:21+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Azure Amulet",
@@ -8636,7 +8636,7 @@
   {
    "name": "Ligurium Talisman",
    "source_url": "https://poe2db.tw/us/Ligurium_Talisman",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:22+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Lapis Amulet",
@@ -8663,7 +8663,7 @@
   {
    "name": "Revered Resin",
    "source_url": "https://poe2db.tw/us/Revered_Resin",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:22+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Amber Amulet",
@@ -8689,7 +8689,7 @@
   {
    "name": "Carnage Heart",
    "source_url": "https://poe2db.tw/us/Carnage_Heart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:23+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Amber Amulet",
@@ -8717,7 +8717,7 @@
   {
    "name": "Surefooted Sigil",
    "source_url": "https://poe2db.tw/us/Surefooted_Sigil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:24+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Jade Amulet",
@@ -8744,7 +8744,7 @@
   {
    "name": "Choir of the Storm",
    "source_url": "https://poe2db.tw/us/Choir_of_the_Storm",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:25+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Jade Amulet",
@@ -8771,7 +8771,7 @@
   {
    "name": "The Pandemonius",
    "source_url": "https://poe2db.tw/us/The_Pandemonius",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:26+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Lapis Amulet",
@@ -8797,7 +8797,7 @@
   {
    "name": "Defiance of Destiny",
    "source_url": "https://poe2db.tw/us/Defiance_of_Destiny",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:26+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Jade Amulet",
@@ -8824,7 +8824,7 @@
   {
    "name": "Stone of Lazhwar",
    "source_url": "https://poe2db.tw/us/Stone_of_Lazhwar",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:27+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Lapis Amulet",
@@ -8850,7 +8850,7 @@
   {
    "name": "Rondel of Fragility",
    "source_url": "https://poe2db.tw/us/Rondel_of_Fragility",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:28+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Lunar Amulet",
@@ -8877,7 +8877,7 @@
   {
    "name": "The Anvil",
    "source_url": "https://poe2db.tw/us/The_Anvil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:29+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Bloodstone Amulet",
@@ -8905,7 +8905,7 @@
   {
    "name": "Yoke of Suffering",
    "source_url": "https://poe2db.tw/us/Yoke_of_Suffering",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:30+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Bloodstone Amulet",
@@ -8932,7 +8932,7 @@
   {
    "name": "Astramentis",
    "source_url": "https://poe2db.tw/us/Astramentis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:31+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Stellar Amulet",
@@ -8957,7 +8957,7 @@
   {
    "name": "Fixation of Yix",
    "source_url": "https://poe2db.tw/us/Fixation_of_Yix",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:32+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Stellar Amulet",
@@ -8986,7 +8986,7 @@
   {
    "name": "Strugglescream",
    "source_url": "https://poe2db.tw/us/Strugglescream",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:33+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Stellar Amulet",
@@ -9010,7 +9010,7 @@
   {
    "name": "Hinekora's Sight",
    "source_url": "https://poe2db.tw/us/Hinekoras_Sight",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:33+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Stellar Amulet",
@@ -9037,7 +9037,7 @@
   {
    "name": "Beacon of Azis",
    "source_url": "https://poe2db.tw/us/Beacon_of_Azis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:34+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Solar Amulet",
@@ -9064,7 +9064,7 @@
   {
    "name": "Fireflower",
    "source_url": "https://poe2db.tw/us/Fireflower",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:35+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Solar Amulet",
@@ -9091,7 +9091,7 @@
   {
    "name": "Immaculate Adherence",
    "source_url": "https://poe2db.tw/us/Immaculate_Adherence",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:36+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Solar Amulet",
@@ -9120,7 +9120,7 @@
   {
    "name": "Eye of Chayula",
    "source_url": "https://poe2db.tw/us/Eye_of_Chayula",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:37+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Gold Amulet",
@@ -9146,7 +9146,7 @@
   {
    "name": "Serpent's Egg",
    "source_url": "https://poe2db.tw/us/Serpents_Egg",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:37+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Gold Amulet",
@@ -9173,7 +9173,7 @@
   {
    "name": "Eventide Petals",
    "source_url": "https://poe2db.tw/us/Eventide_Petals",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:38+00:00",
    "section": "Other Unique",
    "class_id": "Amulet",
    "base_item": "Veridical Chain",
@@ -9201,7 +9201,7 @@
   {
    "name": "Doedre's Damning",
    "source_url": "https://poe2db.tw/us/Doedres_Damning",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:39+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Lazuli Ring",
@@ -9227,7 +9227,7 @@
   {
    "name": "Blackheart",
    "source_url": "https://poe2db.tw/us/Blackheart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:40+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Iron Ring",
@@ -9254,7 +9254,7 @@
   {
    "name": "Icefang Orbit",
    "source_url": "https://poe2db.tw/us/Icefang_Orbit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:40+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Iron Ring",
@@ -9283,7 +9283,7 @@
   {
    "name": "Prized Pain",
    "source_url": "https://poe2db.tw/us/Prized_Pain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:41+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Iron Ring",
@@ -9310,7 +9310,7 @@
   {
    "name": "Glowswarm",
    "source_url": "https://poe2db.tw/us/Glowswarm",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:42+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Lazuli Ring",
@@ -9337,7 +9337,7 @@
   {
    "name": "Seed of Cataclysm",
    "source_url": "https://poe2db.tw/us/Seed_of_Cataclysm",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:43+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Lazuli Ring",
@@ -9365,7 +9365,7 @@
   {
    "name": "Venopuncture",
    "source_url": "https://poe2db.tw/us/Venopuncture",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:44+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Iron Ring",
@@ -9394,7 +9394,7 @@
   {
    "name": "Kalandra's Touch",
    "source_url": "https://poe2db.tw/us/Kalandras_Touch",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:44+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ring",
@@ -9416,7 +9416,7 @@
   {
    "name": "Safrin's Resolve",
    "source_url": "https://poe2db.tw/us/Safrins_Resolve",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:45+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ring",
@@ -9442,7 +9442,7 @@
   {
    "name": "Eshtera's Path",
    "source_url": "https://poe2db.tw/us/Eshteras_Path",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:46+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ring",
@@ -9468,7 +9468,7 @@
   {
    "name": "Zaida's Longevity",
    "source_url": "https://poe2db.tw/us/Zaidas_Longevity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:47+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ring",
@@ -9494,7 +9494,7 @@
   {
    "name": "Cracklecreep",
    "source_url": "https://poe2db.tw/us/Cracklecreep",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:47+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ruby Ring",
@@ -9521,7 +9521,7 @@
   {
    "name": "Blistering Bond",
    "source_url": "https://poe2db.tw/us/Blistering_Bond",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:48+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Ruby Ring",
@@ -9550,7 +9550,7 @@
   {
    "name": "Polcirkeln",
    "source_url": "https://poe2db.tw/us/Polcirkeln",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:49+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Sapphire Ring",
@@ -9577,7 +9577,7 @@
   {
    "name": "Dream Fragments",
    "source_url": "https://poe2db.tw/us/Dream_Fragments",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:50+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Sapphire Ring",
@@ -9603,7 +9603,7 @@
   {
    "name": "Whisper of the Brotherhood",
    "source_url": "https://poe2db.tw/us/Whisper_of_the_Brotherhood",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:51+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Sapphire Ring",
@@ -9630,7 +9630,7 @@
   {
    "name": "The Burrower",
    "source_url": "https://poe2db.tw/us/The_Burrower",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:51+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Topaz Ring",
@@ -9657,7 +9657,7 @@
   {
    "name": "Call of the Brotherhood",
    "source_url": "https://poe2db.tw/us/Call_of_the_Brotherhood",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:52+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Topaz Ring",
@@ -9684,7 +9684,7 @@
   {
    "name": "Levinstone",
    "source_url": "https://poe2db.tw/us/Levinstone",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:53+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Topaz Ring",
@@ -9711,7 +9711,7 @@
   {
    "name": "Ming's Heart",
    "source_url": "https://poe2db.tw/us/Mings_Heart",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:54+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Amethyst Ring",
@@ -9737,7 +9737,7 @@
   {
    "name": "Original Sin",
    "source_url": "https://poe2db.tw/us/Original_Sin",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:55+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Amethyst Ring",
@@ -9762,7 +9762,7 @@
   {
    "name": "Blackflame",
    "source_url": "https://poe2db.tw/us/Blackflame",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:55+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Amethyst Ring",
@@ -9792,7 +9792,7 @@
   {
    "name": "Veilpiercer",
    "source_url": "https://poe2db.tw/us/Veilpiercer",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:56+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Amethyst Ring",
@@ -9821,7 +9821,7 @@
   {
    "name": "Vigilant View",
    "source_url": "https://poe2db.tw/us/Vigilant_View",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:57+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Emerald Ring",
@@ -9850,7 +9850,7 @@
   {
    "name": "Death Rush",
    "source_url": "https://poe2db.tw/us/Death_Rush",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:58+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Emerald Ring",
@@ -9877,7 +9877,7 @@
   {
    "name": "Thief's Torment",
    "source_url": "https://poe2db.tw/us/Thiefs_Torment",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:59+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Emerald Ring",
@@ -9906,7 +9906,7 @@
   {
    "name": "Evergrasping Ring",
    "source_url": "https://poe2db.tw/us/Evergrasping_Ring",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:27:59+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Pearl Ring",
@@ -9932,7 +9932,7 @@
   {
    "name": "Snakepit",
    "source_url": "https://poe2db.tw/us/Snakepit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:00+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Pearl Ring",
@@ -9962,7 +9962,7 @@
   {
    "name": "Heartbound Loop",
    "source_url": "https://poe2db.tw/us/Heartbound_Loop",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:01+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Pearl Ring",
@@ -9990,7 +9990,7 @@
   {
    "name": "Gifts from Above",
    "source_url": "https://poe2db.tw/us/Gifts_from_Above",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:02+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Prismatic Ring",
@@ -10017,7 +10017,7 @@
   {
    "name": "Berek's Grip",
    "source_url": "https://poe2db.tw/us/Bereks_Grip",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:02+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Two-Stone Ring",
@@ -10044,7 +10044,7 @@
   {
    "name": "Berek's Pass",
    "source_url": "https://poe2db.tw/us/Bereks_Pass",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:04+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Two-Stone Ring",
@@ -10071,7 +10071,7 @@
   {
    "name": "Berek's Respite",
    "source_url": "https://poe2db.tw/us/Bereks_Respite",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:05+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Two-Stone Ring",
@@ -10098,7 +10098,7 @@
   {
    "name": "The Taming",
    "source_url": "https://poe2db.tw/us/The_Taming",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:06+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Prismatic Ring",
@@ -10125,7 +10125,7 @@
   {
    "name": "Perandus Seal",
    "source_url": "https://poe2db.tw/us/Perandus_Seal",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:06+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Gold Ring",
@@ -10151,7 +10151,7 @@
   {
    "name": "Andvarius",
    "source_url": "https://poe2db.tw/us/Andvarius",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:07+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Gold Ring",
@@ -10177,7 +10177,7 @@
   {
    "name": "Ventor's Gamble",
    "source_url": "https://poe2db.tw/us/Ventors_Gamble",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:08+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Gold Ring",
@@ -10206,7 +10206,7 @@
   {
    "name": "Grip of Kulemak",
    "source_url": "https://poe2db.tw/us/Grip_of_Kulemak",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:09+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Abyssal Signet",
@@ -10231,7 +10231,7 @@
   {
    "name": "Bursting Decay",
    "source_url": "https://poe2db.tw/us/Bursting_Decay",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:10+00:00",
    "section": "Other Unique",
    "class_id": "Ring",
    "base_item": "Unset Ring",
@@ -10258,7 +10258,7 @@
   {
    "name": "Asphyxia's Wrath",
    "source_url": "https://poe2db.tw/us/Asphyxias_Wrath",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:11+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Broadhead Quiver",
@@ -10286,7 +10286,7 @@
   {
    "name": "Blackgleam",
    "source_url": "https://poe2db.tw/us/Blackgleam",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:12+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Fire Quiver",
@@ -10314,7 +10314,7 @@
   {
    "name": "The Lethal Draw",
    "source_url": "https://poe2db.tw/us/The_Lethal_Draw",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:12+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Sacral Quiver",
@@ -10341,7 +10341,7 @@
   {
    "name": "Rearguard",
    "source_url": "https://poe2db.tw/us/Rearguard",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:13+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Blunt Quiver",
@@ -10368,7 +10368,7 @@
   {
    "name": "Murkshaft",
    "source_url": "https://poe2db.tw/us/Murkshaft",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:14+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Toxic Quiver",
@@ -10398,7 +10398,7 @@
   {
    "name": "Cadiro's Gambit",
    "source_url": "https://poe2db.tw/us/Cadiros_Gambit",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:15+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Primed Quiver",
@@ -10422,7 +10422,7 @@
   {
    "name": "Drillneck",
    "source_url": "https://poe2db.tw/us/Drillneck",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:15+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Penetrating Quiver",
@@ -10451,7 +10451,7 @@
   {
    "name": "Beyond Reach",
    "source_url": "https://poe2db.tw/us/Beyond_Reach",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:16+00:00",
    "section": "Other Unique",
    "class_id": "Quiver",
    "base_item": "Visceral Quiver",
@@ -10478,7 +10478,7 @@
   {
    "name": "Meginord's Girdle",
    "source_url": "https://poe2db.tw/us/Meginords_Girdle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:17+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Rawhide Belt",
@@ -10504,7 +10504,7 @@
   {
    "name": "Midnight Braid",
    "source_url": "https://poe2db.tw/us/Midnight_Braid",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:18+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Rawhide Belt",
@@ -10529,7 +10529,7 @@
   {
    "name": "Umbilicus Immortalis",
    "source_url": "https://poe2db.tw/us/Umbilicus_Immortalis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:19+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Linen Belt",
@@ -10557,7 +10557,7 @@
   {
    "name": "Birthright Buckle",
    "source_url": "https://poe2db.tw/us/Birthright_Buckle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:20+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Wide Belt",
@@ -10584,7 +10584,7 @@
   {
    "name": "Byrnabas",
    "source_url": "https://poe2db.tw/us/Byrnabas",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:21+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Wide Belt",
@@ -10610,7 +10610,7 @@
   {
    "name": "The Gnashing Sash",
    "source_url": "https://poe2db.tw/us/The_Gnashing_Sash",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:21+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Wide Belt",
@@ -10636,7 +10636,7 @@
   {
    "name": "Soul Tether",
    "source_url": "https://poe2db.tw/us/Soul_Tether",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:22+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Long Belt",
@@ -10662,7 +10662,7 @@
   {
    "name": "Goregirdle",
    "source_url": "https://poe2db.tw/us/Goregirdle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:23+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Plate Belt",
@@ -10688,7 +10688,7 @@
   {
    "name": "Ryslatha's Coil",
    "source_url": "https://poe2db.tw/us/Ryslathas_Coil",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:24+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Ornate Belt",
@@ -10714,7 +10714,7 @@
   {
    "name": "Coward's Legacy",
    "source_url": "https://poe2db.tw/us/Cowards_Legacy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:25+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Mail Belt",
@@ -10740,7 +10740,7 @@
   {
    "name": "Bijouborne",
    "source_url": "https://poe2db.tw/us/Bijouborne",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:25+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Double Belt",
@@ -10768,7 +10768,7 @@
   {
    "name": "Waistgate",
    "source_url": "https://poe2db.tw/us/Waistgate",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:26+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Heavy Belt",
@@ -10795,7 +10795,7 @@
   {
    "name": "Headhunter",
    "source_url": "https://poe2db.tw/us/Headhunter",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:27+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Heavy Belt",
@@ -10821,7 +10821,7 @@
   {
    "name": "Zerphi's Genesis",
    "source_url": "https://poe2db.tw/us/Zerphis_Genesis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:28+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Heavy Belt",
@@ -10849,7 +10849,7 @@
   {
    "name": "Cat O' Nine Tails",
    "source_url": "https://poe2db.tw/us/Cat_O_Nine_Tails",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:28+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Utility Belt",
@@ -10876,7 +10876,7 @@
   {
    "name": "Ingenuity",
    "source_url": "https://poe2db.tw/us/Ingenuity",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:30+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Utility Belt",
@@ -10902,7 +10902,7 @@
   {
    "name": "Mageblood",
    "source_url": "https://poe2db.tw/us/Mageblood",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:31+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Utility Belt",
@@ -10929,7 +10929,7 @@
   {
    "name": "Shavronne's Satchel",
    "source_url": "https://poe2db.tw/us/Shavronnes_Satchel",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:31+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Fine Belt",
@@ -10955,7 +10955,7 @@
   {
    "name": "Darkness Enthroned",
    "source_url": "https://poe2db.tw/us/Darkness_Enthroned",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:32+00:00",
    "section": "Other Unique",
    "class_id": "Belt",
    "base_item": "Fine Belt",
@@ -10980,7 +10980,7 @@
   {
    "name": "Dionadair",
    "source_url": "https://poe2db.tw/us/Dionadair",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:33+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Splintered Tower Shield",
@@ -11013,7 +11013,7 @@
   {
    "name": "Arvil's Wheel",
    "source_url": "https://poe2db.tw/us/Arvils_Wheel",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:34+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Hardwood Targe",
@@ -11049,7 +11049,7 @@
   {
    "name": "Alkem Eira",
    "source_url": "https://poe2db.tw/us/Alkem_Eira",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:35+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Blazon Crest Shield",
@@ -11083,7 +11083,7 @@
   {
    "name": "Wulfsbane",
    "source_url": "https://poe2db.tw/us/Wulfsbane",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:35+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Painted Tower Shield",
@@ -11116,7 +11116,7 @@
   {
    "name": "Oaksworn",
    "source_url": "https://poe2db.tw/us/Oaksworn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:36+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Sigil Crest Shield",
@@ -11152,7 +11152,7 @@
   {
    "name": "Doomgate",
    "source_url": "https://poe2db.tw/us/Doomgate",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:37+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Braced Tower Shield",
@@ -11186,7 +11186,7 @@
   {
    "name": "Window to Paradise",
    "source_url": "https://poe2db.tw/us/Window_to_Paradise",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:38+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Barricade Tower Shield",
@@ -11219,7 +11219,7 @@
   {
    "name": "Saffell's Frame",
    "source_url": "https://poe2db.tw/us/Saffells_Frame",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:39+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Emblem Crest Shield",
@@ -11256,7 +11256,7 @@
   {
    "name": "Feathered Fortress",
    "source_url": "https://poe2db.tw/us/Feathered_Fortress",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:39+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Crescent Targe",
@@ -11293,7 +11293,7 @@
   {
    "name": "Lycosidae",
    "source_url": "https://poe2db.tw/us/Lycosidae",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:40+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Rampart Tower Shield",
@@ -11326,7 +11326,7 @@
   {
    "name": "Crest of Ardura",
    "source_url": "https://poe2db.tw/us/Crest_of_Ardura",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:42+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Jingling Crest Shield",
@@ -11362,7 +11362,7 @@
   {
    "name": "Mahuxotl's Machination",
    "source_url": "https://poe2db.tw/us/Mahuxotls_Machination",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:42+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Omen Crest Shield",
@@ -11397,7 +11397,7 @@
   {
    "name": "Rise of the Phoenix",
    "source_url": "https://poe2db.tw/us/Rise_of_the_Phoenix",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:43+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Omen Crest Shield",
@@ -11434,7 +11434,7 @@
   {
    "name": "Svalinn",
    "source_url": "https://poe2db.tw/us/Svalinn",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:44+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Crucible Tower Shield",
@@ -11469,7 +11469,7 @@
   {
    "name": "Eyes of the Runefather",
    "source_url": "https://poe2db.tw/us/Eyes_of_the_Runefather",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:45+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Venerable Defender",
@@ -11506,7 +11506,7 @@
   {
    "name": "Chernobog's Pillar",
    "source_url": "https://poe2db.tw/us/Chernobogs_Pillar",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:45+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Blacksteel Tower Shield",
@@ -11540,7 +11540,7 @@
   {
    "name": "Prism Guardian",
    "source_url": "https://poe2db.tw/us/Prism_Guardian",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:46+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Intricate Crest Shield",
@@ -11577,7 +11577,7 @@
   {
    "name": "Nightfall",
    "source_url": "https://poe2db.tw/us/Nightfall",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:47+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Glacial Fortress",
@@ -11613,7 +11613,7 @@
   {
    "name": "The Surrender",
    "source_url": "https://poe2db.tw/us/The_Surrender",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:48+00:00",
    "section": "Other Unique",
    "class_id": "Shield",
    "base_item": "Vaal Tower Shield",
@@ -11646,7 +11646,7 @@
   {
    "name": "Ngamahu's Chosen",
    "source_url": "https://poe2db.tw/us/Ngamahus_Chosen",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:49+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Ruby Charm",
@@ -11672,7 +11672,7 @@
   {
    "name": "Breath of the Mountains",
    "source_url": "https://poe2db.tw/us/Breath_of_the_Mountains",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:49+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Sapphire Charm",
@@ -11698,7 +11698,7 @@
   {
    "name": "Valako's Roar",
    "source_url": "https://poe2db.tw/us/Valakos_Roar",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:50+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Topaz Charm",
@@ -11724,7 +11724,7 @@
   {
    "name": "For Utopia",
    "source_url": "https://poe2db.tw/us/For_Utopia",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:51+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Stone Charm",
@@ -11749,7 +11749,7 @@
   {
    "name": "The Fall of the Axe",
    "source_url": "https://poe2db.tw/us/The_Fall_of_the_Axe",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:52+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Silver Charm",
@@ -11774,7 +11774,7 @@
   {
    "name": "Nascent Hope",
    "source_url": "https://poe2db.tw/us/Nascent_Hope",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:53+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Thawing Charm",
@@ -11800,7 +11800,7 @@
   {
    "name": "Sanguis Heroum",
    "source_url": "https://poe2db.tw/us/Sanguis_Heroum",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:53+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Staunching Charm",
@@ -11828,7 +11828,7 @@
   {
    "name": "Arakaali's Gift",
    "source_url": "https://poe2db.tw/us/Arakaalis_Gift",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:54+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Antidote Charm",
@@ -11854,7 +11854,7 @@
   {
    "name": "Beira's Anguish",
    "source_url": "https://poe2db.tw/us/Beiras_Anguish",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:55+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Dousing Charm",
@@ -11880,7 +11880,7 @@
   {
    "name": "The Black Cat",
    "source_url": "https://poe2db.tw/us/The_Black_Cat",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:56+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Grounding Charm",
@@ -11906,7 +11906,7 @@
   {
    "name": "Forsaken Bangle",
    "source_url": "https://poe2db.tw/us/Forsaken_Bangle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:57+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Amethyst Charm",
@@ -11932,7 +11932,7 @@
   {
    "name": "Rite of Passage",
    "source_url": "https://poe2db.tw/us/Rite_of_Passage",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:57+00:00",
    "section": "Other Unique",
    "class_id": "UtilityFlask",
    "base_item": "Golden Charm",
@@ -11957,7 +11957,7 @@
   {
    "name": "Grand Spectrum",
    "source_url": "https://poe2db.tw/us/Grand_Spectrum",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:58+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Ruby",
@@ -11978,7 +11978,7 @@
   {
    "name": "Heroic Tragedy",
    "source_url": "https://poe2db.tw/us/Heroic_Tragedy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:28:59+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Timeless Jewel",
@@ -12000,7 +12000,7 @@
   {
    "name": "From Nothing",
    "source_url": "https://poe2db.tw/us/From_Nothing",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:00+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12021,7 +12021,7 @@
   {
    "name": "Controlled Metamorphosis",
    "source_url": "https://poe2db.tw/us/Controlled_Metamorphosis",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:01+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12044,7 +12044,7 @@
   {
    "name": "Prism of Belief",
    "source_url": "https://poe2db.tw/us/Prism_of_Belief",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:02+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12064,7 +12064,7 @@
   {
    "name": "The Adorned",
    "source_url": "https://poe2db.tw/us/The_Adorned",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:02+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12084,7 +12084,7 @@
   {
    "name": "Against the Darkness",
    "source_url": "https://poe2db.tw/us/Against_the_Darkness",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:03+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Time-Lost Diamond",
@@ -12107,7 +12107,7 @@
   {
    "name": "Undying Hate",
    "source_url": "https://poe2db.tw/us/Undying_Hate",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:04+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Timeless Jewel",
@@ -12129,7 +12129,7 @@
   {
    "name": "Heart of the Well",
    "source_url": "https://poe2db.tw/us/Heart_of_the_Well",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:05+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12152,7 +12152,7 @@
   {
    "name": "Flesh Crucible",
    "source_url": "https://poe2db.tw/us/Flesh_Crucible",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:06+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Diamond",
@@ -12173,7 +12173,7 @@
   {
    "name": "Voices",
    "source_url": "https://poe2db.tw/us/Voices",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:07+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Sapphire",
@@ -12193,7 +12193,7 @@
   {
    "name": "Split Personality",
    "source_url": "https://poe2db.tw/us/Split_Personality",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:07+00:00",
    "section": "Other Unique",
    "class_id": "Jewel",
    "base_item": "Ruby",
@@ -12213,7 +12213,7 @@
   {
    "name": "Deathrattle",
    "source_url": "https://poe2db.tw/us/Deathrattle",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:08+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Twig Focus",
@@ -12240,7 +12240,7 @@
   {
    "name": "Threaded Light",
    "source_url": "https://poe2db.tw/us/Threaded_Light",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:09+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Woven Focus",
@@ -12268,7 +12268,7 @@
   {
    "name": "Effigy of Cruelty",
    "source_url": "https://poe2db.tw/us/Effigy_of_Cruelty",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:10+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Antler Focus",
@@ -12297,7 +12297,7 @@
   {
    "name": "Carrion Call",
    "source_url": "https://poe2db.tw/us/Carrion_Call",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:11+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Engraved Focus",
@@ -12326,7 +12326,7 @@
   {
    "name": "Serpent's Lesson",
    "source_url": "https://poe2db.tw/us/Serpents_Lesson",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:11+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Tonal Focus",
@@ -12354,7 +12354,7 @@
   {
    "name": "The Eternal Spark",
    "source_url": "https://poe2db.tw/us/The_Eternal_Spark",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:12+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Crystal Focus",
@@ -12383,7 +12383,7 @@
   {
    "name": "Apep's Supremacy",
    "source_url": "https://poe2db.tw/us/Apeps_Supremacy",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:13+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Voodoo Focus",
@@ -12412,7 +12412,7 @@
   {
    "name": "Rathpith Globe",
    "source_url": "https://poe2db.tw/us/Rathpith_Globe",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:14+00:00",
    "section": "Other Unique",
    "class_id": "Focus",
    "base_item": "Sacred Focus",
@@ -12442,7 +12442,7 @@
   {
    "name": "The Peacemaker's Draught",
    "source_url": "https://poe2db.tw/us/The_Peacemakers_Draught",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:14+00:00",
    "section": "Other Unique",
    "class_id": "Relic",
    "base_item": "Amphora Relic",
@@ -12463,7 +12463,7 @@
   {
    "name": "The Burden of Leadership",
    "source_url": "https://poe2db.tw/us/The_Burden_of_Leadership",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:15+00:00",
    "section": "Other Unique",
    "class_id": "Relic",
    "base_item": "Tapestry Relic",
@@ -12484,7 +12484,7 @@
   {
    "name": "The Changing Seasons",
    "source_url": "https://poe2db.tw/us/The_Changing_Seasons",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:16+00:00",
    "section": "Other Unique",
    "class_id": "Relic",
    "base_item": "Seal Relic",
@@ -12505,7 +12505,7 @@
   {
    "name": "The Last Flame",
    "source_url": "https://poe2db.tw/us/The_Last_Flame",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:17+00:00",
    "section": "Other Unique",
    "class_id": "Relic",
    "base_item": "Incense Relic",
@@ -12528,7 +12528,7 @@
   {
    "name": "The Desperate Alliance",
    "source_url": "https://poe2db.tw/us/The_Desperate_Alliance",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:18+00:00",
    "section": "Other Unique",
    "class_id": "Relic",
    "base_item": "Vase Relic",
@@ -12550,7 +12550,7 @@
   {
    "name": "Dunkelhalt",
    "source_url": "https://poe2db.tw/us/Dunkelhalt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:18+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Leather Buckler",
@@ -12581,7 +12581,7 @@
   {
    "name": "Nocturne",
    "source_url": "https://poe2db.tw/us/Nocturne",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:19+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Wooden Buckler",
@@ -12615,7 +12615,7 @@
   {
    "name": "Rondel de Ezo",
    "source_url": "https://poe2db.tw/us/Rondel_de_Ezo",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:20+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Plated Buckler",
@@ -12648,7 +12648,7 @@
   {
    "name": "Bloodbarrier",
    "source_url": "https://poe2db.tw/us/Bloodbarrier",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:21+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Iron Buckler",
@@ -12680,7 +12680,7 @@
   {
    "name": "Kaltenhalt",
    "source_url": "https://poe2db.tw/us/Kaltenhalt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:21+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Ridged Buckler",
@@ -12714,7 +12714,7 @@
   {
    "name": "Silverthorne",
    "source_url": "https://poe2db.tw/us/Silverthorne",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:22+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Spiked Buckler",
@@ -12746,7 +12746,7 @@
   {
    "name": "Calgyra's Arc",
    "source_url": "https://poe2db.tw/us/Calgyras_Arc",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:23+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Ornate Buckler",
@@ -12780,7 +12780,7 @@
   {
    "name": "Sunsplinter",
    "source_url": "https://poe2db.tw/us/Sunsplinter",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:24+00:00",
    "section": "Other Unique",
    "class_id": "Buckler",
    "base_item": "Array Buckler",
@@ -12815,7 +12815,7 @@
   {
    "name": "The Grand Project",
    "source_url": "https://poe2db.tw/us/The_Grand_Project",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:25+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Irradiated Tablet",
@@ -12836,7 +12836,7 @@
   {
    "name": "Season of the Hunt",
    "source_url": "https://poe2db.tw/us/Season_of_the_Hunt",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:25+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Overseer Tablet",
@@ -12857,7 +12857,7 @@
   {
    "name": "Cruel Hegemony",
    "source_url": "https://poe2db.tw/us/Cruel_Hegemony",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:26+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Overseer Tablet",
@@ -12878,7 +12878,7 @@
   {
    "name": "Freedom of Faith",
    "source_url": "https://poe2db.tw/us/Freedom_of_Faith",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:27+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Ritual Tablet",
@@ -12900,7 +12900,7 @@
   {
    "name": "Wraeclast Besieged",
    "source_url": "https://poe2db.tw/us/Wraeclast_Besieged",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:28+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Breach Tablet",
@@ -12924,7 +12924,7 @@
   {
    "name": "Clear Skies",
    "source_url": "https://poe2db.tw/us/Clear_Skies",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:29+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Delirium Tablet",
@@ -12946,7 +12946,7 @@
   {
    "name": "Visions of Paradise",
    "source_url": "https://poe2db.tw/us/Visions_of_Paradise",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:29+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Irradiated Tablet",
@@ -12967,7 +12967,7 @@
   {
    "name": "Unforeseen Consequences",
    "source_url": "https://poe2db.tw/us/Unforeseen_Consequences",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:30+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Abyss Tablet",
@@ -12990,7 +12990,7 @@
   {
    "name": "Mastered Domain",
    "source_url": "https://poe2db.tw/us/Mastered_Domain",
-   "fetched_at": "2026-12-10T15:48:44+00:00",
+   "fetched_at": "2026-12-10T15:29:31+00:00",
    "section": "Other Unique",
    "class_id": "TowerAugmentation",
    "base_item": "Irradiated Tablet",

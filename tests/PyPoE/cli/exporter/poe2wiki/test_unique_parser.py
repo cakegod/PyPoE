@@ -1,5 +1,6 @@
 """Fast tests for the offline unique page builder."""
 
+import os
 from argparse import Namespace
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import pytest
 
 from PyPoE.cli.exporter.poe2wiki.all import AllCommandHandler
 from PyPoE.cli.exporter.poe2wiki.parsers.unique import UniquesParser
-from scripts.fetch_poe2db_uniques import parse_item, parse_list
+from scripts.fetch_poe2db_uniques import fetch, parse_item, parse_list
 
 FIXTURE = Path(__file__).parent / "fixtures" / "poe2db_uniques.json"
 HTML_FIXTURES = Path(__file__).parent / "fixtures" / "poe2db"
@@ -67,6 +68,15 @@ def test_summary_reports_a_missing_unique_file(capsys):
         False,
     )
     assert "Not run: uniques (missing data file /tmp/missing.json)" in capsys.readouterr().out
+
+
+def test_cache_hit_reports_cache_time(tmp_path):
+    cache = tmp_path / "cached.html"
+    cache.write_text("cached")
+    os.utime(cache, (1700000000, 1700000000))
+    text, fetched_at = fetch("https://example.invalid", cache, 0)
+    assert text == "cached"
+    assert fetched_at == "2023-11-14T22:13:20+00:00"
 
 
 def test_poe2db_html_parser_reads_page_and_list():

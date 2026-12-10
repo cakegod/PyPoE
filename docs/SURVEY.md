@@ -270,11 +270,92 @@ This measurement is for a small slice. A full export will pay the same fixed
 cost once. The fix is still worth it: it is the difference between a 1-second
 and an 8-second command, and it removes a 1.4 GB floor.
 
+## Index profile and compact index (2026-12-10)
+
+The four-table export uses the cache at `.cache/pypoe/3.30.0.6`. The baseline
+was measured before the index change with the same scripts. The `Index` run
+loads only the index; the export runs the four-table CLI.
+
+Baseline index, by stage:
+
+| Stage | Time | RSS after | Peak RSS |
+|---|---:|---:|---:|
+| Read index bundle | 0.082 s | 99 MB | 171 MB |
+| Decompress index | 0.156 s | 127 MB | 223 MB |
+| Parse 48,469 bundles | 0.049 s | 141 MB | 223 MB |
+| Parse 3,013,598 file records | **5.010 s** | 939 MB | 975 MB |
+| Parse 88,765 directories | 0.066 s | 964 MB | 975 MB |
+| Read directory bundle | 0.051 s | 992 MB | 1,026 MB |
+| Decompress directory bundle | 0.210 s | 1,047 MB | 1,124 MB |
+| Build 3,013,598 path lists | **1.899 s** | **1,390 MB** | 1,390 MB |
+| **Total** | **7.687 s** | 1,293 MB final | **1,375 MB** |
+
+Baseline object cost, measured with `sys.getsizeof` after the read:
+
+| Item | Bytes each | Count | Total |
+|---|---:|---:|---:|
+| `FileRecord` object | 88 | 3,013,598 | 265 MB |
+| File hash integer | 36 | 3,013,598 | 108 MB |
+| File offset integer | 28 | 3,013,598 | 84 MB |
+| File size integer | 28 | 3,013,598 | 84 MB |
+| `files` dict table | — | — | 168 MB |
+| Raw index bytes | 101,050,388 | 1 | 101 MB |
+| Path bytes | — | 3,013,598 | 290 MB |
+| Path list pointers | — | 88,765 lists | 32 MB |
+| Directory and bundle objects | — | 137,234 | 13 MB |
+| **Accounted** | | | **1,145 MB** |
+
+The rest of the 1,293 MB resident set is interpreter and allocator overhead.
+The peak is 1,375 MB. That is about 456 bytes per indexed file.
+
+After the change:
+
+| Stage | Time | RSS after | Peak RSS |
+|---|---:|---:|---:|
+| Read index bundle | 0.077 s | 100 MB | 172 MB |
+| Decompress index | 0.152 s | 127 MB | 222 MB |
+| Parse 48,469 bundles | 0.048 s | 140 MB | 222 MB |
+| Parse 3,013,598 compact file rows | **0.550 s** | 198 MB | 222 MB |
+| Parse 88,765 directories | 0.073 s | 222 MB | 224 MB |
+| Read compressed directory bundle | 0.038 s | 252 MB | 286 MB |
+| Build the hash lookup | **1.085 s** | 251 MB | 286 MB |
+| **Total** | **2.023 s** | 251 MB final | **286 MB** |
+
+Median of three runs with the same scripts: index **2.077 s**, final RSS
+**251.3 MB**, peak RSS **286.3 MB**. Whole export: **5.032 s**, peak RSS
+**363.0 MB**. The export was 12.779 s and 1,430.2 MB with the same command
+before the change.
+
+The file table now uses four arrays: hash (8 bytes), bundle index (4), offset
+(4) and size (4) = 20 bytes per file. An open-address table of 8,388,608 slots
+costs another 96 MB. Records are built only when `get_file_record()` is called.
+The directory paths are not decoded at load: the compressed directory bundle
+stays in memory and is decompressed on the first `paths`, `path` or `files`
+call. This is why the index no longer pays the 1.9 s path cost or the 322 MB
+path cost on normal exports. A caller that lists every path still pays both.
+
+The trade is explicit: the lookup table uses 96 MB to keep the lookup build at
+1.1 s. A 4,194,304-slot table would use 48 MB but add about 0.7 s of probing.
+The current choice keeps the index just under 300 MB peak and just over 2 s.
+
+### Equality proof
+
+- Every indexed path, size and offset: 3,013,598 rows.
+  `sha256(sorted(path + NUL + uint64 size + uint64 offset))` is
+  `8c18ca934d6fb37a833c3360259de4996d15f6dcc0831b85c640668c01aa506e`
+  before and after.
+- Four-table JSON: SHA-256
+  `dc9d62c62345d4fb0eb6a1d33a14dba48ab52bc33d7f6f80dcd0ab10e7c9098a`
+  before and after. `cmp` reports the files byte-identical.
+- The path proof itself materialises all 3M paths. It takes about 50 s and
+  raises RSS to about 1.3 GB. That cost belongs to the proof, not to the index
+  or the export.
+
 ## Suite triage (2026-12-10)
 
 The first run stopped in collection. After the repairs below, `pytest -q` reports
-**395 passed, 3 failed, 1,548 skipped, 0 errors**. The 3 failures are the wiki
-links left for Fábio.
+**395 passed, 0 failed, 1,548 skipped, 3 xfailed, 0 errors**. The 3 xfails are
+the wiki links left for Fábio.
 
 No failure came from a moved game table, column or id. The dat and translation
 tests use local fixtures; the patchserver tests need a live server.
@@ -282,7 +363,7 @@ tests use local fixtures; the patchserver tests need a live server.
 | File | Test(s) | Error | Verdict | Evidence |
 |---|---|---|---|---|
 | `test_wiki_item_parser.py` | `TestBaseParser` collection | `AttributeError: _SKILL_ID_TO_PROJECTILE_MAP` | stale test | `ItemsParser` has no projectile map. The mapping no longer exists, so the auto-add line was removed. |
-| `test_parser.py` | `test_interwiki_linker` (3) | expected `[[Level|level]]`, `[[Stun Support|level 6 Stun]]`, `[[Faster Casting Support|level 10 Faster Casting]]` | stale test, needs Fábio | `_inter_wiki_map` has a `Stun` link but no `Level` or `Faster Casting` entry. The desired wiki text is not documented. |
+| `test_parser.py` | `test_interwiki_linker` (3) | expected `[[Level|level]]`, `[[Stun Support|level 6 Stun]]`, `[[Faster Casting Support|level 10 Faster Casting]]` | stale test, xfail pending Fábio | `_inter_wiki_map` has a `Stun` link but no `Level` or `Faster Casting` entry. The three cases are xfail with the exact expected and actual text in the reason. |
 | `test_dat.py` | `test_dat_file` | `KeyError: 'TestSpec.dat'` | stale test | `dat_testspec.py` used `Specification({...})`; the constructor needs `Specification(1, {...})`. |
 | `test_dat.py` | `test_validation_errors` (8) | `DID NOT RAISE` | stale test | The 8 validation fixtures used the same old constructor. All 13 specification fixtures now pass `1`. |
 | `test_dat.py` | `test_runtime_missing_specification` | `TypeError: missing specification` | stale test | `DatFile` requires a specification in `dev` as well. The test now passes `specification=None`. |
@@ -306,8 +387,9 @@ tests use local fixtures; the patchserver tests need a live server.
 2. **No usable data path without a local install.** The documented CDN host is
    dead; the patch server port is blocked; `FileSystem` cannot read HTTP. A
    fetcher is needed. The reader itself works.
-3. **The bundle index has a 6.9 s / 1.4 GB fixed cost.** All 3M file records are
-   built before the first table is read.
+3. **The bundle index had a 6.9 s / 1.4 GB fixed cost.** All 3M file records
+   were built before the first table is read. Fixed: 2.08 s / 286 MB peak, same
+   paths and same four-table hash.
 4. **The test suite cannot collect.** One stale attribute reference stops the
    run. After a workaround, 39 fail and 15 error.
 5. **Test specifications are stale.** They miss the new required `sequel`
@@ -344,7 +426,7 @@ Done in the export fix commit. It resolves `.datc64`, `.dat64` and `.dat`; a nam
 that is absent exits 1 with the candidates and root; a zero-row table stays a
 table with `data: []`. The four-table CLI hash matches the survey.
 
-### 3. Make the bundle index lazy
+### 3. Make the bundle index lazy — done
 
 Type: speed and memory.  
 Evidence: 6.90 s and 1.43 GB before the first table; 83% of wall time.  
@@ -353,6 +435,12 @@ Risk: medium. `FileSystem` and `RelationalReader` rely on `index.files`,
 records only for the requested path, or store a compact path map.  
 Proof: same slice under 2 s and under 300 MB, with the baseline SHA-256
 unchanged.
+
+Result: index median 2.077 s, 251.3 MB resident, 286.3 MB peak. File records
+are four arrays plus an open-address lookup; directory paths are decoded on
+demand. The four-table hash and the sorted path/size/offset hash are unchanged.
+See the profile section above for the stage numbers and the explicit 96 MB
+lookup-table trade.
 
 ### 4. Give the test specifications the `sequel` argument
 

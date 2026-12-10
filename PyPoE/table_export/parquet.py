@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from argparse import ArgumentParser, Namespace, _SubParsersAction
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.dat import DatReader
+from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import DatExportError, DatExportHandler
 
 if TYPE_CHECKING:
@@ -58,10 +57,7 @@ def _write_table(target: Path, reader: DatReader) -> None:
             for name in reader.specification.columns_data
         ]
     )
-    # Publish complete tables only, leaving an existing file intact if writing fails.
-    with NamedTemporaryFile(dir=target.parent, suffix=".part", delete=False) as handle:
-        temporary = Path(handle.name)
-    try:
+    with atomic_output(target) as temporary:
         with parquet.ParquetWriter(temporary, schema, compression="zstd") as writer:
             for start in range(0, len(reader.table_data), _BATCH_ROWS):
                 rows = reader.table_data[start : start + _BATCH_ROWS]
@@ -71,9 +67,6 @@ def _write_table(target: Path, reader: DatReader) -> None:
                     for field, values in zip(list(schema)[1:], zip(*rows, strict=True), strict=True)
                 )
                 writer.write_batch(pa.RecordBatch.from_arrays(columns, schema=schema))
-        temporary.replace(target)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 class ParquetExportHandler(DatExportHandler):
@@ -88,21 +81,18 @@ class ParquetExportHandler(DatExportHandler):
         except ModuleNotFoundError as exc:
             if exc.name != "pyarrow":
                 raise
-            console(
-                "Parquet export requires PyArrow. From the checkout, run: uv sync --extra parquet",
-                msg=Msg.error,
-            )
-            return 1
+            raise DatExportError(
+                'Parquet needs PyArrow. Install PyPoE with the "parquet" extra '
+                "(from a checkout: uv sync --locked --extra parquet)."
+            ) from exc
 
-        try:
-            plan = self._plan(args)
-            target_dir: Path = args.target
-            for table in self._iter_dat_files(plan):
-                target_dir.mkdir(parents=True, exist_ok=True)
-                target = target_dir / Path(table.request.key).with_suffix(".parquet").name
-                _write_table(target, table.reader)
-                console(f'Wrote "{target}"')
-        except DatExportError as exc:
-            console(str(exc), msg=Msg.error)
-            return 1
+        plan = self._plan(args)
+        target_dir: Path = args.target.expanduser()
+        count = 0
+        for table in self._iter_dat_files(plan, self._data_root(args, plan)):
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target = target_dir / Path(table.request.key).with_suffix(".parquet").name
+            _write_table(target, table.reader)
+            count += 1
+        print(f'Wrote {count} Parquet file(s) to "{target_dir}"')
         return 0

@@ -26,10 +26,15 @@ def main():
         env = dict(os.environ, HOME=str(home), APPDATA=str(home))
         env.pop("PYTHONPATH", None)
         env.pop("PYPOE2_DATA_DIR", None)
-        for command in (("pypoe_fetch", "--help"), ("pypoe_schema_import", "--help")):
+        for command in (
+            ("pypoe", "--version"),
+            ("pypoe", "fetch", "--help"),
+            ("pypoe_fetch", "--help"),
+            ("pypoe_schema_import", "--help"),
+        ):
             subprocess.run(command, cwd=workdir, env=env, check=True, stdout=subprocess.DEVNULL)
         result = subprocess.run(
-            ["pypoe_exporter", "poe2wiki", "uniques", "--name", "Widowhail", "--print"],
+            ["pypoe", "--quiet", "poe2wiki", "uniques", "--name", "Widowhail", "--print"],
             cwd=workdir,
             env=env,
             capture_output=True,

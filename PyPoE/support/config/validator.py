@@ -202,6 +202,9 @@ def is_directory(
     ValidateError
         if the the value can't be validated
     """
+    if not isinstance(value, str):
+        raise ValidateError("Expected a directory path")
+    value = os.path.expanduser(value)
     if allow_empty and value == "":
         return ""
     elif allow_http and value.startswith("http"):

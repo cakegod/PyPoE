@@ -360,7 +360,7 @@ class WikiHandler(WikiArguments):
                         msg=Msg.error,
                     )
                     continue
-                console(row.render())
+                print(row.render())
             return
 
         # First row is handled separately to prompt the user for his password
@@ -431,9 +431,8 @@ class ExporterHandler(BuilderArguments, BaseHandler):
         def wrapper(pargs, *args, **kwargs):
             out_dir = getattr(pargs, "outdir", None) or config.option.get("out_dir") or os.getcwd()
             temp_dir = config.option.get("temp_dir") or os.getcwd()
-            if getattr(pargs, "write", False) and not os.path.isdir(out_dir):
-                console(f'Output directory "{out_dir}" does not exist', msg=Msg.error)
-                return 1
+            if getattr(pargs, "write", False):
+                os.makedirs(out_dir, exist_ok=True)
 
             console("Reading .dat files...")
             parser = command.open(temp_dir, pargs)
@@ -492,7 +491,9 @@ class ExporterHandler(BuilderArguments, BaseHandler):
             func=self.get_wrap(cls, func, handler, wiki_handler, command=command),
         )
         parser.add_argument(
-            "-d", "--outdir", help="Destination directory. If empty, uses current directory."
+            "-d",
+            "--outdir",
+            help="Directory for --write (default: saved out_dir or current directory).",
         )
         parser.add_argument(
             "-p",

@@ -6,7 +6,7 @@ Core Wiki Exporter
 import argparse
 
 from PyPoE.cli.commands import BaseHandler
-from PyPoE.cli.export_config import config
+from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.wiki.poe2.admin import ADMIN_HANDLERS
 from PyPoE.wiki.poe2.batch import AllCommandHandler
 from PyPoE.wiki.poe2.builders import WIKI_BUILDERS
@@ -16,18 +16,10 @@ __all__ = ["WikiHandler"]
 
 class WikiHandler(BaseHandler):
     def __init__(self, sub_parser):
-        # The PoE 2 exporter must not use the PoE 1 data root implicitly.
-        # An explicit setting wins; otherwise BaseParser falls back to the
-        # cached PoE 2 data or the configured ggpk path.
-        config.add_option(
-            "poe2_data_dir",
-            'is_directory(default="", exists=True, allow_empty=True, allow_http=True)',
-        )
-
         # Parser
         self.parser = sub_parser.add_parser(
             "poe2wiki",
-            help="PoE2 Wiki Exporter",
+            help="Build Path of Exile 2 wiki pages",
             epilog=(
                 "Examples:\n"
                 "  pypoe_exporter poe2wiki all --wiki-dry-run\n"
@@ -37,6 +29,7 @@ class WikiHandler(BaseHandler):
             formatter_class=argparse.RawDescriptionHelpFormatter,
         )
         self.parser.set_defaults(func=lambda args: self.parser.print_help())
+        add_data_arguments(self.parser)
         wiki_sub = self.parser.add_subparsers()
 
         jobs = []

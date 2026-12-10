@@ -1,81 +1,100 @@
 # PyPoE
 
-PyPoE reads Path of Exile game data and builds wiki pages. This fork is used
-for [poe2wiki.net](https://www.poe2wiki.net). Offline exports do not contact the wiki. A live diff reads wiki pages;
-publishing is a separate operation.
+PyPoE reads Path of Exile game data, exports tables to JSON or Parquet, and
+builds pages for [poe2wiki.net](https://www.poe2wiki.net). You don't need a game
+installation or a wiki account to get started.
 
-## Install
+## Install and try it
 
-Python 3.11 or newer is required.
-
-```bash
-python -m pip install "git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git"
-```
-
-This installs `pypoe_exporter`, `pypoe_fetch`, and `pypoe_schema_import`.
-For a development checkout, use `uv sync --locked` and run commands with
-`uv run --locked`.
-
-## Fetch a patch
+Requires Python 3.11 or newer. Install into your Python environment:
 
 ```bash
-pypoe_fetch --poe2 --patch 0.5.5.10
+python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git'
+pypoe --version
+pypoe --quiet poe2wiki uniques --name Widowhail --print
 ```
 
-The cache is written to `.cache/pypoe2/0.5.5.10` in the current directory. The
-PoE 2 exporters find this cache automatically. Use `--cache PATH` for another
-location.
+The last command prints one page from the bundled unique-item snapshot. It
+makes no network requests and writes nothing. Use `pypoe --help` to explore,
+or `pypoe COMMAND --help` for the options and examples for a command.
 
-## Export tables to Parquet
+From a source checkout, run `uv sync --locked` and prefix the commands with
+`uv run --locked`, e.g. `uv run --locked pypoe --help`. You can also use
+`python -m PyPoE` if the `pypoe` launcher isn't on your `PATH`.
 
-From a checkout, install the optional Parquet support and export one file
-per table. This uses the same game path and schema settings as `dat json`.
+## Export your first game table
+
+Run these in the same directory. This downloads only the bundles needed for
+`ItemClasses` and writes the result to `out/itemclasses.json`:
 
 ```bash
-uv sync --locked --extra parquet
-uv run --locked --extra parquet pypoe_exporter dat parquet out --files ItemClasses.dat
+pypoe fetch --poe2 --patch 0.5.5.10 --tables ItemClasses
+pypoe dat json out/itemclasses.json --poe2 --patch 0.5.5.10 --files ItemClasses
 ```
 
-In DuckDB, for example:
+`fetch` defaults to PoE 1; pass `--poe2` on both commands for PoE 2. To find a
+table name before fetching it, run `pypoe dat list --poe2 ItemClass`. This
+searches the schema, not what you've downloaded. To verify an existing cache
+without a network request, add `--check` to the same fetch command. If the
+check fails, run it again without `--check` to repair the cache.
+
+| Data source | How to select it |
+| --- | --- |
+| A patch in the default cache | `--patch VERSION` selects that patch. Without it, an unconfigured exporter looks for the newest local patch in `.cache/pypoe2` or `.cache/pypoe`. |
+| An installation, extracted `Data`, or custom cache | Use `--data-dir PATH`. For a custom `fetch --cache PATH`, point `--data-dir` at `PATH/VERSION`, not the cache parent. |
+| One directory you use often | `pypoe config set poe2_data_dir PATH` for PoE 2, or `pypoe config set ggpk_path PATH` for PoE 1. |
+
+`--patch` and `--data-dir` override automatic discovery and saved paths for
+that run only. Neither option downloads data. Use the same patch when joining
+table references across exports.
+
+### Export to Parquet
+
+Install with the `parquet` extra and export one file per table:
+
+```bash
+python -m pip install 'PyPoE[parquet] @ git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git'
+pypoe dat parquet out --poe2 --patch 0.5.5.10 --files ItemClasses
+```
+
+From a checkout, use `uv sync --locked --extra parquet` and
+`uv run --locked --extra parquet pypoe …` instead. To query the result in DuckDB:
 
 ```sql
 SELECT _rowid, Id FROM read_parquet('out/ItemClasses.parquet') LIMIT 10;
 ```
 
-`_rowid` is the table's zero-based row index. The other columns are raw DAT
-fields; references stay numeric, and lists stay lists. Join references only
-between tables from the same game version and patch. JSON export is unchanged.
+`_rowid` is the table's zero-based row index. References stay numeric and lists
+stay lists. JSON and Parquet create output directories as needed and replace
+existing output files with the same name.
 
-## Run a dry run
+## Preview wiki pages
 
-```bash
-pypoe_exporter poe2wiki all --wiki-dry-run \
-  --wiki-titles poe2wiki_titles.json
-```
-
-This runs every working builder in one process, prints one summary, and makes
-no wiki connection. `--wiki-titles` is the title snapshot from the last
-release; it supplies the created and updated columns. Without it, the command
-prints `-` for those two columns. The separate builders are also available;
-run `pypoe_exporter poe2wiki --help` for the list.
-
-## Check the install
+For a full PoE 2 dry run, fetch without `--tables`, then run all supported
+builders. This never contacts or writes to the wiki:
 
 ```bash
-pypoe_exporter config
-pypoe_exporter --help
+pypoe fetch --poe2 --patch 0.5.5.10
+pypoe fetch --poe2 --patch 0.5.5.10 --check
+pypoe poe2wiki --patch 0.5.5.10 all
 ```
 
-`config` shows the config file, its values, and any missing values. Exit code
-`0` means success, `1` means a data or config problem, and `2` means wrong
-usage. Add `--debug` before the command to show a traceback on failure.
+Stop if `--check` fails. `all` prints a summary and discards the rendered pages;
+add `--wiki-titles FILE` to count which titles are new or already exist in a
+release snapshot. Use `pypoe poe2wiki --help` for individual builders. A live
+diff reads the wiki; publishing is a separate, explicit operation.
 
-The legacy `export.bash --poe2 --cache` combination is not supported: PoE 2 dry runs never purge pages. Use the `poe2wiki all` command above for an offline run.
+## Settings and troubleshooting
 
-## More
+- `pypoe config` shows the config file, defaults, and any invalid settings.
+  `pypoe config unset KEY` restores a default. Only setting, unsetting, and
+  legacy workspace setup change the config file.
+- To use a separate config file, put `--config PATH` before the command.
+- Exit codes: `0` success, `1` data/config/operation failure, `2` invalid command
+  usage, `130` interrupted. Put `--debug` before the command for a traceback.
+- Existing `pypoe_exporter`, `pypoe_fetch`, and `pypoe_schema_import` commands
+  are still available. They correspond to `pypoe` export commands, `pypoe fetch`,
+  and `pypoe schema`. `pypoe schema` requires an explicit `--output` path.
 
-- [Release-day runbook](docs/guides/release.md)
-- [PoE 2 dry-run evidence](docs/history/poe2-dryrun.md)
-- [Ascendancy builder](docs/guides/poe2-ascendancy-builder.md)
-- [Development guide and source layout](docs/guides/development.md#source-layout)
-- [Contributing](CONTRIBUTING.md)
+See the [release-day runbook](docs/guides/release.md), the
+[development guide](docs/guides/development.md), or [CONTRIBUTING.md](CONTRIBUTING.md).

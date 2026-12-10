@@ -448,7 +448,7 @@ class ExporterHandler(BuilderArguments, BaseHandler):
                     else:
                         text = item["text"]
                     if pargs.print:
-                        console(text)
+                        print(text)
 
                     if pargs.write:
                         out_path = os.path.join(out_dir, fix_path(item["out_file"]))

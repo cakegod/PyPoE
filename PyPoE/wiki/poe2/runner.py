@@ -43,7 +43,7 @@ def output_pages(pages, args, out_dir):
     for page in pages:
         text = page.render()
         if args.print:
-            console(text)
+            print(text)
         if args.write:
             path = os.path.join(out_dir, fix_path(page.out_file))
             console(f'Writing data to "{path}"...')

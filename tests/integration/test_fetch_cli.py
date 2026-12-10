@@ -4,6 +4,7 @@ import struct
 import pytest
 
 from PyPoE.cli import fetch
+from PyPoE.cli.export import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
 from PyPoE.game.storage.filesystem import FileSystem
@@ -94,7 +95,7 @@ def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
 def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
     run, root, calls, _ = fetch_fixture
     assert run("--check") == 1
-    assert "cache incomplete:" in capsys.readouterr().out
+    assert "cache incomplete:" in capsys.readouterr().err
     assert calls == []
 
     assert run() == 0
@@ -161,6 +162,27 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
 
 def test_invalid_patch_is_rejected_before_fetching(fetch_fixture, capsys):
     run, _, calls, _ = fetch_fixture
-    assert run("--patch", "../invalid", "--tables", TABLE) == 1
+    with pytest.raises(SystemExit) as exc:
+        run("--patch", "../invalid", "--tables", TABLE)
+    assert exc.value.code == 2
     assert calls == []
     assert "Invalid patch version" in capsys.readouterr().err
+
+
+def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypatch):
+    _, _, calls, _ = fetch_fixture
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
+    assert main_cli(["fetch", "--poe2", "--patch", "0.0.0", "--tables", "ItemClasses"]) == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    output = tmp_path / "out" / "itemclasses.json"
+    assert (
+        main_cli(
+            ["dat", "json", str(output), "--poe2", "--patch", "0.0.0", "--files", "ItemClasses"]
+        )
+        == 0
+    )
+    assert json.loads(output.read_text())[0]["filename"] == "ItemClasses.dat"
+    assert not (tmp_path / ".PyPoE").exists()

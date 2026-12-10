@@ -35,7 +35,7 @@ def add_parser_arguments(parser):
     parser.add_argument(
         "-w",
         "--wiki",
-        help="Write to the poewiki page (requires pywikibot)",
+        help="Publish to the wiki. Combine with --wiki-dry-run to preview without edits.",
         action="store_true",
     )
 
@@ -64,7 +64,7 @@ def add_parser_arguments(parser):
         "-w-dr",
         "--wiki-dry-run",
         dest="dry_run",
-        help="Don't actually save the wiki page and print it instead",
+        help="Preview instead of publishing. Use with --wiki.",
         action="store_true",
     )
 
@@ -83,7 +83,7 @@ def add_parser_arguments(parser):
         "--wiki-diff",
         dest="wiki_diff",
         help=(
-            "For use with --wiki-dry-run. Instead of printing the new page, print a diff against"
+            "With --wiki --wiki-dry-run: read the live wiki and show a diff against"
             " the existing page."
         ),
         action="store_true",

@@ -11,10 +11,11 @@ from json import dump
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.cli.console import console
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.schemas.fields import Field, VirtualField
-from PyPoE.table_export.command import DatExportError, DatExportHandler
+from PyPoE.support.atomic import atomic_output
+from PyPoE.table_export.command import DatExportHandler
 
 __all__ = ["JSONExportHandler"]
 
@@ -53,14 +54,14 @@ class JSONExportHandler(DatExportHandler):
         self.json.add_argument(
             "target",
             type=Path,
-            help="target to export to",
+            help="JSON file to write (parent directories are created if needed)",
         )
 
         self.json.add_argument(
             "--use-object-format",
             help=(
-                "Export files as objects as row and header instead of lists. "
-                "Will significantly increase the the size of the export"
+                "Use objects keyed by column name instead of lists. "
+                "This increases the size of the export."
             ),
             dest="use_object_format",
             action="store_true",
@@ -93,14 +94,12 @@ class JSONExportHandler(DatExportHandler):
         self.add_default_arguments(self.json)
 
     def handle(self, args: argparse.Namespace) -> int:
-        try:
-            plan = self._plan(args)
-            tables = list(self._iter_dat_files(plan))
-        except DatExportError as e:
-            console(str(e), msg=Msg.error)
-            return 1
-
-        with open(args.target, mode="w", encoding="ascii" if args.ascii else "utf-8") as f:
+        plan = self._plan(args)
+        tables = list(self._iter_dat_files(plan, self._data_root(args, plan)))
+        target: Path = args.target.expanduser()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        encoding = "ascii" if args.ascii else "utf-8"
+        with atomic_output(target) as temporary, temporary.open("w", encoding=encoding) as f:
             console("Building data object...")
             out: list[JSONTable] = []
             by_name: bool = args.use_object_format
@@ -127,9 +126,7 @@ class JSONExportHandler(DatExportHandler):
                     out_obj["record_length"] = reader.table_record_length
                 out.append(out_obj)
 
-            console('Dumping data to "%s"...' % args.target)
-
             dump(out, f, ensure_ascii=args.ascii, indent=4)
 
-        console("Done.")
+        print(f'Wrote {len(tables)} table(s) to "{target}"')
         return 0

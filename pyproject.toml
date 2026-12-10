@@ -25,6 +25,7 @@ dependencies = [
 parquet = ["pyarrow>=26.0.1,<27"]
 
 [project.scripts]
+pypoe = "PyPoE.cli.export:main_cli"
 pypoe_exporter = "PyPoE.cli.export:main"
 pypoe_fetch = "PyPoE.cli.fetch:main"
 pypoe_schema_import = "PyPoE.game.schemas.generator.import_schema:main"

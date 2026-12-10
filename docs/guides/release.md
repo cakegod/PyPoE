@@ -11,25 +11,25 @@ python -m pip install "git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.g
 Confirm the entry point:
 
 ```bash
-pypoe_exporter --help
-pypoe_exporter config
+pypoe --version
+pypoe config
 ```
 
-`config` prints the file, its values, and missing values. The file is
+`config` shows the file, saved values, defaults, and invalid settings. The file is
 `~/.PyPoE/exporter.conf` on Linux and `%APPDATA%\PyPoE\exporter.conf` on
 Windows.
 
 ## 2. Fetch the patch
 
 ```bash
-pypoe_fetch --poe2 --patch 0.5.5.10
+pypoe fetch --poe2 --patch 0.5.5.10
 ```
 
 The cache is `.cache/pypoe2/0.5.5.10` under the current directory. Check it
 without using the network:
 
 ```bash
-pypoe_fetch --poe2 --patch 0.5.5.10 --check
+pypoe fetch --poe2 --patch 0.5.5.10 --check
 ```
 
 Expected: `cache complete` and exit 0. If this fails, stop. Do not continue
@@ -41,16 +41,12 @@ file was added. `--check` reports it as incomplete. A fresh fetch writes
 `manifest.json`; use a fresh cache for release day, or run `--force` once to
 add the manifest.
 
-## 3. Set the paths
+## 3. Select the data source
 
-`pypoe_fetch` writes the cache where the exporter finds it automatically when
-you run from the same directory. If you use another cache, set it:
-
-```bash
-pypoe_exporter config set poe2_data_dir /absolute/path/0.5.5.10
-```
-
-`out_dir` and `temp_dir` are only needed by the single-builder write commands.
+Pass `--patch 0.5.5.10` before the builder name to select the exact patch from
+the default cache, even if a different directory is configured. For a custom
+cache, use `pypoe poe2wiki --data-dir /absolute/path/0.5.5.10 all` instead.
+No config file is needed for the default cache.
 
 ## 4. Dry run
 
@@ -58,7 +54,7 @@ Use the title snapshot from the last release if you have one. It is the
 namespace-to-title JSON used by `--wiki-titles`.
 
 ```bash
-pypoe_exporter poe2wiki all --wiki-dry-run \
+pypoe poe2wiki --patch 0.5.5.10 all \
   --wiki-titles /absolute/path/poe2wiki_titles.json
 ```
 
@@ -104,7 +100,7 @@ Before any write:
 If a builder fails, run the same command with `--debug` to see the traceback:
 
 ```bash
-pypoe_exporter --debug poe2wiki all --wiki-dry-run \
+pypoe --debug poe2wiki --patch 0.5.5.10 all \
   --wiki-titles /absolute/path/poe2wiki_titles.json
 ```
 
@@ -114,16 +110,16 @@ The error names the table and the file path. Fix the cache or the spec first.
 
 1. Stop. Do not run a write command.
 2. Fetch the patch again with `--force`.
-3. Run `pypoe_fetch --check`.
+3. Run `pypoe fetch --poe2 --patch 0.5.5.10 --check`.
 4. Run a small builder, for example:
-   `pypoe_exporter poe2wiki ascendancy name Deadeye Titan -w --wiki-dry-run`.
+   `pypoe poe2wiki --patch 0.5.5.10 ascendancy name Deadeye Titan -w --wiki-dry-run`.
 5. If the index or bundle reader fails, update `PyPoE/game/storage/bundle.py` and
    its tests before the full run.
 
 ## 7. If a table spec changed
 
 1. Stop. The full run will report a missing table or field.
-2. Regenerate the specification with `pypoe_schema_import -a stable`.
+2. Regenerate the specification with `pypoe schema --poe2 --output PyPoE/game/schemas/poe2.py`.
 3. Run the affected builder on one real row.
 4. Compare the output with the live page, then rerun the full summary.
 5. Commit the spec change separately from the page-code change.

@@ -1,45 +1,39 @@
-Dat Exporter
+DAT table export
 ==============================================================================
 
-Setup sub commands are accessible with:
+From the same directory, fetch and export one PoE 2 table:
 
-:command:`dat <subcommand>`
+.. code-block:: sh
 
-Commands
+    pypoe dat list --poe2 ItemClass
+    pypoe fetch --poe2 --patch 0.5.5.10 --tables ItemClasses
+    pypoe dat json out/items.json --poe2 --patch 0.5.5.10 --files ItemClasses
+
+``dat list`` searches names in the schema; it doesn't inspect the cache.
+``--files`` accepts bare names such as ``ItemClasses``, names such as
+``ItemClasses.dat``, or exact client paths such as
+``Data/Balance/ItemClasses.datc64``. Specify ``--files`` if you fetched only
+a subset of tables. If you omit ``--files``, the exporter
+tries all tables in the selected schema; tables not in the index or on disk
+are skipped. To point at a game or custom patch directory, substitute
+``--data-dir PATH`` for ``--patch``.
+
+JSON
 ------------------------------------------------------------------------------
 
-dat json
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+JSON exports are arrays of tables. Each table contains ``filename``, ``header``
+and ``data``. With ``--use-object-format``, headers and records are keyed by
+column name instead of stored as arrays. The directory is created if needed.
 
-:command:`dat json <target> [--files FILE [FILE ...]]`
+Parquet
+------------------------------------------------------------------------------
 
-The dat json export is used to export .dat files to json format.
+Install PyPoE with the ``parquet`` extra, then use:
 
-The resulting json will roughly look like this:
+.. code-block:: sh
 
-.. code-block:: none
+    pypoe dat parquet out --poe2 --patch 0.5.5.10 --files ItemClasses
 
-    [
-        {
-            // One of the files you've specified in the --files parameter
-            "filename": "FILE",
-            // headers in order from the dat specification
-            "headers": [
-                {
-                    // name of the header
-                    'name': 'Name',
-                    [ ... ] // other fields
-                },
-                ... // other headers
-            ]
-            "data": [
-                // Each row
-                [ ... ],
-            ],
-        },
-        ... // other files
-    ]
-
-For details on what the extra fields mean in the headers, please see
-the dat specification file:
-https://github.com/OmegaK2/PyPoE/blob/dev/PyPoE/_data/dat.specification.ini
+This writes ``out/ItemClasses.parquet`` with the physical DAT columns and a
+zero-based ``_rowid``. References are numeric. Join only between tables from
+the same game and patch.

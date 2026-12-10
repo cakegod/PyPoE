@@ -6,7 +6,7 @@ https://github.com/poe-tool-dev/dat-schema.
 import json
 import os
 import urllib.request
-from argparse import ArgumentParser, BooleanOptionalAction
+from argparse import ArgumentParser, BooleanOptionalAction, RawDescriptionHelpFormatter
 from collections import defaultdict
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -24,8 +24,17 @@ DESTINATION2 = os.path.join(os.path.dirname(__file__), "..", "poe2.py")
 
 
 def main():
-    parser = ArgumentParser()
-    parser.add_argument("--schema-file", "-f")
+    parser = ArgumentParser(prog="pypoe_schema_import", description="Generate a DAT schema module.")
+    add_arguments(parser)
+    generate(parser.parse_args())
+
+
+def add_arguments(parser, *, require_output=False):
+    parser.formatter_class = RawDescriptionHelpFormatter
+    parser.epilog = f"Example:\n  {parser.prog} --poe2 --schema-file schema.json --output poe2.py"
+    parser.add_argument(
+        "--schema-file", "-f", help="Read a local JSON schema instead of downloading it"
+    )
     parser.add_argument(
         "--schema-url",
         "-u",
@@ -35,7 +44,10 @@ def main():
     parser.add_argument(
         "--output",
         "-o",
-        help=f"Default: {DESTINATION} or {DESTINATION2}",
+        required=require_output,
+        help="Output Python module"
+        if require_output
+        else f"Default: {DESTINATION} or {DESTINATION2}",
     )
     parser.add_argument(
         "--adapt-version",
@@ -45,8 +57,12 @@ def main():
         default=[],
         help="Adapt the input schema to be compatible with another spec",
     )
-    parser.add_argument("--poe2", action=BooleanOptionalAction)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--poe2", action=BooleanOptionalAction, help="Use the PoE 2 schema (default: PoE 1)"
+    )
+
+
+def generate(args):
 
     sequel = 2 if args.poe2 else 1
     if args.schema_file:

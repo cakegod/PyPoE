@@ -1,14 +1,17 @@
 """Resolve DAT export requests before passing them to a format writer."""
 
-from argparse import ArgumentParser, Namespace
+from argparse import ArgumentParser, Namespace, _SubParsersAction
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from difflib import get_close_matches
+from pathlib import Path
 
 from tqdm import tqdm
 
+from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
+from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.cli.export_config import config
-from PyPoE.cli.export_paths import get_content_path
 from PyPoE.game import constants, schemas
 from PyPoE.game.formats.dat import DatFile, DatReader
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
@@ -44,15 +47,27 @@ class ExportPlan:
         else:
             selections: dict[str, TableRequest] = {}
             unknown: list[str] = []
+            canonical = {key.casefold(): key for key in specification}
             for name in names:
-                key = table_key(name)
-                if key not in specification:
+                key = canonical.get(table_key(name).casefold())
+                if key is None:
                     unknown.append(name)
                 elif key not in selections or "/" in name:
-                    selections[key] = TableRequest(key, name)
+                    requested = (
+                        name if "/" in name else key.removesuffix(".dat") + Path(name).suffix
+                    )
+                    selections[key] = TableRequest(key, requested)
             if unknown:
+                suggestions = get_close_matches(table_key(unknown[0]).casefold(), canonical, n=3)
+                hint = (
+                    " Did you mean " + ", ".join(canonical[key] for key in suggestions) + "?"
+                    if suggestions
+                    else ""
+                )
+                flag = " --poe2" if specification.sequel == 2 else ""
                 raise DatExportError(
-                    f"Table(s) not in the specification: {', '.join(sorted(unknown))}"
+                    f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
+                    f"Run 'pypoe dat list{flag}' to see available names."
                 )
             tables = tuple(selections[key] for key in sorted(selections))
         if not tables:
@@ -66,35 +81,108 @@ class LoadedTable:
     reader: DatReader
 
 
+def _add_schema_arguments(parser: ArgumentParser) -> None:
+    game = parser.add_mutually_exclusive_group()
+    game.add_argument(
+        "--poe2", dest="schema", action="store_const", const="poe2", help="Use the PoE 2 schema"
+    )
+    game.add_argument(
+        "--poe1",
+        dest="schema",
+        action="store_const",
+        const="stable",
+        help="Use the stable PoE 1 schema",
+    )
+    game.add_argument(
+        "--schema",
+        choices=["stable", "generated", "beta", "alpha", "poe2"],
+        help="Override the saved DAT schema for this command",
+    )
+
+
+def _get_version(args: Namespace) -> constants.VERSION:
+    version: object = (
+        constants.VERSION[args.schema.upper()] if args.schema else config.get_option("version")
+    )
+    if not isinstance(version, constants.VERSION):
+        raise DatExportError("Invalid DAT schema. Choose --poe2, --poe1 or --schema NAME.")
+    return version
+
+
+def add_list_parser(sub_parser: _SubParsersAction[ArgumentParser]) -> None:
+    parser = sub_parser.add_parser(
+        "list",
+        help="Find table names in a DAT schema (no game data needed)",
+        description="List matching names in the selected schema, not files present in a cache.",
+    )
+    _add_schema_arguments(parser)
+    parser.add_argument(
+        "query", nargs="?", help="Filter table names by a case-insensitive substring"
+    )
+    parser.set_defaults(func=_list_tables, needs_config=lambda args: args.schema is None)
+
+
+def _list_tables(args: Namespace) -> int:
+    specification = schemas.load(version=_get_version(args))
+    matches = sorted(
+        key for key in specification if (args.query or "").casefold() in key.casefold()
+    )
+    if not matches:
+        raise DatExportError(
+            f"No table names match {args.query!r}. Try a shorter search or omit it."
+        )
+    print("\n".join(matches))
+    return 0
+
+
 class DatExportHandler:
     def add_default_arguments(self, parser: ArgumentParser) -> None:
-        parser.set_defaults(func=self.handle)
-        parser.add_argument("--files", "--file", help=".dat files to export", nargs="*")
-        parser.add_argument("-lang", "--language", help="Language subdirectory to use")
+        parser.set_defaults(func=self.handle, needs_config=True)
+        parser.add_argument(
+            "--files",
+            "--file",
+            metavar="TABLE",
+            nargs="+",
+            help="Table names or exact client paths. Required for partial caches; omit to try the full schema.",
+        )
+        _add_schema_arguments(parser)
+        add_data_arguments(parser)
+        parser.add_argument("-lang", "--language", help="Override the saved language (e.g. French)")
 
     def handle(self, args: Namespace) -> int:
         raise NotImplementedError
 
     def _plan(self, args: Namespace) -> ExportPlan:
-        version: object = config.get_option("version")
+        version = _get_version(args)
         language: object = args.language or config.get_option("language")
         names: object = args.files
-        if not isinstance(version, constants.VERSION) or not isinstance(language, str):
-            raise DatExportError("Invalid game version or language")
+        if not isinstance(language, str):
+            raise DatExportError("Invalid language")
         if names is not None and (
             not isinstance(names, list) or not all(isinstance(n, str) for n in names)
         ):
             raise DatExportError("Expected a list of DAT table names")
-        console(f"Loading specification for {version}")
+        console(f"DAT schema: {version.name} ({language})")
         return ExportPlan.select(schemas.load(version=version), names, language)
 
-    def _iter_dat_files(self, plan: ExportPlan) -> Iterator[LoadedTable]:
-        console("Loading file system...")
+    def _data_root(self, args: Namespace, plan: ExportPlan) -> Path:
+        # Prior DAT commands used ggpk_path even when the saved schema was PoE 2.
+        legacy_path: object = config.option.get("ggpk_path")
+        return resolve_data_root(
+            poe2=plan.specification.sequel == 2,
+            base_path=legacy_path if isinstance(legacy_path, str) else None,
+            data_dir=args.data_dir,
+            patch=args.patch,
+            version=_get_version(args),
+        )
+
+    def _iter_dat_files(self, plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
+        console(f"Reading DAT tables from {data_root}")
         sequel = plan.specification.sequel
-        file_system = FileSystem(root_path=get_content_path(sequel))
-        console("Reading .dat files")
+        file_system = FileSystem(root_path=str(data_root))
         found = False
-        for table in tqdm(plan.tables):
+        skipped = 0
+        for table in tqdm(plan.tables, desc="Tables", unit="table", disable=core.quiet or None):
             try:
                 file_path, data = find_table(
                     table.requested,
@@ -106,9 +194,7 @@ class DatExportHandler:
             except FileNotFoundError as exc:
                 if plan.require_all_tables:
                     raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
-                console(
-                    f'Skipping table "{table.key}": not in {file_system.root_path}', msg=Msg.warning
-                )
+                skipped += 1
                 continue
             reader = DatFile(table.key, plan.specification).read(
                 data, use_dat_value=False, x64=table_is_64bit(file_path)
@@ -116,5 +202,11 @@ class DatExportHandler:
             found = True
             yield LoadedTable(table, reader)
         if not found:
-            names = ", ".join(table.key for table in plan.tables)
-            raise DatExportError(f"No tables found under {file_system.root_path} for: {names}")
+            raise DatExportError(
+                f"No tables found in {file_system.root_path}. Check the selected game and data directory."
+            )
+        if skipped:
+            console(
+                f"Skipped {skipped} schema table(s) not present in the selected data.",
+                msg=Msg.warning,
+            )

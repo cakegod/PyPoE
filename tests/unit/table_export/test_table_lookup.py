@@ -19,7 +19,7 @@ def data_root(tmp_path):
     data_dir = tmp_path / "Data"
     data_dir.mkdir()
     (data_dir / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
-    return str(tmp_path)
+    return tmp_path
 
 
 def test_export_plan_keeps_explicit_path_over_logical_name(spec):
@@ -31,11 +31,10 @@ def test_export_plan_keeps_explicit_path_over_logical_name(spec):
     assert not ExportPlan.select(spec, None, "English").require_all_tables
 
 
-def test_read_dat_files_keeps_zero_row_table(data_root, spec, monkeypatch):
-    monkeypatch.setattr("PyPoE.table_export.command.get_content_path", lambda sequel: data_root)
+def test_read_dat_files_keeps_zero_row_table(data_root, spec):
     handler = DatExportHandler()
     plan = ExportPlan.select(spec, ["TestSpec.dat"], "English")
-    (table,) = handler._iter_dat_files(plan)
+    (table,) = handler._iter_dat_files(plan, data_root)
     assert table.request.key == "TestSpec.dat"
     reader = table.reader
     assert reader.table_data == []
@@ -43,16 +42,15 @@ def test_read_dat_files_keeps_zero_row_table(data_root, spec, monkeypatch):
     assert reader.data_offset == 4
 
 
-def test_missing_table_raises_with_candidates(data_root, spec, monkeypatch):
-    monkeypatch.setattr("PyPoE.table_export.command.get_content_path", lambda sequel: data_root)
+def test_missing_table_raises_with_candidates(data_root, spec):
     handler = DatExportHandler()
     plan = ExportPlan(spec, (TableRequest("Missing.dat", "Missing.dat"),), "English", True)
     with pytest.raises(DatExportError) as exc:
-        list(handler._iter_dat_files(plan))
+        list(handler._iter_dat_files(plan, data_root))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message
-    assert data_root in message
+    assert str(data_root) in message
 
 
 @pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])

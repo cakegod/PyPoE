@@ -1,38 +1,20 @@
-"""Generic Console Handlers
-
-Generic console handlers for common tasks.
-
-Documentation
-===============================================================================
-
-.. autoclass:: BaseHandler
-
-.. autoclass:: ConfigHandler
-
-.. autoclass:: SetupHandler
-"""
+"""Console handlers for config and legacy setup commands."""
 
 import argparse
 import os
-import traceback
+from enum import Enum
+from pathlib import Path
 
 from validate import ValidateError
 
 from PyPoE.cli.configuration import ConfigError
-from PyPoE.cli.console import Msg, console
+from PyPoE.cli.console import console
+from PyPoE.support.atomic import atomic_output
 
-__all__ = [
-    "BaseHandler",
-    "ConfigHandler",
-    "SetupHandler",
-]
+__all__ = ["BaseHandler", "ConfigHandler", "SetupHandler"]
 
 
 class BaseHandler:
-    """
-    Other handlers should inherit this one.
-    """
-
     def __init__(self, sub_parser, *args, **kwargs):
         pass
 
@@ -40,294 +22,127 @@ class BaseHandler:
         self.parser.print_help()
         return 0
 
-    def _show_error(self, e):
-        console("%s: %s" % (e.__class__.__name__, "".join(e.args)), msg=Msg.error)
-        return 1
 
-    def print_sep(self, char="-"):
-        console(char * 70)
+def _save_config(config):
+    path = Path(config.filename).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_output(path) as temporary, temporary.open("wb") as handle:
+        config.write(outfile=handle)
+
+
+def _display_value(value):
+    return value.name if isinstance(value, Enum) else str(value)
 
 
 class ConfigHandler(BaseHandler):
-    """
-    Handler for config related tasks.
-
-    Sets up some basic config commands under the config sub menu.
-
-    .. warning::
-        Should be included in any application that uses the cli config
-    """
-
-    def __init__(self, sub_parser, config):
-        """
-        Parameters
-        ----------
-        sub_parser : :py:meth:`argparse.ArgumentParser.add_subparsers`
-            sub parsers object
-        config : ConfigHelper
-            config instance
-
-        Raises
-        ------
-        PyPoE.cli.configuration.ConfigError
-            if config validation failed
-        """
-        # Config
+    def __init__(self, sub_parser, config, descriptions=None):
         self.config = config
-        if not self.config.validate(config.validator):
-            raise ConfigError("Config validation failed.")
-
-        # Parsing stuff
-        self.parser = sub_parser.add_parser(
-            "config",
-            help="Show and edit config options",
-            epilog=(
-                "Examples:\n"
-                "  pypoe_exporter config\n"
-                "  pypoe_exporter config set poe2_data_dir /data/0.5.5.10\n"
-                "  pypoe_exporter config get poe2_data_dir"
-            ),
-            formatter_class=argparse.RawDescriptionHelpFormatter,
+        self.descriptions = (
+            descriptions if descriptions is not None else dict.fromkeys(config.optionspec, "")
+        )
+        self.parser = sub_parser.add_parser("config", help="Inspect or change saved settings")
+        program = self.parser.prog
+        self.parser.formatter_class = argparse.RawDescriptionHelpFormatter
+        self.parser.epilog = (
+            f"Examples:\n  {program} show\n  {program} set poe2_data_dir /data/0.5.5.10\n"
+            f"  {program} unset poe2_data_dir"
         )
         self.parser.set_defaults(func=self.show)
         config_sub = self.parser.add_subparsers()
-
-        show_parser = config_sub.add_parser(
-            "show", help="Show the config file, its values and missing options"
+        actions = (
+            ("show", "Show current values, defaults and invalid settings", self.show),
+            ("print_all", "List all known settings (same as show)", self.show),
+            ("print_debug", "Print config internals for debugging", self.print_debug),
+            ("get", "Read one setting", self.get),
+            ("set", "Save a setting", self.set),
+            ("unset", "Remove a saved setting and restore its default", self.unset),
         )
-        show_parser.set_defaults(func=self.show)
-
-        print_debug_parser = config_sub.add_parser(
-            "print_debug", help="Prints out all registered and internal options for debugging."
-        )
-        print_debug_parser.set_defaults(func=self.print_debug)
-
-        print_all_parser = config_sub.add_parser(
-            "print_all", help="Prints out all registered config options"
-        )
-        print_all_parser.set_defaults(func=self.print_all)
-
-        get_parser = config_sub.add_parser("get", help="Get config option")
-        get_parser.set_defaults(func=self.get)
-        get_parser.add_argument(
-            "variable",
-            choices=config.optionspec.keys(),
-            help="Variable to set",
-        )
-
-        set_parser = config_sub.add_parser("set", help="Set config option")
-        set_parser.set_defaults(func=self.set)
-        set_parser.add_argument(
-            "variable",
-            choices=config.optionspec.keys(),
-            help="Variable to set",
-        )
-        set_parser.add_argument(
-            "value",
-            action="store",
-            help="Value to set",
-        )
+        for name, help_text, callback in actions:
+            parser = config_sub.add_parser(name, help=help_text, description=help_text)
+            parser.set_defaults(func=callback)
+            if name in {"get", "set", "unset"}:
+                parser.add_argument("variable", choices=self.descriptions, help="Setting name")
+            if name == "set":
+                parser.add_argument("value", help="New value")
+            elif name == "get":
+                parser.add_argument("--raw", action="store_true", help="Print only the value")
 
     def show(self, args):
-        """Print the config file in use, current values and missing options.
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
-        path = getattr(self.config, "filename", None) or "<unknown>"
-        console("Config file: %s" % path)
-        console("File exists: %s" % ("yes" if path and os.path.isfile(path) else "no"))
-
-        spec = set(self.config.optionspec.keys())
-        real = set(self.config.option.keys())
-        missing = sorted(spec.difference(real))
-        configured = sorted(spec.intersection(real))
-
-        console("")
-        console("Values:")
-        if configured:
-            for key in configured:
-                console("  %s = %s" % (key, self.config.option[key]))
-        else:
-            console("  (none)")
-
-        console("")
-        console("Missing:")
-        if missing:
-            for key in missing:
-                console("  %s" % key, msg=Msg.error)
-        else:
-            console("  (none)")
+        path = self.config.filename
+        print(
+            f"Config file: {path} {'(not created; using defaults)' if not os.path.isfile(path) else ''}".rstrip()
+        )
+        print()
+        for key, description in self.descriptions.items():
+            if key not in self.config.option:
+                display = "(not set)"
+            else:
+                try:
+                    value = self.config.get_option(key, safe=False)
+                except ConfigError as exc:
+                    display = f"{self.config.option[key]} ({exc})"
+                else:
+                    display = _display_value(value) if value != "" else "(auto)"
+                    display += " [default]" if key in self.config.option.defaults else " [saved]"
+            print(f"  {key:<14} {display}  — {description}".rstrip())
+        print(
+            f"\nChange with `{self.parser.prog} set KEY VALUE`; reset with `{self.parser.prog} unset KEY`."
+        )
         return 0
 
     def print_debug(self, args):
-        """
-        Prints out the entire config as string.
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
-        console(str(self.config))
-        return 0
-
-    def print_all(self, args):
-        """
-        Prints all currently registered config variables.
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
-        spec = set(self.config.optionspec.keys())
-        real = set(self.config.option.keys())
-
-        missing = spec.difference(real)
-        extra = real.difference(spec)
-        configured = spec.difference(missing)
-
-        console("Current stored config variables:")
-        for key in sorted(configured):
-            console("%s: %s" % (key, self.config.option[key]))
-
-        if missing:
-            console("", raw=True)
-            console("Missing config variables (require config set):", msg=Msg.error)
-            for key in sorted(missing):
-                console("%s" % (key,), Msg.error)
-
-        if extra:
-            console("", raw=True)
-            console("Extra variables (unused):", msg=Msg.warning)
-            for key in sorted(extra):
-                console("%s: %s" % (key, self.config.option[key]), msg=Msg.warning)
-
+        print(str(self.config))
         return 0
 
     def get(self, args):
-        """
-        Prints the config setting for the specified var.
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
-        console(
-            'Config setting "%s" is currently set to:\n%s'
-            % (args.variable, self.config.option[args.variable])
-        )
+        value = _display_value(self.config.get_option(args.variable, safe=False))
+        print(value if args.raw else f"{args.variable} = {value}")
         return 0
 
     def set(self, args):
-        """
-        Sets the specified config setting to the specified value.
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
         try:
             self.config.set_option(args.variable, args.value)
-        except ValidateError as e:
-            return self._show_error(e)
-        self.config.write()
-
-        console('Config setting "%s" has been set to:\n%s' % (args.variable, args.value))
-
+        except ValidateError as exc:
+            raise ConfigError(f"Invalid {args.variable}: {exc}") from exc
+        _save_config(self.config)
+        print(f"Saved {args.variable} = {_display_value(self.config.option[args.variable])}")
         if self.config.needs_setup(args.variable) and not self.config.is_setup(args.variable):
-            console("", raw=True)
-            console("Variable needs setup. Please run:\nsetup perform")
+            print("Legacy PoE 1 wiki workspace: run pypoe setup perform before using it.")
+        return 0
 
+    def unset(self, args):
+        key = args.variable
+        if key not in self.config.option or key in self.config.option.defaults:
+            print(f"{key} is not saved; nothing to unset.")
+            return 0
+        self.config.unset_option(key)
+        _save_config(self.config)
+        print(f"Removed saved value for {key}.")
         return 0
 
 
 class SetupHandler(BaseHandler):
-    """
-    Handler for config setup related tasks.
-
-    Setups up the commands under the "setup" sub menu.
-
-    .. warning::
-        Should be included in any application that uses the cli config
-    """
-
     def __init__(self, sub_parser, config):
-        """
-        Parameters
-        ----------
-        sub_parser : :py:meth:`argparse.ArgumentParser.add_subparsers`
-            sub parsers object
-        config : ConfigHelper
-            config instance
-        """
         self.config = config
-        self.parser = sub_parser.add_parser("setup", help="CLI Interface Setup")
-        self.parser.set_defaults(func=self._help)
-
+        self.parser = sub_parser.add_parser("setup", help="Prepare the legacy PoE 1 wiki workspace")
+        self.parser.set_defaults(func=self._help, needs_config=False)
         setup_sub = self.parser.add_subparsers()
-
-        setup_perform = setup_sub.add_parser("perform", help="Perform setup")
-        setup_perform.set_defaults(func=self.setup)
+        setup_sub.add_parser("perform", help="Prepare the configured temp_dir").set_defaults(
+            func=self.setup, needs_config=True
+        )
 
     def setup(self, args):
-        """
-        Performs the setup (if needed)
-
-        Parameters
-        ----------
-        args : argparse.Namespace
-            namespace object as passed from argument parser
-
-        Returns
-        -------
-        int
-            success code
-        """
-        console("Performing setup. This may take a while - please wait...")
-        self.print_sep()
-        for key in self.config["Setup"]:
-            section = self.config["Setup"][key]
-            if section["performed"]:
+        changed = False
+        for key in self.config.setupspec:
+            section = self.config.setup[key]
+            if section["performed"] is True:
                 continue
-            console("Performing setup for: %s" % key)
-            try:
-                for func in section.functions:
-                    func(args)
-            except Exception:
-                console("Unexpected error occured during setup:\n")
-                console(traceback.format_exc(), msg=Msg.error)
-                continue
-            self.config["Setup"][key]["performed"] = True
-            self.print_sep()
-        console("Done.")
+            console(f"Setting up {key}...")
+            for func in section.functions:
+                func(args)
+            section["performed"] = True
+            changed = True
+        if changed:
+            _save_config(self.config)
+        print("Legacy workspace setup complete.")
+        return 0

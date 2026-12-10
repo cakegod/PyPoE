@@ -165,11 +165,8 @@ class UniquesHandler(ExporterHandler):
             console(str(exc), msg=Msg.error)
             return 1
 
-        out_dir = parsed_args.outdir or config.option.get("out_dir")
+        out_dir = parsed_args.outdir or config.option.get("out_dir") or os.getcwd()
         if parsed_args.write:
-            if not out_dir:
-                console("No outdir is configured", msg=Msg.error)
-                return 1
             os.makedirs(out_dir, exist_ok=True)
         output_pages(result, parsed_args, out_dir)
         console(

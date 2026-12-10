@@ -31,6 +31,8 @@ from time import strftime
 
 from colorama import Fore, Style
 
+from PyPoE.cli.configuration import ConfigError, SetupError
+
 __all__ = ["Msg", "OutputHook", "console", "run"]
 
 
@@ -83,77 +85,51 @@ class OutputHook:
 quiet = False
 
 
-def run(parser, config):
-    """
-    Run the CLI application with the given parser and config.
-
-    It will take care of handling parsing the arguments and calling the
-    appropriate function and print any tracebacks that occurred during the call.
-
-    Saves config and exits the python client.
-
-    .. warning::
-        This function will exist the python client on completion
-
-    Parameters
-    ----------
-    parser : argparse.ArgumentParser
-        assembled argument parser for argument handling
-    config : ConfigHelper
-        config object to use for the CLI application wide config
-    """
-    args = parser.parse_args()
-
-    if args.quiet:
-        global quiet
-        quiet = True
+def run(parser, args, prepare):
+    """Run a parsed command with predictable exit status and diagnostics."""
+    global quiet
+    previous_quiet = quiet
+    quiet = args.quiet
+    if quiet:
         warnings.simplefilter("ignore")
 
-    if args.mem:
-        import resource
-
-        limit = args.mem * 1024 * 1024
-        console(f"memory limit {limit} bytes", msg=Msg.default)
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-
-    if hasattr(args, "func"):
-        try:
-            code = args.func(args)
-        except KeyboardInterrupt:
-            console("Interrupted.", msg=Msg.error)
-            sys.exit(130)
-        except SystemExit:
-            raise
-        except Exception as exc:
-            if getattr(args, "debug", False):
-                console(traceback.format_exc(), msg=Msg.error)
-            else:
-                console("Error: %s: %s" % (type(exc).__name__, exc), msg=Msg.error)
-            code = 1
-    else:
-        parser.print_help()
-        code = 0
-
     try:
-        config.validate(config.validator)
-        config.write()
-    except Exception as exc:
-        if getattr(args, "debug", False):
-            console(traceback.format_exc(), msg=Msg.error)
-        else:
-            console("Config error: %s" % exc, msg=Msg.error)
-        code = 1
+        if args.mem is not None:
+            if args.mem <= 0 or sys.platform != "linux":
+                parser.error("--mem expects a positive limit in MiB and is Linux-only")
+            import resource
 
-    if code is None:
-        code = 0
-    elif isinstance(code, int) and code < 0:
-        code = 1
-    sys.exit(code)
+            limit = args.mem * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+        if not hasattr(args, "func"):
+            parser.print_help()
+            return 0
+        prepare()
+        code = args.func(args)
+        if code is None:
+            return 0
+        return 1 if code < 0 else code
+    except KeyboardInterrupt:
+        console("Interrupted.", msg=Msg.error, raw=True)
+        return 130
+    except Exception as exc:
+        if args.debug:
+            traceback.print_exc()
+        else:
+            detail = (
+                str(exc)
+                if isinstance(exc, (ConfigError, SetupError))
+                else f"{type(exc).__name__}: {exc}"
+            )
+            console(f"Error: {detail}", msg=Msg.error, raw=True)
+        return 1
+    finally:
+        quiet = previous_quiet
 
 
 def console(message, msg=Msg.default, rtr=False, raw=False):
     """
-    Send the specified messge to console
+    Send a status message to stdout or a warning/error to stderr.
 
     Parameters
     ----------
@@ -171,12 +147,13 @@ def console(message, msg=Msg.default, rtr=False, raw=False):
     None or str
         if rtr is specified returns formatted message, None otherwise
     """
+    stream = sys.stdout if msg == Msg.default else sys.stderr
     if raw:
-        f = message
+        formatted = str(message)
     else:
-        f = msg.value + strftime("%X ") + message + Msg.default.value
+        text = strftime("%X ") + str(message)
+        formatted = f"{msg.value}{text}{Style.RESET_ALL}" if stream.isatty() else text
     if rtr:
-        return f
-    global quiet
+        return formatted
     if not quiet or msg == Msg.error:
-        print(f)
+        print(formatted, file=stream)

@@ -65,9 +65,9 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     target = tmp_path / "missing.json"
     result = exporter_cli("dat", "json", target, "--files", "Data/ItemClasses.datc64")
     assert result.returncode == 1
-    assert "Data/ItemClasses.datc64" in result.stdout
+    assert "Data/ItemClasses.datc64" in result.stderr
     assert not target.exists()
     result = exporter_cli("dat", "json", target, "--files", "NotATable.dat")
     assert result.returncode == 1
-    assert "not in the specification" in result.stdout
+    assert "not in the specification" in result.stderr
     assert not target.exists()

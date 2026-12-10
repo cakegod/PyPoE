@@ -323,9 +323,6 @@ class SkillParserShared(parser.BaseParser):
 
     _GEM_EFFECT_COLUMNS = [
         "GrantedEffect",
-        "GrantedEffect2",
-        "GrantedEffectHardmode",
-        "GrantedEffect2Hardmode",
     ]
 
     def __init__(self, *args, **kwargs):
@@ -368,7 +365,7 @@ class SkillParserShared(parser.BaseParser):
             tags=stats,
             values=values,
             full_result=True,
-            lang=config.get_option("language"),
+            lang=config.get_option("language", safe=False),
         )
         data["_tr"] = trans_rslt
 
@@ -712,14 +709,14 @@ class SkillParserShared(parser.BaseParser):
                 tags=stat_ids,
                 values=[v / lowest for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language"),
+                lang=config.get_option("language", safe=False),
                 restriction="gem_quality",
             )
             q40_tr = tf.get_translation(
                 tags=stat_ids,
                 values=[v / 25 for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language"),
+                lang=config.get_option("language", safe=False),
                 restriction="gem_quality",
             )
 
@@ -839,7 +836,9 @@ class SkillParserShared(parser.BaseParser):
                     tr_values.append((value, stat_dict_max["values"][j]))
 
                 # Should only be one
-                line = tf.get_translation(stat_ids, tr_values, lang=config.get_option("language"))
+                line = tf.get_translation(
+                    stat_ids, tr_values, lang=config.get_option("language", safe=False)
+                )
                 line = line[0] if line else ""
 
             if line:
@@ -877,7 +876,7 @@ class SkillParserShared(parser.BaseParser):
                         tf.get_translation(
                             tags=tags,
                             values=values,
-                            lang=config.get_option("language"),
+                            lang=config.get_option("language", safe=False),
                         )
                     )
 

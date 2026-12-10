@@ -74,6 +74,10 @@ WIKIS = {
 
 
 class WikiHandler:
+    # These namespaces exist but contain no pages on poe2wiki.net. Do not
+    # mass-create pages there until Fábio decides the page model.
+    EMPTY_NAMESPACES = ("Skill:", "Monster:")
+
     def add_arguments(self, parser):
         add_parser_arguments(parser)
         parser.add_argument(
@@ -201,6 +205,14 @@ class WikiHandler:
                         msg=Msg.warning,
                     )
 
+    def _empty_namespace_pages(self, row):
+        pages = (
+            row["wiki_page"]
+            if not isinstance(row["wiki_page"], str)
+            else [{"page": row["wiki_page"]}]
+        )
+        return [p["page"] for p in pages if p["page"].startswith(self.EMPTY_NAMESPACES)]
+
     def handle_page(self, *a, row=None, rownum=None):
         if isinstance(row["wiki_page"], str):
             pages = [
@@ -216,6 +228,14 @@ class WikiHandler:
         page_found = False
         new = False
         for pdata in pages:
+            if pdata["page"].startswith(self.EMPTY_NAMESPACES):
+                console(
+                    f'Refusing to write "{pdata["page"]}": its namespace has no pages '
+                    "on poe2wiki. This needs a wiki-side decision first.",
+                    msg=Msg.error,
+                )
+                continue
+
             try:
                 page = self.site.pages[pdata["page"]]
             except mwclient.errors.InvalidPageTitle:
@@ -225,7 +245,7 @@ class WikiHandler:
                 )
                 continue
 
-            if not page.can("edit"):
+            if not self.cmdargs.dry_run and not page.can("edit"):
                 console(
                     f"Cannot edit {pdata['page']}. Skipping",
                     msg=Msg.warning,
@@ -419,22 +439,38 @@ class WikiHandler:
         return self._version_string
 
     def handle(self, *a, mwclient, result, cmdargs, parser, out_dir):
-        # First row is handled separately to prompt the user for his password
+        # A plain dry run is offline: print the page and never open a wiki
+        # connection, so it cannot write or ask for credentials.
+        if cmdargs.dry_run and not cmdargs.wiki_diff:
+            for row in result:
+                blocked = self._empty_namespace_pages(row)
+                if blocked:
+                    console(
+                        "Refusing dry-run output for %s: its namespace is empty on poe2wiki."
+                        % ", ".join(blocked),
+                        msg=Msg.error,
+                    )
+                    continue
+                text = row["text"]
+                console(text() if callable(text) else text)
+            return
 
-        url = cmdargs.wiki_url or WIKIS.get(config.get_option("language"))
+        # First row is handled separately to prompt the user for his password
+        url = cmdargs.wiki_url or WIKIS.get(config.get_option("language", safe=False))
         if url is None:
             console('There is no wiki defined for language "%s"' % cmdargs.language, msg=Msg.error)
             return
         self.site = mwclient.Site(url, path="/", scheme="https")
 
-        self.site.login(
-            username=cmdargs.user or input("Enter your poewiki user name:\n"),
-            password=cmdargs.password
-            or input(
-                "Please enter your password for the specified user\n"
-                "WARNING: Password will be visible in console\n"
-            ),
-        )
+        if not cmdargs.dry_run:
+            self.site.login(
+                username=cmdargs.user or input("Enter your poewiki user name:\n"),
+                password=cmdargs.password
+                or input(
+                    "Please enter your password for the specified user\n"
+                    "WARNING: Password will be visible in console\n"
+                ),
+            )
         self.mwclient = mwclient
         self.cmdargs = cmdargs
         self.parser = parser
@@ -484,8 +520,8 @@ class ExporterHandler(BaseHandler):
             if hasattr(pargs, "outdir") and pargs.outdir:
                 out_dir = pargs.outdir
             else:
-                out_dir = config.get_option("out_dir")
-            temp_dir = config.get_option("temp_dir")
+                out_dir = config.get_option("out_dir", safe=False)
+            temp_dir = config.get_option("temp_dir", safe=False)
 
             for item in (out_dir, temp_dir):
                 if not os.path.exists(item):

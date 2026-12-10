@@ -30,7 +30,7 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-from typing import List
+import os
 
 # 3rd-party
 import pytest
@@ -122,15 +122,29 @@ def poe_version(request) -> VERSION:
 
 
 @pytest.fixture(scope="session")
-def poe_path(poe_version: VERSION) -> List[str]:
+def poe_path(poe_version: VERSION) -> str:
+    data_dir = os.environ.get("PYPOE_DATA_DIR")
+    if data_dir:
+        index_path = os.path.join(data_dir, "Bundles2", "_.index.bin")
+        if not os.path.isfile(index_path):
+            pytest.skip(
+                "PYPOE_DATA_DIR=%s does not contain Bundles2/_.index.bin. "
+                "Set PYPOE_DATA_DIR to a game data directory." % data_dir
+            )
+        return data_dir
+
     paths = PoEPath(
         version=poe_version, distributor=DISTRIBUTOR.INTERNATIONAL
     ).get_installation_paths(only_existing=True)
 
     if paths:
         return paths[0]
-    else:
-        pytest.skip("Path of Exile installation not found.")
+
+    pytest.skip(
+        "Game data not found. Set PYPOE_DATA_DIR to a directory containing "
+        "Bundles2/_.index.bin (for example .cache/pypoe/3.30.0.6), or install "
+        "Path of Exile."
+    )
 
 
 @pytest.fixture(scope="session")
@@ -153,5 +167,6 @@ def rr(file_system: FileSystem) -> dat.RelationalReader:
 
 @pytest.fixture(scope="session")
 def cli_config():
-    setup_config()
+    if "version" not in config.optionspec:
+        setup_config()
     config.set_option("language", "English")

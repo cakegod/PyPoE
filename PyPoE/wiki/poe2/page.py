@@ -1,12 +1,24 @@
 """A generated page and the existing wiki pages it can update."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import NotRequired, TypedDict
 
 from PyPoE.wiki.poe2.parser import WikiCondition
 from PyPoE.wiki.wikitext import TemplateMatch
 
 BLOCKED_NAMESPACES = ("Skill:", "Monster:")
+
+
+class WikiPageEntry(TypedDict):
+    """A builder-provided title and optional matching rules or related pages."""
+
+    page: str
+    condition: NotRequired[WikiCondition | None]
+    data_pages: NotRequired[str | Iterable[str] | None]
+
+
+PageText = str | Callable[[], str] | WikiCondition
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +34,7 @@ class PageCandidate:
     data_pages: tuple[str, ...] = ()
 
     @property
-    def blocked(self):
+    def blocked(self) -> bool:
         return self.title.startswith(BLOCKED_NAMESPACES)
 
     def match(self, existing_text: str) -> PageMatch | None:
@@ -34,7 +46,7 @@ class PageCandidate:
 
 @dataclass(frozen=True, slots=True)
 class PageResult:
-    text: str | Callable[[], str] | WikiCondition
+    text: PageText
     out_file: str | None = None
     candidates: tuple[PageCandidate, ...] = ()
     wiki_message: str = ""
@@ -50,7 +62,13 @@ class PageResult:
 class ExporterResult(list[PageResult]):
     """Collect pages, normalizing the builder-supplied candidates once."""
 
-    def add_result(self, text, out_file=None, wiki_page=None, wiki_message=""):
+    def add_result(
+        self,
+        text: PageText,
+        out_file: str | None = None,
+        wiki_page: str | Iterable[WikiPageEntry] | None = None,
+        wiki_message: str = "",
+    ) -> None:
         if isinstance(wiki_page, str):
             candidates = (PageCandidate(wiki_page),)
         else:

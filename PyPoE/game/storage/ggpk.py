@@ -458,7 +458,7 @@ class DirectoryNode(AbstractFileSystemNode):
             raise ValueError("Only files can have their data extracted")
 
 
-class GGPKFile(AbstractFileReadOnly, metaclass=InheritedDocStringsMeta):
+class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
     """
     Representation of a .ggpk file.
 

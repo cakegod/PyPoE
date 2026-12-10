@@ -6,6 +6,8 @@ https://poe2wiki.net
 """
 
 from collections import OrderedDict
+from collections.abc import Mapping
+from typing import TypedDict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
@@ -326,8 +328,14 @@ class MinimapIconsParser(GenericLuaParser):
         return r
 
 
+class MonsterTableDefinition(TypedDict):
+    key: str
+    file: str
+    data: tuple[tuple[str, Mapping[str, object]], ...]
+
+
 class MonsterParser(GenericLuaParser):
-    _DATA = (
+    _DATA: tuple[MonsterTableDefinition, ...] = (
         {
             "key": "monster_types",
             "file": "MonsterTypes.dat64",

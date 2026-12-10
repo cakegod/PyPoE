@@ -83,13 +83,13 @@ import os
 import re
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import IntEnum
 from string import ascii_letters
-from typing import Any, Literal, TypeVar, Union, overload
+from typing import Literal, TypeVar, Union, overload
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -143,6 +143,14 @@ StatValue = TypeVar("StatValue", int, tuple)
 
 
 # Warnings
+
+
+# Inputs are numeric. Quantifiers can turn them into client strings or return
+# no value for an unresolved lookup.
+StatNumber = int | float
+StatInput = StatNumber | tuple[StatNumber, StatNumber]
+QuantifiedScalar = StatNumber | str | None
+QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
 
 
 class TranslationWarning(ParserWarning):
@@ -202,7 +210,7 @@ class Translation(TranslationReprMixin):
         self.tf_index: int | None = tf_index
         self.parent = parent
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, Translation):
             return False
 
@@ -277,11 +285,11 @@ class TranslationStringFormatResult:
         List of formatted stat values
     """
 
-    string: str | list[int]
-    unused: list[int]
-    values: list[int]
+    string: str
+    unused: list[QuantifiedValue]
+    values: list[QuantifiedValue]
     extra_strings: dict[str, str]
-    formatted_values: list[str | tuple[str, str]]
+    formatted_values: list[tuple[str, str] | None]
 
 
 class TranslationLanguage(TranslationReprMixin):
@@ -334,9 +342,9 @@ class TranslationLanguage(TranslationReprMixin):
 
     def get_string(
         self,
-        values: list[int] | list[tuple[int, int]],
+        values: Sequence[StatInput],
         restriction: str | None,
-    ) -> tuple[Union["TranslationString", None], list[bool] | None, list[int] | None]:
+    ) -> tuple["TranslationString", list[StatInput], list[bool]] | tuple[None, None, None]:
         """
         Formats the string according with the given values and returns the
         TranslationString instance as well as any left over (unused) values.
@@ -357,23 +365,23 @@ class TranslationLanguage(TranslationReprMixin):
         """
         # Support for ranges
         is_range = []
-        test_values = []
-        short_values = []
+        test_values: list[StatNumber] = []
+        short_values: list[StatInput] = []
         for item in values:
-            # faster then isinstance(item, Iterable)
-            if hasattr(item, "__iter__"):
-                # Use the greater value unless it is zero
-                test_values.append(item[1] or item[0])
-                if item[0] == item[1]:
-                    short_values.append(item[0])
-                    is_range.append(False)
-                else:
-                    short_values.append(item)
-                    is_range.append(True)
-            else:
+            if isinstance(item, (int, float)):
                 test_values.append(item)
                 short_values.append(item)
                 is_range.append(False)
+            else:
+                lower, upper = item
+                # Use the greater value unless it is zero.
+                test_values.append(upper or lower)
+                if lower == upper:
+                    short_values.append(lower)
+                    is_range.append(False)
+                else:
+                    short_values.append((lower, upper))
+                    is_range.append(True)
 
         temp = []
         for ts in self.strings:
@@ -401,17 +409,17 @@ class TranslationLanguage(TranslationReprMixin):
         # Only the highest scoring/matching translation...
         rating, ts = max(temp, key=lambda x: x[0], default=(0, None))
 
-        if rating <= 0:
+        if rating <= 0 or ts is None:
             return None, None, None
 
         return ts, short_values, is_range
 
     def format_string(
         self,
-        values: list[int] | list[tuple[int, int]],
-        use_placeholder: bool | Callable[[int], Any] = False,
+        values: Sequence[StatInput],
+        use_placeholder: bool | Callable[[int], str] | None = False,
         restriction: str | None = None,
-    ) -> TranslationStringFormatResult:
+    ) -> TranslationStringFormatResult | None:
         """
         Formats the string according with the given values and
         returns the string and any left over (unused) values.
@@ -440,11 +448,10 @@ class TranslationLanguage(TranslationReprMixin):
             Returns a TranslationStringFormatResult dataclass.
             See :meth:`TranslationString:format_string` for details.
         """
-        ts, short_values, is_range = self.get_string(values, restriction)
-
-        if ts is None:
+        match = self.get_string(values, restriction)
+        if match[0] is None:
             return None
-
+        ts, short_values, is_range = match
         return ts.format_string(short_values, is_range, use_placeholder)
 
     def reverse_string(self, string: str) -> "TranslationString":
@@ -515,7 +522,7 @@ class TranslationString(TranslationReprMixin):
         self.strings: list[str] = []
         self.restrictions: list[str] = []
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationString):
             return False
 
@@ -604,10 +611,10 @@ class TranslationString(TranslationReprMixin):
 
     def format_string(
         self,
-        values: list[int] | list[tuple[int, int]],
+        values: Sequence[StatInput],
         is_range: list[bool],
-        use_placeholder: bool | Callable[[int], Any] = False,
-        custom_formatter: Callable | None = None,
+        use_placeholder: bool | Callable[[int], str] | None = False,
+        custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
     ) -> TranslationStringFormatResult:
         """
         Formats the string for the given values.
@@ -636,50 +643,46 @@ class TranslationString(TranslationReprMixin):
             Returns a TranslationStringFormatResult dataclass
         """
 
-        values, extra_strings, formats = self.quantifier.handle(values, is_range)
+        quantified, extra_strings, formats = self.quantifier.handle(values, is_range)
 
-        string = []
-        formatted_values = [None for v in values]
+        pieces: list[str] = []
+        formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
         used = set()
         for i, tagid in enumerate(self.tags):
             try:
-                value = values[tagid]
+                value = quantified[tagid]
             except IndexError:
                 warnings.warn(
-                    f"error getting {tagid} from {values} for stats {self.translation.ids}",
+                    f"error getting {tagid} from {quantified} for stats {self.translation.ids}",
                     TranslationWarning,
                 )
                 raise
 
-            string.append(self.strings[i])
-            # For adding the plus sign to the $+d and $+d%% formats
-            if "+" in self.tags_types[i] and (
-                (is_range[tagid] and value[1] > 0) or (not is_range[tagid] and value > 0)
+            pieces.append(self.strings[i])
+            signed_value = value[1] if isinstance(value, tuple) else value
+            if (
+                "+" in self.tags_types[i]
+                and isinstance(signed_value, (int, float))
+                and signed_value > 0
             ):
-                string.append("+")
+                pieces.append("+")
 
-            if not use_placeholder:
-                if is_range[tagid]:
-                    formatted_values[tagid] = tuple(map(formats[tagid].format, value))
-                    value = formats[tagid].range_format(value, custom_formatter)
-                else:
-                    value = (custom_formatter or formats[tagid].format)(value)
-                    formatted_values[tagid] = (value, value)
-
-            elif use_placeholder is True:
-                value = ascii_letters[23 + i]
+            if use_placeholder is True:
+                text = ascii_letters[23 + i]
             elif callable(use_placeholder):
-                value = use_placeholder(i)
-            string.append(value)
+                text = use_placeholder(i)
+            elif isinstance(value, tuple):
+                quantifier = formats[tagid]
+                formatted_values[tagid] = (quantifier.format(value[0]), quantifier.format(value[1]))
+                text = quantifier.range_format(value, custom_formatter)
+            else:
+                text = (custom_formatter or formats[tagid].format)(value)
+                formatted_values[tagid] = (text, text)
+            pieces.append(text)
             used.add(tagid)
 
-        unused = []
-        for i, val in enumerate(values):
-            if i in used:
-                continue
-            unused.append(val)
-
-        string = "".join([*string, self.strings[-1]])
+        unused = [value for i, value in enumerate(quantified) if i not in used]
+        string = "".join([*pieces, self.strings[-1]])
 
         # In custom descriptions files, a special translation quantifier
         # allows us to use a client string for the stat description.
@@ -687,7 +690,7 @@ class TranslationString(TranslationReprMixin):
         if "custom_client_string" in extra_strings:
             # TODO: This error handling is not very useful for tracking down problems
             try:
-                string = extra_strings["custom_client_string"].format(*values)
+                string = extra_strings["custom_client_string"].format(*quantified)
             except IndexError:
                 warnings.warn(
                     "Client string format expects more values than were given. Check custom descriptions file.",
@@ -696,7 +699,7 @@ class TranslationString(TranslationReprMixin):
                 raise
 
         return TranslationStringFormatResult(
-            string, unused, values, extra_strings, formatted_values
+            string, unused, quantified, extra_strings, formatted_values
         )
 
     def match_range(self, values: list[int | float]) -> int:
@@ -841,7 +844,7 @@ class TranslationRange(TranslationReprMixin):
         self.max: int = max
         self.negated: bool = negated
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationRange):
             return False
 
@@ -962,7 +965,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
         self.index_handlers: dict[str, list[int]] = defaultdict(list)
         self.string_handlers: dict[str, list[int]] = defaultdict(list)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationQuantifierHandler):
             return False
 
@@ -977,7 +980,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
     def _warn_uncaptured(self, name: str):
         raise TypeError(f"Uncaptured quantifier {name}, add in PyPoE/poe/translations.py")
 
-    def _whole_float_to_int(self, value: float) -> float | int:
+    def _whole_float_to_int(self, value: QuantifiedScalar) -> QuantifiedScalar:
         if isinstance(value, float) and value.is_integer():
             return int(value)
         return value
@@ -1007,7 +1010,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
     def init(cls):
         cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(cls.handlers.keys()), re.UNICODE)
 
-    def diff(self, other: Any):
+    def diff(self, other: "TranslationQuantifierHandler") -> None:
         if not isinstance(other, TranslationQuantifierHandler):
             raise TypeError
 
@@ -1020,7 +1023,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
             return overrides[name]
         return (self.reverse_handlers if reverse else self.handlers)[name]
 
-    def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier":
+    def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier | None":
         try:
             f = self._lookup_quantifier(handler_name)
         except KeyError:
@@ -1079,8 +1082,8 @@ class TranslationQuantifierHandler(TranslationReprMixin):
                 )
 
     def handle(
-        self, values: list[int] | list[tuple[int, int]], is_range: list[bool]
-    ) -> tuple[list[Any], dict[str, str], list["TranslationQuantifier"]]:
+        self, values: Sequence[StatInput], is_range: list[bool]
+    ) -> tuple[list[QuantifiedValue], dict[str, str], list["TranslationQuantifier"]]:
         """
         Handle the given values based on the registered quantifiers.
 
@@ -1102,35 +1105,41 @@ class TranslationQuantifierHandler(TranslationReprMixin):
 
             The format strings for each value
         """
-        values = list(values)
-        formats = [noop_quantifier for r in is_range]
-        for handler_name in self.index_handlers:
-            f = self._get_handler_func(handler_name)
-            if f is None:
+        quantified: list[QuantifiedValue] = list(values)
+        formats = [noop_quantifier] * len(is_range)
+        for handler_name, indices in self.index_handlers.items():
+            quantifier = self._get_handler_func(handler_name)
+            if quantifier is None or quantifier.handler is None:
                 continue
-            for index in self.index_handlers[handler_name]:
-                index -= 1
-                if is_range[index]:
-                    values[index] = (f.handler(values[index][0]), f.handler(values[index][1]))
-                    formats[index] = f
+            for position in indices:
+                index = position - 1
+                value = quantified[index]
+                if isinstance(value, tuple):
+                    quantified[index] = (quantifier.handler(value[0]), quantifier.handler(value[1]))
                 else:
-                    values[index] = f.handler(values[index])
-                    formats[index] = f
+                    quantified[index] = quantifier.handler(value)
+                formats[index] = quantifier
 
-        for i, value in enumerate(values):
-            if is_range[i]:
-                values[i] = tuple([self._whole_float_to_int(v) for v in value])
+        for i, value in enumerate(quantified):
+            if isinstance(value, tuple):
+                quantified[i] = (
+                    self._whole_float_to_int(value[0]),
+                    self._whole_float_to_int(value[1]),
+                )
             else:
-                values[i] = self._whole_float_to_int(value)
+                quantified[i] = self._whole_float_to_int(value)
 
-        strings = OrderedDict()
+        strings: dict[str, str] = OrderedDict()
         for handler_name, args in self.string_handlers.items():
-            f = self._get_handler_func(handler_name)
-            if f is None or f.handler is None:
+            quantifier = self._get_handler_func(handler_name)
+            if quantifier is None or quantifier.handler is None:
                 continue
-            strings[handler_name] = f.handler(*args)
+            value = quantifier.handler(*args)
+            if not isinstance(value, str):
+                raise TypeError(f"Translation quantifier {handler_name!r} did not return text")
+            strings[handler_name] = value
 
-        return values, strings, formats
+        return quantified, strings, formats
 
     def handle_reverse(self, values: list[int]) -> list[int]:
         """
@@ -1197,9 +1206,9 @@ class TranslationQuantifier(TranslationReprMixin):
         id: str,
         arg_size: int = 1,
         type: QuantifierTypes = QuantifierTypes.INT,
-        handler: Callable | None = None,
+        handler: Callable[..., QuantifiedScalar] | None = None,
         reverse_handler: Callable | None = None,
-        format: Callable = str,
+        format: Callable[[QuantifiedScalar], str] = str,
     ):
         """
         Parameters
@@ -1224,19 +1233,21 @@ class TranslationQuantifier(TranslationReprMixin):
         if not isinstance(type, self.QuantifierTypes):
             raise ValueError("Type must be a QuantifierTypes instance")
         self.type: TranslationQuantifier.QuantifierTypes = type
-        self.handler: Callable | None = handler
+        self.handler = handler
         self.reverse_handler: Callable | None = reverse_handler
         self.format = format
         TranslationQuantifierHandler.install_quantifier(self)
 
-    def range_format(self, value: tuple, custom_formatter=None):
-        format = custom_formatter or self.format
-        if value[1] < 0:
-            v0, v1 = [format(-v) for v in value]
-            return f"-({v0}-{v1})"
-        else:
-            v0, v1 = [format(v) for v in value]
-            return f"({v0}-{v1})"
+    def range_format(
+        self,
+        value: tuple[QuantifiedScalar, QuantifiedScalar],
+        custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
+    ) -> str:
+        formatter = custom_formatter or self.format
+        lower, upper = value
+        if isinstance(lower, (int, float)) and isinstance(upper, (int, float)) and upper < 0:
+            return f"-({formatter(-lower)}-{formatter(-upper)})"
+        return f"({formatter(lower)}-{formatter(upper)})"
 
 
 noop_quantifier = TranslationQuantifier(id="tq_noop")
@@ -1298,7 +1309,7 @@ class TQRelationalData(TranslationQuantifier):
         table: str,
         index_column: str | None = None,
         value_column: str = "Name",
-        predicate: tuple[str, Any] | None = None,
+        predicate: tuple[str, object] | None = None,
         placeholder: str | None = None,
         convert_type: str | None = None,
         format_value: Callable | None = None,
@@ -1322,12 +1333,17 @@ class TQRelationalData(TranslationQuantifier):
             arg_size=arg_size,
         )
 
-    def range_format(self, v: tuple, _):
-        if v[0] == v[1]:
-            return v[0]
+    def range_format(
+        self,
+        value: tuple[QuantifiedScalar, QuantifiedScalar],
+        custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
+    ) -> str:
+        lower, upper = value
+        if lower == upper:
+            return str(lower)
         if self.placeholder:
             return self.placeholder
-        return f"({v[0]}-{v[1]})"
+        return f"({lower}-{upper})"
 
     def handle(self, v):
         try:
@@ -1542,7 +1558,7 @@ class TranslationReverseResult(TranslationReprMixin):
         self.values: list[int | float] = values
 
 
-class TranslationFile(AbstractFileReadOnly):
+class TranslationFile(AbstractFileReadOnly[None]):
     """
     Translation file reader.
 
@@ -1797,7 +1813,7 @@ class TranslationFile(AbstractFileReadOnly):
             # Done, search next
             match = match_next
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationFile):
             return False
 
@@ -1894,7 +1910,7 @@ class TranslationFile(AbstractFileReadOnly):
         full_result: Literal[True],
         lang: str | None = "English",
         restriction: str | None = None,
-        use_placeholder: bool | Callable | None = False,
+        use_placeholder: bool | Callable[[int], str] | None = False,
     ) -> TranslationResult: ...
 
     @overload
@@ -1905,7 +1921,7 @@ class TranslationFile(AbstractFileReadOnly):
         only_values: Literal[True],
         lang: str | None = "English",
         restriction: str | None = None,
-        use_placeholder: bool | Callable | None = False,
+        use_placeholder: bool | Callable[[int], str] | None = False,
     ) -> dict[str, tuple[str, str]]: ...
 
     @overload
@@ -1915,7 +1931,7 @@ class TranslationFile(AbstractFileReadOnly):
         values: dict | list,
         lang: str | None = "English",
         restriction: str | None = None,
-        use_placeholder: bool | Callable | None = False,
+        use_placeholder: bool | Callable[[int], str] | None = False,
     ) -> list[str]: ...
 
     def get_translation(
@@ -1925,7 +1941,7 @@ class TranslationFile(AbstractFileReadOnly):
         lang: str = "English",
         restriction: str | None = None,
         full_result: bool = False,
-        use_placeholder: bool | Callable = False,
+        use_placeholder: bool | Callable[[int], str] | None = False,
         only_values: bool = False,
     ) -> dict[str, StatValue] | list[str] | TranslationResult:
         """
@@ -2126,7 +2142,7 @@ class TranslationFile(AbstractFileReadOnly):
 
 
 @doc(append=AbstractFileCache)
-class TranslationFileCache(AbstractFileCache[TranslationFile]):
+class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
     """
     Creates a memory cache of :class:`TranslationFile` objects.
 

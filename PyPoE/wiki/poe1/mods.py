@@ -10,13 +10,13 @@ FIX the jewel generator (corrupted)
 
 import re
 from collections import OrderedDict, defaultdict
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ModSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = ["ModParser", "ModsHandler"]
 
@@ -88,7 +88,7 @@ class ModsHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
-class ModParser(ModSelection, parser.BaseParser):
+class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     _MODS_FILE_NAME = "Mods.datc64"
     _STATS_FILE_NAME = "Stats.datc64"
 
@@ -107,13 +107,7 @@ class ModParser(ModSelection, parser.BaseParser):
         "merge_with_custom_file": True,
     }
 
-    _mod_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name=_MODS_FILE_NAME,
-        error_msg="Several modifiers have not been found:\n%s",
-    )
-
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {

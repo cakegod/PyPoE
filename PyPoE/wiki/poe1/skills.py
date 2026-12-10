@@ -947,7 +947,7 @@ class SkillParserShared(parser.BaseParser):
                 infobox["skill_icon"] = icon_name
 
 
-class SkillParser(SkillSelection, SkillParserShared):
+class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
     def by_gem(self, parsed_args):
         return self.export(
             parsed_args,

@@ -1,13 +1,12 @@
 """Tests for the DAT export file resolution."""
 
 import struct
-from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
 from PyPoE.game.schemas.fields import Field, File, Specification
-from PyPoE.table_export.command import DatExportError, DatExportHandler
+from PyPoE.table_export.command import DatExportError, DatExportHandler, ExportPlan, TableRequest
 
 
 @pytest.fixture
@@ -23,32 +22,33 @@ def data_root(tmp_path):
     return str(tmp_path)
 
 
-def make_args(files, spec):
-    return SimpleNamespace(files=files, language="English", spec=spec, fail_on_missing=True)
+def test_export_plan_keeps_explicit_path_over_logical_name(spec):
+    logical_name = "TestSpec.dat"
+    exact_path = "Data/TestSpec.datc64"
+    plan = ExportPlan.select(spec, [logical_name, exact_path, logical_name], "English")
+    assert plan.tables == (TableRequest(logical_name, exact_path),)
+    assert plan.require_all_tables
+    assert not ExportPlan.select(spec, None, "English").require_all_tables
 
 
 def test_read_dat_files_keeps_zero_row_table(data_root, spec, monkeypatch):
     monkeypatch.setattr("PyPoE.table_export.command.get_content_path", lambda sequel: data_root)
     handler = DatExportHandler()
-    args = make_args(["TestSpec.dat"], spec)
-
-    dat_files = handler._read_dat_files(args)
-
-    assert list(dat_files) == ["TestSpec.dat"]
-    reader = dat_files["TestSpec.dat"].reader
+    plan = ExportPlan.select(spec, ["TestSpec.dat"], "English")
+    (table,) = handler._iter_dat_files(plan)
+    assert table.request.key == "TestSpec.dat"
+    reader = table.reader
     assert reader.table_data == []
     assert reader.file_length == 12
     assert reader.data_offset == 4
-    assert args.files == ["TestSpec.dat"]
 
 
 def test_missing_table_raises_with_candidates(data_root, spec, monkeypatch):
     monkeypatch.setattr("PyPoE.table_export.command.get_content_path", lambda sequel: data_root)
     handler = DatExportHandler()
-    args = make_args(["Missing.dat"], spec)
-
+    plan = ExportPlan(spec, (TableRequest("Missing.dat", "Missing.dat"),), "English", True)
     with pytest.raises(DatExportError) as exc:
-        handler._read_dat_files(args)
+        list(handler._iter_dat_files(plan))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message

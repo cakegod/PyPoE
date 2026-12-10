@@ -1,251 +1,289 @@
-"""Row selection shared by the same kinds of wiki builders across games."""
+"""Typed row selection shared by the same kinds of wiki builders across games."""
+
+from __future__ import annotations
 
 import re
+from argparse import Namespace
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Generic, NewType, TypeVar
 
-from PyPoE.cli.console import console
+from PyPoE.cli.console import Msg, console
+from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
+from PyPoE.game.formats.dat import DatReader, DatRecord, IndexResult, RelationalReader
+from PyPoE.game.storage.filesystem import FileSystem
+
+Row = DatRecord | IndexResult
+_Result = TypeVar("_Result", covariant=True)
+PassiveNodeId = NewType("PassiveNodeId", int)
 
 
-class AreaSelection:
-    def by_rowid(self, parsed_args):
+@dataclass(frozen=True, slots=True)
+class RowWindow:
+    start: int | None
+    end: int | None
+
+    @classmethod
+    def from_args(cls, args: Namespace) -> RowWindow:
+        return cls(args.start, args.end)
+
+    def select(self, table: DatReader) -> list[DatRecord]:
+        return table.table_data[self.start : self.end]
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnPattern:
+    column: str
+    pattern: re.Pattern[str]
+
+    @classmethod
+    def compile(cls, column: str, expression: str | None) -> ColumnPattern | None:
+        return cls(column, re.compile(expression)) if expression else None
+
+    def matches(self, row: Row) -> bool:
+        value: object = row[self.column]
+        return isinstance(value, str) and self.pattern.match(value) is not None
+
+
+def select_indexed_rows(
+    table: DatReader, column: str, terms: Iterable[str], error_message: str
+) -> list[Row]:
+    table.build_index(column)
+    index = table.index[column]
+    unique = column in table.specification.columns_unique
+    rows: list[Row] = []
+    missing: list[str] = []
+    for term in terms:
+        match = index.get(term)
+        if match is None:
+            missing.append(term)
+        elif unique:
+            rows.append(match)
+        else:
+            rows.extend(match)
+    if missing:
+        console(error_message % "\n".join(missing), msg=Msg.warning)
+    return rows
+
+
+def _text(row: Row, column: str) -> str:
+    value: object = row[column]
+    if not isinstance(value, str):
+        raise TypeError(f"Expected a string in DAT column {column!r}")
+    return value
+
+
+class _Selection:
+    rr: RelationalReader
+
+    def _index(
+        self, table: str, column: str, terms: Iterable[str], error_message: str
+    ) -> list[Row]:
+        return select_indexed_rows(self.rr[table], column, terms, error_message)
+
+    def _window(self, table: str, args: Namespace) -> list[DatRecord]:
+        return RowWindow.from_args(args).select(self.rr[table])
+
+    def _filter_ids(self, table: str, expression: str | None) -> list[DatRecord]:
+        pattern = ColumnPattern.compile("Id", expression)
+        return [row for row in self.rr[table].table_data if pattern is None or pattern.matches(row)]
+
+
+class _ExporterSelection(_Selection, Generic[_Result]):
+    def export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
+        raise NotImplementedError
+
+
+class AreaSelection(_ExporterSelection[_Result]):
+    _WORLDAREAS_FILE_NAME: str
+    _AREA_NOT_FOUND = "Several areas have not been found:\n%s"
+
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self.export(parsed_args, self._window(self._WORLDAREAS_FILE_NAME, parsed_args))
+
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._WORLDAREAS_FILE_NAME, "Id", parsed_args.id, self._AREA_NOT_FOUND)
+        return self.export(parsed_args, rows)
+
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(
+            self._WORLDAREAS_FILE_NAME, "Name", parsed_args.name, self._AREA_NOT_FOUND
+        )
+        return self.export(parsed_args, rows)
+
+    def by_filter(self, parsed_args: Namespace) -> _Result:
         return self.export(
-            parsed_args,
-            self.rr[self._WORLDAREAS_FILE_NAME][parsed_args.start : parsed_args.end],
+            parsed_args, self._filter_ids(self._WORLDAREAS_FILE_NAME, parsed_args.re_id)
         )
 
-    def by_id(self, parsed_args):
+
+class MonsterSelection(_ExporterSelection[_Result]):
+    _MONSTERS = "MonsterVarieties.datc64"
+    _MONSTER_NOT_FOUND = "Several monsters have not been found:\n%s"
+
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self.export(parsed_args, self._window("MonsterVarieties.dat64", parsed_args))
+
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._MONSTERS, "Id", parsed_args.monster_id, self._MONSTER_NOT_FOUND)
+        return self.export(parsed_args, rows)
+
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(
+            self._MONSTERS, "Name", parsed_args.monster_name, self._MONSTER_NOT_FOUND
+        )
+        return self.export(parsed_args, rows)
+
+    def by_filter(self, parsed_args: Namespace) -> _Result:
         return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Id", arg_list=parsed_args.id),
+            parsed_args, self._filter_ids("MonsterVarieties.dat64", parsed_args.re_id)
         )
 
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Name", arg_list=parsed_args.name),
-        )
 
-    def by_filter(self, parsed_args):
-        re_id = re.compile(parsed_args.re_id) if parsed_args.re_id else None
-
-        areas = []
-        for row in self.rr[self._WORLDAREAS_FILE_NAME]:
-            if re_id:
-                if not re_id.match(row["Id"]):
-                    continue
-            areas.append(row)
-
-        return self.export(parsed_args, areas)
-
-
-class MonsterSelection:
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["MonsterVarieties.dat64"][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Id", arg_list=parsed_args.monster_id),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Name", arg_list=parsed_args.monster_name),
-        )
-
-    def by_filter(self, parsed_args):
-        re_id = re.compile(parsed_args.re_id) if parsed_args.re_id else None
-
-        out = []
-        for row in self.rr["MonsterVarieties.dat64"]:
-            if re_id:
-                if not re_id.match(row["Id"]):
-                    continue
-            out.append(row)
-
-        return self.export(parsed_args, out)
-
-
-def normalize(id):
+def normalize(id: int) -> PassiveNodeId:
     if id < 0 or id > 2**16:
         raise ValueError(f"id {id} not normal")
-    return id
+    return PassiveNodeId(id)
 
 
-def index_passive_graph(file_system, psg_filename, graph_class):
-    psg = graph_class()
-    psg.read(
-        file_path_or_raw=file_system.get_file(psg_filename),
-    )
-    node_index = {}
-    for group in psg.groups:
+def index_passive_graph(
+    file_system: FileSystem, psg_filename: str, graph_class: type[PSGFileBase]
+) -> dict[PassiveNodeId, GraphGroupNodeBase]:
+    graph = graph_class()
+    graph.read(file_system.get_file(psg_filename))
+    nodes: dict[PassiveNodeId, GraphGroupNodeBase] = {}
+    for group in graph.groups:
         for node in group.nodes:
-            node_index[normalize(node.passive_skill)] = node
-    # Connections are one-way, make them two way
-    for psg_id, node in node_index.items():
-        for other_psg in node.connections:
-            if other_psg in node_index:
-                if psg_id not in node_index[other_psg].connections:
-                    node_index[normalize(other_psg)].connections.append(psg_id)
+            nodes[normalize(node.passive_skill)] = node
+    for node_id, node in nodes.items():
+        for connection in node.connections:
+            if connection in nodes:
+                other = nodes[normalize(connection)]
+                if node_id not in other.connections:
+                    other.connections.append(node_id)
             else:
-                console(f"Missing connection {other_psg} for {psg_id}")
-    return node_index
+                console(f"Missing connection {connection} for {node_id}")
+    return nodes
 
 
-class PassiveSelection:
-    def _apply_filter(self, parsed_args, passives):
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-        else:
-            return passives
+class PassiveSelection(_ExporterSelection[_Result]):
+    _PASSIVES_FILE_NAME: str
+    _PASSIVE_NOT_FOUND = "Several passives have not been found:\n%s"
 
-        new = []
+    def _apply_filter(self, parsed_args: Namespace, passives: Sequence[Row]) -> Sequence[Row]:
+        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        return passives if pattern is None else [row for row in passives if pattern.matches(row)]
 
-        for passive in passives:
-            if parsed_args.re_id and not parsed_args.re_id.match(passive["Id"]):
-                continue
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self.export(parsed_args, self._window(self._PASSIVES_FILE_NAME, parsed_args))
 
-            new.append(passive)
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._PASSIVES_FILE_NAME, "Id", parsed_args.id, self._PASSIVE_NOT_FOUND)
+        return self.export(parsed_args, rows)
 
-        return new
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr[self._PASSIVES_FILE_NAME][parsed_args.start : parsed_args.end],
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(
+            self._PASSIVES_FILE_NAME, "Name", parsed_args.name, self._PASSIVE_NOT_FOUND
         )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._passive_column_index_filter(
-                dat_file_name=self._PASSIVES_FILE_NAME, column_id="Id", arg_list=parsed_args.id
-            ),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._passive_column_index_filter(
-                dat_file_name=self._PASSIVES_FILE_NAME, column_id="Name", arg_list=parsed_args.name
-            ),
-        )
+        return self.export(parsed_args, rows)
 
 
-class ItemSelection:
-    def by_rowid(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self.rr["BaseItemTypes.dat64"][parsed_args.start : parsed_args.end],
-        )
+class _InternalExportSelection(_Selection, Generic[_Result]):
+    def _export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
+        raise NotImplementedError
 
-    def by_filter(self, parsed_args):
-        if parsed_args.re_name:
-            parsed_args.re_name = re.compile(parsed_args.re_name, flags=re.UNICODE)
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
 
-        items = []
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if parsed_args.re_name and not parsed_args.re_name.match(item["Name"]):
-                continue
-            if parsed_args.re_id and not parsed_args.re_id.match(item["Id"]):
-                continue
-            items.append(item)
+class ItemSelection(_InternalExportSelection[_Result]):
+    num_processed: int
+    _ITEMS = "BaseItemTypes.dat64"
 
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self._export(parsed_args, self._window(self._ITEMS, parsed_args))
+
+    def by_filter(self, parsed_args: Namespace) -> _Result:
+        name = ColumnPattern.compile("Name", parsed_args.re_name)
+        id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        items = [
+            row
+            for row in self.rr[self._ITEMS].table_data
+            if (name is None or name.matches(row))
+            and (id_pattern is None or id_pattern.matches(row))
+        ]
         class_ids = self._parse_class_filter(parsed_args)
         if class_ids:
-            items = [item for item in items if item["ItemClassesKey"]["Id"] in class_ids]
-
+            selected: list[DatRecord] = []
+            for item in items:
+                item_class: object = item["ItemClassesKey"]
+                if (
+                    isinstance(item_class, (DatRecord, IndexResult))
+                    and _text(item_class, "Id") in class_ids
+                ):
+                    selected.append(item)
+            items = selected
         return self._export(parsed_args, items)
 
-    def _parse_class_filter(self, parsed_args):
+    def _parse_class_filter(self, parsed_args: Namespace) -> set[str]:
         if parsed_args.item_class_id:
-            return [
-                self.rr["ItemClasses.dat64"].index["Id"][cls]["Id"]
-                for cls in parsed_args.item_class_id
-            ]
-        elif parsed_args.item_class:
-            self.rr["ItemClasses.dat64"].build_index("Name")
-            return [
-                self.rr["ItemClasses.dat64"].index["Name"][cls][0]["Id"]
-                for cls in parsed_args.item_class
-            ]
-        else:
-            return []
+            table = self.rr["ItemClasses.dat64"]
+            return {_text(table.index["Id"][cls], "Id") for cls in parsed_args.item_class_id}
+        if parsed_args.item_class:
+            table = self.rr["ItemClasses.dat64"]
+            table.build_index("Name")
+            return {_text(table.index["Name"][cls][0], "Id") for cls in parsed_args.item_class}
+        return set()
 
-    def _print_item_rowid(self, export_row_count, base_item_type):
-        # If we're printing less than 100 rows, print every rowid
-        if export_row_count <= 100:
-            print_granularity = 1
-        else:
-            print_granularity = 500
-
-        if (self.num_processed == 0) or self.num_processed % print_granularity == 0:
+    def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
+        print_granularity = 1 if export_row_count <= 100 else 500
+        if self.num_processed % print_granularity == 0:
             console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
-        self.num_processed = self.num_processed + 1
-        return
+        self.num_processed += 1
 
 
-def _simple_conflict_factory(data):
-    def _conflict_handler(self, infobox, base_item_type):
-        appendix = data.get(base_item_type["Id"])
-        if appendix is None:
-            return base_item_type["Name"]
-        else:
-            return base_item_type["Name"] + appendix
+def _simple_conflict_factory(data: Mapping[str, str]) -> Callable[[object, object, Row], str]:
+    def _conflict_handler(self: object, infobox: object, base_item_type: Row) -> str:
+        appendix = data.get(_text(base_item_type, "Id"), "")
+        return _text(base_item_type, "Name") + appendix
 
     return _conflict_handler
 
 
-class ModSelection:
-    def by_rowid(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self.rr[self._MODS_FILE_NAME][parsed_args.start : parsed_args.end],
-        )
+class ModSelection(_InternalExportSelection[_Result]):
+    _MODS_FILE_NAME: str
+    _MOD_NOT_FOUND = "Several modifiers have not been found:\n%s"
 
-    def by_id(self, parsed_args):
-        return self._export(
-            parsed_args, self._mod_column_index_filter(column_id="Id", arg_list=parsed_args.id)
-        )
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self._export(parsed_args, self._window(self._MODS_FILE_NAME, parsed_args))
 
-    def by_name(self, parsed_args):
-        return self._export(
-            parsed_args, self._mod_column_index_filter(column_id="Name", arg_list=parsed_args.name)
-        )
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._MODS_FILE_NAME, "Id", parsed_args.id, self._MOD_NOT_FOUND)
+        return self._export(parsed_args, rows)
+
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._MODS_FILE_NAME, "Name", parsed_args.name, self._MOD_NOT_FOUND)
+        return self._export(parsed_args, rows)
 
 
-class SkillSelection:
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="GrantedEffects.dat64",
-                column_id="Id",
-                arg_list=parsed_args.skill_id,
-            ),
-        )
+class SkillSelection(_ExporterSelection[_Result]):
+    _SKILLS = "GrantedEffects.dat64"
+    _ACTIVE_SKILLS = "ActiveSkills.dat64"
+    _SKILL_NOT_FOUND = "Several arguments have not been found:\n%s"
 
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["GrantedEffects.dat64"][parsed_args.start : parsed_args.end],
-        )
+    def _effects_from_named_skills(self, active_skills: Iterable[Row]) -> Sequence[Row]:
+        raise NotImplementedError
 
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._effects_from_named_skills(
-                self._column_index_filter(
-                    dat_file_name="ActiveSkills.dat64",
-                    column_id="DisplayedName",
-                    arg_list=parsed_args.name,
-                )
-                if parsed_args.name
-                else self.rr["ActiveSkills.dat64"]
-            ),
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._SKILLS, "Id", parsed_args.skill_id, self._SKILL_NOT_FOUND)
+        return self.export(parsed_args, rows)
+
+    def by_rowid(self, parsed_args: Namespace) -> _Result:
+        return self.export(parsed_args, self._window(self._SKILLS, parsed_args))
+
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = (
+            self._index(
+                self._ACTIVE_SKILLS, "DisplayedName", parsed_args.name, self._SKILL_NOT_FOUND
+            )
+            if parsed_args.name
+            else self.rr[self._ACTIVE_SKILLS].table_data
         )
+        return self.export(parsed_args, self._effects_from_named_skills(rows))

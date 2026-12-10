@@ -90,6 +90,18 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
     for safe auto-fixes and `ruff format .` for formatting. CI and commit hooks
     check rather than rewriting files. Archived Qt UI remains excluded from
     Ruff, but not from type checking.
+
+    Do not use `typing.Any` to silence an error. Give internal data a concrete
+    type (for example a `TypedDict` for builder inputs or a `Protocol` for a
+    stream). Start with `object` only for untrusted or heterogeneous inputs,
+    and narrow before operating on them. Ruff requires complete signatures
+    in the typed modules listed in `pyproject.toml`.
+
+    Convert CLI namespaces and on-disk dictionaries at the boundary. The
+    fetcher passes a `FetchRequest` and `CacheManifest`; table writers consume
+    an `ExportPlan` and `LoadedTable`; wiki selectors use `RowWindow` and
+    `ColumnPattern`. Keep JSON and binary formats at the edge instead of
+    passing their raw shapes through the application.
     `uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py`
     runs the optional Parquet export tests with PyArrow installed.
 

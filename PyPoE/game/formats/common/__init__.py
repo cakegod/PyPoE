@@ -44,7 +44,7 @@ from collections.abc import Callable
 from enum import IntEnum
 from io import BytesIO
 from time import sleep
-from typing import TYPE_CHECKING, Any, Union
+from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, Union
 from urllib import parse, request
 
 from PyPoE.cli.console import Msg, console
@@ -83,7 +83,27 @@ class ParserWarning(UserWarning):
 # ABS
 
 
-class AbstractFileReadOnly(ReprMixin):
+class ReadBuffer(Protocol):
+    """The binary stream operations used by game file readers."""
+
+    def read(self, size: int = -1, /) -> bytes: ...
+    def readline(self, size: int = -1, /) -> bytes: ...
+    def seek(self, offset: int, whence: int = 0, /) -> int: ...
+    def tell(self) -> int: ...
+
+
+class WriteBuffer(Protocol):
+    """A writable binary stream."""
+
+    def write(self, data: bytes, /) -> int: ...
+
+
+FileSource = BytesIO | bytes | str
+ReadResult = TypeVar("ReadResult", covariant=True)
+CallbackResult = TypeVar("CallbackResult")
+
+
+class AbstractFileReadOnly(ReprMixin, Generic[ReadResult]):
     """
     Abstract Base Class for reading.
 
@@ -91,7 +111,7 @@ class AbstractFileReadOnly(ReprMixin):
     should override.
     """
 
-    def _read(self, buffer, *args, **kwargs):
+    def _read(self, buffer: ReadBuffer) -> ReadResult:
         """
         Parameters
         ----------
@@ -101,8 +121,12 @@ class AbstractFileReadOnly(ReprMixin):
         raise NotImplementedError()
 
     def get_read_buffer(
-        self, file_path_or_raw: BytesIO | bytes | str, function: Callable, *args, **kwargs
-    ) -> Any:
+        self,
+        file_path_or_raw: FileSource,
+        function: Callable[..., CallbackResult],
+        *args: object,
+        **kwargs: object,
+    ) -> CallbackResult:
         """
         Will attempt to open the given file_path_or_raw in read mode and pass
         the buffer to the specified function.
@@ -155,7 +179,7 @@ class AbstractFileReadOnly(ReprMixin):
         else:
             raise TypeError("file_path_or_raw must be a file path or bytes object")
 
-    def read(self, file_path_or_raw: BytesIO | bytes | str, *args, **kwargs) -> Any:
+    def read(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> ReadResult:
         """
         Reads the file contents into the specified path or buffer. This will
         also reset any existing contents of the file.
@@ -190,7 +214,7 @@ class AbstractFileReadOnly(ReprMixin):
         return self.get_read_buffer(file_path_or_raw, self._read, *args, **kwargs)
 
 
-class AbstractFile(AbstractFileReadOnly):
+class AbstractFile(AbstractFileReadOnly[None]):
     """
     Abstract Base Class for reading and writing files.
 
@@ -198,7 +222,7 @@ class AbstractFile(AbstractFileReadOnly):
     should override.
     """
 
-    def _write(self, buffer, *args, **kwargs):
+    def _write(self, buffer: WriteBuffer) -> None:
         """
         Parameters
         ----------
@@ -208,8 +232,12 @@ class AbstractFile(AbstractFileReadOnly):
         raise NotImplementedError()
 
     def get_write_buffer(
-        self, file_path_or_raw: BytesIO | bytes | str, function: Callable, *args, **kwargs
-    ) -> Any:
+        self,
+        file_path_or_raw: FileSource,
+        function: Callable[..., CallbackResult],
+        *args: object,
+        **kwargs: object,
+    ) -> CallbackResult:
         """
         Will attempt to open the given file_path_or_raw in write mode and pass
         the buffer to the specified function.
@@ -246,7 +274,7 @@ class AbstractFile(AbstractFileReadOnly):
         else:
             raise TypeError("file_path_or_raw must be a file path or bytes object")
 
-    def write(self, file_path_or_raw: BytesIO | bytes | str, *args, **kwargs) -> Any:
+    def write(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> None:
         """
         Write the contents of file to the specified path or buffer.
 
@@ -292,9 +320,12 @@ class AbstractFileSystemNode(ReprMixin):
     __slots__ = ["parent", "file_system_type", "is_file", "children"]
 
     def __init__(
-        self, parent: "FileSystemNode", file_system_type: FILE_SYSTEM_TYPES, is_file: bool
-    ):
-        self.parent: FileSystemNode = parent
+        self,
+        parent: "AbstractFileSystemNode | None",
+        file_system_type: FILE_SYSTEM_TYPES,
+        is_file: bool,
+    ) -> None:
+        self.parent = parent
         self.file_system_type: FILE_SYSTEM_TYPES = file_system_type
         self.is_file: bool = is_file
         self.children: dict[str, FileSystemNode] = {}

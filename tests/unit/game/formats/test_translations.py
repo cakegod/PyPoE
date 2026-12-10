@@ -502,6 +502,15 @@ class TestTranslationString:
     def test_as_format_string(self, ts):
         assert ts.as_format_string == "Multiple: {0} {1} {0} {1}"
 
+    def test_formats_range_and_custom_placeholders(self, ts):
+        formatted = ts.format_string([(1, 3), 5], [True, False])
+        assert formatted.string == "Multiple: (1-3) 5 (1-3) 5"
+        assert formatted.formatted_values == [("1", "3"), ("5", "5")]
+
+        placeholders = ts.format_string([1, 2], [False, False], lambda i: f"<{i}>")
+        assert placeholders.string == "Multiple: <0> <1> <2> <3>"
+        assert placeholders.formatted_values == [None, None]
+
 
 def test_custom_file():
     translations.get_custom_translation_file()

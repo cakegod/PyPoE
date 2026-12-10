@@ -9,6 +9,8 @@ the single-builder commands, and the command is offline even when the flag is
 omitted. The command renders every page once and discards the text.
 """
 
+from __future__ import annotations
+
 import argparse
 import ctypes
 import gc
@@ -17,6 +19,9 @@ import os
 import threading
 import time
 import traceback
+from collections.abc import Iterable, Sequence, Set
+from dataclasses import dataclass
+from pathlib import Path
 
 try:
     import resource
@@ -27,14 +32,40 @@ from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.wiki.poe2 import parser as wiki_parser
+from PyPoE.wiki.poe2.page import PageResult
+from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
 
 __all__ = ["AllCommandHandler"]
+
+
+@dataclass(slots=True)
+class PageCounts:
+    pages: int = 0
+    created: int = 0
+    updated: int = 0
+    blocked: int = 0
+    failures: int = 0
+
+    def add(self, other: PageCounts) -> None:
+        self.pages += other.pages
+        self.created += other.created
+        self.updated += other.updated
+        self.blocked += other.blocked
+        self.failures += other.failures
+
+
+@dataclass(frozen=True, slots=True)
+class BuilderReport:
+    name: str
+    counts: PageCounts
+    elapsed: float
+    not_run: str | None = None
 
 
 class MemorySampler:
     """Sample the current RSS so each builder gets its own peak."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.current = 0.0
         self.peak = 0.0
         self._stop = threading.Event()
@@ -42,7 +73,7 @@ class MemorySampler:
         self._thread.start()
 
     @staticmethod
-    def _rss_mb():
+    def _rss_mb() -> float:
         try:
             with open("/proc/self/statm", encoding="ascii") as handle:
                 pages = int(handle.read().split()[1])
@@ -50,7 +81,7 @@ class MemorySampler:
         except (OSError, ValueError, IndexError):
             return 0.0
 
-    def _run(self):
+    def _run(self) -> None:
         while not self._stop.is_set():
             rss = self._rss_mb()
             if rss:
@@ -58,15 +89,15 @@ class MemorySampler:
                 self.peak = max(self.peak, rss)
             self._stop.wait(0.05)
 
-    def reset(self):
+    def reset(self) -> None:
         self.peak = self.current
 
-    def stop(self):
+    def stop(self) -> None:
         self._stop.set()
         self._thread.join(timeout=1)
 
 
-def release_memory(level=2, trim=True):
+def release_memory(level: int = 2, trim: bool = True) -> None:
     """Drop cyclic result objects and return freed heap pages to the OS."""
     gc.collect(level)
     if not trim:
@@ -79,7 +110,13 @@ def release_memory(level=2, trim=True):
 
 
 class AllCommandHandler:
-    def __init__(self, sub_parser, *, wiki_parser, jobs):
+    def __init__(
+        self,
+        sub_parser: argparse._SubParsersAction[argparse.ArgumentParser],
+        *,
+        wiki_parser: argparse.ArgumentParser,
+        jobs: Sequence[BatchJob],
+    ) -> None:
         self.wiki_parser = wiki_parser
         self.jobs = jobs
         self.parser = sub_parser.add_parser(
@@ -108,6 +145,7 @@ class AllCommandHandler:
         )
         self.parser.add_argument(
             "--wiki-titles",
+            type=Path,
             help=(
                 "JSON snapshot of existing page titles. When supplied, the summary "
                 "counts created and updated pages. Without it those two columns are '-'."
@@ -119,12 +157,12 @@ class AllCommandHandler:
             help="Stop at the first builder failure, including a rendering error.",
         )
 
-    def _existing_titles(self, path):
+    def _existing_titles(self, path: Path | None) -> set[str] | None:
         if not path:
             return None
         try:
             with open(path, encoding="utf-8") as handle:
-                data = json.load(handle)
+                data: object = json.load(handle)
         except (OSError, ValueError) as exc:
             raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc
         titles = set()
@@ -141,7 +179,7 @@ class AllCommandHandler:
         return titles
 
     @staticmethod
-    def _title_key(title):
+    def _title_key(title: str) -> str:
         """Match MediaWiki's first-letter case rules for a title."""
         if ":" in title:
             prefix, name = title.split(":", 1)
@@ -150,29 +188,31 @@ class AllCommandHandler:
             return prefix + ":" + name
         return title[:1].upper() + title[1:] if title else title
 
-    def _render_result(self, result, titles, fail_fast=False):
-        pages = created = updated = blocked = failures = 0
+    def _render_result(
+        self, result: Iterable[PageResult], titles: Set[str] | None, fail_fast: bool = False
+    ) -> PageCounts:
+        counts = PageCounts()
         for row in result:
             try:
                 row.render()
             except Exception as exc:
-                failures += 1
+                counts.failures += 1
                 console(f"Failed to render a page: {exc}", msg=Msg.error)
                 if fail_fast:
                     break
                 continue
             for candidate in row.candidates:
-                pages += 1
+                counts.pages += 1
                 if candidate.blocked:
-                    blocked += 1
+                    counts.blocked += 1
                 elif titles is not None:
                     if self._title_key(candidate.title) in titles:
-                        updated += 1
+                        counts.updated += 1
                     else:
-                        created += 1
-        return pages, created, updated, blocked, failures
+                        counts.created += 1
+        return counts
 
-    def run(self, args):
+    def run(self, args: argparse.Namespace) -> int:
         try:
             titles = self._existing_titles(args.wiki_titles)
         except ValueError as exc:
@@ -188,7 +228,7 @@ class AllCommandHandler:
         console("PoE 2 data: %s" % base_path)
         data_context = wiki_parser.DataContext(base_path, config.option.get("language", "English"))
 
-        results = []
+        results: list[BuilderReport] = []
         old_quiet = core.quiet
         core.quiet = True
         sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
@@ -205,10 +245,9 @@ class AllCommandHandler:
                 if sampler:
                     sampler.reset()
                 builder_started = time.perf_counter()
-                pages = created = updated = blocked = 0
-                builder_failures = 0
-                error = ""
-                not_run = ""
+                counts = PageCounts()
+                error: str | None = None
+                not_run: str | None = None
                 if builder.optional_file and not os.path.isfile(builder.optional_file):
                     elapsed = time.perf_counter() - builder_started
                     not_run = "missing data file %s" % builder.optional_file
@@ -216,14 +255,16 @@ class AllCommandHandler:
                     try:
                         parsed_args = self.wiki_parser.parse_args(builder.argv)
                         parsed_args.quiet = True
-                        command = parsed_args.builder_command
+                        command: object = parsed_args.builder_command
+                        if not isinstance(command, BuilderCommand):
+                            raise TypeError(f"{builder.name}: not a builder command")
                         source = command.open(base_path, parsed_args, data_context=data_context)
                         if sampler:
                             print(
                                 "INIT %s %.1f MB" % (builder.name, sampler.current),
                                 flush=True,
                             )
-                        if builder.chunk:
+                        if builder.chunk and builder.table is not None:
                             try:
                                 total_rows = len(source.rr[builder.table].table_data)
                             except FileNotFoundError:
@@ -240,24 +281,19 @@ class AllCommandHandler:
                                 parsed_args.end = min(start + builder.chunk, total_rows)
                             result = command.build(source, parsed_args)
                             try:
-                                p, c, u, b, f = self._render_result(
-                                    result, titles, fail_fast=args.fail_fast
+                                counts.add(
+                                    self._render_result(result, titles, fail_fast=args.fail_fast)
                                 )
                             finally:
                                 del result
-                            pages += p
-                            created += c
-                            updated += u
-                            blocked += b
-                            builder_failures += f
-                            if builder_failures and args.fail_fast:
+                            if counts.failures and args.fail_fast:
                                 break
                             if chunk_number % 8 == 0:
                                 release_memory()
                             elif chunk_number % 4 == 0:
                                 release_memory(level=0, trim=False)
                     except Exception as exc:
-                        builder_failures += 1
+                        counts.failures += 1
                         error = "%s: %s (data root: %s)" % (
                             type(exc).__name__,
                             exc,
@@ -291,24 +327,12 @@ class AllCommandHandler:
                         )
                         for stat in snapshot.statistics("lineno")[:10]:
                             print("TRACE %s" % stat, flush=True)
-                results.append(
-                    {
-                        "name": builder.name,
-                        "pages": pages,
-                        "created": created,
-                        "updated": updated,
-                        "blocked": blocked,
-                        "failures": builder_failures,
-                        "time": elapsed,
-                        "error": error,
-                        "not_run": not_run,
-                    }
-                )
+                results.append(BuilderReport(builder.name, counts, elapsed, not_run))
                 if error:
                     core.quiet = old_quiet
                     console("Builder %s failed: %s" % (builder.name, error), msg=Msg.error)
                     core.quiet = True
-                if builder_failures and args.fail_fast:
+                if counts.failures and args.fail_fast:
                     break
         finally:
             core.quiet = old_quiet
@@ -322,49 +346,47 @@ class AllCommandHandler:
             peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
         else:
             peak = 0.0
-        failed = any(row["failures"] for row in results)
+        failed = any(row.counts.failures for row in results)
         self._print_summary(results, total_time, peak, titles is not None)
         return 1 if failed else 0
 
     @staticmethod
-    def _print_summary(results, total_time, peak_mb, titles_supplied):
+    def _print_summary(
+        results: Sequence[BuilderReport], total_time: float, peak_mb: float, titles_supplied: bool
+    ) -> None:
         console("PoE 2 builder summary")
         console(
             "%-22s %8s %7s %7s %8s %8s %9s"
             % ("Builder", "Pages", "New", "Update", "Blocked", "Failures", "Time")
         )
         console("-" * 79)
-        total_pages = total_new = total_updated = total_blocked = total_failures = 0
+        totals = PageCounts()
         for row in results:
-            new = str(row["created"]) if titles_supplied else "-"
-            updated = str(row["updated"]) if titles_supplied else "-"
+            new = str(row.counts.created) if titles_supplied else "-"
+            updated = str(row.counts.updated) if titles_supplied else "-"
             console(
                 "%-22s %8d %7s %7s %8d %8d %8.1fs"
                 % (
-                    row["name"],
-                    row["pages"],
+                    row.name,
+                    row.counts.pages,
                     new,
                     updated,
-                    row["blocked"],
-                    row["failures"],
-                    row["time"],
+                    row.counts.blocked,
+                    row.counts.failures,
+                    row.elapsed,
                 )
             )
-            total_pages += row["pages"]
-            total_new += row["created"]
-            total_updated += row["updated"]
-            total_blocked += row["blocked"]
-            total_failures += row["failures"]
+            totals.add(row.counts)
         console("-" * 79)
         console(
             "%-22s %8d %7s %7s %8d %8d %8.1fs"
             % (
                 "TOTAL",
-                total_pages,
-                total_new if titles_supplied else "-",
-                total_updated if titles_supplied else "-",
-                total_blocked,
-                total_failures,
+                totals.pages,
+                totals.created if titles_supplied else "-",
+                totals.updated if titles_supplied else "-",
+                totals.blocked,
+                totals.failures,
                 total_time,
             )
         )
@@ -373,8 +395,8 @@ class AllCommandHandler:
         else:
             console("Peak memory: not available on this platform")
         for row in results:
-            if row.get("not_run"):
-                console("Not run: %s (%s)" % (row["name"], row["not_run"]), msg=Msg.warning)
+            if row.not_run:
+                console("Not run: %s (%s)" % (row.name, row.not_run), msg=Msg.warning)
         console(
             "Not run: skill gems (1,148 pages; Skill: namespace has no pages on poe2wiki).",
             msg=Msg.warning,

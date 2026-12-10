@@ -1,9 +1,8 @@
-from functools import partialmethod
-
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import AreaSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -57,7 +56,7 @@ class AreaCommandHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
-class AreaParser(AreaSelection, parser.BaseParser):
+class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ATLASNODE_FILE_NAME = "AtlasNode.datc64"
@@ -66,12 +65,6 @@ class AreaParser(AreaSelection, parser.BaseParser):
         _MAPPINS_FILE_NAME,
         _ATLASNODE_FILE_NAME,
     ]
-
-    _area_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name=_WORLDAREAS_FILE_NAME,
-        error_msg="Several areas have not been found:\n%s",
-    )
 
     # Unreleased or disabled areas to avoid exporting to the wiki
     _SKIP_AREAS_BY_ID = [
@@ -99,7 +92,7 @@ class AreaParser(AreaSelection, parser.BaseParser):
         "VFXTest",
     ]
 
-    _COPY_KEYS = (
+    _COPY_KEYS: ColumnMap = (
         (
             "Id",
             {

@@ -16,6 +16,7 @@ from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition, _type_factory
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.wikitext import ColumnMap
 
 
 class MapItemLegacyWikiCondition(WikiCondition):
@@ -801,7 +802,7 @@ class MapsParser(ItemsParser):
     def _process_atlas_nodes_current(self, map_series):
         parsed_args = self._parsed_args
 
-        column_map = (
+        column_map: ColumnMap = (
             (
                 "Id",
                 {

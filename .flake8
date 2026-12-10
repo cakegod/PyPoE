@@ -1,7 +1,0 @@
-[flake8]
-extend-ignore = E203
-exclude = 
-    .venv/
-max-line-length=120
-max-cognitive-complexity=10
-docstring-convention = google

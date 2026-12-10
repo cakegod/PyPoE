@@ -10,22 +10,14 @@ repos:
     hooks:
       - id: no-commit-to-branch
         name: Don't commit to master
-  # Using this mirror lets us use mypyc-compiled black, which is about 2x faster
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 24.10.0
+  # Formatter and linter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
     hooks:
-      - id: black
-  - repo: https://github.com/pycqa/isort
-    rev: 5.13.2
-    hooks:
-      - id: isort
-        args: ["--profile", "black", "--filter-files"]
-        name: Sort imports with isort
-  # Linter
-  - repo: https://github.com/pycqa/flake8
-    rev: 7.1.1
-    hooks:
-      - id: flake8
+      - id: ruff-check
+        args: ["--fix"]
         exclude: ^PyPoE/ui/
-        entry: flake8
-        name: "Linting using Flake8"
+        name: Lint and sort imports with Ruff
+      - id: ruff-format
+        exclude: ^PyPoE/ui/
+        name: Format with Ruff

@@ -216,10 +216,21 @@ The Everlasting Gaze has [[legacy variant]]s.
 
 ## Value hunt: every table and every name hit
 
-I scanned all **2,997** `.datc64`/`.dat` files under `Data/` in the cache.
+I scanned all **2,997** readable `.datc64`/`.dat` files in the cache.
 The scan used the raw UTF-16 string data, then parsed every hit table to get
-the row and column. The exact names are in **four English tables**. The other
-hits are localized copies of `Words.dat` and endgame reward tables.
+the row and column. The names (or name-bearing art paths) are in **four English tables**. The other hits are localized
+copies of `Words.dat`, `LeagueInfo.dat` and endgame reward tables. The scan
+is reproducible with [poe2wiki_unique_scan.py](../scripts/poe2wiki_unique_scan.py):
+
+```bash
+poetry run python scripts/poe2wiki_unique_scan.py \
+  --data-dir .cache/pypoe2/0.5.5.10
+# table paths indexed: 2998
+# tables scanned: 2997
+# hit tables: EndgamePlayerHideoutRewards.dat, ItemVisualIdentity.dat,
+#             LeagueInfo.dat, Words.dat
+# exact name hits: 86
+```
 
 | Table | Column | Row | Exact value |
 |---|---|---:|---|
@@ -237,6 +248,8 @@ hits are localized copies of `Words.dat` and endgame reward tables.
 
 The `LeagueInfo` `.itemblob` paths are not in the 4,325,204-entry bundle
 index. `get_file()` raises `FileNotFoundError`, so those blobs cannot be read.
+The only indexed table path that is not readable is `data/mat_table.dat`; it
+is a material table, not a unique table, and has no bundle slice in this cache.
 
 ### What the hit tables can link
 
@@ -244,7 +257,7 @@ index. `get_file()` raises `FileNotFoundError`, so those blobs cannot be read.
 |---|---|---|
 | `Words.dat` | `Text`/`Text2` name; `UniqueStashLayout.WordsKey` points here | base item, mods, flavour |
 | `UniqueStashLayout.dat` | `WordsKey` -> name; `ItemVisualIdentityKey` -> art; `UniqueStashTypesKey` -> stash category | base item, mod ids, flavour |
-| `EndgamePlayerHideoutRewards.dat` | `Id`/`Unknown2` -> name; `Unknown0` reward number | base item, mods, flavour |
+| `EndgamePlayerHideoutRewards.dat` | `Id`/`Unknown2` -> name; `Unknown0` is an unresolved integer; `Key0`/`Key1` are `None` | base item, mods, flavour |
 | `LeagueInfo.dat` | `PanelItems` -> `.itemblob` path | path is absent from the index |
 | `ItemVisualIdentity.dat` | `DDSFile`/`AOFile` -> art; `UniqueStat1..4` are null for these rows | base item, mods, flavour |
 | `Mods.dat` | `Id` -> `UniqueQuiverModifierEffect1`; `Stat1..8`, `StatNMin`, `StatNMax` -> display text | no owner: no unique name or base |
@@ -261,11 +274,77 @@ The parsed `UniqueStashLayout` rows are:
 No table has both a unique name and a base item, a mod list, or a flavour
 text. The link is not a name-string link that was missed: the only name
 strings are the four tables above, and none has the needed second column.
+This proves the negative for a row that contains the exact name. It does not
+prove that no numeric-only edge exists elsewhere. The hit rows have no base
+item or mod foreign key: `EndgamePlayerHideoutRewards.Key0` and `Key1` are
+`None`, and `ItemVisualIdentity.UniqueStat1..4` are `None` for these rows.
 
-The full path list is [poe2_unique_paths.csv](poe2_unique_paths.csv):
-**5,416 paths** whose names contain `Unique`, `Relic`, `Stash`, `Words` or
-`Itemised`, with `file_size`. Of those, **197** are `.dat`/`.datc64` files.
-No `UniqueItems.dat` path is present.
+### Full columns of the hit tables
+
+`Words.dat` (7):
+
+```
+Wordlist, Text, SpawnWeight_Tags, SpawnWeight_Values, HASH32, Text2, Inflection
+```
+
+`LeagueInfo.dat` (12):
+
+```
+PanelVersion, PanelId, PanelImage, HeaderImage, Screenshots, Description,
+Flag0, TrailerVideoLink, BackgroundImage, Flag1, Flag2, PanelItems
+```
+
+`EndgamePlayerHideoutRewards.dat` (9):
+
+```
+Id, Unknown0, Key0, Unknown1, Unknown2, Flag0, Rarity, Key1, Unknown3
+```
+
+`ItemVisualIdentity.dat` (90):
+
+```
+Id, DDSFile, AOFile, InventorySoundEffect, HASH16, AOFile2, MarauderSMFiles,
+RangerSMFiles, WitchSMFiles, DuelistDexSMFiles, TemplarSMFiles,
+ShadowSMFiles, ScionSMFiles, MarauderShape, RangerShape, WitchShape,
+DuelistShape, TemplarShape, ShadowShape, ScionShape, TwoHandSoundType,
+Unknown0, Pickup_AchievementItems, SMFiles, Identify_AchievementItems,
+EPKFile, Corrupt_AchievementItems, IsAlternateArt, Flag0,
+CreateCorruptedJewelAchievementItem, AnimationLocation, Unknown1, Unknown2,
+Unknown3, Unknown4, Unknown5, Unknown6, Unknown7, Unknown8, Unknown9,
+Unknown10, Unknown11, Unknown12, IsAtlasOfWorldsMapIcon, IsTier16Icon,
+Keys0, Flag1, Keys1, Data0, Data1, Data2, Data3, Data4, Data5, Data6,
+Unknown13, Unknown14, Unknown15, Unknown16, Unknown17, Unknown18,
+Unknown19, Unknown20, Unknown21, Composition, UniqueStat1, UniqueStat2,
+UniqueStat3, UniqueStat4, Data7, Data8, Data9, Data10, Data11, Data12,
+AudioEvent, Unknown22, Unknown23, Unknown24, Unknown25, Unknown26, Unknown27,
+Unknown28, CharacterSkin, OneHandSoundType, DropSoundEffect, Animation,
+ShieldHeldAnimatedObject, SheathAnimatedObject, Flag2
+```
+
+`UniqueStashLayout.dat` (12):
+
+```
+WordsKey, ItemVisualIdentityKey, UniqueStashTypesKey, Unknown0, Unknown1,
+OverrideWidth, OverrideHeight, ShowIfEmptyChallengeLeague,
+ShowIfEmptyStandard, RenamedVersion, BaseVersion, IsAlternateArt
+```
+
+The `ItemVisualIdentity` rows are art only (`DDSFile`, `AOFile`, `AOFile2`).
+They do not name a base item.
+
+The basename list is [poe2_unique_paths.csv](poe2_unique_paths.csv):
+**5,416 paths** whose basename contains `Unique`, `Relic`, `Stash`, `Words`
+or `Itemised`, with `file_size`. Of those, **197** are `.dat`/`.datc64` files.
+All 197 table paths load successfully; none needed a fetch. No
+`UniqueItems.dat` path is present.
+
+A full-path match also includes directory names. That list is
+[poe2_unique_paths_full.csv](poe2_unique_paths_full.csv): **36,636 paths**,
+with the same `file_size`; 31,220 of them are asset paths whose directory,
+not basename, carries a keyword. Neither list contains `UniqueItems.dat`.
+
+The table that owns the names is `Words.dat`; `UniqueStashLayout.dat` owns
+the stash entry. No table owns the base item, explicit mods or flavour text.
 
 PoE 1 does not have a builder to port. Its `admin/unique.py` copies a live
 wiki page and fuzzy-matches names; it does not read a unique definition from
@@ -327,6 +406,14 @@ The modifier ids resolve to stats, and the stat description files can format
 their display text. The absent input is the unique-to-mod ownership and the
 per-unique display override such as `explicit2_text`. That is a second
 missing input, separate from the base item link.
+
+The poe2db page shows the base item and modifiers, but that is not proof that
+the cache holds them. Public PoE 2 data notes state that the client does not
+ship the unique mod lists; [ExileDB](https://exiledb.com/about) says they come
+from Path of Building, and [RePoE](https://repoe-fork.github.io/) says its
+`uniques.json` contains only names and art. The scan above agrees with those
+notes: the cache adds names, art, a stash category and a hideout reward, but
+not the base/mod/flavour link.
 
 ## Result of the run
 

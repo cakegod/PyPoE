@@ -900,20 +900,22 @@ class SkillParserShared(parser.BaseParser):
 
             # Level and attribute requirements
             if not gra_eff["IsSupport"]:
-                if "ItemExperienceType" not in self.rr["ItemExperiencePerLevel.dat64"].index:
-                    self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
-
-                try:
-                    req_levels = self.rr["ItemExperiencePerLevel.dat64"].index[
-                        "ItemExperienceType"
-                    ][skill_gem["ItemExperienceType"]]
-                except KeyError:
-                    return True
-
-                infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
-
-                # attributes
+                # Some effects have no SkillGems row or no experience type.
+                # They still render; only the level/attribute fields are absent.
+                req_levels = []
                 if skill_gem:
+                    if "ItemExperienceType" not in self.rr["ItemExperiencePerLevel.dat64"].index:
+                        self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
+                    req_levels = (
+                        self.rr["ItemExperiencePerLevel.dat64"]
+                        .index["ItemExperienceType"]
+                        .get(skill_gem["ItemExperienceType"], [])
+                    )
+
+                if req_levels and i < len(req_levels):
+                    infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
+
+                    # attributes
                     attr_map = {
                         "Str": "strength_requirement",
                         "Int": "intelligence_requirement",
@@ -1062,14 +1064,20 @@ class SkillParser(SkillParserShared):
                         msg=Msg.warning,
                     )
                     continue
-                levels = self.rr["ItemExperiencePerLevel.dat64"].index["ItemExperienceType"][
-                    skill_gem["ExperienceProgression"]
-                ]
-                max_level = len(levels) if levels else 1
+                levels = (
+                    self.rr["ItemExperiencePerLevel.dat64"]
+                    .index["ItemExperienceType"]
+                    .get(skill_gem["ExperienceProgression"], [])
+                )
+                max_level = len(levels) if levels else None
 
             try:
                 self._skill(
-                    gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level
+                    gra_eff=skill,
+                    infobox=data,
+                    parsed_args=parsed_args,
+                    max_level=max_level,
+                    skill_gem=skill_gem,
                 )
             except Exception:
                 console(

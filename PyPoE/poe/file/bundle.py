@@ -637,6 +637,8 @@ class Index(Bundle):
         directory_bundle = Bundle()
         directory_bundle.read(raw[offset:])
         self._directory_bundle = directory_bundle
+        self.data = b""
+        raw = None
 
         self.hash_algorithm = None
         if len(dirs := self.directories) > 0:
@@ -654,7 +656,6 @@ class Index(Bundle):
                 self.hash_seed = h
 
         self._build_file_lookup()
-        self.data = b""
 
     def _make_paths(self, raw: bytes) -> List[bytes]:
         """

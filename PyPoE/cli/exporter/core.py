@@ -46,9 +46,12 @@ Documentation
 import argparse
 import sys
 import traceback
+import warnings
 
-from PyPoE.cli.core import Msg, console, run
-from PyPoE.cli.exporter import config
+from colorama import colorama_text
+
+from PyPoE.cli.core import Msg, OutputHook, console, run
+from PyPoE.cli.exporter import config, load_config
 from PyPoE.cli.exporter.dat.parsers.json import JSONExportHandler
 from PyPoE.cli.exporter.poe2wiki.core import WikiHandler as WikiHandler2
 from PyPoE.cli.exporter.wiki.core import WikiHandler
@@ -179,10 +182,14 @@ def setup_config():
 
 
 def main():
-    """
-    Entry point for the CLI PyPoE exporter
-    """
-    # Setup
+    """Run the exporter with CLI-only color and warning settings."""
+    with colorama_text(), warnings.catch_warnings():
+        warnings.simplefilter("default", DeprecationWarning)
+        OutputHook(warnings.showwarning)
+        _main()
+
+
+def _main():
     main_parser = argparse.ArgumentParser(
         prog="pypoe_exporter",
         description=(
@@ -203,9 +210,9 @@ def main():
     )
     main_sub = main_parser.add_subparsers()
 
-    setup_config()
-
     try:
+        load_config()
+        setup_config()
         dat_parser = main_sub.add_parser("dat", help=".dat export")
         dat_parser.set_defaults(func=lambda args: dat_parser.print_help())
         JSONExportHandler(dat_parser.add_subparsers(help="Export type"))

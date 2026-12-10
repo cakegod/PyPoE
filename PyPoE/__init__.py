@@ -30,62 +30,32 @@ See PyPoE/LICENSE
 # =============================================================================
 
 import os
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 
-# Python
-import platform
-import warnings
+__all__ = ["APP_DIR", "DIR", "DATA_DIR"]
 
-# =============================================================================
-# Globals
-# =============================================================================
+try:
+    __version__ = version("PyPoE")
+except PackageNotFoundError:
+    # A source checkout need not be installed as a distribution.
+    __version__ = "0+unknown"
 
-__all__ = [
-    "APP_DIR",
-    "DIR",
-    "DATA_DIR",
-]
-__version__ = "1.0.0a0"
-
-# =============================================================================
-# Functions
-# =============================================================================
+DIR = str(Path(__file__).resolve().parent)
+DATA_DIR = os.path.join(DIR, "_data")
 
 
 def _get_app_dir():
-    osys = platform.system()
-    if osys == "Windows":
-        vars = ["APPDATA"]
-        subdir = "PyPoE"
-    elif osys in ["Linux", "Darwin"]:
-        vars = ["HOME", "PWD"]
-        subdir = ".PyPoE"
-    else:
-        raise RuntimeError("Unsupported Operating System")
-
-    dir = None
-    for var in vars:
-        if var not in os.environ:
-            continue
-        dir = os.environ[var]
-        if not os.path.exists(dir):
-            continue
-        break
-
-    if dir is None:
-        raise RuntimeError("Home/user directory not found")
-
-    dir = os.path.join(dir, subdir)
-    if not os.path.exists(dir):
-        os.mkdir(dir)
-
-    return dir
+    """Resolve the legacy CLI directory without touching the filesystem."""
+    if os.name == "nt":
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+        return str(base / "PyPoE")
+    return str(Path.home() / ".PyPoE")
 
 
-# =============================================================================
-# Init
-# =============================================================================
-
-warnings.simplefilter("default", DeprecationWarning)
-APP_DIR = _get_app_dir()
-DIR = os.path.join(os.path.dirname(__file__))
-DATA_DIR = os.path.join(DIR, "_data")
+def __getattr__(name):
+    # Keep the exported path available without resolving HOME on import.
+    if name == "APP_DIR":
+        return _get_app_dir()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

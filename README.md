@@ -1,8 +1,8 @@
 # PyPoE
 
 PyPoE reads Path of Exile game data and builds wiki pages. This fork is used
-for [poe2wiki.net](https://www.poe2wiki.net). It works offline until you pass a
-wiki write flag.
+for [poe2wiki.net](https://www.poe2wiki.net). Offline exports do not contact the wiki. A live diff reads wiki pages;
+publishing is a separate operation.
 
 ## Install
 
@@ -47,6 +47,8 @@ pypoe_exporter --help
 `config` shows the config file, its values, and any missing values. Exit code
 `0` means success, `1` means a data or config problem, and `2` means wrong
 usage. Add `--debug` before the command to show a traceback on failure.
+
+The legacy `export.bash --poe2 --cache` combination is not supported: PoE 2 dry runs never purge pages. Use the `poe2wiki all` command above for an offline run.
 
 ## More
 

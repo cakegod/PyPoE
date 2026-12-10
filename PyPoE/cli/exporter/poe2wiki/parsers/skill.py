@@ -1089,7 +1089,7 @@ class SkillParser(SkillParserShared):
                 data=data,
                 cmdargs=parsed_args,
             )
-            if not ("skill_id" in data):
+            if "skill_id" not in data:
                 continue
             r.add_result(
                 text=cond,

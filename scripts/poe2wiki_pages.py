@@ -5,8 +5,6 @@ with a local collector, so no wiki connection is opened and no page text is
 printed. Pass the normal exporter arguments after the script name.
 """
 
-import sys
-
 from PyPoE.cli.exporter import core
 from PyPoE.cli.exporter.poe2wiki.handler import WikiHandler
 

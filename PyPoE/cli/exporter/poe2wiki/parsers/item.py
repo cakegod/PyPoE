@@ -424,7 +424,6 @@ class ItemsParser(SkillParserShared):
         "Metadata/Items/Gem/SkillGemTriggeredAbyssalApparition": "Ascendancy",
         "Metadata/Items/Gem/SkillGemAscendanyMetaDeadeyeMarks": "Ascendancy",
         "Metadata/Items/Gem/SkillGemAscendancyInevitableAgony": "Ascendancy",
-        "Metadata/Items/Gem/SkillGemAscendancyTemperWeapon": "Ascendancy",
         # Item granted
         "Metadata/Items/Gem/SkillGemBoneBlast": "Item",
         "Metadata/Items/Gems/SkillGemCastOnBlock": "Item",

@@ -53,7 +53,6 @@ from configobj import ConfigObj
 from validate import Validator
 
 # self
-from PyPoE.cli.core import Msg, console
 from PyPoE.shared.config.validator import functions
 
 # =============================================================================

@@ -1,8 +1,25 @@
-# PoE 2 unique page builder: blocked, no pages produced
+# PoE 2 unique page builder: poe2db snapshot
 
-No builder was added and no page was generated. The current data has no table
-that links a unique item name to its base item, its explicit modifiers, or its
-flavour text. I did not guess a link.
+## Current status
+
+The client data still has no table that links a unique item name to its base
+item, its explicit modifiers, or its flavour text. The builder now uses a
+committed poe2db snapshot instead:
+
+- Data: `PyPoE/cli/exporter/poe2wiki/data/poe2db_uniques.json`
+- Fetch script: `scripts/fetch_poe2db_uniques.py`
+- Builder: `pypoe_exporter poe2wiki uniques`
+- Snapshot: 432 unique pages, fetched 2026-12-10, with the poe2db source URL on
+  every row.
+
+The historical client-data investigation is kept below. It explains why the
+snapshot is needed and what the client data still cannot supply.
+
+# Blocked client-data route
+
+No builder was added from the client data and no page was generated from it.
+The current data has no table that links a unique item name to its base item,
+its explicit modifiers, or its flavour text. I did not guess a link.
 
 Date: 2026-12-10. Data cache: `.cache/pypoe2/0.5.5.10`. No wiki writes.
 

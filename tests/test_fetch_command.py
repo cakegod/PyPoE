@@ -89,3 +89,52 @@ def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
     calls.clear()
     assert run("--tables", TABLE, "--check") == 1
     assert calls == []
+
+
+def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
+    run, root, calls, _ = fetch_fixture
+    assert run("--check") == 1
+    assert "cache incomplete:" in capsys.readouterr().out
+    assert calls == []
+
+    assert run() == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    content = json.loads((root / "manifest.json").read_text())
+    assert content["tables"] == {TABLE: BUNDLE}
+    capsys.readouterr()
+
+    index_reads = []
+    read_index = fetch.read_index
+
+    def track_index(path):
+        index_reads.append(path)
+        return read_index(path)
+
+    monkeypatch.setattr(fetch, "read_index", track_index)
+    calls.clear()
+    assert run("--tables", TABLE, "--check") == 0
+    assert index_reads == []  # Explicit requests can use the manifest alone.
+    assert "cache complete:" in capsys.readouterr().out
+    assert run("--check") == 0
+    assert index_reads == [root / Index.PATH]
+    assert "cache complete:" in capsys.readouterr().out
+    assert calls == []
+
+
+def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixture, monkeypatch):
+    run, root, calls, downloads = fetch_fixture
+    assert run() == 0
+    bundle = root / "Bundles2" / BUNDLE
+    bundle.unlink()
+    cache_is_valid = fetch.cache_is_valid
+
+    def finish_bundle_after_check(*args):
+        valid = cache_is_valid(*args)
+        if not valid:
+            bundle.write_bytes(downloads[BUNDLE])
+        return valid
+
+    monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
+    calls.clear()
+    assert run("--check") == 0
+    assert calls == []

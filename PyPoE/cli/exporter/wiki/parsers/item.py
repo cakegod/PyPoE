@@ -45,10 +45,15 @@ import matplotlib.colors
 import numpy as np
 
 # 3rd-party
-from PIL import Image, ImageOps
+from PIL import Image
 
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
+from PyPoE.cli.exporter._command_args import add_item_filter_arguments
+from PyPoE.cli.exporter._icon_math import _colorize_rgba as _colorize_rgba
+from PyPoE.cli.exporter._icon_math import _linear_to_srgb, _srgb_to_linear
+from PyPoE.cli.exporter._icon_math import _resize_icon as _resize_item_icon
+from PyPoE.cli.exporter._selectors import ItemSelection
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 
@@ -74,22 +79,6 @@ class GemShadeConstants:
 def gemshade_constants_from_hex(hex_text: str):
     buf = codecs.decode(hex_text.replace(" ", ""), "hex")
     return GemShadeConstants(*struct.unpack("<ffff", buf))
-
-
-def _srgb_to_linear(img):
-    return np.piecewise(
-        img,
-        [img < 0.04045, img >= 0.04045],
-        [lambda v: v / 12.92, lambda v: ((v + 0.055) / 1.055) ** 2.4],
-    )
-
-
-def _linear_to_srgb(img):
-    return np.piecewise(
-        img,
-        [img < 0.0031308, img >= 0.0031308],
-        [lambda v: v * 12.92, lambda v: 1.055 * v ** (1.0 / 2.4) - 0.055],
-    )
 
 
 def _type_factory(
@@ -130,26 +119,6 @@ def _type_factory(
         return True
 
     return func
-
-
-def _simple_conflict_factory(data):
-    def _conflict_handler(self, infobox, base_item_type):
-        appendix = data.get(base_item_type["Id"])
-        if appendix is None:
-            return base_item_type["Name"]
-        else:
-            return base_item_type["Name"] + appendix
-
-    return _conflict_handler
-
-
-def _colorize_rgba(img, black, white, mid=None, blackpoint=0, whitepoint=255, midpoint=127):
-    img_a = img.getchannel("A")
-    img_gray = ImageOps.grayscale(img)
-
-    ret = ImageOps.colorize(img_gray, black, white, mid, blackpoint, whitepoint, midpoint)
-    ret.putalpha(img_a)
-    return ret
 
 
 # =============================================================================
@@ -260,33 +229,7 @@ class ItemsHandler(ExporterHandler):
             func=ItemsParser.by_filter,
             type="item",
         )
-        item_filter_parser.add_argument(
-            "-ft-n",
-            "--filter-name",
-            help="Filter by item name using regular expression.",
-            dest="re_name",
-        )
-        item_filter_parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter by item metadata ID using regular expression",
-            dest="re_id",
-        )
-        item_filter_parser.add_argument(
-            "-ft-c",
-            "--filter-class",
-            help="Filter by item class(es). Case sensitive.",
-            nargs="*",
-            dest="item_class",
-        )
-        item_filter_parser.add_argument(
-            "-ft-cid",
-            "--filter-class-id",
-            help="Filter by item class ID(s). Case sensitive.",
-            nargs="*",
-            dest="item_class_id",
-        )
+        add_item_filter_arguments(item_filter_parser)
 
     def add_default_parsers(self, *args, type=None, **kwargs):
         super().add_default_parsers(*args, **kwargs)
@@ -304,7 +247,7 @@ class ItemsHandler(ExporterHandler):
             self.add_image_arguments(parser)
 
 
-class ItemsParser(parser.BaseParser):
+class ItemsParser(ItemSelection, parser.BaseParser):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
     # Core files we need to load
@@ -3408,12 +3351,6 @@ class ItemsParser(parser.BaseParser):
             #     infobox[prefix + '_name'] = item['Name']
             #     infobox[prefix + '_amount'] = cost
 
-    def by_rowid(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self.rr["BaseItemTypes.dat64"][parsed_args.start : parsed_args.end],
-        )
-
     def by_id(self, parsed_args):
         return self._export(
             parsed_args,
@@ -3429,41 +3366,6 @@ class ItemsParser(parser.BaseParser):
                 dat_file_name="BaseItemTypes.dat64", column_id="Name", arg_list=parsed_args.name
             ),
         )
-
-    def by_filter(self, parsed_args):
-        if parsed_args.re_name:
-            parsed_args.re_name = re.compile(parsed_args.re_name, flags=re.UNICODE)
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-
-        items = []
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if parsed_args.re_name and not parsed_args.re_name.match(item["Name"]):
-                continue
-            if parsed_args.re_id and not parsed_args.re_id.match(item["Id"]):
-                continue
-            items.append(item)
-
-        class_ids = self._parse_class_filter(parsed_args)
-        if class_ids:
-            items = [item for item in items if item["ItemClassesKey"]["Id"] in class_ids]
-
-        return self._export(parsed_args, items)
-
-    def _parse_class_filter(self, parsed_args):
-        if parsed_args.item_class_id:
-            return [
-                self.rr["ItemClasses.dat64"].index["Id"][cls]["Id"]
-                for cls in parsed_args.item_class_id
-            ]
-        elif parsed_args.item_class:
-            self.rr["ItemClasses.dat64"].build_index("Name")
-            return [
-                self.rr["ItemClasses.dat64"].index["Name"][cls][0]["Id"]
-                for cls in parsed_args.item_class
-            ]
-        else:
-            return []
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = base_item_type["Id"]
@@ -3721,14 +3623,7 @@ class ItemsParser(parser.BaseParser):
                 process=process,
             )
 
-    def _resize_icon(self, img: Image):
-        max_dimension = max(img.size)
-        if max_dimension > self._ICON_MAX_DIMENSION:
-            scale = self._ICON_MAX_DIMENSION / max_dimension
-            return img.resize(
-                (int(img.size[0] * scale), int(img.size[1] * scale)), Image.Resampling.LANCZOS
-            )
-        return img
+    _resize_icon = _resize_item_icon
 
     def _get_icon_process(self, infobox: dict[str, str], base_item_type):
         comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
@@ -3835,15 +3730,3 @@ class ItemsParser(parser.BaseParser):
             return ico
 
         return process
-
-    def _print_item_rowid(self, export_row_count, base_item_type):
-        # If we're printing less than 100 rows, print every rowid
-        if export_row_count <= 100:
-            print_granularity = 1
-        else:
-            print_granularity = 500
-
-        if (self.num_processed == 0) or self.num_processed % print_granularity == 0:
-            console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
-        self.num_processed = self.num_processed + 1
-        return

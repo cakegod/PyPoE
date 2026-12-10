@@ -31,12 +31,12 @@ Documentation
 # =============================================================================
 
 # Python
-import re
 from collections import OrderedDict
 from functools import partialmethod
 
 # Self
 from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter._selectors import MonsterSelection
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 
@@ -148,7 +148,7 @@ class MonsterCommandHandler(ExporterHandler):
         self.add_format_argument(parser)
 
 
-class MonsterParser(parser.BaseParser):
+class MonsterParser(MonsterSelection, parser.BaseParser):
     _files = [
         "MonsterVarieties.datc64",
     ]
@@ -277,36 +277,6 @@ class MonsterParser(parser.BaseParser):
             ),
         )
     )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["MonsterVarieties.dat64"][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Id", arg_list=parsed_args.monster_id),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._area_column_index_filter(column_id="Name", arg_list=parsed_args.monster_name),
-        )
-
-    def by_filter(self, parsed_args):
-        re_id = re.compile(parsed_args.re_id) if parsed_args.re_id else None
-
-        out = []
-        for row in self.rr["MonsterVarieties.dat64"]:
-            if re_id:
-                if not re_id.match(row["Id"]):
-                    continue
-            out.append(row)
-
-        return self.export(parsed_args, out)
 
     def export(self, parsed_args, monsters):
         r = ExporterResult()

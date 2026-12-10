@@ -50,28 +50,27 @@ Functions
 # Imports
 # =============================================================================
 
-import os
 import re
 import warnings
-from collections import OrderedDict
 from functools import partial
 
 # Python
-from hashlib import md5
-from math import copysign
 from typing import Callable
 
-import PIL
-
 # 3rd-party
-from dds import decode_dds
-
 # self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.util import fix_path, get_content_path
+from PyPoE.cli.exporter._parser_common import ParserPrimitives
+from PyPoE.cli.exporter._wikitext import (
+    apply_simple_column_map,
+    compile_inter_wiki_rules,
+    find_template,
+    format_template,
+)
+from PyPoE.cli.exporter.util import get_content_path
 from PyPoE.poe import poe1constants as constants
-from PyPoE.poe.file.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.poe.file.dat import RelationalReader
 from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.it import ITFileCache
 from PyPoE.poe.file.ot import OTFileCache
@@ -1294,21 +1293,7 @@ _MAX_RE = 97
 
 
 def _make_inter_wiki_re():
-    out = {}
-    for language, _inter_wiki_mapping in _inter_wiki_map.items():
-        out[language] = []
-        for i in range(0, (len(_inter_wiki_mapping) // _MAX_RE) + 1):
-            id = i * _MAX_RE
-            out[language].append(
-                re.compile(
-                    r"(?![^\[]*\]\])\b(?P<text>%s)\b"
-                    % "|".join(
-                        ["(%s)" % item[0] for item in _inter_wiki_mapping[id : id + _MAX_RE]]
-                    ),
-                    re.UNICODE | re.IGNORECASE,
-                )
-            )
-    return out
+    return compile_inter_wiki_rules(_inter_wiki_map, _MAX_RE)
 
 
 _inter_wiki_re = _make_inter_wiki_re()
@@ -1319,7 +1304,7 @@ _inter_wiki_re = _make_inter_wiki_re()
 # =============================================================================
 
 
-class BaseParser:
+class BaseParser(ParserPrimitives):
     """
     :ivar str base_path:
 
@@ -1385,38 +1370,9 @@ class BaseParser:
         self._img_path = None
         self.lang = config.get_option("language")
 
-    def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
-        self.rr[dat_file_name].build_index(column_id)
-
-        rows = []
-        missing = []
-
-        if column_id in self.rr[dat_file_name].columns_unique:
-            func = rows.append
-        else:
-            func = rows.extend
-
-        for argument in arg_list:
-            if argument in self.rr[dat_file_name].index[column_id]:
-                func(self.rr[dat_file_name].index[column_id][argument])
-            else:
-                missing.append(argument)
-
-        if missing:
-            error_msg = error_msg or "Several arguments have not been found:\n%s"
-            console(error_msg % "\n".join(missing), msg=Msg.warning)
-
-        return rows
-
     # Format translation result
     def _format_tr(self, tr):
         return make_inter_wiki_links(self._format_lines(tr.lines))
-
-    def _format_lines(self, lines):
-        return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")
-
-    def _format_wiki_title(self, title):
-        return title.replace("_", "~").replace("~~~", "_~~_~~_")
 
     def _format_hidden(self, custom):
         return self._HIDDEN_FORMAT[self.lang] % make_inter_wiki_links(custom)
@@ -1444,32 +1400,6 @@ class BaseParser:
             console("An undefined tag was encountered when parsing tags: %s" % e, msg=Msg.error)
             raise
         return text
-
-    def _write_dds(
-        self, data, out_path, parsed_args, process: Callable[[PIL.Image], PIL.Image] = None
-    ):
-        out_path = fix_path(out_path)
-        if parsed_args.convert_images == "md5sum":
-            with open(out_path.replace(".dds", ".md5sum"), "w") as f:
-                f.write(md5(data).hexdigest())
-        elif parsed_args.convert_images:
-            out_img = decode_dds(data)
-            if process:
-                out_img = process(out_img)
-            if out_img:
-                out_img.save(out_path.replace(".dds", parsed_args.convert_images))
-                console('Converted "%s" to png' % out_path)
-        else:
-            with open(out_path, "wb") as f:
-                f.write(self.file_system.extract_dds(data))
-
-                console('Wrote "%s"' % out_path)
-
-    def _image_init(self, parsed_args):
-        if parsed_args.store_images:
-            self._img_path = os.path.join(self.base_path, "img")
-            if not os.path.exists(self._img_path):
-                os.makedirs(self._img_path)
 
     def _get_stats(self, stats=None, values=None, mod=None, translation_file=None):
         if translation_file is None:
@@ -1653,13 +1583,6 @@ class BaseParser:
         "base_minimum_frenzy_charges": -1,
         "base_minimum_power_charges": -1,
     }
-
-    def _fix_sign(self, values: tuple[int, int], mod_id: str, stat: str):
-        if "Inverted" in mod_id and stat in self._INVERTED_STAT_SIGNS:
-            sign = self._INVERTED_STAT_SIGNS[stat]
-            return int(copysign(values[0], sign)), int(copysign(values[1], sign))
-        else:
-            return values
 
 
 class TagHandler:
@@ -1881,14 +1804,7 @@ def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_
         formatted string
     """
     if parsed_args.format == "template":
-        out = ["{{%s\n" % template_name]
-        for k, v in ordered_dict.items():
-            if v is not None:
-                v = str(v)
-                if "{{" not in v and "[[" not in v:
-                    v = v.replace("|", "{{!}}")
-                out.append(("|{0: <%s}= {1}\n" % indent).format(k, v))
-        out.append("}}")
+        return format_template(ordered_dict, template_name, indent)
     elif parsed_args.format == "module":
         ordered_dict["debug_id"] = 1
         out = ["{"]
@@ -1945,123 +1861,6 @@ def make_inter_wiki_links(string):
     return string
 
 
-def find_template(wikitext, template_name):
-    """
-    Finds a template within wikitext and parses the arguments.
-
-    Parameters
-    ----------
-    wikitext: string
-        wiktext
-    template_name: string
-        Name of the template to find
-
-    Returns
-    -------
-    dict[str, object]
-        returns a dictionary containing 3 keys:
-
-        texts: list[str]
-            text not included in the template itself; each template call
-            inbetween
-        args: list[str]
-            positional arguments passed to the template
-        kwargs: OrderedDict[str, str]
-            keyword arguments passed to the template in the order they
-            appeared in the wikitext
-
-    """
-
-    def f(scanner, result, tid):
-        return tid, scanner.match, result
-
-    scanner = re.Scanner(
-        [
-            # Need to have this look ahead to avoid matching templates that start
-            # with the same name.
-            (r"{{%s(?=[^\w}\|]*\||}})" % template_name, partial(f, tid="template")),
-            (r"{{", partial(f, tid="l_brace")),
-            (r"}}", partial(f, tid="r_brace")),
-            (r"\[\[", partial(f, tid="l_brackets")),
-            (r"\]\]", partial(f, tid="r_brackets")),
-            (r"\|", partial(f, tid="pipe")),
-            (r"=", partial(f, tid="equals")),
-            (r"[{}]{1}", partial(f, tid="single_brace")),
-            (r"[\[\]]{1}", partial(f, tid="single_bracket")),
-            (r"[^{}\|=\[\]]+", partial(f, tid="text")),
-        ],
-        re.UNICODE | re.MULTILINE,
-    )
-
-    # Returns
-    texts = [
-        [],
-    ]
-    kw_arguments = OrderedDict()
-    arguments = []
-
-    # Loop parameters
-    in_template = False
-    pre_equal = True
-    brace_count = 0
-    bracket_count = 0
-    template_argument = ["", ""]
-
-    for tid, match, text in scanner.scan(wikitext)[0]:
-        if tid == "template":
-            in_template = True
-        elif in_template:
-            # r_brace is needed to capture the last argument, as it's not
-            # delimited by a pipe
-            # It also prevents reaching the second condition in that case
-            if tid in ("pipe", "r_brace") and brace_count == 0 and bracket_count == 0:
-                pre_equal = True
-                for i in range(0, 2):
-                    template_argument[i] = template_argument[i].strip(" \n\t")
-
-                if template_argument[1]:
-                    kw_arguments[template_argument[0]] = template_argument[1]
-                elif template_argument[0]:
-                    arguments.append([template_argument[0]])
-                template_argument = ["", ""]
-            elif tid in (
-                "text",
-                "l_brace",
-                "r_brace",
-                "single_brace",
-                "pipe",
-                "l_brackets",
-                "r_brackets",
-                "single_bracket",
-            ) or (tid == "equals" and brace_count >= 1):
-                index = 0 if pre_equal else 1
-                template_argument[index] += text
-            elif tid == "equals" and brace_count == 0:
-                pre_equal = False
-
-            # Brace counting must be done after the text parsing because
-            # the previous brace count is needed up there
-            if tid == "l_brace":
-                brace_count += 1
-            elif tid == "r_brace":
-                if brace_count == 0:
-                    in_template = False
-                    texts.append([])
-                else:
-                    brace_count -= 1
-            elif tid == "l_brackets":
-                bracket_count += 1
-            elif tid == "r_brackets":
-                bracket_count -= 1
-        else:
-            texts[-1].append(text)
-
-    # Don't really need the list anymore
-    texts = ["".join(t) for t in texts]
-
-    return {"texts": texts, "args": arguments, "kwargs": kw_arguments}
-
-
 def strip_keywords(text: str):
     def replace(match):
         content = match.group(1)
@@ -2087,30 +1886,3 @@ def process_keywords(text: str):
         return f"{{{{keyword|{key}|{display}}}}}"
 
     return re.sub(r"(?<!\[)\[([^\[\]]+?)\]", replace, text)
-
-
-def apply_simple_column_map(
-    infobox, column_map: tuple[tuple[str, dict], ...], list_object: DatRecord | list[DatRecord]
-):
-    """
-    Copy over simple fields from the .dat64
-
-    Parameters
-    ----------
-    infobox: Dictionary in which values should be added
-    column_map: Map to apply
-    list_object: File to search for keys
-    """
-    if not isinstance(list_object, (DatRecord, IndexResult)):
-        list_object = list_object[0]
-
-    for k, data in column_map:
-        value = list_object[k]
-
-        if data.get("condition") and not data["condition"](value):
-            continue
-
-        if data.get("format"):
-            value = data["format"](value)
-
-        infobox[data["template"]] = value

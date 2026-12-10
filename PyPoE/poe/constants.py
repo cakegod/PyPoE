@@ -38,9 +38,10 @@ Documentation
 
 # Python
 
-from enum import EnumMeta, IntEnum
+from enum import IntEnum
 
 from PyPoE.poe import poe1constants, poe2constants
+from PyPoE.poe._enum import NumericEnumMeta
 
 # 3rd-party
 
@@ -65,12 +66,8 @@ def sequel(version):
 # =============================================================================
 
 
-class IntEnumMetaOverride(EnumMeta):
-    def __getitem__(self, item):
-        if isinstance(item, int):
-            return self(item)
-        else:
-            return super().__getitem__(item)
+class IntEnumMetaOverride(NumericEnumMeta):
+    pass
 
 
 class IntEnumOverride(IntEnum, metaclass=IntEnumMetaOverride):

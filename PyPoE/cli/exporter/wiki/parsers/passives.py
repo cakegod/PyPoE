@@ -46,6 +46,8 @@ from functools import partialmethod
 
 # self
 from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter._selectors import PassiveSelection, index_passive_graph
+from PyPoE.cli.exporter._selectors import normalize as normalize
 from PyPoE.cli.exporter.wiki import parser
 from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
 from PyPoE.poe import poe1constants as constants
@@ -71,12 +73,6 @@ class WikiCondition(parser.WikiCondition):
     NAME = "Passive skill"
     ADD_INCLUDE = False
     INDENT = 28
-
-
-def normalize(id):
-    if id < 0 or id > 2**16:
-        raise ValueError(f"id {id} not normal")
-    return id
 
 
 class PassiveSkillCommandHandler(ExporterHandler):
@@ -115,46 +111,14 @@ class PassiveSkillCommandHandler(ExporterHandler):
         )
 
 
-class BasePassiveSkillParser(parser.BaseParser):
+class BasePassiveSkillParser(PassiveSelection, parser.BaseParser):
     _passive_column_index_filter = partialmethod(
         parser.BaseParser._column_index_filter,
         error_msg="Several passives have not been found:\n%s",
     )
 
-    def _apply_filter(self, parsed_args, passives):
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-        else:
-            return passives
-
-        new = []
-
-        for passive in passives:
-            if parsed_args.re_id and not parsed_args.re_id.match(passive["Id"]):
-                continue
-
-            new.append(passive)
-
-        return new
-
     def _build_psg(self, psg_filename):
-        psg = PSGFile()
-        psg.read(
-            file_path_or_raw=self.file_system.get_file(psg_filename),
-        )
-        node_index = {}
-        for group in psg.groups:
-            for node in group.nodes:
-                node_index[normalize(node.passive_skill)] = node
-        # Connections are one-way, make them two way
-        for psg_id, node in node_index.items():
-            for other_psg in node.connections:
-                if other_psg in node_index:
-                    if psg_id not in node_index[other_psg].connections:
-                        node_index[normalize(other_psg)].connections.append(psg_id)
-                else:
-                    console(f"Missing connection {other_psg} for {psg_id}")
-        return node_index
+        return index_passive_graph(self.file_system, psg_filename, PSGFile)
 
     def _handle_icon(self, infobox, passive):
         file_path = passive["Icon_DDSFile"]
@@ -178,28 +142,6 @@ class BasePassiveSkillParser(parser.BaseParser):
                 ),
                 parsed_args=self.parsed_args,
             )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr[self._PASSIVES_FILE_NAME][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._passive_column_index_filter(
-                dat_file_name=self._PASSIVES_FILE_NAME, column_id="Id", arg_list=parsed_args.id
-            ),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._passive_column_index_filter(
-                dat_file_name=self._PASSIVES_FILE_NAME, column_id="Name", arg_list=parsed_args.name
-            ),
-        )
 
 
 class PassiveSkillParser(BasePassiveSkillParser):

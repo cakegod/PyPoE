@@ -262,6 +262,7 @@ is a material table, not a unique table, and has no bundle slice in this cache.
 | `ItemVisualIdentity.dat` | `DDSFile`/`AOFile` -> art; `UniqueStat1..4` are null for these rows | base item, mods, flavour |
 | `Mods.dat` | `Id` -> `UniqueQuiverModifierEffect1`; `Stat1..8`, `StatNMin`, `StatNMax` -> display text | no owner: no unique name or base |
 | `FlavourText.dat` | `Id` -> text | no unique name or base link |
+| `UniqueChests.dat` | `WordsKey` -> name; `FlavourTextKey` -> text; `ModsKeys` -> mods | **chest/relic only**, no equipment base |
 
 The parsed `UniqueStashLayout` rows are:
 
@@ -271,9 +272,22 @@ The parsed `UniqueStashLayout` rows are:
 | 18 | `Ghostwrithe` | `Body Armour` | `FourUniqueBodyInt1_` |
 | 142 | `The Everlasting Gaze` | `Amulet` | `FourUniqueAmulet3` |
 
-No table has both a unique name and a base item, a mod list, or a flavour
-text. The link is not a name-string link that was missed: the only name
-strings are the four tables above, and none has the needed second column.
+`UniqueChests.dat` has 48 rows and is the one other table that carries name,
+flavour and mods together. Its columns are `Id`, `WordsKey`,
+`FlavourTextKey`, `MinLevel`, `ModsKeys`, `SpawnWeight`, `Data0`, `AOFile`,
+`Flag0`, `DaemonMods`, `LockedError`, `ChestsKey`, `Achievement`, `Unknown0`,
+`Unknown1`, `Flag1`, `RequiredMapStat`. Row 0 is
+`ForgottenReliquaryChest` -> `WordsKey="Legacy Relic"` -> `FlavourTextKey`
+text `"The craftsman rots. His tools rust. But his legacy cuts through the
+ages."` and `ModsKeys` (relic mods). It is a strongbox/relic table, not an
+equipment table; `UniqueMaps.dat` has the same name/flavour/art shape but 0
+rows in this cache.
+
+No **equipment** table has both a unique name and a base item, a mod list, or
+a flavour text. `UniqueChests` has name, mods and flavour, but only for
+strongboxes/relics, and has no equipment base column. The link is not a
+name-string link that was missed: the only equipment name strings are the
+four tables above, and none has the needed second column.
 This proves the negative for a row that contains the exact name. It does not
 prove that no numeric-only edge exists elsewhere. The hit rows have no base
 item or mod foreign key: `EndgamePlayerHideoutRewards.Key0` and `Key1` are
@@ -363,7 +377,7 @@ specifications. These are the relevant tables:
 | `Words.dat` | 3,246 | word list, text, weights | unique names only |
 | `BaseItemTypes.dat` | 5,496 | base item id, class, drop level, implicit mods, flavour | **No unique names** |
 | `Mods.dat` | 16,911 | stat ids/ranges; 10,574 unique-generation rows | **No unique owner** |
-| `FlavourText.dat` | 3,591 | id and text | **No unique link** |
+| `FlavourText.dat` | 3,591 | id and text | **No equipment unique link** |
 
 `UniqueStashLayout.dat` can supply the unique name, the stash category, and the
 art. It cannot supply the required page values:
@@ -381,14 +395,16 @@ art. It cannot supply the required page values:
   `UniqueQuiverModifierEffect1`, and those rows exist in `Mods.dat`. But
   `Mods.dat` has no unique-name field, and `UniqueStashLayout.dat` has no mod
   list. The ownership link is absent.
-- **Flavour text:** no loaded table links a unique name to a flavour row.
+- **Flavour text:** no equipment table links a unique name to a flavour row.
+  `UniqueChests` links relic chest names to flavour, but that is a different
+  item kind.
 - **Release version and inherent skills:** release version is not in the
   layout; the inherent skill is visible only on the live page, not linked to
   the unique name in the loaded tables.
 
 The required mapping table is conventionally named **`UniqueItems.dat`**.
 No such path exists in the 4,325,204-entry bundle index, the 1,312-table
-specification, or the 1,026-table cache. If GGG does not ship this table, a
+specification, or the 1,026 English `Data/Balance` records. If GGG does not ship this table, a
 curated unique table is required; it is not a table that can be fetched from
 the current patch. The definition would need at least:
 

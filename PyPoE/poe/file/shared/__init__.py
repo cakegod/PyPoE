@@ -324,6 +324,7 @@ class FILE_SYSTEM_TYPES(IntEnum):
     DISK = 0
     BUNDLE = 1
     GGPK = 2
+    PATCH = 3
 
 
 class AbstractFileSystemNode(ReprMixin):

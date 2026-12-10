@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "source": "https://poe2db.tw/us/Unique_item",
+  "fetched_at": "2026-12-10T00:00:00+00:00",
+  "count": 2,
+  "uniques": [
+    {
+      "name": "Widowhail",
+      "source_url": "https://poe2db.tw/us/Widowhail",
+      "fetched_at": "2026-12-10T00:00:00+00:00",
+      "section": "Weapon Unique",
+      "class_id": "Bow",
+      "base_item": "Crude Bow",
+      "item_class_category": "Bows",
+      "requirements": "Requires: Level 1",
+      "required_level": 1,
+      "properties": ["Bows", "Quality: +20%", "Physical Damage: 6-9"],
+      "physical_damage_min": 6,
+      "physical_damage_max": 9,
+      "quality": 20.0,
+      "implicit_mods": [],
+      "explicit_mods": ["(150-250)% increased bonuses gained from Equipped Quiver"],
+      "flavour_text": "\"A volley of arrows were loosed<br>from my bow\"",
+      "drop_info": ""
+    },
+    {
+      "name": "Atziri's Rule",
+      "source_url": "https://poe2db.tw/us/Atziris_Rule",
+      "fetched_at": "2026-12-10T00:00:00+00:00",
+      "section": "Weapon Unique",
+      "class_id": "Staff",
+      "base_item": "Reflecting Staff",
+      "item_class_category": "Vaal Staves",
+      "requirements": "Requires: Level 70, 114 Int",
+      "required_level": 70,
+      "required_intelligence": 114,
+      "properties": ["Vaal Staves", "Quality: +20%"],
+      "quality": 20.0,
+      "implicit_mods": ["Grants Skill: Level 16 Mirror of Refraction"],
+      "explicit_mods": [
+        "(10-20)% increased maximum Life",
+        "+(3-5) to Level of all Corrupted Spell Skill Gems"
+      ],
+      "flavour_text": "Bow before her... or suffer the most gruelling death imaginable.",
+      "drop_info": "Dropped by Fate of the Vaal"
+    }
+  ]
+}

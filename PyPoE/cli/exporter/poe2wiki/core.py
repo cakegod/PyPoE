@@ -32,6 +32,7 @@ See PyPoE/LICENSE
 # Python
 
 # self
+from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.poe2wiki.admin import ADMIN_HANDLERS
 from PyPoE.cli.exporter.poe2wiki.parsers import WIKI_HANDLERS
 from PyPoE.cli.handler import BaseHandler
@@ -49,7 +50,13 @@ __all__ = ["WikiHandler"]
 
 class WikiHandler(BaseHandler):
     def __init__(self, sub_parser):
-        # TODO Config Options
+        # The PoE 2 exporter must not use the PoE 1 data root implicitly.
+        # An explicit setting wins; otherwise BaseParser falls back to the
+        # cached PoE 2 data or the configured ggpk path.
+        config.add_option(
+            "poe2_data_dir",
+            'is_directory(default="", exists=True, allow_empty=True, allow_http=True)',
+        )
 
         # Parser
         self.parser = sub_parser.add_parser("poe2wiki", help="PoE2 Wiki Exporter")

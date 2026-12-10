@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Download a small Path of Exile data cache for PyPoE.
+"""Download a Path of Exile data cache for PyPoE.
 
 The cache has the layout that FileSystem and the exporter already use:
 
     <cache>/<patch>/Bundles2/_.index.bin
     <cache>/<patch>/Bundles2/Folders/.../data.datc64.bundle.bin
 
-Only the index and the bundles for the requested tables are downloaded. A
-manifest records the SHA-256 of every file, so a second run checks the cache
-and skips the network.
+For PoE 2 the default is every data table in the specification, so one
+command is enough for a full catalogue run. For PoE 1 the default is the four
+tables the exporter needs most. A manifest records the SHA-256 of every file,
+so a second run checks the cache and skips the network.
 """
 
 import argparse
@@ -31,7 +32,6 @@ DEFAULT_TABLES_POE1 = (
     "SkillGems.dat",
     "Stats.dat",
 )
-DEFAULT_TABLES_POE2 = ("BaseItemTypes.datc64",)
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
 TABLE_PREFIX_POE1 = "Data"
@@ -86,11 +86,21 @@ def load_manifest(path):
 
 
 def save_manifest(path, patch, files, tables):
-    data = {"patch": patch, "files": files, "tables": tables}
+    previous = load_manifest(path) or {}
+    merged_files = dict(previous.get("files", {}))
+    merged_files.update(files)
+    merged_tables = dict(previous.get("tables", {}))
+    merged_tables.update(tables)
+    data = {
+        "patch": patch,
+        "files": merged_files,
+        "tables": merged_tables,
+    }
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2, sort_keys=True)
         handle.write("\n")
+    return data
 
 
 def cache_is_valid(manifest, cache, tables):
@@ -120,6 +130,39 @@ def table_path(name, poe2=False):
     return "%s/%s%s" % (prefix, table_stem(name), suffix)
 
 
+def table_file(name, poe2=False):
+    if name.startswith("Data/"):
+        return name
+    return table_path(name, poe2=poe2)
+
+
+def all_poe2_tables(index):
+    from PyPoE.poe import constants
+    from PyPoE.poe.file.specification import load
+
+    specification = load(version=constants.VERSION.POE2)
+    found = []
+    for name in specification:
+        if not name.endswith(".dat"):
+            continue
+        stem = name[:-4]
+        for prefix in (TABLE_PREFIX_POE2, TABLE_PREFIX_POE1):
+            path = "%s/%s.datc64" % (prefix, stem)
+            try:
+                index.get_file_record(path)
+            except FileNotFoundError:
+                continue
+            found.append(path)
+            break
+    return sorted(set(found))
+
+
+def read_index(path):
+    index = Index()
+    index.read(str(path))
+    return index
+
+
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -139,7 +182,12 @@ def main(args=None):
         default=None,
         help="cache root; defaults to .cache/pypoe or .cache/pypoe2",
     )
-    parser.add_argument("--tables", nargs="+", default=None)
+    parser.add_argument(
+        "--tables",
+        nargs="+",
+        default=None,
+        help="tables to fetch; PoE 2 defaults to every data table",
+    )
     parser.add_argument("--force", action="store_true", help="download again")
     parser.add_argument(
         "--check",
@@ -150,20 +198,21 @@ def main(args=None):
 
     options.patch = options.patch or (DEFAULT_PATCH_POE2 if options.poe2 else DEFAULT_PATCH_POE1)
     options.cache = options.cache or (DEFAULT_CACHE_POE2 if options.poe2 else DEFAULT_CACHE_POE1)
-    options.tables = options.tables or (
-        DEFAULT_TABLES_POE2 if options.poe2 else DEFAULT_TABLES_POE1
-    )
 
     started = time.perf_counter()
     cache = options.cache / options.patch
     manifest_path = cache / "manifest.json"
     manifest = load_manifest(manifest_path)
     tables = options.tables
+    if tables is None and not options.poe2:
+        tables = DEFAULT_TABLES_POE1
+    if tables is not None:
+        tables = [table_file(table, poe2=options.poe2) for table in tables]
 
-    if cache_is_valid(manifest, cache, tables):
+    if tables is not None and cache_is_valid(manifest, cache, tables):
         print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
         return 0
-    if options.check:
+    if options.check and tables is None and not (cache / "Bundles2/_.index.bin").is_file():
         print("cache incomplete: %s" % cache)
         return 1
 
@@ -173,25 +222,46 @@ def main(args=None):
 
     index_path = cache / "Bundles2" / "_.index.bin"
     index_manifest = (manifest or {}).get("files", {}).get("Bundles2/_.index.bin")
-    if (
-        options.force
-        or not index_path.is_file()
-        or index_manifest is None
-        or index_path.stat().st_size != index_manifest["size"]
-        or sha256(index_path) != index_manifest["sha256"]
-    ):
+    index_ok = (
+        not options.force
+        and index_path.is_file()
+        and index_manifest is not None
+        and index_path.stat().st_size == index_manifest["size"]
+        and sha256(index_path) == index_manifest["sha256"]
+    )
+    if not index_ok:
+        if options.check:
+            print("cache incomplete: %s" % cache)
+            return 1
         download(base_url + "/_.index.bin", index_path)
     files["Bundles2/_.index.bin"] = {
         "size": index_path.stat().st_size,
         "sha256": sha256(index_path),
     }
 
-    index = Index()
-    index.read(str(index_path))
+    index = read_index(index_path)
+    if tables is None:
+        tables = all_poe2_tables(index)
+        if not tables:
+            print("no PoE 2 data tables found in the index", file=sys.stderr)
+            return 1
+        if cache_is_valid(manifest, cache, tables):
+            print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+            return 0
+        if options.check:
+            print("cache incomplete: %s" % cache)
+            return 1
+
+    if options.check:
+        if cache_is_valid(manifest, cache, tables):
+            print("cache complete: %s (%d files)" % (cache, len(manifest["files"])))
+            return 0
+        print("cache incomplete: %s" % cache)
+        return 1
 
     bundle_records = {}
     for table in tables:
-        file_name = table_path(table, poe2=options.poe2)
+        file_name = table_file(table, poe2=options.poe2)
         try:
             record = index.get_file_record(file_name)
         except FileNotFoundError:
@@ -216,11 +286,11 @@ def main(args=None):
         files[relative] = {"size": path.stat().st_size, "sha256": sha256(path)}
         print("verified %s (%d bytes unpacked)" % (relative, size))
 
-    save_manifest(manifest_path, options.patch, files, table_bundles)
-    total = sum(item["size"] for item in files.values())
+    manifest = save_manifest(manifest_path, options.patch, files, table_bundles)
+    total = sum(item["size"] for item in manifest["files"].values())
     print(
         "cache ready: %s, %d files, %.1f MB, %.1f s"
-        % (cache, len(files), total / 1024 / 1024, time.perf_counter() - started)
+        % (cache, len(manifest["files"]), total / 1024 / 1024, time.perf_counter() - started)
     )
     return 0
 

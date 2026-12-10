@@ -1,18 +1,7 @@
-Setup
+Legacy wiki workspace setup
 ==============================================================================
 
-Setup sub commands are accessible with:
+``pypoe setup perform`` prepares the configured ``temp_dir`` for legacy PoE 1
+wiki commands. The directory must already exist. See :doc:`config` to set it.
 
-:command:`setup <subcommand>`
-
-Commands
-------------------------------------------------------------------------------
-
-.. _setup-perform:
-
-setup perform
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-:command:`setup peform` is used to perform the setup
-
-Depending on the type of setup and the speed of your computer this action may
-take a while.
+Fetching, table exports and PoE 2 wiki builds do not need this step.

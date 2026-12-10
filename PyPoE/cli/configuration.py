@@ -19,7 +19,7 @@ Exceptions
 from collections.abc import Iterable
 
 from configobj import ConfigObj
-from validate import Validator
+from validate import ValidateError, Validator
 
 from PyPoE.support.config.validator import functions
 
@@ -167,18 +167,17 @@ class ConfigHelper(ConfigObj):
         SetupError
             if the setup for the key was not performed
         """
-        if safe and key in self.setup:
-            if not self.setup[key]["performed"]:
-                raise SetupError("Setup not performed.")
         try:
             value = self.option[key]
         except KeyError:
-            raise ConfigError(
-                'Config variable "%s" is not configured. Run: config set "%s" "<value>"'
-                % (key, key)
-            ) from None
+            raise ConfigError(f"{key} is not set. Run: pypoe config set {key} VALUE") from None
+        if safe and key in self.setup and self.setup[key]["performed"] is not True:
+            raise SetupError(f"Setup for {key} has not been run. Run: pypoe setup perform")
 
-        return self.validator.check(self.optionspec[key], value)
+        try:
+            return self.validator.check(self.optionspec[key], value)
+        except ValidateError as exc:
+            raise ConfigError(f"Invalid {key}: {exc}") from exc
 
     def set_option(self, key, value):
         """
@@ -200,17 +199,20 @@ class ConfigHelper(ConfigObj):
         validate.ValidationError
             if the validation of the value failed
         """
+        value = self.validator.check(self.optionspec[key], value)
+        self._option_changed(key, value)
+        self.option[key] = value
+
+    def unset_option(self, key):
+        """Remove a saved value and invalidate setup that depended on it."""
+        self._option_changed(key, None)
+        del self.option[key]
+
+    def _option_changed(self, key, value):
         if key in self.setup:
             self.setup[key]["performed"] = False
-
-        # Raise ValidationError
-        value = self.validator.check(self.optionspec[key], value)
-
-        if key in self._listeners:
-            for f in self._listeners[key]:
-                f(key, value, self.option[key])
-
-        self.option[key] = value
+        for listener in self._listeners.get(key, ()):
+            listener(key, value, self.option.get(key))
 
     def register_setup(self, key, funcs):
         """

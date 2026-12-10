@@ -20,18 +20,20 @@ import sys
 import time
 import traceback
 import urllib.request
+from argparse import ArgumentParser, Namespace
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from PyPoE import __version__
+from PyPoE.cli.console import console
+from PyPoE.cli.data_paths import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.game.formats.table_paths import find_table, table_candidates
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
 
 DEFAULT_PATCH_POE1 = "3.30.0.6"
 DEFAULT_PATCH_POE2 = "0.5.5.10"
-DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
-DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
 DEFAULT_TABLES_POE1 = (
     "BaseItemTypes.dat",
     "ItemClasses.dat",
@@ -40,15 +42,6 @@ DEFAULT_TABLES_POE1 = (
 )
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
-
-
-@dataclass(frozen=True, slots=True)
-class PatchVersion:
-    value: str
-
-    def __post_init__(self) -> None:
-        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value):
-            raise ValueError(f"Invalid patch version {self.value!r}; expected dotted numbers")
 
 
 class FetchGame(Enum):
@@ -134,7 +127,7 @@ def download(url: str, destination: str | Path) -> None:
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
-    print("download", url)
+    console(f"Downloading {url}")
     try:
         with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
             with open(temporary, "wb") as handle:
@@ -262,30 +255,43 @@ def read_index(path: Path) -> Index:
 
 
 def main(args: Sequence[str] | None = None) -> int:
-    """Run the fetch and turn failures into one short error line."""
-    argv = tuple(sys.argv[1:] if args is None else args)
+    """Run the standalone fetch command."""
+    parser = ArgumentParser(
+        prog="pypoe_fetch", description="Download and verify a local game data cache."
+    )
+    parser.add_argument("--version", action="version", version=f"PyPoE {__version__}")
+    add_arguments(parser)
+    options = parser.parse_args(args)
     try:
-        return _fetch(_parse_request(argv))
-    except SystemExit:
-        raise
+        return handle(options)
+    except KeyboardInterrupt:
+        print("Interrupted.", file=sys.stderr)
+        return 130
     except Exception as exc:
-        if "--debug" in argv:
+        if getattr(options, "debug", False):
             traceback.print_exc()
         else:
-            print("pypoe_fetch: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+            print(f"pypoe_fetch: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
 
-def _parse_request(args: Sequence[str]) -> FetchRequest:
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser: ArgumentParser) -> None:
+    parser.formatter_class = argparse.RawDescriptionHelpFormatter
+    parser.epilog = (
+        "Examples:\n"
+        f"  {parser.prog} --poe2 --tables ItemClasses\n"
+        f"  {parser.prog} --poe2 --tables ItemClasses --check\n"
+        f"  {parser.prog} --poe2 --patch {DEFAULT_PATCH_POE2}"
+    )
     parser.add_argument(
         "--poe2",
         action="store_true",
-        help="fetch PoE 2 data from patch-poe2.poecdn.com and Data/Balance",
+        help="Fetch Path of Exile 2 data (default: Path of Exile 1)",
     )
     parser.add_argument(
         "--patch",
-        default=None,
+        type=PatchVersion.parse,
+        metavar="VERSION",
         help="patch version; defaults to %s (PoE 1) or %s (PoE 2)"
         % (DEFAULT_PATCH_POE1, DEFAULT_PATCH_POE2),
     )
@@ -293,13 +299,15 @@ def _parse_request(args: Sequence[str]) -> FetchRequest:
         "--cache",
         type=Path,
         default=None,
-        help="cache root; defaults to .cache/pypoe or .cache/pypoe2",
+        metavar="DIR",
+        help="Cache parent directory (default: .cache/pypoe or .cache/pypoe2)",
     )
     parser.add_argument(
         "--tables",
         nargs="+",
         default=None,
-        help="tables to fetch; PoE 2 defaults to every data table",
+        metavar="TABLE",
+        help="Fetch only these tables (PoE 2: all schema tables; PoE 1: four core tables)",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--force", action="store_true", help="download again")
@@ -309,20 +317,34 @@ def _parse_request(args: Sequence[str]) -> FetchRequest:
         help="verify the cache and exit; do not download",
     )
     parser.add_argument(
-        "--debug", action="store_true", help="show a traceback when the fetch fails"
+        "--debug",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Show a traceback when the fetch fails",
     )
-    options = parser.parse_args(args)
+
+
+def handle(options: Namespace) -> int:
     game = FetchGame.POE2 if options.poe2 else FetchGame.POE1
     mode = (
         FetchMode.CHECK if options.check else FetchMode.FORCE if options.force else FetchMode.REUSE
     )
-    return FetchRequest(
+    request = FetchRequest(
         game,
-        PatchVersion(options.patch or game.default_patch),
-        options.cache or game.cache_root,
+        options.patch or PatchVersion(game.default_patch),
+        (options.cache or game.cache_root).expanduser().absolute(),
         tuple(options.tables) if options.tables is not None else None,
         mode,
     )
+    return _fetch(request)
+
+
+def _incomplete(cache: Path) -> int:
+    print(
+        f"cache incomplete: {cache}\nRun the same fetch command without --check to repair it.",
+        file=sys.stderr,
+    )
+    return 1
 
 
 def _fetch(request: FetchRequest) -> int:
@@ -352,8 +374,7 @@ def _fetch(request: FetchRequest) -> int:
         return 0
     index_path = cache / Index.PATH
     if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
-        print("cache incomplete: %s" % cache)
-        return 1
+        return _incomplete(cache)
 
     base_url = request.game.cdn_url(request.patch)
     files: dict[str, FileDigest] = {}
@@ -364,8 +385,7 @@ def _fetch(request: FetchRequest) -> int:
     index_ok = request.mode is not FetchMode.FORCE and _file_matches(index_path, index_manifest)
     if not index_ok:
         if request.mode is FetchMode.CHECK:
-            print("cache incomplete: %s" % cache)
-            return 1
+            return _incomplete(cache)
         download(base_url + "/" + index_path.name, index_path)
     files[Index.PATH] = FileDigest.from_file(index_path)
 
@@ -391,15 +411,18 @@ def _fetch(request: FetchRequest) -> int:
         print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return 0
     if request.mode is FetchMode.CHECK:
-        print("cache incomplete: %s" % cache)
-        return 1
+        return _incomplete(cache)
 
     bundle_records: dict[str, list[FileRecord]] = {}
     for table, requested in tables.items():
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)
         except FileNotFoundError as exc:
-            print(f"Table not found in index: {exc}", file=sys.stderr)
+            game_flag = " --poe2" if request.game is FetchGame.POE2 else ""
+            print(
+                f"{exc} Check the patch and game, or run 'pypoe dat list{game_flag}' for schema names.",
+                file=sys.stderr,
+            )
             return 1
         table_bundles[table] = record.bundle.file_name
         bundle_records.setdefault(record.bundle.file_name, []).append(record)
@@ -412,7 +435,7 @@ def _fetch(request: FetchRequest) -> int:
             download(base_url + "/" + bundle_name, path)
         size = verify_bundle(path, records)
         files[relative] = FileDigest.from_file(path)
-        print("verified %s (%d bytes unpacked)" % (relative, size))
+        console("Verified %s (%d bytes unpacked)" % (relative, size))
 
     manifest = save_manifest(manifest_path, CacheManifest(request.patch, files, table_bundles))
     total = manifest.size

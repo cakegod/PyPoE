@@ -23,16 +23,15 @@ Functions
 .. autofunction:: parse_and_handle_description_tags
 """
 
-import os
 import re
 import warnings
 from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
-from pathlib import Path
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.export_config import config
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
@@ -78,54 +77,14 @@ __all__ = [
 DEFAULT_INDENT = 32
 
 
-def _is_poe2_root(path):
-    """True when the path contains a PoE 2 balance table, not a PoE 1 one."""
-    if not path:
-        return False
-    try:
-        file_system = FileSystem(path)
-        path = "Data/Balance/BaseItemTypes.datc64"
-        if file_system.index is not None:
-            file_system.index.get_file_record(path)
-            return True
-        return os.path.isfile(os.path.join(file_system.root_path, path))
-    except (FileNotFoundError, AttributeError, TypeError):
-        return False
-
-
-def _get_poe2_data_path(base_path):
-    """Return the PoE 2 data root, never the PoE 1 root by accident."""
-    env_path = os.environ.get("PYPOE2_DATA_DIR")
-    if env_path:
-        return env_path
-
-    configured = ""
-    if "poe2_data_dir" in config.option:
-        configured = config.get_option("poe2_data_dir", safe=False)
-    if configured:
-        return configured
-
-    if _is_poe2_root(base_path):
-        return base_path
-
-    roots = (Path.cwd(), Path(__file__).resolve().parents[3])
-    for root in roots:
-        cache_root = os.path.join(root, ".cache", "pypoe2")
-        if not os.path.isdir(cache_root):
-            continue
-        for name in sorted(os.listdir(cache_root), reverse=True):
-            candidate = os.path.join(cache_root, name)
-            if _is_poe2_root(candidate):
-                return candidate
-
-    # An offline export without a local root must not query the patch server.
-    fallback = config.option.get("ggpk_path")
-    if _is_poe2_root(fallback):
-        return fallback
-
-    raise FileNotFoundError(
-        "No PoE 2 data root found. Set poe2_data_dir or PYPOE2_DATA_DIR to a PoE 2 "
-        "Bundles2 directory."
+def _get_poe2_data_path(base_path, args=None):
+    return str(
+        resolve_data_root(
+            poe2=True,
+            base_path=base_path,
+            data_dir=getattr(args, "data_dir", None),
+            patch=getattr(args, "patch", None),
+        )
     )
 
 
@@ -804,9 +763,12 @@ class BaseParser(ParserPrimitives):
         self.base_path = base_path
         self._img_path = None
         shared = getattr(parsed_args, "data_context", None)
-        self.data_context = shared or DataContext(
-            _get_poe2_data_path(base_path), config.option.get("language", "English")
-        )
+        if shared is None:
+            root = _get_poe2_data_path(base_path, parsed_args)
+            if parsed_args is not None:
+                console(f"PoE 2 data: {root}")
+            shared = DataContext(root, config.option.get("language", "English"))
+        self.data_context = shared
         self.lang = self.data_context.language
         self.specification = self.data_context.specification
         self.file_system = self.data_context.file_system
@@ -818,7 +780,7 @@ class BaseParser(ParserPrimitives):
 
         # A standalone command eagerly checks its declared inputs. The batch
         # runner checks its primary table itself and reads other tables lazily.
-        if shared is None:
+        if getattr(parsed_args, "data_context", None) is None:
             for file_name in self._files:
                 self.rr[file_name]
         with use_data_context(self.data_context):

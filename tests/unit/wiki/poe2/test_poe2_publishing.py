@@ -68,9 +68,9 @@ def test_dry_run_diff_reads_but_never_mutates(wiki_threads, capsys):
     page.text.assert_called()
     for method in (site.login, page.save, page.touch, page.purge, data_page.touch):
         method.assert_not_called()
-    output = capsys.readouterr().out
-    assert output.count("Ignoring --wiki-purge-cache") == 1
-    assert "+new content" in output
+    output = capsys.readouterr()
+    assert output.err.count("Ignoring --wiki-purge-cache") == 1
+    assert "+new content" in output.out
 
 
 @pytest.mark.parametrize("purge_cache", ["all", "edit"])

@@ -1,25 +1,21 @@
-Overview
+Command-line overview
 ==============================================================================
 
-The command line interface of PyPoE features various utilities split up into
-command line scripts.
+Use ``pypoe --help`` to list the commands and ``pypoe COMMAND --help`` to see
+options. For a first run with no setup, print a page from the bundled PoE 2
+unique-item snapshot:
 
-Currently there are the following scripts:
+.. code-block:: sh
 
-:command:`pypoe_exporter`
-  Exporting functionality for the Path of Exile wiki and .dat files
+    pypoe --quiet poe2wiki uniques --name Widowhail --print
 
+``pypoe fetch`` downloads or verifies local patch data, ``pypoe dat`` lists and
+exports tables, and ``pypoe wiki`` / ``pypoe poe2wiki`` build pages. Maintainers
+can generate a schema module with ``pypoe schema --output FILE``.
 
-Invoking a script without any additional parameters will implicitly tell you
-about the available sub commands and command line options.
-However, it is possible to explicitly open the help by specifying :command:`-h`
-or :command:`--help`.
+``python -m PyPoE`` runs the same CLI. The older ``pypoe_exporter``,
+``pypoe_fetch`` and ``pypoe_schema_import`` launchers remain available.
 
-So for example:
-
-:command:`pypoe_exporter -h`
-
-
-Each of the scripts comes with their own :doc:`config`. In order to use the
-scripts the config variables need to be set first, then the setup needs to be
-performed.
+No setup is needed for fetching, table exports, or PoE 2 wiki builds.
+See :doc:`config` for optional saved settings and :doc:`setup` for the legacy
+PoE 1 wiki workspace.

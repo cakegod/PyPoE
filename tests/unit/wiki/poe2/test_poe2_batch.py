@@ -55,7 +55,7 @@ def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
         run_batch((BatchJob("required", ("required",), 2, "Table.dat"), Unreadable, "by_rowid"))
         == 1
     )
-    assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().out
+    assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().err
 
 
 def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, capsys, monkeypatch):
@@ -100,7 +100,7 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
         )
         == 1
     )
-    assert "Failed to render a page: bad page" in capsys.readouterr().out
+    assert "Failed to render a page: bad page" in capsys.readouterr().err
     assert calls == ([(0, 2)] if fail_fast else [(0, 2), (2, 3), "next"])
 
 

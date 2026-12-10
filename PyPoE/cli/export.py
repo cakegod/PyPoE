@@ -1,32 +1,19 @@
-"""Exporter Core
-
-Exporter main function(s) and entry point.
-
-The following calls are equivalent:
-
-.. code-block:: none
-
-    pypoe_exporter
-    python PyPoE/cli/export.py
-
-Documentation
-===============================================================================
-
-.. autofunction:: main
-"""
+"""CLI entry points for ``pypoe`` and the legacy ``pypoe_exporter``."""
 
 import argparse
-import sys
-import traceback
 import warnings
+from pathlib import Path
 
 from colorama import colorama_text
 
+from PyPoE import __version__
+from PyPoE.cli import fetch
 from PyPoE.cli.commands import ConfigHandler, SetupHandler
-from PyPoE.cli.console import Msg, OutputHook, console, run
-from PyPoE.cli.export_config import config, load_config
-from PyPoE.game import constants
-from PyPoE.support.config.validator import IntEnumValidator
+from PyPoE.cli.console import OutputHook, run
+from PyPoE.cli.export_config import OPTIONS, config, load_config
+from PyPoE.cli.export_config import setup_config as setup_config
+from PyPoE.game.schemas.generator import import_schema
+from PyPoE.table_export.command import add_list_parser
 from PyPoE.table_export.json import JSONExportHandler
 from PyPoE.table_export.parquet import ParquetExportHandler
 from PyPoE.wiki.poe1.command import WikiHandler
@@ -79,124 +66,123 @@ HELP_EXAMPLES = {
     "wiki": 'pypoe_exporter wiki items item name "Silver Flask" --print',
     "wiki items item rowid": "pypoe_exporter wiki items item rowid 0 5 --print",
     "wiki mods rowid": "pypoe_exporter wiki mods rowid 0 5 --print",
-    "dat": "pypoe_exporter dat json out.json --files Data/Balance/BaseItemTypes.datc64",
-    "dat json": "pypoe_exporter dat json out.json --files Data/Balance/BaseItemTypes.datc64",
-    "dat parquet": "pypoe_exporter dat parquet out --files Data/Balance/ItemClasses.datc64",
-    "setup": "pypoe_exporter setup perform",
-    "config": "pypoe_exporter config",
+    "poe2wiki uniques": 'pypoe_exporter poe2wiki uniques --name "Widowhail" --print',
+    "dat": "pypoe_exporter dat list --poe2 ItemClasses",
+    "dat list": "pypoe_exporter dat list --poe2 ItemClasses",
+    "dat json": "pypoe_exporter dat json out/items.json --poe2 --files BaseItemTypes",
+    "dat parquet": "pypoe_exporter dat parquet out --poe2 --files ItemClasses",
+    "setup perform": "pypoe_exporter setup perform",
     "config show": "pypoe_exporter config show",
-    "config get": "pypoe_exporter config get poe2_data_dir",
+    "config get": "pypoe_exporter config get language --raw",
     "config set": "pypoe_exporter config set poe2_data_dir /data/0.5.5.10",
+    "config unset": "pypoe_exporter config unset poe2_data_dir",
 }
 
 
-def _add_help_examples(parser):
-    """Ensure every command has a working example in its --help text."""
+def _add_help_examples(parser, program):
+    """Use runnable examples, with the name of the entry point being used."""
     for action in parser._actions:
-        if not isinstance(action, argparse._SubParsersAction):
-            continue
-        for child in action.choices.values():
-            _add_help_examples(child)
+        if isinstance(action, argparse._SubParsersAction):
+            for child in action.choices.values():
+                _add_help_examples(child, program)
 
     if parser.epilog:
-        return
-    command = parser.prog
-    if command.startswith("pypoe_exporter "):
-        command = command[len("pypoe_exporter ") :]
-    example = HELP_EXAMPLES.get(command)
-    if example is None:
-        example = parser.prog + " --help"
-    parser.epilog = "Example:\n  " + example
-    parser.formatter_class = argparse.RawDescriptionHelpFormatter
+        parser.epilog = parser.epilog.replace("pypoe_exporter ", program + " ")
+    elif example := HELP_EXAMPLES.get(parser.prog.removeprefix(program + " ")):
+        parser.epilog = "Example:\n  " + example.replace("pypoe_exporter ", program + " ")
+        parser.formatter_class = argparse.RawDescriptionHelpFormatter
 
 
-def setup_config():
-    if "version" in config.optionspec:
-        return
-
-    config.validator.functions.update(
-        {
-            "is_version": IntEnumValidator(
-                enum=constants.VERSION,
-            ),
-            "is_distributor": IntEnumValidator(
-                enum=constants.DISTRIBUTOR,
-            ),
-        }
-    )
-
-    config.add_option("version", "is_version(default=%s)" % constants.VERSION.DEFAULT.value)
-    config.add_option(
-        "distributor", "is_distributor(default=%s)" % constants.DISTRIBUTOR.DEFAULT.value
-    )
-    config.add_option(
-        "ggpk_path", 'is_directory(default="", exists=True, allow_empty=True, allow_http=True)'
-    )
-    config.add_option(
-        "language",
-        'option("English", "French", "German", "Portuguese",'
-        '"Russian", "Spanish", "Thai", "Simplified Chinese",'
-        '"Traditional Chinese", "Korean", default="English")',
-    )
+def main(argv=None):
+    """Run the legacy exporter entry point."""
+    return _main(argv, unified=False)
 
 
-def main():
-    """Run the exporter with CLI-only color and warning settings."""
-    with colorama_text(), warnings.catch_warnings():
-        warnings.simplefilter("default", DeprecationWarning)
-        OutputHook(warnings.showwarning)
-        _main()
+def main_cli(argv=None):
+    """Run all PyPoE commands through one entry point."""
+    return _main(argv, unified=True)
 
 
-def _main():
+def _build_parser(unified):
+    prog = "pypoe" if unified else "pypoe_exporter"
+    fetch_example = "pypoe fetch" if unified else "pypoe_fetch"
     main_parser = argparse.ArgumentParser(
-        prog="pypoe_exporter",
-        description=(
-            "Export Path of Exile data. PoE 2 wiki builders are under poe2wiki; "
-            "run one builder with --help for an example."
-        ),
+        prog=prog,
+        description="Read Path of Exile game data, export tables, and build wiki pages.",
         epilog=(
-            "Examples:\n"
-            "  pypoe_exporter poe2wiki all --wiki-dry-run\n"
-            "  pypoe_exporter poe2wiki ascendancy name Deadeye Titan -w --wiki-dry-run\n"
-            "  pypoe_exporter config\n"
-            "  pypoe_exporter --help"
+            "Try it (no game installation needed):\n"
+            f"  {prog} poe2wiki uniques --name Widowhail --print\n\n"
+            "Export a PoE 2 table:\n"
+            f"  {fetch_example} --poe2 --tables ItemClasses\n"
+            f"  {prog} dat json out/items.json --poe2 --files ItemClasses\n\n"
+            f"Run '{prog} COMMAND --help' for command options."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    main_parser.set_defaults(needs_config=False)
+    main_parser.add_argument("--version", action="version", version=f"PyPoE {__version__}")
+    main_parser.add_argument("--debug", action="store_true", help="Show a traceback on failure")
+    main_parser.add_argument("--quiet", action="store_true", help="Hide progress and warnings")
     main_parser.add_argument(
-        "--debug", action="store_true", help="Show a traceback when a command fails"
+        "--mem", type=int, metavar="MIB", help="Memory limit in MiB (Linux only)"
     )
-    main_sub = main_parser.add_subparsers()
+    main_parser.add_argument(
+        "--config", type=Path, metavar="PATH", help="Use a different exporter config file"
+    )
+    main_sub = main_parser.add_subparsers(title="commands", metavar="COMMAND")
 
-    try:
-        load_config()
-        setup_config()
-        dat_parser = main_sub.add_parser("dat", help=".dat export")
-        dat_parser.set_defaults(func=lambda args: dat_parser.print_help())
-        formats = dat_parser.add_subparsers(help="Export type")
-        JSONExportHandler(formats)
-        ParquetExportHandler(formats)
-        WikiHandler(main_sub)
-        WikiHandler2(main_sub)
-        # In that order..
-        SetupHandler(main_sub, config)
-        ConfigHandler(main_sub, config)
-    except Exception as exc:
-        if "--debug" in sys.argv[1:]:
-            console(traceback.format_exc(), msg=Msg.error)
-        else:
-            console("Config error: %s: %s" % (type(exc).__name__, exc), msg=Msg.error)
-        raise SystemExit(1) from None
+    if unified:
+        fetch_parser = main_sub.add_parser("fetch", help="Download or verify a patch cache")
+        fetch.add_arguments(fetch_parser)
+        fetch_parser.set_defaults(func=fetch.handle)
+        schema_parser = main_sub.add_parser(
+            "schema", help="Generate a DAT schema from a JSON specification"
+        )
+        import_schema.add_arguments(schema_parser, require_output=True)
+        schema_parser.set_defaults(func=import_schema.generate)
+    dat_parser = main_sub.add_parser("dat", help="List or export game data tables")
+    dat_parser.set_defaults(func=lambda args: dat_parser.print_help())
+    formats = dat_parser.add_subparsers(title="commands", metavar="FORMAT")
+    add_list_parser(formats)
+    JSONExportHandler(formats)
+    ParquetExportHandler(formats)
+    for handler in (WikiHandler(main_sub), WikiHandler2(main_sub)):
+        handler.parser.set_defaults(needs_config=False)
+        for action in handler.parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for child in action.choices.values():
+                    child.set_defaults(needs_config=True)
+    SetupHandler(main_sub, config)
+    config_handler = ConfigHandler(
+        main_sub, config, {key: doc for key, (_, doc) in OPTIONS.items()}
+    )
+    config_handler.parser.set_defaults(needs_config=True)
+    _add_help_examples(main_parser, prog)
+    return main_parser
 
-    main_parser.add_argument("--quiet", action="store_true")
-    main_parser.add_argument("--mem", type=int, help="Memory limit in bytes (linux only)")
 
-    _add_help_examples(main_parser)
+def _main(argv=None, *, unified=False):
+    parser = _build_parser(unified)
+    args = parser.parse_args(argv)
+    if getattr(args, "wiki_diff", False) and not (args.wiki and args.dry_run):
+        parser.error("--wiki-diff requires --wiki --wiki-dry-run; a diff must not publish changes")
 
-    # Execute
-    run(main_parser, config)
+    def prepare():
+        needs_config = args.needs_config(args) if callable(args.needs_config) else args.needs_config
+        if needs_config:
+            load_config(args.config)
+            setup_config()
+
+    original_formatter = warnings.formatwarning
+    with colorama_text(), warnings.catch_warnings():
+        warnings.simplefilter("default", DeprecationWarning)
+        OutputHook(warnings.showwarning)
+        try:
+            return run(parser, args, prepare)
+        finally:
+            # OutputHook also changes the formatter, not just showwarning.
+            warnings.formatwarning = original_formatter
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

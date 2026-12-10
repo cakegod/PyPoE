@@ -213,17 +213,8 @@ class AllCommandHandler:
         return counts
 
     def run(self, args: argparse.Namespace) -> int:
-        try:
-            titles = self._existing_titles(args.wiki_titles)
-        except ValueError as exc:
-            console(str(exc), msg=Msg.error)
-            return 1
-
-        try:
-            base_path = wiki_parser._get_poe2_data_path("")
-        except (OSError, ValueError) as exc:
-            console(f"Could not find PoE 2 data: {exc}", msg=Msg.error)
-            return 1
+        titles = self._existing_titles(args.wiki_titles)
+        base_path = wiki_parser._get_poe2_data_path(None, args)
 
         console("PoE 2 data: %s" % base_path)
         data_context = wiki_parser.DataContext(base_path, config.option.get("language", "English"))
@@ -239,7 +230,9 @@ class AllCommandHandler:
             tracemalloc.start()
         started = time.perf_counter()
         try:
-            for builder in self.jobs:
+            for index, builder in enumerate(self.jobs, 1):
+                if not old_quiet:
+                    print(f"[{index}/{len(self.jobs)}] Building {builder.name}…", flush=True)
                 if os.environ.get("PYPOE_ALL_DEBUG"):
                     print("START %s" % builder.name, flush=True)
                 if sampler:
@@ -354,17 +347,17 @@ class AllCommandHandler:
     def _print_summary(
         results: Sequence[BuilderReport], total_time: float, peak_mb: float, titles_supplied: bool
     ) -> None:
-        console("PoE 2 builder summary")
-        console(
+        print("PoE 2 builder summary")
+        print(
             "%-22s %8s %7s %7s %8s %8s %9s"
             % ("Builder", "Pages", "New", "Update", "Blocked", "Failures", "Time")
         )
-        console("-" * 79)
+        print("-" * 79)
         totals = PageCounts()
         for row in results:
             new = str(row.counts.created) if titles_supplied else "-"
             updated = str(row.counts.updated) if titles_supplied else "-"
-            console(
+            print(
                 "%-22s %8d %7s %7s %8d %8d %8.1fs"
                 % (
                     row.name,
@@ -377,8 +370,8 @@ class AllCommandHandler:
                 )
             )
             totals.add(row.counts)
-        console("-" * 79)
-        console(
+        print("-" * 79)
+        print(
             "%-22s %8d %7s %7s %8d %8d %8.1fs"
             % (
                 "TOTAL",
@@ -391,18 +384,16 @@ class AllCommandHandler:
             )
         )
         if peak_mb:
-            console("Peak memory: %.1f MB" % peak_mb)
+            print("Peak memory: %.1f MB" % peak_mb)
         else:
-            console("Peak memory: not available on this platform")
+            print("Peak memory: not available on this platform")
         for row in results:
             if row.not_run:
-                console("Not run: %s (%s)" % (row.name, row.not_run), msg=Msg.warning)
-        console(
-            "Not run: skill gems (1,148 pages; Skill: namespace has no pages on poe2wiki).",
-            msg=Msg.warning,
+                print("Not run: %s (%s)" % (row.name, row.not_run))
+        print(
+            "Not run: skill gems (Skill: namespace has no pages on poe2wiki).",
         )
         if not titles_supplied:
-            console(
+            print(
                 "Created and updated are '-' because no --wiki-titles snapshot was supplied.",
-                msg=Msg.warning,
             )

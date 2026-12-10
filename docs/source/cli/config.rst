@@ -1,108 +1,40 @@
 Config
 ==============================================================================
 
-Config sub commands are accessible with:
+``pypoe config`` shows the config file, saved values, defaults, and invalid
+settings. The default file is ``~/.PyPoE/exporter.conf`` on Linux and macOS,
+and ``%APPDATA%\PyPoE\exporter.conf`` on Windows. Use ``pypoe --config PATH``
+before the command to select another file. Help and read-only commands never
+create or rewrite the config.
 
-:command:`config <subcommand>`
+.. code-block:: sh
 
-The config will be located in the user folder.
+    pypoe config set poe2_data_dir /data/0.5.5.10
+    pypoe config get poe2_data_dir --raw
+    pypoe config unset poe2_data_dir
 
-Linux: ~/.PyPoE
+Use ``unset`` to restore a default instead of editing the file by hand.
 
-Windows: %APPDATA%/PyPoE/
+.. list-table:: Settings
+   :header-rows: 1
 
-Commands
-------------------------------------------------------------------------------
+   * - Name
+     - Purpose
+   * - ``poe2_data_dir``
+     - PoE 2 installation, extracted data, or patch directory.
+   * - ``ggpk_path``
+     - PoE 1 installation or data directory.
+   * - ``version``
+     - Default DAT schema and PoE 1 installation type. Accepts names such as
+       ``STABLE``, ``GENERATED`` and ``POE2``.
+   * - ``language``
+     - Language for game data; defaults to English.
+   * - ``distributor``
+     - PoE 1 Windows installation lookup; defaults to ``ALL``.
+   * - ``out_dir``
+     - Destination directory for local wiki output.
+   * - ``temp_dir``
+     - Legacy PoE 1 wiki workspace. After setting it, run ``pypoe setup perform``.
 
-.. _cli-config-get:
-
-config get
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:command:`config get <variable>` is used to get a config variable.
-
-:command:`config get -h` provides a list of available variables.
-Alternatively it is also possible to use the :ref:`cli-config-print_all` command.
-
-.. _cli-config-set:
-
-config set
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:command:`config set <variable> <value>` is used to get a config variable.
-
-:command:`config set -h` provides a list of available variables.
-Alternatively it is also possible to use the :ref:`cli-config-print_all`
-command.
-
-.. _cli-config-print_all:
-
-config print_all
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:command:`config print_all` is used to print a list of the currently
-registered config variables and their values.
-It will also show missing values.
-
-For example:
-
-.. code-block:: none
-
-    09:11:46 Current stored config variables:
-    09:11:46 distributor: DISTRIBUTOR.ALL
-    09:11:46 version: VERSION.STABLE
-
-    09:11:46 Missing config variables (require config set):
-    09:11:46 out_dir
-    09:11:46 temp_dir
-
-If you see an output similar to above, it is required to set the variables shown
-in the output with :ref:`cli-config-set`.
-
-For example:
-
-:command:`config set out_dir C:/Out`
-
-:command:`config set temp_dir C:/Temp`
-
-PyPoE Exporter config variables
-------------------------------------------------------------------------------
-
-distributor
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The distributor to use when scanning for a GGPK file.
-
-A list of valid distributors is located at
-:py:class:`PyPoE.game.constants.DISTRIBUTOR`
-
-The variable accepts both numeric and literal values, however it is recommended
-to use the literal value.
-
-version
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The version to use when scanning for a GGPK file.
-
-A list of valid versions is located at
-:py:class:`PyPoE.game.constants.VERSION`
-
-The variable accepts both numeric and literal values, however it is recommended
-to use the literal value.
-
-temp_dir
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The directory to extract temporary files to. This exists in order to speed
-up the commandline for certain actions.
-
-A change to this variable will require :ref:`setup-perform`.
-
-.. warning::
-    The selected directory should have enough space to hold the files. Above
-    500MB of free space is recommended.
-
-out_dir
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The default directory output files are written to.
+For PoE 2, ``PYPOE2_DATA_DIR`` takes precedence over the saved directory. A
+command-line ``--data-dir`` or ``--patch`` takes precedence over either.

@@ -103,6 +103,8 @@ class Builder:
         self.name = name
         self.parser_class = parser_class
         self.method = method
+        if chunk and not table:
+            raise ValueError(f"Chunked builder {name!r} requires a table name")
         self.chunk = chunk
         self.table = table
         self.required_file = required_file
@@ -185,7 +187,7 @@ class AllCommandHandler(ExporterHandler):
         self.parser.add_argument(
             "--fail-fast",
             action="store_true",
-            help="Stop after the first builder that raises an exception.",
+            help="Stop at the first builder failure, including a rendering error.",
         )
 
     def _base_args(self, args):
@@ -282,7 +284,7 @@ class AllCommandHandler(ExporterHandler):
         return pages, created, updated, blocked
 
     @staticmethod
-    def _render_result(result):
+    def _render_result(result, fail_fast=False):
         """Render each page once, as the normal exporter wrapper does."""
         failures = 0
         for row in result:
@@ -292,6 +294,8 @@ class AllCommandHandler(ExporterHandler):
             except Exception as exc:
                 failures += 1
                 console("Failed to render a page: %s" % exc, msg=Msg.error)
+                if fail_fast:
+                    break
         return failures
 
     @staticmethod
@@ -370,23 +374,22 @@ class AllCommandHandler(ExporterHandler):
                     if builder.chunk:
                         start = 0
                         chunk_number = 0
-                        total_rows = 0
-                        if builder.table:
-                            try:
-                                total_rows = len(source.rr[builder.table].table_data)
-                            except Exception:
-                                total_rows = 0
+                        total_rows = len(source.rr[builder.table].table_data)
                         while start < total_rows:
                             parsed_args.start = start
-                            parsed_args.end = start + builder.chunk
+                            parsed_args.end = min(start + builder.chunk, total_rows)
                             result = getattr(source, builder.method)(parsed_args)
-                            builder_failures += self._render_result(result)
+                            builder_failures += self._render_result(
+                                result, fail_fast=args.fail_fast
+                            )
                             p, c, u, b = self._count_pages(result, titles)
                             pages += p
                             created += c
                             updated += u
                             blocked += b
                             del result
+                            if builder_failures and args.fail_fast:
+                                break
                             chunk_number += 1
                             if chunk_number % 8 == 0:
                                 release_memory()
@@ -395,12 +398,12 @@ class AllCommandHandler(ExporterHandler):
                             start += builder.chunk
                     else:
                         result = getattr(source, builder.method)(parsed_args)
-                        builder_failures += self._render_result(result)
+                        builder_failures += self._render_result(result, fail_fast=args.fail_fast)
                         pages, created, updated, blocked = self._count_pages(result, titles)
                         del result
                         release_memory()
                 except Exception as exc:
-                    builder_failures = 1
+                    builder_failures += 1
                     error = "%s: %s (data root: %s)" % (
                         type(exc).__name__,
                         exc,
@@ -458,8 +461,8 @@ class AllCommandHandler(ExporterHandler):
                     core.quiet = old_quiet
                     console("Builder %s failed: %s" % (builder.name, error), msg=Msg.error)
                     core.quiet = True
-                    if args.fail_fast:
-                        break
+                if builder_failures and args.fail_fast:
+                    break
         finally:
             core.quiet = old_quiet
             if sampler:

@@ -1,0 +1,91 @@
+import json
+import struct
+
+import pytest
+from fnvhash import fnv1a_64
+
+from PyPoE.cli import fetch
+from PyPoE.poe.file.bundle import ENCODE_TYPES, Index
+from PyPoE.poe.file.dat import DAT_FILE_MAGIC_NUMBER
+from PyPoE.poe.file.file_system import FileSystem
+
+TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
+BUNDLE = "test.bundle.bin"
+RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
+
+
+def _bundle(data):
+    # Oodle raw block in a single Kraken chunk. No native encoder is needed.
+    raw = b"\x4c\x06" + data
+    size = len(data)
+    return (
+        struct.pack("<III", size, len(raw), 52)
+        + struct.pack("<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, len(raw), 1, 256, 0, 0, 0, 0)
+        + struct.pack("<I", len(raw))
+        + raw
+    )
+
+
+@pytest.fixture
+def fetch_fixture(tmp_path, monkeypatch):
+    index = _bundle(
+        struct.pack("<II4sII", 1, 4, b"test", len(RAW_DAT), 1)
+        + struct.pack("<QIII", fnv1a_64(TABLE.lower().encode() + b"++"), 0, 0, len(RAW_DAT))
+        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
+        + _bundle(b"\0")
+    )
+    downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
+    calls = []
+
+    def download(url, destination):
+        name = url.rsplit("/", 1)[-1]
+        calls.append(name)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(downloads[name])
+
+    monkeypatch.setattr(fetch, "download", download)
+
+    def run(*extra):
+        return fetch.main(["--poe2", "--cache", str(tmp_path), "--patch", "0.0.0", *extra])
+
+    return run, tmp_path / "0.0.0", calls, downloads
+
+
+def test_fetch_cache_hit_and_refetch(fetch_fixture):
+    run, root, calls, _ = fetch_fixture
+    assert run("--tables", "ItemClasses") == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    path = root / Index.PATH
+    assert path.is_file()
+    assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
+    manifest = root / "manifest.json"
+    content = json.loads(manifest.read_text())
+    assert content["tables"] == {"Data/Balance/ItemClasses.datc64": BUNDLE}
+
+    calls.clear()
+    assert run("--tables", "ItemClasses", "--check") == 0
+    assert run("--tables", "ItemClasses") == 0
+    assert calls == []
+
+    bundle = root / "Bundles2" / BUNDLE
+    for invalidate in (lambda: bundle.unlink(), lambda: bundle.write_bytes(b"corrupt")):
+        invalidate()
+        assert run("--tables", "ItemClasses", "--check") == 1
+        assert calls == []
+        assert run("--tables", "ItemClasses") == 0
+        assert calls == [BUNDLE]
+        calls.clear()
+
+    assert run("--tables", "ItemClasses", "--force") == 0
+    assert calls == ["_.index.bin", BUNDLE]
+
+
+def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
+    run, root, calls, downloads = fetch_fixture
+    downloads[BUNDLE] = _bundle(b"too short")
+    assert run("--tables", TABLE) == 1
+    assert "is short" in capsys.readouterr().err
+    assert not (root / "manifest.json").exists()
+    calls.clear()
+    assert run("--tables", TABLE, "--check") == 1
+    assert calls == []

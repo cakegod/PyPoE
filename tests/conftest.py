@@ -129,7 +129,7 @@ def poe_path(poe_version: VERSION) -> str:
         if not os.path.isfile(index_path):
             pytest.skip(
                 "PYPOE_DATA_DIR=%s does not contain Bundles2/_.index.bin. "
-                "Set PYPOE_DATA_DIR to a game data directory." % data_dir
+                "Set PYPOE_DATA_DIR to a directory containing Bundles2/_.index.bin." % data_dir
             )
         return data_dir
 
@@ -167,6 +167,5 @@ def rr(file_system: FileSystem) -> dat.RelationalReader:
 
 @pytest.fixture(scope="session")
 def cli_config():
-    if "version" not in config.optionspec:
-        setup_config()
+    setup_config()
     config.set_option("language", "English")

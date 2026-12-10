@@ -301,7 +301,7 @@ class WikiHandler:
                     kwargs["page"] = page
                 text = text(**kwargs)
 
-            if self.cmdargs.purge_cache == "all" and not new:
+            if not self.cmdargs.dry_run and self.cmdargs.purge_cache == "all" and not new:
                 self.pages_to_recache.put(page)
                 self.add_data_pages_to_queue(pdata.get("data_pages"))
 
@@ -439,6 +439,9 @@ class WikiHandler:
         return self._version_string
 
     def handle(self, *a, mwclient, result, cmdargs, parser, out_dir):
+        if cmdargs.dry_run and cmdargs.purge_cache:
+            console("Ignoring --wiki-purge-cache during a dry run.", msg=Msg.warning)
+
         # A plain dry run is offline: print the page and never open a wiki
         # connection, so it cannot write or ask for credentials.
         if cmdargs.dry_run and not cmdargs.wiki_diff:
@@ -496,8 +499,9 @@ class WikiHandler:
             if cmdargs.quiet:
                 print(f"processed: {len(result):>5}")
 
-            for i in range(cmdargs.wiki_threads):
-                tp.submit(self.recache_pages)
+            if not cmdargs.dry_run:
+                for _ in range(cmdargs.wiki_threads):
+                    tp.submit(self.recache_pages)
 
             tp.shutdown(wait=True)
         else:
@@ -505,9 +509,11 @@ class WikiHandler:
             for rownum, row in enumerate(result):
                 self._error_catcher(row=row, rownum=rownum)
                 time.sleep(cmdargs.wiki_sleep)
-            self.recache_pages()
+            if not cmdargs.dry_run:
+                self.recache_pages()
 
-        self.rebuild_data_pages()
+        if not cmdargs.dry_run:
+            self.rebuild_data_pages()
 
 
 class ExporterHandler(BaseHandler):

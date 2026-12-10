@@ -40,7 +40,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
 4. Testing:
 
-    `pytest -s -v .`
+    `pytest -s -v .` runs the fast suite. Use `pytest -s -v -m slow .` for the full-table specification checks. Use `pytest -s -v -m "slow or not slow" .` for every test. Set `PYPOE_DATA_DIR` to a data cache for the data-backed tests.
 
 5. Updating the specification from the source-of-truth schema:
 

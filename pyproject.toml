@@ -9,8 +9,8 @@ profile = "black"
 name = "PyPoE"
 version = "1.1.0"
 description = "A suite of tools to export game data for Path of Exile"
-authors = ["Your Name <you@example.com>"]
-license = "MIT"
+authors = ["Fábio Rodrigues Sousa <cakegod@users.noreply.github.com>"]
+license = "GPL-3.0-only"
 readme = "README.md"
 packages = [
     { include = "PyPoE", from = "." },

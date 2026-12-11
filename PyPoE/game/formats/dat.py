@@ -28,7 +28,7 @@ Public API
 Internal API
 -------------------------------------------------------------------------------
 
-.. autoclass:: DatReader
+.. autoclass:: Table
 
 .. autoclass:: DatValue
 """
@@ -50,6 +50,7 @@ from PyPoE.game.schemas.fields import Field as SpecField
 from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,
+    TableSpec,
     VirtualField,
 )
 from PyPoE.game.schemas.poe1 import stable as stable
@@ -119,7 +120,7 @@ DatValueContent: TypeAlias = DatCell | DataPointer
 """Everything a :class:`DatValue` can hold in its ``value`` slot."""
 
 IndexKey: TypeAlias = CellValue | CellBytes | Enum
-"""Value a column can be indexed by; see :meth:`DatReader.build_index`."""
+"""Value a column can be indexed by; see :meth:`Table.build_index`."""
 
 ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
 """Values of a ``zip`` virtual field; the columns are zipped lazily."""
@@ -237,7 +238,7 @@ class DatValue:
     value: DatValueContent | None
     size: DataSize | None
     offset: DataOffset | None
-    parent: Union["DatValue", "DatReader", None]
+    parent: Union["DatValue", "Table", None]
     specification: SpecField | None
     _target: Union["DatValue", list["DatValue"], None]
 
@@ -246,7 +247,7 @@ class DatValue:
         value: DatValueContent | None = None,
         offset: DataOffset | None = None,
         size: DataSize | None = None,
-        parent: Union["DatValue", "DatReader", None] = None,
+        parent: Union["DatValue", "Table", None] = None,
         specification: SpecField | None = None,
     ) -> None:
         self.value = value
@@ -531,8 +532,8 @@ class DatRecord(list):
     """
     Attributes
     ----------
-    parent :  DatReader
-        The parent DatReader instance this DatRecord instance belongs to
+    parent :  Table
+        The parent Table instance this DatRecord instance belongs to
     rowid :  RowId
         The rowid of this DatRecord instance
     """
@@ -546,8 +547,8 @@ class DatRecord(list):
         """
         Parameters
         ----------
-        parent :  DatReader
-            The parent DatReader instance this DatRecord instance belongs to
+        parent :  Table
+            The parent Table instance this DatRecord instance belongs to
         rowid :  int
             The rowid of this DatRecord instance
         """
@@ -635,7 +636,7 @@ class DatRecord(list):
 
 class IndexResult(list[DatRecord]):
     """
-    Wrapper class for results of looking up values via DatReader.index
+    Wrapper class for results of looking up values via Table.index
 
     The wrapper behaves as a single record when accessed by column name (string
     key) or via record-like attributes (.rowid, .parent, .iter(), .keys()).
@@ -646,7 +647,7 @@ class IndexResult(list[DatRecord]):
     integer index.
 
     The intent of this class is to make adding @unique to a
-    column a non-breaking change. Previously, DatReader.index[column][key] returned a single row if
+    column a non-breaking change. Previously, Table.index[column][key] returned a single row if
     the column was marked as unique, and a list otherwise. This meant that marking a column as
     unique in the schema broke any code indexing on that column, as it would have expected to
     receive a list but instead received a single row.
@@ -698,7 +699,7 @@ class IndexResult(list[DatRecord]):
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
-class DatReader(ReprMixin):
+class Table(ReprMixin):
     """
     Attributes
     ----------
@@ -812,7 +813,7 @@ class DatReader(ReprMixin):
                 'No specification for "%s"' % file_name,
             )
         self.constants = specification.constants
-        self.specification = specification[table_key(file_name)]
+        self.specification: TableSpec = specification[table_key(file_name)]
 
         # Prepare the casts
         self.table_columns: dict[ColumnName, ColumnInfo] = OrderedDict()
@@ -1247,17 +1248,17 @@ class DatReader(ReprMixin):
         return "".join(outstr)
 
 
-class DatFile(AbstractFileReadOnly[DatReader]):
+class DatFile(AbstractFileReadOnly[Table]):
     """
     Representation of a .dat file.
 
     Attributes
     ----------
-    reader : DatReader
-        reference to the DatReader instance once :meth:`read` has been called
+    reader : Table
+        reference to the Table instance once :meth:`read` has been called
     """
 
-    reader: DatReader | None
+    reader: Table | None
 
     def __init__(self, file_name: str, specification: Specification | None) -> None:
         """
@@ -1280,8 +1281,8 @@ class DatFile(AbstractFileReadOnly[DatReader]):
         use_dat_value: bool = True,
         auto_build_index: bool = False,
         x64: bool = False,
-    ) -> DatReader:
-        reader = DatReader(
+    ) -> Table:
+        reader = Table(
             self._file_name,
             specification=self.specification,
             use_dat_value=use_dat_value,
@@ -1318,7 +1319,7 @@ class DatFile(AbstractFileReadOnly[DatReader]):
     specific value.
 """,
 )
-class RelationalReader(AbstractFileCache[DatFile, DatReader]):
+class RelationalReader(AbstractFileCache[DatFile, Table]):
     FILE_TYPE = DatFile
 
     @doc(
@@ -1351,7 +1352,7 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
         self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
 
-    def __getitem__(self, item: str) -> DatReader:
+    def __getitem__(self, item: str) -> Table:
         """Resolve a logical table name (or an exact client path) and read it."""
         prefer_x64 = self.read_options.get("x64")
         _, table = find_table(

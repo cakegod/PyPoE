@@ -20,7 +20,7 @@ def test_reader_and_specification():
     specification = load(version=constants.VERSION.GENERATED)
     data_file = dat.DatFile(TABLE, specification)
     reader = assert_type(
-        data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True), dat.DatReader
+        data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True), dat.Table
     )
 
     assert len(reader.table_data) == 105

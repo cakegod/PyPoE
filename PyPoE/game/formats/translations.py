@@ -96,7 +96,7 @@ from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypeVar, ov
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
-from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
 from PyPoE.game.formats.identity import TranslationId
 from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
@@ -1449,7 +1449,7 @@ class TQRelationalData(TranslationQuantifier):
         )
 
     @cached_property
-    def table(self) -> DatReader:
+    def table(self) -> Table:
         # Installing a quantifier need not load its table unless it is used.
         table = self._reader[self._table_name]
         if self.index_column and self.index_column not in table.index:
@@ -1528,7 +1528,7 @@ class TQClientString(TranslationQuantifier):
         )
 
     @cached_property
-    def table(self) -> DatReader:
+    def table(self) -> Table:
         table = self._reader["ClientStrings.dat64"]
         if "Id" not in table.index:
             table.build_index("Id")

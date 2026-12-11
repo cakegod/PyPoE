@@ -10,7 +10,7 @@ from typing import Generic, NewType, TypeVar
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
-from PyPoE.game.formats.dat import DatReader, DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.storage.filesystem import FileSystem
 
@@ -28,7 +28,7 @@ class RowWindow:
     def from_args(cls, args: Namespace) -> RowWindow:
         return cls(args.start, args.end)
 
-    def select(self, table: DatReader) -> list[DatRecord]:
+    def select(self, table: Table) -> list[DatRecord]:
         return table.table_data[self.start : self.end]
 
 
@@ -47,7 +47,7 @@ class ColumnPattern:
 
 
 def select_indexed_rows(
-    table: DatReader, column: str, terms: Iterable[str], error_message: str
+    table: Table, column: str, terms: Iterable[str], error_message: str
 ) -> list[Row]:
     table.build_index(column)
     index = table.index[column]

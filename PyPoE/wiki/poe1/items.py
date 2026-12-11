@@ -21,7 +21,7 @@ from PIL.Image import Image as PILImage
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
@@ -62,7 +62,7 @@ def _type_factory(
         if data_file == "BaseItemTypes.dat64":
             data = base_item_type
         else:
-            file: DatReader = self.rr[data_file]
+            file: Table = self.rr[data_file]
             data_type = extended_type or base_item_type
             idx = data_type[row_index] if row_index else data_type.rowid
 

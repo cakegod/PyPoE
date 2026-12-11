@@ -107,6 +107,20 @@ iwdata = (
             "[[Faster Casting Support|level 10 Faster Casting]]"
         ),
     ),
+    # Stun Duration and an already-named Support must not be stolen by the
+    # support-grant phrase.
+    (
+        "Socketed Gems are supported by level 6 Stun Duration",
+        "[[Item socket|Socketed]] Gems are supported by level 6 [[Stun Duration]]",
+    ),
+    (
+        "Socketed Gems are supported by level 6 Stun Support",
+        "[[Item socket|Socketed]] Gems are supported by level 6 [[Stun Support]]",
+    ),
+    (
+        "Socketed Gems are Supported by level 10 Faster Casting Support",
+        "[[Item socket|Socketed]] Gems are Supported by level 10 [[Faster Casting Support]]",
+    ),
 )
 
 # Input string, template name, other text, template args, template kwargs

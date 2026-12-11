@@ -2,13 +2,17 @@
 
 import struct
 import warnings
+from collections.abc import Sequence
 
 from PyPoE.cli.console import console
 from PyPoE.game.formats.common import AbstractFileReadOnly
-from PyPoE.game.formats.dat import DatFile, RelationalReader
+from PyPoE.game.formats.dat import DatFile, DatReader, IndexResult, RelationalReader
 from PyPoE.support.mixins import ReprMixin
 
 PSG_COL = "PassiveSkillGraphId"
+
+PassiveSkillReference = int | IndexResult
+"""A passive skill graph id, or the PassiveSkills.dat row(s) it was resolved to."""
 
 
 class GraphGroupBase(ReprMixin):
@@ -37,7 +41,13 @@ class GraphGroupBase(ReprMixin):
 
     __slots__ = ()
 
-    def __init__(self, x, y, id, flag):
+    x: float
+    y: float
+    id: int
+    nodes: list["GraphGroupNodeBase"]
+    flag: int
+
+    def __init__(self, x: float, y: float, id: int, flag: int) -> None:
         """
         Parameters
         ----------
@@ -49,8 +59,8 @@ class GraphGroupBase(ReprMixin):
             id (index in list) of the this group
         nodes : list[GraphGroupNode]
             list of child :class:`GraphGroupNode` instances
-        flag : bool
-            ?
+        flag : int
+            Single byte flag read from the group header; its meaning is unknown
         """
         self.x = x
         self.y = y
@@ -59,18 +69,18 @@ class GraphGroupBase(ReprMixin):
         self.flag = flag
 
     @property
-    def point(self):
+    def point(self) -> tuple[float, float]:
         """
         Returns a tuple containing the x and y coordinate.
 
         Returns
         -------
-        tuple[int, int]
+        tuple[float, float]
             Tuple containing the x and y coordinate
         """
         return self.x, self.y
 
-    def _update_connections(self, dat_reader):
+    def _update_connections(self, dat_reader: DatReader) -> None:
         """
         Updates the stored connections using the given dat_reader instance.
 
@@ -118,7 +128,24 @@ class GraphGroupNodeBase(ReprMixin):
 
     __slots__ = ()
 
-    def __init__(self, parent, passive_skill, radius, position, connections, splines):
+    parent: GraphGroupBase
+    # Ids while parsing; :meth:`PSGFileBase._read` swaps in the resolved
+    # PassiveSkills.dat rows when a passive skills dat file was supplied.
+    passive_skill: int
+    radius: int
+    position: int
+    connections: list[int]
+    splines: list[int]
+
+    def __init__(
+        self,
+        parent: GraphGroupBase,
+        passive_skill: int,
+        radius: int,
+        position: int,
+        connections: Sequence[int],
+        splines: Sequence[int],
+    ) -> None:
         """
         Parameters
         ----------
@@ -140,8 +167,8 @@ class GraphGroupNodeBase(ReprMixin):
         self.passive_skill = passive_skill
         self.radius = radius
         self.position = position
-        self.connections = connections
-        self.splines = splines
+        self.connections = list(connections)
+        self.splines = list(splines)
 
     def _update_connections(self, dat_reader):
         """
@@ -152,9 +179,17 @@ class GraphGroupNodeBase(ReprMixin):
         dat_reader:  DatReader
             :class:`PyPoE.game.formats.dat.DatReader` instance
         """
-        self.passive_skill = dat_reader.index[PSG_COL][self.passive_skill]
+        # The reader index hands back row references, which replace the plain
+        # graph ids stored here after parsing (see the class docstring), so this
+        # parameter is deliberately kept unannotated: every in-repo consumer
+        # relies on :attr:`passive_skill`/:attr:`connections` holding ids.
+        index = dat_reader.index[PSG_COL]
+        if isinstance(self.passive_skill, int):
+            self.passive_skill = index[self.passive_skill]
         for i, connection in enumerate(self.connections):
-            self.connections[i] = dat_reader.index[PSG_COL][connection]
+            # Values that already are a row (i.e. already updated) are left alone
+            if isinstance(connection, int):
+                self.connections[i] = index[connection]
 
 
 class PSGFileBase(AbstractFileReadOnly[None]):
@@ -173,13 +208,30 @@ class PSGFileBase(AbstractFileReadOnly[None]):
 
     EXTENSION = ".psg"
 
-    def __init__(self, passive_skills_dat_file=None, *args, **kwargs):
+    _group_type: type[GraphGroupBase]
+    """Concrete :class:`GraphGroupBase` subclass created for every group."""
+
+    _node_type: type[GraphGroupNodeBase]
+    """Concrete :class:`GraphGroupNodeBase` subclass created for every node."""
+
+    skills_per_orbit: tuple[int, ...]
+    root_passives: list[PassiveSkillReference]
+    groups: list[GraphGroupBase]
+    unk: tuple[int, int]
+    _passive_skills: DatReader | None
+
+    def __init__(
+        self,
+        passive_skills_dat_file: DatFile | RelationalReader | None = None,
+        *args: object,
+        **kwargs: object,
+    ) -> None:
         super().__init__(*args, **kwargs)
 
-        self.skills_per_orbit = []
+        self.skills_per_orbit = ()
         self.root_passives = []
         self.groups = []
-        self.unk = []
+        self.unk = (0, 0)
 
         if isinstance(passive_skills_dat_file, DatFile):
             # TODO: check whether is read and raise exception
@@ -196,6 +248,23 @@ class PSGFileBase(AbstractFileReadOnly[None]):
 
         if self._passive_skills:
             self._passive_skills.build_index("PassiveSkillGraphId")
+
+    @staticmethod
+    def _from_relational_reader(reader: RelationalReader) -> DatReader:
+        """
+        Returns the PassiveSkills.dat reader for the game this file belongs to.
+
+        Parameters
+        ----------
+        reader : RelationalReader
+            :class:`PyPoE.game.formats.dat.RelationalReader` instance
+
+        Returns
+        -------
+        DatReader
+            the PassiveSkills.dat reader of the given relational reader
+        """
+        raise NotImplementedError
 
     def _read(self, buffer, *args, **kwargs):
         console("Parsing the .psg file...")
@@ -287,9 +356,9 @@ class PSGFileBase(AbstractFileReadOnly[None]):
                 group._update_connections(self._passive_skills)
 
     @property
-    def is_read(self):
+    def is_read(self) -> bool:
         return bool(self.groups)
 
     @property
-    def passive_skills_dat_file(self):
+    def passive_skills_dat_file(self) -> DatReader | None:
         return self._passive_skills

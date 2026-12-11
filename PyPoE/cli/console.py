@@ -23,15 +23,19 @@ Functions
 .. autofunction:: console
 """
 
+import argparse
 import sys
 import traceback
 import warnings
+from collections.abc import Callable
 from enum import Enum
 from time import strftime
+from typing import Literal, TextIO, overload
 
 from colorama import Fore, Style
 
 from PyPoE.cli.configuration import ConfigError, SetupError
+from PyPoE.support.exit_codes import ExitCode
 
 __all__ = ["Msg", "OutputHook", "console", "run"]
 
@@ -55,18 +59,37 @@ class Msg(Enum):
     warning = Style.BRIGHT + Fore.YELLOW
 
 
+#: Signature of :py:func:`warnings.showwarning`.
+ShowWarning = Callable[[Warning | str, type[Warning], str, int, TextIO | None, str | None], None]
+
+#: Signature of :py:func:`warnings.formatwarning`.
+FormatWarning = Callable[[Warning | str, type[Warning], str, int, str | None], str]
+
+
 class OutputHook:
     """
     Warning hook to reformat / restyle warning messages properly.
     """
 
-    def __init__(self, show_warning):
+    def __init__(self, show_warning: ShowWarning) -> None:
         self._orig_show_warning = show_warning
-        self._orig_format_warning = warnings.formatwarning
-        warnings.formatwarning = self.format_warning
-        warnings.showwarning = self.show_warning
+        self._orig_format_warning: FormatWarning = warnings.formatwarning
+        # The methods below match the stdlib hooks exactly. They are installed
+        # with setattr because the hooks are declared as functions in typeshed
+        # and ty rejects assigning any other function to such an attribute.
+        formatter: FormatWarning = self.format_warning
+        shower: ShowWarning = self.show_warning
+        setattr(warnings, "formatwarning", formatter)  # noqa: B010 - hook signature is matched above.
+        setattr(warnings, "showwarning", shower)  # noqa: B010 - hook signature is matched above.
 
-    def format_warning(self, message, category, filename, lineno, line=None):
+    def format_warning(
+        self: "OutputHook",
+        message: Warning | str,
+        category: type[Warning],
+        filename: str,
+        lineno: int,
+        line: str | None = None,
+    ) -> str:
         kwargs = {
             "message": message,
             "category": category.__name__,
@@ -78,14 +101,22 @@ class OutputHook:
         return console(f, msg=Msg.warning, rtr=True)
 
     #
-    def show_warning(self, *args, **kwargs):
-        self._orig_show_warning(*args, **kwargs)
+    def show_warning(
+        self: "OutputHook",
+        message: Warning | str,
+        category: type[Warning],
+        filename: str,
+        lineno: int,
+        file: TextIO | None = None,
+        line: str | None = None,
+    ) -> None:
+        self._orig_show_warning(message, category, filename, lineno, file, line)
 
 
-quiet = False
+quiet: bool = False
 
 
-def run(parser, args, prepare):
+def run(parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]) -> int:
     """Run a parsed command with predictable exit status and diagnostics."""
     global quiet
     previous_quiet = quiet
@@ -103,15 +134,15 @@ def run(parser, args, prepare):
             resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
         if not hasattr(args, "func"):
             parser.print_help()
-            return 0
+            return ExitCode.SUCCESS
         prepare()
         code = args.func(args)
         if code is None:
-            return 0
-        return 1 if code < 0 else code
+            return ExitCode.SUCCESS
+        return ExitCode.FAILURE if code < 0 else code
     except KeyboardInterrupt:
         console("Interrupted.", msg=Msg.error, raw=True)
-        return 130
+        return ExitCode.INTERRUPTED
     except Exception as exc:
         if args.debug:
             traceback.print_exc()
@@ -122,18 +153,38 @@ def run(parser, args, prepare):
                 else f"{type(exc).__name__}: {exc}"
             )
             console(f"Error: {detail}", msg=Msg.error, raw=True)
-        return 1
+        return ExitCode.FAILURE
     finally:
         quiet = previous_quiet
 
 
-def console(message, msg=Msg.default, rtr=False, raw=False):
+@overload
+def console(
+    message: object,
+    msg: Msg = Msg.default,
+    rtr: Literal[True] = True,
+    raw: bool = False,
+) -> str: ...
+
+
+@overload
+def console(
+    message: object,
+    msg: Msg = Msg.default,
+    rtr: Literal[False] = False,
+    raw: bool = False,
+) -> None: ...
+
+
+def console(
+    message: object, msg: Msg = Msg.default, rtr: bool = False, raw: bool = False
+) -> str | None:
     """
     Send a status message to stdout or a warning/error to stderr.
 
     Parameters
     ----------
-    message : str
+    message : object
         Message to send
     msg : Msg
         Message type
@@ -157,3 +208,4 @@ def console(message, msg=Msg.default, rtr=False, raw=False):
         return formatted
     if not quiet or msg == Msg.error:
         print(formatted, file=stream)
+    return None

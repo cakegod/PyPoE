@@ -67,6 +67,8 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     )
     assert result.returncode == 0, result.stdout + result.stderr
     module_spec = importlib.util.spec_from_file_location("fixture_spec", output)
+    assert module_spec is not None
+    assert module_spec.loader is not None
     generated = importlib.util.module_from_spec(module_spec)
     module_spec.loader.exec_module(generated)
     spec = generated.specification

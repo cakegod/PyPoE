@@ -13,9 +13,10 @@ from PyPoE.game import constants as gameconstants
 from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.schemas import load
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.exit_codes import ExitCode
 
 
-def main() -> int:
+def main() -> ExitCode:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", default="", help="PoE 2 Bundles2 cache directory")
     parser.add_argument(
@@ -26,13 +27,17 @@ def main() -> int:
     args = parser.parse_args()
     if not args.data_dir:
         parser.error("pass --data-dir")
-    names = [name.strip() for name in args.names.split(",") if name.strip()]
+    names: list[str] = [name.strip() for name in args.names.split(",") if name.strip()]
 
     started = perf_counter()
     file_system = FileSystem(args.data_dir)
+    index = file_system.index
+    if index is None:
+        print("no bundle index found in %s" % args.data_dir, file=sys.stderr)
+        return ExitCode.FAILURE
     specification = load(version=gameconstants.VERSION.POE2)
-    paths = []
-    for directory in file_system.index.directories.values():
+    paths: list[str] = []
+    for directory in index.directories.values():
         for name in directory.files:
             path = "%s/%s" % (directory.path or "", name)
             if path.lower().endswith((".dat", ".datc64")):
@@ -40,7 +45,7 @@ def main() -> int:
 
     hits = 0
     scanned = 0
-    tables = set()
+    tables: set[str] = set()
     for path in paths:
         try:
             raw = file_system.get_file(path)
@@ -63,10 +68,10 @@ def main() -> int:
         if canonical is None:
             continue
         data_file = DatFile(canonical, specification=specification)
-        data_file.read(file_path_or_raw=raw, use_dat_value=False, x64=True)
+        reader = data_file.read(file_path_or_raw=raw, use_dat_value=False, x64=True)
         tables.add(canonical)
-        for row_index, row in enumerate(data_file.reader):
-            for column in data_file.reader.table_columns:
+        for row_index, row in enumerate(reader):
+            for column in reader.table_columns:
                 value = row[column]
                 if isinstance(value, str) and value in names:
                     hits += 1
@@ -77,7 +82,7 @@ def main() -> int:
     print("hit tables: %s" % ", ".join(sorted(tables)))
     print("exact name hits: %d" % hits)
     print("scan time: %.2f s" % (perf_counter() - started))
-    return 0 if hits else 1
+    return ExitCode.SUCCESS if hits else ExitCode.FAILURE
 
 
 if __name__ == "__main__":

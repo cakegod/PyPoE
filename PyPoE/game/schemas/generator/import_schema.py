@@ -6,14 +6,15 @@ https://github.com/poe-tool-dev/dat-schema.
 import json
 import os
 import urllib.request
-from argparse import ArgumentParser, BooleanOptionalAction, RawDescriptionHelpFormatter
+from argparse import ArgumentParser, BooleanOptionalAction, Namespace, RawDescriptionHelpFormatter
 from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from PyPoE.game import constants
 from PyPoE.game import schemas as specification
-from PyPoE.game.schemas.fields import VirtualField
+from PyPoE.game.schemas.fields import FieldType, TableName, VirtualField
 from PyPoE.game.schemas.generator.column_names import UnknownColumnNameGenerator, common_aliases
 from PyPoE.game.schemas.generator.custom_attributes import CustomizedField, custom_attributes
 from PyPoE.game.schemas.generator.virtual_fields import virtual_fields_mappings
@@ -23,13 +24,13 @@ DESTINATION = os.path.join(os.path.dirname(__file__), "..", "poe1", "generated.p
 DESTINATION2 = os.path.join(os.path.dirname(__file__), "..", "poe2.py")
 
 
-def main():
+def main() -> None:
     parser = ArgumentParser(prog="pypoe_schema_import", description="Generate a DAT schema module.")
     add_arguments(parser)
     generate(parser.parse_args())
 
 
-def add_arguments(parser, *, require_output=False):
+def add_arguments(parser: ArgumentParser, *, require_output: bool = False) -> None:
     parser.formatter_class = RawDescriptionHelpFormatter
     parser.epilog = f"Example:\n  {parser.prog} --poe2 --schema-file schema.json --output poe2.py"
     parser.add_argument(
@@ -62,7 +63,7 @@ def add_arguments(parser, *, require_output=False):
     )
 
 
-def generate(args):
+def generate(args: Namespace) -> None:
 
     sequel = 2 if args.poe2 else 1
     if args.schema_file:
@@ -71,7 +72,7 @@ def generate(args):
         schema_json = _read_latest_dat_schema_release(args.schema_url)
     input_spec = _load_dat_schema_tables(schema_json, sequel)
 
-    virtual_fields = defaultdict(dict)
+    virtual_fields: defaultdict[str, dict[str, VirtualField]] = defaultdict(dict)
 
     for version in args.adapt_version:
         _adapt_to_spec(constants.VERSION[version.upper()], input_spec, virtual_fields)
@@ -80,28 +81,31 @@ def generate(args):
     _write_spec(output_spec, args.output or (DESTINATION2 if args.poe2 else DESTINATION))
 
 
-def _read_latest_dat_schema_release(url) -> str:
+def _read_latest_dat_schema_release(url: str) -> str:
     if urlsplit(url).scheme not in {"http", "https"}:
         raise ValueError("Schema URL must use HTTP or HTTPS; use --schema-file for local files")
     with urllib.request.urlopen(url) as response:  # noqa: S310 - Scheme validated above.
         return response.read().decode()
 
 
-def _read_dat_schema_local(path) -> str:
+def _read_dat_schema_local(path: str) -> str:
     with open(path, encoding="utf-8") as f:
         return f.read()
 
 
-def _load_dat_schema_tables(schema_json: str, sequel: int):
+def _load_dat_schema_tables(schema_json: str, sequel: int) -> list[SimpleNamespace]:
     data = json.loads(schema_json, object_hook=lambda d: SimpleNamespace(**d))
+    tables: list[SimpleNamespace] = data.tables
     return sorted(
-        filter(lambda v: v.validFor & sequel, data.tables),
+        filter(lambda v: v.validFor & sequel, tables),
         key=lambda table: table.name,
     )
 
 
 def _convert_tables(
-    tables: list, virtual_fields: dict[str, dict[str, VirtualField]], sequel: int
+    tables: Sequence[SimpleNamespace],
+    virtual_fields: Mapping[str, dict[str, VirtualField]],
+    sequel: int,
 ) -> str:
     spec = ""
     converted_tables = [_convert_table(table, virtual_fields.get(table.name)) for table in tables]
@@ -115,7 +119,9 @@ def _convert_tables(
     return spec
 
 
-def _convert_table(table, virtual_fields: dict[str, VirtualField]) -> str:
+def _convert_table(
+    table: SimpleNamespace, virtual_fields: Mapping[str, VirtualField] | None
+) -> str:
     table_name = f"{table.name}.dat"
     spec = f'        "{table_name}": File(\n'
 
@@ -128,7 +134,7 @@ def _convert_table(table, virtual_fields: dict[str, VirtualField]) -> str:
     return spec
 
 
-def _convert_columns(table_name: str, columns: list) -> str:
+def _convert_columns(table_name: TableName, columns: Sequence[SimpleNamespace]) -> str:
     spec = "            fields=(\n"
     column_name_generator = UnknownColumnNameGenerator()
     for column in columns:
@@ -137,7 +143,9 @@ def _convert_columns(table_name: str, columns: list) -> str:
     return spec
 
 
-def _convert_column(table_name: str, column, name_generator: UnknownColumnNameGenerator) -> str:
+def _convert_column(
+    table_name: TableName, column: SimpleNamespace, name_generator: UnknownColumnNameGenerator
+) -> str:
     column_name = column.name if column.name else name_generator.next_name(column)
 
     if column.interval:
@@ -159,8 +167,9 @@ def _convert_column(table_name: str, column, name_generator: UnknownColumnNameGe
     spec += f'                    type="{column_type}",\n'
     if column.references and not column.type == "enumrow":
         spec += f'                    key="{column.references.table}.dat",\n'
-        if hasattr(column.references, "column"):
-            spec += f'                    key_id="{column.references.column}",\n'
+        key_column = getattr(column.references, "column", None)
+        if key_column:
+            spec += f'                    key_id="{key_column}",\n'
     if column.unique:
         spec += "                    unique=True,\n"
     if custom_attribute.enum:
@@ -178,7 +187,7 @@ def _convert_column(table_name: str, column, name_generator: UnknownColumnNameGe
     return spec
 
 
-def _convert_column_type(column) -> str:
+def _convert_column_type(column: SimpleNamespace) -> FieldType:
     if column.type == "array":
         return "ref|list|byte"
     elif column.array:
@@ -187,7 +196,7 @@ def _convert_column_type(column) -> str:
         return _TYPE_MAP[column.type]
 
 
-_TYPE_MAP = {
+_TYPE_MAP: dict[str, FieldType] = {
     "bool": "bool",
     "string": "ref|string",
     "i8": "byte",
@@ -208,12 +217,14 @@ _TYPE_MAP = {
 
 def _adapt_to_spec(
     version: constants.VERSION,
-    schema: list,
-    virtual_fields: dict[str, dict[str, VirtualField]],
-):
+    schema: Sequence[SimpleNamespace],
+    virtual_fields: Mapping[str, dict[str, VirtualField]],
+) -> None:
     spec = specification.load(version=version)
     # Naively map names for now, could validate that column types are compatible
-    source = {table.name: [col.name for col in table.columns if col.name] for table in schema}
+    source: dict[str, list[str]] = {
+        table.name: [col.name for col in table.columns if col.name] for table in schema
+    }
 
     for table, fields in virtual_fields_mappings[version].items():
         for field in fields:
@@ -234,7 +245,7 @@ def _adapt_to_spec(
                 virtual_fields[table][name] = field
 
 
-def _convert_virtual_fields(fields: list[VirtualField]) -> str:
+def _convert_virtual_fields(fields: Iterable[VirtualField]) -> str:
     spec = "            virtual_fields=(\n"
     for field in fields:
         spec += "                VirtualField(\n"
@@ -258,7 +269,7 @@ def _convert_virtual_fields(fields: list[VirtualField]) -> str:
     return spec
 
 
-def _write_spec(spec: str, path: str):
+def _write_spec(spec: str, path: str) -> None:
     with open(path, "w", encoding="utf-8") as f:
         f.write(spec)
 

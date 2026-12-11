@@ -2958,7 +2958,7 @@ specification = Specification(
                 Field(
                     name="Art",
                     type="ref|string",
-                    file_path="True",
+                    file_path=True,
                 ),
                 Field(
                     name="Flag0",
@@ -4972,7 +4972,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="MonsterVarietiesKey",
@@ -5864,7 +5864,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Name",
@@ -6632,7 +6632,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="AOFile",
@@ -12085,7 +12085,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Name",
@@ -13589,7 +13589,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Keys0",
@@ -14415,7 +14415,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    file_path="True",
+                    file_path=True,
                 ),
             ),
         ),
@@ -15176,7 +15176,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Name",
@@ -16067,7 +16067,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Name",
@@ -16080,7 +16080,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Key0",
@@ -16101,7 +16101,7 @@ specification = Specification(
                 Field(
                     name="Id",
                     type="ref|string",
-                    unique="True",
+                    unique=True,
                 ),
                 Field(
                     name="Name",

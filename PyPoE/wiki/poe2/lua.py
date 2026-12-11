@@ -6,16 +6,32 @@ https://poe2wiki.net
 """
 
 from collections import OrderedDict
-from collections.abc import Mapping
-from typing import TypedDict
+from collections.abc import Callable, Mapping, MutableSequence, Sequence
+from typing import Literal, TypedDict, overload
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.parser import _KEYWORD_LINK_MAP, BaseParser, strip_keywords
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.selection import Row
 
 __all__ = ["LuaHandler"]
+
+
+class LuaFieldMapping(TypedDict, total=False):
+    """How one .dat column is copied into a field of an exported Lua table."""
+
+    # Name of the field in the exported table.
+    key: str
+    # Turns the raw column value into the exported value.
+    value: Callable[..., object]
+    # Value that is left out of the exported table.
+    default: object
+
+
+LuaColumnMap = Sequence[tuple[str, LuaFieldMapping]]
+"""Ordered (dat column, export rule) pairs of one exported Lua table."""
 
 
 class LuaFormatter:
@@ -112,8 +128,35 @@ class LuaFormatter:
 
 
 class GenericLuaParser(BaseParser):
-    def _copy_from_keys(self, row, keys, out_data=None, index=None, rtr=False):
-        copyrow = OrderedDict()
+    @overload
+    def _copy_from_keys(
+        self,
+        row: Row,
+        keys: LuaColumnMap,
+        out_data: MutableSequence[OrderedDict[str, object]] | None = None,
+        index: int | None = None,
+        rtr: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def _copy_from_keys(
+        self,
+        row: Row,
+        keys: LuaColumnMap,
+        out_data: None = None,
+        index: None = None,
+        rtr: Literal[True] = True,
+    ) -> OrderedDict[str, object]: ...
+
+    def _copy_from_keys(
+        self,
+        row: Row,
+        keys: LuaColumnMap,
+        out_data: MutableSequence[OrderedDict[str, object]] | None = None,
+        index: int | None = None,
+        rtr: bool = False,
+    ) -> OrderedDict[str, object] | None:
+        copyrow: OrderedDict[str, object] = OrderedDict()
         for k, copy_data in keys:
             try:
                 value = row[k]
@@ -133,14 +176,16 @@ class GenericLuaParser(BaseParser):
 
         if rtr:
             return copyrow
-        else:
-            if index is not None:
-                try:
-                    out_data[index].update(copyrow)
-                except IndexError:
-                    out_data.append(copyrow)
-            else:
+        if out_data is None:
+            raise ValueError("out_data is required when rtr is not set")
+        if index is not None:
+            try:
+                out_data[index].update(copyrow)
+            except IndexError:
                 out_data.append(copyrow)
+        else:
+            out_data.append(copyrow)
+        return None
 
 
 class LuaHandler(ExporterHandler):
@@ -302,7 +347,7 @@ class MinimapIconsParser(GenericLuaParser):
     )
 
     def main(self, parsed_args):
-        minimap_icons = []
+        minimap_icons: list[OrderedDict[str, object]] = []
         minimap_icons_lookup = OrderedDict()
 
         for row in self.rr["MinimapIcons.dat64"]:
@@ -581,14 +626,15 @@ class MonsterParser(GenericLuaParser):
     }
 
     def main(self, parsed_args):
-        data = {}
+        data: dict[str, object] = {}
         for definition in self._DATA:
-            data[definition["key"]] = []
+            rows_copy: list[OrderedDict[str, object]] = []
+            data[definition["key"]] = rows_copy
             for row in self.rr[definition["file"]]:
-                self._copy_from_keys(row, definition["data"], data[definition["key"]])
+                self._copy_from_keys(row, definition["data"], rows_copy)
 
         for key, data_map in self._ENUM_DATA.items():
-            map_multi = []
+            map_multi: list[OrderedDict[str, object]] = []
             for file_name, definition in data_map.items():
                 for i, row in enumerate(self.rr[file_name]):
                     self._copy_from_keys(row, definition, map_multi, i)
@@ -703,7 +749,7 @@ class KeywordParser(GenericLuaParser):
     )
 
     def main(self, parsed_args):
-        keywords = []
+        keywords: list[OrderedDict[str, object]] = []
         keywords_lookup = OrderedDict()
 
         for row in self.rr["KeywordPopups.dat64"]:

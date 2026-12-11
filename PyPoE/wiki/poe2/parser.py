@@ -23,25 +23,31 @@ Functions
 .. autofunction:: parse_and_handle_description_tags
 """
 
+import os
 import re
 import warnings
-from collections.abc import Callable
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
+from types import NotImplementedType
+from typing import ClassVar, TypedDict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.export_config import config
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatFile, RelationalReader
+from PyPoE.game.formats.dat import DatFile, DatReader, RelationalReader
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
     TranslationFileCache,
+    TranslationResult,
+    TranslationStringFormatResult,
     get_custom_translation_file,
     install_data_dependant_quantifiers,
     use_translation_quantifiers,
@@ -49,8 +55,11 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.schemas import load
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.parser_base import ParserPrimitives
+from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.parser_base import ParserPrimitives, get_language
+from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
     TemplateMatch,
     apply_simple_column_map,
@@ -76,25 +85,36 @@ __all__ = [
 
 DEFAULT_INDENT = 32
 
+LanguageKey = str
+"""Language name used as the key of per-language lookup tables."""
 
-def _get_poe2_data_path(base_path, args=None):
+StatId = str
+"""Identifier of a stat in translation files and .dat stat tables."""
+
+TranslationValue = int | tuple[int, int]
+"""Stat value or (min, max) value pair as interpolated into a stat string."""
+
+
+def _get_poe2_data_path(
+    base_path: str | os.PathLike[str] | None, args: BuilderOptions | None = None
+) -> str:
     return str(
         resolve_data_root(
             poe2=True,
-            base_path=base_path,
+            base_path=None if base_path is None else os.fspath(base_path),
             data_dir=getattr(args, "data_dir", None),
             patch=getattr(args, "patch", None),
         )
     )
 
 
-_LANG = {
+_LANG: dict[LanguageKey, dict[str, str]] = {
     "English": {
         "Hidden": "Hidden",
     },
 }
 
-_inter_wiki_map = {
+_inter_wiki_map: dict[LanguageKey, tuple[tuple[str, dict[str, str]], ...]] = {
     "English": (
         #
         # Support gems
@@ -669,7 +689,7 @@ _inter_wiki_re = _make_inter_wiki_re()
 class DataContext:
     """Game data owned by one export invocation, loaded only when needed."""
 
-    def __init__(self, base_path, language):
+    def __init__(self, base_path: str, language: LanguageKey) -> None:
         self.base_path = base_path
         self.language = language
         self._translations = {}
@@ -699,13 +719,15 @@ class DataContext:
             install_data_dependant_quantifiers(self.rr)
         return overrides
 
-    def translation_cache(self, **options):
+    def translation_cache(self, **options: bool | str | None) -> TranslationFileCache:
         key = tuple(sorted(options.items()))
-        if key not in self._translations:
-            self._translations[key] = TranslationFileCache(
+        cache = self._translations.get(key)
+        if cache is None:
+            cache = TranslationFileCache(
                 path_or_file_system=self.file_system, sequel=2, **options
             )
-        return self._translations[key]
+            self._translations[key] = cache
+        return cache
 
     @cached_property
     def ot(self):
@@ -750,32 +772,47 @@ class BaseParser(ParserPrimitives):
 
     _DETAILED_FORMAT = '<span class="tooltip" title="%s">%s</span>'
 
-    _HIDDEN_FORMAT = {
+    _HIDDEN_FORMAT: dict[LanguageKey, str] = {
         "English": "%s (Hidden)",
     }
 
-    _files = []
-    _translations = []
-    _TC_KWARGS = {}
+    _files: list[str] = []
+    _translations: list[str] = []
+    _TC_KWARGS: dict[str, bool | str | None] = {}
+    _parsed_args: BuilderOptions | None
 
-    def __init__(self, base_path, parsed_args=None):
+    @property
+    def parsed_args(self) -> BuilderOptions:
+        """The CLI options for this run; accessible once parsing has started."""
+        if self._parsed_args is None:
+            raise RuntimeError("Parser options have not been initialized")
+        return self._parsed_args
+
+    @parsed_args.setter
+    def parsed_args(self, value: BuilderOptions | None) -> None:
+        self._parsed_args = value
+
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+    ) -> None:
         self.parsed_args = parsed_args
-        self.base_path = base_path
-        self._img_path = None
+        self.base_path: str | os.PathLike[str] = base_path
         shared = getattr(parsed_args, "data_context", None)
         if shared is None:
             root = _get_poe2_data_path(base_path, parsed_args)
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
             shared = DataContext(root, config.option.get("language", "English"))
-        self.data_context = shared
-        self.lang = self.data_context.language
+        self.data_context: DataContext = shared
+        self.lang: LanguageKey = self.data_context.language
         self.specification = self.data_context.specification
-        self.file_system = self.data_context.file_system
-        self.rr = self.data_context.rr
-        self.tc = self.data_context.translation_cache(**self._TC_KWARGS)
-        self.ot = self.data_context.ot
-        self.it = self.data_context.it
+        self.file_system: FileSystem = self.data_context.file_system
+        self.rr: RelationalReader = self.data_context.rr
+        self.tc: TranslationFileCache = self.data_context.translation_cache(**self._TC_KWARGS)
+        self.ot: OTFileCache = self.data_context.ot
+        self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom
 
         # A standalone command eagerly checks its declared inputs. The batch
@@ -788,19 +825,22 @@ class BaseParser(ParserPrimitives):
                 self.tc[file_name]
 
     # Format translation result
-    def _format_tr(self, tr):
+    def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))
 
-    def _format_hidden(self, custom):
+    def _format_hidden(self, custom: str) -> str:
         return self._HIDDEN_FORMAT[self.lang] % make_inter_wiki_links(custom)
 
-    def _format_detailed(self, custom, ingame):
+    def _format_detailed(self, custom: str, ingame: str) -> str:
         return self._DETAILED_FORMAT % (custom, ingame)
 
-    def _format_custom_hidden(self, string):
+    def _format_custom_hidden(self, string: str) -> str:
         return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
 
-    def _format_description_tags(self, text, tag_handler=None):
+    def _format_description_tags(
+        self, text: str, tag_handler: "TagHandler | None" = None
+    ) -> str:
+
         tag_handler = tag_handler or _tag_handler_for(self.rr)
         try:
             text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
@@ -809,7 +849,13 @@ class BaseParser(ParserPrimitives):
             raise
         return text
 
-    def _get_stats(self, stats=None, values=None, mod=None, translation_file=None):
+    def _get_stats(
+        self,
+        stats: Iterable[StatId] | None = None,
+        values: Iterable[TranslationValue] | None = None,
+        mod: Row | None = None,
+        translation_file: str | None = None,
+    ) -> list[str]:
         if translation_file is None:
             if mod is None:
                 raise ValueError(
@@ -817,12 +863,14 @@ class BaseParser(ParserPrimitives):
                 )
             else:
                 translation_file = get_mod_translation_file(mod, constants)
+        stats_list: list[StatId]
+        values_list: list[TranslationValue]
         if stats is None or values is None:
             if mod is None:
                 raise ValueError("Mod must be set if any of stats or values aren't set")
             else:
-                stats = []
-                values = []
+                stats_list = []
+                values_list = []
                 columns = mod.parent.table_columns
                 for i in constants.MOD_STATS_RANGE:
                     if "StatsKey%s" % i in columns:
@@ -842,51 +890,58 @@ class BaseParser(ParserPrimitives):
                     if value[0] == 0 and value[1] == 0:
                         continue
 
-                    stats.append(stat)
-                    values.append(value)
+                    stats_list.append(stat)
+                    values_list.append(value)
+        else:
+            stats_list = list(stats)
+            values_list = list(values)
+
         if mod is not None:
-            values = {
+            values_by_stat = {
                 stat: self._fix_sign(value, mod["Id"], stat)
-                for stat, value in zip(stats, values, strict=False)
+                if isinstance(value, tuple)
+                else value
+                for stat, value in zip(stats_list, values_list, strict=False)
             }
+        else:
+            values_by_stat = dict(zip(stats_list, values_list, strict=False))
 
         result = self.tc[translation_file].get_translation(
-            stats,
-            values,
+            stats_list,
+            values_by_stat,
             full_result=True,
             lang=self.lang,
         )
-        out = []
+        out: list[str] = []
 
-        def _translation_text(value):
-            if value is None:
-                return ""
-            if isinstance(value, str):
-                return value
-            if hasattr(value, "string"):
-                return value.string
-            try:
-                return value[0]
-            except (TypeError, IndexError):
-                return str(value)
+        def _translation_text(value: TranslationStringFormatResult | None) -> str:
+            return value.string if value is not None else ""
+
+        def _values_for(stat_ids: Iterable[StatId]) -> list[TranslationValue]:
+            # A translation covers the ids of one translation entry; values the
+            # caller did not supply default to 0, like the translation itself.
+            return [
+                value if (value := values_by_stat.get(stat_id)) is not None else 0
+                for stat_id in stat_ids
+            ]
 
         if mod and mod["Domain"] == constants.MOD_DOMAIN.MONSTER:
             default = self.tc["stat_descriptions.csd"].get_translation(
                 result.source_ids, result.source_values, full_result=True, lang=self.lang
             )
-            temp_ids = []
-            temp_trans = []
+            temp_ids: list[list[str]] = []
+            temp_trans: list[str] = []
 
-            for i, tr in enumerate(default.found):
-                for j, tr2 in enumerate(result.found):
+            for tr in default.found:
+                for tr2 in result.found:
                     if tr.ids != tr2.ids:
                         continue
 
                     r1 = _translation_text(
-                        tr.get_language(self.lang).format_string(default.values[i])
+                        tr.get_language(self.lang).format_string(_values_for(tr.ids))
                     )
                     r2 = _translation_text(
-                        tr2.get_language(self.lang).format_string(result.values[j])
+                        tr2.get_language(self.lang).format_string(_values_for(tr2.ids))
                     )
                     if r1 and r2 and r1 != r2:
                         temp_trans.append(self._format_detailed(r1, r2))
@@ -903,7 +958,9 @@ class BaseParser(ParserPrimitives):
                 if not is_missing:
                     continue
 
-                r1 = _translation_text(tr.get_language(self.lang).format_string(default.values[i]))
+                r1 = _translation_text(
+                    tr.get_language(self.lang).format_string(_values_for(tr.ids))
+                )
                 if r1:
                     temp_trans.append(self._format_hidden(r1))
                     temp_ids.append(tr.ids)
@@ -917,7 +974,7 @@ class BaseParser(ParserPrimitives):
                     del result.missing_values[i]
 
             index = 0
-            for i, tr in enumerate(result.found):
+            for tr in result.found:
                 try:
                     index = temp_ids.index(tr.ids)
                 except ValueError:
@@ -926,7 +983,7 @@ class BaseParser(ParserPrimitives):
                         index,
                         make_inter_wiki_links(
                             _translation_text(
-                                tr.get_language(self.lang).format_string(result.values[i])
+                                tr.get_language(self.lang).format_string(_values_for(tr.ids))
                             )
                         ),
                     )
@@ -953,7 +1010,7 @@ class BaseParser(ParserPrimitives):
                 MissingIdentifierWarning,
             )
 
-        finalout = []
+        finalout: list[str] = []
         for line in out:
             if "\n" in line:
                 # By request differentiate between breaks from the source file
@@ -964,7 +1021,7 @@ class BaseParser(ParserPrimitives):
 
         return finalout
 
-    _INVERTED_STAT_SIGNS = {
+    _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
         "base_maximum_life": -1,
         "base_maximum_mana": -1,
         "base_maximum_energy_shield": -1,
@@ -990,16 +1047,19 @@ class TagHandler:
         :func:`parse_description_tags`
     """
 
-    _IL_FORMAT = "{{il|html=|%s}}"
-    _C_FORMAT = "{{c|%s|%s}}"
+    _IL_FORMAT: ClassVar[str] = "{{il|html=|%s}}"
+    _C_FORMAT: ClassVar[str] = "{{c|%s|%s}}"
 
     # Language should not be necessary as we are checking Words.dat['Text'],
     # while the translated name is in Text2
-    UNIQ_FORMATS = {}
+    UNIQ_FORMATS: ClassVar[dict[str, str]] = {}
 
-    CUSTOM_LINKS = {}
+    CUSTOM_LINKS: ClassVar[dict[str, str]] = {}
 
-    def __init__(self, rr):
+    rr: RelationalReader
+    tag_handlers: dict[str, TagHandlerCallable]
+
+    def __init__(self, rr: RelationalReader) -> None:
         """
         Parameters
         ----------
@@ -1016,10 +1076,10 @@ class TagHandler:
             words.build_index("Text")
 
         self.tag_handlers = {}
-        for key, func in self.__class__.tag_handlers.items():
+        for key, func in self.TAG_HANDLERS.items():
             self.tag_handlers[key] = partial(func, self)
 
-    def _check_link(self, string):
+    def _check_link(self, string: str) -> str:
         if string in self.CUSTOM_LINKS:
             return self.CUSTOM_LINKS[string]
         if any(category["Text"] == string for category in self.rr["ItemClassCategories.dat64"]):
@@ -1041,7 +1101,7 @@ class TagHandler:
     def _link_handler(self, hstr, parameter, tid):
         return self._C_FORMAT % (tid, "[[%s]]" % hstr)
 
-    def _unique_handler(self, hstr, parameter):
+    def _unique_handler(self, hstr: str, parameter: str) -> str:
         words = self.rr["Words.dat64"].index["Text"][hstr]
         if words and words[0]["Wordlist"] == constants.WORDLISTS.UNIQUE_ITEM:
             # Check whether unique item name clashes with base item name
@@ -1069,7 +1129,7 @@ class TagHandler:
     def _italic_handler(self, hstr, parameter):
         return "''%s''" % hstr
 
-    tag_handlers = {
+    TAG_HANDLERS: ClassVar[dict[str, Callable[..., str]]] = {
         "normal": partial(_default_handler, tid="normal"),
         "default": partial(_default_handler, tid="default"),
         "augmented": partial(_default_handler, tid="augmented"),
@@ -1091,30 +1151,47 @@ class TagHandler:
 
 
 class WikiCondition:
-    COPY_KEYS = ()
-    COPY_MATCH = None
-    COPY_CONDITIONS: dict[str, Callable[[str, str], bool]] = {}
+    COPY_KEYS: ClassVar[tuple[str, ...]] = ()
+    COPY_MATCH: ClassVar[re.Pattern[str] | None] = None
+    COPY_CONDITIONS: ClassVar[dict[str, Callable[..., bool]]] = {}
 
-    NAME = NotImplemented
-    MATCH = None
-    INDENT = 33
-    ADD_INCLUDE = False
+    NAME: ClassVar[str | NotImplementedType] = NotImplemented
+    MATCH: ClassVar[str | None] = None
+    INDENT: ClassVar[int] = 33
+    ADD_INCLUDE: ClassVar[bool] = False
 
-    def __init__(self, data, cmdargs, handler=None):
+    data: Mapping[str, object]
+    cmdargs: BuilderOptions
+    handler: Callable[[str], str]
+
+    def __init__(
+        self,
+        data: Mapping[str, object],
+        cmdargs: BuilderOptions,
+        handler: Callable[[str], str] | None = None,
+    ) -> None:
         self.data = data
         self.cmdargs = cmdargs
         self.handler = handler if handler is not None else self._handler
 
+    @property
+    def template_name(self) -> str:
+        """Name of the template this condition maintains; subclasses set ``NAME``."""
+        name = self.MATCH or self.NAME
+        if not isinstance(name, str):
+            raise NotImplementedError(f"{type(self).__name__} does not name a template")
+        return name
+
     def match(self, existing_text: str) -> TemplateMatch | None:
         """Return the matched template without storing state on the renderer."""
-        template = find_template(existing_text, self.MATCH or self.NAME)
+        template = find_template(existing_text, self.template_name)
         return template if len(template["texts"]) > 1 else None
 
     def render(self, template: TemplateMatch | None = None, existing_text: str = "") -> str:
         if template is None:
             return self.handler(self._get_text(self.data))
 
-        data = self.data.copy()
+        data: OrderedDict[str, object] = OrderedDict(self.data)
         previous = template["kwargs"]
         for key in self.COPY_KEYS:
             if key in previous:
@@ -1133,13 +1210,13 @@ class WikiCondition:
         before, *after = template["texts"]
         return self.handler(prefix + before + self._get_text(data) + "".join(after))
 
-    def _handler(self, text):
+    def _handler(self, text: str) -> str:
         return text
 
-    def _get_text(self, data):
+    def _get_text(self, data: Mapping[str, object]) -> str:
         return format_result_rows(
             parsed_args=self.cmdargs,
-            template_name=self.NAME,
+            template_name=self.template_name,
             indent=self.INDENT,
             ordered_dict=data,
         )
@@ -1148,7 +1225,12 @@ class WikiCondition:
         return new_value and set(page_value.split(", ")) == set(new_value.split(", "))
 
 
-def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_INDENT):
+def format_result_rows(
+    parsed_args: BuilderOptions,
+    ordered_dict: Mapping[str, object],
+    template_name: str,
+    indent: int = DEFAULT_INDENT,
+) -> str:
     """
     Formats the given result rows as mediawiki template or module.
 
@@ -1196,12 +1278,12 @@ def make_inter_wiki_links(string):
         String formatted with inter wiki links
     """
 
-    _inter_wiki = _inter_wiki_re.get(config.get_option("language", safe=False))
+    _inter_wiki = _inter_wiki_re.get(get_language())
     if _inter_wiki is None:
         return string
 
     # Temporarily disabled as poe2 has its own keywords
-    # mapping = _inter_wiki_map.get(config.get_option("language"))
+    # mapping = _inter_wiki_map.get(config.get_option(ConfigKey.LANGUAGE))
 
     # for i, regex in enumerate(_inter_wiki):
     #    out = []
@@ -1226,7 +1308,18 @@ def make_inter_wiki_links(string):
     return string
 
 
-_KEYWORD_LINK_MAP = {
+class KeywordLink(TypedDict, total=False):
+    """How a keyword in a stat description is linked on the wiki."""
+
+    # Replaces the keyword title as the link target.
+    default: str
+    # Other spellings of the keyword; a tuple links a spelling to another page.
+    links: list[str | tuple[str, str]]
+    # The keyword is not linked at all.
+    no_link: bool
+
+
+_KEYWORD_LINK_MAP: dict[str, KeywordLink] = {
     # Keyword:
     #   default (string): Replace the default link that is the title/term by default.
     #   links (list): Optional links can be either strings or tuples ("text to check", "link").
@@ -2071,21 +2164,24 @@ _KEYWORD_LINK_MAP = {
 }
 
 
-def _read_keywords(file_system, specification):
+def _read_keywords(file_system: FileSystem, specification) -> DatReader:
     # The keyword renderer only needs one table, not a full relational read.
     path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
     dat_file = DatFile("KeywordPopups.dat", specification)
     dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path))
-    dat_file.reader.build_index("Id")
-    return dat_file.reader
+    reader = dat_file.reader
+    if reader is None:
+        raise ValueError("KeywordPopups.dat has no parsed reader")
+    reader.build_index("Id")
+    return reader
 
 
 @lru_cache(maxsize=1)
-def _keywords_for_root(root):
+def _keywords_for_root(root: str) -> DatReader:
     return _read_keywords(FileSystem(root), load(version=gameconstants.VERSION.POE2))
 
 
-def get_keywords_rr():
+def get_keywords_rr() -> DatReader:
     context = _ACTIVE_DATA_CONTEXT.get()
     if context is not None:
         return context.keywords

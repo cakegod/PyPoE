@@ -9,17 +9,46 @@ import os
 import traceback
 import warnings
 from collections import OrderedDict, defaultdict
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
+from typing import TypedDict
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.stat_filters import StatFilterFile
-from PyPoE.game.formats.translations import StatValue, TranslationFile
+from PyPoE.game.formats.translations import StatInput, StatRange, TranslationFile
+from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import SkillSelection
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = ["SkillHandler"]
+
+
+class StatEntry(TypedDict):
+    """One translated stat line for a single skill level."""
+
+    line: str
+    stats: list[str]
+    values: list[StatInput]
+    values_parsed: list[str]
+
+
+class StatGroups(TypedDict):
+    """Static/dynamic column and stat bookkeeping for one skill."""
+
+    columns: set[str]
+    stats: dict[str, None]
+    stat_keys: set[str]
+
+
+def _row_stats(row: Mapping[str, object]) -> dict[str, StatEntry]:
+    """Return the stat table stored on one level-data row."""
+    stats = row["stats"]
+    if not isinstance(stats, dict):
+        raise TypeError("Skill level data is missing its stats table")
+    return stats
 
 
 class SkillHandler(ExporterHandler):
@@ -154,7 +183,7 @@ class SkillParserShared(parser.BaseParser):
         "DamageEffectiveness",
     )
 
-    _SKILL_COLUMN_MAP = (
+    _SKILL_COLUMN_MAP: ColumnMap = (
         (
             "CostAmounts",
             {
@@ -327,12 +356,18 @@ class SkillParserShared(parser.BaseParser):
         "GrantedEffect2Hardmode",
     ]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    _skill_stat_filters: StatFilterFile | None
+
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+    ) -> None:
+        super().__init__(base_path=base_path, parsed_args=parsed_args)
         self._skill_stat_filters = None
 
     @property
-    def skill_stat_filter(self):
+    def skill_stat_filter(self) -> StatFilterFile:
         """
 
         Returns
@@ -347,7 +382,12 @@ class SkillParserShared(parser.BaseParser):
 
         return self._skill_stat_filters
 
-    def _write_stats(self, infobox, stats_and_values, global_prefix):
+    def _write_stats(
+        self,
+        infobox: MutableMapping[str, object],
+        stats_and_values: Iterable[tuple[object, object]],
+        global_prefix: str,
+    ) -> None:
         for i, val in enumerate(stats_and_values):
             prefix = "%sstat%s_" % (global_prefix, (i + 1))
             infobox[prefix + "id"] = val[0]
@@ -355,26 +395,28 @@ class SkillParserShared(parser.BaseParser):
 
     def _translate_stats(
         self,
-        stats,
-        values: list[StatValue] | dict[str, StatValue],
+        stats: list[str],
+        values: Mapping[str, int] | Sequence[object],
         trans_file: TranslationFile,
-        data: defaultdict,
-        stat_order: defaultdict,
-    ) -> OrderedDict:
+        data: dict[str, object],
+        stat_order: dict[str, int],
+    ) -> OrderedDict[str, None]:
         stats_output: OrderedDict[str, None] = OrderedDict()
 
+        translation_input = dict(values) if isinstance(values, Mapping) else list(values)
         trans_rslt = trans_file.get_translation(
             tags=stats,
-            values=values,
+            values=translation_input,
             full_result=True,
-            lang=config.get_option("language"),
+            lang=get_language(),
         )
         data["_tr"] = trans_rslt
 
-        data["stats"] = {}
+        stats_table: dict[str, StatEntry] = {}
+        data["stats"] = stats_table
 
         for j, stats in enumerate(trans_rslt.found_ids):
-            values = list(trans_rslt.values[j])
+            values: list[StatInput] = list(trans_rslt.values[j])
             stats = list(stats)
             values_parsed = list(trans_rslt.values_parsed[j])
             # Skip zero stats again, since some translations might
@@ -403,7 +445,7 @@ class SkillParserShared(parser.BaseParser):
                 continue
             k = "__".join(stats)
             stats_output[k] = None
-            data["stats"]["__".join(stats)] = {
+            stats_table[k] = {
                 "line": trans_rslt.found_lines[j],
                 "stats": stats,
                 "values": values,
@@ -413,7 +455,7 @@ class SkillParserShared(parser.BaseParser):
         for stat, value in trans_rslt.missing:
             warnings.warn(f"Missing translation for {stat}")
             stats_output[stat] = None
-            data["stats"][stat] = {
+            stats_table[stat] = {
                 "line": "",
                 "stats": [
                     stat,
@@ -464,11 +506,11 @@ class SkillParserShared(parser.BaseParser):
             tf = self.tc["gem_stat_descriptions.csd"]
 
         # reformat the datas we need
-        level_data = []
-        stat_key_order = {
+        level_data: list[dict[str, object]] = []
+        stat_key_order: dict[str, OrderedDict[str, None]] = {
             "stats": OrderedDict(),
         }
-        stat_order = defaultdict()
+        stat_order: dict[str, int] = {}
 
         # GrantedEffectStatSets.dat64
         const_stats = [untr_stat["Id"] for untr_stat in stat_set["ConstantStats"]]
@@ -483,7 +525,7 @@ class SkillParserShared(parser.BaseParser):
         lvl_effects = None
         lvl_stats = None
         for level in levels:
-            data = defaultdict(lambda: None)
+            data: defaultdict[str, object] = defaultdict(lambda: None)
 
             # If a gra_eff_per_lvl record exists for the current level, use it;
             # otherwise, use the previous one.
@@ -550,14 +592,14 @@ class SkillParserShared(parser.BaseParser):
 
         # Find static & dynamic stats..
 
-        static = {
+        static: StatGroups = {
             # columns are standard attributes that every skill has
             "columns": set(self._GEPL_COPY + self._GESSPL_COPY),
             # stats are specific to this skill
             "stats": OrderedDict(stat_key_order["stats"]),
             "stat_keys": set(),
         }
-        dynamic = {
+        dynamic: StatGroups = {
             "columns": set(),
             "stats": OrderedDict(),
             "stat_keys": set(),
@@ -575,26 +617,27 @@ class SkillParserShared(parser.BaseParser):
                 if in_last != in_data or last[key] != data[key]:
                     static["columns"].remove(key)
                     dynamic["columns"].add(key)
+            last_stats = _row_stats(last)
+            data_stats = _row_stats(data)
             for key in list(static["stats"]):
-                in_last = key in last["stats"]
-                in_data = key in data["stats"]
+                in_last = key in last_stats
+                in_data = key in data_stats
                 if not in_last and not in_data:
                     continue
 
                 # Consider a stat dynamic if it changes presence
                 # or value between levels.
-                if in_last != in_data or (
-                    last["stats"][key]["values"] != data["stats"][key]["values"]
-                ):
+                if in_last != in_data or (last_stats[key]["values"] != data_stats[key]["values"]):
                     del static["stats"][key]
                     dynamic["stats"][key] = None
-                    dynamic["stat_keys"].update(
-                        last["stats"].get(key, data["stats"].get(key))["stats"]
-                    )
+                    stat_entry = last_stats.get(key)
+                    if stat_entry is None:
+                        stat_entry = data_stats[key]
+                    dynamic["stat_keys"].update(stat_entry["stats"])
             last = data
 
         # GrantedEffectStatSets.dat64
-        const_data = defaultdict()
+        const_data: dict[str, object] = {}
         const_tr_stats = self._translate_stats(
             [stat for stat in const_stats + impl_stats if stat not in dynamic["stat_keys"]],
             dict(zip(const_stats + impl_stats, const_stat_vals + impl_stat_vals, strict=False)),
@@ -606,10 +649,12 @@ class SkillParserShared(parser.BaseParser):
         # Later code that generates the infobox expects static stats to be in static,
         # and to have values in level 0 of the gem.
         # It also expects them to be in the master list in stat_key_order
+        const_stats_table = _row_stats(const_data)
+        first_level_stats = _row_stats(level_data[0])
         for tr_stat in const_tr_stats:
             static["stats"][tr_stat] = const_tr_stats[tr_stat]
-            static["stat_keys"].update(const_data["stats"][tr_stat]["stats"])
-            level_data[0]["stats"][tr_stat] = const_data["stats"][tr_stat]
+            static["stat_keys"].update(const_stats_table[tr_stat]["stats"])
+            first_level_stats[tr_stat] = const_stats_table[tr_stat]
             stat_key_order["stats"][tr_stat] = const_tr_stats[tr_stat]
 
         stat_key_order["stats"] = OrderedDict(
@@ -624,11 +669,12 @@ class SkillParserShared(parser.BaseParser):
         if "base_skill_effect_duration" in dynamic["stats"]:
             dynamic["columns"].add("BaseDuration")
             for row in level_data:
-                if "base_skill_effect_duration" in row["stats"]:
-                    row["BaseDuration"] = row["stats"]["base_skill_effect_duration"]["values"][0]
+                row_stats = _row_stats(row)
+                if "base_skill_effect_duration" in row_stats:
+                    row["BaseDuration"] = row_stats["base_skill_effect_duration"]["values"][0]
         elif "base_skill_effect_duration" in static["stats"]:
             static["columns"].add("BaseDuration")
-            level_data[0]["BaseDuration"] = level_data[0]["stats"]["base_skill_effect_duration"][
+            level_data[0]["BaseDuration"] = first_level_stats["base_skill_effect_duration"][
                 "values"
             ][0]
 
@@ -685,13 +731,13 @@ class SkillParserShared(parser.BaseParser):
                 tags=stat_ids,
                 values=[v / lowest for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language"),
+                lang=get_language(),
             )
             q40_tr = tf.get_translation(
                 tags=stat_ids,
                 values=[v / 25 for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language"),
+                lang=get_language(),
             )
 
             # Use the translation that shows the most values
@@ -705,11 +751,13 @@ class SkillParserShared(parser.BaseParser):
 
             lines = []
             for ts in qtr.string_instances:
-                values = []
-                for stat_id in ts.translation.ids:
+                values: list[StatInput] = []
+                for stat_id in ts.parent.parent.ids:
                     try:
-                        v = row["StatsValuesPermille"][stat_ids.index(stat_id)]
-                        values.append((v / 1000, v / 50))
+                        raw_value = row["StatsValuesPermille"][stat_ids.index(stat_id)]
+                        if not isinstance(raw_value, (int, float)):
+                            raise TypeError("Expected a numeric permille stat value")
+                        values.append(StatRange(raw_value / 1000, raw_value / 50))
                     except ValueError:
                         values.append(0)
                 lines.extend(
@@ -753,7 +801,10 @@ class SkillParserShared(parser.BaseParser):
             df = column_data.get("skip_active")
             if df is not None and not gra_eff["IsSupport"]:
                 continue
-            infobox["static_" + column_data["template"]] = column_data["format"](raw_value)
+            formatter = column_data["format"]
+            if formatter is None:
+                raise TypeError("Skill column entries must define a formatter")
+            infobox["static_" + column_data["template"]] = formatter(raw_value)
 
         # Normal stats
         # TODO: Loop properly - some stats not available at level 0
@@ -763,9 +814,9 @@ class SkillParserShared(parser.BaseParser):
         for key in stat_key_order["stats"]:
             if key in static["stats"]:
                 try:
-                    sdict = level_data[0]["stats"][key]
+                    sdict = first_level_stats[key]
                 except KeyError:
-                    sdict = level_data[-1]["stats"][key]
+                    sdict = _row_stats(level_data[-1])[key]
                 line = (
                     None
                     if any(stat_key in dynamic["stat_keys"] for stat_key in sdict["stats"])
@@ -775,7 +826,7 @@ class SkillParserShared(parser.BaseParser):
                 values.extend(sdict["values"])
             elif key in dynamic["stats"]:
                 try:
-                    stat_dict_max = level_data[max_level - 1]["stats"][key]
+                    stat_dict_max = _row_stats(level_data[max_level - 1])[key]
                 except (KeyError, IndexError):
                     maxerr = True
                 else:
@@ -783,7 +834,7 @@ class SkillParserShared(parser.BaseParser):
 
                 # Stat was 0
                 try:
-                    stat_dict = level_data[0]["stats"][key]
+                    stat_dict = first_level_stats[key]
                 except (KeyError, IndexError):
                     minerr = True
                 else:
@@ -810,7 +861,7 @@ class SkillParserShared(parser.BaseParser):
                     tr_values.append((value, stat_dict_max["values"][j]))
 
                 # Should only be one
-                line = tf.get_translation(stat_ids, tr_values, lang=config.get_option("language"))
+                line = tf.get_translation(stat_ids, tr_values, lang=get_language())
                 line = line[0] if line else ""
 
             if line:
@@ -848,7 +899,7 @@ class SkillParserShared(parser.BaseParser):
                         tf.get_translation(
                             tags=tags,
                             values=values,
-                            lang=config.get_option("language"),
+                            lang=get_language(),
                         )
                     )
 
@@ -867,14 +918,17 @@ class SkillParserShared(parser.BaseParser):
             infobox[prefix] = row["Level"]
 
             # In 3.21 the level requirement is a float so we need to cast it to int
-            if "PlayerLevelReq" in row and row["PlayerLevelReq"] == int(row["PlayerLevelReq"]):
-                row["PlayerLevelReq"] = int(row["PlayerLevelReq"])
-            # If its not a whole number, raise error, just to be safe
-            if "PlayerLevelReq" in row and row["PlayerLevelReq"] % 1 != 0:
-                console(
-                    f"{gra_eff['Id']} level requirement for level {row['Level']} is {row['PlayerLevelReq']}",
-                    msg=Msg.warning,
-                )
+            level_requirement = row.get("PlayerLevelReq")
+            if isinstance(level_requirement, (int, float)):
+                if level_requirement % 1 == 0:
+                    row["PlayerLevelReq"] = int(level_requirement)
+                else:
+                    # If its not a whole number, raise error, just to be safe
+                    console(
+                        f"{gra_eff['Id']} level requirement for level {row['Level']}"
+                        f" is {level_requirement}",
+                        msg=Msg.warning,
+                    )
 
             prefix += "_"
             infobox[prefix + "level_requirement"] = row["PlayerLevelReq"]
@@ -898,7 +952,7 @@ class SkillParserShared(parser.BaseParser):
                     continue
 
                 try:
-                    stat_dict = row["stats"][key]
+                    stat_dict = _row_stats(row)[key]
                 # No need to add stat that don't exist at specific levels
                 except KeyError:
                     continue

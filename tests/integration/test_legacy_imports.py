@@ -21,6 +21,7 @@ def test_legacy_modules_are_the_canonical_objects(legacy, canonical):
     old = importlib.import_module(legacy)
     new = importlib.import_module(canonical)
     assert old is new
+    assert old.__spec__ is not None
     assert old.__spec__.name == canonical
 
 

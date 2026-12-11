@@ -20,10 +20,14 @@ class Table(list):
     def __init__(self, rows=(), **indexes):
         super().__init__(rows)
         self.table_data = self
-        self.index = indexes
+        self._index = indexes
+
+    @property
+    def index(self):
+        return self._index
 
     def build_index(self, column):
-        self.index[column] = {row[column]: [row] for row in self}
+        self._index[column] = {row[column]: [row] for row in self}
 
 
 @pytest.fixture

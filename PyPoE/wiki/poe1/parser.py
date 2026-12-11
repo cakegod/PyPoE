@@ -21,13 +21,17 @@ Functions
 .. autofunction:: make_inter_wiki_links
 """
 
+from __future__ import annotations
+
+import os
 import re
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from functools import partial
+from pathlib import Path
+from typing import ClassVar, Protocol, runtime_checkable
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.cli.export_paths import get_content_path
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
@@ -35,16 +39,22 @@ from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
+    TranslationFile,
     TranslationFileCache,
+    TranslationResult,
     get_custom_translation_file,
     install_data_dependant_quantifiers,
 )
 from PyPoE.game.schemas import load
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.parser_base import ParserPrimitives
+from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.parser_base import ParserPrimitives, StatValues, get_game_version, get_language
+from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
+    TemplateMatch,
     apply_simple_column_map,
     compile_inter_wiki_rules,
     find_template,
@@ -65,13 +75,22 @@ __all__ = [
 
 DEFAULT_INDENT = 32
 
-_LANG = {
+_LANG: dict[str, dict[str, str]] = {
     "English": {
         "Hidden": "Hidden",
     },
 }
 
-_inter_wiki_map = {
+class TagHandlerCallable(Protocol):
+    """A bound handler for one description tag."""
+
+    def __call__(self, *, hstr: str, parameter: str | None) -> str: ...
+
+
+# A tag handler receives the contained string and the tag's parameter.
+TagHandlerFunc = TagHandlerCallable
+
+_inter_wiki_map: dict[str, tuple[tuple[str, Mapping[str, str]], ...]] = {
     # Important: These patterns must NOT contain any capturing groups
     # or else replacement will have buggy results!
     "English": (
@@ -1255,7 +1274,7 @@ _inter_wiki_map = {
 _MAX_RE = 97
 
 
-def _make_inter_wiki_re():
+def _make_inter_wiki_re() -> dict[str, list[re.Pattern[str]]]:
     return compile_inter_wiki_rules(_inter_wiki_map, _MAX_RE)
 
 
@@ -1276,22 +1295,44 @@ class BaseParser(ParserPrimitives):
     :type custom: TranslationFile
     """
 
-    _DETAILED_FORMAT = '<span class="tooltip" title="%s">%s</span>'
+    _DETAILED_FORMAT: ClassVar[str] = '<span class="tooltip" title="%s">%s</span>'
 
-    _HIDDEN_FORMAT = {
+    _HIDDEN_FORMAT: ClassVar[dict[str, str]] = {
         "English": "%s (Hidden)",
     }
 
-    _files = []
-    _translations = []
-    _TC_KWARGS = {}
+    _files: ClassVar[list[str]] = []
+    _translations: ClassVar[list[str]] = []
+    _TC_KWARGS: ClassVar[dict[str, object]] = {}
 
-    def __init__(self, base_path, parsed_args=None):
-        self.parsed_args = [] if parsed_args is None else parsed_args
+    _parsed_args: BuilderOptions | None
+    specification: Specification
+    ot: OTFileCache
+    it: ITFileCache
+    custom: TranslationFile
+    lang: str
+
+    @property
+    def parsed_args(self) -> BuilderOptions:
+        """The CLI options for this run; accessible once parsing has started."""
+        if self._parsed_args is None:
+            raise RuntimeError("Parser options have not been initialized")
+        return self._parsed_args
+
+    @parsed_args.setter
+    def parsed_args(self, value: BuilderOptions | None) -> None:
+        self._parsed_args = value
+
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+    ) -> None:
+        self.parsed_args = parsed_args
         # Make sure to load the appropriate version of the specification
-        self.specification = load(version=config.get_option("version"))
+        self.specification = load(version=get_game_version())
 
-        self.base_path = base_path
+        self.base_path = Path(base_path)
         self.file_system = FileSystem(root_path=get_content_path())
 
         opt = {
@@ -1308,7 +1349,7 @@ class BaseParser(ParserPrimitives):
             read_options=opt,
             specification=self.specification,
             raise_error_on_missing_relation=False,
-            language=config.get_option("language"),
+            language=get_language(),
         )
         install_data_dependant_quantifiers(self.rr)
         self.tc = TranslationFileCache(path_or_file_system=self.file_system, **self._TC_KWARGS)
@@ -1325,32 +1366,33 @@ class BaseParser(ParserPrimitives):
 
         self.custom = get_custom_translation_file()
 
-        self._img_path = None
-        self.lang = config.get_option("language")
+        self.lang = get_language()
 
     # Format translation result
-    def _format_tr(self, tr):
+    def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))
 
-    def _format_hidden(self, custom):
+    def _format_hidden(self, custom: str) -> str:
         return self._HIDDEN_FORMAT[self.lang] % make_inter_wiki_links(custom)
 
-    def _format_detailed(self, custom, ingame):
+    def _format_detailed(self, custom: str, ingame: str) -> str:
         return self._DETAILED_FORMAT % (custom, ingame)
 
-    def _format_skill_link(self, sid, name=None):
+    def _format_skill_link(self, sid: str, name: str | None = None) -> str:
         if name:
             return "{{sl|id=%s|name=%s}}" % (sid, name)
         else:
             return "{{sl|id=%s}}" % sid
 
-    def _format_custom_hidden(self, string):
+    def _format_custom_hidden(self, string: str) -> str:
         return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
 
-    def _format_custom_veiled(self, string, affix_type):
+    def _format_custom_veiled(self, string: str, affix_type: str) -> str:
         return "{{Veiled|%s|%s}}" % (affix_type, string)
 
-    def _format_description_tags(self, text, tag_handler=None):
+    def _format_description_tags(
+        self, text: str, tag_handler: TagHandler | None = None
+    ) -> str:
         tag_handler = tag_handler or TagHandler(self.rr)
         try:
             text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
@@ -1359,7 +1401,13 @@ class BaseParser(ParserPrimitives):
             raise
         return text
 
-    def _get_stats(self, stats=None, values=None, mod=None, translation_file=None):
+    def _get_stats(
+        self,
+        stats: Iterable[str] | None = None,
+        values: Iterable[StatValues] | None = None,
+        mod: Row | None = None,
+        translation_file: str | None = None,
+    ) -> list[str]:
         if translation_file is None:
             if mod is None:
                 raise ValueError(
@@ -1367,12 +1415,14 @@ class BaseParser(ParserPrimitives):
                 )
             else:
                 translation_file = get_mod_translation_file(mod, constants)
+        stats_list: list[str]
+        values_list: list[StatValues]
         if stats is None or values is None:
             if mod is None:
                 raise ValueError("Mod must be set if any of stats or values aren't set")
             else:
-                stats = []
-                values = []
+                stats_list = []
+                values_list = []
                 for i in constants.MOD_STATS_RANGE:
                     k = mod["StatsKey%s" % i]
                     if k is None:
@@ -1384,17 +1434,24 @@ class BaseParser(ParserPrimitives):
                     if value[0] == 0 and value[1] == 0:
                         continue
 
-                    stats.append(stat)
-                    values.append(value)
+                    stats_list.append(stat)
+                    values_list.append(value)
+        else:
+            stats_list = list(stats)
+            values_list = list(values)
+
+        stat_ranges: dict[str, StatValues] | list[StatValues]
         if mod is not None:
-            values = {
+            stat_ranges = {
                 stat: self._fix_sign(value, mod["Id"], stat)
-                for stat, value in zip(stats, values, strict=False)
+                for stat, value in zip(stats_list, values_list, strict=False)
             }
+        else:
+            stat_ranges = values_list
 
         result = self.tc[translation_file].get_translation(
-            stats,
-            values,
+            stats_list,
+            stat_ranges,
             full_result=True,
             lang=self.lang,
         )
@@ -1405,11 +1462,18 @@ class BaseParser(ParserPrimitives):
             for tr in result.found:
                 all_found_ids.update(tr.ids)
 
+            source_values: object = result.source_values
+            if not isinstance(source_values, dict):
+                raise TypeError("Expected source values keyed by stat id")
+
             for stat_id in result.source_ids:
+                stat_value = source_values[stat_id]
+                if not isinstance(stat_value, (tuple, list)):
+                    raise TypeError("Expected a stat value range")
                 if (
                     stat_id.find("local_display_") == 0
-                    and result.source_values[stat_id][0] == 0
-                    and result.source_values[stat_id][1] == 0
+                    and stat_value[0] == 0
+                    and stat_value[1] == 0
                     and stat_id not in all_found_ids
                 ):
                     if "Id" not in self.rr["ClientStrings.dat64"].index:
@@ -1445,8 +1509,12 @@ class BaseParser(ParserPrimitives):
                     if tr.ids != tr2.ids:
                         continue
 
-                    r1 = tr.get_language(self.lang).format_string(default.values[i])
-                    r2 = tr2.get_language(self.lang).format_string(result.values[j])
+                    tr_lang = tr.get_language(self.lang)
+                    tr2_lang = tr2.get_language(self.lang)
+                    if tr_lang is None or tr2_lang is None:
+                        raise ValueError(f"Translation results have no language {self.lang!r}")
+                    r1 = tr_lang.format_string(default.values[i])
+                    r2 = tr2_lang.format_string(result.values[j])
                     if r1 and r2 and r1.string != r2.string:
                         temp_trans.append(self._format_detailed(r1.string, r2.string))
                     elif r2 and r2.string:
@@ -1462,7 +1530,10 @@ class BaseParser(ParserPrimitives):
                 if not is_missing:
                     continue
 
-                r1 = tr.get_language(self.lang).format_string(default.values[i])
+                tr_lang = tr.get_language(self.lang)
+                if tr_lang is None:
+                    raise ValueError(f"Translation results have no language {self.lang!r}")
+                r1 = tr_lang.format_string(default.values[i])
                 if r1 and r1.string:
                     temp_trans.append(self._format_hidden(r1.string))
                     temp_ids.append(tr.ids)
@@ -1481,7 +1552,12 @@ class BaseParser(ParserPrimitives):
                     index = temp_ids.index(tr.ids)
                 except ValueError:
                     temp_ids.insert(index, tr.ids)
-                    formatted = tr.get_language(self.lang).format_string(result.values[i])
+                    tr_lang = tr.get_language(self.lang)
+                    if tr_lang is None:
+                        raise ValueError(
+                            f"Translation results have no language {self.lang!r}"
+                        ) from None
+                    formatted = tr_lang.format_string(result.values[i])
                     temp_trans.insert(
                         index,
                         make_inter_wiki_links(process_keywords(formatted.string))
@@ -1528,7 +1604,7 @@ class BaseParser(ParserPrimitives):
 
         return finalout
 
-    _INVERTED_STAT_SIGNS = {
+    _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
         "base_maximum_life": -1,
         "base_maximum_mana": -1,
         "base_maximum_energy_shield": -1,
@@ -1554,18 +1630,18 @@ class TagHandler:
         :func:`parse_description_tags`
     """
 
-    _IL_FORMAT = "{{il|%s|html=}}"
-    _IIL_FORMAT = "{{iil|%s}}"
-    _C_FORMAT = "{{c|%s|%s}}"
+    _IL_FORMAT: ClassVar[str] = "{{il|%s|html=}}"
+    _IIL_FORMAT: ClassVar[str] = "{{iil|%s}}"
+    _C_FORMAT: ClassVar[str] = "{{c|%s|%s}}"
 
     # Language should not be necessary as we are checking Words.dat['Text'],
     # while the translated name is in Text2
-    UNIQ_FORMATS = {
+    UNIQ_FORMATS: ClassVar[dict[str, str]] = {
         "Grand Spectrum": "[[%s]]",
         "Precursor's Emblem": "[[%s]]",
     }
 
-    CUSTOM_LINKS = {
+    CUSTOM_LINKS: ClassVar[dict[str, str]] = {
         "4x Scarab": "4x [[Scarab]]",
         "Horned Scarab": "[[Horned Scarab]]",
         "Cartography Scarab": "[[Cartography Scarab (disambiguation)|Cartography Scarab]]",
@@ -1577,7 +1653,10 @@ class TagHandler:
         "Replica Item": "[[Replica Item]]",
     }
 
-    def __init__(self, rr):
+    rr: RelationalReader
+    tag_handlers: dict[str, TagHandlerFunc]
+
+    def __init__(self, rr: RelationalReader) -> None:
         """
         Parameters
         ----------
@@ -1590,10 +1669,10 @@ class TagHandler:
         self.rr["Words.dat64"].build_index("Text")
 
         self.tag_handlers = {}
-        for key, func in self.__class__.tag_handlers.items():
+        for key, func in self._HANDLERS.items():
             self.tag_handlers[key] = partial(func, self)
 
-    def _check_link(self, string):
+    def _check_link(self, string: str) -> str:
         if string in self.CUSTOM_LINKS:
             return self.CUSTOM_LINKS[string]
         if any(category["Text"] == string for category in self.rr["ItemClassCategories.dat64"]):
@@ -1606,16 +1685,16 @@ class TagHandler:
                 string = self._IIL_FORMAT % string
         return string
 
-    def _basic_handler(self, hstr, parameter, tid):
+    def _basic_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
         return self._C_FORMAT % (tid, hstr)
 
-    def _default_handler(self, hstr, parameter, tid):
+    def _default_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
         return self._C_FORMAT % (tid, self._check_link(hstr))
 
-    def _link_handler(self, hstr, parameter, tid):
+    def _link_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
         return self._C_FORMAT % (tid, "[[%s]]" % hstr)
 
-    def _unique_handler(self, hstr, parameter):
+    def _unique_handler(self, hstr: str, parameter: str | None) -> str:
         words = self.rr["Words.dat64"].index["Text"][hstr]
         if words and words[0]["WordlistsKey"] == constants.WORDLISTS.UNIQUE_ITEM:
             # Check whether unique item name clashes with base item name
@@ -1630,17 +1709,17 @@ class TagHandler:
             hstr = self._check_link(hstr)
         return self._C_FORMAT % ("unique", hstr)
 
-    def _currency_handler(self, hstr, parameter):
+    def _currency_handler(self, hstr: str, parameter: str | None) -> str:
         if "x " in hstr:
             s = hstr.split("x ", maxsplit=1)
             return self._C_FORMAT % ("currency", "%sx %s" % (s[0], self._check_link(s[1])))
         else:
             return self._default_handler(hstr, parameter, "currency")
 
-    def _pass_through_handler(self, hstr, parameter):
+    def _pass_through_handler(self, hstr: str, parameter: str | None) -> str:
         return hstr
 
-    tag_handlers = {
+    _HANDLERS: ClassVar[Mapping[str, Callable[..., str]]] = {
         "normal": partial(_default_handler, tid="normal"),
         "default": partial(_default_handler, tid="default"),
         "augmented": partial(_default_handler, tid="augmented"),
@@ -1662,29 +1741,40 @@ class TagHandler:
 
 
 class WikiCondition:
-    COPY_KEYS = ()
-    COPY_MATCH = None
-    COPY_CONDITIONS: dict[str, Callable[[str, str], bool]] = {}
+    COPY_KEYS: tuple[str, ...] = ()
+    COPY_MATCH: ClassVar[re.Pattern[str] | None] = None
+    COPY_CONDITIONS: ClassVar[dict[str, Callable[..., bool]]] = {}
 
-    NAME = NotImplemented
-    MATCH = None
-    INDENT = 33
-    ADD_INCLUDE = False
+    NAME: ClassVar[str] = ""
+    MATCH: ClassVar[str | None] = None
+    INDENT: ClassVar[int] = 33
+    ADD_INCLUDE: ClassVar[bool] = False
 
-    def __init__(self, data, cmdargs, handler=None):
+    data: MutableMapping[str, object]
+    cmdargs: BuilderOptions
+    handler: Callable[[str], str]
+    template_arguments: TemplateMatch | None
+
+    def __init__(
+        self,
+        data: MutableMapping[str, object],
+        cmdargs: BuilderOptions,
+        handler: Callable[[str], str] | None = None,
+    ) -> None:
         self.data = data
         self.cmdargs = cmdargs
-        if handler is None:
-            self.handler = self._handler
+        self.handler = self._handler if handler is None else handler
         self.template_arguments = None
 
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: object, **kwargs: object) -> str | bool:
         page = kwargs.get("page")
 
         if page is not None:
             # Abuse this so it can be called as "text" and "condition"
             if self.template_arguments is None:
-                self.template_arguments = find_template(page.text(), self.MATCH or self.NAME)
+                self.template_arguments = find_template(
+                    _page_text(page), self.MATCH or self.NAME
+                )
                 if len(self.template_arguments["texts"]) == 1:
                     self.template_arguments = None
                     return False
@@ -1709,7 +1799,7 @@ class WikiCondition:
                     self.data[k] = self.template_arguments["kwargs"][k]
 
             prefix = ""
-            if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in page.text():
+            if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in _page_text(page):
                 prefix = "<onlyinclude></onlyinclude>"
 
             return self.handler(
@@ -1721,10 +1811,10 @@ class WikiCondition:
         else:
             return self.handler(self._get_text())
 
-    def _handler(self, text):
+    def _handler(self, text: str) -> str:
         return text
 
-    def _get_text(self):
+    def _get_text(self) -> str:
         return format_result_rows(
             parsed_args=self.cmdargs,
             template_name=self.NAME,
@@ -1732,11 +1822,29 @@ class WikiCondition:
             ordered_dict=self.data,
         )
 
-    def tagsets_equal(page_value: str, new_value: str):
-        return new_value and set(page_value.split(", ")) == set(new_value.split(", "))
+    def tagsets_equal(page_value: str, new_value: str) -> bool:
+        return bool(new_value) and set(page_value.split(", ")) == set(new_value.split(", "))
 
 
-def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_INDENT):
+@runtime_checkable
+class PageText(Protocol):
+    """A wiki page that can render its current wikitext."""
+
+    def text(self) -> str: ...
+
+
+def _page_text(page: object) -> str:
+    if not isinstance(page, PageText):
+        raise TypeError("Wiki page does not support reading its text")
+    return page.text()
+
+
+def format_result_rows(
+    parsed_args: BuilderOptions,
+    ordered_dict: MutableMapping[str, object],
+    template_name: str,
+    indent: int = DEFAULT_INDENT,
+) -> str:
     """
     Formats the given result rows as mediawiki template or module.
 
@@ -1758,7 +1866,7 @@ def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_
     """
     if parsed_args.format == "template":
         return format_template(ordered_dict, template_name, indent)
-    elif parsed_args.format == "module":
+    if parsed_args.format == "module":
         ordered_dict["debug_id"] = 1
         out = ["{"]
         for k, v in ordered_dict.items():
@@ -1766,10 +1874,11 @@ def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_
                 out.append('{0} = "{1}", '.format(k, v))
         out[-1] = out[-1].strip(", ")
         out.append("}")
-    return "".join(out)
+        return "".join(out)
+    raise ValueError('Unknown output format "%s"' % parsed_args.format)
 
 
-def make_inter_wiki_links(string):
+def make_inter_wiki_links(string: str) -> str:
     """
     Formats the given string according to the predefined inter wiki formatting
     rules and returns it.
@@ -1785,11 +1894,14 @@ def make_inter_wiki_links(string):
         String formatted with inter wiki links
     """
 
-    _inter_wiki = _inter_wiki_re.get(config.get_option("language"))
+    language = get_language()
+    _inter_wiki = _inter_wiki_re.get(language)
     if _inter_wiki is None:
         return string
 
-    mapping = _inter_wiki_map.get(config.get_option("language"))
+    mapping = _inter_wiki_map.get(language)
+    if mapping is None:
+        return string
 
     for i, regex in enumerate(_inter_wiki):
         out = []
@@ -1814,20 +1926,20 @@ def make_inter_wiki_links(string):
     return string
 
 
-def strip_keywords(text: str):
-    def replace(match):
+def strip_keywords(text: str) -> str:
+    def replace(match: re.Match[str]) -> str:
         content = match.group(1)
         return content.split("|", 1)[-1] if "|" in content else content
 
     return re.sub(r"(?<!\[)\[([^\[\]]+?)\]", replace, text)
 
 
-def process_keywords(text: str):
+def process_keywords(text: str) -> str:
     if "[DNT" in text or "[UNUSED" in text:
         # Don't treat these tags as keywords
         return text
 
-    def replace(match):
+    def replace(match: re.Match[str]) -> str:
         content = match.group(1)
         if "|" in content:
             key, display = content.split("|", 1)

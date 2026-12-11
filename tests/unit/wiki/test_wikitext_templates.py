@@ -1,3 +1,5 @@
+from argparse import Namespace
+
 import pytest
 
 from PyPoE.wiki.poe2.page import PageCandidate, PageResult
@@ -44,7 +46,7 @@ def test_duplicate_templates_keep_parameter_merge_and_leave_other_text_in_order(
         def _get_text(self, data):
             return f"{{{{Item|id={data['id']}|note={data['note']}}}}}"
 
-    condition = ItemCondition({"id": "new"}, None)
+    condition = ItemCondition({"id": "new"}, Namespace())
     candidate = PageCandidate("Item page", condition)
     page = PageResult(condition, candidates=(candidate,))
     assert page.render(candidate.match(old)) == "Top\n{{Item|id=last|note=keep}}\nMiddle\n\nBottom"

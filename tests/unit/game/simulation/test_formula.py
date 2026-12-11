@@ -136,8 +136,13 @@ for gem in gems:
     # if gem != 'Freezing Pulse': continue
 
     g = gems[gem]
-    for i, multi in enumerate(g["multi"]):
-        for row in g["result"]:
+    multis = g["multi"]
+    results = g["result"]
+    assert isinstance(multis, list)
+    assert isinstance(results, list)
+    for i, multi in enumerate(multis):
+        for row in results:
+            assert isinstance(row, list)
             cmp_tests.append((row[1], g["gtype"], multi, row[2 + i]))
 
 

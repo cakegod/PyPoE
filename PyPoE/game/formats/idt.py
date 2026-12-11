@@ -42,6 +42,9 @@ class CoordinateRecord(Record):
 
     __slots__ = ["x", "y"]
 
+    x: int
+    y: int
+
     def __init__(self, x, y):
         """
         Parameters
@@ -55,7 +58,7 @@ class CoordinateRecord(Record):
         self.y = int(y)
 
 
-class CoordinateList(TypedList, metaclass=TypedContainerMeta):
+class CoordinateList(TypedList[CoordinateRecord], metaclass=TypedContainerMeta):
     """
     A list that only accepts :class:`CoordinateRecord` instances.
     """
@@ -77,6 +80,9 @@ class TextureRecord(Record):
     """
 
     __slots__ = ["name", "records"]
+
+    name: str
+    records: CoordinateList
 
     def __init__(self, name, records=None):
         """
@@ -107,7 +113,7 @@ class TextureRecord(Record):
             raise TypeError("records must a valid CoordinateList.")
 
 
-class TextureList(TypedList, metaclass=TypedContainerMeta):
+class TextureList(TypedList[TextureRecord], metaclass=TypedContainerMeta):
     """
     A list that only accepts TextureRecord instances.
     """
@@ -119,6 +125,8 @@ class IDTFile(AbstractFile):
     """
     Encapsulated in-memory representation of .idt files.
     """
+
+    _records: TextureList
 
     # complete match
     _regex_parse = re.compile(

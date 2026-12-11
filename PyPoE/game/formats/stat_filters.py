@@ -11,8 +11,9 @@ Public API
 """
 
 import re
+from collections.abc import Sequence
 
-from PyPoE.game.formats.common import AbstractFileReadOnly
+from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = []
@@ -34,10 +35,14 @@ class SkillEntry(ReprMixin):
 
     __slots__ = ["skill_id", "translation_file_path", "stats"]
 
-    def __init__(self, skill_id, translation_file_path, stats):
+    skill_id: str
+    translation_file_path: str
+    stats: list[str]
+
+    def __init__(self, skill_id: str, translation_file_path: str, stats: Sequence[str]) -> None:
         self.skill_id = skill_id
         self.translation_file_path = translation_file_path
-        self.stats = stats
+        self.stats = list(stats)
 
 
 class StatFilterFile(AbstractFileReadOnly[None]):
@@ -72,10 +77,13 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         re.UNICODE | re.MULTILINE,
     )
 
-    groups = None
-    skills = None
+    groups: dict[str, list[str]]
+    """Stat group id to the stats it contains, in display order."""
 
-    def _read(self, buffer, *args, **kwargs):
+    skills: dict[str, SkillEntry]
+    """Active skill id to the :class:`SkillEntry` parsed for it."""
+
+    def _read(self, buffer: ReadBuffer) -> None:
         data = buffer.read().decode("utf-16")
 
         self.groups = {}
@@ -83,17 +91,22 @@ class StatFilterFile(AbstractFileReadOnly[None]):
 
         for match in self._re_find_sections.finditer(data):
             contents = self._re_find_contents.findall(match.group("contents"))
-            if match.group("group"):
-                self.groups[match.group("group")] = contents
-            elif match.group("skill_id"):
-                stats = []
+            group_id = match.group("group")
+            skill_id = match.group("skill_id")
+            if group_id is not None:
+                self.groups[group_id] = contents
+            elif skill_id is not None:
+                stats: list[str] = []
                 for stat in contents:
                     if stat.startswith("$"):
                         stats.extend(self.groups[stat[1:]])
                     else:
                         stats.append(stat)
-                self.skills[match.group("skill_id")] = SkillEntry(
-                    skill_id=match.group("skill_id"),
-                    translation_file_path=match.group("file"),
+                file_name = match.group("file")
+                if file_name is None:
+                    raise ValueError(f'Skill "{skill_id}" has no translation file specified')
+                self.skills[skill_id] = SkillEntry(
+                    skill_id=skill_id,
+                    translation_file_path=file_name,
                     stats=stats,
                 )

@@ -6,7 +6,10 @@ Utility functions for exporters.
 import re
 import socket
 
+from PyPoE.cli.configuration import ConfigError, ConfigKey
+from PyPoE.cli.data_paths import Sequel
 from PyPoE.cli.export_config import config
+from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.installation import PoEPath
 
 __all__ = [
@@ -14,8 +17,11 @@ __all__ = [
     "get_content_path",
 ]
 
+PATCH_SERVER_POE1 = ("patch.pathofexile.com", 12995)
+PATCH_SERVER_POE2 = ("patch.pathofexile2.com", 13060)
 
-def get_content_path(sequel: int = 1) -> str:
+
+def get_content_path(sequel: Sequel = Sequel.POE1) -> str:
     """
     Returns the path to the current content.ggpk based on the specified
     config variables for the version & distributor.
@@ -25,19 +31,26 @@ def get_content_path(sequel: int = 1) -> str:
 
     :raises SetupError: if no valid path was found.
     """
-    path: object = config.get_option("ggpk_path")
+    path = config.get_option(ConfigKey.GGPK_PATH)
     if not isinstance(path, str):
         raise ValueError("ggpk_path must be a filesystem path or URL")
     if path == "":
-        args = config.get_option("version"), config.get_option("distributor")
-        paths = PoEPath(*args).get_installation_paths()
+        version = config.get_option(ConfigKey.VERSION)
+        distributor = config.get_option(ConfigKey.DISTRIBUTOR)
+        if not isinstance(version, VERSION):
+            raise ConfigError("version must be a registered game version")
+        if not isinstance(distributor, DISTRIBUTOR):
+            raise ConfigError("distributor must be a registered distributor")
+        paths = PoEPath(version, distributor).get_installation_paths()
         if paths:
-            return next(iter(paths))
+            installation = next(iter(paths))
+            if not isinstance(installation, str):
+                raise ValueError("installation lookup returned a non-path value")
+            return installation
 
+        host, port = PATCH_SERVER_POE1 if sequel is Sequel.POE1 else PATCH_SERVER_POE2
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.connect(
-            ("patch.pathofexile.com", 12995) if sequel == 1 else ("patch.pathofexile2.com", 13060)
-        )
+        s.connect((host, port))
         s.sendall(bytes([1, 7]))
         response = s.recv(1000)
         length = response[34]

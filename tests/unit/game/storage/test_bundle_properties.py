@@ -76,6 +76,7 @@ def test_bundle_chunk_boundaries_and_truncation(chunks, data):
     raw = _bundle(chunks)
     bundle = Bundle()
     bundle.read(raw)
+    assert isinstance(bundle.data, dict)
     assert list(bundle.data.values()) == chunks
 
     cutoff = data.draw(st.integers(0, len(raw) - 1))

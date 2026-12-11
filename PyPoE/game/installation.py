@@ -20,7 +20,7 @@ from PyPoE.game import constants
 __all__ = ["PoEPath"]
 
 
-class PoEPathList(list):
+class PoEPathList(list["PoEPathValue"]):
     """
     Special list object to make managing list objects easier.
 
@@ -29,10 +29,28 @@ class PoEPathList(list):
     It addition it performs existence checks on the items added by default.
     """
 
-    def __init__(self, only_existing=True):
-        self._only_existing = True
+    def __init__(self, only_existing: bool = True) -> None:
+        super().__init__()
+        self._only_existing = only_existing
 
-    def append(self, path, version, distributor):
+    def add(
+        self,
+        path: str | None,
+        version: constants.VERSION,
+        distributor: constants.DISTRIBUTOR,
+    ) -> None:
+        """
+        Adds the given installation path, tagged with its version and distributor.
+
+        Parameters
+        ----------
+        path : str or None
+            Path to the base path of exile folder; None is ignored
+        version : VERSION
+            Combination of PoEPath VERSION
+        distributor : DISTRIBUTOR
+            Combination of PoEPath DISTRIBUTOR values
+        """
         if path is None:
             return
 
@@ -42,11 +60,20 @@ class PoEPathList(list):
         if self._only_existing and not os.path.exists(path):
             return
 
-        list.append(self, PoEPathValue(path, version, distributor))
+        self.append(PoEPathValue(path, version, distributor))
 
 
 class PoEPathValue(str):
-    def __new__(self, path, version, distributor):
+    path: str
+    version: constants.VERSION
+    distributor: constants.DISTRIBUTOR
+
+    def __new__(
+        cls,
+        path: str,
+        version: constants.VERSION,
+        distributor: constants.DISTRIBUTOR,
+    ) -> "PoEPathValue":
         """
 
         Parameters
@@ -58,11 +85,12 @@ class PoEPathValue(str):
         distributor : DISTRIBUTOR
             Combination of PoEPath DISTRIBUTOR values
         """
-        self.path = path
-        self.version = version
-        self.distributor = distributor
+        value = super().__new__(cls, path)
+        value.path = path
+        value.version = version
+        value.distributor = distributor
 
-        return str.__new__(self, path)
+        return value
 
 
 class PoEPath:
@@ -75,8 +103,10 @@ class PoEPath:
     """
 
     def __init__(
-        self, version=constants.VERSION.DEFAULT, distributor=constants.DISTRIBUTOR.DEFAULT
-    ):
+        self,
+        version: constants.VERSION = constants.VERSION.DEFAULT,
+        distributor: constants.DISTRIBUTOR = constants.DISTRIBUTOR.DEFAULT,
+    ) -> None:
         """
         Change the version or distributor if you only watch to search for
         specific installations.
@@ -91,7 +121,11 @@ class PoEPath:
         self.version = version
         self.distributor = distributor
 
-    def _get_winreg_path(self, regpath, regkey, user=True):
+    def _get_winreg_path(self, regpath: str, regkey: str, user: bool = True) -> str | None:
+        if sys.platform != "win32" or winreg is None:
+            # The registry only exists on Windows, so there is nothing to find.
+            return None
+
         if user:
             key = winreg.HKEY_CURRENT_USER
         else:
@@ -99,14 +133,14 @@ class PoEPath:
 
         try:
             obj = winreg.OpenKey(key, regpath)
-            path = winreg.QueryValueEx(obj, regkey)[0]
+            path: str = winreg.QueryValueEx(obj, regkey)[0]
             obj.Close()
         # missing key raises FileNotFoundError
         except FileNotFoundError:
             return None
         return path
 
-    def get_installation_paths(self, only_existing=True):
+    def get_installation_paths(self, only_existing: bool = True) -> PoEPathList:
         """
         Returns a PoEPathList instance containing PoEPathValues depending on
         the version and distributor values set on class construction.
@@ -118,7 +152,7 @@ class PoEPath:
 
         Returns
         -------
-        list
+        PoEPathList
             returns a PoEPathList containing PoEPathValues
         """
         paths = PoEPathList(only_existing)
@@ -129,14 +163,15 @@ class PoEPath:
 
         # TODO: Possibly find a way to reduce this spaghetti like code
         if self.distributor & constants.DISTRIBUTOR.GGG:
-            for item in (
+            registrations: tuple[tuple[str, constants.VERSION], ...] = (
                 (r"Software\GrindingGearGames\Path of Exile", constants.VERSION.STABLE),
                 (r"Software\GrindingGearGames\Path of Exile - beta", constants.VERSION.BETA),
                 (r"Software\GrindingGearGames\Path of Exile - Alpha", constants.VERSION.ALPHA),
-            ):
-                if self.version & item[1]:
-                    basepath = self._get_winreg_path(item[0], "InstallLocation")
-                    paths.append(basepath, item[1], constants.DISTRIBUTOR.GGG)
+            )
+            for regpath, version in registrations:
+                if self.version & version:
+                    basepath = self._get_winreg_path(regpath, "InstallLocation")
+                    paths.add(basepath, version, constants.DISTRIBUTOR.GGG)
 
         if self.distributor & constants.DISTRIBUTOR.STEAM:
             basepath = self._get_winreg_path(r"Software\Valve\Steam", "SteamPath")
@@ -148,13 +183,13 @@ class PoEPath:
                 basepath = os.path.join(basepath, "SteamApps", "common")
                 # Seems to be both beta, and live folder
                 basepath = os.path.join(basepath, "Path of Exile")
-                paths.append(basepath, constants.VERSION.ALL, constants.DISTRIBUTOR.STEAM)
+                paths.add(basepath, constants.VERSION.ALL, constants.DISTRIBUTOR.STEAM)
 
         if self.distributor & constants.DISTRIBUTOR.GARENA:
             if self.version & constants.VERSION.STABLE:
                 basepath = self._get_winreg_path(
                     r"SOFTWARE\Wow6432Node\Garena\PoE", "Path", user=False
                 )
-                paths.append(basepath, constants.VERSION.STABLE, constants.DISTRIBUTOR.GARENA)
+                paths.add(basepath, constants.VERSION.STABLE, constants.DISTRIBUTOR.GARENA)
 
         return paths

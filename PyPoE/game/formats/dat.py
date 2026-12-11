@@ -36,15 +36,21 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Hashable, Iterable
-from enum import IntEnum
+from collections.abc import Hashable, Iterable, Iterator, Mapping
+from enum import Enum, IntEnum
 from io import BytesIO
+from typing import Literal, NamedTuple, Protocol, TypeAlias, TypedDict, Union
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
-from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.schemas.fields import Field as SpecField
+from PyPoE.game.schemas.fields import (
+    FieldName,
+    Specification,
+    VirtualField,
+)
 from PyPoE.game.schemas.poe1 import stable as stable
 from PyPoE.support.decorators import deprecated, doc
 from PyPoE.support.mixins import ReprMixin
@@ -58,6 +64,128 @@ __all__ = [
 ]
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
+
+# Domain aliases
+# -----------------------------------------------------------------------------
+# Row ids, column indexes, offsets and sizes are plain integers, because they
+# are used in byte arithmetic all over the reader. The aliases keep track of
+# what a given integer means without making that arithmetic unreadable.
+
+ColumnIndex: TypeAlias = int
+"""Position of a column within a row."""
+
+ColumnName: TypeAlias = FieldName
+"""Name of a column, as defined by the specification of the table."""
+
+DataSize: TypeAlias = int
+"""Size in bytes."""
+
+DataOffset: TypeAlias = int
+"""Byte offset into a dat file."""
+
+# Cell types
+# -----------------------------------------------------------------------------
+
+CellValue: TypeAlias = int | float | str | bool | None
+"""A single value decoded from a table cell.
+
+``None`` is the sentinel the game writes for missing references; it is not a
+value that can be stored in a column.
+"""
+
+CellBytes: TypeAlias = bytes
+"""A cell that was not decoded; see :attr:`DatValue.is_parsed`."""
+
+DataPointer: TypeAlias = tuple[int, ...]
+"""Raw ``(count, offset)`` payload of a list value, as read from the table."""
+
+DatCell: TypeAlias = Union[CellValue, CellBytes, list["DatCell"], "DatRecord", "IndexResult", Enum]
+"""A cell as returned by :meth:`DatValue.get_value` and :class:`DatRecord`.
+
+The union covers the values decoded from the file, the lists of
+``ref|list|...`` columns and the rows/enum members a :class:`RelationalReader`
+substitutes for foreign keys and enum columns.
+"""
+
+StoredCell: TypeAlias = Union[DatCell, "DatValue"]
+"""A cell as stored in a :class:`DatRecord`.
+
+Values are :class:`DatValue` instances when the reader was created with
+``use_dat_value`` and decoded cells otherwise.
+"""
+
+DatValueContent: TypeAlias = DatCell | DataPointer
+"""Everything a :class:`DatValue` can hold in its ``value`` slot."""
+
+IndexKey: TypeAlias = CellValue | CellBytes | Enum
+"""Value a column can be indexed by; see :meth:`DatReader.build_index`."""
+
+ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
+"""Values of a ``zip`` virtual field; the columns are zipped lazily."""
+
+
+class CastType(IntEnum):
+    """How the cell of a column is stored in the fixed width table."""
+
+    VALUE = 1
+    STRING = 2
+    POINTER_LIST = 3
+    POINTER = 4
+    POINTER_SELF = 5
+    POINTER_OUT = 6
+
+
+class Cast(NamedTuple):
+    """One struct cast of a column cell.
+
+    ``STRING`` casts are read from the data section and have no fixed width
+    representation, so they carry an empty layout (``0`` and ``""``). They are
+    never used to unpack table data.
+    """
+
+    kind: CastType
+    """Kind of value the cast produces."""
+    size: DataSize
+    """Size of the cast in bytes."""
+    code: str
+    """Struct format code of the cast."""
+
+
+class ColumnInfo(TypedDict):
+    """Layout information of a single column of a table."""
+
+    index: ColumnIndex
+    """Position of the column within a row."""
+    section: SpecField
+    """Specification field the column was read with."""
+
+
+def _decode(cell: StoredCell) -> DatCell:
+    """Dereference a stored cell so callers only see decoded values."""
+    if isinstance(cell, DatValue):
+        return cell.get_value()
+    return cell
+
+
+def _index_key(cell: DatCell) -> IndexKey:
+    """Narrow a cell to something that can be used as an index key.
+
+    Indexed columns hold single values; a list or row value cannot be used as a
+    key and is rejected the same way an unhashable dict key would be.
+    """
+    if cell is None or isinstance(cell, (int, float, str, bytes, Enum)):
+        return cell
+    raise TypeError(f"Unhashable index value: {cell!r}")
+
+
+def _zip_cells(column: ColumnName, values: list[DatCell]) -> ZippedCells:
+    """Zip the list values of a ``zip`` virtual field."""
+    columns: list[list[DatCell]] = []
+    for value in values:
+        if not isinstance(value, list):
+            raise TypeError(f'Virtual field "{column}" requires list columns')
+        columns.append(value)
+    return zip(*columns, strict=False)
 
 
 class DatValue:
@@ -102,25 +230,66 @@ class DatValue:
         "offset",
         "parent",
         "specification",
-        "children",
-        "child",
+        "_target",
     ]
 
-    def __init__(self, value=None, offset=None, size=None, parent=None, specification=None):
+    value: DatValueContent | None
+    size: DataSize | None
+    offset: DataOffset | None
+    parent: Union["DatValue", "DatReader", None]
+    specification: SpecField | None
+    _target: Union["DatValue", list["DatValue"], None]
+
+    def __init__(
+        self,
+        value: DatValueContent | None = None,
+        offset: DataOffset | None = None,
+        size: DataSize | None = None,
+        parent: Union["DatValue", "DatReader", None] = None,
+        specification: SpecField | None = None,
+    ) -> None:
         self.value = value
         self.size = size
         self.offset = offset
         self.parent = parent
         self.specification = specification
-        self.children = None
-        self.child = None
+        self._target = None
+
+    @property
+    def child(self) -> "DatValue | None":
+        """Pointer target, or ``None`` if this value is not a pointer."""
+        target = self._target
+        return target if isinstance(target, DatValue) else None
+
+    @child.setter
+    def child(self, value: "DatValue | None") -> None:
+        target = self._target
+        if isinstance(target, list):
+            raise TypeError("A list value cannot also be a pointer")
+        self._target = value
+
+    @property
+    def children(self) -> list["DatValue"] | None:
+        """List elements, or ``None`` if this value is not a list."""
+        target = self._target
+        return target if isinstance(target, list) else None
+
+    @children.setter
+    def children(self, value: list["DatValue"] | None) -> None:
+        target = self._target
+        if isinstance(target, DatValue):
+            raise TypeError("A pointer value cannot also be a list")
+        self._target = value
 
     def __repr__(self):
         # TODO: iterative vs recursive?
         if self.is_pointer:
             return repr(self.child)
         elif self.is_list:
-            return repr([repr(dv) for dv in self.children])
+            children = self.children
+            if children is None:
+                return "DatValue([])"
+            return repr([repr(dv) for dv in children])
         else:
             return "DatValue(" + repr(self.value) + ")"
 
@@ -179,12 +348,18 @@ class DatValue:
             If performed on DatValue instances without data
         """
         if self.is_list:
-            if self.children:
-                size = self.children[0].size * self.value[0]
+            value = self.value
+            children = self.children
+            child_size = children[0].size if children else None
+            if isinstance(value, tuple) and child_size is not None:
+                size = child_size * value[0]
             else:
                 size = 0
         elif self.is_pointer:
-            size = self.child.size
+            child = self.child
+            if child is None or child.size is None:
+                raise TypeError("Pointer value has no target size")
+            size = child.size
         else:
             raise TypeError("Only supported on DatValue instances with data (lists, pointers)")
         return size
@@ -205,10 +380,15 @@ class DatValue:
         TypeError
             If performed on DatValue instances without data
         """
+        value = self.value
         if self.is_list:
-            return self.value[1]
+            if not isinstance(value, tuple):
+                raise TypeError("List value has no data pointer")
+            return value[1]
         elif self.is_pointer:
-            return self.value
+            if not isinstance(value, int):
+                raise TypeError("Pointer value has no offset")
+            return value
         else:
             raise TypeError("Only supported on DatValue instances with data (lists, pointers)")
 
@@ -252,24 +432,12 @@ class DatValue:
         return self.is_list or self.is_pointer
 
     def _is_list(self):
-        """
-        Whether this DatValue instance is a list.
-
-        Returns
-        -------
-        bool
-        """
-        return self.children is not None
+        """Whether this DatValue instance is a list."""
+        return isinstance(self._target, list)
 
     def _is_pointer(self):
-        """
-        Whether this DatValue instance is a pointer.
-
-        Returns
-        -------
-        bool
-        """
-        return self.child is not None
+        """Whether this DatValue instance is a pointer."""
+        return isinstance(self._target, DatValue)
 
     def _is_parsed(self):
         """
@@ -316,11 +484,48 @@ class DatValue:
             the dereferenced value
         """
         if self.is_pointer:
-            return self.child.get_value()
+            child = self.child
+            if child is None:
+                raise TypeError("Pointer value has no target")
+            return child.get_value()
         elif self.is_list:
-            return [dv.get_value() for dv in self.children]
+            children = self.children
+            if children is None:
+                raise TypeError("List value has no children")
+            return [dv.get_value() for dv in children]
         else:
             return self.value
+
+
+CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
+"""A decoded cell or the nested list of cells of a ``ref|list`` column."""
+
+
+class ColumnInfoAccessor(Protocol):
+    """The part of a column layout a record reads."""
+
+    def __getitem__(self, key: Literal["index"], /) -> ColumnIndex: ...
+
+
+class FileSpecAccessor(Protocol):
+    """The part of a table specification a record reads."""
+
+    def __getitem__(
+        self, key: Literal["virtual_fields"], /
+    ) -> Mapping[str, VirtualField]: ...
+
+
+class DatRecordParent(Protocol):
+    """The reader surface a :class:`DatRecord` depends on."""
+
+    @property
+    def file_name(self) -> str: ...
+
+    @property
+    def table_columns(self) -> Mapping[str, ColumnInfoAccessor]: ...
+
+    @property
+    def specification(self) -> FileSpecAccessor: ...
 
 
 class DatRecord(list):
@@ -335,7 +540,9 @@ class DatRecord(list):
 
     __slots__ = ["parent", "rowid"]
 
-    def __init__(self, parent: "DatReader", rowid: int):
+    parent: DatRecordParent
+
+    def __init__(self, parent: DatRecordParent, rowid: int):
         """
         Parameters
         ----------
@@ -546,13 +753,9 @@ class DatReader(ReprMixin):
         "double": ["d", 8],
     }
 
-    class CastTypes(IntEnum):
-        VALUE = 1
-        STRING = 2
-        POINTER_LIST = 3
-        POINTER = 4
-        POINTER_SELF = 5
-        POINTER_OUT = 6
+    columns_unique: Mapping[str, SpecField]
+
+    CastTypes = CastType
 
     def __init__(
         self,
@@ -610,10 +813,10 @@ class DatReader(ReprMixin):
         self.specification = specification[table_key(file_name)]
 
         # Prepare the casts
-        self.table_columns = OrderedDict()
-        self.cast_size = 0
-        self.cast_spec = []
-        self.cast_row = []
+        self.table_columns: dict[ColumnName, ColumnInfo] = OrderedDict()
+        self.cast_size: DataSize = 0
+        self.cast_spec: list[tuple[SpecField, list[Cast]]] = []
+        cast_row: list[str] = []
         for i, key in enumerate(self.specification.columns_data):
             k = self.specification.fields[key]
             self.table_columns[key] = {"index": i, "section": k}
@@ -629,9 +832,9 @@ class DatReader(ReprMixin):
             self.cast_size += casts[0][1]
 
             self.cast_spec.append((k, casts))
-            self.cast_row.append(casts[0][2])
+            cast_row.append(casts[0][2])
 
-        self.cast_row = "<" + "".join(self.cast_row)
+        self.cast_row: str = "<" + "".join(cast_row)
 
         for var in ("columns", "columns_all", "columns_zip", "columns_data", "columns_unique"):
             setattr(self, var, getattr(self.specification, var))
@@ -760,8 +963,16 @@ class DatReader(ReprMixin):
         return remainder, (cast_type, size, cast)
 
     def _cast_from_spec(
-        self, specification, casts, parent=None, offset=None, data=None, queue_data=None
-    ):
+        self,
+        specification: SpecField,
+        casts: list[Cast],
+        parent: "DatValue | None" = None,
+        offset: DataOffset | None = None,
+        data: tuple[int, ...] | None = None,
+        queue_data: bool | None = None,
+    ) -> "CastResult":
+        if offset is None:
+            offset = 0
         try:
             if casts[0][0] in (
                 self.CastTypes.VALUE,
@@ -820,29 +1031,34 @@ class DatReader(ReprMixin):
 
                 # Instance..
                 if self.use_dat_value:
-                    value = DatValue(
+                    dat_value: DatValue = DatValue(
                         data[0] if casts[0][0] == 4 else data,
                         offset,
                         casts[0][1],
                         parent,
                         specification,
                     )
-
+                    value = dat_value
                     if casts[0][0] == self.CastTypes.POINTER_LIST:
-                        value.children = []
+                        children: list[DatValue] = []
+                        dat_value.children = children
                         for i in range(0, data[0]):
-                            value.children.append(
-                                self._cast_from_spec(
-                                    specification,
-                                    casts[1:],
-                                    value,
-                                    data_offset + i * casts[1:][0][1],
-                                )
+                            child_value = self._cast_from_spec(
+                                specification,
+                                casts[1:],
+                                dat_value,
+                                data_offset + i * casts[1:][0][1],
                             )
+                            if not isinstance(child_value, DatValue):
+                                raise TypeError("List column produced a non-value cell")
+                            children.append(child_value)
                     elif casts[0][0] == self.CastTypes.POINTER:
-                        value.child = self._cast_from_spec(
-                            specification, casts[1:], value, data_offset
+                        child_value = self._cast_from_spec(
+                            specification, casts[1:], dat_value, data_offset
                         )
+                        if not isinstance(child_value, DatValue):
+                            raise TypeError("Pointer column produced a non-value cell")
+                        dat_value.child = child_value
                     self.data_parsed.append(value)
                 else:
                     if casts[0][0] == self.CastTypes.POINTER_LIST:
@@ -855,7 +1071,7 @@ class DatReader(ReprMixin):
                                     self._cast_from_spec(
                                         specification,
                                         casts[1:],
-                                        value,
+                                        None,
                                         data_offset + i * casts[1:][0][1],
                                     )
                                 )
@@ -1025,6 +1241,8 @@ class DatFile(AbstractFileReadOnly[DatReader]):
     reader : DatReader
         reference to the DatReader instance once :meth:`read` has been called
     """
+
+    reader: DatReader | None
 
     def __init__(self, file_name: str, specification: Specification | None) -> None:
         """
@@ -1238,9 +1456,15 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
 
         self.files[file_name] = df
 
-        vf = self._dv_set_value if df.reader.use_dat_value else self._simple_set_value
+        reader = df.reader
+        if reader is None:
+            raise SpecificationError(
+                SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
+                f'No reader for "{file_name}"',
+            )
+        vf = self._dv_set_value if reader.use_dat_value else self._simple_set_value
 
-        for key, spec_row in df.reader.specification.fields.items():
+        for key, spec_row in reader.specification.fields.items():
             if spec_row.key:
                 spec_row_key = spec_row.key
                 try:
@@ -1262,11 +1486,11 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
                 if not self.read_options.get("auto_build_index") and not key_offset and key_id:
                     df_other_reader.build_index(key_id)
 
-                index = df.reader.table_columns[key]["index"]
+                index = reader.table_columns[key]["index"]
 
-                for i, row in enumerate(df.reader.table_data):
+                for i, row in enumerate(reader.table_data):
                     try:
-                        df.reader.table_data[i][index] = vf(
+                        reader.table_data[i][index] = vf(
                             row[index],
                             df_other_reader,
                             key_id,
@@ -1285,9 +1509,9 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
                         ) from e
             elif spec_row.enum:
                 const_enum = getattr(self.specification.constants, spec_row.enum)
-                index = df.reader.table_columns[key]["index"]
-                for i, row in enumerate(df.reader.table_data):
-                    df.reader.table_data[i][index] = vf(
+                index = reader.table_columns[key]["index"]
+                for i, row in enumerate(reader.table_data):
+                    reader.table_data[i][index] = vf(
                         value=row[index], other=const_enum, key=None, offset=0
                     )
 

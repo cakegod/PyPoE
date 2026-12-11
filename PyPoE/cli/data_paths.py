@@ -5,16 +5,25 @@ import os
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 
+from PyPoE.cli.configuration import ConfigError, ConfigKey
 from PyPoE.cli.export_config import config
-from PyPoE.game.constants import VERSION
+from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.installation import PoEPath
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
 
 DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
 DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
+
+
+class Sequel(IntEnum):
+    """Which Path of Exile game a data source or table path belongs to."""
+
+    POE1 = 1
+    POE2 = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +67,7 @@ def _cached_roots(cache: Path, patch: PatchVersion | None) -> Iterator[Path]:
         if patch is not None:
             yield root / patch.value
         elif root.is_dir():
-            candidates = []
+            candidates: list[tuple[tuple[int, ...], Path]] = []
             for path in root.iterdir():
                 if path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name):
                     candidates.append((PatchVersion(path.name).sort_key, path))
@@ -76,6 +85,16 @@ def _local_path(value: str) -> Path:
     if path.name.casefold() == "bundles2" and (path / "_.index.bin").is_file():
         return path.parent
     return path
+
+
+def _configured_path(key: ConfigKey, *, safe: bool = True) -> str | None:
+    """Return a configured path option, or ``None`` when it is not saved."""
+    if not config.option.get(key):
+        return None
+    value = config.get_option(key, safe=safe)
+    if not isinstance(value, str):
+        raise ConfigError(f"{key} must be a filesystem path")
+    return value
 
 
 def _is_poe2_root(value: object) -> bool:
@@ -122,23 +141,27 @@ def resolve_data_root(
     if poe2:
         if env_path := os.environ.get("PYPOE2_DATA_DIR"):
             return _local_path(env_path)
-        if config.option.get("poe2_data_dir"):
-            return _local_path(config.get_option("poe2_data_dir", safe=False))
+        if (data_dir := _configured_path(ConfigKey.POE2_DATA_DIR, safe=False)) is not None:
+            return _local_path(data_dir)
         if base_path and _is_poe2_root(base_path):
             return _local_path(base_path)
-    elif config.option.get("ggpk_path"):
-        return _local_path(config.get_option("ggpk_path"))
+    elif (ggpk_path := _configured_path(ConfigKey.GGPK_PATH)) is not None:
+        return _local_path(ggpk_path)
 
     for path in _cached_roots(cache, None):
         if (path / Index.PATH).is_file() or (path / ("Data/Balance" if poe2 else "Data")).is_dir():
             return path
 
     if poe2:
-        fallback = config.option.get("ggpk_path")
+        fallback = config.option.get(ConfigKey.GGPK_PATH)
         if isinstance(fallback, str) and _is_poe2_root(fallback):
             return _local_path(fallback)
-    elif paths := PoEPath(version, config.get_option("distributor")).get_installation_paths():
-        return Path(paths[0])
+    else:
+        distributor = config.get_option(ConfigKey.DISTRIBUTOR)
+        if not isinstance(distributor, DISTRIBUTOR):
+            raise ConfigError("distributor must be a registered distributor")
+        if paths := PoEPath(version, distributor).get_installation_paths():
+            return Path(paths[0])
 
     game = "PoE 2" if poe2 else "PoE 1"
     raise FileNotFoundError(

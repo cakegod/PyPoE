@@ -174,6 +174,8 @@ class AbstractKeyValueFile(AbstractFile, defaultdict):
     version = None
     extends = None
 
+    name: str
+
     SECTIONS = {}
 
     EXTENSION = ""
@@ -226,7 +228,10 @@ class AbstractKeyValueFile(AbstractFile, defaultdict):
     #
     @property
     def parent_or_file_system(self) -> Union["AbstractKeyValueFile", FileSystem]:
-        return self._parent_file or self._parent_file_system
+        parent = self._parent_file or self._parent_file_system
+        if parent is None:
+            raise AttributeError("Key-value file has no parent file or file system")
+        return parent
 
     #
     # Special

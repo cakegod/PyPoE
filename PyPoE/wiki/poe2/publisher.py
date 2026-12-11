@@ -24,6 +24,7 @@ except Exception:
 
 from PyPoE import __version__
 from PyPoE.cli.commands import BaseHandler
+from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.cli.export_paths import fix_path, get_content_path
@@ -364,7 +365,7 @@ class WikiHandler(WikiArguments):
             return
 
         # First row is handled separately to prompt the user for his password
-        url = cmdargs.wiki_url or WIKIS.get(config.get_option("language", safe=False))
+        url = cmdargs.wiki_url or WIKIS.get(config.get_option(ConfigKey.LANGUAGE, safe=False))
         if url is None:
             console('There is no wiki defined for language "%s"' % cmdargs.language, msg=Msg.error)
             return

@@ -18,7 +18,7 @@ class TemplateMatch(TypedDict):
     kwargs: OrderedDict[str, str]
 
 
-_INCLUDE_TAGS = {"includeonly", "noinclude", "onlyinclude"}
+_INCLUDE_TAGS: frozenset[str] = frozenset({"includeonly", "noinclude", "onlyinclude"})
 
 
 def find_template(wikitext: str, template_name: str) -> TemplateMatch:
@@ -54,9 +54,17 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
 
 
 class ColumnMapping(TypedDict):
+    """How one DAT column is copied into a wiki template field.
+
+    ``default`` and ``skip_active`` are only consulted by the copy loops that
+    compare a value against a default or restrict a column to active skills.
+    """
+
     template: str
     condition: NotRequired[Callable[..., bool] | None]
     format: NotRequired[Callable[..., object] | None]
+    default: NotRequired[object]
+    skip_active: NotRequired[bool]
 
 
 ColumnMap = tuple[tuple[str, ColumnMapping], ...]

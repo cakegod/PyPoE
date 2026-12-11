@@ -3,19 +3,23 @@
 import os
 from collections import OrderedDict
 from functools import partialmethod
+from typing import ClassVar
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.game.formats.idl import IDLFile
+from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.images import crop_icon, decode_dds
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
 
 class IncursionRoomWikiCondition(parser.WikiCondition):
-    COPY_KEYS = ()
+    COPY_KEYS: ClassVar[tuple[str, ...]] = ()
 
     NAME = "Incursion room"
     ADD_INCLUDE = False
@@ -53,9 +57,12 @@ class IncursionRoomParser(parser.BaseParser):
     # IncursionRooms is absent from the 0.5.5.10 index.
     _files = []
 
-    def _has_rooms(self):
+    def _has_rooms(self) -> bool:
+        index = self.file_system.index
         try:
-            self.file_system.index.get_file_record("Data/Balance/IncursionRooms.datc64")
+            if index is None:
+                raise KeyError("The data index is not loaded")
+            index.get_file_record("Data/Balance/IncursionRooms.datc64")
             return True
         except (FileNotFoundError, KeyError):
             console(
@@ -70,7 +77,7 @@ class IncursionRoomParser(parser.BaseParser):
         error_msg="Several incursion rooms have not been found:\n%s",
     )
 
-    _COPY_KEYS = OrderedDict(
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         (
             (
                 "Id",
@@ -144,11 +151,11 @@ class IncursionRoomParser(parser.BaseParser):
         )
     )
 
-    _incursion_room_page_name = {
+    _incursion_room_page_name: ClassVar[dict[parser.LanguageKey, str]] = {
         "English": "incursion room",
     }
 
-    def by_rowid(self, parsed_args):
+    def by_rowid(self, parsed_args: BuilderOptions):
         if not self._has_rooms():
             return ExporterResult()
         return self.export(
@@ -156,7 +163,7 @@ class IncursionRoomParser(parser.BaseParser):
             self.rr["IncursionRooms.dat64"][parsed_args.start : parsed_args.end],
         )
 
-    def by_id(self, parsed_args):
+    def by_id(self, parsed_args: BuilderOptions):
         if not self._has_rooms():
             return ExporterResult()
         return self.export(
@@ -164,7 +171,7 @@ class IncursionRoomParser(parser.BaseParser):
             self._incursion_column_index_filter(column_id="Id", arg_list=parsed_args.id),
         )
 
-    def by_name(self, parsed_args):
+    def by_name(self, parsed_args: BuilderOptions):
         if not self._has_rooms():
             return ExporterResult()
         return self.export(
@@ -172,7 +179,7 @@ class IncursionRoomParser(parser.BaseParser):
             self._incursion_column_index_filter(column_id="Name", arg_list=parsed_args.name),
         )
 
-    def export(self, parsed_args, incursion_rooms):
+    def export(self, parsed_args: BuilderOptions, incursion_rooms) -> ExporterResult:
         r = ExporterResult()
 
         if not incursion_rooms:
@@ -202,9 +209,9 @@ class IncursionRoomParser(parser.BaseParser):
                     msg=Msg.warning,
                 )
                 continue
-            data = OrderedDict()
+            data: OrderedDict[str, object] = OrderedDict()
 
-            for row_key, copy_data in self._COPY_KEYS.items():
+            for row_key, copy_data in self._COPY_KEYS:
                 value = incursion_room[row_key]
 
                 condition = copy_data.get("condition")
@@ -230,6 +237,9 @@ class IncursionRoomParser(parser.BaseParser):
                 cmdargs=parsed_args,
             )
 
+            # Template fields are rendered as text, so page names are too.
+            room_name = str(data["name"])
+
             if parsed_args.store_images and incursion_room["UIIcon"]:
                 idl_record = idl_lookup[incursion_room["UIIcon"]]
                 source = idl_record.source
@@ -239,29 +249,27 @@ class IncursionRoomParser(parser.BaseParser):
                 dst_img = crop_icon(
                     atlases[source], idl_record.x1, idl_record.y1, idl_record.w, idl_record.h
                 )
+                icon_name = str(data["icon"])
                 dst_img.save(
-                    os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
+                    os.path.join(self._img_path, f"{icon_name} incursion room icon.png")
                 )
+
+            wiki_page: list[WikiPageEntry] = [
+                {
+                    "page": room_name,
+                    "condition": cond,
+                },
+                {
+                    "page": room_name
+                    + " (%s)" % (self._incursion_room_page_name[get_language()]),
+                    "condition": cond,
+                },
+            ]
 
             r.add_result(
                 text=cond,
-                out_file="incursion_room_%s.txt" % data["name"],
-                wiki_page=[
-                    {
-                        "page": data["name"],
-                        "condition": cond,
-                    },
-                    {
-                        "page": data["name"]
-                        + " (%s)"
-                        % (
-                            self._incursion_room_page_name[
-                                config.get_option("language", safe=False)
-                            ]
-                        ),
-                        "condition": cond,
-                    },
-                ],
+                out_file="incursion_room_%s.txt" % room_name,
+                wiki_page=wiki_page,
                 wiki_message="Incursion room updater",
             )
 

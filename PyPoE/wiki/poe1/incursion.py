@@ -4,6 +4,7 @@ import os
 from collections import OrderedDict
 from functools import partialmethod
 
+from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.game.formats.idl import IDLFile
@@ -200,7 +201,7 @@ class IncursionRoomParser(parser.BaseParser):
                 value = incursion_room[row_key]
 
                 condition = copy_data.get("condition")
-                if condition is not None and not condition(incursion_room):
+                if callable(condition) and not condition(incursion_room):
                     continue
 
                 # Skip default values to reduce size of template
@@ -208,7 +209,7 @@ class IncursionRoomParser(parser.BaseParser):
                     continue
 
                 fmt = copy_data.get("format")
-                if fmt:
+                if callable(fmt):
                     value = fmt(value)
                 data[copy_data["template"]] = value
 
@@ -235,7 +236,7 @@ class IncursionRoomParser(parser.BaseParser):
                     os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
                 )
 
-            language = config.get_option("language")
+            language = config.get_option(ConfigKey.LANGUAGE)
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
             page = data["name"]
             if appendix is not None:
@@ -251,7 +252,7 @@ class IncursionRoomParser(parser.BaseParser):
                     },
                     {
                         "page": data["name"]
-                        + " (%s)" % (self._incursion_room_page_name[config.get_option("language")]),
+                        + " (%s)" % (self._incursion_room_page_name[config.get_option(ConfigKey.LANGUAGE)]),
                         "condition": cond,
                     },
                 ],

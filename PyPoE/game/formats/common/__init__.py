@@ -44,14 +44,10 @@ from collections.abc import Callable
 from enum import IntEnum
 from io import BytesIO
 from time import sleep
-from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, Union
+from typing import Generic, Literal, Protocol, TypeVar, Union, overload
 from urllib import parse, request
 
 from PyPoE.cli.console import Msg, console
-
-if TYPE_CHECKING:
-    from PyPoE.game.storage.filesystem import FileSystemNode
-
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
@@ -328,7 +324,10 @@ class AbstractFileSystemNode(ReprMixin):
         self.parent = parent
         self.file_system_type: FILE_SYSTEM_TYPES = file_system_type
         self.is_file: bool = is_file
-        self.children: dict[str, FileSystemNode] = {}
+        self.children: dict[str, AbstractFileSystemNode] = {}
+
+    def __bytes__(self) -> bytes:
+        return self.data
 
     def __getitem__(self, item: str) -> "AbstractFileSystemNode":
         """
@@ -405,7 +404,7 @@ class AbstractFileSystemNode(ReprMixin):
         raise NotImplementedError
 
     @property
-    def files(self) -> list["FileSystemNode"]:
+    def files(self) -> list["AbstractFileSystemNode"]:
         """
         Returns a list of nodes which belong to files
 
@@ -417,7 +416,7 @@ class AbstractFileSystemNode(ReprMixin):
         return [child for child in self.children.values() if child.is_file]
 
     @property
-    def directories(self) -> list["FileSystemNode"]:
+    def directories(self) -> list["AbstractFileSystemNode"]:
         """
         Returns a list of nodes which belong to directories
 
@@ -487,12 +486,28 @@ class AbstractFileSystemNode(ReprMixin):
         """
         return "/".join([n.name for n in self.get_parent(make_list=True)])
 
+    @overload
+    def get_parent(
+        self,
+        n: int = -1,
+        stop_at: Union["AbstractFileSystemNode", None] = None,
+        make_list: Literal[True] = True,
+    ) -> list["AbstractFileSystemNode"]: ...
+
+    @overload
+    def get_parent(
+        self,
+        n: int = -1,
+        stop_at: Union["AbstractFileSystemNode", None] = None,
+        make_list: Literal[False] = False,
+    ) -> "AbstractFileSystemNode": ...
+
     def get_parent(
         self,
         n: int = -1,
         stop_at: Union["AbstractFileSystemNode", None] = None,
         make_list: bool = False,
-    ) -> "AbstractFileSystemNode":
+    ) -> "list[AbstractFileSystemNode] | AbstractFileSystemNode":
         """
         Gets the n-th parent or returns root parent if at top level.
         Negative values for n will iterate until the root is found.
@@ -581,4 +596,4 @@ class AbstractFileSystemNode(ReprMixin):
                 node.extract_to(dir_path)
         else:
             with open(dir_path, "wb") as f:
-                f.write(bytes(self))
+                f.write(self.data)

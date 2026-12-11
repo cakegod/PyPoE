@@ -326,6 +326,8 @@ class TranslationStringFormatResult:
         List of used values
     extra_strings
         Dictionary of extra strings
+    markers
+        Set of marker quantifier ids
     formatted_values
         List of formatted stat values
     """
@@ -334,6 +336,7 @@ class TranslationStringFormatResult:
     unused: list[QuantifiedValue]
     values: list[QuantifiedValue]
     extra_strings: dict[str, str]
+    markers: set[str]
     formatted_values: list[tuple[str, str] | None]
 
 
@@ -718,7 +721,7 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
             Returns a TranslationStringFormatResult dataclass
         """
 
-        quantified, extra_strings, formats = self.quantifier.handle(values, is_range)
+        quantified, extra_strings, markers, formats = self.quantifier.handle(values, is_range)
 
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
@@ -774,7 +777,7 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
                 raise
 
         return TranslationStringFormatResult(
-            string, unused, quantified, extra_strings, formatted_values
+            string, unused, quantified, extra_strings, markers, formatted_values
         )
 
     def match_range(self, values: Sequence[StatNumber]) -> int:
@@ -1109,7 +1112,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         except KeyError:
             self._warn_uncaptured(handler_name)
             return None
-        if f.handler is None:
+        if f.handler is None and f.type is not TranslationQuantifier.QuantifierTypes.MARKER:
             # TODO: Show a warning here, not an error.
             # self._warn_uncaptured(handler_name)
             return None
@@ -1154,7 +1157,10 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                         warnings.warn(
                             f'Broken quantifier "{string}" - Error: {e}', TranslationWarning
                         )
-                elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
+                elif handler.type in (
+                    TranslationQuantifier.QuantifierTypes.STRING,
+                    TranslationQuantifier.QuantifierTypes.MARKER,
+                ):
                     self.string_handlers[handler.id] = args
             else:
                 # TODO: Throwing an error here prevents anything from being done when an
@@ -1167,7 +1173,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     def handle(
         self, values: Sequence[StatInput], is_range: Sequence[bool]
-    ) -> tuple[list[QuantifiedValue], dict[str, str], list["TranslationQuantifier"]]:
+    ) -> tuple[list[QuantifiedValue], dict[str, str], set[str], list["TranslationQuantifier"]]:
         """
         Handle the given values based on the registered quantifiers.
 
@@ -1181,13 +1187,11 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
         Returns
         -------
-            Returns a handled list of values and a dictionary of handled
-            strings
+            Returns a handled list of values, a dictionary of handled
+            strings, a set of marker ids and the format strings for each value
 
             The keys of the dictionary refer to the translation quantifier
             string used
-
-            The format strings for each value
         """
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(is_range)
@@ -1214,16 +1218,22 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 quantified[i] = self._whole_float_to_int(value)
 
         strings: dict[str, str] = OrderedDict()
+        markers: set[str] = set()
         for handler_name, args in self.string_handlers.items():
             quantifier = self._get_handler_func(handler_name)
-            if quantifier is None or quantifier.handler is None:
+            if quantifier is None:
+                continue
+            if quantifier.type is TranslationQuantifier.QuantifierTypes.MARKER:
+                markers.add(handler_name)
+                continue
+            if quantifier.handler is None:
                 continue
             value = quantifier.handler(*args)
             if not isinstance(value, str):
                 raise TypeError(f"Translation quantifier {handler_name!r} did not return text")
             strings[handler_name] = value
 
-        return quantified, strings, formats
+        return quantified, strings, markers, formats
 
     def handle_reverse(self, values: list[StatNumber | str]) -> list[int]:
         """
@@ -1279,6 +1289,7 @@ class TranslationQuantifier(TranslationReprMixin[object]):
     class QuantifierTypes(IntEnum):
         INT = 1
         STRING = 2
+        MARKER = 3
 
     __slots__ = [
         "id",
@@ -1546,8 +1557,10 @@ class TranslationResult(TranslationReprMixin[object]):
     source_values
         List of the original values passed before the translation occurred
     extra_strings
-        List of dictionary containing extra strings returned.
+        List of dictionaries containing extra strings returned.
         The key is the quantifier id used and the value is the string returned.
+    markers
+        List of marker id sets returned for each translation.
     string_instances
         List of TranslationString instances corresponding to each of the found
         translations in the working language
@@ -1566,6 +1579,7 @@ class TranslationResult(TranslationReprMixin[object]):
         "source_ids",
         "source_values",
         "extra_strings",
+        "markers",
         "string_instances",
     ]
 
@@ -1583,6 +1597,7 @@ class TranslationResult(TranslationReprMixin[object]):
         source_ids,
         source_values,
         extra_strings,
+        markers,
         string_instances,
     ):
         self.found: list[Translation] = found
@@ -1599,6 +1614,7 @@ class TranslationResult(TranslationReprMixin[object]):
         self.source_ids: list[str] = source_ids
         self.source_values: list[int] | list[tuple[int, int]] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
+        self.markers: list[set[str]] = markers
         self.string_instances: list[TranslationString] = string_instances
 
     @property
@@ -2176,6 +2192,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         unused = []
         values_parsed = []
         extra_strings = []
+        markers = []
         string_instances = []
         formatted_values = {}
         for i, tr in enumerate(trans_found):
@@ -2197,6 +2214,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 if full_result:
                     unused.append(result.unused)
                     extra_strings.append(result.extra_strings)
+                    markers.append(result.markers)
             else:
                 trans_found_lines.append("")
                 values_parsed.append([])
@@ -2215,6 +2233,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 source_ids=tags,
                 source_values=values,
                 extra_strings=extra_strings,
+                markers=markers,
                 string_instances=string_instances,
             )
         if only_values:
@@ -3050,8 +3069,7 @@ TranslationQuantifier(
 #
 TranslationQuantifier(
     id="custom_hidden",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-    handler=lambda: True,
+    type=TranslationQuantifier.QuantifierTypes.MARKER,
     arg_size=0,
 )
 

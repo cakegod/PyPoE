@@ -567,3 +567,49 @@ def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
         "English",
         "German",
     ]
+
+
+@pytest.fixture
+def poe2_custom_file():
+    previous = translations._custom_translation_file
+    translations.set_custom_translation_file(sequel=2)
+    try:
+        yield translations.get_custom_translation_file(sequel=2)
+    finally:
+        translations._custom_translation_file = previous
+
+
+def test_custom_hidden_is_a_marker_not_text(poe2_custom_file):
+    stat = "local_weapon_implicit_hidden_%_base_damage_is_fire"
+
+    result = poe2_custom_file.get_translation([stat], {stat: (100, 100)}, full_result=True)
+
+    assert result.lines == ["100% of this Weapon's base Physical Damage Converted to Fire Damage"]
+    assert result.markers == [{"custom_hidden"}]
+    assert result.extra_strings == [OrderedDict()]
+
+
+def test_marker_and_text_quantifiers_are_handled_differently():
+    handler = translations.TranslationQuantifierHandler()
+    types = translations.TranslationQuantifier.QuantifierTypes
+    marker = translations.TranslationQuantifier(id="test_marker_quantifier", type=types.MARKER)
+    text = translations.TranslationQuantifier(
+        id="test_text_quantifier", type=types.STRING, handler=lambda: "text"
+    )
+    bad = translations.TranslationQuantifier(
+        id="test_bad_text_quantifier", type=types.STRING, handler=lambda: True
+    )
+    try:
+        handler.string_handlers[marker.id] = []
+        handler.string_handlers[text.id] = []
+        _quantified, strings, markers, _formats = handler.handle([], [])
+        assert markers == {marker.id}
+        assert strings == OrderedDict(((text.id, "text"),))
+
+        handler.string_handlers[bad.id] = []
+        with pytest.raises(TypeError, match="did not return text"):
+            handler.handle([], [])
+    finally:
+        for name in (marker.id, text.id, bad.id):
+            translations.TranslationQuantifierHandler.handlers.pop(name, None)
+            translations.TranslationQuantifierHandler.reverse_handlers.pop(name, None)

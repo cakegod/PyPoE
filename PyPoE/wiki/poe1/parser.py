@@ -1574,7 +1574,7 @@ class BaseParser(ParserPrimitives):
             for i, line in enumerate(result.lines):
                 if line:
                     # Append "(Hidden)" to custom hidden stats
-                    if "custom_hidden" in result.extra_strings[i]:
+                    if "custom_hidden" in result.markers[i]:
                         line = self._format_custom_hidden(line)
 
                     # Format veiled stats

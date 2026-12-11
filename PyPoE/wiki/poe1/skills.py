@@ -21,6 +21,7 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import SkillSelection
+from PyPoE.wiki.skill_effects import unique_effects
 from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = ["SkillHandler"]
@@ -1017,22 +1018,20 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         )
 
     def _effects_from_named_skills(self, active_skills):
-        gra_eff = OrderedDict()
-        self.rr["GrantedEffects.dat64"].build_index("ActiveSkill")
-        for skill in active_skills:
-            if skill["DisplayedName"]:
-                for effect in self.rr["GrantedEffects.dat64"].index["ActiveSkill"][skill]:
-                    gra_eff[effect["Id"]] = effect
-        return gra_eff.values()
+        table = self.rr["GrantedEffects.dat64"]
+        table.ensure_index("ActiveSkill")
+        index = table.index["ActiveSkill"]
+        return unique_effects(
+            effect for skill in active_skills if skill["DisplayedName"] for effect in index[skill]
+        )
 
     def _effects_from_gems(self, gem_effects):
-        gra_eff = OrderedDict()
-        for gem in gem_effects:
-            for key in self._GEM_EFFECT_COLUMNS:
-                effect = gem[key]
-                if effect:
-                    gra_eff[effect["Id"]] = effect
-        return gra_eff.values()
+        return unique_effects(
+            effect
+            for gem in gem_effects
+            for key in self._GEM_EFFECT_COLUMNS
+            if (effect := gem[key])
+        )
 
     def export(self, parsed_args, skills):
         self._image_init(parsed_args=parsed_args)

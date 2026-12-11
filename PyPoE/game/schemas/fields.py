@@ -153,7 +153,7 @@ Documentation
 
 .. autoclass:: Specification
 
-.. autoclass:: File
+.. autoclass:: TableSpec
 
 .. autoclass:: Field
 
@@ -176,9 +176,9 @@ __all__ = [
     "FieldKind",
     "FieldName",
     "FieldType",
-    "File",
     "Specification",
     "TableName",
+    "TableSpec",
     "VirtualField",
     "is_list_field_type",
 ]
@@ -244,7 +244,7 @@ class _Common:
         return {k: getattr(self, k) for k in self.__slots__}
 
 
-class Specification(dict[FieldKey, "File"]):
+class Specification(dict[FieldKey, "TableSpec"]):
     """
     Specification file
     """
@@ -255,8 +255,8 @@ class Specification(dict[FieldKey, "File"]):
     def __init__(
         self,
         sequel: int,
-        *args: Mapping[FieldKey, "File"] | Iterable[tuple[FieldKey, "File"]],
-        **kwargs: "File",
+        *args: Mapping[FieldKey, "TableSpec"] | Iterable[tuple[FieldKey, "TableSpec"]],
+        **kwargs: "TableSpec",
     ) -> None:
         self.sequel = sequel
         self.constants = constants.sequel(sequel)
@@ -388,9 +388,9 @@ class Specification(dict[FieldKey, "File"]):
         return {k: v.as_dict() for k, v in self.items()}
 
 
-class File:
+class TableSpec:
     """
-    Represents a single file in the specification.
+    Represents the schema of one table in the specification.
 
     Parameters
     ----------
@@ -707,10 +707,6 @@ class Field(_Common, ReprMixin):
 
     def __getitem__(self, item: str) -> object:
         return getattr(self, item)
-
-
-TableSpec = File
-"""Schema for one table; the loaded rows live in :class:`Table`."""
 
 
 class VirtualField(_Common, ReprMixin):

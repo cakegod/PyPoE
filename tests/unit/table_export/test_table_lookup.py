@@ -6,13 +6,13 @@ import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas.fields import Field, File, Specification
+from PyPoE.game.schemas.fields import Field, Specification, TableSpec
 from PyPoE.table_export.command import DatExportError, DatExportHandler, ExportPlan, TableRequest
 
 
 @pytest.fixture
 def spec():
-    return Specification(1, {"TestSpec.dat": File(fields=(Field("int", name="Value"),))})
+    return Specification(1, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def test_missing_table_raises_with_candidates(data_root, spec):
 
 @pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(tmp_path, suffix, x64):
-    spec = Specification(2, {"TestSpec.dat": File(fields=(Field("int", name="Value"),))})
+    spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)
     (folder / ("TestSpec" + suffix)).write_bytes(struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER)

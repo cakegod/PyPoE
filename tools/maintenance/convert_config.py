@@ -28,7 +28,7 @@ def convert_spec(inpath, outpath):
         file = spec[file_key]
 
         add_comments(spec.comments[file_key], 4)
-        out.append(" " * 4 + "'%s': File(" % file_key)
+        out.append(" " * 4 + "'%s': TableSpec(" % file_key)
         for subsection_key in file:
             subsection = file[subsection_key]
             add_comments(file.comments[subsection_key], 8)
@@ -81,7 +81,7 @@ from collections import OrderedDict
 # 3rd-party
 
 # self
-from PyPoE.game.schemas.fields import Field, File, Specification, VirtualField
+from PyPoE.game.schemas.fields import Field, TableSpec, Specification, VirtualField
 
 # =============================================================================
 # Globals

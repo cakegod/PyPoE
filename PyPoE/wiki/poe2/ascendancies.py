@@ -113,9 +113,14 @@ class AscendancyParser(parser.BaseParser):
                 )
                 continue
 
+            # 1.0 stores the public ascendancy name in Name. The older patch
+            # only has the internal character id here, so keep that output.
+            display_name = (
+                row["Name"] if getattr(self.specification, "poe2_patch", None) else game_id(row)
+            )
             data = OrderedDict(
                 (
-                    ("name", game_id(row)),
+                    ("name", display_name),
                     ("flavour_text", "''%s''" % flavour_text),
                 )
             )

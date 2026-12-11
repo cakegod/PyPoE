@@ -281,7 +281,7 @@ class AllCommandHandler:
             tracemalloc.start()
         started = time.perf_counter()
         self._page_number = 0
-        output_dir = args.wiki_output
+        output_dir = getattr(args, "wiki_output", None)
         output_stream = output_manifest = output_digest = None
         if output_dir is not None:
             if output_dir.exists() and any(output_dir.iterdir()):

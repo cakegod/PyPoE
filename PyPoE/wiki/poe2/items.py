@@ -77,8 +77,7 @@ def _type_factory(
             data_type = extended_type or base_item_type
             idx = data_type[row_index] if row_index else data_type.rowid
 
-            if index_column not in file.index:
-                file.build_index(index_column)
+            file.ensure_index(index_column)
 
             data: DatRecord | list[DatRecord] = []
             try:
@@ -1248,8 +1247,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if ge["IsSupport"]:
             max_level = 1
 
-            if "SkillGem" not in self.rr["SupportGems.dat64"].index:
-                self.rr["SupportGems.dat64"].build_index("SkillGem")
+            self.rr["SupportGems.dat64"].ensure_index("SkillGem")
 
             try:
                 supportGem = self.rr["SupportGems.dat64"].index["SkillGem"][skill_gem.rowid]
@@ -1298,8 +1296,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         return min(max_level, self._INHERENT_SKILL_MAX_LEVEL)
 
     def _type_inherent_skill(self, infobox, base_item_type):
-        if "BaseItemType" not in self.rr["ItemInherentSkills.dat64"].index:
-            self.rr["ItemInherentSkills.dat64"].build_index("BaseItemType")
+        self.rr["ItemInherentSkills.dat64"].ensure_index("BaseItemType")
 
         items = (
             self.rr["ItemInherentSkills.dat64"].index["BaseItemType"].get(base_item_type.rowid, [])
@@ -1661,8 +1658,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     )
 
     def _type_map_extra(self, infobox, base_item_type, waystone):
-        if "Tier" not in self.rr["MapTiers.dat64"].index:
-            self.rr["MapTiers.dat64"].build_index("Tier")
+        self.rr["MapTiers.dat64"].ensure_index("Tier")
 
         for map_tier in self.rr["MapTiers.dat64"]:
             if map_tier["Tier"] == waystone["Tier"]:
@@ -1685,8 +1681,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     )
 
     def _type_essence_extra(self, infobox, base_item_type, essence):
-        if "Essence" not in self.rr["EssenceMods.dat64"].index:
-            self.rr["EssenceMods.dat64"].build_index("Essence")
+        self.rr["EssenceMods.dat64"].ensure_index("Essence")
 
         essence_mods = self.rr["EssenceMods.dat64"].index["Essence"][essence]
         if len(essence_mods) == 0:
@@ -1793,8 +1788,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         )
 
         # Stats
-        if "SoulCore" not in self.rr["SoulCoreStats.dat64"].index:
-            self.rr["SoulCoreStats.dat64"].build_index("SoulCore")
+        self.rr["SoulCoreStats.dat64"].ensure_index("SoulCore")
 
         for sc in self.rr["SoulCoreStats.dat64"].index["SoulCore"][soulcore]:
             if sc["StatCategory"]["Display"]:
@@ -2134,8 +2128,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         # Prepend charm slots implicit for belts
         if base_item_type["ItemClass"]["Id"] == "Belt":
-            if "Id" not in self.rr["Mods.dat64"].index:
-                self.rr["Mods.dat64"].build_index("Id")
+            self.rr["Mods.dat64"].ensure_index("Id")
             base_item_type["Implicit_Mods"].insert(
                 0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"]
             )
@@ -2216,10 +2209,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         self._image_init(parsed_args)
 
         r = ExporterResult()
-        self.rr["BaseItemTypes.dat64"].build_index("Name")
+        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
 
         if self._language != "English" and parsed_args.english_file_link:
-            self.rr2["BaseItemTypes.dat64"].build_index("Name")
+            self.rr2["BaseItemTypes.dat64"].ensure_index("Name")
 
         console("Processing item information...")
         self.num_processed = 0

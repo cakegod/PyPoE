@@ -344,6 +344,26 @@ class TestDatValue:
 #
 
 
+def test_ensure_index_does_not_rebuild_an_existing_index(rr_instance):
+    table = rr_instance["Other.dat"]
+    table.ensure_index("Value")
+    first = table.index["Value"]
+
+    table.ensure_index("Value")
+
+    assert table.index["Value"] is first
+
+
+def test_build_index_can_still_rebuild(rr_instance):
+    table = rr_instance["Other.dat"]
+    table.build_index("Value")
+    first = table.index["Value"]
+
+    table.build_index("Value")
+
+    assert table.index["Value"] is not first
+
+
 def test_dat_file(testspec_dat_file, dat_specification):
     df = dat.DatFile("TestSpec.dat", specification=dat_specification)
     dr = df.read(testspec_dat_file)

@@ -899,6 +899,19 @@ class DatReader(ReprMixin):
                     key = row[column]
                     self.index[column][key].append(row)
 
+    def ensure_index(self, column=None):
+        """Build the requested indexes only if they are not built yet."""
+        if column is None:
+            missing = [name for name in self.columns_unique if name not in self.index]
+        elif isinstance(column, str):
+            missing = [] if column in self.index else [column]
+        elif isinstance(column, Iterable):
+            missing = [name for name in column if name not in self.index]
+        else:
+            raise TypeError("column must be a string, an iterable of strings, or None")
+        if missing:
+            self.build_index(missing)
+
     def row_iter(self):
         """
         Returns

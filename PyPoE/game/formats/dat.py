@@ -1526,10 +1526,11 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
                     except SpecificationError as e:
                         raise SpecificationError(
                             e.code,
-                            "%(fn)s:%(rn)s->%(on)s:%(msg)s"
+                            "%(fn)s row %(row)s column %(cn)s -> %(on)s: %(msg)s"
                             % {
                                 "fn": file_name,
-                                "rn": key,
+                                "row": i,
+                                "cn": key,
                                 "on": spec_row.key,
                                 "msg": e.msg,
                             },

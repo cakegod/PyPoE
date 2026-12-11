@@ -522,7 +522,7 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
 
     raw = read({})
     assert raw["Main.dat"][1]["ForeignKey"] == 1
-    assert "Data/Other.dat" not in raw.files
+    assert "Data/Other.dat" not in raw.open_files
 
     projected = read({"Main.dat": ("ForeignKey",)})
     row = projected["Main.dat"][1]

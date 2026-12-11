@@ -1469,8 +1469,8 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         DatFile
             Returns the given DatFile instance
         """
-        if file_name in self.files:
-            return self.files[file_name]
+        if file_name in self.open_files:
+            return self.open_files[file_name]
 
         df = self._create_instance(file_name)
 
@@ -1479,7 +1479,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
         # print(df)
 
-        self.files[file_name] = df
+        self.open_files[file_name] = df
 
         reader = df.reader
         if reader is None:

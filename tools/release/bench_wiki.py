@@ -28,6 +28,10 @@ from PyPoE.cli import export
 from PyPoE.wiki.poe2 import batch
 from tools.release.page_hash import _make_renderer, hash_pages
 
+# The three-run minimum at e2ea4c16. Reject a change above the 10% guard.
+BASELINE_CPU = 156.187
+CPU_LIMIT = BASELINE_CPU * 1.10
+
 
 class _PeakRss:
     """Sample process RSS while one run is active."""
@@ -136,11 +140,17 @@ def _main(argv: list[str]) -> int:
         )
 
     cpus = [result.cpu for result in results]
+    minimum = min(cpus)
+    passed = minimum <= CPU_LIMIT
     print(
-        "BENCH_MEDIAN cpu=%.3f min=%.3f runs=%d" % (statistics.median(cpus), min(cpus), len(cpus)),
+        "BENCH_MEDIAN cpu=%.3f min=%.3f runs=%d" % (statistics.median(cpus), minimum, len(cpus)),
         flush=True,
     )
-    return 0 if all(result.rc == 0 and result.failures == 0 for result in results) else 1
+    print(
+        "BENCH_GUARD baseline=%.3f limit=%.3f passed=%s" % (BASELINE_CPU, CPU_LIMIT, passed),
+        flush=True,
+    )
+    return 0 if passed and all(result.rc == 0 and result.failures == 0 for result in results) else 1
 
 
 def main(argv=None) -> int:

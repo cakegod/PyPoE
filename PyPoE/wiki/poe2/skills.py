@@ -290,8 +290,7 @@ class SkillParserShared(parser.BaseParser):
 
     def _index_for(self, table_name, column):
         table = self.rr[table_name]
-        if column not in table.index:
-            table.build_index(column)
+        table.ensure_index(column)
         return table.index[column]
 
     @property
@@ -978,7 +977,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
 
     def _effects_from_named_skills(self, active_skills):
         gra_eff = OrderedDict()
-        self.rr["GrantedEffects.dat64"].build_index("ActiveSkill")
+        self.rr["GrantedEffects.dat64"].ensure_index("ActiveSkill")
         for skill in active_skills:
             if skill["DisplayedName"]:
                 for effect in self.rr["GrantedEffects.dat64"].index["ActiveSkill"][skill]:

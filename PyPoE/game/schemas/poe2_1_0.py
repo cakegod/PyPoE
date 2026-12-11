@@ -1,7 +1,7 @@
 """Path of Exile 2 1.0.0.1 schema overrides.
 
 The generated :mod:`PyPoE.game.schemas.poe2` module describes 0.5.5.10.  The
-1.0.0.1 tables keep almost all of that layout, but six tables changed shape.
+1.0.0.1 tables keep almost all of that layout, but six tables need an override.
 This module copies the generated specification and replaces only those tables.
 """
 

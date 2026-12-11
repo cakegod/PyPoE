@@ -2038,17 +2038,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         "MiscMapItem": _conflict_misc_map_item,
     }
 
-    def _process_purchase_costs(self, source, infobox):
-        for rarity in constants.RARITY:
-            if rarity.id >= 5:
-                break
-            # for i, (item, cost) in enumerate(
-            #         source[rarity.name_lower.title() + 'Purchase'],
-            #         start=1):
-            #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
-            #     infobox[prefix + '_name'] = item['Name']
-            #     infobox[prefix + '_amount'] = cost
-
     def by_id(self, parsed_args):
         return self._export(
             parsed_args, self._item_column_index_filter(column_id="Id", arg_list=parsed_args.id)
@@ -2266,7 +2255,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
             infobox = OrderedDict()
             self._process_base_item_type(base_item_type, infobox)
-            self._process_purchase_costs(base_item_type, infobox)
 
             funcs = self._cls_map.get(cls_id)
             if getattr(self.specification, "poe2_patch", None) and cls_id in (

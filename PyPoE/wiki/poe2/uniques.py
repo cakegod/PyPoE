@@ -103,9 +103,6 @@ class UniquesParser:
             )
         return result
 
-    # The all runner uses the ``all`` method; keep one name for both callers.
-    export = all
-
 
 class UniquesHandler(ExporterHandler):
     def __init__(self, sub_parser):

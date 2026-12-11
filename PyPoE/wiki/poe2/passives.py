@@ -68,7 +68,18 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
     _MAX_STAT_ID: ClassVar[int]
 
     def _build_psg(self, psg_filename: str):
-        return index_passive_graph(self.file_system, psg_filename, PSGFile)
+        try:
+            return index_passive_graph(self.file_system, psg_filename, PSGFile)
+        except OSError:
+            # The 1.0.0.1 CDN returns 403 for the league skill-graph bundle.
+            # Those graphs only supply extra coordinates, not passive rows.
+            if "LeagueSkillGraphs" not in psg_filename:
+                raise
+            warnings.warn(
+                f"Passive graph {psg_filename} is missing from this patch; "
+                "rendering the league passives without graph coordinates."
+            )
+            return {}
 
     def _handle_icon(self, infobox: dict[str, object], passive) -> None:
         file_path = passive["Icon_DDSFile"]

@@ -217,7 +217,9 @@ class AllCommandHandler:
         base_path = wiki_parser._get_poe2_data_path(None, args)
 
         console("PoE 2 data: %s" % base_path)
-        data_context = wiki_parser.DataContext(base_path, get_language())
+        data_context = wiki_parser.DataContext(
+            base_path, get_language(), getattr(args, "patch", None)
+        )
 
         results: list[BuilderReport] = []
         old_quiet = core.quiet

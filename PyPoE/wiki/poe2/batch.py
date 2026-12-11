@@ -14,14 +14,18 @@ from __future__ import annotations
 import argparse
 import ctypes
 import gc
+import hashlib
 import json
 import os
+import re
+import struct
 import threading
 import time
 import traceback
 from collections.abc import Iterable, Sequence, Set
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO, TextIO
 
 try:
     import resource
@@ -156,6 +160,15 @@ class AllCommandHandler:
             action="store_true",
             help="Stop at the first builder failure, including a rendering error.",
         )
+        self.parser.add_argument(
+            "--wiki-output",
+            type=Path,
+            metavar="DIR",
+            help=(
+                "Write every rendered page under DIR as a .wiki file, plus "
+                "pages.jsonl and a length-prefixed pages.stream. Never contacts the wiki."
+            ),
+        )
 
     def _existing_titles(self, path: Path | None) -> set[str] | None:
         if not path:
@@ -189,12 +202,19 @@ class AllCommandHandler:
         return title[:1].upper() + title[1:] if title else title
 
     def _render_result(
-        self, result: Iterable[PageResult], titles: Set[str] | None, fail_fast: bool = False
+        self,
+        result: Iterable[PageResult],
+        titles: Set[str] | None,
+        fail_fast: bool = False,
+        out_dir: Path | None = None,
+        stream: BinaryIO | None = None,
+        digest: hashlib._Hash | None = None,
+        manifest: TextIO | None = None,
     ) -> PageCounts:
         counts = PageCounts()
         for row in result:
             try:
-                row.render()
+                text = row.render()
             except Exception as exc:
                 counts.failures += 1
                 console(f"Failed to render a page: {exc}", msg=Msg.error)
@@ -202,6 +222,33 @@ class AllCommandHandler:
                     break
                 continue
             for candidate in row.candidates:
+                if out_dir is not None and stream is not None:
+                    title_bytes = candidate.title.encode("utf-8")
+                    text_bytes = text.encode("utf-8")
+                    safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", candidate.title).strip(" .")
+                    name = f"{counts.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
+                    (out_dir / name).write_bytes(text_bytes)
+                    if manifest is None or digest is None:
+                        raise RuntimeError("page output is not initialized")
+                    manifest.write(
+                        json.dumps(
+                            {
+                                "title": candidate.title,
+                                "file": name,
+                                "text_bytes": len(text_bytes),
+                            },
+                            ensure_ascii=False,
+                        )
+                        + "\n"
+                    )
+                    stream.write(struct.pack("<I", len(title_bytes)))
+                    stream.write(title_bytes)
+                    stream.write(struct.pack("<I", len(text_bytes)))
+                    stream.write(text_bytes)
+                    digest.update(struct.pack("<I", len(title_bytes)))
+                    digest.update(title_bytes)
+                    digest.update(struct.pack("<I", len(text_bytes)))
+                    digest.update(text_bytes)
                 counts.pages += 1
                 if candidate.blocked:
                     counts.blocked += 1
@@ -231,6 +278,13 @@ class AllCommandHandler:
 
             tracemalloc.start()
         started = time.perf_counter()
+        output_dir = args.wiki_output
+        output_stream = output_manifest = output_digest = None
+        if output_dir is not None:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            output_stream = open(output_dir / "pages.stream", "wb")
+            output_manifest = open(output_dir / "pages.jsonl", "w", encoding="utf-8")
+            output_digest = hashlib.sha256()
         try:
             for index, builder in enumerate(self.jobs, 1):
                 if not old_quiet:
@@ -277,7 +331,15 @@ class AllCommandHandler:
                             result = command.build(source, parsed_args)
                             try:
                                 counts.add(
-                                    self._render_result(result, titles, fail_fast=args.fail_fast)
+                                    self._render_result(
+                                        result,
+                                        titles,
+                                        fail_fast=args.fail_fast,
+                                        out_dir=output_dir,
+                                        stream=output_stream,
+                                        digest=output_digest,
+                                        manifest=output_manifest,
+                                    )
                                 )
                             finally:
                                 del result
@@ -335,6 +397,10 @@ class AllCommandHandler:
                 sampler.stop()
             if trace_memory:
                 tracemalloc.stop()
+            if output_stream is not None:
+                output_stream.close()
+            if output_manifest is not None:
+                output_manifest.close()
 
         total_time = time.perf_counter() - started
         if resource is not None:
@@ -343,6 +409,16 @@ class AllCommandHandler:
             peak = 0.0
         failed = any(row.counts.failures for row in results)
         self._print_summary(results, total_time, peak, titles is not None)
+        if output_dir is not None and output_digest is not None:
+            print(
+                "WROTE %d pages STREAM_BYTES %d SHA256 %s in %s"
+                % (
+                    sum(row.counts.pages for row in results),
+                    (output_dir / "pages.stream").stat().st_size,
+                    output_digest.hexdigest(),
+                    output_dir,
+                )
+            )
         return 1 if failed else 0
 
     @staticmethod

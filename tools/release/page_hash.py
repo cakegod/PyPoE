@@ -73,6 +73,7 @@ class _RenderHook(Protocol):
         result: Iterable[PageResult],
         titles: Set[str] | None,
         fail_fast: bool = False,
+        **kwargs: object,
     ) -> batch.PageCounts: ...
 
 
@@ -86,6 +87,7 @@ def _make_renderer(
         result: Iterable[PageResult],
         titles: Set[str] | None,
         fail_fast: bool = False,
+        **kwargs: object,
     ) -> batch.PageCounts:
         counts = batch.PageCounts()
         for row in result:

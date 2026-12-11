@@ -39,7 +39,7 @@ from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatFile, DatReader, RelationalReader
-from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.identity import Language, TranslationId
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
@@ -939,7 +939,7 @@ class BaseParser(ParserPrimitives):
             default = self.tc["stat_descriptions.csd"].get_translation(
                 result.source_ids, result.source_values, full_result=True, lang=self.lang
             )
-            temp_ids: list[list[str]] = []
+            temp_ids: list[list[TranslationId]] = []
             temp_trans: list[str] = []
 
             for tr in default.found:

@@ -35,6 +35,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_paths import get_content_path
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.identity import TranslationId
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.translations import (
@@ -1501,7 +1502,7 @@ class BaseParser(ParserPrimitives):
             default = self.tc["stat_descriptions.csd"].get_translation(
                 result.source_ids, result.source_values, full_result=True, lang=self.lang
             )
-            temp_ids = []
+            temp_ids: list[list[TranslationId]] = []
             temp_trans = []
 
             for i, tr in enumerate(default.found):

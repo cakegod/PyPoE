@@ -59,7 +59,7 @@ def tf_data(rr):
 
 @pytest.fixture(scope="module")
 def ts(dbase):
-    t = dbase.translations_hash["test_multiple_values"][0]
+    t = dbase.translations_hash[translations.TranslationId("test_multiple_values")][0]
     tl = t.get_language("English")
     # This only has one entry
     return tl.strings[0]
@@ -563,7 +563,10 @@ def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
         "Schaden 10",
         "Life 5",
     ]
-    assert [entry.language for entry in tf.translations_hash["damage"][0].languages] == [
+    assert [
+        entry.language
+        for entry in tf.translations_hash[translations.TranslationId("damage")][0].languages
+    ] == [
         "English",
         "German",
     ]

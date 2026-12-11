@@ -11,6 +11,7 @@ from typing import Generic, NewType, TypeVar
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
 from PyPoE.game.formats.dat import DatReader, DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.identity import GameId
 from PyPoE.game.storage.filesystem import FileSystem
 
 Row = DatRecord | IndexResult
@@ -71,6 +72,10 @@ def _text(row: Row, column: str) -> str:
     if not isinstance(value, str):
         raise TypeError(f"Expected a string in DAT column {column!r}")
     return value
+
+
+def _game_id(row: Row) -> GameId:
+    return GameId(_text(row, "Id"))
 
 
 class _Selection:
@@ -216,20 +221,20 @@ class ItemSelection(_InternalExportSelection[_Result]):
                 item_class: object = item["ItemClassesKey"]
                 if (
                     isinstance(item_class, (DatRecord, IndexResult))
-                    and _text(item_class, "Id") in class_ids
+                    and _game_id(item_class) in class_ids
                 ):
                     selected.append(item)
             items = selected
         return self._export(parsed_args, items)
 
-    def _parse_class_filter(self, parsed_args: Namespace) -> set[str]:
+    def _parse_class_filter(self, parsed_args: Namespace) -> set[GameId]:
         if parsed_args.item_class_id:
             table = self.rr["ItemClasses.dat64"]
-            return {_text(table.index["Id"][cls], "Id") for cls in parsed_args.item_class_id}
+            return {_game_id(table.index["Id"][cls]) for cls in parsed_args.item_class_id}
         if parsed_args.item_class:
             table = self.rr["ItemClasses.dat64"]
             table.build_index("Name")
-            return {_text(table.index["Name"][cls][0], "Id") for cls in parsed_args.item_class}
+            return {_game_id(table.index["Name"][cls][0]) for cls in parsed_args.item_class}
         return set()
 
     def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
@@ -239,9 +244,9 @@ class ItemSelection(_InternalExportSelection[_Result]):
         self.num_processed += 1
 
 
-def _simple_conflict_factory(data: Mapping[str, str]) -> Callable[[object, object, Row], str]:
+def _simple_conflict_factory(data: Mapping[GameId, str]) -> Callable[[object, object, Row], str]:
     def _conflict_handler(self: object, infobox: object, base_item_type: Row) -> str:
-        appendix = data.get(_text(base_item_type, "Id"), "")
+        appendix = data.get(_game_id(base_item_type), "")
         return _text(base_item_type, "Name") + appendix
 
     return _conflict_handler

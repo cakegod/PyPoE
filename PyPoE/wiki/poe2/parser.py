@@ -60,6 +60,7 @@ from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.lua_tokens import format_template_module
 from PyPoE.wiki.parser_base import ParserPrimitives, get_language
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
@@ -702,14 +703,9 @@ def format_result_rows(
     """
     if parsed_args.format == "template":
         return format_template(ordered_dict, template_name, indent)
-    elif parsed_args.format == "module":
-        out = ["{"]
-        for k, v in dict(ordered_dict, debug_id=1).items():
-            if v is not None:
-                out.append('{0} = "{1}", '.format(k, v))
-        out[-1] = out[-1].strip(", ")
-        out.append("}")
-    return "".join(out)
+    if parsed_args.format == "module":
+        return format_template_module(ordered_dict)
+    raise ValueError('Unknown output format "%s"' % parsed_args.format)
 
 
 def make_inter_wiki_links(string):

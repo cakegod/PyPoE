@@ -137,7 +137,7 @@ class WikiCondition(parser.WikiCondition):
     )
 
     NAME = "Skill"
-    INDENT = 40
+    INDENT = 0
     ADD_INCLUDE = False
 
 
@@ -434,9 +434,9 @@ class SkillParserShared(parser.BaseParser):
         # Only the contiguous primary stat-set axis belongs in the legacy Item block.
         # A local gem review retains and reports both full axes separately.
         display_levels = legacy_level_keys(set_levels)
-        if not display_levels:
+        gem_item = gem_effect is not None
+        if not display_levels and not gem_item:
             raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
-        gra_eff_stats_pl = [set_levels[level] for level in display_levels]
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -459,6 +459,98 @@ class SkillParserShared(parser.BaseParser):
                 )
         else:
             tf = self.tc["gem_stat_descriptions.csd"]
+
+        #
+        # Output handling for gem infobox
+        #
+
+        # From ActiveSkills.dat64
+        if act_skill:
+            if act_skill["Description"]:
+                infobox["gem_description"] = parser.process_keywords(
+                    "<br>".join(act_skill["Description"].splitlines())
+                )
+            if act_skill["DisplayedName"]:
+                infobox["active_skill_name"] = act_skill["DisplayedName"]
+            if act_skill["WeaponRequirements"]:
+                wieldable_classes = act_skill["WeaponRequirements"]["WieldableClasses"]
+                infobox["item_class_id_restriction"] = ", ".join(
+                    [game_id(wc["ItemClass"]) for wc in wieldable_classes]
+                )
+
+                # Text displayed in gem
+                reqiured_eq = ""
+                if act_skill["WeaponRequirements"]["String"]:
+                    reqiured_eq = act_skill["WeaponRequirements"]["String"]["Text"]
+                else:
+                    wieldable = []
+                    for wc in wieldable_classes:
+                        if wc["ItemClass"]["ItemClassCategory"]:
+                            wieldable.append(wc["ItemClass"]["ItemClassCategory"]["Text"])
+                        else:
+                            break
+                    reqiured_eq = ", ".join(wieldable)
+
+                infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
+
+        # From GrantedEffects.dat64
+        infobox["skill_id"] = game_id(gra_eff)
+
+        if gra_eff["IsSupport"]:
+            infobox["is_support"] = True
+        else:
+            infobox["cast_time"] = gra_eff["CastTime"] / 1000
+
+        if len(gra_eff["CostTypes"]) > 0:
+            infobox["static_cost_types"] = ",".join(game_id(ct) for ct in gra_eff["CostTypes"])
+            # cost_types are static so no need for 'static_'?
+            # infobox["cost_types"] = ",".join(ct["Id"] for ct in gra_eff["CostTypes"])
+
+        # Module:Skill derives max_level from the emitted progression. An explicit
+        # wikitext value is a string and cannot index its numeric level rows.
+
+        #
+        # Quality stats
+        #
+        qual_stats = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
+            gra_eff, ()
+        )
+
+        if qual_stats:
+            prefix = "quality_type1_"
+            quality_values: dict[str, int] = {}
+            lines = []
+            for row in qual_stats:
+                for stats_key, values_key in (
+                    ("Stats", "StatsValuesPermille"),
+                    ("AltStats", "AltStatValuesPermille"),
+                ):
+                    bonus: dict[str, int] = {
+                        game_id(stat): amount
+                        for stat, amount in zip(row[stats_key], row[values_key], strict=False)
+                        if stat is not None and amount
+                    }
+                    lines.extend(quality_lines(tf, bonus, self.lang))
+                    if stats_key == "Stats":
+                        # Keep alternate bonuses in the tooltip without treating
+                        # them as standard quality in the numeric template fields.
+                        quality_values.update(bonus)
+            if lines:
+                infobox[prefix + "stat_text"] = parser.process_keywords(
+                    self._format_lines(dict.fromkeys(lines))
+                )
+            breakpoints = sorted({1000 / abs(v) for v in quality_values.values() if abs(v) < 1000})
+            if breakpoints:
+                infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
+            self._write_stats(infobox, quality_values.items(), prefix)
+
+        if not display_levels:
+            console(
+                f"{msg_name}: no primary stat-set level 1; exporting without progression.",
+                msg=Msg.warning,
+            )
+            return
+        gra_eff_stats_pl = [set_levels[level] for level in display_levels]
 
         # reformat the datas we need
         level_data = []
@@ -513,7 +605,13 @@ class SkillParserShared(parser.BaseParser):
 
             level_data.append(data)
 
-        max_level = len(level_data) if max_level is None else min(max_level, len(level_data))
+        max_level = min(20, len(level_data), max_level if max_level is not None else 20)
+        first = 0
+        if gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
+            tier = skill_gem["CraftingLevel"]
+            if 1 < tier <= max_level:
+                infobox["gem_min_level"] = tier
+                first = tier - 1
 
         # Find static & dynamic stats..
 
@@ -600,90 +698,6 @@ class SkillParserShared(parser.BaseParser):
             ][0]
 
         #
-        # Output handling for gem infobox
-        #
-
-        # From ActiveSkills.dat64
-        if act_skill:
-            if act_skill["Description"]:
-                infobox["gem_description"] = parser.process_keywords(
-                    "<br>".join(act_skill["Description"].splitlines())
-                )
-            if act_skill["DisplayedName"]:
-                infobox["active_skill_name"] = act_skill["DisplayedName"]
-            if act_skill["WeaponRequirements"]:
-                wieldable_classes = act_skill["WeaponRequirements"]["WieldableClasses"]
-                infobox["item_class_id_restriction"] = ", ".join(
-                    [game_id(wc["ItemClass"]) for wc in wieldable_classes]
-                )
-
-                # Text displayed in gem
-                reqiured_eq = ""
-                if act_skill["WeaponRequirements"]["String"]:
-                    reqiured_eq = act_skill["WeaponRequirements"]["String"]["Text"]
-                else:
-                    wieldable = []
-                    for wc in wieldable_classes:
-                        if wc["ItemClass"]["ItemClassCategory"]:
-                            wieldable.append(wc["ItemClass"]["ItemClassCategory"]["Text"])
-                        else:
-                            break
-                    reqiured_eq = ", ".join(wieldable)
-
-                infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
-
-        # From GrantedEffects.dat64
-        infobox["skill_id"] = game_id(gra_eff)
-
-        if gra_eff["IsSupport"]:
-            infobox["is_support"] = True
-        else:
-            infobox["cast_time"] = gra_eff["CastTime"] / 1000
-
-        if len(gra_eff["CostTypes"]) > 0:
-            infobox["static_cost_types"] = ",".join(game_id(ct) for ct in gra_eff["CostTypes"])
-            # cost_types are static so no need for 'static_'?
-            # infobox["cost_types"] = ",".join(ct["Id"] for ct in gra_eff["CostTypes"])
-
-        if max_level > 1:
-            infobox["max_level"] = max_level
-
-        #
-        # Quality stats
-        #
-        qual_stats = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
-            gra_eff, ()
-        )
-
-        if qual_stats:
-            prefix = "quality_type1_"
-            quality_values: dict[str, int] = {}
-            lines = []
-            for row in qual_stats:
-                for stats_key, values_key in (
-                    ("Stats", "StatsValuesPermille"),
-                    ("AltStats", "AltStatValuesPermille"),
-                ):
-                    bonus: dict[str, int] = {
-                        game_id(stat): amount
-                        for stat, amount in zip(row[stats_key], row[values_key], strict=False)
-                        if stat is not None and amount
-                    }
-                    lines.extend(quality_lines(tf, bonus, self.lang))
-                    if stats_key == "Stats":
-                        # Keep alternate bonuses in the tooltip without treating
-                        # them as standard quality in the numeric template fields.
-                        quality_values.update(bonus)
-            if lines:
-                infobox[prefix + "stat_text"] = parser.process_keywords(
-                    self._format_lines(dict.fromkeys(lines))
-                )
-            breakpoints = sorted({1000 / abs(v) for v in quality_values.values() if abs(v) < 1000})
-            if breakpoints:
-                infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
-            self._write_stats(infobox, quality_values.items(), prefix)
-
-        #
         # Special Static Stats like Costs or Duration
         #
 
@@ -730,7 +744,7 @@ class SkillParserShared(parser.BaseParser):
 
                 # Stat was 0
                 try:
-                    stat_dict = level_data[0]["stats"][key]
+                    stat_dict = (level_data[first]["stats"] or {})[key]
                 except (KeyError, IndexError):
                     minerr = True
                 else:
@@ -767,9 +781,26 @@ class SkillParserShared(parser.BaseParser):
         self._write_stats(infobox, zip(stats, values, strict=False), "static_")
 
         primary_text = parser.process_keywords(self._format_lines(lines))
-        infobox["stat_text"] = self._grouped_stat_text(
-            gra_eff, gem_effect, tf, gra_eff_stats_pl[:max_level], primary_text
+        meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
+        sections = self._stat_sections(
+            gra_eff,
+            gem_effect,
+            tf,
+            gra_eff_stats_pl[first:max_level],
+            primary_text,
+            meta_tooltip=meta_tooltip,
         )
+        if gem_item:
+            for i, (label, text, is_support) in enumerate(sections, 1):
+                if label:
+                    infobox[f"skill_section{i}_name"] = label
+                if is_support:
+                    infobox[f"skill_section{i}_kind"] = "support"
+                infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
+        else:
+            infobox["stat_text"] = self._format_lines(
+                f"'''{label}'''<br>{text}" if label else text for label, text, _ in sections
+            )
 
         #
         # Output handling for progression
@@ -786,7 +817,7 @@ class SkillParserShared(parser.BaseParser):
 
         for level, row in zip(display_levels[:20], level_data[:20], strict=True):
             prefix = f"level{level}"
-            infobox[prefix] = level if level in effect_levels else True
+            infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
             prefix += "_"
 
             if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
@@ -842,18 +873,21 @@ class SkillParserShared(parser.BaseParser):
                 prefix,
             )
 
-    def _grouped_stat_text(self, effect, gem_effect, translation, levels, primary_text):
+    def _stat_sections(
+        self, effect, gem_effect, translation, levels, primary_text, *, meta_tooltip=False
+    ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
         if not effect["AdditionalStatSets"] and not additional_effects:
-            return primary_text
+            return [("", primary_text, False)] if primary_text else []
 
         def label_for(stat_set, default):
-            return stat_set["Label"]["Text"] if stat_set["Label"] else default
+            label = stat_set["Label"]
+            return (label["Text"] if label else None) or default
 
         index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
         gem_levels = [row["GemLevel"] for row in levels]
         if not gem_levels:
-            return primary_text
+            return [("", primary_text, False)] if primary_text else []
 
         def local_rows(stat_set):
             rows = level_axis(index.get(stat_set, ()), "GemLevel")
@@ -879,7 +913,9 @@ class SkillParserShared(parser.BaseParser):
             )
 
         primary_set = effect["StatSet"]
-        sections = [(label_for(primary_set, ""), primary_text)] if primary_text else []
+        active = effect["ActiveSkill"] if meta_tooltip else None
+        primary_label = label_for(primary_set, active["DisplayedName"] if active else "")
+        sections = [(primary_label, primary_text, False)] if primary_text else []
         inherited = inherited_rows(primary_set, levels)
         seen = {game_id(primary_set)}
         for extra in effect["AdditionalStatSets"]:
@@ -887,7 +923,7 @@ class SkillParserShared(parser.BaseParser):
                 continue
             seen.add(game_id(extra))
             if result := section(extra, local_rows(extra), inherited, translation, ""):
-                sections.append(result)
+                sections.append((*result, False))
 
         empty = [{} for _ in levels]
         for granted in additional_effects:
@@ -895,7 +931,10 @@ class SkillParserShared(parser.BaseParser):
                 continue
             active = granted["ActiveSkill"]
             tf = self.tc[active["StatDescription"]] if active else translation
-            default_label = active["DisplayedName"] if active else ""
+            is_support = meta_tooltip and granted["IsSupport"]
+            if is_support:
+                tf = self.tc["meta_gem_stat_descriptions.csd"]
+            default_label = "Support" if is_support else active["DisplayedName"] if active else ""
             parent = granted["StatSet"]
             parent_rows = local_rows(parent)
             for stat_set in (parent, *granted["AdditionalStatSets"]):
@@ -904,14 +943,11 @@ class SkillParserShared(parser.BaseParser):
                 seen.add(game_id(stat_set))
                 base = empty if stat_set == parent else inherited_rows(parent, parent_rows)
                 if result := section(stat_set, local_rows(stat_set), base, tf, default_label):
-                    sections.append(result)
+                    sections.append((*result, is_support))
 
         if len(sections) == 1 and sections[0][1] == primary_text:
-            return primary_text
-        # Module:Item already renders stat_text as wikitext; it needs no new arguments.
-        return self._format_lines(
-            f"'''{label}'''<br>{text}" if label else text for label, text in sections
-        )
+            return [("", primary_text, False)]
+        return sections
 
 
 class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
@@ -985,6 +1021,8 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         )
 
     def export(self, parsed_args, skills):
+        if skills and getattr(parsed_args, "allow_skill_gems", False):
+            raise ValueError("For PoE 2 gems, use 'pypoe export gem NAME' instead")
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
         r = ExporterResult()
@@ -993,41 +1031,16 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         gem_effect_indexes = [
             self._index_for("GemEffects.dat64", key) for key in self._GEM_EFFECT_COLUMNS
         ]
-        skill_gem_index = self._index_for("SkillGems.dat64", "GemEffects")
-        levels_index = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
         for skill in skills:
+            if any(skill in index for index in gem_effect_indexes):
+                console(
+                    f'Skipping gem effect "{game_id(skill)}"; use export gem for its infobox',
+                    msg=Msg.warning,
+                )
+                continue
             data = OrderedDict()
-            max_level = None
-            gem_effect = next(
-                (next(iter(index[skill])) for index in gem_effect_indexes if skill in index),
-                None,
-            )
-            skill_gem = (
-                next(iter(skill_gem_index.get(gem_effect, ())), None) if gem_effect else None
-            )
-            if gem_effect and gem_effect["SupportText"]:
-                data["gem_description"] = parser.process_keywords(
-                    "<br>".join(gem_effect["SupportText"].splitlines())
-                )
-            if skill_gem:
-                if not parsed_args.allow_skill_gems:
-                    console(
-                        f'Skipping skill gem skill "{game_id(skill)}" at row {skill.rowid}',
-                        msg=Msg.warning,
-                    )
-                    continue
-                levels = levels_index.get(skill_gem["ItemExperienceType"], ())
-                max_level = len(levels) if levels else None
-
             try:
-                self._skill(
-                    gra_eff=skill,
-                    infobox=data,
-                    parsed_args=parsed_args,
-                    max_level=max_level,
-                    skill_gem=skill_gem,
-                    gem_effect=gem_effect,
-                )
+                self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args)
             except Exception:
                 console(
                     f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error

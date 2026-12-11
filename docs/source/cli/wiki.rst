@@ -1,18 +1,50 @@
 Wiki and data commands
 ======================
 
-Use ``pypoe update`` to update an existing PoE 2 item or gem article. It asks
+Use ``pypoe update`` to update an existing PoE 2 base-item article. It asks
 for the exact game build and wiki title, verifies or downloads the data,
 and shows a diff before any login or write. Use ``--preview`` to stop after
 showing the diff. For patch-day steps and bot authentication, see the
 `release-day runbook <https://github.com/Project-Path-of-Exile-Wiki/PyPoE/blob/master/docs/guides/release.md>`_.
 
-Use ``pypoe export item NAME`` for a local item or gem template; it never edits
-the wiki. The local cache stores game files, not rendered pages. An export still
+Use ``pypoe export item NAME`` to generate wikitext without editing the wiki.
+For PoE 2 gems this always means compact ``Item`` wikitext, just like
+``export gem``. Ordinary items and standalone skills use their existing format.
+The local cache stores game files, not
+rendered pages. An export still
 reads the data it needs and renders the page. Add ``--debug`` to see routine
 translation diagnostics, or ``--quiet`` to hide progress messages. Use
-``pypoe data download BUILD`` if you need to fetch data for offline work. For specialized builders, including PoE 1 and full offline batch
-checks, use ``pypoe export --help``.
+``pypoe data download BUILD`` if you need to fetch data for offline work. For
+specialized builders, including PoE 1 and full offline batch checks, use
+``pypoe export --help``.
+
+For non-gem items, ``pypoe export item NAME --format lua -o item.lua`` writes a loadable Lua
+module containing the projected template argument strings, not raw game data.
+For multiple records, use ``--output-dir`` to write one module per file. The
+live ``Template:Item`` does not load these files. For richer source rows rather
+than an alternative spelling of the template arguments, use ``export source``.
+
+Export a compact gem package
+----------------------------
+
+``pypoe export gem "Falling Thunder" --patch BUILD -o DIR`` writes the compact
+``Item`` wikitext, PNG artwork, and an asset manifest to a new directory. Use
+an exact metadata ID if a name is ambiguous and ``--effect ID`` to select a
+variant. With ``--data-dir DIR``, use a local client of the specified build.
+Otherwise missing bundles are fetched from GGG's official CDN using the
+build's cached index. No files are uploaded. The compact infobox requires the
+candidate ``Item`` and ``Skill`` modules; old infobox syntax is supported only when reading existing articles. See the
+`gem-rendering guide <https://github.com/Project-Path-of-Exile-Wiki/PyPoE/blob/master/docs/guides/poe2-skill-rendering.md>`_
+for sandbox setup and rollback.
+
+Audit gem exports before publication
+------------------------------------
+
+``pypoe export gem-audit --patch BUILD --data-dir CLIENT_DIR -o REPORT.json``
+checks every eligible base gem in a complete client. The report lists each
+metadata/effect identity, deterministic value mismatches, and cases needing
+review. It exits nonzero on errors, writes no wiki pages, and does not compare
+the articles currently on the wiki or certify gameplay behavior.
 
 Review changes to one existing gem article
 ------------------------------------------
@@ -42,18 +74,8 @@ mechanical fact. Keep the report and authorized input files with the reviewed
 run; record the exporter commit and old/new wiki revision IDs separately if
 using a checkout or after applying a manual change.
 
-To write a proposal, explicitly select only the mechanics you verified. For
-example, add ``--field stat_text --proposed perpetual-proposed.wiki`` to the
-article command. Repeat ``--field`` for more than one field. With no fields
-selected only a report is generated. The input file is never edited. The
-proposal must be a new path and is not created for a no-op. Unselected fields,
-other templates and article prose stay intact. The command refuses ambiguous
-or mismatched records and does not remove existing fields; review deletions
-and manually corrected values separately. If the current layout cannot
-represent the gem, its source-only report still works.
-
-For a manual pilot, use normal wiki editing on one existing article. For
-a guided bot update, use ``pypoe update``. Recheck that the article is still at the
+This is a read-only comparison. For a gem update, generate the compact
+infobox and review the changes in the normal wiki editor. Recheck that the article is still at the
 reviewed revision, preview the selected change and review the wiki's actual
 diff before saving. Afterwards check the card, progression and relevant Cargo
 rows and list output. If they differ unexpectedly, stop and revert only the

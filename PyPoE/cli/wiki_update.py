@@ -19,6 +19,7 @@ from PyPoE.wiki.poe2.gem_review import (
     article_fields,
     editable_field,
     item_identity,
+    require_guided_item,
     review_article,
 )
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
@@ -160,6 +161,8 @@ def _apply(api: WikiAPI, plan: Plan, interactive: bool) -> None:
     for edit in plan.edits:
         base = api.snapshot(edit.title)
         proposed = edit.check(base)
+        if proposed is not None:
+            require_guided_item(article_fields(base.text))
         if proposed is None:
             print(f"Already up to date: {base.title} (revision {base.revision})")
         else:
@@ -203,7 +206,9 @@ def update(args: argparse.Namespace) -> int:
     # Fail before fetching large game data for obviously unsupported article shapes.
     for base in snapshots:
         try:
-            item_identity(article_fields(base.text))
+            existing = article_fields(base.text)
+            require_guided_item(existing)
+            item_identity(existing)
         except ValueError as exc:
             raise ValueError(f"{base.title}: {exc}. Use the wiki editor for this article.") from exc
     console(f"Checking local game data for {patch.value}…", raw=True)
@@ -211,7 +216,7 @@ def update(args: argparse.Namespace) -> int:
     context = DataContext(str(root), Language("English"), patch)
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)
     args.format = "template"
-    args.include_gems = True
+    args.include_gems = False
     args.store_images = False
     args.english_file_link = False
     source = builder.open(".", args, data_context=context)

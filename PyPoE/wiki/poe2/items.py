@@ -10,6 +10,7 @@ import re
 import struct
 import warnings
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partialmethod
 
@@ -27,11 +28,17 @@ from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_gem
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.gem_infobox import (
+    GEM_CLASSES,
+    GEM_ITEM_CLASSES,
+    compact_gem,
+    format_gem_infobox,
+)
 from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.selection import ItemSelection
-from PyPoE.wiki.wikitext import ColumnMap
+from PyPoE.wiki.wikitext import ColumnMap, TemplateMatch
 
 
 def log_error(msg, func):
@@ -168,12 +175,26 @@ class WikiCondition(parser.WikiCondition):
     )
 
     NAME = "Item"
-    INDENT = 40
+    INDENT = 0
     ADD_INCLUDE = False
 
 
 class ItemWikiCondition(WikiCondition):
     NAME = "Item"
+
+    def match(self, existing_text: str) -> TemplateMatch | None:
+        match = super().match(existing_text)
+        # The legacy bulk writer would erase the compact blocks and art fields.
+        return match if match is not None and "gem_format" not in match["kwargs"] else None
+
+    def _get_text(self, data: Mapping[str, object]) -> str:
+        if "gem_format" in data:
+            if self.cmdargs.format != "template":
+                raise ValueError(
+                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
+                )
+            return format_gem_infobox(data)
+        return super()._get_text(data)
 
 
 class ItemsHandler(ExporterHandler):
@@ -577,7 +598,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     }
 
     # Skip items by class ID
-    _GEM_CLASSES = {"Active Skill Gem", "Meta Skill Gem", "Support Skill Gem"}
 
     _EXCLUDE_CLASSES = {
         "HiddenItem",
@@ -1149,9 +1169,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         )
 
     def _build_skip_list(self, *, include_gems=False):
-        excluded = (
-            self._EXCLUDE_CLASSES - self._GEM_CLASSES if include_gems else self._EXCLUDE_CLASSES
-        )
+        excluded = self._EXCLUDE_CLASSES - GEM_CLASSES if include_gems else self._EXCLUDE_CLASSES
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
             if game_id(item["ItemClass"]) in excluded or game_id(item) in self._SKIP_ITEMS_BY_ID:
@@ -1173,6 +1191,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         result = []
         for gem_type in skill_gem["GemEffects"]:
+            if gem_type is None or gem_type["GrantedEffect"] is None:
+                continue
             copy = infobox.copy()
             if self._skill_gem_type(copy, base_item_type, skill_gem, gem_type):
                 result.append(copy)
@@ -1231,25 +1251,24 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
             self.rr["SupportGems.dat64"].ensure_index("SkillGem")
 
-            try:
-                supportGem = self.rr["SupportGems.dat64"].index["SkillGem"][skill_gem.rowid]
-            except KeyError:
-                return False
-
-            infobox["support_gem_category"] = ", ".join(f["Text"] for f in supportGem["Family"])
-
-            if supportGem["FlavourText"]:
-                infobox["flavour_text"] = parser.parse_and_handle_description_tags(
-                    rr=self.rr,
-                    text=supportGem["FlavourText"]["Text"],
+            support = self.rr["SupportGems.dat64"].index["SkillGem"].get(skill_gem.rowid, ())
+            if support:
+                support_gem = support.only()
+                infobox["support_gem_category"] = ", ".join(
+                    f["Text"] for f in support_gem["Family"]
                 )
+                if support_gem["FlavourText"]:
+                    infobox["flavour_text"] = parser.parse_and_handle_description_tags(
+                        rr=self.rr,
+                        text=support_gem["FlavourText"]["Text"],
+                    )
 
-            # Only lineage supports have required level
-            if supportGem["IsLineage"]:
-                infobox["required_level"] = skill_gem["MinLevelReq"]
-            else:
-                infobox.pop("required_level", None)
-                infobox.pop("drop_level", None)
+                # Only lineage supports have required level.
+                if support_gem["IsLineage"]:
+                    infobox["required_level"] = skill_gem["MinLevelReq"]
+                else:
+                    infobox.pop("required_level", None)
+                    infobox.pop("drop_level", None)
 
             if gem_type["SupportText"]:
                 infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
@@ -2181,9 +2200,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     def _export(self, parsed_args, items):
         self._parsed_args = parsed_args
-        items = [
-            base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
-        ]
+        gem_inventory = getattr(parsed_args, "gem_inventory", False)
+        if not gem_inventory:
+            items = [item for item in items if not self._in_skip_list(item)]
         self._image_init(parsed_args)
 
         r = ExporterResult()
@@ -2198,14 +2217,15 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             if "[DNT" in base_item_type["Name"] or "[UNUSED" in base_item_type["Name"]:
                 continue
 
-            # Disable "Runemastered" items for now
-            if base_item_type["Name"].startswith("Runemastered") or base_item_type[
-                "Name"
-            ].startswith("Runeforged"):
-                continue
-
             name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClass"])
+            gem = cls_id in GEM_ITEM_CLASSES
+            if not gem and name.startswith(("Runemastered", "Runeforged")):
+                continue
+            if gem and parsed_args.format != "template":
+                raise ValueError(
+                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
+                )
             m_id = game_id(base_item_type)
             if not name:
                 console(
@@ -2234,6 +2254,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                         try:
                             result = f(self, item, base_item_type)
                         except Exception as exc:
+                            if gem:
+                                raise
                             console(
                                 f'ITEM_ERROR name="{name}" id="{m_id}" class="{cls_id}": '
                                 f"{type(exc).__name__}: {exc}",
@@ -2256,7 +2278,11 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
             for infobox in infoboxes:
                 # handle items with duplicate name entries
-                page = self._process_name_conflicts(infobox, base_item_type, self._language)
+                page = (
+                    infobox["name"]
+                    if gem_inventory
+                    else self._process_name_conflicts(infobox, base_item_type, self._language)
+                )
                 if page is None:
                     continue
                 if self._language != "English" and parsed_args.english_file_link:
@@ -2276,7 +2302,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                     infobox["inventory_icon"] = inventory_icon.replace(":", "")
 
                 cond = ItemWikiCondition(
-                    data=infobox,
+                    data=compact_gem(infobox) if gem else infobox,
                     cmdargs=parsed_args,
                 )
 
@@ -2290,7 +2316,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 r.add_result(
                     text=cond,
                     out_file="item_%s.txt" % page,
-                    wiki_page=wiki_page,
+                    wiki_page=None if gem else wiki_page,
                     wiki_message="Item exporter",
                 )
 

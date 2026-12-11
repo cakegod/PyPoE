@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.gem_review import GEM_CLASSES
+from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser

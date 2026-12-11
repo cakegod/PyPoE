@@ -13,6 +13,7 @@ from PyPoE.support.atomic import atomic_output
 def add_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("item_id", metavar="METADATA_ID", help="Exact BaseItemTypes ID")
     command.add_argument("--patch", metavar="VERSION", type=PatchVersion.parse, required=True)
+    command.add_argument("--data-dir", metavar="DIR", help="Use a local client of VERSION")
     command.add_argument("-o", "--output", type=Path, help="Write the JSON report to a file")
     command.add_argument("--article", type=Path, help="Unmodified UTF-8 article wikitext")
     command.add_argument("--base-revision", type=int, help="Wiki revision of the article snapshot")
@@ -20,11 +21,9 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
         "--field",
         action="append",
         default=[],
-        help="Mechanical Item field to change; repeat for each",
+        help=argparse.SUPPRESS,
     )
-    command.add_argument(
-        "--proposed", type=Path, help="Save reviewed fields to a new wikitext file"
-    )
+    command.add_argument("--proposed", type=Path, help=argparse.SUPPRESS)
     command.set_defaults(
         func=review,
         needs_config=True,
@@ -76,11 +75,13 @@ def review(args: argparse.Namespace) -> int:
         raise ValueError("--field, --proposed and --base-revision require --article")
     if args.base_revision is not None and args.base_revision <= 0:
         raise ValueError("--base-revision must be positive")
-    if args.proposed is not None and not args.field:
-        raise ValueError("--proposed requires at least one explicitly selected --field")
+    if args.field or args.proposed is not None:
+        raise ValueError(
+            "Gem review is read-only; regenerate with 'pypoe export gem' and merge manually"
+        )
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
-    data_root = resolve_data_root(poe2=True, patch=args.patch)
+    data_root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     context = DataContext(str(data_root), get_language(), args.patch)
     archive = read_gem_source(context, args.item_id)
     report: dict[str, object] = {
@@ -107,7 +108,7 @@ def review(args: argparse.Namespace) -> int:
         raise ValueError(
             "Expected one supported Item export for this gem; source-only review is available"
         )
-    review = review_article(article, candidates[0].text.data, args.item_id, args.field)
+    review = review_article(article, candidates[0].text.data, args.item_id)
     report["article"] = {
         "base_revision": args.base_revision,
         "source_sha256": content_digest(article),
@@ -118,9 +119,5 @@ def review(args: argparse.Namespace) -> int:
         "diff": review.diff,
     }
     output = _json(report)
-    if args.proposed is not None and review.proposed != article:
-        # Never overwrite the snapshot or any existing target, including via a symlink.
-        with args.proposed.open("xb") as handle:
-            handle.write(review.proposed.encode("utf-8"))
     _write_report(output, args.output)
     return 0

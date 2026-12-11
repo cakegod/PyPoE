@@ -73,3 +73,10 @@ def test_adds_only_selected_field_and_refuses_overwriting_comment():
     commented = original.replace("Cone length", "<!-- why -->Cone length")
     with pytest.raises(ValueError, match="editor comment"):
         review_article(commented, generated, FALLING_THUNDER, ["stat_text"])
+
+
+def test_legacy_proposal_cannot_write_into_a_compact_article():
+    original = FIXTURE.read_text(encoding="utf-8")
+    compact = original.replace("{{Item", "{{Item\n|gem_format = 1", 1)
+    with pytest.raises(ValueError, match="regenerate with 'pypoe export gem'"):
+        review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"])

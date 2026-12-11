@@ -25,6 +25,11 @@ Do not change this article prose.
 BASE = Snapshot("Example Gem", 10, 123, ARTICLE, "2026-12-11T12:00:00Z")
 CANDIDATE = article_fields(ARTICLE) | {"stat_text": "New text", "release_version": "2.0.0"}
 PATCH = PatchVersion("1.0.0.1")
+ITEM_ARTICLE = ARTICLE.replace("Support Skill Gem", "Bow").replace(
+    "stat_text = Old text", "physical_damage_min = 10"
+)
+ITEM = Snapshot("Example Bow", 11, 124, ITEM_ARTICLE, "2026-12-11T12:00:00Z")
+ITEM_CANDIDATE = article_fields(ITEM_ARTICLE) | {"physical_damage_min": "11"}
 
 
 def test_plan_round_trip_preserves_article_and_protects_revision(tmp_path):
@@ -73,17 +78,17 @@ def test_quality_requires_explicit_review_of_the_whole_change():
 
 def test_noninteractive_preview_never_needs_credentials(monkeypatch, tmp_path, capsys):
     api = Mock()
-    api.snapshot.return_value = BASE
+    api.snapshot.return_value = ITEM
     monkeypatch.setattr(wiki_update, "WikiAPI", lambda: api)
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda _: tmp_path)
     monkeypatch.setattr(
         wiki_update, "BuilderCommand", lambda *_: SimpleNamespace(open=lambda *a, **k: None)
     )
-    monkeypatch.setattr(wiki_update, "_projection", lambda *a: CANDIDATE)
+    monkeypatch.setattr(wiki_update, "_projection", lambda *a: ITEM_CANDIDATE)
     args = Namespace(
         no_input=True,
         apply_plan=None,
-        pages=[BASE.title],
+        pages=[ITEM.title],
         patch=PATCH,
         field=None,
         save_plan=tmp_path / "plan.json",
@@ -91,30 +96,41 @@ def test_noninteractive_preview_never_needs_credentials(monkeypatch, tmp_path, c
         preview=False,
     )
     assert wiki_update.update(args) == 0
-    assert "New text" in capsys.readouterr().out
-    assert Plan.read(args.save_plan).edits[0].fields == {"stat_text": "New text"}
+    assert "physical_damage_min = 11" in capsys.readouterr().out
+    assert Plan.read(args.save_plan).edits[0].fields == {"physical_damage_min": "11"}
     api.login.assert_not_called()
     api.save.assert_not_called()
 
 
 def test_apply_checks_before_login_and_verifies_saved_text(monkeypatch):
-    edit = wiki_update._prepare_edit(BASE, CANDIDATE, ())
+    edit = wiki_update._prepare_edit(ITEM, ITEM_CANDIDATE, ())
     assert edit is not None
     api = Mock()
     monkeypatch.setenv("PYPOE_BOT_USER", "Bot@PyPoE")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "fake-password")
-    changed = Snapshot(BASE.title, BASE.page_id, 124, ARTICLE + "Another editor", "")
-    saved = Snapshot(BASE.title, BASE.page_id, 125, ARTICLE.replace("Old text", "New text"), "")
+    changed = Snapshot(ITEM.title, ITEM.page_id, 124, ITEM_ARTICLE + "Another editor", "")
+    saved = Snapshot(ITEM.title, ITEM.page_id, 125, ITEM_ARTICLE.replace("= 10", "= 11"), "")
     plan = Plan(PATCH, (edit,))
     api.snapshot.return_value = changed
     with pytest.raises(ValueError, match="changed since preview"):
         wiki_update._apply(api, plan, False)
     api.login.assert_not_called()
     api.save.assert_not_called()
-    api.snapshot.side_effect = [BASE, saved]
+    api.snapshot.side_effect = [ITEM, saved]
     wiki_update._apply(api, plan, False)
     api.login.assert_called_once()
-    api.save.assert_called_once_with(BASE, saved.text, PATCH.value)
+    api.save.assert_called_once_with(ITEM, saved.text, PATCH.value)
+
+
+def test_old_gem_plan_cannot_publish_flat_fields():
+    edit = wiki_update._prepare_edit(BASE, CANDIDATE, ())
+    assert edit is not None
+    api = Mock()
+    api.snapshot.return_value = BASE
+    with pytest.raises(ValueError, match="regenerate with 'pypoe export gem'"):
+        wiki_update._apply(api, Plan(PATCH, (edit,)), False)
+    api.login.assert_not_called()
+    api.save.assert_not_called()
 
 
 def test_wiki_edit_pins_page_account_and_revision(monkeypatch):

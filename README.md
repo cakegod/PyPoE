@@ -12,7 +12,8 @@ python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki
 
 | Task | Command |
 | --- | --- |
-| Review and update an existing PoE 2 item or gem article | `pypoe update` |
+| Review and update an existing PoE 2 base-item article | `pypoe update` |
+| Export a PoE 2 gem infobox and its art | `pypoe export gem NAME --patch BUILD -o DIR` |
 | Try an export without downloading game data | `pypoe export unique Widowhail` |
 | Download data for a specific build | `pypoe data download BUILD` |
 | See your settings | `pypoe settings` |
@@ -28,7 +29,7 @@ Replace `BUILD` with the exact dotted build number you want to use.
 
 ```bash
 pypoe data download BUILD
-pypoe export item "Falling Thunder" --patch BUILD -o falling-thunder.wiki
+pypoe export gem "Falling Thunder" --patch BUILD -o falling-thunder
 pypoe export source Metadata/Items/Gems/SkillGemFallingThunder --patch BUILD -o source.json
 pypoe data tables ItemClasses
 pypoe export table ItemClasses BaseItemTypes --patch BUILD -o tables.json
@@ -36,7 +37,8 @@ pypoe export table ItemClasses --patch BUILD --format parquet -o tables
 pypoe export all --patch BUILD --output-dir pages
 ```
 
-`export` never edits the wiki and never downloads game data. With no explicit
+`export` never edits the wiki. Gem packages can fetch missing same-build
+bundles from GGG’s official CDN. With no explicit
 source it uses your configured local data or a local cache. The cache holds
 client data, not finished pages: each export reads the files it needs and
 renders fresh output. Use `--patch` for
@@ -51,6 +53,9 @@ for detailed data diagnostics and tracebacks. `python -m PyPoE` runs the same CL
 command; the old launchers and command spellings are not available. Local
 builders remain available, but broad bot publishing, page creation and cache
 purges are not part of the reviewed `update` workflow.
+
+For the PoE 2 item and skill render contract and sandbox pilot, see the
+[gem rendering guide](docs/guides/poe2-skill-rendering.md).
 
 See the [development guide](docs/guides/development.md) or
 [CONTRIBUTING.md](CONTRIBUTING.md).

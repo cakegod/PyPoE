@@ -58,18 +58,18 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(monkeyp
             "AdditionalStatsValues": [],
         }
     ]
-    actual = source._grouped_stat_text(
+    actual = source._stat_sections(
         effect,
         {"AdditionalGrantedEffects": [additional]},
         tf,
         levels,
         "Converts 60%<br>Cone length is 4 metres",
     )
-    assert actual == (
-        "'''Melee'''<br>Converts 60%<br>Cone length is 4 metres<br>"
-        "'''Projectile'''<br>Converts 100%<br>Pierces all Targets<br>50% more Damage per Charge<br>"
-        "'''Aftershock'''<br>Triggers 2 Aftershocks"
-    )
+    assert actual == [
+        ("Melee", "Converts 60%<br>Cone length is 4 metres", False),
+        ("Projectile", "Converts 100%<br>Pierces all Targets<br>50% more Damage per Charge", False),
+        ("Aftershock", "Triggers 2 Aftershocks", False),
+    ]
 
 
 def test_section_stats_keep_companion_values_and_respect_ignored_stats():
@@ -145,9 +145,10 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monke
     generated = OrderedDict()
     source._skill(effect, generated, SimpleNamespace(store_images=False), skill_gem=gem)
 
+    assert "max_level" not in generated
+    assert all(generated[f"level{level}"] is True for level in (1, 2, 3))
     assert generated["level1_cost_amounts"] == "0"
     assert generated["level1_level_requirement"] == 0
-    assert generated["level2"] is True
     assert "level2_cost_amounts" not in generated
     assert "level2_level_requirement" not in generated
     assert generated["level3_cost_amounts"] == "18"
@@ -157,3 +158,45 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monke
     indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
     with pytest.raises(ValueError, match="no primary stat-set level 1"):
         source._skill(effect, OrderedDict(), SimpleNamespace(store_images=False), skill_gem=gem)
+
+
+def test_meta_tooltip_uses_the_support_effects_own_translations(monkeypatch):
+    primary = stat_set("Primary", "", [("trigger", 1)])
+    support = stat_set("Socketed", "", [("trigger", 1), ("damage", 20)])
+    parent = {
+        "StatSet": primary,
+        "AdditionalStatSets": [],
+        "ActiveSkill": {"DisplayedName": "Example Meta"},
+    }
+    additional = {
+        "StatSet": support,
+        "AdditionalStatSets": [],
+        "ActiveSkill": None,
+        "IsSupport": True,
+    }
+    tf = translations('description\n 1 trigger\n 1\n # "Trigger Socketed Skills"\n')
+    meta = translations('description\n 1 damage\n 1\n # "Socketed Skills deal {0}% less Damage"\n')
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(source, "tc", {"meta_gem_stat_descriptions.csd": meta}, raising=False)
+    monkeypatch.setattr(source, "_index_for", lambda *_: {})
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    row = {
+        "GemLevel": 14,
+        "FloatStats": [],
+        "BaseResolvedValues": [],
+        "AdditionalStats": [],
+        "AdditionalStatsValues": [],
+    }
+    result = source._stat_sections(
+        parent,
+        {"AdditionalGrantedEffects": [additional]},
+        tf,
+        [row],
+        "Trigger Socketed Skills",
+        meta_tooltip=True,
+    )
+    assert result == [
+        ("Example Meta", "Trigger Socketed Skills", False),
+        ("Support", "Socketed Skills deal 20% less Damage", True),
+    ]

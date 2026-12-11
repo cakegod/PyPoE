@@ -145,7 +145,7 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         "export",
         help="Export locally without editing the wiki",
         epilog=(
-            'Examples:\n  pypoe export item "Falling Thunder" --patch BUILD\n'
+            'Examples:\n  pypoe export gem "Falling Thunder" --patch BUILD -o falling-thunder\n'
             "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
             "  pypoe export unique Widowhail"
         ),
@@ -158,7 +158,7 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         if kind not in {"mod", "area", "monster"}:
             _images(command)
         add_game(command, default=1 if kind in {"mastery", "incursion"} else 2)
-        add_data_arguments(command)
+        add_data_arguments(command, pin_local=kind == "item")
         _add_selection(command, kind)
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
 
@@ -197,6 +197,13 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     _format(unique)
     _output(unique, pages=True)
     unique.set_defaults(func=_pages, kind="unique", game=2)
+
+    from PyPoE.cli import gem_audit, gem_package
+
+    gem = kinds.add_parser("gem", help="PoE 2 compact gem infobox and official artwork")
+    gem_package.add_arguments(gem)
+    audit = kinds.add_parser("gem-audit", help="Check PoE 2 gem exports against one client build")
+    gem_audit.add_arguments(audit)
 
     source = kinds.add_parser(
         "source", help="Raw PoE 2 gem data and optional offline article review"
@@ -307,6 +314,8 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
         return BuilderCommand(UniquesParser, UniquesParser.all)
+    if game == 2 and kind == "skill" and (args.gem or args.allow_skill_gems):
+        raise ValueError("For PoE 2 gems, use 'pypoe export gem NAME' instead")
     required_game = {"ascendancy": 2, "mastery": 1, "incursion": 1}.get(kind)
     if required_game and game != required_game:
         raise ValueError(f"{kind} requires --game {required_game}")
@@ -391,7 +400,10 @@ def _pages(args: argparse.Namespace) -> int:
         if image_format and image_format != "dds"
         else None
     )
-    args.format = "module" if getattr(args, "format", None) == "lua" else "template"
+    lua_records = getattr(args, "format", None) == "lua" and not (
+        args.kind == "map" and args.map_kind != "item"
+    )
+    args.format = "module" if lua_records else "template"
     args.include_gems = True
     args.english_file_link = getattr(args, "english_file_link", True)
     workspace = str(image_dir.expanduser()) if image_dir is not None else "."
@@ -408,6 +420,8 @@ def _pages(args: argparse.Namespace) -> int:
         raise ValueError(
             "No matching export. Check the in-game or snapshot spelling and your filters."
         )
+    if lua_records and len(pages) > 1 and args.output_dir is None:
+        raise ValueError("Export multiple Lua records with --output-dir (one module per file)")
     if args.output_dir is not None:
         files = {}
         for index, (filename, text) in enumerate(pages, 1):
@@ -415,6 +429,8 @@ def _pages(args: argparse.Namespace) -> int:
             name = (
                 re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", filename or fallback).strip(" .") or fallback
             )
+            if lua_records:
+                name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
             if name.casefold() in files:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
             files[name.casefold()] = (name, text)

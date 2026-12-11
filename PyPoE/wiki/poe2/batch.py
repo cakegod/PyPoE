@@ -123,6 +123,7 @@ class AllCommandHandler:
     ) -> None:
         self.wiki_parser = wiki_parser
         self.jobs = jobs
+        self._page_number = 0
         self.parser = sub_parser.add_parser(
             "all",
             help="Run every working PoE 2 builder in one process.",
@@ -223,10 +224,11 @@ class AllCommandHandler:
                 continue
             for candidate in row.candidates:
                 if out_dir is not None and stream is not None:
+                    self._page_number += 1
                     title_bytes = candidate.title.encode("utf-8")
                     text_bytes = text.encode("utf-8")
                     safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", candidate.title).strip(" .")
-                    name = f"{counts.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
+                    name = f"{self._page_number:05d}_{(safe or 'page')[:150]}.wiki"
                     (out_dir / name).write_bytes(text_bytes)
                     if manifest is None or digest is None:
                         raise RuntimeError("page output is not initialized")
@@ -278,9 +280,16 @@ class AllCommandHandler:
 
             tracemalloc.start()
         started = time.perf_counter()
+        self._page_number = 0
         output_dir = args.wiki_output
         output_stream = output_manifest = output_digest = None
         if output_dir is not None:
+            if output_dir.exists() and any(output_dir.iterdir()):
+                console(
+                    f"Output directory is not empty: {output_dir}",
+                    msg=Msg.error,
+                )
+                return 1
             output_dir.mkdir(parents=True, exist_ok=True)
             output_stream = open(output_dir / "pages.stream", "wb")
             output_manifest = open(output_dir / "pages.jsonl", "w", encoding="utf-8")
@@ -411,8 +420,9 @@ class AllCommandHandler:
         self._print_summary(results, total_time, peak, titles is not None)
         if output_dir is not None and output_digest is not None:
             print(
-                "WROTE %d pages STREAM_BYTES %d SHA256 %s in %s"
+                "%s %d pages STREAM_BYTES %d SHA256 %s in %s"
                 % (
+                    "INCOMPLETE" if failed else "WROTE",
                     sum(row.counts.pages for row in results),
                     (output_dir / "pages.stream").stat().st_size,
                     output_digest.hexdigest(),

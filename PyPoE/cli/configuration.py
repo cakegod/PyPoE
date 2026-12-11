@@ -197,9 +197,7 @@ class ConfigHelper(ConfigObj):
     def get_option(self, key: Literal[ConfigKey.VERSION], safe: bool = True) -> VERSION: ...
 
     @overload
-    def get_option(
-        self, key: Literal[ConfigKey.DISTRIBUTOR], safe: bool = True
-    ) -> DISTRIBUTOR: ...
+    def get_option(self, key: Literal[ConfigKey.DISTRIBUTOR], safe: bool = True) -> DISTRIBUTOR: ...
 
     def get_option(self, key: ConfigKey, safe: bool = True) -> object:
         """

@@ -79,76 +79,74 @@ class IncursionRoomParser(parser.BaseParser):
 
     _COPY_KEYS: ClassVar[ColumnMap] = (
         (
-            (
-                "Id",
-                {
-                    "template": "id",
-                },
-            ),
-            (
-                "Name",
-                {
-                    "template": "name",
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "FlavourText",
-                {
-                    "template": "flavour_text",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "Tier",
-                {
-                    "template": "tier",
-                },
-            ),
-            (
-                "RoomUpgrade_IncursionRoomsKey",
-                {
-                    "template": "upgrade_room_id",
-                    "format": lambda value: value["Id"],
-                    "condition": lambda value: value is not None,
-                },
-            ),
-            (
-                "UIIcon",
-                {
-                    "template": "icon",
-                    "format": lambda value: value.replace(
-                        "Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""
-                    ),
-                },
-            ),
-            (
-                "MinLevel",
-                {
-                    "template": "min_level",
-                    "default": 0,
-                },
-            ),
-            (
-                "ModsKey",
-                {
-                    "template": "modifier_ids",
-                    "format": lambda value: ", ".join([v["Id"] for v in value]),
-                    "condition": lambda value: value,
-                },
-            ),
-            # ('IncursionArchitectKey', {
-            #    'template': 'architect_metadata_id',
-            #    'format': lambda value: value['MonsterVarietiesKey']['Id'],
-            #    'condition': lambda value: value is not None,
-            # }),
-        )
+            "Id",
+            {
+                "template": "id",
+            },
+        ),
+        (
+            "Name",
+            {
+                "template": "name",
+            },
+        ),
+        (
+            "Description",
+            {
+                "template": "description",
+                "format": lambda value: value.replace("\n", "<br />"),
+            },
+        ),
+        (
+            "FlavourText",
+            {
+                "template": "flavour_text",
+                "format": lambda value: value.replace("\n", "<br />"),
+            },
+        ),
+        (
+            "Tier",
+            {
+                "template": "tier",
+            },
+        ),
+        (
+            "RoomUpgrade_IncursionRoomsKey",
+            {
+                "template": "upgrade_room_id",
+                "format": lambda value: value["Id"],
+                "condition": lambda value: value is not None,
+            },
+        ),
+        (
+            "UIIcon",
+            {
+                "template": "icon",
+                "format": lambda value: value.replace(
+                    "Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""
+                ),
+            },
+        ),
+        (
+            "MinLevel",
+            {
+                "template": "min_level",
+                "default": 0,
+            },
+        ),
+        (
+            "ModsKey",
+            {
+                "template": "modifier_ids",
+                "format": lambda value: ", ".join([v["Id"] for v in value]),
+                "condition": lambda value: value,
+            },
+        ),
+        # ('IncursionArchitectKey', {
+        #    'template': 'architect_metadata_id',
+        #    'format': lambda value: value['MonsterVarietiesKey']['Id'],
+        #    'condition': lambda value: value is not None,
+        # }),
     )
 
     _incursion_room_page_name: ClassVar[dict[parser.LanguageKey, str]] = {
@@ -250,9 +248,7 @@ class IncursionRoomParser(parser.BaseParser):
                     atlases[source], idl_record.x1, idl_record.y1, idl_record.w, idl_record.h
                 )
                 icon_name = str(data["icon"])
-                dst_img.save(
-                    os.path.join(self._img_path, f"{icon_name} incursion room icon.png")
-                )
+                dst_img.save(os.path.join(self._img_path, f"{icon_name} incursion room icon.png"))
 
             wiki_page: list[WikiPageEntry] = [
                 {
@@ -260,8 +256,7 @@ class IncursionRoomParser(parser.BaseParser):
                     "condition": cond,
                 },
                 {
-                    "page": room_name
-                    + " (%s)" % (self._incursion_room_page_name[get_language()]),
+                    "page": room_name + " (%s)" % (self._incursion_room_page_name[get_language()]),
                     "condition": cond,
                 },
             ]

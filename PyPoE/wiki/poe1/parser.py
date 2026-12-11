@@ -880,6 +880,10 @@ _inter_wiki_map: dict[str, tuple[tuple[str, Mapping[str, str]], ...]] = {
         ("Culling Strike", {"link": "Culling Strike"}),
         ("Stun Duration", {"link": "Stun Duration"}),
         ("Stun Threshold", {"link": "Stun Threshold"}),
+        # Support-gem grants include the gem level and support name in one
+        # phrase. Match the whole phrase before the generic Stun term.
+        ("level \\d+ Stun", {"link": "Stun Support"}),
+        ("level \\d+ Faster Casting", {"link": "Faster Casting Support"}),
         ("Stun(?:|s|ned|ning)", {"link": "Stun"}),
         ("Soul Gain Prevention", {"link": "Soul Gain Prevention"}),
         ("Hex Reflection", {"link": "Hex Reflection"}),

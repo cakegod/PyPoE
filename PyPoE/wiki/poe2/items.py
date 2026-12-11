@@ -18,6 +18,7 @@ from PIL import Image
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.arguments import add_item_filter_arguments
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
@@ -1157,7 +1158,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 },
                 specification=self.specification,
                 raise_error_on_missing_relation=False,
-                language="English",
+                language=Language("English"),
             )
         else:
             self.rr2 = None

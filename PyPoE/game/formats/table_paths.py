@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TypeVar
 
-from PyPoE.game.formats.identity import TableName
+from PyPoE.game.formats.identity import Language, TableName
 
 _Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
@@ -28,7 +28,7 @@ def table_candidates(
     name: str,
     *,
     sequel: int = 1,
-    language: str | None = None,
+    language: Language | None = None,
     prefer_x64: bool | None = None,
 ) -> tuple[str, ...]:
     """Return paths in lookup order; a path specified by the caller is exact."""
@@ -59,7 +59,7 @@ def find_table(
     read: Callable[[str], _Table],
     *,
     sequel: int = 1,
-    language: str | None = None,
+    language: Language | None = None,
     prefer_x64: bool | None = None,
 ) -> tuple[str, _Table]:
     """Return the first (path, result) pair, preserving non-lookup errors."""

@@ -30,7 +30,7 @@ except ImportError:  # Windows
 
 from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
 from PyPoE.wiki.poe2.page import PageResult
 from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
@@ -217,7 +217,7 @@ class AllCommandHandler:
         base_path = wiki_parser._get_poe2_data_path(None, args)
 
         console("PoE 2 data: %s" % base_path)
-        data_context = wiki_parser.DataContext(base_path, config.option.get("language", "English"))
+        data_context = wiki_parser.DataContext(base_path, get_language())
 
         results: list[BuilderReport] = []
         old_quiet = core.quiet

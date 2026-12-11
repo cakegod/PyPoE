@@ -22,6 +22,7 @@ from PIL.Image import Image as PILImage
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
@@ -1593,7 +1594,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     "auto_build_index": True,
                 },
                 raise_error_on_missing_relation=False,
-                language="English",
+                language=Language("English"),
             )
         else:
             self.rr2 = None

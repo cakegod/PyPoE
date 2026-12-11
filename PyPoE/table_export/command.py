@@ -17,6 +17,7 @@ from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.cli.export_config import config
 from PyPoE.game import constants, schemas
 from PyPoE.game.formats.dat import DatFile, DatReader
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
@@ -38,12 +39,12 @@ class TableRequest:
 class ExportPlan:
     specification: Specification
     tables: tuple[TableRequest, ...]
-    language: str
+    language: Language
     require_all_tables: bool
 
     @classmethod
     def select(
-        cls, specification: Specification, names: Sequence[str] | None, language: str
+        cls, specification: Specification, names: Sequence[str] | None, language: Language
     ) -> ExportPlan:
         if names is None:
             tables = tuple(TableRequest(name, name) for name in specification)
@@ -161,14 +162,14 @@ class DatExportHandler:
         version = _get_version(args)
         language: object = args.language or config.get_option(ConfigKey.LANGUAGE)
         names: object = args.files
-        if not isinstance(language, str):
+        if not isinstance(language, str) or not language:
             raise DatExportError("Invalid language")
         if names is not None and (
             not isinstance(names, list) or not all(isinstance(n, str) for n in names)
         ):
             raise DatExportError("Expected a list of DAT table names")
         console(f"DAT schema: {version.name} ({language})")
-        return ExportPlan.select(schemas.load(version=version), names, language)
+        return ExportPlan.select(schemas.load(version=version), names, Language(language))
 
     def _data_root(self, args: Namespace, plan: ExportPlan) -> Path:
         # Prior DAT commands used ggpk_path even when the saved schema was PoE 2.

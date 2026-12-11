@@ -43,7 +43,7 @@ from typing import Literal, NamedTuple, Protocol, TypeAlias, TypedDict, Union
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
-from PyPoE.game.formats.identity import RowId, TableName
+from PyPoE.game.formats.identity import Language, RowId, TableName
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Field as SpecField
@@ -1340,7 +1340,7 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
         self,
         raise_error_on_missing_relation=False,
         specification: Specification = stable.specification,
-        language=None,
+        language: Language | None = None,
         *args,
         relation_columns: Mapping[str, Collection[str]] | None = None,
         **kwargs,
@@ -1348,7 +1348,7 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
         self._relation_columns = relation_columns
         self.specification = specification
-        self._language = language
+        self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
 
     def __getitem__(self, item: str) -> DatReader:

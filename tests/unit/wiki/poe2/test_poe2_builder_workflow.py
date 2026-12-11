@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.poe2 import batch as batch
@@ -58,7 +59,7 @@ def item_data(tmp_path):
         0,
     )
     spirit.append(0)
-    context = parser.DataContext(str(tmp_path), "English")
+    context = parser.DataContext(str(tmp_path), Language("English"))
     context.file_system = FileSystem(str(tmp_path))
     context.rr = {
         "BaseItemTypes.dat64": Table([item]),
@@ -149,8 +150,8 @@ def test_standalone_uniques_needs_no_game_data(exporter_cli):
 
 
 def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
-    first = parser.DataContext(str(tmp_path / "first"), "English")
-    second = parser.DataContext(str(tmp_path / "second"), "English")
+    first = parser.DataContext(str(tmp_path / "first"), Language("English"))
+    second = parser.DataContext(str(tmp_path / "second"), Language("English"))
     first.quantifiers = {}
     second.quantifiers = {}
     handler = TranslationQuantifierHandler()

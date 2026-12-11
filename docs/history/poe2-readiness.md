@@ -24,7 +24,7 @@ These are the code paths that exist. **None of them produced a page on 2026-12-1
 | Alternate passive pages | `parsers/passives.py`, `AlternatePassiveSkillParser.export` (line 640) | `Passive Skill:<passive id>` |
 | Area pages | `parsers/area.py`, `AreaParser.export` (line 341) | `Area:<area id>`, with `_` converted to `~` |
 | Monster pages | `parsers/monster.py`, `MonsterParser.export` (line 323) | `Monster:<metadata id>` |
-| Incursion room pages | `parsers/incursion.py`, `IncursionRoomParser.export` (line 207) | room name, and room name plus `(Incursion room)` |
+| Incursion room pages | Removed: `IncursionRooms.dat` is absent and `Incursion2Rooms.dat` is a different mechanic | none |
 | Lua modules: `.ot` stats | `parsers/lua.py`, `OTStatsParser.main` (line 279) | `Module:Data tables/<key>_stats` |
 | Lua modules: minimap | `parsers/lua.py`, `MinimapIconsParser.main` (line 346) | `Module:Minimap/<key>` |
 | Lua modules: monster | `parsers/lua.py`, `MonsterParser.main` (line 387) | `Module:Monster/<key>` |

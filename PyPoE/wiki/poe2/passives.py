@@ -225,6 +225,8 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
             },
         ),
+        # 0.5.5.10 only. The 1.0 PassiveSkills table has no reminder column,
+        # and the 1.0 schema drops this map key when the column is absent.
         (
             "ReminderStrings",
             {

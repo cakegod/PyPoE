@@ -91,7 +91,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, Literal, NamedTuple, TypeVar, overload
+from typing import Generic, Literal, NamedTuple, TypeAlias, TypeVar, overload
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -168,7 +168,7 @@ StatValue = StatInput
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
 
-DatCell = StatNumber | str | "DatRecord" | None
+DatCell: TypeAlias = StatNumber | str | DatRecord | None
 """A single value read from a dat table cell (or produced by a quantifier)."""
 
 

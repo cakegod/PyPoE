@@ -2141,14 +2141,15 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         cache = getattr(self, "_name_items_by_language", None)
         if cache is None:
             cache = self._name_items_by_language = {}
-        mapping = cache.get(language)
+        key = (language, id(rr))
+        mapping = cache.get(key)
         if mapping is None:
             mapping = {}
             for item in rr["BaseItemTypes.dat64"]:
                 if self._in_skip_list(item):
                     continue
                 mapping.setdefault(item["Name"], []).append(item)
-            cache[language] = mapping
+            cache[key] = mapping
         return mapping
 
     def _process_name_conflicts(self, infobox, base_item_type, language):

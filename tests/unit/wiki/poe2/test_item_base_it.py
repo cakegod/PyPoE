@@ -4,12 +4,14 @@ from PyPoE.wiki.poe2 import items
 
 
 class _FileSystem:
-    def __init__(self, path):
+    def __init__(self, path=None):
         self.path = path
         self.calls = []
 
     def get_file(self, name):
         self.calls.append(name)
+        if self.path is None:
+            raise FileNotFoundError(name)
         return str(self.path)
 
 
@@ -38,3 +40,31 @@ def test_base_it_is_read_once_for_the_same_inherits(tmp_path, monkeypatch):
     assert first is second
     assert file_system.calls == ["BaseType.it"]
     assert _FakeIT.reads == [str(source)]
+
+
+def test_base_it_reads_different_inherits(tmp_path, monkeypatch):
+    source = tmp_path / "base.it"
+    source.write_text('Base\n{\n	tag = "test"\n}\n', encoding="utf-8")
+    monkeypatch.setattr(items, "ITFile", _FakeIT)
+    _FakeIT.reads = []
+    file_system = _FileSystem(source)
+    parser = object.__new__(items.ItemsParser)
+    monkeypatch.setattr(parser, "file_system", file_system, raising=False)
+
+    first = parser._load_base_it("One")
+    second = parser._load_base_it("Two")
+
+    assert first is not second
+    assert file_system.calls == ["One.it", "Two.it"]
+
+
+def test_missing_base_it_is_cached(monkeypatch):
+    monkeypatch.setattr(items, "ITFile", _FakeIT)
+    _FakeIT.reads = []
+    file_system = _FileSystem()
+    parser = object.__new__(items.ItemsParser)
+    monkeypatch.setattr(parser, "file_system", file_system, raising=False)
+
+    assert parser._load_base_it("Missing") is None
+    assert parser._load_base_it("Missing") is None
+    assert file_system.calls == ["Missing.it"]

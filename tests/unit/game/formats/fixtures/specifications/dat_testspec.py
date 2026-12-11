@@ -1,11 +1,11 @@
 """Specification used for tests"""
 
-from PyPoE.game.schemas.fields import Field, File, Specification, VirtualField
+from PyPoE.game.schemas.fields import Field, Specification, TableSpec, VirtualField
 
 specification = Specification(
     1,
     {
-        "TestSpec.dat": File(
+        "TestSpec.dat": TableSpec(
             fields=(
                 Field(
                     name="bool",
@@ -57,7 +57,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Index.dat": File(
+        "Index.dat": TableSpec(
             fields=(
                 Field(
                     name="int",
@@ -66,7 +66,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VirtualFields.dat": File(
+        "VirtualFields.dat": TableSpec(
             fields=(
                 Field(
                     name="A",
@@ -105,7 +105,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RelationParent.dat": File(
+        "RelationParent.dat": TableSpec(
             fields=(
                 Field(
                     name="ForeignKey",
@@ -120,7 +120,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RelationChild.dat": File(
+        "RelationChild.dat": TableSpec(
             fields=(
                 Field(
                     name="UniqueKey",

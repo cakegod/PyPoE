@@ -5,12 +5,16 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
-from PyPoE.game.schemas.fields import Field, File, Specification
+from PyPoE.game.schemas.fields import Field, Specification, TableSpec
 
 _TABLE = "PropertyTest.dat"
 _SPEC = Specification(
     1,
-    {_TABLE: File(fields=(Field(name="Count", type="int"), Field(name="Target", type="ref|int")))},
+    {
+        _TABLE: TableSpec(
+            fields=(Field(name="Count", type="int"), Field(name="Target", type="ref|int"))
+        )
+    },
 )
 
 

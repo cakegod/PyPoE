@@ -22,7 +22,7 @@ See PyPoE/LICENSE
 
 # flake8: noqa
 
-from PyPoE.game.schemas.fields import Field, File, Specification, VirtualField
+from PyPoE.game.schemas.fields import Field, TableSpec, Specification, VirtualField
 
 
 __all__ = [
@@ -32,7 +32,7 @@ __all__ = [
 specification = Specification(
     2,
     {
-        "AbyssAtlasPatterns.dat": File(
+        "AbyssAtlasPatterns.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -59,7 +59,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AbyssBenchTicketTypes.dat": File(
+        "AbyssBenchTicketTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -103,7 +103,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AbyssBossLifeScalingPerLevel.dat": File(
+        "AbyssBossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -115,7 +115,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AbyssMonsterModReplacement.dat": File(
+        "AbyssMonsterModReplacement.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -147,7 +147,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AbyssObjects.dat": File(
+        "AbyssObjects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -240,7 +240,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AbyssStashTabLayout.dat": File(
+        "AbyssStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -290,7 +290,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AchievementItemRewards.dat": File(
+        "AchievementItemRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="AchievementItem",
@@ -329,7 +329,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AchievementItems.dat": File(
+        "AchievementItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -375,7 +375,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AchievementOmenTypes.dat": File(
+        "AchievementOmenTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -389,7 +389,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AchievementSetRewards.dat": File(
+        "AchievementSetRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="SetId",
@@ -431,7 +431,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AchievementSetsDisplay.dat": File(
+        "AchievementSetsDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -460,7 +460,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Achievements.dat": File(
+        "Achievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -539,7 +539,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActionTypes.dat": File(
+        "ActionTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -568,7 +568,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSettings.dat": File(
+        "ActiveSettings.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -609,7 +609,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSkillRequirementIcons.dat": File(
+        "ActiveSkillRequirementIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -623,7 +623,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSkillRequirements.dat": File(
+        "ActiveSkillRequirements.dat": TableSpec(
             fields=(
                 Field(
                     name="GrantedEffect",
@@ -675,7 +675,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSkillType.dat": File(
+        "ActiveSkillType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -689,7 +689,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSkillWeaponRequirement.dat": File(
+        "ActiveSkillWeaponRequirement.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -717,7 +717,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ActiveSkills.dat": File(
+        "ActiveSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -909,7 +909,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Acts.dat": File(
+        "Acts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -986,7 +986,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AddBuffToTargetVarieties.dat": File(
+        "AddBuffToTargetVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="BuffDefinitions",
@@ -1040,7 +1040,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AddMapStatGealAllowedStats.dat": File(
+        "AddMapStatGealAllowedStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -1049,7 +1049,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdditionalLifeScaling.dat": File(
+        "AdditionalLifeScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="IntId",
@@ -1068,7 +1068,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdditionalMonsterPacksFromStats.dat": File(
+        "AdditionalMonsterPacksFromStats.dat": TableSpec(
             fields=(
                 Field(
                     name="StatsKey",
@@ -1118,7 +1118,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdditionalMonstersFromMapStats.dat": File(
+        "AdditionalMonstersFromMapStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -1144,7 +1144,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdvancedCraftingBenchCustomTags.dat": File(
+        "AdvancedCraftingBenchCustomTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1160,7 +1160,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdvancedCraftingBenchTabFilterTypes.dat": File(
+        "AdvancedCraftingBenchTabFilterTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1185,7 +1185,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AdvancedSkillsTutorial.dat": File(
+        "AdvancedSkillsTutorial.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1230,7 +1230,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AegisVariations.dat": File(
+        "AegisVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1287,7 +1287,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionBalancePerLevel.dat": File(
+        "AfflictionBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -1371,7 +1371,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionConstants.dat": File(
+        "AfflictionConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1387,7 +1387,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionDustedMonsterCurrencyDropWeightingByItemRarity.dat": File(
+        "AfflictionDustedMonsterCurrencyDropWeightingByItemRarity.dat": TableSpec(
             fields=(
                 Field(
                     name="Rarity",
@@ -1400,7 +1400,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionEmotionCraftingAudio.dat": File(
+        "AfflictionEmotionCraftingAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -1419,7 +1419,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionEndgameWaveMods.dat": File(
+        "AfflictionEndgameWaveMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ModsKey",
@@ -1440,7 +1440,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionFixedMods.dat": File(
+        "AfflictionFixedMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Rarity",
@@ -1457,7 +1457,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionQuestFogBankValues.dat": File(
+        "AfflictionQuestFogBankValues.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -1493,7 +1493,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionRandomModCategories.dat": File(
+        "AfflictionRandomModCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1506,7 +1506,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionRewardMapMods.dat": File(
+        "AfflictionRewardMapMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ModsKey",
@@ -1519,7 +1519,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionRewardTypeVisuals.dat": File(
+        "AfflictionRewardTypeVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="AfflictionRewardTypes",
@@ -1535,7 +1535,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionSpecialEventVisuals.dat": File(
+        "AfflictionSpecialEventVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1561,7 +1561,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionSplitDemons.dat": File(
+        "AfflictionSplitDemons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1580,7 +1580,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionStartDialogue.dat": File(
+        "AfflictionStartDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -1609,7 +1609,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AfflictionStartDialogueOverrides.dat": File(
+        "AfflictionStartDialogueOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1644,7 +1644,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateCharacterSkin.dat": File(
+        "AlternateCharacterSkin.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1700,7 +1700,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateCharacterSkinMaterialReplacementShape.dat": File(
+        "AlternateCharacterSkinMaterialReplacementShape.dat": TableSpec(
             fields=(
                 Field(
                     name="Character",
@@ -1717,7 +1717,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternatePassiveAdditions.dat": File(
+        "AlternatePassiveAdditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1784,7 +1784,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternatePassiveSkills.dat": File(
+        "AlternatePassiveSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1921,7 +1921,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateQualityTypes.dat": File(
+        "AlternateQualityTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1952,7 +1952,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateSkillTargetingBehaviours.dat": File(
+        "AlternateSkillTargetingBehaviours.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -1987,7 +1987,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateTreeArt.dat": File(
+        "AlternateTreeArt.dat": TableSpec(
             fields=(
                 Field(
                     name="TreeVersion",
@@ -2012,7 +2012,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateTreeExtraAdditionsFromJewelStats.dat": File(
+        "AlternateTreeExtraAdditionsFromJewelStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2035,7 +2035,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateTreeExtraPassiveOverridesFromJewelStats.dat": File(
+        "AlternateTreeExtraPassiveOverridesFromJewelStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2058,7 +2058,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateTreeVersionKeystones.dat": File(
+        "AlternateTreeVersionKeystones.dat": TableSpec(
             fields=(
                 Field(
                     name="Version",
@@ -2079,7 +2079,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AlternateTreeVersions.dat": File(
+        "AlternateTreeVersions.dat": TableSpec(
             fields=(
                 Field(
                     name="ConquerorType",
@@ -2124,7 +2124,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralEmbraceVariations.dat": File(
+        "AncestralEmbraceVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2142,7 +2142,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralLifeScalingPerLevel.dat": File(
+        "AncestralLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -2154,7 +2154,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialChieftains.dat": File(
+        "AncestralTrialChieftains.dat": TableSpec(
             fields=(
                 Field(
                     name="Tribe",
@@ -2169,7 +2169,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialDialogue.dat": File(
+        "AncestralTrialDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Tribe",
@@ -2241,7 +2241,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialDialogueEvents.dat": File(
+        "AncestralTrialDialogueEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2253,7 +2253,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialFieldItems.dat": File(
+        "AncestralTrialFieldItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Unit",
@@ -2290,7 +2290,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialItems.dat": File(
+        "AncestralTrialItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2346,7 +2346,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialMonsters.dat": File(
+        "AncestralTrialMonsters.dat": TableSpec(
             fields=(
                 Field(
                     name="Unit",
@@ -2390,7 +2390,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialPositionType.dat": File(
+        "AncestralTrialPositionType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2418,7 +2418,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialShopSlotEntries.dat": File(
+        "AncestralTrialShopSlotEntries.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -2450,7 +2450,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialTribeOpinions.dat": File(
+        "AncestralTrialTribeOpinions.dat": TableSpec(
             fields=(
                 Field(
                     name="SourceTribe",
@@ -2468,7 +2468,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialTribes.dat": File(
+        "AncestralTrialTribes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2570,7 +2570,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialUnitPositions.dat": File(
+        "AncestralTrialUnitPositions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2594,7 +2594,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AncestralTrialUnits.dat": File(
+        "AncestralTrialUnits.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2644,7 +2644,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AnimateWeaponUniques.dat": File(
+        "AnimateWeaponUniques.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2667,7 +2667,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AnimatedGuardianInventories.dat": File(
+        "AnimatedGuardianInventories.dat": TableSpec(
             fields=(
                 Field(
                     name="Inventory",
@@ -2692,7 +2692,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AnimatedObjectFlags.dat": File(
+        "AnimatedObjectFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="AOFile",
@@ -2714,7 +2714,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Animation.dat": File(
+        "Animation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2791,7 +2791,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ApplyDamageFunctions.dat": File(
+        "ApplyDamageFunctions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2809,7 +2809,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchetypeRewards.dat": File(
+        "ArchetypeRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2838,7 +2838,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Archetypes.dat": File(
+        "Archetypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2909,7 +2909,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchitectLifeScalingPerLevel.dat": File(
+        "ArchitectLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -2921,7 +2921,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisMetaRewards.dat": File(
+        "ArchnemesisMetaRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -2949,7 +2949,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisModComboAchievements.dat": File(
+        "ArchnemesisModComboAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Achievement",
@@ -2963,7 +2963,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisModVisuals.dat": File(
+        "ArchnemesisModVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3007,7 +3007,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisMods.dat": File(
+        "ArchnemesisMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -3041,7 +3041,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisModsFromChestMods.dat": File(
+        "ArchnemesisModsFromChestMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ChestMod",
@@ -3055,7 +3055,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArchnemesisRecipes.dat": File(
+        "ArchnemesisRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Result",
@@ -3073,7 +3073,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaDifficultyStats.dat": File(
+        "AreaDifficultyStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3092,7 +3092,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaInfluenceDoodads.dat": File(
+        "AreaInfluenceDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="StatsKey",
@@ -3132,7 +3132,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaStatsPerDifficulty.dat": File(
+        "AreaStatsPerDifficulty.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -3149,7 +3149,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaTransitionAnimationTypes.dat": File(
+        "AreaTransitionAnimationTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3158,7 +3158,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaTransitionAnimations.dat": File(
+        "AreaTransitionAnimations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3171,7 +3171,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AreaTransitionInfo.dat": File(
+        "AreaTransitionInfo.dat": TableSpec(
             fields=(
                 Field(
                     name="StartingArea",
@@ -3244,7 +3244,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArmourTypes.dat": File(
+        "ArmourTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -3285,7 +3285,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArrowSpearOverride.dat": File(
+        "ArrowSpearOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemVisual",
@@ -3299,7 +3299,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ArrowStatReference.dat": File(
+        "ArrowStatReference.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -3314,7 +3314,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Ascendancy.dat": File(
+        "Ascendancy.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3413,7 +3413,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AscendancyPassiveSkillOverrides.dat": File(
+        "AscendancyPassiveSkillOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="AscendancyToOverrideFor",
@@ -3432,7 +3432,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasClassPassiveClasses.dat": File(
+        "AtlasClassPassiveClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3494,7 +3494,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasClassPassives.dat": File(
+        "AtlasClassPassives.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3540,7 +3540,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasExileBossArenas.dat": File(
+        "AtlasExileBossArenas.dat": TableSpec(
             fields=(
                 Field(
                     name="Conqueror",
@@ -3561,7 +3561,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasExileInfluence.dat": File(
+        "AtlasExileInfluence.dat": TableSpec(
             fields=(
                 Field(
                     name="Conqueror",
@@ -3575,7 +3575,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasExiles.dat": File(
+        "AtlasExiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3604,7 +3604,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasFavouredMapSlots.dat": File(
+        "AtlasFavouredMapSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="SlotId",
@@ -3620,7 +3620,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasFog.dat": File(
+        "AtlasFog.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -3640,7 +3640,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasInfluenceData.dat": File(
+        "AtlasInfluenceData.dat": TableSpec(
             fields=(
                 Field(
                     name="InfluencePack",
@@ -3705,7 +3705,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasInfluenceOutcomes.dat": File(
+        "AtlasInfluenceOutcomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3721,7 +3721,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasInfluenceSets.dat": File(
+        "AtlasInfluenceSets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3734,7 +3734,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasMemoryLine.dat": File(
+        "AtlasMemoryLine.dat": TableSpec(
             fields=(
                 Field(
                     name="League",
@@ -3762,7 +3762,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasMissionTypes.dat": File(
+        "AtlasMissionTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3797,7 +3797,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasMods.dat": File(
+        "AtlasMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ModsKey",
@@ -3810,7 +3810,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasNode.dat": File(
+        "AtlasNode.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -3986,7 +3986,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasNodeDefinition.dat": File(
+        "AtlasNodeDefinition.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4074,7 +4074,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPassiveGrantedSkillsFromSubTreePoints.dat": File(
+        "AtlasPassiveGrantedSkillsFromSubTreePoints.dat": TableSpec(
             fields=(
                 Field(
                     name="Passive",
@@ -4096,7 +4096,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPassiveSkillSubTrees.dat": File(
+        "AtlasPassiveSkillSubTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4160,7 +4160,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPassiveSkillTreeGroupType.dat": File(
+        "AtlasPassiveSkillTreeGroupType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4169,7 +4169,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPositions.dat": File(
+        "AtlasPositions.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -4189,7 +4189,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPrimordialAltarChoiceTypes.dat": File(
+        "AtlasPrimordialAltarChoiceTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4217,7 +4217,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPrimordialAltarChoices.dat": File(
+        "AtlasPrimordialAltarChoices.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -4235,7 +4235,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPrimordialBossInfluence.dat": File(
+        "AtlasPrimordialBossInfluence.dat": TableSpec(
             fields=(
                 Field(
                     name="Boss",
@@ -4274,7 +4274,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPrimordialBossOptions.dat": File(
+        "AtlasPrimordialBossOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -4328,7 +4328,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasPrimordialBosses.dat": File(
+        "AtlasPrimordialBosses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4397,7 +4397,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasRegions.dat": File(
+        "AtlasRegions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4419,7 +4419,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasThreadDynamicInventorySlots.dat": File(
+        "AtlasThreadDynamicInventorySlots.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4458,7 +4458,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasThreadTiers.dat": File(
+        "AtlasThreadTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="ThreadType",
@@ -4491,7 +4491,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasThreadTypes.dat": File(
+        "AtlasThreadTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4542,7 +4542,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasThreadsLayout.dat": File(
+        "AtlasThreadsLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4559,7 +4559,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasTowerInventoryLayout.dat": File(
+        "AtlasTowerInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Slot",
@@ -4587,7 +4587,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasTrees.dat": File(
+        "AtlasTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4611,7 +4611,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasUberMonsterLifeScalingPerLevel.dat": File(
+        "AtlasUberMonsterLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -4623,7 +4623,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasUpgradesInventoryLayout.dat": File(
+        "AtlasUpgradesInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4658,7 +4658,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AtlasVoidstoneSlots.dat": File(
+        "AtlasVoidstoneSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4716,7 +4716,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AttackSkillDamageScalingType.dat": File(
+        "AttackSkillDamageScalingType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4724,7 +4724,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AttackSkillDamageScalingValues.dat": File(
+        "AttackSkillDamageScalingValues.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillType",
@@ -4741,7 +4741,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AttributeRequirements.dat": File(
+        "AttributeRequirements.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -4763,7 +4763,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AudioCharacterClass.dat": File(
+        "AudioCharacterClass.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4771,7 +4771,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryCardDialogue.dat": File(
+        "AuguryCardDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4798,7 +4798,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryCardTierInfo.dat": File(
+        "AuguryCardTierInfo.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -4814,7 +4814,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryCardTiers.dat": File(
+        "AuguryCardTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Card",
@@ -4844,7 +4844,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryCards.dat": File(
+        "AuguryCards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4890,7 +4890,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryFactions.dat": File(
+        "AuguryFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4923,7 +4923,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryLifeScalingPerLevel.dat": File(
+        "AuguryLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -4935,7 +4935,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryPinnacleCards.dat": File(
+        "AuguryPinnacleCards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -4975,7 +4975,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AuguryRewardOutcomes.dat": File(
+        "AuguryRewardOutcomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5032,7 +5032,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AwardDisplay.dat": File(
+        "AwardDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5091,7 +5091,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AzmeriCounterQuests.dat": File(
+        "AzmeriCounterQuests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5118,7 +5118,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AzmeriFeatureRooms.dat": File(
+        "AzmeriFeatureRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -5147,7 +5147,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AzmeriLifeScalingPerLevel.dat": File(
+        "AzmeriLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -5159,7 +5159,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "AzmeriWoodsDustType.dat": File(
+        "AzmeriWoodsDustType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5214,7 +5214,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BYOCrafting.dat": File(
+        "BYOCrafting.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5244,7 +5244,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BackendErrors.dat": File(
+        "BackendErrors.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5257,7 +5257,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BallisticBounceBehaviour.dat": File(
+        "BallisticBounceBehaviour.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5289,7 +5289,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BallisticBounceOverride.dat": File(
+        "BallisticBounceOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5341,7 +5341,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BaseItemTypes.dat": File(
+        "BaseItemTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5563,7 +5563,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BattlePassRewards.dat": File(
+        "BattlePassRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="BattlePass",
@@ -5644,7 +5644,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BattlePassTracks.dat": File(
+        "BattlePassTracks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5657,7 +5657,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BattlePasses.dat": File(
+        "BattlePasses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5695,7 +5695,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryCapturableMonsters.dat": File(
+        "BestiaryCapturableMonsters.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -5757,7 +5757,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryEncounters.dat": File(
+        "BestiaryEncounters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5782,7 +5782,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryFamilies.dat": File(
+        "BestiaryFamilies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5838,7 +5838,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryGenus.dat": File(
+        "BestiaryGenus.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5864,7 +5864,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryGroups.dat": File(
+        "BestiaryGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5903,7 +5903,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryNets.dat": File(
+        "BestiaryNets.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -5940,7 +5940,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryRecipeCategories.dat": File(
+        "BestiaryRecipeCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5952,7 +5952,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryRecipeComponent.dat": File(
+        "BestiaryRecipeComponent.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -5995,7 +5995,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BestiaryRecipes.dat": File(
+        "BestiaryRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6053,7 +6053,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalChoiceActions.dat": File(
+        "BetrayalChoiceActions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6071,7 +6071,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalChoices.dat": File(
+        "BetrayalChoices.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6092,7 +6092,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalDialogue.dat": File(
+        "BetrayalDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6180,7 +6180,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalForts.dat": File(
+        "BetrayalForts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6206,7 +6206,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalJobs.dat": File(
+        "BetrayalJobs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6255,7 +6255,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalRanks.dat": File(
+        "BetrayalRanks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6282,7 +6282,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalRelationshipState.dat": File(
+        "BetrayalRelationshipState.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6294,7 +6294,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalTargetJobAchievements.dat": File(
+        "BetrayalTargetJobAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="BetrayalTargetsKey",
@@ -6313,7 +6313,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalTargetLifeScalingPerLevel.dat": File(
+        "BetrayalTargetLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -6325,7 +6325,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalTargets.dat": File(
+        "BetrayalTargets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6410,7 +6410,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalTraitorRewards.dat": File(
+        "BetrayalTraitorRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="BetrayalJobsKey",
@@ -6437,7 +6437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalUpgrades.dat": File(
+        "BetrayalUpgrades.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6496,7 +6496,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BetrayalWallLifeScalingPerLevel.dat": File(
+        "BetrayalWallLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -6508,7 +6508,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BeyondFactions.dat": File(
+        "BeyondFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6522,7 +6522,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BindableVirtualKeys.dat": File(
+        "BindableVirtualKeys.dat": TableSpec(
             fields=(
                 Field(
                     name="KeyCode",
@@ -6539,7 +6539,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightBalancePerLevel.dat": File(
+        "BlightBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -6579,7 +6579,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightBossLifeScalingPerLevel.dat": File(
+        "BlightBossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -6591,7 +6591,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightChestTypes.dat": File(
+        "BlightChestTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="ChestsKey",
@@ -6600,7 +6600,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCoreNotablePassives.dat": File(
+        "BlightCoreNotablePassives.dat": TableSpec(
             fields=(
                 Field(
                     name="Passive",
@@ -6619,7 +6619,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCraftingItems.dat": File(
+        "BlightCraftingItems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -6658,7 +6658,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCraftingRecipes.dat": File(
+        "BlightCraftingRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6689,7 +6689,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCraftingResults.dat": File(
+        "BlightCraftingResults.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6720,7 +6720,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCraftingTypes.dat": File(
+        "BlightCraftingTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6741,7 +6741,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightCraftingUniques.dat": File(
+        "BlightCraftingUniques.dat": TableSpec(
             fields=(
                 Field(
                     name="WordsKey",
@@ -6750,7 +6750,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightEncounterTypes.dat": File(
+        "BlightEncounterTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6771,7 +6771,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightEncounterWaves.dat": File(
+        "BlightEncounterWaves.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterSpawnerId",
@@ -6800,7 +6800,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightRewardTypes.dat": File(
+        "BlightRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6813,7 +6813,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightStashTabLayout.dat": File(
+        "BlightStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6867,7 +6867,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightTopologies.dat": File(
+        "BlightTopologies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6909,7 +6909,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightTopologyNodes.dat": File(
+        "BlightTopologyNodes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6958,7 +6958,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightTowerAuras.dat": File(
+        "BlightTowerAuras.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -6981,7 +6981,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightTowers.dat": File(
+        "BlightTowers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7047,7 +7047,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightTowersPerLevel.dat": File(
+        "BlightTowersPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="BlightTowersKey",
@@ -7073,7 +7073,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BlightedSporeAuras.dat": File(
+        "BlightedSporeAuras.dat": TableSpec(
             fields=(
                 Field(
                     name="BuffDefinitionsKey",
@@ -7098,7 +7098,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BloodHitEffects.dat": File(
+        "BloodHitEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="BloodType",
@@ -7124,7 +7124,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BloodTypes.dat": File(
+        "BloodTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7175,7 +7175,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BoltStatReference.dat": File(
+        "BoltStatReference.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7190,7 +7190,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BossKillEvent.dat": File(
+        "BossKillEvent.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7237,7 +7237,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BossLifeScalingPerLevel.dat": File(
+        "BossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterLevel",
@@ -7249,7 +7249,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachArtVariations.dat": File(
+        "BreachArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7303,7 +7303,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachBossLifeScalingPerLevel.dat": File(
+        "BreachBossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterLevel",
@@ -7315,7 +7315,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachElement.dat": File(
+        "BreachElement.dat": TableSpec(
             fields=(
                 Field(
                     name="Element",
@@ -7344,7 +7344,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachLifeScalingPerLevel.dat": File(
+        "BreachLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -7356,7 +7356,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachStashTabLayout.dat": File(
+        "BreachStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7406,7 +7406,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BreachStashTabSubStashGroup.dat": File(
+        "BreachStashTabSubStashGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7427,7 +7427,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Breachstones.dat": File(
+        "Breachstones.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseType",
@@ -7455,7 +7455,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelCraftingItems.dat": File(
+        "BrequelCraftingItems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -7468,7 +7468,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelEncounterSkills.dat": File(
+        "BrequelEncounterSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7514,7 +7514,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelExchangeLayout.dat": File(
+        "BrequelExchangeLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7534,7 +7534,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelFruitQuests.dat": File(
+        "BrequelFruitQuests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7563,7 +7563,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelFruitRewardTypes.dat": File(
+        "BrequelFruitRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7604,7 +7604,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelFruitTypes.dat": File(
+        "BrequelFruitTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -7631,7 +7631,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelGraftGrantedSkillLevels.dat": File(
+        "BrequelGraftGrantedSkillLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="AreaLevel",
@@ -7647,7 +7647,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelGraftInventoryLayout.dat": File(
+        "BrequelGraftInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Inventory",
@@ -7665,7 +7665,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelGraftSkillStats.dat": File(
+        "BrequelGraftSkillStats.dat": TableSpec(
             fields=(
                 Field(
                     name="GraftStat",
@@ -7680,7 +7680,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelGraftTypes.dat": File(
+        "BrequelGraftTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -7722,7 +7722,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelGrafts.dat": File(
+        "BrequelGrafts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7748,7 +7748,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelItemResourceValues.dat": File(
+        "BrequelItemResourceValues.dat": TableSpec(
             fields=(
                 Field(
                     name="FleshgraftLevel",
@@ -7760,7 +7760,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelLockerLayout.dat": File(
+        "BrequelLockerLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7790,7 +7790,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelPassiveSubTrees.dat": File(
+        "BrequelPassiveSubTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -7818,7 +7818,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelTreePassiveUnlocks.dat": File(
+        "BrequelTreePassiveUnlocks.dat": TableSpec(
             fields=(
                 Field(
                     name="Passive",
@@ -7836,7 +7836,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BrequelTreeSlots.dat": File(
+        "BrequelTreeSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="PassiveSkill",
@@ -7851,7 +7851,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffDefinitions.dat": File(
+        "BuffDefinitions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8122,7 +8122,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffTemplates.dat": File(
+        "BuffTemplates.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8208,7 +8208,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualOrbArt.dat": File(
+        "BuffVisualOrbArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8262,7 +8262,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualOrbTypes.dat": File(
+        "BuffVisualOrbTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8345,7 +8345,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualOrbs.dat": File(
+        "BuffVisualOrbs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8374,7 +8374,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualSetEntries.dat": File(
+        "BuffVisualSetEntries.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8396,7 +8396,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualShapeShiftOverride.dat": File(
+        "BuffVisualShapeShiftOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="BuffVisual",
@@ -8421,7 +8421,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisuals.dat": File(
+        "BuffVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8569,7 +8569,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuffVisualsArtVariations.dat": File(
+        "BuffVisualsArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Buff",
@@ -8586,7 +8586,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuildPlannerInventories.dat": File(
+        "BuildPlannerInventories.dat": TableSpec(
             fields=(
                 Field(
                     name="Inventory",
@@ -8595,7 +8595,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuildPlannerSkillTrees.dat": File(
+        "BuildPlannerSkillTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="PassiveSkillTree",
@@ -8604,7 +8604,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "BuiltInItemFilters.dat": File(
+        "BuiltInItemFilters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8637,7 +8637,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CaravanStops.dat": File(
+        "CaravanStops.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -8707,7 +8707,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChakraSlots.dat": File(
+        "ChakraSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8721,7 +8721,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Chanceableitemclasses.dat": File(
+        "Chanceableitemclasses.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -8734,7 +8734,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterAudioEvents.dat": File(
+        "CharacterAudioEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8821,7 +8821,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterCreationButton.dat": File(
+        "CharacterCreationButton.dat": TableSpec(
             fields=(
                 Field(
                     name="Character",
@@ -8846,7 +8846,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterCreationDialogue.dat": File(
+        "CharacterCreationDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Character",
@@ -8870,7 +8870,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterCreationIcons.dat": File(
+        "CharacterCreationIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8898,7 +8898,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterEventTextAudio.dat": File(
+        "CharacterEventTextAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Event",
@@ -8926,7 +8926,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterMeleeSkills.dat": File(
+        "CharacterMeleeSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="MainHand",
@@ -8949,7 +8949,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterPanelDescriptionModes.dat": File(
+        "CharacterPanelDescriptionModes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -8970,7 +8970,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterPanelStats.dat": File(
+        "CharacterPanelStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9048,7 +9048,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterPanelTabs.dat": File(
+        "CharacterPanelTabs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9073,7 +9073,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterShapeShiftBasicSkills.dat": File(
+        "CharacterShapeShiftBasicSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="ShapeShiftForm",
@@ -9088,7 +9088,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterStartQuestState.dat": File(
+        "CharacterStartQuestState.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9126,7 +9126,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterStartStateSet.dat": File(
+        "CharacterStartStateSet.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9134,7 +9134,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterStartStates.dat": File(
+        "CharacterStartStates.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9233,7 +9233,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterTextAudio.dat": File(
+        "CharacterTextAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9266,7 +9266,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CharacterVariationGroups.dat": File(
+        "CharacterVariationGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9284,7 +9284,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Characters.dat": File(
+        "Characters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9583,7 +9583,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChargeVariations.dat": File(
+        "ChargeVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="ChargeType",
@@ -9607,7 +9607,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChatColours.dat": File(
+        "ChatColours.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9620,7 +9620,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChatIcons.dat": File(
+        "ChatIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Icon",
@@ -9632,7 +9632,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChestClusters.dat": File(
+        "ChestClusters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9662,7 +9662,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChestEffects.dat": File(
+        "ChestEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9767,7 +9767,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Chests.dat": File(
+        "Chests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -9980,7 +9980,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChieftainLifeScalingPerLevel.dat": File(
+        "ChieftainLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -9992,7 +9992,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ChooseOneUniqueNPCs.dat": File(
+        "ChooseOneUniqueNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="NPC",
@@ -10006,7 +10006,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ClassPassiveSkillOverrides.dat": File(
+        "ClassPassiveSkillOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="CharacterToOverrideFor",
@@ -10025,7 +10025,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ClientLakeDifficulty.dat": File(
+        "ClientLakeDifficulty.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10045,7 +10045,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ClientLeagueAction.dat": File(
+        "ClientLeagueAction.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10066,7 +10066,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ClientStrings.dat": File(
+        "ClientStrings.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10099,7 +10099,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ClientStrings2.dat": File(
+        "ClientStrings2.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10132,7 +10132,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CloneShot.dat": File(
+        "CloneShot.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10161,7 +10161,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Colours.dat": File(
+        "Colours.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -10185,7 +10185,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CombatUIPrompts.dat": File(
+        "CombatUIPrompts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10202,7 +10202,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Commands.dat": File(
+        "Commands.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10231,7 +10231,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CompletionNotification.dat": File(
+        "CompletionNotification.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10254,7 +10254,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CompletionNotifications.dat": File(
+        "CompletionNotifications.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10309,7 +10309,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ComponentAttributeRequirements.dat": File(
+        "ComponentAttributeRequirements.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -10332,7 +10332,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ComponentCharges.dat": File(
+        "ComponentCharges.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -10359,7 +10359,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ConditionalAchievements.dat": File(
+        "ConditionalAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Achievement",
@@ -10377,7 +10377,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ContentCultures.dat": File(
+        "ContentCultures.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10414,7 +10414,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CoreLeagues.dat": File(
+        "CoreLeagues.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10526,7 +10526,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CorpseExplosionGibs.dat": File(
+        "CorpseExplosionGibs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10538,7 +10538,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CorpseSinkAreaOverrides.dat": File(
+        "CorpseSinkAreaOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -10555,7 +10555,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CorpseSinkVariations.dat": File(
+        "CorpseSinkVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10602,7 +10602,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CorpseTypeTags.dat": File(
+        "CorpseTypeTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Tag",
@@ -10642,7 +10642,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CosmeticsEquipPanelMode.dat": File(
+        "CosmeticsEquipPanelMode.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10659,7 +10659,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CosmeticsPanelTab.dat": File(
+        "CosmeticsPanelTab.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10690,7 +10690,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CostTypes.dat": File(
+        "CostTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10723,7 +10723,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CountdownTimers.dat": File(
+        "CountdownTimers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10774,7 +10774,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftableModTypes.dat": File(
+        "CraftableModTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="ModType",
@@ -10787,7 +10787,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingBenchOptions.dat": File(
+        "CraftingBenchOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10879,7 +10879,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingBenchSortCategories.dat": File(
+        "CraftingBenchSortCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10897,7 +10897,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingBenchSpecificOptionId.dat": File(
+        "CraftingBenchSpecificOptionId.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -10910,7 +10910,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingBenchTypes.dat": File(
+        "CraftingBenchTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10927,7 +10927,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingBenchUnlockCategories.dat": File(
+        "CraftingBenchUnlockCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10957,7 +10957,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingItemClassCategories.dat": File(
+        "CraftingItemClassCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10979,7 +10979,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingSpreeCurrencies.dat": File(
+        "CraftingSpreeCurrencies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -10997,7 +10997,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CraftingSpreeType.dat": File(
+        "CraftingSpreeType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11032,7 +11032,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CrossbowSkillBoltOverride.dat": File(
+        "CrossbowSkillBoltOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -11050,7 +11050,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CrucibleDifficulty.dat": File(
+        "CrucibleDifficulty.dat": TableSpec(
             fields=(
                 Field(
                     name="Number",
@@ -11079,7 +11079,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CrucibleEndgameMonsterPacks.dat": File(
+        "CrucibleEndgameMonsterPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -11104,7 +11104,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CrucibleLifeScalingPerLevel.dat": File(
+        "CrucibleLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -11123,7 +11123,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CruciblePlayerClassOffsets.dat": File(
+        "CruciblePlayerClassOffsets.dat": TableSpec(
             fields=(
                 Field(
                     name="Character",
@@ -11141,7 +11141,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CrucibleTags.dat": File(
+        "CrucibleTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Tag",
@@ -11154,7 +11154,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyApplyModeAlternativeCurrency.dat": File(
+        "CurrencyApplyModeAlternativeCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="CurrencyItem",
@@ -11169,7 +11169,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyConsumeEffects.dat": File(
+        "CurrencyConsumeEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="BaeItemType",
@@ -11190,7 +11190,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyExchange.dat": File(
+        "CurrencyExchange.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -11229,7 +11229,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyExchangeCategories.dat": File(
+        "CurrencyExchangeCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11241,7 +11241,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyItems.dat": File(
+        "CurrencyItems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -11377,7 +11377,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyPerItemClassConditions.dat": File(
+        "CurrencyPerItemClassConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Currency",
@@ -11399,7 +11399,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyStashTabLayout.dat": File(
+        "CurrencyStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11449,7 +11449,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyUseEffects.dat": File(
+        "CurrencyUseEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11488,7 +11488,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurrencyUseEffectsFromItem.dat": File(
+        "CurrencyUseEffectsFromItem.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -11512,7 +11512,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CurseTypes.dat": File(
+        "CurseTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11540,7 +11540,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CustomAddModCurrency.dat": File(
+        "CustomAddModCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -11581,7 +11581,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CustomLeagueMonsterReplacements.dat": File(
+        "CustomLeagueMonsterReplacements.dat": TableSpec(
             fields=(
                 Field(
                     name="RegularLeagueMonster",
@@ -11595,7 +11595,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CustomLeagueRoomReplacements.dat": File(
+        "CustomLeagueRoomReplacements.dat": TableSpec(
             fields=(
                 Field(
                     name="RegularLeague",
@@ -11608,7 +11608,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "CustomSocketArt.dat": File(
+        "CustomSocketArt.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -11621,7 +11621,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DaemonSpawningData.dat": File(
+        "DaemonSpawningData.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11662,7 +11662,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DamageCalculationTypes.dat": File(
+        "DamageCalculationTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11905,7 +11905,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DamageEffectVariations.dat": File(
+        "DamageEffectVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11954,7 +11954,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DamageHitEffects.dat": File(
+        "DamageHitEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -11981,7 +11981,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DamageParticleEffects.dat": File(
+        "DamageParticleEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="DamageParticleEffectTypes",
@@ -12011,7 +12011,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DamageWhenHitEffects.dat": File(
+        "DamageWhenHitEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -12030,7 +12030,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Dances.dat": File(
+        "Dances.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeKey",
@@ -12044,7 +12044,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DaressoPitFights.dat": File(
+        "DaressoPitFights.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12090,7 +12090,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterBalancePerLevel.dat": File(
+        "DeepwaterBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -12102,7 +12102,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterBiomes.dat": File(
+        "DeepwaterBiomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12115,7 +12115,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterCharts.dat": File(
+        "DeepwaterCharts.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -12129,7 +12129,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterConnectionStrings.dat": File(
+        "DeepwaterConnectionStrings.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12142,7 +12142,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterConstants.dat": File(
+        "DeepwaterConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12154,7 +12154,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterCraftingClasses.dat": File(
+        "DeepwaterCraftingClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -12171,7 +12171,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterCraftingCurrencies.dat": File(
+        "DeepwaterCraftingCurrencies.dat": TableSpec(
             fields=(
                 Field(
                     name="Currency",
@@ -12241,7 +12241,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterCraftingDialogueByClass.dat": File(
+        "DeepwaterCraftingDialogueByClass.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -12263,7 +12263,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterCursedDucats.dat": File(
+        "DeepwaterCursedDucats.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -12276,7 +12276,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterLifeScalingPerLevel.dat": File(
+        "DeepwaterLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -12288,7 +12288,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterLockerLayout.dat": File(
+        "DeepwaterLockerLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12349,7 +12349,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterLootBottleUniqueMessages.dat": File(
+        "DeepwaterLootBottleUniqueMessages.dat": TableSpec(
             fields=(
                 Field(
                     name="Unique",
@@ -12363,7 +12363,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterLootBottles.dat": File(
+        "DeepwaterLootBottles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12388,7 +12388,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterRooms.dat": File(
+        "DeepwaterRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12470,7 +12470,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterStatsPerCursedDucat.dat": File(
+        "DeepwaterStatsPerCursedDucat.dat": TableSpec(
             fields=(
                 Field(
                     name="Count",
@@ -12487,7 +12487,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeepwaterUpgrades.dat": File(
+        "DeepwaterUpgrades.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12508,7 +12508,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DefaultMonsterStats.dat": File(
+        "DefaultMonsterStats.dat": TableSpec(
             fields=(
                 Field(
                     name="DisplayLevel",
@@ -12603,7 +12603,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DeliriumStashTabLayout.dat": File(
+        "DeliriumStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12654,7 +12654,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveAzuriteShop.dat": File(
+        "DelveAzuriteShop.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -12687,7 +12687,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveBiomes.dat": File(
+        "DelveBiomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12744,7 +12744,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveCatchupDepths.dat": File(
+        "DelveCatchupDepths.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -12756,7 +12756,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveCraftingModifierDescriptions.dat": File(
+        "DelveCraftingModifierDescriptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -12769,7 +12769,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveCraftingModifiers.dat": File(
+        "DelveCraftingModifiers.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -12923,7 +12923,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveCraftingTags.dat": File(
+        "DelveCraftingTags.dat": TableSpec(
             fields=(
                 Field(
                     name="TagsKey",
@@ -12936,7 +12936,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveDynamite.dat": File(
+        "DelveDynamite.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -12995,7 +12995,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveFeatures.dat": File(
+        "DelveFeatures.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13058,7 +13058,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveFlares.dat": File(
+        "DelveFlares.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13092,7 +13092,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveLevelScaling.dat": File(
+        "DelveLevelScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="Depth",
@@ -13156,7 +13156,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveMonsterSpawners.dat": File(
+        "DelveMonsterSpawners.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseMetadata",
@@ -13285,7 +13285,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveResourcePerLevel.dat": File(
+        "DelveResourcePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="AreaLevel",
@@ -13297,7 +13297,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveRewardTierConstants.dat": File(
+        "DelveRewardTierConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -13321,7 +13321,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveRobotVariations.dat": File(
+        "DelveRobotVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13350,7 +13350,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveRooms.dat": File(
+        "DelveRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="DelveBiomesKey",
@@ -13370,7 +13370,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveStashTabLayout.dat": File(
+        "DelveStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13416,7 +13416,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DelveUpgrades.dat": File(
+        "DelveUpgrades.dat": TableSpec(
             fields=(
                 Field(
                     name="DelveUpgradeTypeKey",
@@ -13465,7 +13465,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Descendancy.dat": File(
+        "Descendancy.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13525,7 +13525,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DescentExiles.dat": File(
+        "DescentExiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13553,7 +13553,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DescentRewardChests.dat": File(
+        "DescentRewardChests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13637,7 +13637,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DescentStarterChest.dat": File(
+        "DescentStarterChest.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13665,7 +13665,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DestructiveDamageEffects.dat": File(
+        "DestructiveDamageEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13706,7 +13706,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DialogueEvent.dat": File(
+        "DialogueEvent.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13719,7 +13719,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DisplayCaseTypes.dat": File(
+        "DisplayCaseTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13772,7 +13772,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DisplayMinionMonsterType.dat": File(
+        "DisplayMinionMonsterType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13786,7 +13786,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DivinationBuffTemplates.dat": File(
+        "DivinationBuffTemplates.dat": TableSpec(
             fields=(
                 Field(
                     name="Buff",
@@ -13800,7 +13800,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DivinationCardArt.dat": File(
+        "DivinationCardArt.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -13821,7 +13821,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DivinationCardStashTabLayout.dat": File(
+        "DivinationCardStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="StoredItem",
@@ -13839,7 +13839,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DivinationWindowVisuals.dat": File(
+        "DivinationWindowVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13856,7 +13856,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Doors.dat": File(
+        "Doors.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13869,7 +13869,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DroneBaseTypes.dat": File(
+        "DroneBaseTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseType",
@@ -13914,7 +13914,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DroneTypes.dat": File(
+        "DroneTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13953,7 +13953,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DropEffects.dat": File(
+        "DropEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -13968,7 +13968,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DropPool.dat": File(
+        "DropPool.dat": TableSpec(
             fields=(
                 Field(
                     name="Group",
@@ -13989,7 +13989,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DynamicCraftingBenchTypes.dat": File(
+        "DynamicCraftingBenchTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14093,7 +14093,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "DynamicStashSlots.dat": File(
+        "DynamicStashSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14132,7 +14132,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EclipseMods.dat": File(
+        "EclipseMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Key",
@@ -14167,7 +14167,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EffectDrivenSkill.dat": File(
+        "EffectDrivenSkill.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -14288,7 +14288,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EffectivenessCostConstants.dat": File(
+        "EffectivenessCostConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14301,7 +14301,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EinharMissions.dat": File(
+        "EinharMissions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14337,7 +14337,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EinharPackFallback.dat": File(
+        "EinharPackFallback.dat": TableSpec(
             fields=(
                 Field(
                     name="Tags",
@@ -14351,7 +14351,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ElderBossArenas.dat": File(
+        "ElderBossArenas.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -14370,7 +14370,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ElderGuardians.dat": File(
+        "ElderGuardians.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14382,7 +14382,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ElderMapBossOverride.dat": File(
+        "ElderMapBossOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -14403,7 +14403,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Emote.dat": File(
+        "Emote.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14437,7 +14437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EmptyVisualSlotOverrides.dat": File(
+        "EmptyVisualSlotOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -14476,7 +14476,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameCleansedMods.dat": File(
+        "EndgameCleansedMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -14494,7 +14494,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameCorruptionMods.dat": File(
+        "EndgameCorruptionMods.dat": TableSpec(
             fields=(
                 Field(
                     name="CorruptionMod",
@@ -14511,7 +14511,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameExtraMapStatsToDisplayOnAtlas.dat": File(
+        "EndgameExtraMapStatsToDisplayOnAtlas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14524,7 +14524,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapAtlas.dat": File(
+        "EndgameMapAtlas.dat": TableSpec(
             fields=(
                 Field(
                     name="Passives",
@@ -14662,7 +14662,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapAtlasTowers.dat": File(
+        "EndgameMapAtlasTowers.dat": TableSpec(
             fields=(
                 Field(
                     name="RevealType",
@@ -14695,7 +14695,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapBiomeGroundTypes.dat": File(
+        "EndgameMapBiomeGroundTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14739,7 +14739,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapBiomes.dat": File(
+        "EndgameMapBiomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14818,7 +14818,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapCompletionQuests.dat": File(
+        "EndgameMapCompletionQuests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14843,7 +14843,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapConstants.dat": File(
+        "EndgameMapConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14855,7 +14855,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContent.dat": File(
+        "EndgameMapContent.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14899,7 +14899,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContentAddition.dat": File(
+        "EndgameMapContentAddition.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14967,7 +14967,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContentFrameType.dat": File(
+        "EndgameMapContentFrameType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14979,7 +14979,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContentSet.dat": File(
+        "EndgameMapContentSet.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -14997,7 +14997,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContentVisualIdentity.dat": File(
+        "EndgameMapContentVisualIdentity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15020,7 +15020,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapContentWeightings.dat": File(
+        "EndgameMapContentWeightings.dat": TableSpec(
             fields=(
                 Field(
                     name="MapContent",
@@ -15042,7 +15042,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapDecorations.dat": File(
+        "EndgameMapDecorations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15099,7 +15099,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapFastTravelPins.dat": File(
+        "EndgameMapFastTravelPins.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15139,7 +15139,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapLocation.dat": File(
+        "EndgameMapLocation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15158,7 +15158,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapLocations.dat": File(
+        "EndgameMapLocations.dat": TableSpec(
             fields=(
                 Field(
                     name="Map",
@@ -15189,7 +15189,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapNodeStats.dat": File(
+        "EndgameMapNodeStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -15235,7 +15235,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapObjectives.dat": File(
+        "EndgameMapObjectives.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15260,7 +15260,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapPinIcons.dat": File(
+        "EndgameMapPinIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15277,7 +15277,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapPins.dat": File(
+        "EndgameMapPins.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15350,7 +15350,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapRevealTypes.dat": File(
+        "EndgameMapRevealTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15366,7 +15366,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMapTablets.dat": File(
+        "EndgameMapTablets.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -15404,7 +15404,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameMaps.dat": File(
+        "EndgameMaps.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldArea",
@@ -15534,7 +15534,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgamePlayerHideoutApplyMods.dat": File(
+        "EndgamePlayerHideoutApplyMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15567,7 +15567,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgamePlayerHideoutRewards.dat": File(
+        "EndgamePlayerHideoutRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15610,7 +15610,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameQuickTravelHubs.dat": File(
+        "EndgameQuickTravelHubs.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -15659,7 +15659,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameRegionActionButtons.dat": File(
+        "EndgameRegionActionButtons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15698,7 +15698,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameRegionActionButtonsRequiredQuestFlags.dat": File(
+        "EndgameRegionActionButtonsRequiredQuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="Button",
@@ -15738,7 +15738,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameRegionActionCurrencyItems.dat": File(
+        "EndgameRegionActionCurrencyItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Region",
@@ -15782,7 +15782,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameSplinterInfoDisplay.dat": File(
+        "EndgameSplinterInfoDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15807,7 +15807,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndgameSplinterRecipes.dat": File(
+        "EndgameSplinterRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -15853,7 +15853,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EndlessLedgeChests.dat": File(
+        "EndlessLedgeChests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15876,7 +15876,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EntityInfobarStyle.dat": File(
+        "EntityInfobarStyle.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -15953,7 +15953,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EnvironmentFootprints.dat": File(
+        "EnvironmentFootprints.dat": TableSpec(
             fields=(
                 Field(
                     name="FootstepAudio",
@@ -15972,7 +15972,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EnvironmentTransitions.dat": File(
+        "EnvironmentTransitions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16003,7 +16003,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Environments.dat": File(
+        "Environments.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16056,7 +16056,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EquipmentPreviewScene.dat": File(
+        "EquipmentPreviewScene.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16075,7 +16075,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EssenceMods.dat": File(
+        "EssenceMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Essence",
@@ -16112,7 +16112,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EssenceReplacementType.dat": File(
+        "EssenceReplacementType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16120,7 +16120,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EssenceStashTabLayout.dat": File(
+        "EssenceStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16167,7 +16167,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EssenceTargetItemCategories.dat": File(
+        "EssenceTargetItemCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16185,7 +16185,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EssenceType.dat": File(
+        "EssenceType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16206,7 +16206,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Essences.dat": File(
+        "Essences.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -16276,7 +16276,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "EvergreenAchievements.dat": File(
+        "EvergreenAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -16293,7 +16293,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExecuteGEAL.dat": File(
+        "ExecuteGEAL.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16481,7 +16481,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpandingPulse.dat": File(
+        "ExpandingPulse.dat": TableSpec(
             fields=(
                 Field(
                     name="IntId",
@@ -16519,7 +16519,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2AnimatedPerArea.dat": File(
+        "Expedition2AnimatedPerArea.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -16538,7 +16538,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2CraftingAchievements.dat": File(
+        "Expedition2CraftingAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -16552,7 +16552,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2ElementalModConversions.dat": File(
+        "Expedition2ElementalModConversions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16584,7 +16584,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2HeathRemnantSeenLeagueQuestFlags.dat": File(
+        "Expedition2HeathRemnantSeenLeagueQuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16596,7 +16596,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2MonsterFactions.dat": File(
+        "Expedition2MonsterFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16621,7 +16621,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2OlrothsLegacyRuneClient.dat": File(
+        "Expedition2OlrothsLegacyRuneClient.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16639,7 +16639,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2Recipes.dat": File(
+        "Expedition2Recipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16729,7 +16729,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2RemnantRewardPerArea.dat": File(
+        "Expedition2RemnantRewardPerArea.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -16752,7 +16752,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2Runes.dat": File(
+        "Expedition2Runes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16795,7 +16795,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2RunesWeights.dat": File(
+        "Expedition2RunesWeights.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16840,7 +16840,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2ShipNames.dat": File(
+        "Expedition2ShipNames.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -16852,7 +16852,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2VerisiumCrafts.dat": File(
+        "Expedition2VerisiumCrafts.dat": TableSpec(
             fields=(
                 Field(
                     name="OriginalBaseType",
@@ -16897,7 +16897,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Expedition2WarpingRuneStatToTag.dat": File(
+        "Expedition2WarpingRuneStatToTag.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -16911,7 +16911,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionAreas.dat": File(
+        "ExpeditionAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -16966,7 +16966,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionBalancePerLevel.dat": File(
+        "ExpeditionBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -17046,7 +17046,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionCategory.dat": File(
+        "ExpeditionCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17062,7 +17062,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionCurrency.dat": File(
+        "ExpeditionCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -17082,7 +17082,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionDeals.dat": File(
+        "ExpeditionDeals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17120,7 +17120,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionDealsDialogue.dat": File(
+        "ExpeditionDealsDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -17138,7 +17138,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionDroneTypes.dat": File(
+        "ExpeditionDroneTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17167,7 +17167,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionFactions.dat": File(
+        "ExpeditionFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17217,7 +17217,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionGwennenCraftingOptions.dat": File(
+        "ExpeditionGwennenCraftingOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17267,7 +17267,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionMarkersCommon.dat": File(
+        "ExpeditionMarkersCommon.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17280,7 +17280,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionNPCs.dat": File(
+        "ExpeditionNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17359,7 +17359,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionRelicMods.dat": File(
+        "ExpeditionRelicMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -17377,7 +17377,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionRelics.dat": File(
+        "ExpeditionRelics.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17445,7 +17445,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionStandaloneLifeScalingPerLevel.dat": File(
+        "ExpeditionStandaloneLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterLevel",
@@ -17457,7 +17457,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionStashTabLayout.dat": File(
+        "ExpeditionStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17508,7 +17508,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionStorageLayout.dat": File(
+        "ExpeditionStorageLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17558,7 +17558,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExpeditionTerrainFeatures.dat": File(
+        "ExpeditionTerrainFeatures.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17612,7 +17612,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExperienceLevels.dat": File(
+        "ExperienceLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17628,7 +17628,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExplodingStormBuffs.dat": File(
+        "ExplodingStormBuffs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17730,7 +17730,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ExtraTerrainFeatures.dat": File(
+        "ExtraTerrainFeatures.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17777,7 +17777,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FadeOnCorpseConsumeEPKs.dat": File(
+        "FadeOnCorpseConsumeEPKs.dat": TableSpec(
             fields=(
                 Field(
                     name="Effect",
@@ -17790,7 +17790,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FaridunLifeScalingPerLevel.dat": File(
+        "FaridunLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -17809,7 +17809,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FaridunWishFamilies.dat": File(
+        "FaridunWishFamilies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17817,7 +17817,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FaridunWishes.dat": File(
+        "FaridunWishes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17885,7 +17885,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FishingHookTypes.dat": File(
+        "FishingHookTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -17898,7 +17898,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FishingLureTypes.dat": File(
+        "FishingLureTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -17911,7 +17911,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FixedHideoutDoodadTypes.dat": File(
+        "FixedHideoutDoodadTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -17951,7 +17951,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FixedMissions.dat": File(
+        "FixedMissions.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -17988,7 +17988,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FlaskStashBaseTypeOrdering.dat": File(
+        "FlaskStashBaseTypeOrdering.dat": TableSpec(
             fields=(
                 Field(
                     name="Flask",
@@ -18002,7 +18002,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Flasks.dat": File(
+        "Flasks.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -18063,7 +18063,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FlatPhysicalDamageValues.dat": File(
+        "FlatPhysicalDamageValues.dat": TableSpec(
             fields=(
                 Field(
                     name="ScalingType",
@@ -18084,7 +18084,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FlavourText.dat": File(
+        "FlavourText.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18101,7 +18101,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FlavourTextDialogue.dat": File(
+        "FlavourTextDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="FlavourText",
@@ -18115,7 +18115,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Footprints.dat": File(
+        "Footprints.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18156,7 +18156,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FootstepAudio.dat": File(
+        "FootstepAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18168,7 +18168,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentStashPages.dat": File(
+        "FragmentStashPages.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18185,7 +18185,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentStashSubPages.dat": File(
+        "FragmentStashSubPages.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18207,7 +18207,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentStashTabLayout.dat": File(
+        "FragmentStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18261,7 +18261,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentStashTabSubStashGroup.dat": File(
+        "FragmentStashTabSubStashGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18286,7 +18286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentSubStashTabLayout.dat": File(
+        "FragmentSubStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18356,7 +18356,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "FragmentSubStashes.dat": File(
+        "FragmentSubStashes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18369,7 +18369,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamblePrices.dat": File(
+        "GamblePrices.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -18426,7 +18426,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GameConstants.dat": File(
+        "GameConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18443,7 +18443,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GameLogos.dat": File(
+        "GameLogos.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18464,7 +18464,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GameObjectTasks.dat": File(
+        "GameObjectTasks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18476,7 +18476,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GameObjectTasksFromStats.dat": File(
+        "GameObjectTasksFromStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -18515,7 +18515,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GameStats.dat": File(
+        "GameStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18528,7 +18528,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadButton.dat": File(
+        "GamepadButton.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -18556,7 +18556,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadButtonBindAction.dat": File(
+        "GamepadButtonBindAction.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18580,7 +18580,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadButtonCombination.dat": File(
+        "GamepadButtonCombination.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18603,7 +18603,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadItemActionTypes.dat": File(
+        "GamepadItemActionTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18624,7 +18624,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadThumbstick.dat": File(
+        "GamepadThumbstick.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -18637,7 +18637,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GamepadType.dat": File(
+        "GamepadType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18653,7 +18653,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GemEffects.dat": File(
+        "GemEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18724,7 +18724,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GemTags.dat": File(
+        "GemTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18752,7 +18752,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GenericBuffAuras.dat": File(
+        "GenericBuffAuras.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18761,7 +18761,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GenericLeagueRewardTypeVisuals.dat": File(
+        "GenericLeagueRewardTypeVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Type",
@@ -18792,7 +18792,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GenericLeagueRewardTypes.dat": File(
+        "GenericLeagueRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -18808,7 +18808,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GenericSkillIndicator.dat": File(
+        "GenericSkillIndicator.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -18853,7 +18853,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GeometryAttack.dat": File(
+        "GeometryAttack.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19134,7 +19134,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GeometryChannel.dat": File(
+        "GeometryChannel.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19201,7 +19201,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GeometryProjectiles.dat": File(
+        "GeometryProjectiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19296,7 +19296,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GeometryTrigger.dat": File(
+        "GeometryTrigger.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -19510,7 +19510,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GhostItems.dat": File(
+        "GhostItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Height",
@@ -19527,7 +19527,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GiftWrapArtVariations.dat": File(
+        "GiftWrapArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Width",
@@ -19549,7 +19549,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GlobalAudioConfig.dat": File(
+        "GlobalAudioConfig.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19566,7 +19566,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldActScaling.dat": File(
+        "GoldActScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="Act",
@@ -19587,7 +19587,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldBaseTypePrices.dat": File(
+        "GoldBaseTypePrices.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -19601,7 +19601,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldConstants.dat": File(
+        "GoldConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19614,7 +19614,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldInherentSkillPricesPerLevel.dat": File(
+        "GoldInherentSkillPricesPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Skill",
@@ -19631,7 +19631,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldModPrices.dat": File(
+        "GoldModPrices.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -19667,7 +19667,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldPriceFromItemLevel.dat": File(
+        "GoldPriceFromItemLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemLevel",
@@ -19683,7 +19683,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldPriceMultiFromTag.dat": File(
+        "GoldPriceMultiFromTag.dat": TableSpec(
             fields=(
                 Field(
                     name="Tag",
@@ -19709,7 +19709,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldRespecPrices.dat": File(
+        "GoldRespecPrices.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -19722,7 +19722,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GoldVisualIdentities.dat": File(
+        "GoldVisualIdentities.dat": TableSpec(
             fields=(
                 Field(
                     name="Rarity",
@@ -19736,7 +19736,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Grandmasters.dat": File(
+        "Grandmasters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19769,7 +19769,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectDisplayInfoRegrouping.dat": File(
+        "GrantedEffectDisplayInfoRegrouping.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19783,7 +19783,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectLabels.dat": File(
+        "GrantedEffectLabels.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19807,7 +19807,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectQualityStats.dat": File(
+        "GrantedEffectQualityStats.dat": TableSpec(
             fields=(
                 Field(
                     name="GrantedEffect",
@@ -19865,7 +19865,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectStatSets.dat": File(
+        "GrantedEffectStatSets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -19915,7 +19915,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectStatSetsPerLevel.dat": File(
+        "GrantedEffectStatSetsPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="StatSet",
@@ -19993,7 +19993,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffects.dat": File(
+        "GrantedEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20164,7 +20164,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedEffectsPerLevel.dat": File(
+        "GrantedEffectsPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="GrantedEffect",
@@ -20306,7 +20306,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GrantedSkillSocketNumbers.dat": File(
+        "GrantedSkillSocketNumbers.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -20318,7 +20318,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GraphicalItemExchange.dat": File(
+        "GraphicalItemExchange.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20367,7 +20367,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GraphicalItemExchangeSlot.dat": File(
+        "GraphicalItemExchangeSlot.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -20442,7 +20442,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GraphicalItemReceptacle.dat": File(
+        "GraphicalItemReceptacle.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20528,7 +20528,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GraphicalItemReceptacleAdditionalButton.dat": File(
+        "GraphicalItemReceptacleAdditionalButton.dat": TableSpec(
             fields=(
                 Field(
                     name="Receptacle",
@@ -20575,7 +20575,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GraphicalItemReceptacleSlot.dat": File(
+        "GraphicalItemReceptacleSlot.dat": TableSpec(
             fields=(
                 Field(
                     name="GraphicalItemReceptacle",
@@ -20619,7 +20619,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GroundEffectTypes.dat": File(
+        "GroundEffectTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20651,7 +20651,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "GroundEffects.dat": File(
+        "GroundEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="GroundEffectTypesKey",
@@ -20760,7 +20760,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HapticEvents.dat": File(
+        "HapticEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20800,7 +20800,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Harbingers.dat": File(
+        "Harbingers.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -20825,7 +20825,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HardModeExtraContentChances.dat": File(
+        "HardModeExtraContentChances.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20864,7 +20864,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HardModeExtraContentChancesPerMapTier.dat": File(
+        "HardModeExtraContentChancesPerMapTier.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -20878,7 +20878,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestCraftCostScalingByBasetype.dat": File(
+        "HarvestCraftCostScalingByBasetype.dat": TableSpec(
             fields=(
                 Field(
                     name="Craft",
@@ -20896,7 +20896,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestCraftFilters.dat": File(
+        "HarvestCraftFilters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20913,7 +20913,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestCraftOptionIcons.dat": File(
+        "HarvestCraftOptionIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -20928,7 +20928,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestCraftOptions.dat": File(
+        "HarvestCraftOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21013,7 +21013,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestCraftTiers.dat": File(
+        "HarvestCraftTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21030,7 +21030,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestInfrastructure.dat": File(
+        "HarvestInfrastructure.dat": TableSpec(
             fields=(
                 Field(
                     name="Object",
@@ -21047,7 +21047,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestLifeScalingPerLevel.dat": File(
+        "HarvestLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -21066,7 +21066,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestPerLevelValues.dat": File(
+        "HarvestPerLevelValues.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -21106,7 +21106,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestSeedItems.dat": File(
+        "HarvestSeedItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21124,7 +21124,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HarvestSeeds.dat": File(
+        "HarvestSeeds.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21174,7 +21174,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistAreaFormationLayout.dat": File(
+        "HeistAreaFormationLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="HeistAreasKey",
@@ -21231,7 +21231,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistAreas.dat": File(
+        "HeistAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21334,7 +21334,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistBalancePerLevel.dat": File(
+        "HeistBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -21429,7 +21429,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistChestRewardTypes.dat": File(
+        "HeistChestRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21479,7 +21479,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistChests.dat": File(
+        "HeistChests.dat": TableSpec(
             fields=(
                 Field(
                     name="ChestsKey",
@@ -21501,7 +21501,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistChokepointFormation.dat": File(
+        "HeistChokepointFormation.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -21552,7 +21552,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistConstants.dat": File(
+        "HeistConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21565,7 +21565,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistContracts.dat": File(
+        "HeistContracts.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -21584,7 +21584,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistDoodadNPCs.dat": File(
+        "HeistDoodadNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCsKey",
@@ -21630,7 +21630,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistDoors.dat": File(
+        "HeistDoors.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21673,7 +21673,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistEquipment.dat": File(
+        "HeistEquipment.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -21692,7 +21692,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistGeneration.dat": File(
+        "HeistGeneration.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -21780,7 +21780,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistIntroAreas.dat": File(
+        "HeistIntroAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21832,7 +21832,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistJobs.dat": File(
+        "HeistJobs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21898,7 +21898,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistJobsExperiencePerLevel.dat": File(
+        "HeistJobsExperiencePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="HeistJobsKey",
@@ -21924,7 +21924,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistLockType.dat": File(
+        "HeistLockType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -21942,7 +21942,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistNPCAuras.dat": File(
+        "HeistNPCAuras.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -21963,7 +21963,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistNPCBlueprintTypes.dat": File(
+        "HeistNPCBlueprintTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCsKey",
@@ -21976,7 +21976,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistNPCDialogue.dat": File(
+        "HeistNPCDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="DialogueEventKey",
@@ -22004,7 +22004,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistNPCStats.dat": File(
+        "HeistNPCStats.dat": TableSpec(
             fields=(
                 Field(
                     name="StatsKey",
@@ -22029,7 +22029,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistNPCs.dat": File(
+        "HeistNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCsKey",
@@ -22125,7 +22125,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistObjectiveValueDescriptions.dat": File(
+        "HeistObjectiveValueDescriptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -22142,7 +22142,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistObjectives.dat": File(
+        "HeistObjectives.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -22160,7 +22160,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistPatrolPacks.dat": File(
+        "HeistPatrolPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterPacksKey",
@@ -22193,7 +22193,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistQuestContracts.dat": File(
+        "HeistQuestContracts.dat": TableSpec(
             fields=(
                 Field(
                     name="HeistContractsKey",
@@ -22335,7 +22335,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistRevealingNPCs.dat": File(
+        "HeistRevealingNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCsKey",
@@ -22357,7 +22357,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistRooms.dat": File(
+        "HeistRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="HeistAreasKey",
@@ -22414,7 +22414,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistStorageLayout.dat": File(
+        "HeistStorageLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22474,7 +22474,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HeistValueScaling.dat": File(
+        "HeistValueScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22491,7 +22491,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeAOReplacements.dat": File(
+        "HellscapeAOReplacements.dat": TableSpec(
             fields=(
                 Field(
                     name="Original",
@@ -22511,7 +22511,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeAreaPacks.dat": File(
+        "HellscapeAreaPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldArea",
@@ -22533,7 +22533,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeExperienceLevels.dat": File(
+        "HellscapeExperienceLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -22545,7 +22545,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeFactions.dat": File(
+        "HellscapeFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22589,7 +22589,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeImmuneMonsters.dat": File(
+        "HellscapeImmuneMonsters.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -22598,7 +22598,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeItemModificationTiers.dat": File(
+        "HellscapeItemModificationTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -22618,7 +22618,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeLifeScalingPerLevel.dat": File(
+        "HellscapeLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -22642,7 +22642,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeModificationInventoryLayout.dat": File(
+        "HellscapeModificationInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22694,7 +22694,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeMods.dat": File(
+        "HellscapeMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -22717,7 +22717,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapeMonsterPacks.dat": File(
+        "HellscapeMonsterPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22752,7 +22752,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapePassiveTree.dat": File(
+        "HellscapePassiveTree.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22770,7 +22770,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HellscapePassives.dat": File(
+        "HellscapePassives.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22822,7 +22822,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutCraftingBenchDoodads.dat": File(
+        "HideoutCraftingBenchDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="CraftingBench",
@@ -22837,7 +22837,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutCraftingBenchInterfaceVisuals.dat": File(
+        "HideoutCraftingBenchInterfaceVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22866,7 +22866,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutDoodadCategory.dat": File(
+        "HideoutDoodadCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22878,7 +22878,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutDoodadTags.dat": File(
+        "HideoutDoodadTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -22898,7 +22898,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutDoodads.dat": File(
+        "HideoutDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -22995,7 +22995,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutNPCs.dat": File(
+        "HideoutNPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="Hideout_NPC",
@@ -23058,7 +23058,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutRarity.dat": File(
+        "HideoutRarity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23071,7 +23071,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutResistPenalties.dat": File(
+        "HideoutResistPenalties.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23083,7 +23083,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutSalvageBenchDoodads.dat": File(
+        "HideoutSalvageBenchDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="HideoutDoodads",
@@ -23098,7 +23098,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutSalvageBenchInterfaceVisuals.dat": File(
+        "HideoutSalvageBenchInterfaceVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23135,7 +23135,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutStashDoodads.dat": File(
+        "HideoutStashDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23157,7 +23157,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HideoutWaypointDoodads.dat": File(
+        "HideoutWaypointDoodads.dat": TableSpec(
             fields=(
                 Field(
                     name="Waypoint",
@@ -23175,7 +23175,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Hideouts.dat": File(
+        "Hideouts.dat": TableSpec(
             fields=(
                 Field(
                     name="HideoutArea",
@@ -23229,7 +23229,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HudEnergyShieldVisuals.dat": File(
+        "HudEnergyShieldVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23286,7 +23286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HudLifeVisuals.dat": File(
+        "HudLifeVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23359,7 +23359,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HudManaVisuals.dat": File(
+        "HudManaVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23392,7 +23392,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "HudVisualsFromStat.dat": File(
+        "HudVisualsFromStat.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -23412,7 +23412,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ImpactSoundData.dat": File(
+        "ImpactSoundData.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23442,7 +23442,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncubatorBaseRequiredKillsPerLevel.dat": File(
+        "IncubatorBaseRequiredKillsPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -23455,7 +23455,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incubators.dat": File(
+        "Incubators.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -23502,7 +23502,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2CorruptionCurrencies.dat": File(
+        "Incursion2CorruptionCurrencies.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -23521,7 +23521,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2Crafting.dat": File(
+        "Incursion2Crafting.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23580,7 +23580,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2EncounterTilePerArea.dat": File(
+        "Incursion2EncounterTilePerArea.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -23594,7 +23594,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2Medallions.dat": File(
+        "Incursion2Medallions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23644,7 +23644,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2MutatedUniqueModsClient.dat": File(
+        "Incursion2MutatedUniqueModsClient.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23658,7 +23658,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2RoomPerLevel.dat": File(
+        "Incursion2RoomPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Room",
@@ -23703,7 +23703,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2Rooms.dat": File(
+        "Incursion2Rooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23758,7 +23758,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Incursion2TempleLevelPerCharacterLevel.dat": File(
+        "Incursion2TempleLevelPerCharacterLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="CharacterLevel",
@@ -23775,7 +23775,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionArchitect.dat": File(
+        "IncursionArchitect.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -23788,7 +23788,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionBrackets.dat": File(
+        "IncursionBrackets.dat": TableSpec(
             fields=(
                 Field(
                     name="MinLevel",
@@ -23818,7 +23818,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionChestRewards.dat": File(
+        "IncursionChestRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="IncursionRoomsKey",
@@ -23863,7 +23863,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionChests.dat": File(
+        "IncursionChests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -23898,7 +23898,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionRoomBossFightEvents.dat": File(
+        "IncursionRoomBossFightEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Room",
@@ -23932,7 +23932,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionRooms.dat": File(
+        "IncursionRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24051,7 +24051,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IncursionUniqueUpgradeComponents.dat": File(
+        "IncursionUniqueUpgradeComponents.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseUnique",
@@ -24065,7 +24065,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IndexableNonActiveSupportGems.dat": File(
+        "IndexableNonActiveSupportGems.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -24083,7 +24083,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IndexableSkillGems.dat": File(
+        "IndexableSkillGems.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -24122,7 +24122,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IndexableSupportGems.dat": File(
+        "IndexableSupportGems.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -24141,7 +24141,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IndicatorConditions.dat": File(
+        "IndicatorConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24201,7 +24201,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InfluenceAmbushVariations.dat": File(
+        "InfluenceAmbushVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24243,7 +24243,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InfluenceExalts.dat": File(
+        "InfluenceExalts.dat": TableSpec(
             fields=(
                 Field(
                     name="Influence",
@@ -24257,7 +24257,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InfluenceModUpgrades.dat": File(
+        "InfluenceModUpgrades.dat": TableSpec(
             fields=(
                 Field(
                     name="InfluenceMod",
@@ -24275,7 +24275,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InfluenceTags.dat": File(
+        "InfluenceTags.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -24293,7 +24293,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InterpolateBuffEffect.dat": File(
+        "InterpolateBuffEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="BuffDefinition",
@@ -24318,7 +24318,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InvasionMonsterRestrictions.dat": File(
+        "InvasionMonsterRestrictions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24341,7 +24341,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "InvasionMonstersPerArea.dat": File(
+        "InvasionMonstersPerArea.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -24384,7 +24384,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Inventories.dat": File(
+        "Inventories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24429,7 +24429,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "IslandCompleteFlags.dat": File(
+        "IslandCompleteFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestFlag",
@@ -24443,7 +24443,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemClassCategories.dat": File(
+        "ItemClassCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24460,7 +24460,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemClassPickupEffect.dat": File(
+        "ItemClassPickupEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -24483,7 +24483,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemClassVisualReplacement.dat": File(
+        "ItemClassVisualReplacement.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -24519,7 +24519,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemClasses.dat": File(
+        "ItemClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24648,7 +24648,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemConditions.dat": File(
+        "ItemConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24696,7 +24696,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemCostPerLevel.dat": File(
+        "ItemCostPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItem",
@@ -24719,7 +24719,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemCosts.dat": File(
+        "ItemCosts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24767,7 +24767,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemDisenchantValues.dat": File(
+        "ItemDisenchantValues.dat": TableSpec(
             fields=(
                 Field(
                     name="Rarity",
@@ -24786,7 +24786,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemExperiencePerLevel.dat": File(
+        "ItemExperiencePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemExperienceType",
@@ -24807,7 +24807,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemExperienceTypes.dat": File(
+        "ItemExperienceTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24816,7 +24816,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemFrameType.dat": File(
+        "ItemFrameType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24883,7 +24883,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemInherentSkills.dat": File(
+        "ItemInherentSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -24902,7 +24902,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemNoteCode.dat": File(
+        "ItemNoteCode.dat": TableSpec(
             fields=(
                 Field(
                     name="CurrencyItem",
@@ -24915,7 +24915,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemPickupEffect.dat": File(
+        "ItemPickupEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -24939,7 +24939,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemSpirit.dat": File(
+        "ItemSpirit.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -24953,7 +24953,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemStances.dat": File(
+        "ItemStances.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -24971,7 +24971,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemToggleable.dat": File(
+        "ItemToggleable.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -24985,7 +24985,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualEffect.dat": File(
+        "ItemVisualEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -25130,7 +25130,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualHeldBodyModel.dat": File(
+        "ItemVisualHeldBodyModel.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemVisualIdentity",
@@ -25265,7 +25265,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualHeldBodyModelOverrideByItemAffiliatedAttributes.dat": File(
+        "ItemVisualHeldBodyModelOverrideByItemAffiliatedAttributes.dat": TableSpec(
             fields=(
                 Field(
                     name="VisualIdentity",
@@ -25316,7 +25316,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualHeldModelOverrideByItemAffiliatedAttributes.dat": File(
+        "ItemVisualHeldModelOverrideByItemAffiliatedAttributes.dat": TableSpec(
             fields=(
                 Field(
                     name="VisualIdentity",
@@ -25372,7 +25372,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualIdentity.dat": File(
+        "ItemVisualIdentity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -25805,7 +25805,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualReplacement.dat": File(
+        "ItemVisualReplacement.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -25825,7 +25825,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualShaderEffect.dat": File(
+        "ItemVisualShaderEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -25838,7 +25838,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemVisualsReplacedWithStat.dat": File(
+        "ItemVisualsReplacedWithStat.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -25857,7 +25857,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemisedCorpse.dat": File(
+        "ItemisedCorpse.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItem",
@@ -25881,7 +25881,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemisedNecropolisPacks.dat": File(
+        "ItemisedNecropolisPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -25908,7 +25908,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemisedVisualEffect.dat": File(
+        "ItemisedVisualEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="Mtx",
@@ -26032,7 +26032,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ItemisedVisualEffectExclusiveTypes.dat": File(
+        "ItemisedVisualEffectExclusiveTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26041,7 +26041,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "JobAssassinationSpawnerGroups.dat": File(
+        "JobAssassinationSpawnerGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -26053,7 +26053,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "JobRaidBrackets.dat": File(
+        "JobRaidBrackets.dat": TableSpec(
             fields=(
                 Field(
                     name="MinLevel",
@@ -26086,7 +26086,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KalguuranGemLevelCurrency.dat": File(
+        "KalguuranGemLevelCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -26099,7 +26099,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KalguuranSupportGemLimitPerLevel.dat": File(
+        "KalguuranSupportGemLimitPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -26111,7 +26111,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KeywordPopupItemReference.dat": File(
+        "KeywordPopupItemReference.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26152,7 +26152,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KeywordPopupModReference.dat": File(
+        "KeywordPopupModReference.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26171,7 +26171,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KeywordPopups.dat": File(
+        "KeywordPopups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26206,7 +26206,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KillstreakThresholds.dat": File(
+        "KillstreakThresholds.dat": TableSpec(
             fields=(
                 Field(
                     name="Kills",
@@ -26225,7 +26225,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KioskModeCharacterTutorials.dat": File(
+        "KioskModeCharacterTutorials.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26250,7 +26250,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "KiracLevels.dat": File(
+        "KiracLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="MapAreaLevelOffered",
@@ -26269,7 +26269,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthAreas.dat": File(
+        "LabyrinthAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26301,7 +26301,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthBonusItems.dat": File(
+        "LabyrinthBonusItems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -26318,7 +26318,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthCraftOptionTiers.dat": File(
+        "LabyrinthCraftOptionTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26330,7 +26330,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthCraftOptions.dat": File(
+        "LabyrinthCraftOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26389,7 +26389,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthExclusionGroups.dat": File(
+        "LabyrinthExclusionGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26397,7 +26397,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthIzaroChests.dat": File(
+        "LabyrinthIzaroChests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26429,7 +26429,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthNodeOverrides.dat": File(
+        "LabyrinthNodeOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id1",
@@ -26449,7 +26449,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthRewardTypes.dat": File(
+        "LabyrinthRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26464,7 +26464,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthSecretEffects.dat": File(
+        "LabyrinthSecretEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26496,7 +26496,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthSecrets.dat": File(
+        "LabyrinthSecrets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26589,7 +26589,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthSection.dat": File(
+        "LabyrinthSection.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26618,7 +26618,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthSectionLayout.dat": File(
+        "LabyrinthSectionLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="LabyrinthSectionKey",
@@ -26664,7 +26664,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthTrials.dat": File(
+        "LabyrinthTrials.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreas",
@@ -26703,7 +26703,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LabyrinthTrinkets.dat": File(
+        "LabyrinthTrinkets.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -26727,7 +26727,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Labyrinths.dat": File(
+        "Labyrinths.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -26792,7 +26792,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LakeBossLifeScalingPerLevel.dat": File(
+        "LakeBossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -26811,7 +26811,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LakeMetaOptions.dat": File(
+        "LakeMetaOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26830,7 +26830,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LakeMetaOptionsUnlockText.dat": File(
+        "LakeMetaOptionsUnlockText.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26842,7 +26842,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LakeRoomCompletion.dat": File(
+        "LakeRoomCompletion.dat": TableSpec(
             fields=(
                 Field(
                     name="Room",
@@ -26876,7 +26876,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LakeRooms.dat": File(
+        "LakeRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -26972,7 +26972,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeaderboardMapDevice.dat": File(
+        "LeaderboardMapDevice.dat": TableSpec(
             fields=(
                 Field(
                     name="Doodad",
@@ -27037,7 +27037,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeaderboardMapDeviceLabel.dat": File(
+        "LeaderboardMapDeviceLabel.dat": TableSpec(
             fields=(
                 Field(
                     name="MapDevice",
@@ -27096,7 +27096,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueCategoryToDisplayName.dat": File(
+        "LeagueCategoryToDisplayName.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27109,7 +27109,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueCustomAtlasTrees.dat": File(
+        "LeagueCustomAtlasTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27122,7 +27122,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueFlag.dat": File(
+        "LeagueFlag.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27159,7 +27159,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueInfo.dat": File(
+        "LeagueInfo.dat": TableSpec(
             fields=(
                 Field(
                     name="PanelVersion",
@@ -27212,7 +27212,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueInfoPanelVersions.dat": File(
+        "LeagueInfoPanelVersions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27220,7 +27220,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueNames.dat": File(
+        "LeagueNames.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27237,7 +27237,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueProgressQuestFlags.dat": File(
+        "LeagueProgressQuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestFlag",
@@ -27259,7 +27259,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LeagueStaticRewards.dat": File(
+        "LeagueStaticRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -27287,7 +27287,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegacyAtlasInfluenceOutcomes.dat": File(
+        "LegacyAtlasInfluenceOutcomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27321,7 +27321,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionBalancePerLevel.dat": File(
+        "LegionBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MinLevel",
@@ -27377,7 +27377,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionChestCounts.dat": File(
+        "LegionChestCounts.dat": TableSpec(
             fields=(
                 Field(
                     name="LegionFactionsKey",
@@ -27415,7 +27415,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionChestTypes.dat": File(
+        "LegionChestTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -27443,7 +27443,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionFactions.dat": File(
+        "LegionFactions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27530,7 +27530,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionMonsterCounts.dat": File(
+        "LegionMonsterCounts.dat": TableSpec(
             fields=(
                 Field(
                     name="LegionFactionsKey",
@@ -27568,7 +27568,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionMonsterVarieties.dat": File(
+        "LegionMonsterVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -27646,7 +27646,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionRanks.dat": File(
+        "LegionRanks.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -27690,7 +27690,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LegionRewardTypeVisuals.dat": File(
+        "LegionRewardTypeVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="IntId",
@@ -27721,7 +27721,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LevelRelativePlayerScaling.dat": File(
+        "LevelRelativePlayerScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="PlayerLevel",
@@ -27758,7 +27758,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LevelUpSoundEffect.dat": File(
+        "LevelUpSoundEffect.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27777,7 +27777,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LiquidEmotionOutcomes.dat": File(
+        "LiquidEmotionOutcomes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -27834,7 +27834,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LoadingScreenOverrides.dat": File(
+        "LoadingScreenOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27842,7 +27842,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LoggedTriggerStats.dat": File(
+        "LoggedTriggerStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -27851,7 +27851,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LoginAreas.dat": File(
+        "LoginAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27869,7 +27869,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "LoreweaveExchangeLayout.dat": File(
+        "LoreweaveExchangeLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27889,7 +27889,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MTXSetBonus.dat": File(
+        "MTXSetBonus.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27923,7 +27923,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MagicMonsterLifeScalingPerLevel.dat": File(
+        "MagicMonsterLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -27935,7 +27935,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapAmbushVariations.dat": File(
+        "MapAmbushVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -27978,7 +27978,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapCompletionAchievements.dat": File(
+        "MapCompletionAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -28020,7 +28020,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapConditions.dat": File(
+        "MapConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28075,7 +28075,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapConnections.dat": File(
+        "MapConnections.dat": TableSpec(
             fields=(
                 Field(
                     name="MapPinsKey0",
@@ -28120,7 +28120,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapCreationInformation.dat": File(
+        "MapCreationInformation.dat": TableSpec(
             fields=(
                 Field(
                     name="MapsKey",
@@ -28133,7 +28133,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapCurrencyInventoryLayout.dat": File(
+        "MapCurrencyInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -28147,7 +28147,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapDeviceLayouts.dat": File(
+        "MapDeviceLayouts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28207,7 +28207,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapDeviceRecipes.dat": File(
+        "MapDeviceRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28278,7 +28278,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapDevices.dat": File(
+        "MapDevices.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28340,7 +28340,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapFragmentMods.dat": File(
+        "MapFragmentMods.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -28405,7 +28405,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapInhabitants.dat": File(
+        "MapInhabitants.dat": TableSpec(
             fields=(
                 Field(
                     name="StatsKey",
@@ -28424,7 +28424,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapKeys.dat": File(
+        "MapKeys.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -28446,7 +28446,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapMissionIcon.dat": File(
+        "MapMissionIcon.dat": TableSpec(
             fields=(
                 Field(
                     name="Mission",
@@ -28459,7 +28459,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapModIcons.dat": File(
+        "MapModIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -28476,7 +28476,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapNodeHeader.dat": File(
+        "MapNodeHeader.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28493,7 +28493,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapPins.dat": File(
+        "MapPins.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28591,7 +28591,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapPurchaseCosts.dat": File(
+        "MapPurchaseCosts.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -28644,7 +28644,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapRelicInventoryLayout.dat": File(
+        "MapRelicInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="XOffset",
@@ -28665,7 +28665,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapSeries.dat": File(
+        "MapSeries.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28720,7 +28720,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapSeriesTiers.dat": File(
+        "MapSeriesTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="MapsKey",
@@ -28861,7 +28861,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapStashSpecialSubStashGroup.dat": File(
+        "MapStashSpecialSubStashGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28909,7 +28909,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapStashSpecialTypeEntries.dat": File(
+        "MapStashSpecialTypeEntries.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28954,7 +28954,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapStashSubstashGroup.dat": File(
+        "MapStashSubstashGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -28980,7 +28980,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapStashUniqueMapInfo.dat": File(
+        "MapStashUniqueMapInfo.dat": TableSpec(
             fields=(
                 Field(
                     name="UniqueMap",
@@ -28998,7 +28998,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapStatConditions.dat": File(
+        "MapStatConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29028,7 +29028,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapTierAchievements.dat": File(
+        "MapTierAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29046,7 +29046,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MapTiers.dat": File(
+        "MapTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -29066,7 +29066,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Maps.dat": File(
+        "Maps.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -29137,7 +29137,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MarkTypes.dat": File(
+        "MarkTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29156,7 +29156,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MavenDialog.dat": File(
+        "MavenDialog.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29198,7 +29198,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MavenFights.dat": File(
+        "MavenFights.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29279,7 +29279,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MavenJewelRadiusKeystones.dat": File(
+        "MavenJewelRadiusKeystones.dat": TableSpec(
             fields=(
                 Field(
                     name="Keystone",
@@ -29288,7 +29288,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Melee.dat": File(
+        "Melee.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -29406,7 +29406,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MeleeTrails.dat": File(
+        "MeleeTrails.dat": TableSpec(
             fields=(
                 Field(
                     name="EPKFile1",
@@ -29456,7 +29456,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MemoryLineModifiers.dat": File(
+        "MemoryLineModifiers.dat": TableSpec(
             fields=(
                 Field(
                     name="MemoryLineType",
@@ -29486,7 +29486,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MemoryLineType.dat": File(
+        "MemoryLineType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29538,7 +29538,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryAttributes.dat": File(
+        "MercenaryAttributes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29555,7 +29555,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryBuildExtraStats.dat": File(
+        "MercenaryBuildExtraStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29585,7 +29585,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryBuildStatsCategories.dat": File(
+        "MercenaryBuildStatsCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29597,7 +29597,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryBuildVisualOverrides.dat": File(
+        "MercenaryBuildVisualOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29615,7 +29615,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryBuilds.dat": File(
+        "MercenaryBuilds.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29719,7 +29719,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryClasses.dat": File(
+        "MercenaryClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29785,7 +29785,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryDisabledUniques.dat": File(
+        "MercenaryDisabledUniques.dat": TableSpec(
             fields=(
                 Field(
                     name="UniqueName",
@@ -29794,7 +29794,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryFlavourText.dat": File(
+        "MercenaryFlavourText.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29819,7 +29819,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryInventories.dat": File(
+        "MercenaryInventories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29844,7 +29844,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenarySkillFamilies.dat": File(
+        "MercenarySkillFamilies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29852,7 +29852,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenarySkills.dat": File(
+        "MercenarySkills.dat": TableSpec(
             fields=(
                 Field(
                     name="GrantedEffect",
@@ -29905,7 +29905,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenarySupportCounts.dat": File(
+        "MercenarySupportCounts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29913,7 +29913,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenarySupportFamilies.dat": File(
+        "MercenarySupportFamilies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29921,7 +29921,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenarySupports.dat": File(
+        "MercenarySupports.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -29979,7 +29979,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MercenaryWieldableTypes.dat": File(
+        "MercenaryWieldableTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -29988,7 +29988,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MetamorphosisStashTabLayout.dat": File(
+        "MetamorphosisStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30034,7 +30034,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicroMigrationData.dat": File(
+        "MicroMigrationData.dat": TableSpec(
             fields=(
                 Field(
                     name="Mtx",
@@ -30057,7 +30057,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionAfkEffects.dat": File(
+        "MicrotransactionAfkEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30112,7 +30112,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionAppliedInventoryItemArtVariations.dat": File(
+        "MicrotransactionAppliedInventoryItemArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30140,7 +30140,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionCategory.dat": File(
+        "MicrotransactionCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30178,7 +30178,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionCharacterPortraitVariations.dat": File(
+        "MicrotransactionCharacterPortraitVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30191,7 +30191,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionChargeVariations.dat": File(
+        "MicrotransactionChargeVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Mtx",
@@ -30235,7 +30235,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionCombineFormula.dat": File(
+        "MicrotransactionCombineFormula.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30271,7 +30271,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionConditionalApparitionEvents.dat": File(
+        "MicrotransactionConditionalApparitionEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="EventId",
@@ -30322,7 +30322,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionConditionalApparitions.dat": File(
+        "MicrotransactionConditionalApparitions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30377,7 +30377,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionCounters.dat": File(
+        "MicrotransactionCounters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30398,7 +30398,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionCursorVariations.dat": File(
+        "MicrotransactionCursorVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30417,7 +30417,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionEquippedIconVariations.dat": File(
+        "MicrotransactionEquippedIconVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30437,7 +30437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionFireworksVariations.dat": File(
+        "MicrotransactionFireworksVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30457,7 +30457,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionJewelVariations.dat": File(
+        "MicrotransactionJewelVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30492,7 +30492,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionLevelUpEffects.dat": File(
+        "MicrotransactionLevelUpEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30538,7 +30538,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionObjectEffects.dat": File(
+        "MicrotransactionObjectEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30634,7 +30634,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionOnKillBeams.dat": File(
+        "MicrotransactionOnKillBeams.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30668,7 +30668,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionOnKillConditions.dat": File(
+        "MicrotransactionOnKillConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30719,7 +30719,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionOnKillEffects.dat": File(
+        "MicrotransactionOnKillEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30770,7 +30770,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionOnOpenChestEffects.dat": File(
+        "MicrotransactionOnOpenChestEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30797,7 +30797,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionPeriodicCharacterEffectVariations.dat": File(
+        "MicrotransactionPeriodicCharacterEffectVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30821,7 +30821,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionPortalVariations.dat": File(
+        "MicrotransactionPortalVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30893,7 +30893,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionRandomDisguises.dat": File(
+        "MicrotransactionRandomDisguises.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30911,7 +30911,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionRarityDisplay.dat": File(
+        "MicrotransactionRarityDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Rarity",
@@ -30933,7 +30933,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionRecycleOutcomes.dat": File(
+        "MicrotransactionRecycleOutcomes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30946,7 +30946,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionRecycleSalvageValues.dat": File(
+        "MicrotransactionRecycleSalvageValues.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -30964,7 +30964,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionReviveEffects.dat": File(
+        "MicrotransactionReviveEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -30981,7 +30981,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionShapeShiftSkins.dat": File(
+        "MicrotransactionShapeShiftSkins.dat": TableSpec(
             fields=(
                 Field(
                     name="Mtx",
@@ -31000,7 +31000,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSkillGemEffectSlotTypes.dat": File(
+        "MicrotransactionSkillGemEffectSlotTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31016,7 +31016,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSlot.dat": File(
+        "MicrotransactionSlot.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31075,7 +31075,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSlotAdditionalDefaultOptions.dat": File(
+        "MicrotransactionSlotAdditionalDefaultOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -31095,7 +31095,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSlotFromShapeShiftForm.dat": File(
+        "MicrotransactionSlotFromShapeShiftForm.dat": TableSpec(
             fields=(
                 Field(
                     name="ShapeShiftForm",
@@ -31108,7 +31108,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSlotFromWeaponSet.dat": File(
+        "MicrotransactionSlotFromWeaponSet.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -31128,7 +31128,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionSocialFrameVariations.dat": File(
+        "MicrotransactionSocialFrameVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -31148,7 +31148,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionTiers.dat": File(
+        "MicrotransactionTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -31160,7 +31160,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MicrotransactionTrackingMapFragmentTypes.dat": File(
+        "MicrotransactionTrackingMapFragmentTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -31174,7 +31174,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiniQuestStates.dat": File(
+        "MiniQuestStates.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -31222,7 +31222,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinimapIcons.dat": File(
+        "MinimapIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31266,7 +31266,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinionCommands.dat": File(
+        "MinionCommands.dat": TableSpec(
             fields=(
                 Field(
                     name="GrantedEffect",
@@ -31289,7 +31289,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinionDoublingStatTypes.dat": File(
+        "MinionDoublingStatTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -31312,7 +31312,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinionGemLevelScaling.dat": File(
+        "MinionGemLevelScaling.dat": TableSpec(
             fields=(
                 Field(
                     name="GemLevel",
@@ -31325,7 +31325,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinionStats.dat": File(
+        "MinionStats.dat": TableSpec(
             fields=(
                 Field(
                     name="MinionStat",
@@ -31365,7 +31365,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MinionType.dat": File(
+        "MinionType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31460,7 +31460,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscAnimated.dat": File(
+        "MiscAnimated.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31492,7 +31492,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscAnimatedArtVariations.dat": File(
+        "MiscAnimatedArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31518,7 +31518,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscBeams.dat": File(
+        "MiscBeams.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31545,7 +31545,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscBeamsArtVariations.dat": File(
+        "MiscBeamsArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31572,7 +31572,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscCooldowns.dat": File(
+        "MiscCooldowns.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31593,7 +31593,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscEffectPacks.dat": File(
+        "MiscEffectPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31639,7 +31639,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscEffectPacksArtVariations.dat": File(
+        "MiscEffectPacksArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31656,7 +31656,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscObjects.dat": File(
+        "MiscObjects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31688,7 +31688,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscObjectsArtVariations.dat": File(
+        "MiscObjectsArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31714,7 +31714,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscParticles.dat": File(
+        "MiscParticles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31734,7 +31734,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscParticlesArtVariations.dat": File(
+        "MiscParticlesArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31751,7 +31751,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscProjectileMod.dat": File(
+        "MiscProjectileMod.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31786,7 +31786,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MiscProjectileModArtVariations.dat": File(
+        "MiscProjectileModArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31811,7 +31811,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MissionTimerTypes.dat": File(
+        "MissionTimerTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31854,7 +31854,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MissionTransitionTiles.dat": File(
+        "MissionTransitionTiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31881,7 +31881,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileActOneAtlasQuestProgression.dat": File(
+        "MobileActOneAtlasQuestProgression.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31904,7 +31904,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileAscendancyThresholds.dat": File(
+        "MobileAscendancyThresholds.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31921,7 +31921,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileCharacterCreation.dat": File(
+        "MobileCharacterCreation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31934,7 +31934,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileSkillGemLayout.dat": File(
+        "MobileSkillGemLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31979,7 +31979,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileSkillGemLayoutPages.dat": File(
+        "MobileSkillGemLayoutPages.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -31995,7 +31995,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileTutorial.dat": File(
+        "MobileTutorial.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32012,7 +32012,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MobileTutorialGroup.dat": File(
+        "MobileTutorialGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32033,7 +32033,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModEffectStats.dat": File(
+        "ModEffectStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -32075,7 +32075,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModEquivalencies.dat": File(
+        "ModEquivalencies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32103,7 +32103,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModFamily.dat": File(
+        "ModFamily.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32112,7 +32112,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModGrantedSkills.dat": File(
+        "ModGrantedSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -32126,7 +32126,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModSellPriceTypes.dat": File(
+        "ModSellPriceTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32135,7 +32135,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModSlotType.dat": File(
+        "ModSlotType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32152,7 +32152,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ModType.dat": File(
+        "ModType.dat": TableSpec(
             fields=(
                 Field(
                     name="Name",
@@ -32174,7 +32174,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Mods.dat": File(
+        "Mods.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32704,7 +32704,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterAggroAudio.dat": File(
+        "MonsterAggroAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32732,7 +32732,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterArmours.dat": File(
+        "MonsterArmours.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32746,7 +32746,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterBonuses.dat": File(
+        "MonsterBonuses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32778,7 +32778,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterCategories.dat": File(
+        "MonsterCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Tag",
@@ -32800,7 +32800,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterConditionalEffectPacks.dat": File(
+        "MonsterConditionalEffectPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32833,7 +32833,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterConditions.dat": File(
+        "MonsterConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -32900,7 +32900,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterDeathAchievements.dat": File(
+        "MonsterDeathAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33004,7 +33004,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterDeathConditions.dat": File(
+        "MonsterDeathConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33088,7 +33088,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterEncounterSkillGroups.dat": File(
+        "MonsterEncounterSkillGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33101,7 +33101,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterGroupEntries.dat": File(
+        "MonsterGroupEntries.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33119,7 +33119,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterHeightBrackets.dat": File(
+        "MonsterHeightBrackets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33170,7 +33170,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterHeights.dat": File(
+        "MonsterHeights.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVariety",
@@ -33196,7 +33196,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterMapBossDifficulty.dat": File(
+        "MonsterMapBossDifficulty.dat": TableSpec(
             fields=(
                 Field(
                     name="MapLevel",
@@ -33286,7 +33286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterMapDifficulty.dat": File(
+        "MonsterMapDifficulty.dat": TableSpec(
             fields=(
                 Field(
                     name="MapLevel",
@@ -33361,7 +33361,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterMortar.dat": File(
+        "MonsterMortar.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33467,7 +33467,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterPackCounts.dat": File(
+        "MonsterPackCounts.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -33494,7 +33494,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterPackEntries.dat": File(
+        "MonsterPackEntries.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33525,7 +33525,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterPacks.dat": File(
+        "MonsterPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33660,7 +33660,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterProjectileAttack.dat": File(
+        "MonsterProjectileAttack.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33690,7 +33690,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterProjectileSpell.dat": File(
+        "MonsterProjectileSpell.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33721,7 +33721,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterResistances.dat": File(
+        "MonsterResistances.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33858,7 +33858,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterSegments.dat": File(
+        "MonsterSegments.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33870,7 +33870,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterShapeShift.dat": File(
+        "MonsterShapeShift.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33932,7 +33932,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterSpawnerGroups.dat": File(
+        "MonsterSpawnerGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -33942,7 +33942,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterSpawnerGroupsPerLevel.dat": File(
+        "MonsterSpawnerGroupsPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterSpawnerGroupsKey",
@@ -33967,7 +33967,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterSpawnerOverrides.dat": File(
+        "MonsterSpawnerOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -33985,7 +33985,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterStatueOverrides.dat": File(
+        "MonsterStatueOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -34026,7 +34026,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterTypes.dat": File(
+        "MonsterTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -34079,7 +34079,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterVarieties.dat": File(
+        "MonsterVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -34750,7 +34750,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MonsterVarietiesArtVariations.dat": File(
+        "MonsterVarietiesArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -34767,7 +34767,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MouseCursorSizeSettings.dat": File(
+        "MouseCursorSizeSettings.dat": TableSpec(
             fields=(
                 Field(
                     name="Size",
@@ -34783,7 +34783,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MoveDaemon.dat": File(
+        "MoveDaemon.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -34940,7 +34940,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MtxPreviewCameras.dat": File(
+        "MtxPreviewCameras.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -34980,7 +34980,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MtxTypeGameSpecific.dat": File(
+        "MtxTypeGameSpecific.dat": TableSpec(
             fields=(
                 Field(
                     name="Type",
@@ -35020,7 +35020,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MtxTypes.dat": File(
+        "MtxTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35130,7 +35130,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MultiPartAchievementAreas.dat": File(
+        "MultiPartAchievementAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Achievement",
@@ -35148,7 +35148,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MultiPartAchievementConditions.dat": File(
+        "MultiPartAchievementConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35175,7 +35175,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MultiPartAchievements.dat": File(
+        "MultiPartAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35209,7 +35209,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Music.dat": File(
+        "Music.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35259,7 +35259,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MusicCategories.dat": File(
+        "MusicCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35280,7 +35280,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "MysteryBoxes.dat": File(
+        "MysteryBoxes.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypesKey",
@@ -35315,7 +35315,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCAudio.dat": File(
+        "NPCAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35356,7 +35356,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCConversations.dat": File(
+        "NPCConversations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35382,7 +35382,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCDialogueCutscene.dat": File(
+        "NPCDialogueCutscene.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35426,7 +35426,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCDialogueCutsceneSequences.dat": File(
+        "NPCDialogueCutsceneSequences.dat": TableSpec(
             fields=(
                 Field(
                     name="Cutscene",
@@ -35463,7 +35463,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCDialogueStyles.dat": File(
+        "NPCDialogueStyles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35560,7 +35560,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCDivinationWindowVisuals.dat": File(
+        "NPCDivinationWindowVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="NPC",
@@ -35575,7 +35575,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCFollowerVariations.dat": File(
+        "NPCFollowerVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -35663,7 +35663,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCMaster.dat": File(
+        "NPCMaster.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35742,7 +35742,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCPortraitAOOverrides.dat": File(
+        "NPCPortraitAOOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35755,7 +35755,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCPortraits.dat": File(
+        "NPCPortraits.dat": TableSpec(
             fields=(
                 Field(
                     name="Name",
@@ -35792,7 +35792,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCShop.dat": File(
+        "NPCShop.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35870,7 +35870,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCShopGamblerVisualIdentity.dat": File(
+        "NPCShopGamblerVisualIdentity.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -35884,7 +35884,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCShopSets.dat": File(
+        "NPCShopSets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35922,7 +35922,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCShops.dat": File(
+        "NPCShops.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -35939,7 +35939,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalk.dat": File(
+        "NPCTalk.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCKey",
@@ -36121,7 +36121,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkCategory.dat": File(
+        "NPCTalkCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36141,7 +36141,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkConsoleQuickActions.dat": File(
+        "NPCTalkConsoleQuickActions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36160,7 +36160,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkDialogue.dat": File(
+        "NPCTalkDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36182,7 +36182,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkDialogueSteps.dat": File(
+        "NPCTalkDialogueSteps.dat": TableSpec(
             fields=(
                 Field(
                     name="NPCTalkDialogue",
@@ -36205,7 +36205,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkDialogueTextAudio.dat": File(
+        "NPCTalkDialogueTextAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36297,7 +36297,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkMobileGroup.dat": File(
+        "NPCTalkMobileGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36313,7 +36313,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTalkVideo.dat": File(
+        "NPCTalkVideo.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36343,7 +36343,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCTextAudio.dat": File(
+        "NPCTextAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36434,7 +36434,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCType.dat": File(
+        "NPCType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36443,7 +36443,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCVendorDialogue.dat": File(
+        "NPCVendorDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36479,7 +36479,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCVendorDialogueConditions.dat": File(
+        "NPCVendorDialogueConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36515,7 +36515,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NPCs.dat": File(
+        "NPCs.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36603,7 +36603,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NearbyMonsterConditions.dat": File(
+        "NearbyMonsterConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36645,7 +36645,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisCraftBases.dat": File(
+        "NecropolisCraftBases.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36689,7 +36689,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisCraftItemTypes.dat": File(
+        "NecropolisCraftItemTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36733,7 +36733,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisCraftingMods.dat": File(
+        "NecropolisCraftingMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36781,7 +36781,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisCraftingModsFromStats.dat": File(
+        "NecropolisCraftingModsFromStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -36795,7 +36795,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPackAdditionalPacks.dat": File(
+        "NecropolisPackAdditionalPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36809,7 +36809,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPackImplicitClass.dat": File(
+        "NecropolisPackImplicitClass.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36827,7 +36827,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPackImplicits.dat": File(
+        "NecropolisPackImplicits.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36843,7 +36843,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPackModTiers.dat": File(
+        "NecropolisPackModTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36867,7 +36867,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPackMods.dat": File(
+        "NecropolisPackMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -36891,7 +36891,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPacks.dat": File(
+        "NecropolisPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36924,7 +36924,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisPacksPerArea.dat": File(
+        "NecropolisPacksPerArea.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldArea",
@@ -36942,7 +36942,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NecropolisUniqueCrafts.dat": File(
+        "NecropolisUniqueCrafts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -36955,7 +36955,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "NetTiers.dat": File(
+        "NetTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -36968,7 +36968,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Notifications.dat": File(
+        "Notifications.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37009,7 +37009,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Omens.dat": File(
+        "Omens.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -37018,7 +37018,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "OnKillAchievements.dat": File(
+        "OnKillAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -37032,7 +37032,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "OneTimeEvents.dat": File(
+        "OneTimeEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37051,7 +37051,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "OngoingBuffVariations.dat": File(
+        "OngoingBuffVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -37089,7 +37089,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "OngoingTriggerVariations.dat": File(
+        "OngoingTriggerVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -37118,7 +37118,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Origin.dat": File(
+        "Origin.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37130,7 +37130,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PCBangRewardMicros.dat": File(
+        "PCBangRewardMicros.dat": TableSpec(
             fields=(
                 Field(
                     name="Mtx",
@@ -37143,7 +37143,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PVPTypes.dat": File(
+        "PVPTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37156,7 +37156,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PackExtrasFromStats.dat": File(
+        "PackExtrasFromStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -37173,7 +37173,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PackFormation.dat": File(
+        "PackFormation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37226,7 +37226,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PackFrequencyNames.dat": File(
+        "PackFrequencyNames.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37243,7 +37243,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PackModChancesToApply.dat": File(
+        "PackModChancesToApply.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -37260,7 +37260,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PackSizes.dat": File(
+        "PackSizes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37285,7 +37285,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Pacts.dat": File(
+        "Pacts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37293,7 +37293,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PantheonPanelLayout.dat": File(
+        "PantheonPanelLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37449,7 +37449,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PantheonSouls.dat": File(
+        "PantheonSouls.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldArea",
@@ -37518,7 +37518,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelArt.dat": File(
+        "PassiveJewelArt.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -37541,7 +37541,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelNodeModifyingStats.dat": File(
+        "PassiveJewelNodeModifyingStats.dat": TableSpec(
             fields=(
                 Field(
                     name="JwelStat",
@@ -37571,7 +37571,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelRadii.dat": File(
+        "PassiveJewelRadii.dat": TableSpec(
             fields=(
                 Field(
                     name="ID",
@@ -37591,7 +37591,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelRadiiArt.dat": File(
+        "PassiveJewelRadiiArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37653,7 +37653,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelSlots.dat": File(
+        "PassiveJewelSlots.dat": TableSpec(
             fields=(
                 Field(
                     name="Slot",
@@ -37693,7 +37693,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelTransformationTypes.dat": File(
+        "PassiveJewelTransformationTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -37702,7 +37702,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelTransformations.dat": File(
+        "PassiveJewelTransformations.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -37725,7 +37725,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveJewelUniqueArt.dat": File(
+        "PassiveJewelUniqueArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37756,7 +37756,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveKeystoneList.dat": File(
+        "PassiveKeystoneList.dat": TableSpec(
             fields=(
                 Field(
                     name="Passive",
@@ -37769,7 +37769,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveOverrideLimits.dat": File(
+        "PassiveOverrideLimits.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37781,7 +37781,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillFilterCatagories.dat": File(
+        "PassiveSkillFilterCatagories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37794,7 +37794,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillFilterGroups.dat": File(
+        "PassiveSkillFilterGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37807,7 +37807,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillFilterOptions.dat": File(
+        "PassiveSkillFilterOptions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37854,7 +37854,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillMasteryArt.dat": File(
+        "PassiveSkillMasteryArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37879,7 +37879,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillMasteryEffects.dat": File(
+        "PassiveSkillMasteryEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37937,7 +37937,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillMasteryGroups.dat": File(
+        "PassiveSkillMasteryGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37970,7 +37970,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillOverrideTypes.dat": File(
+        "PassiveSkillOverrideTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -37987,7 +37987,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillOverrides.dat": File(
+        "PassiveSkillOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38065,7 +38065,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillStatCategories.dat": File(
+        "PassiveSkillStatCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38078,7 +38078,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTattooTargetSets.dat": File(
+        "PassiveSkillTattooTargetSets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38098,7 +38098,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTattoos.dat": File(
+        "PassiveSkillTattoos.dat": TableSpec(
             fields=(
                 Field(
                     name="Tattoo",
@@ -38138,7 +38138,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeConnectionArt.dat": File(
+        "PassiveSkillTreeConnectionArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38175,7 +38175,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeConnectionArtDescriptions.dat": File(
+        "PassiveSkillTreeConnectionArtDescriptions.dat": TableSpec(
             fields=(
                 Field(
                     name="ConnectionArt",
@@ -38200,7 +38200,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeGroupBackgroundArt.dat": File(
+        "PassiveSkillTreeGroupBackgroundArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -38232,7 +38232,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeMasteryArt.dat": File(
+        "PassiveSkillTreeMasteryArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38257,7 +38257,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeNodeFrameArt.dat": File(
+        "PassiveSkillTreeNodeFrameArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38288,7 +38288,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeNodeSounds.dat": File(
+        "PassiveSkillTreeNodeSounds.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38313,7 +38313,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeTutorial.dat": File(
+        "PassiveSkillTreeTutorial.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38362,7 +38362,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeUIArt.dat": File(
+        "PassiveSkillTreeUIArt.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38438,7 +38438,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTreeUIArtAscendancy.dat": File(
+        "PassiveSkillTreeUIArtAscendancy.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38498,7 +38498,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillTrees.dat": File(
+        "PassiveSkillTrees.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38604,7 +38604,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillVariantTypes.dat": File(
+        "PassiveSkillVariantTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -38620,7 +38620,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkillVariants.dat": File(
+        "PassiveSkillVariants.dat": TableSpec(
             fields=(
                 Field(
                     name="Type",
@@ -38634,7 +38634,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveSkills.dat": File(
+        "PassiveSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39020,7 +39020,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveTreeDecorators.dat": File(
+        "PassiveTreeDecorators.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39069,7 +39069,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveTreeExpansionJewelSizes.dat": File(
+        "PassiveTreeExpansionJewelSizes.dat": TableSpec(
             fields=(
                 Field(
                     name="Name",
@@ -39078,7 +39078,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveTreeExpansionJewels.dat": File(
+        "PassiveTreeExpansionJewels.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -39116,7 +39116,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveTreeExpansionSkills.dat": File(
+        "PassiveTreeExpansionSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="PassiveSkillsKey",
@@ -39140,7 +39140,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PassiveTreeExpansionSpecialSkills.dat": File(
+        "PassiveTreeExpansionSpecialSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="PassiveSkillsKey",
@@ -39154,7 +39154,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Pet.dat": File(
+        "Pet.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39232,7 +39232,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PlayerBuffsFromMapStats.dat": File(
+        "PlayerBuffsFromMapStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -39247,7 +39247,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PlayerConditions.dat": File(
+        "PlayerConditions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39296,7 +39296,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PlayerMinionIntrinsicStats.dat": File(
+        "PlayerMinionIntrinsicStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -39309,7 +39309,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PlayerTradeWhisperFormats.dat": File(
+        "PlayerTradeWhisperFormats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39329,7 +39329,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PortalAudio.dat": File(
+        "PortalAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Event",
@@ -39352,7 +39352,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PortalAudioEvents.dat": File(
+        "PortalAudioEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39365,7 +39365,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PreloadFromStats.dat": File(
+        "PreloadFromStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -39404,7 +39404,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PreloadGroups.dat": File(
+        "PreloadGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39413,7 +39413,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PrimalAvatarVarieties.dat": File(
+        "PrimalAvatarVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -39452,7 +39452,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "PrimordialBossLifeScalingPerLevel.dat": File(
+        "PrimordialBossLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -39476,7 +39476,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ProjectileOverrides.dat": File(
+        "ProjectileOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39513,7 +39513,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Projectiles.dat": File(
+        "Projectiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39711,7 +39711,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ProjectilesArtVariations.dat": File(
+        "ProjectilesArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39744,7 +39744,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Quest.dat": File(
+        "Quest.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39811,7 +39811,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestAchievements.dat": File(
+        "QuestAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39843,7 +39843,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestFlagVisuals.dat": File(
+        "QuestFlagVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestFlag",
@@ -39866,7 +39866,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestFlags.dat": File(
+        "QuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -39878,7 +39878,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestItemNPCAudio.dat": File(
+        "QuestItemNPCAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestItem",
@@ -39902,7 +39902,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestItems.dat": File(
+        "QuestItems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -39980,7 +39980,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestRewardOffers.dat": File(
+        "QuestRewardOffers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40048,7 +40048,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestRewardType.dat": File(
+        "QuestRewardType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40081,7 +40081,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestRewards.dat": File(
+        "QuestRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="RewardOffer",
@@ -40178,7 +40178,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestStates.dat": File(
+        "QuestStates.dat": TableSpec(
             fields=(
                 Field(
                     name="Quest",
@@ -40286,7 +40286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestStaticRewards.dat": File(
+        "QuestStaticRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestFlag",
@@ -40335,7 +40335,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestTrackerGroup.dat": File(
+        "QuestTrackerGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40353,7 +40353,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "QuestType.dat": File(
+        "QuestType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40366,7 +40366,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RaceRewardToMicro.dat": File(
+        "RaceRewardToMicro.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40385,7 +40385,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RaceTimes.dat": File(
+        "RaceTimes.dat": TableSpec(
             fields=(
                 Field(
                     name="RacesKey",
@@ -40406,7 +40406,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Races.dat": File(
+        "Races.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40454,7 +40454,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RareMonsterLifeScalingPerLevel.dat": File(
+        "RareMonsterLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -40466,7 +40466,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Rarity.dat": File(
+        "Rarity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40502,7 +40502,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Realms.dat": File(
+        "Realms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40553,7 +40553,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RecheckActiveSkillEnabledStats.dat": File(
+        "RecheckActiveSkillEnabledStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -40562,7 +40562,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RecipeUnlockDisplay.dat": File(
+        "RecipeUnlockDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="RecipeId",
@@ -40593,7 +40593,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RecipeUnlockObjects.dat": File(
+        "RecipeUnlockObjects.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -40612,7 +40612,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RecombinableClasses.dat": File(
+        "RecombinableClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40630,7 +40630,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RelicInventoryLayout.dat": File(
+        "RelicInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -40651,7 +40651,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RelicItemEffectVariations.dat": File(
+        "RelicItemEffectVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40670,7 +40670,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RelicStashTabSubGroup.dat": File(
+        "RelicStashTabSubGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40690,7 +40690,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ReminderText.dat": File(
+        "ReminderText.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40707,7 +40707,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ReservationSkillsAudio.dat": File(
+        "ReservationSkillsAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -40724,7 +40724,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ResistancePenaltyPerAreaLevel.dat": File(
+        "ResistancePenaltyPerAreaLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="AreaLevel",
@@ -40736,7 +40736,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualAreaCompletionFlags.dat": File(
+        "RitualAreaCompletionFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldArea",
@@ -40750,7 +40750,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualAtlasLineMods.dat": File(
+        "RitualAtlasLineMods.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -40773,7 +40773,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualAtlasLineQuestMaps.dat": File(
+        "RitualAtlasLineQuestMaps.dat": TableSpec(
             fields=(
                 Field(
                     name="Map",
@@ -40786,7 +40786,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualBalancePerLevel.dat": File(
+        "RitualBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="MinLevel",
@@ -40878,7 +40878,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualConstants.dat": File(
+        "RitualConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -40891,7 +40891,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualRuneTypes.dat": File(
+        "RitualRuneTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41011,7 +41011,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualSetKillAchievements.dat": File(
+        "RitualSetKillAchievements.dat": TableSpec(
             fields=(
                 Field(
                     name="Achievement",
@@ -41025,7 +41025,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualSpawnPatterns.dat": File(
+        "RitualSpawnPatterns.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41046,7 +41046,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualStashTabLayout.dat": File(
+        "RitualStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41097,7 +41097,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RitualWorldAreaGroups.dat": File(
+        "RitualWorldAreaGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -41129,7 +41129,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RogueExileGiants.dat": File(
+        "RogueExileGiants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41139,7 +41139,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RogueExileLifeScalingPerLevel.dat": File(
+        "RogueExileLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -41158,7 +41158,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RogueExileModBonuses.dat": File(
+        "RogueExileModBonuses.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -41177,7 +41177,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RogueExiles.dat": File(
+        "RogueExiles.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -41249,7 +41249,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Rulesets.dat": File(
+        "Rulesets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41278,7 +41278,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "RunicCircles.dat": File(
+        "RunicCircles.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -41298,7 +41298,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SafehouseBYOCrafting.dat": File(
+        "SafehouseBYOCrafting.dat": TableSpec(
             fields=(
                 Field(
                     name="BetrayalJobsKey",
@@ -41321,7 +41321,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SafehouseCraftingSpreeCurrencies.dat": File(
+        "SafehouseCraftingSpreeCurrencies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41339,7 +41339,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SafehouseCraftingSpreeType.dat": File(
+        "SafehouseCraftingSpreeType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41372,7 +41372,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SalvageBoxes.dat": File(
+        "SalvageBoxes.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxType",
@@ -41390,7 +41390,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumAirlocks.dat": File(
+        "SanctumAirlocks.dat": TableSpec(
             fields=(
                 Field(
                     name="Floor",
@@ -41417,7 +41417,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumBalancePerLevel.dat": File(
+        "SanctumBalancePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -41437,7 +41437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumDefenceIcons.dat": File(
+        "SanctumDefenceIcons.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41467,7 +41467,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumDeferredRewardCategories.dat": File(
+        "SanctumDeferredRewardCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -41484,7 +41484,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumDeferredRewards.dat": File(
+        "SanctumDeferredRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41510,7 +41510,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumFloors.dat": File(
+        "SanctumFloors.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41554,7 +41554,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumFodderLifeScalingPerLevel.dat": File(
+        "SanctumFodderLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -41566,7 +41566,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumLifeScalingPerLevel.dat": File(
+        "SanctumLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -41578,7 +41578,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumPersistentEffectCategories.dat": File(
+        "SanctumPersistentEffectCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41618,7 +41618,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumPersistentEffects.dat": File(
+        "SanctumPersistentEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41720,7 +41720,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumRewardObjects.dat": File(
+        "SanctumRewardObjects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41741,7 +41741,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumRoomTypes.dat": File(
+        "SanctumRoomTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41800,7 +41800,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumRooms.dat": File(
+        "SanctumRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41835,7 +41835,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SanctumSelectionDisplayOverride.dat": File(
+        "SanctumSelectionDisplayOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41860,7 +41860,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ScarabTypes.dat": File(
+        "ScarabTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41892,7 +41892,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Scarabs.dat": File(
+        "Scarabs.dat": TableSpec(
             fields=(
                 Field(
                     name="Type",
@@ -41917,7 +41917,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ScoutingReports.dat": File(
+        "ScoutingReports.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -41934,7 +41934,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelCraftingCurrency.dat": File(
+        "SentinelCraftingCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="Currency",
@@ -41947,7 +41947,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelDroneInventoryLayout.dat": File(
+        "SentinelDroneInventoryLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="DroneType",
@@ -41972,7 +41972,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelPassiveStats.dat": File(
+        "SentinelPassiveStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -41990,7 +41990,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelPassiveTypes.dat": File(
+        "SentinelPassiveTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42014,7 +42014,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelPassives.dat": File(
+        "SentinelPassives.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42064,7 +42064,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelPowerExpLevels.dat": File(
+        "SentinelPowerExpLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -42076,7 +42076,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelStorageLayout.dat": File(
+        "SentinelStorageLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42134,7 +42134,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SentinelTaggedMonsterStats.dat": File(
+        "SentinelTaggedMonsterStats.dat": TableSpec(
             fields=(
                 Field(
                     name="TaggedStat",
@@ -42163,7 +42163,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SessionQuestFlags.dat": File(
+        "SessionQuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="QuestFlag",
@@ -42172,7 +42172,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SettlersLifeScalingPerLevel.dat": File(
+        "SettlersLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -42184,7 +42184,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftArtVariations.dat": File(
+        "ShapeShiftArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42231,7 +42231,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftBoneMappings.dat": File(
+        "ShapeShiftBoneMappings.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42251,7 +42251,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftBoneSizes.dat": File(
+        "ShapeShiftBoneSizes.dat": TableSpec(
             fields=(
                 Field(
                     name="ShapeShiftForm",
@@ -42268,7 +42268,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftCharacterEffectReplacements.dat": File(
+        "ShapeShiftCharacterEffectReplacements.dat": TableSpec(
             fields=(
                 Field(
                     name="VisualIdentity",
@@ -42286,7 +42286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftFormClones.dat": File(
+        "ShapeShiftFormClones.dat": TableSpec(
             fields=(
                 Field(
                     name="ShapeShiftForm",
@@ -42321,7 +42321,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftForms.dat": File(
+        "ShapeShiftForms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42437,7 +42437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftTransformData.dat": File(
+        "ShapeShiftTransformData.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseForm",
@@ -42483,7 +42483,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShapeShiftVisualIdentity.dat": File(
+        "ShapeShiftVisualIdentity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42498,7 +42498,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShaperApparitionAbility.dat": File(
+        "ShaperApparitionAbility.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -42516,7 +42516,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShaperGuardians.dat": File(
+        "ShaperGuardians.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42529,7 +42529,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShieldTypes.dat": File(
+        "ShieldTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -42550,7 +42550,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShopItemRecommendation.dat": File(
+        "ShopItemRecommendation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42607,7 +42607,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShopItemToStashId.dat": File(
+        "ShopItemToStashId.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42624,7 +42624,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShopTag.dat": File(
+        "ShopTag.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42666,7 +42666,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShrineSounds.dat": File(
+        "ShrineSounds.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42687,7 +42687,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShrineVarieties.dat": File(
+        "ShrineVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="Tag",
@@ -42705,7 +42705,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ShrineVisualArtVariations.dat": File(
+        "ShrineVisualArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Shrine",
@@ -42724,7 +42724,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Shrines.dat": File(
+        "Shrines.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42856,7 +42856,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SigilDisplay.dat": File(
+        "SigilDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42893,7 +42893,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SingleGroundLaser.dat": File(
+        "SingleGroundLaser.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -42974,7 +42974,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillArtVariations.dat": File(
+        "SkillArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43069,7 +43069,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillCraftingData.dat": File(
+        "SkillCraftingData.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43098,7 +43098,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillEvents.dat": File(
+        "SkillEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43115,7 +43115,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemGoldPricePerLevel.dat": File(
+        "SkillGemGoldPricePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -43127,7 +43127,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemGoldPricePerQuality.dat": File(
+        "SkillGemGoldPricePerQuality.dat": TableSpec(
             fields=(
                 Field(
                     name="Quality",
@@ -43139,7 +43139,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemInfo.dat": File(
+        "SkillGemInfo.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43170,7 +43170,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemLevelUpEffects.dat": File(
+        "SkillGemLevelUpEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43199,7 +43199,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemSearchTerms.dat": File(
+        "SkillGemSearchTerms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43211,7 +43211,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemSupports.dat": File(
+        "SkillGemSupports.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillGem",
@@ -43225,7 +43225,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGems.dat": File(
+        "SkillGems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -43417,7 +43417,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillGemsForUniqueStat.dat": File(
+        "SkillGemsForUniqueStat.dat": TableSpec(
             fields=(
                 Field(
                     name="Index",
@@ -43438,7 +43438,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillMineVariations.dat": File(
+        "SkillMineVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillMinesKey",
@@ -43455,7 +43455,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillMorphDisplay.dat": File(
+        "SkillMorphDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Skill",
@@ -43508,7 +43508,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillSurgeEffects.dat": File(
+        "SkillSurgeEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43607,7 +43607,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillTotemVariations.dat": File(
+        "SkillTotemVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillTotemsKey",
@@ -43624,7 +43624,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillTrapVariations.dat": File(
+        "SkillTrapVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43641,7 +43641,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillWeaponEffects.dat": File(
+        "SkillWeaponEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43666,7 +43666,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SkillWeaponEffectsArtVariations.dat": File(
+        "SkillWeaponEffectsArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43684,7 +43684,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SocketAudioEvents.dat": File(
+        "SocketAudioEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillGem",
@@ -43698,7 +43698,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SocketNotches.dat": File(
+        "SocketNotches.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43722,7 +43722,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SocketableStashTabLayout.dat": File(
+        "SocketableStashTabLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43774,7 +43774,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SocketableStashTabSubGroup.dat": File(
+        "SocketableStashTabSubGroup.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43798,7 +43798,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SocketedItemArtOverrides.dat": File(
+        "SocketedItemArtOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -43811,7 +43811,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoulCoreLimits.dat": File(
+        "SoulCoreLimits.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43832,7 +43832,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoulCoreStatCategories.dat": File(
+        "SoulCoreStatCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43854,7 +43854,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoulCoreStats.dat": File(
+        "SoulCoreStats.dat": TableSpec(
             fields=(
                 Field(
                     name="SoulCore",
@@ -43886,7 +43886,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoulCoreTypes.dat": File(
+        "SoulCoreTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -43909,7 +43909,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoulCores.dat": File(
+        "SoulCores.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -43972,7 +43972,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SoundEffects.dat": File(
+        "SoundEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44001,7 +44001,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpawnAdditionalChestsOrClusters.dat": File(
+        "SpawnAdditionalChestsOrClusters.dat": TableSpec(
             fields=(
                 Field(
                     name="StatsKey",
@@ -44020,7 +44020,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpawnMonsterOnPackDeathStats.dat": File(
+        "SpawnMonsterOnPackDeathStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -44035,7 +44035,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpawnObject.dat": File(
+        "SpawnObject.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44105,7 +44105,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpecialMapPins.dat": File(
+        "SpecialMapPins.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44183,7 +44183,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpecialRooms.dat": File(
+        "SpecialRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44198,7 +44198,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpecialTiles.dat": File(
+        "SpecialTiles.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44213,7 +44213,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SpectreOverrides.dat": File(
+        "SpectreOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -44231,7 +44231,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StampChoice.dat": File(
+        "StampChoice.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44271,7 +44271,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StampFamily.dat": File(
+        "StampFamily.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44284,7 +44284,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StandaloneBosses.dat": File(
+        "StandaloneBosses.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -44309,7 +44309,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StandaloneOverride.dat": File(
+        "StandaloneOverride.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseMonster",
@@ -44327,7 +44327,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StartingPassiveSkills.dat": File(
+        "StartingPassiveSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44341,7 +44341,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashAvailabilities.dat": File(
+        "StashAvailabilities.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44357,7 +44357,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashTabAffinities.dat": File(
+        "StashTabAffinities.dat": TableSpec(
             fields=(
                 Field(
                     name="StashTabAffinityId",
@@ -44383,7 +44383,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashTabAffinityByBaseItemType.dat": File(
+        "StashTabAffinityByBaseItemType.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -44398,7 +44398,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashTabAffinityId.dat": File(
+        "StashTabAffinityId.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44407,7 +44407,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashTabInventorySlotStyle.dat": File(
+        "StashTabInventorySlotStyle.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44443,7 +44443,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashType.dat": File(
+        "StashType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44480,7 +44480,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StashtabAffinityByItemClassCategory.dat": File(
+        "StashtabAffinityByItemClassCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClassCategory",
@@ -44495,7 +44495,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatConvertAltAttackContainer.dat": File(
+        "StatConvertAltAttackContainer.dat": TableSpec(
             fields=(
                 Field(
                     name="AltStat",
@@ -44514,7 +44514,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatDescriptionFunctions.dat": File(
+        "StatDescriptionFunctions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44527,7 +44527,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatVisuals.dat": File(
+        "StatVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -44547,7 +44547,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StaticLifeBarStyle.dat": File(
+        "StaticLifeBarStyle.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44572,7 +44572,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMapDeviceLabels.dat": File(
+        "StatisticTrackingMapDeviceLabels.dat": TableSpec(
             fields=(
                 Field(
                     name="MapDevice",
@@ -44601,7 +44601,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMapDevices.dat": File(
+        "StatisticTrackingMapDevices.dat": TableSpec(
             fields=(
                 Field(
                     name="Doodad",
@@ -44646,7 +44646,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMicrotransactionCounterType.dat": File(
+        "StatisticTrackingMicrotransactionCounterType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44663,7 +44663,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMicrotransactionOnEnteringArea.dat": File(
+        "StatisticTrackingMicrotransactionOnEnteringArea.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -44677,7 +44677,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMicrotransactions.dat": File(
+        "StatisticTrackingMicrotransactions.dat": TableSpec(
             fields=(
                 Field(
                     name="MtxTypeGameSpecific",
@@ -44707,7 +44707,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMicrotransactionsOnKill.dat": File(
+        "StatisticTrackingMicrotransactionsOnKill.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -44721,7 +44721,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatisticTrackingMicrotransactionsStatistics.dat": File(
+        "StatisticTrackingMicrotransactionsStatistics.dat": TableSpec(
             fields=(
                 Field(
                     name="StatisticTrackingMtx",
@@ -44781,7 +44781,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Stats.dat": File(
+        "Stats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44895,7 +44895,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatsAffectingGeneration.dat": File(
+        "StatsAffectingGeneration.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -44912,7 +44912,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StatsFromSkillStats.dat": File(
+        "StatsFromSkillStats.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillCondition",
@@ -44930,7 +44930,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StrongboxPacks.dat": File(
+        "StrongboxPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -44948,7 +44948,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "StrongboxVarieties.dat": File(
+        "StrongboxVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="Strongbox",
@@ -44965,7 +44965,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Strongboxes.dat": File(
+        "Strongboxes.dat": TableSpec(
             fields=(
                 Field(
                     name="ChestsKey",
@@ -45019,7 +45019,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SuicideExplosion.dat": File(
+        "SuicideExplosion.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45061,7 +45061,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SummonedSpecificBarrels.dat": File(
+        "SummonedSpecificBarrels.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45097,7 +45097,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SummonedSpecificMonsters.dat": File(
+        "SummonedSpecificMonsters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45179,7 +45179,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SummonedSpecificMonstersOnDeath.dat": File(
+        "SummonedSpecificMonstersOnDeath.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45210,7 +45210,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SummonedSpecificMonstersOnDeathStats.dat": File(
+        "SummonedSpecificMonstersOnDeathStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45234,7 +45234,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SupportGemFamily.dat": File(
+        "SupportGemFamily.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45247,7 +45247,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SupportGemSocketedVisualIdentity.dat": File(
+        "SupportGemSocketedVisualIdentity.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45264,7 +45264,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SupportGems.dat": File(
+        "SupportGems.dat": TableSpec(
             fields=(
                 Field(
                     name="SkillGem",
@@ -45311,7 +45311,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SurgeEffectPackArtVariations.dat": File(
+        "SurgeEffectPackArtVariations.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45340,7 +45340,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SurgeEffects.dat": File(
+        "SurgeEffects.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45366,7 +45366,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SurgeTypes.dat": File(
+        "SurgeTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45384,7 +45384,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisAreaSize.dat": File(
+        "SynthesisAreaSize.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45405,7 +45405,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisAreas.dat": File(
+        "SynthesisAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45454,7 +45454,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisBonuses.dat": File(
+        "SynthesisBonuses.dat": TableSpec(
             fields=(
                 Field(
                     name="ModsKey",
@@ -45491,7 +45491,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisBrackets.dat": File(
+        "SynthesisBrackets.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey1",
@@ -45529,7 +45529,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisFragmentDialogue.dat": File(
+        "SynthesisFragmentDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -45568,7 +45568,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisGlobalMods.dat": File(
+        "SynthesisGlobalMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ModsKey",
@@ -45589,7 +45589,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisMonsterExperiencePerLevel.dat": File(
+        "SynthesisMonsterExperiencePerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -45601,7 +45601,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisRewardCategories.dat": File(
+        "SynthesisRewardCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45609,7 +45609,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "SynthesisRewardTypes.dat": File(
+        "SynthesisRewardTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45631,7 +45631,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TableCharge.dat": File(
+        "TableCharge.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -45765,7 +45765,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TableMonsterSpawners.dat": File(
+        "TableMonsterSpawners.dat": TableSpec(
             fields=(
                 Field(
                     name="Metadata",
@@ -45934,7 +45934,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TacticianTotemBuffs.dat": File(
+        "TacticianTotemBuffs.dat": TableSpec(
             fields=(
                 Field(
                     name="ActiveSkill",
@@ -45948,7 +45948,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Tags.dat": File(
+        "Tags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -45974,7 +45974,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TalismanMonsterMods.dat": File(
+        "TalismanMonsterMods.dat": TableSpec(
             fields=(
                 Field(
                     name="ModTypeKey",
@@ -45988,7 +45988,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TalismanPacks.dat": File(
+        "TalismanPacks.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46035,7 +46035,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Talismans.dat": File(
+        "Talismans.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -46078,7 +46078,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TalkingPetAudioEvents.dat": File(
+        "TalkingPetAudioEvents.dat": TableSpec(
             fields=(
                 Field(
                     name="Event",
@@ -46117,7 +46117,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TalkingPetNPCAudio.dat": File(
+        "TalkingPetNPCAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46150,7 +46150,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TalkingPets.dat": File(
+        "TalkingPets.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46165,7 +46165,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TempestTypes.dat": File(
+        "TempestTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46239,7 +46239,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TencentAutoLootPetCurrencies.dat": File(
+        "TencentAutoLootPetCurrencies.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -46256,7 +46256,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TencentAutoLootPetCurrenciesExcludable.dat": File(
+        "TencentAutoLootPetCurrenciesExcludable.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemTypesKey",
@@ -46265,7 +46265,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TerrainPlugins.dat": File(
+        "TerrainPlugins.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46286,7 +46286,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ThreeToOneRecipes.dat": File(
+        "ThreeToOneRecipes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46317,7 +46317,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TieredCurrency.dat": File(
+        "TieredCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -46340,7 +46340,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TieredMicrotransactions.dat": File(
+        "TieredMicrotransactions.dat": TableSpec(
             fields=(
                 Field(
                     name="MTX",
@@ -46406,7 +46406,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TieredMicrotransactionsVisuals.dat": File(
+        "TieredMicrotransactionsVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="MTX",
@@ -46437,7 +46437,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TimeTrackingMapDeviceInterfaceArtVariation.dat": File(
+        "TimeTrackingMapDeviceInterfaceArtVariation.dat": TableSpec(
             fields=(
                 Field(
                     name="MapDevice",
@@ -46463,7 +46463,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Tinctures.dat": File(
+        "Tinctures.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItem",
@@ -46482,7 +46482,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Tips.dat": File(
+        "Tips.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46523,7 +46523,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Topologies.dat": File(
+        "Topologies.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46566,7 +46566,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TormentModColours.dat": File(
+        "TormentModColours.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -46580,7 +46580,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TormentSpirits.dat": File(
+        "TormentSpirits.dat": TableSpec(
             fields=(
                 Field(
                     name="MonsterVarietiesKey",
@@ -46724,7 +46724,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TormentedSpiritLifeScalingPerLevel.dat": File(
+        "TormentedSpiritLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -46736,7 +46736,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TotemDefenderVarieties.dat": File(
+        "TotemDefenderVarieties.dat": TableSpec(
             fields=(
                 Field(
                     name="Monster",
@@ -46749,7 +46749,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TouchInteractionType.dat": File(
+        "TouchInteractionType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46769,7 +46769,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeMarketCategory.dat": File(
+        "TradeMarketCategory.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46802,7 +46802,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeMarketCategoryGroups.dat": File(
+        "TradeMarketCategoryGroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46814,7 +46814,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeMarketCategoryListAllClass.dat": File(
+        "TradeMarketCategoryListAllClass.dat": TableSpec(
             fields=(
                 Field(
                     name="TradeCategory",
@@ -46828,7 +46828,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeMarketImplicitModDisplay.dat": File(
+        "TradeMarketImplicitModDisplay.dat": TableSpec(
             fields=(
                 Field(
                     name="Mod",
@@ -46842,7 +46842,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeMarketIndexItemAs.dat": File(
+        "TradeMarketIndexItemAs.dat": TableSpec(
             fields=(
                 Field(
                     name="Item",
@@ -46856,7 +46856,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TradeWindowVisuals.dat": File(
+        "TradeWindowVisuals.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46897,7 +46897,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TrapTools.dat": File(
+        "TrapTools.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -46915,7 +46915,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TreasureHunterMissions.dat": File(
+        "TreasureHunterMissions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -46979,7 +46979,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TriggerBeam.dat": File(
+        "TriggerBeam.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -47053,7 +47053,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TriggerSpawners.dat": File(
+        "TriggerSpawners.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47078,7 +47078,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TriggerStats.dat": File(
+        "TriggerStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -47103,7 +47103,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TriggeredAudioEventVolumeOverrides.dat": File(
+        "TriggeredAudioEventVolumeOverrides.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47125,7 +47125,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TryTheNewLeagueVersions.dat": File(
+        "TryTheNewLeagueVersions.dat": TableSpec(
             fields=(
                 Field(
                     name="League",
@@ -47137,7 +47137,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Tutorial.dat": File(
+        "Tutorial.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47206,7 +47206,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TutorialLeagueQuestFlags.dat": File(
+        "TutorialLeagueQuestFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47214,7 +47214,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "TypeTags.dat": File(
+        "TypeTags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47240,7 +47240,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UIArtAscendancy.dat": File(
+        "UIArtAscendancy.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47301,7 +47301,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UILocation.dat": File(
+        "UILocation.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47325,7 +47325,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UISize.dat": File(
+        "UISize.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47341,7 +47341,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UITalkText.dat": File(
+        "UITalkText.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47373,7 +47373,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumEncounterTypes.dat": File(
+        "UltimatumEncounterTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47416,7 +47416,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumEncounters.dat": File(
+        "UltimatumEncounters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47463,7 +47463,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumItemisedRewards.dat": File(
+        "UltimatumItemisedRewards.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47511,7 +47511,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumLifeScalingPerLevel.dat": File(
+        "UltimatumLifeScalingPerLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Unknown0",
@@ -47523,7 +47523,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumMapModifiers.dat": File(
+        "UltimatumMapModifiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -47537,7 +47537,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumModifierTypes.dat": File(
+        "UltimatumModifierTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47550,7 +47550,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumModifiers.dat": File(
+        "UltimatumModifiers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47678,7 +47678,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumMonsterPackFamily.dat": File(
+        "UltimatumMonsterPackFamily.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47690,7 +47690,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumRooms.dat": File(
+        "UltimatumRooms.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47734,7 +47734,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumTrialLength.dat": File(
+        "UltimatumTrialLength.dat": TableSpec(
             fields=(
                 Field(
                     name="MinAreaLevel",
@@ -47746,7 +47746,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumTrialMasterAudio.dat": File(
+        "UltimatumTrialMasterAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47779,7 +47779,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UltimatumWagerTypes.dat": File(
+        "UltimatumWagerTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47809,7 +47809,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UncutGemTiers.dat": File(
+        "UncutGemTiers.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -47827,7 +47827,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UncutGems.dat": File(
+        "UncutGems.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -47841,7 +47841,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueChests.dat": File(
+        "UniqueChests.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -47924,7 +47924,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueGoldPrices.dat": File(
+        "UniqueGoldPrices.dat": TableSpec(
             fields=(
                 Field(
                     name="Name",
@@ -47937,7 +47937,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueJewelLimits.dat": File(
+        "UniqueJewelLimits.dat": TableSpec(
             fields=(
                 Field(
                     name="JewelName",
@@ -47950,7 +47950,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueMagesLegacy.dat": File(
+        "UniqueMagesLegacy.dat": TableSpec(
             fields=(
                 Field(
                     name="Name",
@@ -47971,7 +47971,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueMapRelicLimits.dat": File(
+        "UniqueMapRelicLimits.dat": TableSpec(
             fields=(
                 Field(
                     name="Idol",
@@ -47985,7 +47985,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueMapSkillBooks.dat": File(
+        "UniqueMapSkillBooks.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItem",
@@ -48003,7 +48003,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueMaps.dat": File(
+        "UniqueMaps.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemVisualIdentityKey",
@@ -48040,7 +48040,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueOrigins.dat": File(
+        "UniqueOrigins.dat": TableSpec(
             fields=(
                 Field(
                     name="Unique",
@@ -48054,7 +48054,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueStashLayout.dat": File(
+        "UniqueStashLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="WordsKey",
@@ -48111,7 +48111,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueStashTypes.dat": File(
+        "UniqueStashTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48159,7 +48159,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UniqueUpgradesClient.dat": File(
+        "UniqueUpgradesClient.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -48174,7 +48174,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "UtilityFlaskBuffs.dat": File(
+        "UtilityFlaskBuffs.dat": TableSpec(
             fields=(
                 Field(
                     name="BuffDefinition",
@@ -48195,7 +48195,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageAssignWorkerTextAudio.dat": File(
+        "VillageAssignWorkerTextAudio.dat": TableSpec(
             fields=(
                 Field(
                     name="JobType",
@@ -48264,7 +48264,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageBalancePerLevelShared.dat": File(
+        "VillageBalancePerLevelShared.dat": TableSpec(
             fields=(
                 Field(
                     name="MaxAccountLevel",
@@ -48296,7 +48296,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageBaseStats.dat": File(
+        "VillageBaseStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stat",
@@ -48309,7 +48309,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageExports.dat": File(
+        "VillageExports.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48358,7 +48358,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageFarmAdjacency.dat": File(
+        "VillageFarmAdjacency.dat": TableSpec(
             fields=(
                 Field(
                     name="Plot",
@@ -48370,7 +48370,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageJobSkillLevels.dat": File(
+        "VillageJobSkillLevels.dat": TableSpec(
             fields=(
                 Field(
                     name="JobLevel",
@@ -48382,7 +48382,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageJobTypes.dat": File(
+        "VillageJobTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48412,7 +48412,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageJobs.dat": File(
+        "VillageJobs.dat": TableSpec(
             fields=(
                 Field(
                     name="JobType",
@@ -48438,7 +48438,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageMappingBonusStats.dat": File(
+        "VillageMappingBonusStats.dat": TableSpec(
             fields=(
                 Field(
                     name="Stats",
@@ -48451,7 +48451,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageMappingPerTier.dat": File(
+        "VillageMappingPerTier.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48471,7 +48471,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageProduction.dat": File(
+        "VillageProduction.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48498,7 +48498,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageRecruitBalancePerTier.dat": File(
+        "VillageRecruitBalancePerTier.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48510,7 +48510,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageResources.dat": File(
+        "VillageResources.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48532,7 +48532,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageSharedConstants.dat": File(
+        "VillageSharedConstants.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48544,7 +48544,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageShippingFailures.dat": File(
+        "VillageShippingFailures.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48589,7 +48589,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageShippingPorts.dat": File(
+        "VillageShippingPorts.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48649,7 +48649,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageTownLayout.dat": File(
+        "VillageTownLayout.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48689,7 +48689,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageUniqueDisenchantValues.dat": File(
+        "VillageUniqueDisenchantValues.dat": TableSpec(
             fields=(
                 Field(
                     name="UniqueName",
@@ -48707,7 +48707,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageUpgradeCategories.dat": File(
+        "VillageUpgradeCategories.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48736,7 +48736,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VillageUpgrades.dat": File(
+        "VillageUpgrades.dat": TableSpec(
             fields=(
                 Field(
                     name="Category",
@@ -48793,7 +48793,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VirtualStatContextFlags.dat": File(
+        "VirtualStatContextFlags.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48806,7 +48806,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VisualPinProperties.dat": File(
+        "VisualPinProperties.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48862,7 +48862,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VoteState.dat": File(
+        "VoteState.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48875,7 +48875,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "VoteType.dat": File(
+        "VoteType.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -48901,7 +48901,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WarbandsGraph.dat": File(
+        "WarbandsGraph.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -48914,7 +48914,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WarbandsMapGraph.dat": File(
+        "WarbandsMapGraph.dat": TableSpec(
             fields=(
                 Field(
                     name="WorldAreasKey",
@@ -48927,7 +48927,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WarbandsPackMonsters.dat": File(
+        "WarbandsPackMonsters.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49012,7 +49012,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WarbandsPackNumbers.dat": File(
+        "WarbandsPackNumbers.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49061,7 +49061,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WaystoneStashTabSubgroups.dat": File(
+        "WaystoneStashTabSubgroups.dat": TableSpec(
             fields=(
                 Field(
                     name="Tier",
@@ -49083,7 +49083,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponBuffOrbsType.dat": File(
+        "WeaponBuffOrbsType.dat": TableSpec(
             fields=(
                 Field(
                     name="Key0",
@@ -49127,7 +49127,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponClasses.dat": File(
+        "WeaponClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -49145,7 +49145,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponImpactSoundData.dat": File(
+        "WeaponImpactSoundData.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49175,7 +49175,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponPassiveSkillTypes.dat": File(
+        "WeaponPassiveSkillTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49187,7 +49187,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponPassiveSkills.dat": File(
+        "WeaponPassiveSkills.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49227,7 +49227,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponPassiveTreeBalancePerItemLevel.dat": File(
+        "WeaponPassiveTreeBalancePerItemLevel.dat": TableSpec(
             fields=(
                 Field(
                     name="Level",
@@ -49255,7 +49255,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponPassiveTreeUniqueBaseTypes.dat": File(
+        "WeaponPassiveTreeUniqueBaseTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="UniqueBase",
@@ -49268,7 +49268,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponSoundTypes.dat": File(
+        "WeaponSoundTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49280,7 +49280,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WeaponTypes.dat": File(
+        "WeaponTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="BaseItemType",
@@ -49332,7 +49332,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WieldableClasses.dat": File(
+        "WieldableClasses.dat": TableSpec(
             fields=(
                 Field(
                     name="ItemClass",
@@ -49473,7 +49473,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WindowCursors.dat": File(
+        "WindowCursors.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49519,7 +49519,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "Words.dat": File(
+        "Words.dat": TableSpec(
             fields=(
                 Field(
                     name="Wordlist",
@@ -49567,7 +49567,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldAreaLeagueChances.dat": File(
+        "WorldAreaLeagueChances.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -49672,7 +49672,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldAreas.dat": File(
+        "WorldAreas.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50038,7 +50038,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldDescriptionButton.dat": File(
+        "WorldDescriptionButton.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50073,7 +50073,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldMapLegends.dat": File(
+        "WorldMapLegends.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50111,7 +50111,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldMapQuickTravelButtons.dat": File(
+        "WorldMapQuickTravelButtons.dat": TableSpec(
             fields=(
                 Field(
                     name="Area",
@@ -50142,7 +50142,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldObjectDisplayedApplicableItems.dat": File(
+        "WorldObjectDisplayedApplicableItems.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50155,7 +50155,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldObjectQuickActions.dat": File(
+        "WorldObjectQuickActions.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50171,7 +50171,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldPopupIconTypes.dat": File(
+        "WorldPopupIconTypes.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50220,7 +50220,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "WorldScreenMapPinDialogue.dat": File(
+        "WorldScreenMapPinDialogue.dat": TableSpec(
             fields=(
                 Field(
                     name="Id",
@@ -50238,7 +50238,7 @@ specification = Specification(
                 ),
             ),
         ),
-        "ZanaInfluenceCostPerCurrency.dat": File(
+        "ZanaInfluenceCostPerCurrency.dat": TableSpec(
             fields=(
                 Field(
                     name="Action",

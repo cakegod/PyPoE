@@ -90,7 +90,7 @@ def run() -> ExitCode:
         record_length = (data_offset - 4) // n_rows
 
         out.append(
-            """    '%s': File(
+            """    '%s': TableSpec(
         fields=(
 %s
         ),

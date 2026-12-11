@@ -123,7 +123,7 @@ def _convert_table(
     table: SimpleNamespace, virtual_fields: Mapping[str, VirtualField] | None
 ) -> str:
     table_name = f"{table.name}.dat"
-    spec = f'        "{table_name}": File(\n'
+    spec = f'        "{table_name}": TableSpec(\n'
 
     spec += _convert_columns(table_name, table.columns)
 

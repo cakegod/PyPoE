@@ -225,28 +225,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     [game_id(k["GrantedEffect"]) for k in mod["GrantedEffectsPerLevel"]]
                 )
 
-            stats = []
-            values = []
             buffstats = mod["BuffTemplate"]["StatsKey"] if mod["BuffTemplate"] else []
-            columns = mod.parent.table_columns
-            for i in constants.MOD_STATS_RANGE:
-                if "StatsKey%s" % i in columns:
-                    k = mod["StatsKey%s" % i]
-                elif "Stat%s" % i in columns:
-                    k = mod["Stat%s" % i]
-                else:
-                    continue
-                if k is None or k in buffstats or "Stat%sMin" % i not in columns:
-                    continue
-
-                stat = game_id(k)
-                value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
-
-                if value[0] == 0 and value[1] == 0:
-                    continue
-
-                stats.append(stat)
-                values.append(value)
+            stats, values = self._read_mod_stats(mod, buffstats)
 
             infobox["stat_text"] = parser.process_keywords(
                 "<br>".join(self._get_stats(stats, values, mod))

@@ -13,7 +13,7 @@ from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import game_id, game_id_matches
 
 Row = DatRecord | IndexResult
 _Result = TypeVar("_Result", covariant=True)
@@ -43,12 +43,14 @@ class ColumnPattern:
         return cls(column, re.compile(expression)) if expression else None
 
     def matches(self, row: Row) -> bool:
+        if self.column == "Id":
+            return game_id_matches(self.pattern, row)
         value: object = row[self.column]
         return isinstance(value, str) and self.pattern.match(value) is not None
 
 
-def select_indexed_rows(
-    table: Table, column: str, terms: Iterable[str], error_message: str
+def _select_indexed(
+    table: Table, column: str, terms: Iterable[object], error_message: str
 ) -> list[Row]:
     table.build_index(column)
     index = table.index[column]
@@ -58,7 +60,7 @@ def select_indexed_rows(
     for term in terms:
         match = index.get(term)
         if match is None:
-            missing.append(term)
+            missing.append(str(term))
         elif unique:
             rows.append(match)
         else:
@@ -66,6 +68,17 @@ def select_indexed_rows(
     if missing:
         console(error_message % "\n".join(missing), msg=Msg.warning)
     return rows
+
+
+def select_indexed_rows(
+    table: Table, column: str, terms: Iterable[str], error_message: str
+) -> list[Row]:
+    return _select_indexed(table, column, terms, error_message)
+
+
+def select_indexed_ids(table: Table, terms: Iterable[GameId], error_message: str) -> list[Row]:
+    """Select rows by game ``Id`` with a typed lookup value."""
+    return _select_indexed(table, "Id", terms, error_message)
 
 
 def _text(row: Row, column: str) -> str:
@@ -82,6 +95,9 @@ class _Selection:
         self, table: str, column: str, terms: Iterable[str], error_message: str
     ) -> list[Row]:
         return select_indexed_rows(self.rr[table], column, terms, error_message)
+
+    def _index_ids(self, table: str, terms: Iterable[str], error_message: str) -> list[Row]:
+        return select_indexed_ids(self.rr[table], (GameId(term) for term in terms), error_message)
 
     def _window(self, table: str, args: Namespace) -> list[DatRecord]:
         return RowWindow.from_args(args).select(self.rr[table])
@@ -104,7 +120,7 @@ class AreaSelection(_ExporterSelection[_Result]):
         return self.export(parsed_args, self._window(self._WORLDAREAS_FILE_NAME, parsed_args))
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._WORLDAREAS_FILE_NAME, "Id", parsed_args.id, self._AREA_NOT_FOUND)
+        rows = self._index_ids(self._WORLDAREAS_FILE_NAME, parsed_args.id, self._AREA_NOT_FOUND)
         return self.export(parsed_args, rows)
 
     def by_name(self, parsed_args: Namespace) -> _Result:
@@ -127,7 +143,7 @@ class MonsterSelection(_ExporterSelection[_Result]):
         return self.export(parsed_args, self._window("MonsterVarieties.dat64", parsed_args))
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._MONSTERS, "Id", parsed_args.monster_id, self._MONSTER_NOT_FOUND)
+        rows = self._index_ids(self._MONSTERS, parsed_args.monster_id, self._MONSTER_NOT_FOUND)
         return self.export(parsed_args, rows)
 
     def by_name(self, parsed_args: Namespace) -> _Result:
@@ -180,7 +196,7 @@ class PassiveSelection(_ExporterSelection[_Result]):
         return self.export(parsed_args, self._window(self._PASSIVES_FILE_NAME, parsed_args))
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._PASSIVES_FILE_NAME, "Id", parsed_args.id, self._PASSIVE_NOT_FOUND)
+        rows = self._index_ids(self._PASSIVES_FILE_NAME, parsed_args.id, self._PASSIVE_NOT_FOUND)
         return self.export(parsed_args, rows)
 
     def by_name(self, parsed_args: Namespace) -> _Result:
@@ -257,7 +273,7 @@ class ModSelection(_InternalExportSelection[_Result]):
         return self._export(parsed_args, self._window(self._MODS_FILE_NAME, parsed_args))
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._MODS_FILE_NAME, "Id", parsed_args.id, self._MOD_NOT_FOUND)
+        rows = self._index_ids(self._MODS_FILE_NAME, parsed_args.id, self._MOD_NOT_FOUND)
         return self._export(parsed_args, rows)
 
     def by_name(self, parsed_args: Namespace) -> _Result:
@@ -274,7 +290,7 @@ class SkillSelection(_ExporterSelection[_Result]):
         raise NotImplementedError
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._SKILLS, "Id", parsed_args.skill_id, self._SKILL_NOT_FOUND)
+        rows = self._index_ids(self._SKILLS, parsed_args.skill_id, self._SKILL_NOT_FOUND)
         return self.export(parsed_args, rows)
 
     def by_rowid(self, parsed_args: Namespace) -> _Result:

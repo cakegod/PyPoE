@@ -2415,17 +2415,17 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             the specified TranslationFile
         """
 
-        if file_name not in self.files:
+        if file_name not in self.open_files:
             tf = self._create_instance(file_name=file_name)
 
             if self._custom_file:
                 tf.merge(self._custom_file)
 
-            self.files[file_name] = tf
+            self.open_files[file_name] = tf
 
             return tf
 
-        return self.files[file_name]
+        return self.open_files[file_name]
 
 
 def _diff_list(self, other, diff=True):

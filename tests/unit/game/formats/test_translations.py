@@ -98,7 +98,7 @@ class TestTranslationFileCache:
     def test_is_cache_working(self, tcache):
         a = tcache["descriptions_extended.txt"]
         # Should have cached the included file
-        tcache.files["Metadata/StatDescriptions/descriptions_base.txt"]
+        tcache.open_files["Metadata/StatDescriptions/descriptions_base.txt"]
 
         assert tcache["descriptions_extended.txt"] is a, "Cache should return identical object"
 

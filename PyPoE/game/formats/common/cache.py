@@ -37,7 +37,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
 
     'is_unpacked' : bool
 
-    'files' : dict[str, FileType]
+    'open_files' : dict[str, FileType]
         Dictionary of loaded file instances and their related path
     """
 
@@ -86,7 +86,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
         self.instance_options = dict(instance_options) if instance_options is not None else {}
         self.read_options = dict(read_options) if read_options is not None else {}
 
-        self.files: dict[str, FileType] = {}
+        self.open_files: dict[str, FileType] = {}
 
         read_func = self.__getitem__ if files_shortcut else self.get_file
 
@@ -184,10 +184,10 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
         FileType
             read file instance
         """
-        if file_name not in self.files:
+        if file_name not in self.open_files:
             f = self._create_instance(file_name=file_name)
-            self.files[file_name] = f
+            self.open_files[file_name] = f
         else:
-            f = self.files[file_name]
+            f = self.open_files[file_name]
 
         return f

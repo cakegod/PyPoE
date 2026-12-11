@@ -26,10 +26,10 @@ zero failures and a repeatable hash, not equality with the old record.
 | Command | `poe2wiki --patch 1.0.0.1 all --wiki-dry-run` |
 | Pages | **30,876** |
 | Failures | **0** |
-| Stream bytes | **24,596,849** |
-| SHA-256 | `814eb32fe12ef355f2bb51d3986b575bba257355397d1e11e6031379364116e0` |
-| Wall time | 149.1 s |
-| Peak RSS | 2,249.2 MB |
+| Stream bytes | **24,064,705** |
+| SHA-256 | `cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e` |
+| Wall time | 147.8 s |
+| Peak RSS | 2,227.5 MB |
 
 Reproduce the hash with:
 
@@ -40,7 +40,7 @@ Reproduce the hash with:
 The command prints the normal builder summary and then:
 
 ```text
-PAGE_HASH 814eb32f... BYTES 24596849 PAGES 30876
+PAGE_HASH cbe41316... BYTES 24064705 PAGES 30876
 ```
 
 For wall, CPU and RSS, run one benchmark:
@@ -53,9 +53,10 @@ It prints a `BENCH` line. Its final guard still uses the 0.5.5.10 CPU limit, so
 it can exit 1 for 1.0.0.1 even when all pages build. The 0.5.5.10 CPU guard is
 not a limit for 1.0.0.1; the data and page count differ.
 
-This record is one run on 2026-12-11. The hash was taken after the missing-column
-skip was changed to preserve virtual fields, which is the same behavior as the
-0.5.5.10 baseline.
+This record is one run on 2026-12-11. The hash was taken after the editorial
+review fixes below. The earlier 1.0 record (`814eb32f...`, 24,596,849 bytes) was
+taken before those fixes; its larger byte count included raw IDs and raw table
+fields that no longer appear in user text.
 
 ### Resolved 1.0.0.1 input gaps
 
@@ -75,6 +76,25 @@ The named `SanctumKey.it` and `AbstractCurrency.it` files are cached.
   `ConquerorsCurrencyTypes` supplies the reforge currency name. A stat range
   that covers several monster mods renders one `<Monster Mod>` placeholder
   instead of the old fake `(<unknown>-<unknown>)` range.
+* `GrantedEffectStatSetsPerLevel.dat64` is 180 bytes per row in 1.0, not 185.
+  The 1.0 overlay removes `Flag0` and `Unknown0`; without that, every skill and
+  support gem failed to render. Gem pages are now produced with `pypoe item`
+  because the bulk `all` run intentionally excludes the `Skill:` namespace.
+* Ascendancy pages use the 1.0 `Name` column. The old `game_id` fallback wrote
+  raw IDs such as `Duelist1` into the `name` parameter.
+* Soul Core pages use `Rune` or `Soul Core` for `augment_type`, not the raw
+  `augment_type_id`. This affected 315 pages.
+* Wand, Staff and Sceptre base pages now read `AttributeRequirements.dat64`.
+  The old class map skipped it, so e.g. `Searing Wand` showed no 80 Intelligence
+  requirement.
+
+## Writing pages
+
+`--wiki-output DIR` writes each rendered page to `DIR` as a `.wiki` file and
+writes `pages.jsonl` and the length-prefixed `pages.stream`. The stream is the
+same record format as the dry-run hash, so the printed `WROTE ... SHA256 ...`
+value must equal the `PAGE_HASH` value for the same patch. The option never
+contacts the wiki.
 
 ## What the hash covers
 

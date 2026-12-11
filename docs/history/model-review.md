@@ -1,7 +1,7 @@
 # Data model and architecture review
 
 Scope: `fix/survey` at `a8fbe021` plus `bba68999` (the import fix; no model
-change). Read-only: I read the code and probed the 0.5.5.10 cache.
+change). Read-only; §2.12 and step 1 are fixed in `5782cf98`; the rest is a snapshot.
 
 The job, in the owner's words: turn a PoE 2 extract into correct wiki pages as
 easily and freshly as poe2db, and be fast, light on memory and easy to keep.

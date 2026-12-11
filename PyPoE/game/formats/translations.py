@@ -2713,20 +2713,36 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
                 placeholder="<Soul Core>",
             )
 
-            # 1.0.0.1 adds stat descriptions for tables that the generated
-            # 0.5.5.10 schema does not describe. Keep the lines readable until
-            # those tables have names in the schema.
+            def indexable_monster_mod_name(row: int) -> str:
+                try:
+                    return relational_reader["Mods.dat64"].table_data[row]["Name"]
+                except (IndexError, KeyError, TypeError):
+                    return "<Monster Mod>"
+
             for quantifier_id in (
-                "conquerors_reforge_currency_hash_index",
                 "headhunter_indexable_monster_mod_name",
-                "greater_affinity",
                 "lesser_affinity",
                 "medium_affinity",
+                "greater_affinity",
             ):
-                TranslationQuantifier(
+                TQRelationalData(
                     id=quantifier_id,
-                    handler=lambda value: "<unknown>",
+                    relational_reader=relational_reader,
+                    table="IndexableMonsterMods.dat64",
+                    index_column="Index",
+                    value_column="ModsRow",
+                    format_value=indexable_monster_mod_name,
+                    placeholder="<Monster Mod>",
                 )
+
+            TQRelationalData(
+                id="conquerors_reforge_currency_hash_index",
+                relational_reader=relational_reader,
+                table="ConquerorsCurrencyTypes.dat64",
+                value_column="BaseItemType",
+                format_value=lambda row: row["Name"],
+                placeholder="<Reforge Currency>",
+            )
 
         TQRelationalData(
             id="ultimatum_wager_type_hash",

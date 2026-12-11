@@ -57,3 +57,26 @@ passive_fields.extend(Field(type="bool", name=f"Unknown{index}") for index in ra
 specification["PassiveSkills.dat"] = _table(
     "PassiveSkills.dat", passive_fields, virtual_fields=("ReminderTextKeys",)
 )
+
+specification["ConquerorsCurrencyTypes.dat"] = TableSpec(
+    (
+        Field(type="ref|out", name="BaseItemType", key="BaseItemTypes.dat"),
+        Field(type="ref|out", name="CostBaseItemType", key="BaseItemTypes.dat"),
+        Field(type="ref|out", name="ModsKey", key="Mods.dat"),
+        Field(type="ref|out", name="StatKey", key="Stats.dat"),
+        Field(type="ref|string", name="Name"),
+        Field(type="int", name="Tier"),
+        Field(type="bool", name="Flag"),
+    )
+)
+
+# The 1.0 table stores a five-word row; the second word is a 0-based Mods row.
+specification["IndexableMonsterMods.dat"] = TableSpec(
+    (
+        Field(type="int", name="Index"),
+        Field(type="int", name="ModsRow"),
+        Field(type="int", name="Unknown0"),
+        Field(type="int", name="Unknown1"),
+        Field(type="int", name="Unknown2"),
+    )
+)

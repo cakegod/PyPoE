@@ -245,9 +245,7 @@ class _Common:
 
 
 class Specification(dict[FieldKey, "TableSpec"]):
-    """
-    Specification file
-    """
+    """The schema for a set of tables."""
 
     sequel: int
     constants: ModuleType
@@ -395,12 +393,10 @@ class TableSpec:
 
     Parameters
     ----------
-    fields : OrderedDict
-        OrderedDict containing the field name as key and a :class:`Field`
-        instance as value
-    virtual_fields : OrderedDict
-        OrderedDict containing the field name as key and a
-        :class:`VirtualField` instance as value
+    fields : Sequence
+        Ordered fields; each :class:`Field` supplies its own name
+    virtual_fields : Sequence
+        Ordered virtual fields, each with its own name
     columns :  OrderedDict
         Shortened list of columns excluding intermediate columns
     columns_zip :  OrderedDict
@@ -440,11 +436,9 @@ class TableSpec:
         Parameters
         ----------
         fields
-            OrderedDict containing the field name as key and a :class:`Field`
-            instance as value
+            Ordered fields; each :class:`Field` supplies its own name
         virtual_fields
-            OrderedDict containing the field name as key and a
-            :class:`VirtualField` instance as value
+            Ordered virtual fields, each with its own name
         """
         self.fields = OrderedDict()
         for field in fields or ():

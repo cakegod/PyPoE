@@ -2394,42 +2394,11 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             "parent": self,
         }
 
-    def get_file(self, file_name: str, *args, **kwargs) -> TranslationFile:
-        """
-        Returns the specified file from the cache (and loads it if not in the
-        cache already).
-
-        Note that the file name must be relative to the root path of exile
-        folder (or a virtual) folder or it won't work properly.
-        That means 'Metadata/stat_descriptions.txt' needs to be referenced
-        as such.
-        For a shortcut consider using obj[name] instead.
-
-
-        Parameters
-        ----------
-        **kwargs
-        file_name :  str
-            file name/path relative to the root path of exile directory
-
-
-        Returns
-        -------
-        TranslationFile
-            the specified TranslationFile
-        """
-
-        if file_name not in self.open_files:
-            tf = self._create_instance(file_name=file_name)
-
-            if self._custom_file:
-                tf.merge(self._custom_file)
-
-            self.open_files[file_name] = tf
-
-            return tf
-
-        return self.open_files[file_name]
+    def _create_instance(self, file_name, *args, **kwargs):
+        tf = super()._create_instance(file_name, *args, **kwargs)
+        if self._custom_file:
+            tf.merge(self._custom_file)
+        return tf
 
 
 def _diff_list(self, other, diff=True):

@@ -1472,14 +1472,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         if file_name in self.open_files:
             return self.open_files[file_name]
 
-        df = self._create_instance(file_name)
-
-        # Helpful during the 3.20 patch .dat purge and transition to reading .dat64 format.
-        # TODO: Comment this out before committing.
-
-        # print(df)
-
-        self.open_files[file_name] = df
+        df = super().get_file(file_name)
 
         reader = df.reader
         if reader is None:

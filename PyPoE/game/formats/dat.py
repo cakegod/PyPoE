@@ -132,12 +132,6 @@ The union covers the values decoded from the file, the lists of
 substitutes for foreign keys and enum columns.
 """
 
-StoredCell: TypeAlias = Union[DatCell, "DatValue"]
-"""A cell as stored in a :class:`DatRecord`.
-
-Values are :class:`DatValue` instances when the reader was created with
-``use_dat_value`` and decoded cells otherwise.
-"""
 
 ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
 """Values of a ``zip`` virtual field; the columns are zipped lazily."""
@@ -177,13 +171,6 @@ class ColumnInfo(TypedDict):
     """Position of the column within a row."""
     section: SpecField
     """Specification field the column was read with."""
-
-
-def _decode(cell: StoredCell) -> DatCell:
-    """Dereference a stored cell so callers only see decoded values."""
-    if isinstance(cell, DatValue):
-        return cell.get_value()
-    return cell
 
 
 def _zip_cells(column: ColumnName, values: list[DatCell]) -> ZippedCells:
@@ -1386,17 +1373,17 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         options["x64"] = table_is_64bit(file_name)
         return options
 
-    def _set_value(self, obj, other, target_column, target_offset):
+    def _set_value(self, obj, other, relation: RelationTarget | None):
         if obj is None:
             obj = None
-        elif target_column:
+        elif relation is not None and relation.column:
             try:
-                obj = other.index[target_column][obj]
+                obj = other.index[relation.column][obj]
                 if not obj:
                     raise KeyError(obj)
             except KeyError as exc:
                 msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
-                    target_column,
+                    relation.column,
                     obj,
                     other.file_name,
                 )
@@ -1409,6 +1396,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     obj = None
         else:
             # offset is default 0
+            target_offset = relation.offset if relation is not None else 0
             try:
                 obj = other[obj - target_offset]
             except IndexError as exc:
@@ -1438,21 +1426,21 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     obj = None
         return obj
 
-    def _dv_set_value(self, value, other, target_column, target_offset):
+    def _dv_set_value(self, value, other, relation: RelationTarget | None):
         if value.is_pointer:
-            self._dv_set_value(value.child, other, target_column, target_offset)
+            self._dv_set_value(value.child, other, relation)
         elif value.is_list:
-            [self._dv_set_value(dv, other, target_column, target_offset) for dv in value.children]
+            [self._dv_set_value(dv, other, relation) for dv in value.children]
         else:
-            value.value = self._set_value(value.value, other, target_column, target_offset)
+            value.value = self._set_value(value.value, other, relation)
 
         return value
 
-    def _simple_set_value(self, value, other, target_column, target_offset):
+    def _simple_set_value(self, value, other, relation: RelationTarget | None):
         if isinstance(value, list):
-            return [self._set_value(item, other, target_column, target_offset) for item in value]
+            return [self._set_value(item, other, relation) for item in value]
         else:
-            return self._set_value(value, other, target_column, target_offset)
+            return self._set_value(value, other, relation)
 
     def _get_file_instance_args(self, file_name, *args, **kwargs):
         opts = super()._get_file_instance_args(file_name)
@@ -1540,8 +1528,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                         reader.table_data[i][index] = vf(
                             list.__getitem__(row, index),
                             df_other_reader,
-                            relation.column,
-                            relation.offset,
+                            relation,
                         )
                     except SpecificationError as e:
                         raise SpecificationError(
@@ -1562,8 +1549,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     reader.table_data[i][index] = vf(
                         value=row[index],
                         other=const_enum,
-                        target_column=None,
-                        target_offset=0,
+                        relation=None,
                     )
 
         return df

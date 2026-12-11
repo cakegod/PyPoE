@@ -39,25 +39,33 @@ Miscellaneous
 .. autoclass:: MixinRecord
 
 .. autoclass:: DirectoryRecordEntry
+
+.. autoclass:: GGPKVersion
+
+.. autoclass:: RecordSpan
 """
 
 import io
 import os
 import struct
 import warnings
+from dataclasses import dataclass
+from enum import IntEnum
 
 from PyPoE.game.formats.common import (
     FILE_SYSTEM_TYPES,
     AbstractFileReadOnly,
     AbstractFileSystemNode,
+    FileSource,
     ParserError,
+    ReadBuffer,
+    WriteBuffer,
 )
 from PyPoE.support import InheritedDocStringsMeta
 from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = ["GGPKFile"]
-
 
 # Errors
 
@@ -70,28 +78,110 @@ class InvalidTagException(GGPKException):
     pass
 
 
+class GGPKVersion(IntEnum):
+    """Archive version, stored as a 32 bit integer in the :class:`GGPKRecord` header.
+
+    The version only decides how file and directory names are encoded: version
+    4 stores them as UTF-32, every other version as UTF-16.
+    """
+
+    UTF16 = 2
+    UTF32 = 4
+
+    @classmethod
+    def _missing_(cls, value: object) -> "GGPKVersion | None":
+        # Archives of versions we do not know about must stay readable, so they
+        # keep the UTF-16 layout instead of failing on the header.
+        if not isinstance(value, int):
+            return None
+        member = int.__new__(cls, value)
+        member._name_ = "V%s" % value
+        member._value_ = value
+        return member
+
+    @property
+    def wchar_encoding(self) -> str:
+        """Codec used for file and directory names."""
+        return "UTF-32_LE" if self is GGPKVersion.UTF32 else "UTF-16_LE"
+
+    @property
+    def wchar_width(self) -> int:
+        """Width of a single name character in bytes."""
+        return 4 if self is GGPKVersion.UTF32 else 2
+
+
+@dataclass(frozen=True, slots=True)
+class RecordSpan:
+    """Byte range a record occupies in the archive.
+
+    Attributes
+    ----------
+    offset : int
+        Starting offset of the record, including its header
+    length : int
+        Length of the record, including its header
+    """
+
+    offset: int
+    length: int
+
+
+def _digest_bytes(digest: int) -> bytes:
+    """Return the 32 byte big endian representation of a SHA-256 digest.
+
+    Raises
+    ------
+    ValueError
+        If the digest does not fit into 32 bytes
+    """
+    if not 0 <= digest < 1 << 256:
+        raise ValueError("Hash must be 32 bytes, was %s bytes" % ((digest.bit_length() + 7) // 8))
+    return digest.to_bytes(32, "big")
+
+
 class BaseRecord(ReprMixin):
     """
     Attributes
     ----------
-    _container : GGPKFile
+    container : GGPKFile
         Parent GGPKFile
+    span : RecordSpan
+        Location and length of this record in the archive
     length : int
-        Length
+        Length of the record, including its header
     offset : int
         Starting offset in ggpk
     """
 
-    tag = None
+    tag: bytes = b""
 
-    __slots__ = ["_container", "length", "offset"]
+    __slots__ = ["_container", "_span"]
 
-    def __init__(self, container, length, offset):
+    def __init__(self, container: "GGPKFile", span: RecordSpan) -> None:
         self._container = container
-        self.length = length
-        self.offset = offset
+        self._span = span
 
-    def read(self, ggpkfile):
+    @property
+    def container(self) -> "GGPKFile":
+        """The GGPKFile this record belongs to."""
+        return self._container
+
+    @property
+    def span(self) -> RecordSpan:
+        """Location and length of this record in the archive."""
+        return self._span
+
+    @property
+    def length(self) -> int:
+        """Length of the record, including its header."""
+        return self._span.length
+
+    @property
+    def offset(self) -> int:
+        """Starting offset of the record in the archive."""
+        return self._span.offset
+
+    def read(self, ggpkfile: ReadBuffer) -> None:
         """
         Read this record's header for the given GGPKFile instance.
 
@@ -101,7 +191,7 @@ class BaseRecord(ReprMixin):
             GGPKFile instance
         """
 
-    def write(self, ggpkfile):
+    def write(self, ggpkfile: WriteBuffer) -> None:
         """
         Write this record's header for the given GGPKFile instance.
 
@@ -115,13 +205,13 @@ class BaseRecord(ReprMixin):
 
 
 class MixinRecord:
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         self._name = ""
         self._name_length = 0
 
     @property
-    def name(self):
+    def name(self) -> str:
         """
         Returns and sets the name of the file
 
@@ -136,7 +226,7 @@ class MixinRecord:
         return self._name
 
     @name.setter
-    def name(self, name):
+    def name(self, name: str) -> None:
         self._name = name
         # Account for null bytes
         self._name_length = len(name) + 1
@@ -154,25 +244,24 @@ class GGPKRecord(BaseRecord):
         List of offsets for records
     """
 
-    tag = "GGPK"
+    tag = b"GGPK"
 
     __slots__ = [*BaseRecord.__slots__.copy(), "offsets"]
 
+    offsets: list[int]
+
     @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile):
-        self._container.version = struct.unpack("<i", ggpkfile.read(4))[0]
-        self.offsets = []
-        for _i in range(2):
-            self.offsets.append(struct.unpack("<q", ggpkfile.read(8))[0])
+    def read(self, ggpkfile: ReadBuffer) -> None:
+        self._container.version = GGPKVersion(struct.unpack("<i", ggpkfile.read(4))[0])
+        self.offsets = [struct.unpack("<q", ggpkfile.read(8))[0] for _i in range(2)]
 
     @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile):
+    def write(self, ggpkfile: WriteBuffer) -> None:
         # Write length & tag
         super().write(ggpkfile)
-        # Should always be 2
-        ggpkfile.write(struct.pack("<i", 2))
-        for i in range(0, len(self.offsets)):
-            ggpkfile.write(struct.unpack("<q", self.offsets[i]))
+        ggpkfile.write(struct.pack("<i", int(self._container.version)))
+        for offset in self.offsets:
+            ggpkfile.write(struct.pack("<q", offset))
 
 
 class DirectoryRecordEntry(ReprMixin):
@@ -185,7 +274,7 @@ class DirectoryRecordEntry(ReprMixin):
         offset in :class:`GGPKFile`
     """
 
-    def __init__(self, hash, offset):
+    def __init__(self, hash: int, offset: int) -> None:
         """
         Parameters
         ----------
@@ -194,8 +283,8 @@ class DirectoryRecordEntry(ReprMixin):
         offset :  int
             offset in GGPKFile
         """
-        self.hash = hash
-        self.offset = offset
+        self.hash: int = hash
+        self.offset: int = offset
 
 
 @doc(append=BaseRecord)
@@ -215,7 +304,7 @@ class DirectoryRecord(MixinRecord, BaseRecord):
         SHA256 hash of file contents
     """
 
-    tag = "PDIR"
+    tag = b"PDIR"
 
     __slots__ = [
         *BaseRecord.__slots__.copy(),
@@ -226,11 +315,15 @@ class DirectoryRecord(MixinRecord, BaseRecord):
         "entries",
     ]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    entries: list[DirectoryRecordEntry]
+    entries_length: int
+    hash: int
+
+    def __init__(self, container: "GGPKFile", span: RecordSpan) -> None:
+        super().__init__(container, span)
 
     @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile):
+    def read(self, ggpkfile: ReadBuffer) -> None:
         self._name_length = struct.unpack("<i", ggpkfile.read(4))[0]
         self.entries_length = struct.unpack("<i", ggpkfile.read(4))[0]
         self.hash = int.from_bytes(ggpkfile.read(32), "big")
@@ -251,24 +344,23 @@ class DirectoryRecord(MixinRecord, BaseRecord):
             )
 
     @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile):
+    def write(self, ggpkfile: WriteBuffer) -> None:
         # Error Checking & variable preparation
-        if len(self.hash) != 32:
-            raise ValueError("Hash must be 32 bytes, was %s bytes" % len(self.hash))
+        hash_bytes = _digest_bytes(self.hash)
         if len(self.entries) != self.entries_length:
             raise ValueError("Numbers of entries must match with length")
-        name_str = self._name.encode("UTF-16")
+        name_str = self._name.encode(self._container.wchar_encoding)
         # Write length & tag
         super().write(ggpkfile)
         ggpkfile.write(struct.pack("<i", self._name_length))
         ggpkfile.write(struct.pack("<i", self.entries_length))
         # Fixed 32-bytes
-        ggpkfile.write(self.hash)
+        ggpkfile.write(hash_bytes)
         ggpkfile.write(name_str)
-        ggpkfile.write(struct.pack("<h", 0))
+        ggpkfile.write(b"\x00" * self._container.wchar_width)
         # TODO: len(self.entries)
         for entry in self.entries:
-            ggpkfile.write(struct.pack("<i", entry.hash))
+            ggpkfile.write(struct.pack("<I", entry.hash))
             ggpkfile.write(struct.pack("<q", entry.offset))
 
 
@@ -291,7 +383,7 @@ class FileRecord(MixinRecord, BaseRecord):
         length of data
     """
 
-    tag = "FILE"
+    tag = b"FILE"
 
     __slots__ = [
         *BaseRecord.__slots__.copy(),
@@ -302,10 +394,14 @@ class FileRecord(MixinRecord, BaseRecord):
         "data_length",
     ]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    hash: int
+    data_start: int
+    data_length: int
 
-    def extract(self, buffer=None):
+    def __init__(self, container: "GGPKFile", span: RecordSpan) -> None:
+        super().__init__(container, span)
+
+    def extract(self, buffer: ReadBuffer | None = None) -> io.BytesIO:
         """
         Extracts this file contents into a memory file object.
 
@@ -322,10 +418,10 @@ class FileRecord(MixinRecord, BaseRecord):
             memory file buffer object
         """
         if buffer is None:
-            return self._container.get_read_buffer(
-                self._container._file_path_or_raw,
-                self.extract,
-            )
+            source = self._container._file_path_or_raw
+            if source is None:
+                raise ValueError("GGPK file must be read before file records can be extracted")
+            return self._container.get_read_buffer(source, self.extract)
 
         # The buffer object is taken care of in get_read_buffer if it's a file
         buffer.seek(self.data_start)
@@ -335,7 +431,7 @@ class FileRecord(MixinRecord, BaseRecord):
         memfile.seek(0)
         return memfile
 
-    def extract_to(self, directory, name=None):
+    def extract_to(self, directory: str, name: str | None = None) -> None:
         """
         Extracts the file to the given directory.
 
@@ -353,7 +449,7 @@ class FileRecord(MixinRecord, BaseRecord):
             exfile.write(self.extract().read())
 
     @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile):
+    def read(self, ggpkfile: ReadBuffer) -> None:
         self._name_length = struct.unpack("<i", ggpkfile.read(4))[0]
         self.hash = int.from_bytes(ggpkfile.read(32), "big")
         # UTF-16/32 characters
@@ -370,19 +466,18 @@ class FileRecord(MixinRecord, BaseRecord):
         ggpkfile.seek(self.data_length, os.SEEK_CUR)
 
     @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile):
+    def write(self, ggpkfile: WriteBuffer) -> None:
         # Error checking & variable preparation first
-        if len(self.hash) != 32:
-            raise ValueError("Hash must be 32 bytes, was %s bytes" % len(self.hash))
+        hash_bytes = _digest_bytes(self.hash)
 
-        name_str = self._name.encode("UTF-16")
+        name_str = self._name.encode(self._container.wchar_encoding)
         # Write length & tag
         super().write(ggpkfile)
         ggpkfile.write(struct.pack("<i", self._name_length))
         # Fixed 32-bytes
-        ggpkfile.write(self.hash)
+        ggpkfile.write(hash_bytes)
         ggpkfile.write(name_str)
-        ggpkfile.write(struct.pack("<h", 0))
+        ggpkfile.write(b"\x00" * self._container.wchar_width)
 
         # TODO: Write File Contents here?
 
@@ -396,17 +491,19 @@ class FreeRecord(BaseRecord):
         offset of next :class:`FreeRecord`
     """
 
-    tag = "FREE"
+    tag = b"FREE"
 
     __slots__ = [*BaseRecord.__slots__.copy(), "next_free"]
 
+    next_free: int
+
     @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile):
+    def read(self, ggpkfile: ReadBuffer) -> None:
         self.next_free = struct.unpack("<q", ggpkfile.read(8))[0]
         ggpkfile.seek(self.length - 16, os.SEEK_CUR)
 
     @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile):
+    def write(self, ggpkfile: WriteBuffer) -> None:
         # Write length & tag
         super().write(ggpkfile)
         ggpkfile.write(struct.pack("<q", self.next_free))
@@ -416,14 +513,14 @@ class DirectoryNode(AbstractFileSystemNode):
     """
     Attributes
     ----------
-    children : list[DirectoryNode]
+    children : dict[str, DirectoryNode]
         list of parent :class:`DirectoryNode` instances (i.e. files and
         directories)
     parent : DirectoryNode
         parent :class:`DirectoryNode` or None if this is the root node
     record : :class:`DirectoryRecord` or :class:`FileRecord`
         associated record
-    hash : str
+    hash : int or None
         some kind of hash the game uses
     """
 
@@ -433,18 +530,20 @@ class DirectoryNode(AbstractFileSystemNode):
 
     def __init__(
         self,
-        *args,
-        parent: "DirectoryNode",
+        parent: "DirectoryNode | None",
         is_file: bool,
         record: DirectoryRecord | FileRecord,
-        hash: str,
-        **kwargs,
-    ):
-        super().__init__(
-            *args, parent=parent, is_file=is_file, file_system_type=FILE_SYSTEM_TYPES.GGPK, **kwargs
-        )
+        hash: int | None,
+    ) -> None:
+        super().__init__(parent=parent, is_file=is_file, file_system_type=FILE_SYSTEM_TYPES.GGPK)
         self.record: DirectoryRecord | FileRecord = record
-        self.hash: str = hash
+        self.hash: int | None = hash
+
+    def __getitem__(self, item: str) -> "DirectoryNode":
+        node = super().__getitem__(item)
+        if not isinstance(node, DirectoryNode):
+            raise FileNotFoundError("%s/%s is not a GGPK directory node" % (self.get_path(), item))
+        return node
 
     @property
     def name(self) -> str:
@@ -452,10 +551,12 @@ class DirectoryNode(AbstractFileSystemNode):
 
     @property
     def data(self) -> bytes:
-        if self.is_file:
-            return self.record.extract()
-        else:
+        if not self.is_file:
             raise ValueError("Only files can have their data extracted")
+        record = self.record
+        if not isinstance(record, FileRecord):
+            raise ValueError("Only file records can have their data extracted")
+        return record.extract().read()
 
 
 class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
@@ -468,14 +569,18 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         root :class:`DirectoryNode` instance
     records : dict[int, BaseRecord]
         mapping of offset -> record instances
+    version : GGPKVersion
+        archive version, as stored in the :class:`GGPKRecord` header
     """
 
     EXTENSION = ".ggpk"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: object, **kwargs: object) -> None:
         AbstractFileReadOnly.__init__(self, *args, **kwargs)
+        self.version: GGPKVersion = GGPKVersion.UTF16
         self.directory: DirectoryNode | None = None
         self.records: dict[int, BaseRecord] = {}
+        self._file_path_or_raw: FileSource | None = None
 
     def __getitem__(self, item: str) -> DirectoryNode:
         """
@@ -521,46 +626,41 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
     is_parsed = property(fget=_is_parsed)
 
     @property
-    def wchar_encoding(self):
-        if self.version == 4:
-            return "UTF-32_LE"
-        return "UTF-16_LE"
+    def wchar_encoding(self) -> str:
+        return self.version.wchar_encoding
 
     @property
-    def wchar_width(self):
-        if self.version == 4:
-            return 4
-        return 2
+    def wchar_width(self) -> int:
+        return self.version.wchar_width
 
     #
     # Private
     #
 
-    def _read_record(self, records, ggpkfile, offset: int):
+    def _read_record(
+        self, records: dict[int, BaseRecord], ggpkfile: ReadBuffer, offset: int
+    ) -> None:
         length = struct.unpack("<I", ggpkfile.read(4))[0]
         tag = ggpkfile.read(4)
-
-        """for recordcls in recordsc:
-            if recordcls.tag == tag:
-                break
-
-        record = recordcls(self, length, offset)"""
+        span = RecordSpan(offset=offset, length=length)
 
         if tag == b"FILE":
-            record = FileRecord(self, length, offset)
+            record: BaseRecord = FileRecord(self, span)
         elif tag == b"FREE":
-            record = FreeRecord(self, length, offset)
+            record = FreeRecord(self, span)
         elif tag == b"PDIR":
-            record = DirectoryRecord(self, length, offset)
+            record = DirectoryRecord(self, span)
         elif tag == b"GGPK":
-            record = GGPKRecord(self, length, offset)
+            record = GGPKRecord(self, span)
         else:
             raise InvalidTagException(tag)
 
         record.read(ggpkfile)
         records[offset] = record
 
-    def diff(self, other_ggpk, out_file=None):
+    def diff(
+        self, other_ggpk: "GGPKFile", out_file: str | None = None
+    ) -> tuple[list[str], list[str], list[str]]:
         """
         Creates a list of file paths that differ between this GGPKFile instance
         and another GGPKFile instance.
@@ -596,32 +696,23 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         if not isinstance(other_ggpk, GGPKFile):
             raise TypeError("other_ggpk must a parsed GGPK file instance")
 
-        if not self.is_parsed or not other_ggpk.is_parsed:
+        directory = self.directory
+        other_directory = other_ggpk.directory
+        if directory is None or other_directory is None:
             raise ValueError("Both ggpk files must be parsed and have their directory build.")
 
-        data = [{"ggpk": self}, {"ggpk": other_ggpk}]
+        first_files = _file_hashes(directory)
+        second_files = _file_hashes(other_directory)
 
-        for gdict in data:
-            gdict["files"] = {}
-
-            def add_file(node, depth, gdict=gdict):
-                if not isinstance(node.record, FileRecord):
-                    return
-                gdict["files"][node.get_path()] = node.record.hash
-
-            gdict["ggpk"].directory.walk(add_file)
-
-            gdict["set"] = set(gdict["files"].keys())
-
-        new_files = sorted(data[0]["set"].difference(data[1]["set"]))
-        deleted_files = sorted(data[1]["set"].difference(data[0]["set"]))
-        changed_files = []
-        for fn in sorted(data[0]["set"].union(data[1]["set"])):
-            try:
-                if data[0]["files"][fn] != data[1]["files"][fn]:
-                    changed_files.append(fn)
-            except KeyError:
-                pass
+        new_files = sorted(first_files.keys() - second_files.keys())
+        deleted_files = sorted(second_files.keys() - first_files.keys())
+        changed_files = [
+            file_path
+            for file_path in sorted(first_files.keys() | second_files.keys())
+            if file_path in first_files
+            and file_path in second_files
+            and first_files[file_path] != second_files[file_path]
+        ]
 
         if out_file:
             with open(out_file, "w") as f:
@@ -644,7 +735,7 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
         return new_files, deleted_files, changed_files
 
-    def build_directory(self, parent: DirectoryNode = None) -> DirectoryNode:
+    def build_directory(self, parent: DirectoryNode | None = None) -> DirectoryNode:
         """
         Rebuilds the directory or the specified :class:`DirectoryNode`
         If the root directory is rebuild it will be stored in the directory
@@ -674,21 +765,23 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
         # Build Root directory
         if parent is None:
-            ggpkrecord = self.records[0]
-            for offset in ggpkrecord.offsets:
+            master = self.records[0]
+            if not isinstance(master, GGPKRecord):
+                raise ParserError("First record is not a GGPKRecord, got %s" % type(master))
+
+            root_record: DirectoryRecord | None = None
+            for offset in master.offsets:
                 record = self.records[offset]
                 if isinstance(record, DirectoryRecord):
+                    root_record = record
                     break
-            if not isinstance(record, DirectoryRecord):
-                raise ParserError(
-                    "GGPKRecord does not contain a DirectoryRecord,                    got %s"
-                    % type(record)
-                )
+            if root_record is None:
+                raise ParserError("GGPKRecord does not contain a DirectoryRecord")
 
             root = DirectoryNode(
                 parent=None,
                 is_file=False,
-                record=record,
+                record=root_record,
                 hash=None,
             )
 
@@ -696,29 +789,38 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         else:
             root = parent
 
-        entries = []
-        for entry in root.record.entries:
-            entries.append((entry.offset, entry.hash, root))
+        pending: list[tuple[int, int, DirectoryNode]] = [
+            (entry.offset, entry.hash, root) for entry in _directory_record(root).entries
+        ]
 
         try:
             while True:
-                offset, hash, parent = entries.pop()
-                try:
-                    record = self.records[offset]
-                except KeyError:
-                    pass
-                else:
+                offset, entry_hash, target = pending.pop()
+                record = self.records.get(offset)
+                if record is None:
+                    continue
+                if isinstance(record, DirectoryRecord):
                     node = DirectoryNode(
-                        parent=parent,
-                        is_file=isinstance(record, FileRecord),
+                        parent=target,
+                        is_file=False,
                         record=record,
-                        hash=hash,
+                        hash=entry_hash,
                     )
-                    parent.children[record.name] = node
-
-                    if node.is_directory:
-                        for entry in record.entries:
-                            entries.append((entry.offset, entry.hash, node))
+                    target.children[record.name] = node
+                    for entry in record.entries:
+                        pending.append((entry.offset, entry.hash, node))
+                elif isinstance(record, FileRecord):
+                    target.children[record.name] = DirectoryNode(
+                        parent=target,
+                        is_file=True,
+                        record=record,
+                        hash=entry_hash,
+                    )
+                else:
+                    raise ParserError(
+                        "Directory entry does not point to a file or directory record,"
+                        " got %s" % type(record)
+                    )
         except IndexError:
             pass
 
@@ -726,11 +828,11 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
     directory_build = build_directory
 
-    def _read(self, buffer, *args, **kwargs):
+    def _read(self, buffer: ReadBuffer) -> None:
         """
         Reads the records from the file into object.records.
         """
-        records = {}
+        records: dict[int, BaseRecord] = {}
         offset = 0
         size = buffer.seek(0, os.SEEK_END)
 
@@ -775,6 +877,33 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         self.records = records
 
     @doc(prepend=AbstractFileReadOnly.read)
-    def read(self, file_path_or_raw, *args, **kwargs):
+    def read(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> None:
         super().read(file_path_or_raw, *args, **kwargs)
         self._file_path_or_raw = file_path_or_raw
+
+
+def _directory_record(node: DirectoryNode) -> DirectoryRecord:
+    """Return the directory record of the given node.
+
+    Raises
+    ------
+    ParserError
+        If the node does not reference a directory record
+    """
+    record = node.record
+    if not isinstance(record, DirectoryRecord):
+        raise ParserError("%s is not a directory record" % node.get_path())
+    return record
+
+
+def _file_hashes(directory: DirectoryNode) -> dict[str, int]:
+    """Collect the content hash of every file below the given directory."""
+    hashes: dict[str, int] = {}
+
+    def add_file(node: DirectoryNode, depth: int) -> None:
+        record = node.record
+        if isinstance(record, FileRecord):
+            hashes[node.get_path()] = record.hash
+
+    directory.walk(add_file)
+    return hashes

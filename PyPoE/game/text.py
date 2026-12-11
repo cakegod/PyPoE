@@ -5,17 +5,29 @@ Documentation
 
 .. autoclass:: Tag
 
+.. autoclass:: TagHandler
+
 .. autofunction:: parse_description_tags
 """
 
 import re
-from collections.abc import Callable
-from functools import partial
-from typing import Union
+from collections.abc import Mapping
+from typing import Protocol
 
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = ["Tag", "parse_description_tags"]
+
+
+class TagHandler(Protocol):
+    """
+    Callable turning the contents of a single tag into text.
+
+    Both arguments are passed as keyword arguments and the returned string
+    replaces the tag (including its children) in the flattened text.
+    """
+
+    def __call__(self, *, hstr: str, parameter: str | None) -> str: ...
 
 
 class Tag(ReprMixin):
@@ -47,13 +59,18 @@ class Tag(ReprMixin):
 
     _REPR_ARGUMENTS_IGNORE = {"parent"}
 
+    id: str | None
+    parent: "Tag | None"
+    parameter: str | None
+    children: list["str | Tag"]
+
     def __init__(
         self,
         id: str | None = None,
-        parent: Union["Tag", None] = None,
-        children: list[Union[str, "Tag"]] | None = None,
+        parent: "Tag | None" = None,
+        children: list["str | Tag"] | None = None,
         parameter: str | None = None,
-    ):
+    ) -> None:
         """
         Parameters
         ----------
@@ -69,10 +86,9 @@ class Tag(ReprMixin):
         self.id: str | None = id
         self.parent: Tag | None = parent
         self.parameter: str | None = parameter
-        if children is None:
-            self.children: list[str | Tag] = []
+        self.children: list[str | Tag] = [] if children is None else children
 
-    def append_to_children(self, text: str):
+    def append_to_children(self, text: str) -> None:
         """
         Appends a given text to the children attribute
 
@@ -98,20 +114,20 @@ class Tag(ReprMixin):
         Tag
             root node
         """
-        parent = self.parent
-        while parent:
-            parent = self.parent
+        node = self
+        while node.parent is not None:
+            node = node.parent
 
-        return parent
+        return node
 
-    def handle_tags(self, handlers: dict[str, Callable]) -> str:
+    def handle_tags(self, handlers: Mapping[str, TagHandler]) -> str:
         """
         Handle this and child tags with the handlers passed to this function.
 
         Parameters
         ----------
         handlers
-            Dictionary containing a mapping of handler ids to callables that
+            Mapping containing a mapping of handler ids to callables that
             handle them.
 
             The callable will be passed two keyword parameters:
@@ -139,6 +155,56 @@ class Tag(ReprMixin):
             return handlers[self.id](hstr=out_str, parameter=self.parameter)
 
 
+# Token kinds mapped to the pattern matching them. Patterns are tried in
+# order at every position, i.e. the first pattern that matches wins.
+_TOKEN_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"(?<!<)<(?!<)", "lt"),
+    (r"(?<!>)>(?!>)", "gt"),
+    (r"\{", "lbrace"),
+    (r"\}", "rbrace"),
+    (r":", "colon"),
+    (r"[^<>\{\}:]+", "text"),
+    # Harbinger stuff
+    (r"<<[^<>\{\}:]+>>", "text"),
+)
+
+_COMPILED_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern, re.UNICODE | re.MULTILINE), kind) for pattern, kind in _TOKEN_PATTERNS
+)
+
+
+def _tokenise(text: str) -> list[tuple[str, str]]:
+    """
+    Splits the given text into (token kind, matched text) pairs.
+
+    This replaces the ``re.Scanner`` setup used previously (``re.Scanner`` is
+    not part of the standard library typeshed stubs). Scanning stops at the
+    first character no pattern matches, like ``re.Scanner`` does.
+
+    Parameters
+    ----------
+    text
+        The text to tokenise
+
+    Returns
+    -------
+        list of (token kind, matched text) pairs
+    """
+    tokens: list[tuple[str, str]] = []
+    position = 0
+    while position < len(text):
+        for pattern, kind in _COMPILED_TOKEN_PATTERNS:
+            match = pattern.match(text, position)
+            if match is not None:
+                tokens.append((kind, match.group(0)))
+                position = match.end()
+                break
+        else:
+            break
+
+    return tokens
+
+
 def parse_description_tags(text: str) -> Tag:
     """
     Parses a text containing description tags into :class:`Tag` classes which
@@ -154,70 +220,54 @@ def parse_description_tags(text: str) -> Tag:
         the parsed text as Tag class (with no id)
     """
 
-    def f(scanner, result, tid):
-        return tid, scanner.match, result
-
-    scanner = re.Scanner(
-        [
-            (r"(?<!<)<(?!<)", partial(f, tid="lt")),
-            (r"(?<!>)>(?!>)", partial(f, tid="gt")),
-            (r"\{", partial(f, tid="lbrace")),
-            (r"\}", partial(f, tid="rbrace")),
-            (r":", partial(f, tid="colon")),
-            (r"[^<>\{\}:]+", partial(f, tid="text")),
-            # Harbinger stuff
-            (r"<<[^<>\{\}:]+>>", partial(f, tid="text")),
-        ],
-        re.UNICODE | re.MULTILINE,
-    )
-
-    in_tag = [False]
-    in_text = [True]
     has_tag = [False]
     parameter = [False]
+    in_tag = [False]
     depth = 0
     out = Tag(id=None)
-    last = out
+    last: Tag = out
 
-    tokens, _ = scanner.scan(text)
-    for tid, _match, text in tokens:
-        if tid == "lt":
+    for kind, token_text in _tokenise(text):
+        if kind == "lt":
             depth += 1
             in_tag.append(True)
             has_tag.append(True)
             parameter.append(False)
-        elif tid == "gt":
+        elif kind == "gt":
             in_tag[depth] = False
             parameter[depth] = False
-        elif tid == "lbrace":
-            if has_tag[depth]:
-                in_text.append(True)
-            else:
-                last.append_to_children(text)
-        elif tid == "rbrace":
+        elif kind == "lbrace":
+            # Inside a tag the brace starts the tag contents
+            if not has_tag[depth]:
+                last.append_to_children(token_text)
+        elif kind == "rbrace":
             if has_tag[depth]:
                 del in_tag[depth]
-                del in_text[depth]
                 del parameter[depth]
                 del has_tag[depth]
-                last = last.parent
+                parent = last.parent
+                if parent is None:
+                    raise ValueError(f"Unbalanced closing brace in description text: {text!r}")
+                last = parent
                 depth -= 1
             else:
-                last.append_to_children(text)
-        elif tid == "colon":
+                last.append_to_children(token_text)
+        elif kind == "colon":
             if in_tag[depth]:
                 parameter[depth] = True
+            elif last.children and isinstance(last.children[-1], str):
+                last.children[-1] += token_text
             else:
-                last.children[-1] += text
-        elif tid == "text":
+                last.append_to_children(token_text)
+        elif kind == "text":
             if in_tag[depth]:
                 if parameter[depth]:
-                    last.parameter = text
+                    last.parameter = token_text
                 else:
-                    tag = Tag(id=text, parent=last)
+                    tag = Tag(id=token_text, parent=last)
                     last.children.append(tag)
                     last = tag
             else:
-                last.append_to_children(text)
+                last.append_to_children(token_text)
 
     return out

@@ -10,24 +10,28 @@ import posixpath
 import re
 import struct
 import warnings
+from argparse import Namespace
 from collections import OrderedDict
+from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import dataclass
+from typing import ClassVar, Protocol, runtime_checkable
 
 from PIL import Image
+from PIL.Image import Image as PILImage
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
-from PyPoE.wiki.arguments import add_item_filter_arguments
+from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_gem
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.selection import ItemSelection
+from PyPoE.wiki.selection import ItemSelection, Row
 from PyPoE.wiki.wikitext import ColumnMap
 
 
@@ -84,7 +88,17 @@ def _type_factory(
     return func
 
 
-SHADE_LUT: dict[(str, int), GemShadeConstants] = {
+# Gem shading lookup key: attribute abbreviation and gem style.
+GemShadeKey = tuple[str, int]
+
+
+@runtime_checkable
+class GemAttribute(Protocol):
+    """An attribute constant exposing its short code (``str``/``dex``/``int``)."""
+
+    abbr_lower: str
+
+SHADE_LUT: dict[GemShadeKey, GemShadeConstants] = {
     ("str", 1): gemshade_constants_from_hex("60 E5 50 BD 6F 12 83 BD 4E 62 90 3E 08 AC 1C 3F"),
     ("str", 2): gemshade_constants_from_hex("60 E5 50 BE B6 F3 7D 3E 33 33 B3 BE BA 49 4C 3F"),
     ("dex", 1): gemshade_constants_from_hex("9A 99 19 BE F4 FD 54 BD D1 22 5B 3E F0 A7 46 3F"),
@@ -201,15 +215,17 @@ class ItemsHandler(ExporterHandler):
 
 
 class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
-    _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
+    _regex_format: ClassVar[re.Pattern[str]] = re.compile(
+        r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE
+    )
 
     # Core files we need to load
-    _files = [
+    _files: ClassVar[list[str]] = [
         "BaseItemTypes.datc64",
     ]
 
     # Core translations we need
-    _translations = [
+    _translations: ClassVar[list[str]] = [
         "stat_descriptions.csd",
         "gem_stat_descriptions.csd",
         "skill_stat_descriptions.csd",
@@ -217,7 +233,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     ]
 
     # Item inventory icons are scaled down so that this is the largest dimension
-    _ICON_MAX_DIMENSION = 312
+    _ICON_MAX_DIMENSION: ClassVar[int] = 312
 
     _IGNORE_DROP_LEVEL_CLASSES = (
         "HideoutDoodad",
@@ -1555,10 +1571,18 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._parsed_args = None
-        self._language = config.get_option("language")
+    _language: str
+    rr2: RelationalReader | None
+    _skipped_items: set[str]
+
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+    ) -> None:
+        super().__init__(base_path=base_path, parsed_args=parsed_args)
+        self.parsed_args = None
+        self._language = get_language()
         if self._language != "English":
             self.rr2 = RelationalReader(
                 path_or_file_system=self.file_system,
@@ -1573,6 +1597,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         else:
             self.rr2 = None
         self._skipped_items = self._build_skip_list()
+
+    def _english_reader(self) -> RelationalReader:
+        """Return the English data reader used for non-English exports."""
+        rr2 = self.rr2
+        if rr2 is None:
+            raise RuntimeError("The English data reader is only available for non-English exports")
+        return rr2
 
     def _build_skip_list(self):
         skip_list = set()
@@ -1670,7 +1701,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             return False
         return True
 
-    _GEM_OVERLAY_MAP = {
+    _GEM_OVERLAY_MAP: ClassVar[dict[int, str]] = {
         constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
         constants.GEM_STYLES.EXCEPTIONAL: "Art/2DItems/Gems/Overlays/ExceptionalSupportGemOverlay.dds",
     }
@@ -1690,7 +1721,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         return result
 
     def _gem_effect(self, infobox: OrderedDict, base_item_type, skill_gem, gem_effect):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
         ge_name = gem_effect["Name"]
         if "[DNT" in ge_name:
             return False
@@ -2896,12 +2927,12 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         return True
 
     def _divination_card_extra(self, infobox, base_item_type, divcard):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
 
         # Save card art
         if parsed_args.store_images:
 
-            def process(img: Image):
+            def process(img: PILImage) -> PILImage:
                 img = img.crop((0, 0, 390, 280))
                 return img
 
@@ -3313,8 +3344,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         for i, mod in enumerate(base_item_type["TalismanEnchants"]):
             infobox["enchantment%s" % (i + 1)] = mod["Id"]
 
-    def _process_name_conflicts(self, infobox, base_item_type, language):
-        rr = self.rr2 if language != self._language else self.rr
+    def _process_name_conflicts(
+        self,
+        infobox: MutableMapping[str, object],
+        base_item_type: Row,
+        language: str,
+    ):
+        rr = self._english_reader() if language != self._language else self.rr
         # Get the base item of other language
         base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
 
@@ -3328,6 +3364,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             name = override
             infobox["inventory_icon"] = name
         if appendix is not None:
+            if not isinstance(name, str) or not isinstance(appendix, str):
+                raise TypeError("Item name overrides must be strings")
             name += appendix
             infobox["inventory_icon"] = name
         else:
@@ -3365,8 +3403,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     return
         return name
 
-    def _export(self, parsed_args, items):
-        self._parsed_args = parsed_args
+    def _export(
+        self, parsed_args: Namespace, items: Sequence[Row], /
+    ) -> ExporterResult:
+        self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
         items = [
             base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
@@ -3382,7 +3422,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         self.rr["BaseItemTypes.dat64"].build_index("Name")
 
         if self._language != "English" and parsed_args.english_file_link:
-            self.rr2["BaseItemTypes.dat64"].build_index("Name")
+            self._english_reader()["BaseItemTypes.dat64"].build_index("Name")
 
         console("Processing item information...")
         self.num_processed = 0
@@ -3434,7 +3474,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     if icon:
                         infobox[key] = icon
                     else:
-                        infobox[key] = self.rr2["BaseItemTypes.dat64"][base_item_type.rowid]["Name"]
+                        infobox[key] = self._english_reader()["BaseItemTypes.dat64"][
+                            base_item_type.rowid
+                        ]["Name"]
 
                 # putting this last since it's usually manually added
                 if m_id in self._DROP_DISABLED_ITEMS_BY_ID:
@@ -3497,11 +3539,11 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         return r
 
-    def _make_gem_overlays(self, parsed_args):
+    def _make_gem_overlays(self, parsed_args: BuilderOptions) -> None:
         if not parsed_args.store_images:
             return
 
-        def process(img: Image):
+        def process(img: PILImage) -> PILImage:
             img = img.crop((0, 0, 78, 78))
             return img
 
@@ -3517,11 +3559,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _resize_icon = _resize_item_icon
 
-    def _get_icon_process(self, infobox: dict[str, str], base_item_type):
+    def _get_icon_process(
+        self, infobox: MutableMapping[str, object], base_item_type: Row
+    ) -> Callable[[PILImage], PILImage] | None:
         comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
         if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
 
-            def flask_icon_process(img: Image):
+            def flask_icon_process(img: PILImage) -> PILImage:
                 layer1 = img.crop((78, 0, 156, 156))
                 layer2 = img.crop((156, 0, 234, 156))
                 layer3 = img.crop((0, 0, 78, 156))
@@ -3534,24 +3578,26 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             return self._get_gem_icon_process(infobox, comp)
         return self._resize_icon
 
-    def _get_gem_icon_process(self, infobox: dict[str, str], comp):
+    def _get_gem_icon_process(
+        self, infobox: MutableMapping[str, object], comp: int
+    ) -> Callable[[PILImage], PILImage] | None:
         attr = infobox.pop("primary_attribute", None)
         style = infobox.pop("gem_style", None)
-        if attr is None or style is None:
+        if not isinstance(attr, GemAttribute) or not isinstance(style, int):
             return None
 
-        def shade(base, style):
+        def shade(base: PILImage, style: int) -> PILImage:
             const = SHADE_LUT[(attr.abbr_lower, style)]
             return _shade_gem(base, const)
 
-        def overlay(base, style):
+        def overlay(base: PILImage, style: int) -> PILImage:
             file_name = posixpath.basename(self._GEM_OVERLAY_MAP[style]).replace(".dds", ".png")
             ico = os.path.join(self._img_path, file_name)
             overlay_img = Image.open(ico)
             base = Image.alpha_composite(overlay_img, base)
             return base
 
-        def process(img: Image):
+        def process(img: PILImage) -> PILImage:
             if comp == constants.ITEM_VISUAL_COMPOSITIONS.GEM:
                 base = img.crop((2 * 78, 0, 3 * 78, 78))
                 if style in (

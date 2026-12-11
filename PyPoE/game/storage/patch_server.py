@@ -26,6 +26,7 @@ import select
 import socket
 import struct
 from collections import OrderedDict
+from collections.abc import Iterator
 from hashlib import sha256
 from hmac import compare_digest
 from urllib import request
@@ -880,7 +881,7 @@ class PatchFileList:
 
         Parameters
         ---------
-        folders : list
+        folders : list[str]
             The list of folders to get details for
             ?Only one level at a time
 
@@ -950,7 +951,7 @@ class PatchFileList:
 
             parent = self.directory[folder]
 
-            folder_directory_nodes = {}
+            folder_directory_nodes: dict[str, AbstractFileSystemNode] = {}
 
             for _item in range(0, item_count):
                 header = struct.unpack("2s", self.read(2))[0]
@@ -977,9 +978,14 @@ class PatchFileList:
 
                 node = DirectoryNodeExtended(record=record, parent=parent)
                 previous = parent.children.get(name)
-                if previous and previous.is_directory and node.is_directory:
-                    if previous.record.hash == record.hash:
-                        node = previous
+                if (
+                    isinstance(previous, DirectoryNodeExtended)
+                    and previous.is_directory
+                    and node.is_directory
+                    and previous.record is not None
+                    and previous.record.hash == record.hash
+                ):
+                    node = previous
                 folder_directory_nodes[name] = node
 
             parent.children = folder_directory_nodes
@@ -988,9 +994,9 @@ class PatchFileList:
 class BaseRecordData(ReprMixin):
     """The name and content hash reported by a patch listing."""
 
-    def __init__(self, name, hash):
-        self.name = name
-        self.hash = hash
+    def __init__(self, name: str, hash: int) -> None:
+        self.name: str = name
+        self.hash: int = hash
 
 
 class VirtualDirectoryRecord(BaseRecordData):
@@ -998,7 +1004,9 @@ class VirtualDirectoryRecord(BaseRecordData):
 
 
 class VirtualFileRecord(BaseRecordData):
-    def __init__(self, name, hash, size):
+    data_length: int
+
+    def __init__(self, name: str, hash: int, size: int) -> None:
         super().__init__(name, hash)
         self.data_length = size
 
@@ -1006,8 +1014,15 @@ class VirtualFileRecord(BaseRecordData):
 class DirectoryNodeExtended(AbstractFileSystemNode):
     """A patch listing entry; it has metadata but no archive or file data."""
 
-    def __init__(self, *, record=None, parent=None):
-        self.record = record
+    hash: int | None
+
+    def __init__(
+        self,
+        *,
+        record: BaseRecordData | None = None,
+        parent: AbstractFileSystemNode | None = None,
+    ) -> None:
+        self.record: BaseRecordData | None = record
         super().__init__(
             parent=parent,
             file_system_type=FILE_SYSTEM_TYPES.PATCH,
@@ -1016,23 +1031,34 @@ class DirectoryNodeExtended(AbstractFileSystemNode):
         self.hash = murmur2_32(self.name.lower().encode("utf-16le")) if record else None
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self.record.name if self.record else ""
 
-    def get_dict(self, recurse=True):
+    @property
+    def child_nodes(self) -> list["DirectoryNodeExtended"]:
+        """The child entries, which are always patch listing nodes."""
+        nodes: list[DirectoryNodeExtended] = []
+        for child in self.children.values():
+            if not isinstance(child, DirectoryNodeExtended):
+                raise TypeError("Patch listing contains a non listing node: %r" % (child,))
+            nodes.append(child)
+        return nodes
+
+    def get_dict(self, recurse: bool = True) -> dict[str, object]:
         """Serialize to the patch metadata JSON format."""
-        if self.record is None:
-            result = OrderedDict(name="ROOT")
+        record = self.record
+        # OrderedDict keeps the metadata layout stable for the JSON snapshots.
+        result: dict[str, object] = OrderedDict()
+        if record is None:
+            result["name"] = "ROOT"
         else:
-            result = OrderedDict(
-                name=self.name,
-                hash=f"{self.record.hash:064x}",
-                type="file" if self.is_file else "folder",
-            )
-            if self.is_file:
-                result["size"] = self.record.data_length
+            result["name"] = self.name
+            result["hash"] = f"{record.hash:064x}"
+            result["type"] = "file" if self.is_file else "folder"
+            if isinstance(record, VirtualFileRecord):
+                result["size"] = record.data_length
         if recurse and self.children:
-            result["children"] = [child.get_dict() for child in self.children.values()]
+            result["children"] = [child.get_dict() for child in self.child_nodes]
         return result
 
     def load_dict(self, node_dict, parent=None):
@@ -1053,9 +1079,11 @@ class DirectoryNodeExtended(AbstractFileSystemNode):
             child.load_dict(entry, self)
             self.children[child.name] = child
 
-    def gen_walk(self, max_depth=-1, _depth=0):
+    def gen_walk(
+        self, max_depth: int = -1, _depth: int = 0
+    ) -> Iterator[tuple["DirectoryNodeExtended", int]]:
         """Yield (node, depth) in listing order, including this node."""
         yield self, _depth
         if max_depth == -1 or _depth < max_depth:
-            for child in self.children.values():
+            for child in self.child_nodes:
                 yield from child.gen_walk(max_depth, _depth + 1)

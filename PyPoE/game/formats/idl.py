@@ -39,6 +39,13 @@ class IDLRecord(Record):
 
     __slots__ = ["destination", "source", "x1", "y1", "x2", "y2"]
 
+    destination: str
+    source: str
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+
     def __init__(self, destination, source, x1, y1, x2, y2):
         """
         Creates a new IDLRecord instance.
@@ -99,7 +106,7 @@ class IDLRecord(Record):
         return self.y2 - self.y1
 
 
-class IDLFile(AbstractFile, TypedList, metaclass=TypedContainerMeta):
+class IDLFile(AbstractFile, TypedList[IDLRecord], metaclass=TypedContainerMeta):
     """
     Encapsulated in-memory representation of .idl files.
 

@@ -252,11 +252,11 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
                 value = monster[row_key]
 
                 condition = copy_data.get("condition")
-                if condition is not None and not condition(monster):
+                if callable(condition) and not condition(monster):
                     continue
 
                 fmt = copy_data.get("format")
-                if fmt:
+                if callable(fmt):
                     value = fmt(value)
 
                 if value:

@@ -3,20 +3,36 @@
 Utilities for dealing with monsters and related calculations.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.ot import OTFileCache
 
 __all__ = []
 
+DatRow = DatRecord | IndexResult
+"""A table row: either the record itself or the index result holding it."""
+
 
 class Monster:
-    def __init__(self, parent, mv):
+    """A single monster variety, i.e. a row of MonsterVarieties.dat."""
+
+    parent: "MonsterFactory"
+    """Factory that loaded the game data this monster uses."""
+
+    mv: DatRow
+    """MonsterVarieties.dat row of this monster."""
+
+    mt: DatRow
+    """MonsterTypes.dat row this monster variety belongs to."""
+
+    _level: int | None
+
+    def __init__(self, parent: "MonsterFactory", mv: DatRow) -> None:
         self.parent = parent
-        self._mv = mv
-        self._mt = self.mv["MonsterTypesKey"]
+        self.mv = mv
+        self.mt = self.mv["MonsterTypesKey"]
         self._res = self.mt["MonsterResistancesKey"]
         self._ge = self.mv["GrantedEffectsKeys"]
         self._gepl = [
@@ -29,7 +45,7 @@ class Monster:
         self._level = None
 
     @property
-    def level(self):
+    def level(self) -> int:
         if self._level is None:
             raise ValueError(
                 "Set monster level first before performing actions that require monster level"
@@ -37,12 +53,12 @@ class Monster:
         return self._level
 
     @level.setter
-    def level(self, value):
+    def level(self, value: int) -> None:
         if value < 1 or value > 100:
             raise ValueError("Monster level must be 1-100")
         self._level = value
 
-    def damage(self, map_tier=None):
+    def damage(self, map_tier: int | None = None) -> None:
         self.parent.rr["DefaultMonsterStats.dat"][self.level]
 
 
@@ -51,16 +67,28 @@ class MonsterFactory:
     Handler for monsters.
     """
 
-    _files = [
+    _files: tuple[str, ...] = (
         "DefaultMonsterStats.dat",
         # Loads mods, stats, granted effects, etc
         "MonsterVarieties.dat",
         "GrantedEffectsPerLevel.dat",
-    ]
+    )
 
-    rarity_mods = None
+    rarity_mods: dict["constants.RARITY", Sequence[DatRow]]
 
-    def __init__(self, *args, relational_reader, otfile_cache, **kwargs):
+    rr: RelationalReader
+    """Relational reader the game data files are read from."""
+
+    ot: OTFileCache
+    """Cache the monsters' other files are looked up in."""
+
+    def __init__(
+        self,
+        *args: object,
+        relational_reader: RelationalReader,
+        otfile_cache: OTFileCache,
+        **kwargs: object,
+    ) -> None:
         """
 
         Parameters
@@ -94,7 +122,14 @@ class MonsterFactory:
             elif mod["Id"].startswith("MonsterUnique"):
                 self.rarity_mods[constants.RARITY.UNIQUE] = mod
 
-    def monster(self, rowid=None, metaid=None, name=None, *args, **kwargs):
+    def monster(
+        self,
+        rowid: int | Iterable[int] | None = None,
+        metaid: str | Iterable[str] | None = None,
+        name: str | Iterable[str] | None = None,
+        *args: object,
+        **kwargs: object,
+    ) -> list[Monster]:
         """
         Creates a list of Monster instances and returns them based on the
         passed search parameters.
@@ -117,6 +152,7 @@ class MonsterFactory:
         list[Monster]
             List of Monster instances.
         """
+        mv: list[DatRow]
         if isinstance(rowid, int):
             mv = [
                 self.rr["MonsterVarieties.dat"][rowid],

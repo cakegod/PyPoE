@@ -4,8 +4,8 @@ from enum import EnumMeta
 
 
 class NumericEnumMeta(EnumMeta):
-    def __getitem__(self, item):
-        if isinstance(item, int):
-            return self(item)
+    def __getitem__(self, name: str | int):
+        if isinstance(name, int):
+            return self(name)
         else:
-            return super().__getitem__(item)
+            return super().__getitem__(name)

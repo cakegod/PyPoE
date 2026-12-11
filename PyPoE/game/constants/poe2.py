@@ -389,7 +389,10 @@ class SOCKET_COLOUR(Enum):
     BLUE = B
     WHITE = W
 
-    def __new__(cls, char, id):
+    char: str
+    id: int
+
+    def __new__(cls, char: str, id: int):
         obj = object.__new__(cls)
         obj._value_ = char
         obj.char = char

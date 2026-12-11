@@ -9,6 +9,7 @@ from pathlib import Path
 from tqdm import tqdm
 
 from PyPoE.cli import console as core
+from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.cli.export_config import config
@@ -102,7 +103,9 @@ def _add_schema_arguments(parser: ArgumentParser) -> None:
 
 def _get_version(args: Namespace) -> constants.VERSION:
     version: object = (
-        constants.VERSION[args.schema.upper()] if args.schema else config.get_option("version")
+        constants.VERSION[args.schema.upper()]
+        if args.schema
+        else config.get_option(ConfigKey.VERSION)
     )
     if not isinstance(version, constants.VERSION):
         raise DatExportError("Invalid DAT schema. Choose --poe2, --poe1 or --schema NAME.")
@@ -154,7 +157,7 @@ class DatExportHandler:
 
     def _plan(self, args: Namespace) -> ExportPlan:
         version = _get_version(args)
-        language: object = args.language or config.get_option("language")
+        language: object = args.language or config.get_option(ConfigKey.LANGUAGE)
         names: object = args.files
         if not isinstance(language, str):
             raise DatExportError("Invalid language")

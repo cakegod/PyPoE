@@ -706,17 +706,3 @@ class Index(Bundle):
                 paths.append(string)
 
         return paths
-
-
-if __name__ == "__main__":
-    ind = Index()
-    ind.read("C:/Temp/Bundles2/_.index.bin")
-
-    print(ind["Metadata/minimap_colours.txt"])
-
-    """b.decompress()
-    for var in dir(b):
-        if var.startswith('_'):
-            continue
-        print(var, getattr(b, var))
-    """

@@ -8,6 +8,8 @@ Classes
 .. autoclass:: ConfigHelper
     :no-inherited-members:
 
+.. autoclass:: ConfigKey
+
 Exceptions
 -------------------------------------------------------------------------------
 
@@ -16,14 +18,37 @@ Exceptions
 .. autoclass:: SetupError
 """
 
-from collections.abc import Iterable
+import argparse
+from collections.abc import Callable, Iterable
+from enum import StrEnum
+from typing import Literal, overload
 
-from configobj import ConfigObj
+from configobj import ConfigObj, Section
 from validate import ValidateError, Validator
 
+from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.support.config.validator import functions
 
-__all__ = ["ConfigError", "ConfigHelper", "SetupError"]
+__all__ = ["ConfigError", "ConfigHelper", "ConfigKey", "SetupError", "SetupFunction"]
+
+
+class ConfigKey(StrEnum):
+    """
+    Name of a setting stored in the exporter config file.
+
+    Passing a :class:`ConfigKey` instead of a plain string keeps typos out of
+    ``get_option``/``set_option`` calls; the members are the option names used
+    in the config file and on the command line.
+    """
+
+    VERSION = "version"
+    DISTRIBUTOR = "distributor"
+    GGPK_PATH = "ggpk_path"
+    POE2_DATA_DIR = "poe2_data_dir"
+    LANGUAGE = "language"
+    OUT_DIR = "out_dir"
+    TEMP_DIR = "temp_dir"
+
 
 # Exceptions
 
@@ -36,6 +61,13 @@ class SetupError(ValueError):
     pass
 
 
+#: Called with the changed key, the new value and the previous value.
+ConfigListener = Callable[[ConfigKey, object, object], None]
+
+#: Called with the parsed command line arguments when a setup is performed.
+SetupFunction = Callable[[argparse.Namespace], None]
+
+
 # TODO: add link to configobj doc or doc the extra stuff separatly.
 class ConfigHelper(ConfigObj):
     """
@@ -46,7 +78,7 @@ class ConfigHelper(ConfigObj):
     functions.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: object, **kwargs: object) -> None:
         """
         Raises
         ------
@@ -57,23 +89,34 @@ class ConfigHelper(ConfigObj):
         """
         if "infile" not in kwargs:
             raise ValueError("Must be initialized with infile")
+        # Keep the specification in a local so it is never an optional value
+        # here; ConfigObj itself stores it as ``ConfigObj | None``.
+        specification = ConfigObj()
         kwargs["raise_errors"] = True
-        kwargs["configspec"] = ConfigObj()
+        kwargs["configspec"] = specification
         ConfigObj.__init__(self, *args, **kwargs)
 
         # Fix missing main sections
-        for item in ["Config", "Setup"]:
+        for item in ("Config", "Setup"):
             if item not in self:
                 self.update({item: {}})
-            if item not in self.configspec:
-                self.configspec.update({item: {}})
+            if item not in specification:
+                specification.update({item: {}})
 
         self.validator = Validator()
         self.validator.functions.update(functions)
-        self._listeners = {}
+        self._listeners: dict[ConfigKey, list[ConfigListener]] = {}
 
     @property
-    def option(self):
+    def _specification(self) -> ConfigObj:
+        """Config specification, which is never missing after initialization."""
+        specification = self.configspec
+        if specification is None:
+            raise ConfigError("Config specification is missing")
+        return specification
+
+    @property
+    def option(self) -> Section:
         """
         Returns config option section from the config handler.
 
@@ -84,7 +127,7 @@ class ConfigHelper(ConfigObj):
         return self["Config"]
 
     @property
-    def optionspec(self):
+    def optionspec(self) -> Section:
         """
         Returns config option specification section from the config handler.
 
@@ -92,10 +135,10 @@ class ConfigHelper(ConfigObj):
         -------
         configobj.Section
         """
-        return self.configspec["Config"]
+        return self._specification["Config"]
 
     @property
-    def setup(self):
+    def setup(self) -> Section:
         """
         Returns config setup section from the config handler.
 
@@ -106,7 +149,7 @@ class ConfigHelper(ConfigObj):
         return self["Setup"]
 
     @property
-    def setupspec(self):
+    def setupspec(self) -> Section:
         """
         Returns config setup specification section from the config handler.
 
@@ -114,9 +157,9 @@ class ConfigHelper(ConfigObj):
         -------
         configobj.Section
         """
-        return self.configspec["Setup"]
+        return self._specification["Setup"]
 
-    def add_option(self, key, specification):
+    def add_option(self, key: ConfigKey, specification: str) -> None:
         """
         Adds (registers) a new config option with the specified key and
         specification.
@@ -124,7 +167,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        key : str
+        key : ConfigKey
             key to use for storage
         specification : str
             config specification string for validating values for this key
@@ -137,7 +180,28 @@ class ConfigHelper(ConfigObj):
             raise KeyError("Duplicate key: %s" % key)
         self.optionspec[key] = specification
 
-    def get_option(self, key, safe=True):
+    @overload
+    def get_option(
+        self,
+        key: Literal[
+            ConfigKey.GGPK_PATH,
+            ConfigKey.POE2_DATA_DIR,
+            ConfigKey.LANGUAGE,
+            ConfigKey.OUT_DIR,
+            ConfigKey.TEMP_DIR,
+        ],
+        safe: bool = True,
+    ) -> str: ...
+
+    @overload
+    def get_option(self, key: Literal[ConfigKey.VERSION], safe: bool = True) -> VERSION: ...
+
+    @overload
+    def get_option(
+        self, key: Literal[ConfigKey.DISTRIBUTOR], safe: bool = True
+    ) -> DISTRIBUTOR: ...
+
+    def get_option(self, key: ConfigKey, safe: bool = True) -> object:
         """
         Returns the handled value for the specified key from the config.
 
@@ -152,7 +216,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        key : str
+        key : ConfigKey
             key to retrieve the value for
         safe : bool
             whether to check setup is needed
@@ -179,7 +243,7 @@ class ConfigHelper(ConfigObj):
         except ValidateError as exc:
             raise ConfigError(f"Invalid {key}: {exc}") from exc
 
-    def set_option(self, key, value):
+    def set_option(self, key: ConfigKey, value: object) -> None:
         """
         Sets the key to the specified value.
 
@@ -190,7 +254,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        key : str
+        key : ConfigKey
             the option key to set
         value : object
             the value to set the key to
@@ -199,22 +263,24 @@ class ConfigHelper(ConfigObj):
         validate.ValidationError
             if the validation of the value failed
         """
-        value = self.validator.check(self.optionspec[key], value)
-        self._option_changed(key, value)
-        self.option[key] = value
+        checked = self.validator.check(self.optionspec[key], value)
+        self._option_changed(key, checked)
+        self.option[key] = checked
 
-    def unset_option(self, key):
+    def unset_option(self, key: ConfigKey) -> None:
         """Remove a saved value and invalidate setup that depended on it."""
         self._option_changed(key, None)
         del self.option[key]
 
-    def _option_changed(self, key, value):
+    def _option_changed(self, key: ConfigKey, value: object) -> None:
         if key in self.setup:
             self.setup[key]["performed"] = False
         for listener in self._listeners.get(key, ()):
             listener(key, value, self.option.get(key))
 
-    def register_setup(self, key, funcs):
+    def register_setup(
+        self, key: ConfigKey, funcs: SetupFunction | Iterable[SetupFunction]
+    ) -> None:
         """
         Registers one or multiple functions that will be called to perform
         the setup for the specified config key.
@@ -227,7 +293,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        key : str
+        key : ConfigKey
             config key to register the setup for
         funcs : callable or Iterable[callable]
             a function or iterable of functions to be called when the setup
@@ -256,18 +322,20 @@ class ConfigHelper(ConfigObj):
             }
         )
 
+        setup_functions: tuple[SetupFunction, ...]
         if isinstance(funcs, Iterable):
-            for f in funcs:
-                if not callable(f):
+            setup_functions = tuple(funcs)
+            for function in setup_functions:
+                if not callable(function):
                     raise TypeError("Callable expected.")
         elif not callable(funcs):
             raise TypeError("Callabe expected.")
         else:
-            funcs = (funcs,)
+            setup_functions = (funcs,)
 
-        self.setup[key].functions = funcs
+        self.setup[key].functions = setup_functions
 
-    def add_setup_listener(self, config_key, function):
+    def add_setup_listener(self, config_key: ConfigKey, function: ConfigListener) -> None:
         """
         Adds a listener for the specified config key that triggers when the
         config value was changed.
@@ -279,7 +347,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        config_key : str
+        config_key : ConfigKey
             config key to register the listener for
         function : callable
             callable to add as listener
@@ -292,14 +360,12 @@ class ConfigHelper(ConfigObj):
         if not callable(function):
             raise TypeError("Callabe expected.")
 
-        if config_key in self._listeners:
-            self._listeners[config_key].append(function)
-        else:
-            self._listeners[config_key] = [
-                function,
-            ]
+        listeners = self._listeners.setdefault(config_key, [])
+        listeners.append(function)
 
-    def add_setup_variable(self, setup_key, variable_key, specification):
+    def add_setup_variable(
+        self, setup_key: ConfigKey, variable_key: str, specification: str
+    ) -> None:
         """
         Adds a setup variable, i.e. a variable related to a specific setup
 
@@ -308,7 +374,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        setup_key : str
+        setup_key : ConfigKey
             the setup key to register the variable for
         variable_key : str
             the key of the variable itself (must be unique)
@@ -329,13 +395,13 @@ class ConfigHelper(ConfigObj):
             raise KeyError("Duplicate key: %s" % variable_key)
         self.setupspec[setup_key][variable_key] = specification
 
-    def get_setup_variable(self, setup_key, variable_key):
+    def get_setup_variable(self, setup_key: ConfigKey, variable_key: str) -> object:
         """
         Returns the stored variable for the specified setup key
 
         Parameters
         ----------
-        setup_key : str
+        setup_key : ConfigKey
             the setup key to retrieve the variable for
         variable_key : str
             the config key of the variable to retrieve
@@ -347,13 +413,13 @@ class ConfigHelper(ConfigObj):
         """
         return self.setup[setup_key][variable_key]
 
-    def set_setup_variable(self, setup_key, variable_key, value):
+    def set_setup_variable(self, setup_key: ConfigKey, variable_key: str, value: object) -> None:
         """
         Sets the value for the specified setup key and variable
 
         Parameters
         ----------
-        setup_key : str
+        setup_key : ConfigKey
             the setup key to set the variable for
         variable_key : str
             the config key of the variable to set
@@ -367,10 +433,10 @@ class ConfigHelper(ConfigObj):
 
         """
         # Raise ValidationError
-        value = self.validator.check(self.setupspec[setup_key][variable_key], value)
-        self.setup[setup_key][variable_key] = value
+        checked = self.validator.check(self.setupspec[setup_key][variable_key], value)
+        self.setup[setup_key][variable_key] = checked
 
-    def needs_setup(self, key):
+    def needs_setup(self, key: ConfigKey) -> bool:
         """
         Returns whether the specified config key requires setup or not.
 
@@ -382,7 +448,7 @@ class ConfigHelper(ConfigObj):
 
         Parameters
         ----------
-        key : str
+        key : ConfigKey
             the setup key to check
 
         Returns
@@ -392,13 +458,13 @@ class ConfigHelper(ConfigObj):
         """
         return key in self.setup
 
-    def is_setup(self, variable):
+    def is_setup(self, variable: ConfigKey) -> bool:
         """
         Returns whether the specified config key has it's setup performed
 
         Parameters
         ----------
-        key : str
+        variable : ConfigKey
             the setup key to check
 
         Returns
@@ -408,14 +474,14 @@ class ConfigHelper(ConfigObj):
         """
         return self.setup[variable]["performed"]
 
-    def setup_or_raise(self, variable):
+    def setup_or_raise(self, variable: ConfigKey) -> bool:
         """
         Returns True if setup is performed for the specified config variable
         and raises an error if it isn't.
 
         Parameters
         ----------
-        variable : str
+        variable : ConfigKey
             config variable to check against
 
         Returns

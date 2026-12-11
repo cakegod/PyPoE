@@ -1,7 +1,72 @@
 """CLI argument groups shared by the wiki exporters."""
 
+import argparse
+from argparse import Namespace
+from typing import Protocol
 
-def add_item_filter_arguments(item_filter_parser):
+
+class BuilderOptions(Protocol):
+    """The ``argparse`` options a wiki builder actually reads.
+
+    ``argparse`` hands builders an untyped ``Namespace``; this protocol names
+    the fields the builders consume so they can be passed around precisely.
+    Each command registers a different argument group (filters, image output,
+    map series, ...), so only the fields a code path reads need to exist at
+    runtime; the protocol records every field any builder may consume.
+    """
+
+    def __contains__(self, key: str) -> bool: ...
+
+    # Generic output and publishing flags.
+    print: bool
+    write: bool
+    outdir: str | None
+    wiki: bool
+    dry_run: bool
+    wiki_diff: bool
+    purge_cache: str | None
+    wiki_message: str
+    wiki_threads: int
+    wiki_sleep: int
+    wiki_url: str
+    only_existing: bool
+    quiet: bool
+    user: str
+    password: str
+    game_version: str
+    language: str
+
+    # Selection filters.
+    id: list[str]
+    name: list[str]
+    re_id: str | None
+    re_name: str | None
+    item_class: list[str] | None
+    item_class_id: list[str] | None
+    start: int
+    end: int | None
+    skill_id: list[str]
+    monster_id: list[str]
+    monster_name: list[str]
+
+    # Builder specific options.
+    format: str
+    store_images: bool
+    convert_images: str | None
+    english_file_link: bool
+    map_series: str | None
+    map_series_id: str | None
+    domain: str | None
+    generation_type: str | None
+    game_mode: str | None
+    page: list[str]
+    copy_upgraded_from: bool
+    ignore_drop_text: bool
+    en_user: str
+    en_password: str
+
+
+def add_item_filter_arguments(item_filter_parser: argparse.ArgumentParser) -> None:
     item_filter_parser.add_argument(
         "-ft-n",
         "--filter-name",
@@ -31,7 +96,7 @@ def add_item_filter_arguments(item_filter_parser):
     )
 
 
-def add_parser_arguments(parser):
+def add_parser_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-w",
         "--wiki",
@@ -127,7 +192,7 @@ def add_parser_arguments(parser):
 class WikiArguments:
     """Publishing flags; the two publishers own their separate behavior."""
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         add_parser_arguments(parser)
         parser.add_argument(
             "-w-mt",
@@ -157,10 +222,35 @@ class WikiArguments:
         )
 
 
+class SelectorClass(Protocol):
+    """The row-selection entry points a builder class must expose."""
+
+    def by_id(self, parsed_args: Namespace) -> object: ...
+
+    def by_name(self, parsed_args: Namespace) -> object: ...
+
+    def by_rowid(self, parsed_args: Namespace) -> object: ...
+
+
 class BuilderArguments:
     """Common selector and output flags for wiki builder commands."""
 
-    def add_default_subparser_filters(self, sub_parser, cls, *args, **kwargs):
+    def add_default_parsers(self, *args: object, **kwargs: object) -> None:
+        """Register the shared output/publishing flags for a builder parser.
+
+        Concrete handlers (see :class:`ExporterHandler`) override this to add
+        their own flags; the declaration here keeps the shared selector helpers
+        below precise about the object they run against.
+        """
+        raise NotImplementedError
+
+    def add_default_subparser_filters(
+        self,
+        sub_parser: argparse._SubParsersAction,
+        cls: type[SelectorClass],
+        *args: object,
+        **kwargs: object,
+    ) -> None:
         """
         Adds default sub parsers for id, name and rowid.
 
@@ -186,7 +276,13 @@ class BuilderArguments:
         # by row ID
         self.add_rowid_subparser_filters(sub_parser, cls, *args, **kwargs)
 
-    def add_name_subparser_filters(self, sub_parser, cls, *args, **kwargs):
+    def add_name_subparser_filters(
+        self,
+        sub_parser: argparse._SubParsersAction,
+        cls: type[SelectorClass],
+        *args: object,
+        **kwargs: object,
+    ) -> None:
         """
         Adds default sub parsers for id, name and rowid.
 
@@ -209,7 +305,13 @@ class BuilderArguments:
             nargs="+",
         )
 
-    def add_rowid_subparser_filters(self, sub_parser, cls, *args, **kwargs):
+    def add_rowid_subparser_filters(
+        self,
+        sub_parser: argparse._SubParsersAction,
+        cls: type[SelectorClass],
+        *args: object,
+        **kwargs: object,
+    ) -> None:
         """
         Adds default sub parsers for id, name and rowid.
 
@@ -240,7 +342,13 @@ class BuilderArguments:
             type=int,
         )
 
-    def add_id_subparser_filters(self, sub_parser, cls, *args, **kwargs):
+    def add_id_subparser_filters(
+        self,
+        sub_parser: argparse._SubParsersAction,
+        cls: type[SelectorClass],
+        *args: object,
+        **kwargs: object,
+    ) -> None:
         """
         Adds default sub parsers for id, name and rowid.
 
@@ -263,7 +371,7 @@ class BuilderArguments:
             nargs="+",
         )
 
-    def add_image_arguments(self, parser):
+    def add_image_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
             "-im",
             "--store-images",
@@ -288,7 +396,7 @@ class BuilderArguments:
             dest="convert_images",
         )
 
-    def add_format_argument(self, parser):
+    def add_format_argument(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
             "--format",
             help="Output format",

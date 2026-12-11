@@ -100,9 +100,13 @@ def rr_temp_dir(tmpdir_factory):
     os.mkdir(os.path.join(temp_dir, "Data"))
 
     for file_data in file_datas:
-        with open(os.path.join(temp_dir, "Data", file_data["file_name"]), "wb") as temp_file:
-            temp_file.write(struct.pack("<I", len(file_data["data"])))
-            for row in file_data["data"]:
+        file_name = file_data["file_name"]
+        rows = file_data["data"]
+        assert isinstance(file_name, str)
+        assert isinstance(rows, tuple)
+        with open(os.path.join(temp_dir, "Data", file_name), "wb") as temp_file:
+            temp_file.write(struct.pack("<I", len(rows)))
+            for row in rows:
                 for value in row:
                     temp_file.write(struct.pack("<I", value))
             temp_file.write(dat.DAT_FILE_MAGIC_NUMBER)
@@ -229,11 +233,11 @@ class TestDatValue:
         """
         # Function tests
         assert self.dv_pointer.get_value() == "test", "Value should be identical"
+        child = self.dv_pointer.child
+        assert child is not None
 
         # Property Tests
-        assert self.dv_pointer.data_size == self.dv_pointer.child.size, (
-            "Should return the size of the child"
-        )
+        assert self.dv_pointer.data_size == child.size, "Should return the size of the child"
         assert self.dv_pointer.data_start_offset == self.dv_pointer.value, (
             "Should return the self.dv_pointer.value, i.e. the pointer"
         )
@@ -249,12 +253,12 @@ class TestDatValue:
         # Child Property tests
         for attribute in ("data_size", "data_start_offset", "data_end_offset"):
             with pytest.raises(TypeError):
-                getattr(self.dv_pointer.child, attribute)
-        assert self.dv_pointer.child.is_data is True, "Should be data"
-        assert self.dv_pointer.child.has_data is False, "Should not have any data"
-        assert self.dv_pointer.child.is_pointer is False, "Should not be a pointer"
-        assert self.dv_pointer.child.is_list is False, "Should not be a list"
-        assert self.dv_pointer.child.is_parsed is True, "Should count as parsed value"
+                getattr(child, attribute)
+        assert child.is_data is True, "Should be data"
+        assert child.has_data is False, "Should not have any data"
+        assert child.is_pointer is False, "Should not be a pointer"
+        assert child.is_list is False, "Should not be a list"
+        assert child.is_parsed is True, "Should count as parsed value"
 
     def test_instance_list(self):
         """
@@ -262,15 +266,26 @@ class TestDatValue:
         """
         # Function tests
         assert self.dv_list.get_value() == [1, 2, 3], "Value should be identical"
+        value = self.dv_list.value
+        children = self.dv_list.children
+        assert isinstance(value, tuple)
+        assert children is not None
+        count = value[0]
+        offset = value[1]
+        assert isinstance(count, int)
+        assert isinstance(offset, int)
+        first_child = children[0]
+        assert first_child is not None
+        assert first_child.size is not None
 
         # Property Tests
-        assert self.dv_list.data_size == self.dv_list.value[0] * self.dv_list.children[0].size, (
+        assert self.dv_list.data_size == count * first_child.size, (
             "Should return sizeof(self) + sizeof(child)"
         )
-        assert self.dv_list.data_start_offset == self.dv_list.value[1], (
+        assert self.dv_list.data_start_offset == offset, (
             "Should return the self.dv_list.value, i.e. the pointer"
         )
-        assert self.dv_list.data_end_offset == self.dv_list.value[1] + self.dv_list.data_size, (
+        assert self.dv_list.data_end_offset == offset + self.dv_list.data_size, (
             "Should be the pointer + sizeof(child)"
         )
         assert self.dv_list.is_data is False, "Should not be data"
@@ -280,8 +295,9 @@ class TestDatValue:
         assert self.dv_list.is_parsed is True, "Should count as parsed value"
 
         # Child property tests
-        for i in range(0, len(self.dv_list.children)):
-            child = self.dv_list.children[i]
+        for i in range(0, len(children)):
+            child = children[i]
+            assert child is not None
             for attribute in ("data_size", "data_start_offset", "data_end_offset"):
                 with pytest.raises(TypeError):
                     getattr(child, attribute)
@@ -333,6 +349,7 @@ def test_dat_file(testspec_dat_file, dat_specification):
     dr = df.read(testspec_dat_file)
 
     # Rows own their cast values; the raw file bytes are not needed after read.
+    assert df.reader is not None
     assert df.reader._file_raw == b""
 
     for row in dr:

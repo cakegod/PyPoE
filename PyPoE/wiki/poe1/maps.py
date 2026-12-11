@@ -6,16 +6,21 @@ Maps exporter for poewiki.net
 import os
 import re
 import warnings
+from collections.abc import Callable
+from typing import Literal
 
 from PIL import Image
+from PIL.Image import Image as PILImage
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition, _type_factory
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import ColumnMap
 
 
@@ -339,8 +344,8 @@ class MapsParser(ItemsParser):
             name = f"{name} ({map_series['Name']})"
         return name
 
-    def _get_map_series(self):
-        parsed_args = self._parsed_args
+    def _get_map_series(self) -> Row | Literal[False]:
+        parsed_args = self.parsed_args
         if parsed_args.map_series_id is not None:
             try:
                 map_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"][
@@ -367,14 +372,14 @@ class MapsParser(ItemsParser):
             )
         return map_series
 
-    def _get_map_generation(self, series_id):
+    def _get_map_generation(self, series_id: str) -> int:
         for sid, gen in constants.MAP_SERIES_GENERATION_MAP.items():
             if series_id == sid:
                 return gen
         else:
             return gen
 
-    def _is_legacy_series(self, series_id):
+    def _is_legacy_series(self, series_id: str) -> bool:
         if f"{series_id}Tier" not in self.rr["MapSeriesTiers.dat64"].specification.columns_all:
             # If series is missing tier data, it's probably a legacy map series.
             # Otherwise, there's a problem with the dat spec.
@@ -387,8 +392,8 @@ class MapsParser(ItemsParser):
             )
         return False
 
-    def _get_maps_in_series(self, map_series):
-        parsed_args = self._parsed_args
+    def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
+        parsed_args = self.parsed_args
         generation = self._get_map_generation(map_series["Id"])
         legacy = self._is_legacy_series(map_series["Id"])
         names = set(parsed_args.name) if "name" in parsed_args else None
@@ -423,7 +428,7 @@ class MapsParser(ItemsParser):
                 maps.append(map_data)
         return maps
 
-    def _get_map_series_tier(self, map_data, map_series):
+    def _get_map_series_tier(self, map_data: DatRecord, map_series: Row) -> int:
         if "MapsKey" not in self.rr["MapSeriesTiers.dat64"].index:
             self.rr["MapSeriesTiers.dat64"].build_index("MapsKey")
         tier = 0
@@ -441,8 +446,8 @@ class MapsParser(ItemsParser):
                 tier = map_series_tiers["%sTier" % map_series["Id"]]
         return tier
 
-    def _get_map_tablet_images(self, map_series):
-        parsed_args = self._parsed_args
+    def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
+        parsed_args = self.parsed_args
 
         tablet_image_map = {
             "Base": {
@@ -467,7 +472,7 @@ class MapsParser(ItemsParser):
             # },
         }
 
-        def process(img: Image):
+        def process(img: PILImage) -> PILImage:
             img = img.crop((0, 0, 78, 78))
             return img
 
@@ -491,16 +496,16 @@ class MapsParser(ItemsParser):
 
     def _get_map_icon_process(
         self,
-        map_tier,
-        base_item_type,
-        do_coloring=False,
-        do_compositing=False,
-        tablet_images: dict | None = None,
-    ):
+        map_tier: int,
+        base_item_type: DatRecord,
+        do_coloring: bool = False,
+        do_compositing: bool = False,
+        tablet_images: dict[str, PILImage | None] | None = None,
+    ) -> Callable[[PILImage], PILImage]:
         if tablet_images is None:
             tablet_images = {}
 
-        def process(img: Image):
+        def process(img: PILImage) -> PILImage:
             # Recolor the map icon if appropriate and layer the map icon with the base icon.
             if do_coloring:
                 color = None
@@ -529,13 +534,14 @@ class MapsParser(ItemsParser):
                     plate_img = tablet_images["Shaper"]
                 else:
                     plate_img = tablet_images["Base"]
-                canvas = Image.new(plate_img.mode, plate_img.size, (0, 0, 0, 0))
-                paste_origin = (
-                    (plate_img.size[0] - img.size[0]) // 2,
-                    (plate_img.size[1] - img.size[1]) // 2,
-                )
-                canvas.paste(img, paste_origin)
-                img = Image.alpha_composite(plate_img, canvas)
+                if plate_img is not None:
+                    canvas = Image.new(plate_img.mode, plate_img.size, (0, 0, 0, 0))
+                    paste_origin = (
+                        (plate_img.size[0] - img.size[0]) // 2,
+                        (plate_img.size[1] - img.size[1]) // 2,
+                    )
+                    canvas.paste(img, paste_origin)
+                    img = Image.alpha_composite(plate_img, canvas)
 
             img = img.crop((0, 0, 78, 78))
             return img
@@ -544,8 +550,8 @@ class MapsParser(ItemsParser):
 
     _shade_sigil = _shade_map_sigil
 
-    def _export_legacy_maps(self, map_series):
-        parsed_args = self._parsed_args
+    def _export_legacy_maps(self, map_series: Row) -> ExporterResult:
+        parsed_args = self.parsed_args
         r = ExporterResult()
 
         legacy = self._is_legacy_series(map_series["Id"])
@@ -595,9 +601,10 @@ class MapsParser(ItemsParser):
                 icon_name = name_series
 
             if self._language != "English" and parsed_args.english_file_link:
+                english_reader = self._english_reader()
                 infobox["map_series_icon"] = self._format_map_name(
-                    self.rr2[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    self.rr2[self._MAPSERIES_FILE_NAME][map_series.rowid],
+                    english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
+                    english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],
                     "English",
                 )
 
@@ -642,8 +649,8 @@ class MapsParser(ItemsParser):
 
         return r
 
-    def _export_map_keys(self, map_series):
-        parsed_args = self._parsed_args
+    def _export_map_keys(self, map_series: Row) -> ExporterResult:
+        parsed_args = self.parsed_args
         r = ExporterResult()
 
         names = set(parsed_args.name) if "name" in parsed_args else None
@@ -682,9 +689,10 @@ class MapsParser(ItemsParser):
                 icon_name = name_series
 
             if self._language != "English" and parsed_args.english_file_link:
+                english_reader = self._english_reader()
                 infobox["map_series_icon"] = self._format_map_name(
-                    self.rr2[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    self.rr2[self._MAPSERIES_FILE_NAME][map_series.rowid],
+                    english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
+                    english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],
                     "English",
                 )
 
@@ -771,7 +779,7 @@ class MapsParser(ItemsParser):
 
         return r
 
-    def _process_atlas_nodes_old(self, map_series):
+    def _process_atlas_nodes_old(self, map_series: Row) -> list[dict[str, object]]:
         console(
             f"{map_series['Name']} is not the current map series. "
             + "The export will not be able to include all Atlas node data.",
@@ -799,8 +807,8 @@ class MapsParser(ItemsParser):
         atlas_data = sorted(atlas_data, key=lambda x: x["area_id"])
         return atlas_data
 
-    def _process_atlas_nodes_current(self, map_series):
-        parsed_args = self._parsed_args
+    def _process_atlas_nodes_current(self, map_series: Row) -> list[dict[str, object]]:
+        parsed_args = self.parsed_args
 
         column_map: ColumnMap = (
             (

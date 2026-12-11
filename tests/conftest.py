@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.export import setup_config
 from PyPoE.cli.export_config import CONFIG_PATH, config, load_config
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
@@ -144,7 +145,7 @@ def cli_config(poe_version):
     if poe_version != VERSION.POE2 and Path(CONFIG_PATH).is_file():
         load_config()
     setup_config()
-    config.set_option("language", "English")
+    config.set_option(ConfigKey.LANGUAGE, "English")
 
 
 @pytest.fixture

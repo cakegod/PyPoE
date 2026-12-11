@@ -42,8 +42,10 @@ def test_patch_listing_round_trip_and_hash_check(monkeypatch, tmp_path):
     assert listing.directory["nested"].is_directory
     listing.update_filelist(["Nested"])
     node = listing.directory["nested/FILE.txt"]
+    assert isinstance(node, patchserver.DirectoryNodeExtended)
     assert node.is_file
     assert node.get_path() == "Nested/File.txt"
+    assert isinstance(node.record, patchserver.VirtualFileRecord)
     assert node.record.data_length == len(contents)
     assert all(match for _, _, match in patchserver.node_check_hash(listing.directory, tmp_path))
 

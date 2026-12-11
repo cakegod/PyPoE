@@ -13,7 +13,7 @@ from PyPoE.wiki.poe2.parser import use_data_context
 @dataclass(frozen=True, slots=True)
 class BuilderCommand:
     parser_class: type
-    action: Callable
+    action: Callable | None
 
     def open(self, base_path, args, data_context=None):
         if data_context is not None:
@@ -21,6 +21,8 @@ class BuilderCommand:
         return self.parser_class(base_path=base_path, parsed_args=args)
 
     def build(self, source, args, *extra, **kwargs):
+        if self.action is None:
+            raise RuntimeError("This builder has no action to run")
         with use_data_context(getattr(source, "data_context", None)):
             return self.action(source, args, *extra, **kwargs)
 

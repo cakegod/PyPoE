@@ -321,7 +321,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                             data["sell_price%s_amount" % i] = amount
 
                 # Make sure this is always the same order
-                sell_price = sorted(sell_price.items(), key=lambda x: x[0])
+                sell_price = sorted(dict(sell_price).items(), key=lambda x: x[0])
 
                 for i, (item_name, amount) in enumerate(sell_price, start=1):
                     data["sell_price%s_name" % i] = item_name

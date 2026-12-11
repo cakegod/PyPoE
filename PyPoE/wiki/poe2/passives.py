@@ -2,11 +2,14 @@ import os.path
 import posixpath
 import re
 import warnings
+from argparse import Namespace
+from typing import ClassVar
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
@@ -16,7 +19,7 @@ __all__ = []
 
 
 class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = ("is_in_game",)
+    COPY_KEYS: ClassVar[tuple[str, ...]] = ("is_in_game",)
 
     NAME = "Passive skill"
     ADD_INCLUDE = False
@@ -60,10 +63,13 @@ class PassiveSkillCommandHandler(ExporterHandler):
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
-    def _build_psg(self, psg_filename):
+    # Number of stat slots the passive table of this family exposes.
+    _MAX_STAT_ID: ClassVar[int]
+
+    def _build_psg(self, psg_filename: str):
         return index_passive_graph(self.file_system, psg_filename, PSGFile)
 
-    def _handle_icon(self, infobox, passive):
+    def _handle_icon(self, infobox: dict[str, object], passive) -> None:
         file_path = passive["Icon_DDSFile"]
         if not file_path:
             warnings.warn(f"Icon path file not found for {passive['Id']}: {passive['Name']}")
@@ -92,7 +98,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
                 parsed_args=self.parsed_args,
             )
 
-    def _get_stat_text(self, infobox, j, passive):
+    def _get_stat_text(self, infobox: dict[str, object], j: int, passive) -> tuple[str, int]:
         """
         Handle regular stats, adds stat ids and values to infobox
         """
@@ -126,7 +132,9 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
 
         return stat_text, j
 
-    def _get_buff_stat_text(self, infobox, j, passive):
+    def _get_buff_stat_text(
+        self, infobox: dict[str, object], j: int, passive
+    ) -> tuple[str | None, int]:
         """
         Handle buff stats, adds stat ids and values to infobox
         For now this is being added to the stat text
@@ -331,7 +339,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         ),
     )
 
-    def export(self, parsed_args, passives):
+    def export(self, parsed_args: Namespace, passives) -> ExporterResult:
         r = ExporterResult()
 
         passives = self._apply_filter(parsed_args, passives)
@@ -360,7 +368,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         self._image_init(parsed_args)
 
         for rowid, passive in enumerate(passives, start=1):
-            infobox = {}
+            infobox: dict[str, object] = {}
 
             # Print out the row number every 100 rows, and every 1/100th of completion,
             # with a minimum increment of 1
@@ -455,15 +463,18 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 cmdargs=parsed_args,
             )
 
+            passive_id = str(infobox["id"])
+            wiki_page: list[WikiPageEntry] = [
+                {
+                    "page": "Passive Skill:" + self._format_wiki_title(passive_id),
+                    "condition": cond,
+                },
+            ]
+
             r.add_result(
                 text=cond,
-                out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
+                out_file="passive_skill_%s.txt" % passive_id,
+                wiki_page=wiki_page,
                 wiki_message="Passive skill updater",
             )
 
@@ -524,7 +535,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
         ),
     )
 
-    def export(self, parsed_args, passives):
+    def export(self, parsed_args: Namespace, passives) -> ExporterResult:
         r = ExporterResult()
 
         passives = self._apply_filter(parsed_args, passives)
@@ -600,22 +611,25 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 cmdargs=parsed_args,
             )
 
+            passive_id = str(infobox["id"])
+            wiki_page: list[WikiPageEntry] = [
+                {
+                    "page": "Passive Skill:" + self._format_wiki_title(passive_id),
+                    "condition": cond,
+                },
+            ]
+
             r.add_result(
                 text=cond,
-                out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
+                out_file="passive_skill_%s.txt" % passive_id,
+                wiki_page=wiki_page,
                 wiki_message="Alternate passive skill updater",
             )
 
         return r
 
 
-def get_translation_file(passive_id: str):
+def get_translation_file(passive_id: str) -> str:
     """
     Determines which translation file should be used based on the passive skill ID.
 

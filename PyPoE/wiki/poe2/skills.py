@@ -11,6 +11,7 @@ import traceback
 import warnings
 from collections import OrderedDict, defaultdict
 
+from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.game.formats.stat_filters import StatFilterFile
@@ -324,7 +325,7 @@ class SkillParserShared(parser.BaseParser):
             tags=stats,
             values=values,
             full_result=True,
-            lang=config.get_option("language", safe=False),
+            lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
         )
         data["_tr"] = trans_rslt
 
@@ -667,14 +668,14 @@ class SkillParserShared(parser.BaseParser):
                 tags=stat_ids,
                 values=[v / lowest for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language", safe=False),
+                lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
                 restriction="gem_quality",
             )
             q40_tr = tf.get_translation(
                 tags=stat_ids,
                 values=[v / 25 for v in row["StatsValuesPermille"]],
                 full_result=True,
-                lang=config.get_option("language", safe=False),
+                lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
                 restriction="gem_quality",
             )
 
@@ -795,7 +796,7 @@ class SkillParserShared(parser.BaseParser):
 
                 # Should only be one
                 line = tf.get_translation(
-                    stat_ids, tr_values, lang=config.get_option("language", safe=False)
+                    stat_ids, tr_values, lang=config.get_option(ConfigKey.LANGUAGE, safe=False)
                 )
                 line = line[0] if line else ""
 
@@ -834,7 +835,7 @@ class SkillParserShared(parser.BaseParser):
                         tf.get_translation(
                             tags=tags,
                             values=values,
-                            lang=config.get_option("language", safe=False),
+                            lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
                         )
                     )
 

@@ -2,9 +2,27 @@
 
 from io import BytesIO
 from struct import pack, unpack_from
+from typing import ClassVar, Protocol
 
 import numpy as np
 from PIL import Image, ImageOps
+
+RgbColor = tuple[int, int, int]
+
+
+class IconRescaler(Protocol):
+    """The slice of a builder that :func:`_resize_icon` needs."""
+
+    _ICON_MAX_DIMENSION: ClassVar[int]
+
+
+class GemShadeFactors(Protocol):
+    """The gem colour factors :func:`_shade_gem` reads."""
+
+    hue_factor: float
+    sat_factor: float
+    val_factor: float
+    lum_factor: float
 
 # DXGI format IDs for game textures not recognized by Pillow's DDS loader.
 _DXGI_SRGB_BLOCKS = {72: 71, 75: 74, 78: 77}  # BC1, BC2, BC3: same encoded bytes
@@ -65,7 +83,15 @@ def _linear_to_srgb(img):
     )
 
 
-def _colorize_rgba(img, black, white, mid=None, blackpoint=0, whitepoint=255, midpoint=127):
+def _colorize_rgba(
+    img: Image.Image,
+    black: str,
+    white: str,
+    mid: str | None = None,
+    blackpoint: int = 0,
+    whitepoint: int = 255,
+    midpoint: int = 127,
+) -> Image.Image:
     img_a = img.getchannel("A")
     img_gray = ImageOps.grayscale(img)
 
@@ -74,7 +100,7 @@ def _colorize_rgba(img, black, white, mid=None, blackpoint=0, whitepoint=255, mi
     return ret
 
 
-def _resize_icon(self, img: Image):
+def _resize_icon(self: IconRescaler, img: Image.Image) -> Image.Image:
     max_dimension = max(img.size)
     if max_dimension > self._ICON_MAX_DIMENSION:
         scale = self._ICON_MAX_DIMENSION / max_dimension
@@ -84,7 +110,7 @@ def _resize_icon(self, img: Image):
     return img
 
 
-def _shade_sigil(self, tex, color):
+def _shade_sigil(self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
     color = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
     samples = np.asarray(tex, np.float32) / 255.0
     tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
@@ -123,7 +149,7 @@ def _hsv_to_rgb(hue, saturation, value):
     return np.stack((red, green, blue), axis=-1).astype(value.dtype, copy=False)
 
 
-def _shade_gem(base, constants):
+def _shade_gem(base: Image.Image, constants: GemShadeFactors) -> Image.Image:
     """Apply the game's gem color shifts without quantizing intermediate HSV values."""
     rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
     rgb = rgba[..., :3]

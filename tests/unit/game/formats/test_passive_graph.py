@@ -74,8 +74,8 @@ def test_psg_relational_reader_preserves_lookup_and_record_identity(module, meth
         def __init__(self):
             pass
 
-        def __getitem__(self, path):
-            calls.append(("getitem", path))
+        def __getitem__(self, item):
+            calls.append(("getitem", item))
             return reader
 
         def get_file(self, file_name):

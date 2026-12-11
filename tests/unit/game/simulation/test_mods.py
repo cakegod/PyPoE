@@ -34,8 +34,11 @@ class DatRecordOverride(DatRecord):
         self.data.update(kwargs)
         self.parent = SimpleNamespace(file_name="TestMods.dat")
         try:
-            self.rowid = int(self.data["Id"])
-        except (KeyError, ValueError):
+            raw_id = self.data["Id"]
+            if not isinstance(raw_id, (str, int)):
+                raise TypeError("Id must be a string or integer")
+            self.rowid = int(raw_id)
+        except (KeyError, TypeError, ValueError):
             self.rowid = id(self)
 
     def __getitem__(self, item):

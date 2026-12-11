@@ -161,16 +161,80 @@ Documentation
 """
 
 from collections import OrderedDict
+from collections.abc import Iterable, Mapping, Sequence
+from enum import StrEnum
+from types import ModuleType
+from typing import ClassVar, Literal, TypeAlias, overload
 
 from PyPoE.game import constants
 from PyPoE.game.schemas.errors import SpecificationError
 from PyPoE.support.mixins import ReprMixin
 
-__all__ = ["Field", "File", "Specification", "VirtualField"]
+__all__ = [
+    "Field",
+    "FieldKey",
+    "FieldKind",
+    "FieldName",
+    "FieldType",
+    "File",
+    "Specification",
+    "TableName",
+    "VirtualField",
+    "is_list_field_type",
+]
+
+FieldType: TypeAlias = str
+"""Type of a field; see the type syntax in :class:`Field`.
+
+Examples are ``"ulong"``, ``"ref|string"`` or ``"ref|list|uint"``.
+"""
+
+FieldName: TypeAlias = str
+"""Name of a column, either of the field itself or of the referenced column."""
+
+TableName: TypeAlias = str
+"""Name of a table in the specification, e.g. ``"WorldAreas.dat"``."""
+
+FieldKey: TypeAlias = TableName
+"""Table referenced by a foreign key field, e.g. ``"WorldAreas.dat"``."""
+
+
+class FieldKind(StrEnum):
+    """Individual tokens a :data:`FieldType` string is made of."""
+
+    BOOL = "bool"
+    BYTE = "byte"
+    UBYTE = "ubyte"
+    SHORT = "short"
+    USHORT = "ushort"
+    INT = "int"
+    UINT = "uint"
+    LONG = "long"
+    ULONG = "ulong"
+    FLOAT = "float"
+    DOUBLE = "double"
+    STRING = "string"
+    REF = "ref"
+    LIST = "list"
+    OUT = "out"
+    GENERIC = "generic"
+
+
+LIST_TYPE_PREFIX = f"{FieldKind.REF}|{FieldKind.LIST}"
+"""Prefix shared by all field types that point at a list in the data section."""
+
+
+def is_list_field_type(field_type: FieldType) -> bool:
+    """Whether the given type points at a list, e.g. ``ref|list|ulong``."""
+    return field_type.startswith(LIST_TYPE_PREFIX)
 
 
 class _Common:
-    def as_dict(self) -> dict:
+    """Behaviour shared by :class:`Field` and :class:`VirtualField`."""
+
+    __slots__: ClassVar[tuple[str, ...]]
+
+    def as_dict(self) -> dict[str, object]:
         """
         Returns
         -------
@@ -180,17 +244,25 @@ class _Common:
         return {k: getattr(self, k) for k in self.__slots__}
 
 
-class Specification(dict[str, "File"]):
+class Specification(dict[FieldKey, "File"]):
     """
     Specification file
     """
 
-    def __init__(self, sequel: int, *args, **kwargs):
+    sequel: int
+    constants: ModuleType
+
+    def __init__(
+        self,
+        sequel: int,
+        *args: Mapping[FieldKey, "File"] | Iterable[tuple[FieldKey, "File"]],
+        **kwargs: "File",
+    ) -> None:
         self.sequel = sequel
         self.constants = constants.sequel(sequel)
         super().__init__(*args, **kwargs)
 
-    def validate(self):
+    def validate(self) -> None:
         """
         Performs validation on the current data in the specification
 
@@ -218,8 +290,8 @@ class Specification(dict[str, "File"]):
                             },
                         )
 
-                    other_key = field["key_id"]
-                    if other_key and other_key not in self[field.key]["fields"]:
+                    other_key = field.key_id
+                    if other_key and other_key not in self[field.key].fields:
                         raise SpecificationError(
                             SpecificationError.ERRORS.INVALID_FOREIGN_KEY_ID,
                             "%(dat_file)s->%(field)s->key_id: %(other)s->"
@@ -293,7 +365,7 @@ class Specification(dict[str, "File"]):
                     if (
                         virtual_field.zip
                         and other_field in file.fields
-                        and not file.fields[other_field].type.startswith("ref|list")
+                        and not is_list_field_type(file.fields[other_field].type)
                     ):
                         raise SpecificationError(
                             SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_DATA_TYPE,
@@ -306,7 +378,7 @@ class Specification(dict[str, "File"]):
                             },
                         )
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[FieldKey, dict[str, object]]:
         """
         Returns
         -------
@@ -340,7 +412,7 @@ class File:
         List of all unique columns (which are also considered indexable)
     """
 
-    __slots__ = [
+    __slots__: ClassVar[tuple[str, ...]] = (
         "fields",
         "virtual_fields",
         "columns",
@@ -348,13 +420,21 @@ class File:
         "columns_data",
         "columns_unique",
         "columns_zip",
-    ]
+    )
+
+    fields: OrderedDict[FieldName, "Field"]
+    virtual_fields: OrderedDict[str, "VirtualField"]
+    columns: OrderedDict[FieldName, None]
+    columns_all: OrderedDict[FieldName, None]
+    columns_data: OrderedDict[FieldName, None]
+    columns_unique: OrderedDict[FieldName, None]
+    columns_zip: OrderedDict[FieldName, None]
 
     def __init__(
         self,
-        fields: tuple["Field", ...] | None = None,
-        virtual_fields: tuple["VirtualField", ...] | None = None,
-    ):
+        fields: Sequence["Field"] | None = None,
+        virtual_fields: Sequence["VirtualField"] | None = None,
+    ) -> None:
         """
         Parameters
         ----------
@@ -365,7 +445,7 @@ class File:
             OrderedDict containing the field name as key and a
             :class:`VirtualField` instance as value
         """
-        self.fields: OrderedDict[str, Field] = OrderedDict()
+        self.fields = OrderedDict()
         for field in fields or ():
             name = field.name
             if name is None:
@@ -373,19 +453,17 @@ class File:
             if name in self.fields:
                 raise ValueError("Field names must be unique within each file definition.")
             self.fields[name] = field
-        fields = self.fields
 
         if virtual_fields is None:
-            self.virtual_fields = OrderedDict[str, VirtualField]()
+            self.virtual_fields = OrderedDict()
         else:
             self.virtual_fields = OrderedDict((field.name, field) for field in virtual_fields)
-        virtual_fields = self.virtual_fields
 
         # Set utility columns from the given data
         self.columns = OrderedDict()
         self.columns_unique = OrderedDict()
 
-        for field_name, field in fields.items():
+        for field_name, field in self.fields.items():
             self.columns[field_name] = None
             if field.unique:
                 self.columns_unique[field_name] = None
@@ -394,11 +472,11 @@ class File:
         self.columns_data = OrderedDict(self.columns)
         self.columns_zip = OrderedDict(self.columns)
 
-        if virtual_fields:
+        if self.virtual_fields:
             delete = set()
             delete_zip = set()
 
-            for field_name, virtual_field in virtual_fields.items():
+            for field_name, virtual_field in self.virtual_fields.items():
                 self.columns[field_name] = None
                 self.columns_all[field_name] = None
                 self.columns_zip[field_name] = None
@@ -418,23 +496,39 @@ class File:
                 if item in self.columns_zip:
                     del self.columns_zip[item]
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: Literal["fields"]) -> OrderedDict[FieldName, "Field"]: ...
+
+    @overload
+    def __getitem__(self, item: Literal["virtual_fields"]) -> OrderedDict[str, "VirtualField"]: ...
+
+    @overload
+    def __getitem__(
+        self,
+        item: Literal["columns", "columns_all", "columns_data", "columns_unique", "columns_zip"],
+    ) -> OrderedDict[FieldName, None]: ...
+
+    @overload
+    def __getitem__(self, item: str) -> object: ...
+
+    def __getitem__(self, item: str) -> object:
         return getattr(self, item)
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, object]:
         """
         Returns
         -------
         dict
             Returns itself as dictionary without any class references
         """
-        out = {}
+        out: dict[str, object] = {}
         for k in self.__slots__:
-            v = getattr(self, k)
-            if k in ("fields", "virtual_fields"):
-                out[k] = OrderedDict([(ok, ov.as_dict()) for ok, ov in v.items()])
+            if k == "fields":
+                out[k] = OrderedDict([(ok, ov.as_dict()) for ok, ov in self.fields.items()])
+            elif k == "virtual_fields":
+                out[k] = OrderedDict([(ok, ov.as_dict()) for ok, ov in self.virtual_fields.items()])
             else:
-                out[k] = v
+                out[k] = getattr(self, k)
         return out
 
 
@@ -490,7 +584,7 @@ class Field(_Common, ReprMixin):
 
     """
 
-    __slots__ = [
+    __slots__: ClassVar[tuple[str, ...]] = (
         "type",
         "key",
         "key_id",
@@ -502,13 +596,27 @@ class Field(_Common, ReprMixin):
         "display",
         "display_type",
         "description",
-    ]
+    )
+    # ``name`` is deliberately not a slot: it is not part of as_dict() output.
+
+    type: FieldType
+    key: FieldKey | None
+    key_id: FieldName | None
+    key_offset: int
+    enum: str | None
+    unique: bool
+    file_path: bool
+    file_ext: str | None
+    display: str | None
+    display_type: str
+    description: str | None
+    name: FieldName | None
 
     def __init__(
         self,
-        type: str,
-        key: str | None = None,
-        key_id: str | None = None,
+        type: FieldType,
+        key: FieldKey | None = None,
+        key_id: FieldName | None = None,
         key_offset: int = 0,
         enum: str | None = None,
         unique: bool = False,
@@ -517,8 +625,8 @@ class Field(_Common, ReprMixin):
         display: str | None = None,
         display_type: str | None = None,
         description: str | None = None,
-        name: str | None = None,
-    ):
+        name: FieldName | None = None,
+    ) -> None:
         """
         All parameters except type are optional.
 
@@ -571,19 +679,33 @@ class Field(_Common, ReprMixin):
         self.file_path = file_path
         self.file_ext = file_ext
         self.display = display
-        self.display_type = display_type
         self.description = description
         self.name = name
 
         if display_type is None:
-            if type == "float":
-                self.display_type = "{0:.6f}"
-            else:
-                self.display_type = "{0}"
+            self.display_type = "{0:.6f}" if type == FieldKind.FLOAT else "{0}"
         else:
             self.display_type = display_type
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: Literal["type", "display_type"]) -> str: ...
+
+    @overload
+    def __getitem__(
+        self,
+        item: Literal["key", "key_id", "enum", "file_ext", "display", "description", "name"],
+    ) -> str | None: ...
+
+    @overload
+    def __getitem__(self, item: Literal["key_offset"]) -> int: ...
+
+    @overload
+    def __getitem__(self, item: Literal["unique", "file_path"]) -> bool: ...
+
+    @overload
+    def __getitem__(self, item: str) -> object: ...
+
+    def __getitem__(self, item: str) -> object:
         return getattr(self, item)
 
 
@@ -593,9 +715,16 @@ class VirtualField(_Common, ReprMixin):
     convenience options such as grouping certain fields together.
     """
 
-    __slots__ = ["name", "fields", "zip", "alias"]
+    __slots__: ClassVar[tuple[str, ...]] = ("name", "fields", "zip", "alias")
 
-    def __init__(self, name: str, fields: tuple[str, ...], zip: bool = False, alias: bool = False):
+    name: str
+    fields: tuple[str, ...]
+    zip: bool
+    alias: bool
+
+    def __init__(
+        self, name: str, fields: Sequence[str], zip: bool = False, alias: bool = False
+    ) -> None:
         """
 
         Parameters
@@ -613,19 +742,35 @@ class VirtualField(_Common, ReprMixin):
              Returns the first non-null field value instead of a list of all values.
         """
         self.name = name
-        self.fields = fields
+        self.fields = tuple(fields)
         self.zip = zip
         self.alias = alias
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: Literal["name"]) -> str: ...
+
+    @overload
+    def __getitem__(self, item: Literal["fields"]) -> tuple[str, ...]: ...
+
+    @overload
+    def __getitem__(self, item: Literal["zip", "alias"]) -> bool: ...
+
+    @overload
+    def __getitem__(self, item: str) -> object: ...
+
+    def __getitem__(self, item: str) -> object:
         return getattr(self, item)
 
 
 class Alias(VirtualField):
-    def __init__(self, name: str, target: str):
+    """Virtual field that resolves to the first non-null value of a single field."""
+
+    def __init__(self, name: str, target: str) -> None:
         super().__init__(name, (target,), alias=True)
 
 
 class Zip(VirtualField):
-    def __init__(self, name: str, fields: tuple[str, str]):
+    """Virtual field that zips the values of multiple list fields together."""
+
+    def __init__(self, name: str, fields: Sequence[str]) -> None:
         super().__init__(name, fields, zip=True)

@@ -17,31 +17,126 @@ Documentation
 """
 
 import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from enum import Enum
+from typing import TypeVar
 
 from PyPoE.game.constants import poe1 as constants
 
 __all__ = ["ItemParser"]
 
-
-def _regex_build_single_re(k, v):
-    if "re" in v:
-        return r"%s: (?P<%s>.*)$" % (v["re"], k)
-    elif "re2" in v:
-        return v["re2"]
+ValueConverter = Callable[[str], object]
+"""Turns the text matched for an item field into the value stored on the parser."""
 
 
-def _regex_update_singular_dict(singular_dict):
-    for k, v in singular_dict.items():
-        v["re_compiled"] = re.compile(_regex_build_single_re(k, v), re.UNICODE)
+@dataclass(frozen=True, slots=True)
+class FieldHandler:
+    """
+    How to recognise and convert a single field of the copied item text.
+
+    Attributes
+    ----------
+    converter : ValueConverter
+        Callable turning the matched text into the parsed value, i.e. ``int``,
+        ``float`` or one of the ``_parse_*`` helpers.
+    label : str or None
+        Fixed label of a ``<label>: <value>`` line. Used to build the regular
+        expression of the field.
+    pattern : str or None
+        Full regular expression containing a named group called after the
+        field. Used instead of label for lines that are not simple labels.
+    """
+
+    converter: ValueConverter
+    label: str | None = None
+    pattern: str | None = None
+
+    def expression(self, field: str) -> str:
+        """
+        Returns the regular expression matching the value of the given field.
+
+        Parameters
+        ----------
+        field : str
+            Name of the field; also the name of the group the value is in
+
+        Returns
+        -------
+        str
+            regular expression with a group called ``field``
+        """
+        if self.pattern is not None:
+            return self.pattern
+        if self.label is not None:
+            return r"%s: (?P<%s>.*)$" % (self.label, field)
+        raise ValueError(f'Field "{field}" has neither a label nor a pattern')
 
 
-def _regex_build_from_handler_dict(handler_dict):
-    conditionals = []
-    for k, v in handler_dict.items():
-        conditionals.append(_regex_build_single_re(k, v))
+def _parse_percent_int(value: str) -> int:
+    """Parses a percentage into a whole number, i.e. ``+15%`` into ``15``."""
+    return int(value.strip("%"))
 
-    return re.compile("|".join(conditionals), re.MULTILINE | re.UNICODE)
+
+def _parse_percent_float(value: str) -> float:
+    """Parses a percentage into a float, i.e. ``6.50%`` into ``6.5``."""
+    return float(value.strip("%"))
+
+
+def _parse_seconds_float(value: str) -> float:
+    """Parses a duration, i.e. ``1.00 sec`` into ``1.0`` seconds."""
+    return float(value.strip(" sec"))
+
+
+def _parse_percent_fraction(value: str) -> float:
+    """Parses a percentage into its fraction, i.e. ``120%`` into ``1.2``."""
+    return int(value.strip("%")) / 100
+
+
+def _parse_damage_range(value: str) -> list[int]:
+    """Parses a min/max damage range, i.e. ``38-57`` into ``[38, 57]``."""
+    return [int(part) for part in value.split("-")]
+
+
+def _parse_elemental_damage(value: str) -> list[list[int]]:
+    """Parses the comma separated damage ranges, i.e. ``24-43, 6-65``."""
+    return [_parse_damage_range(part) for part in value.split(", ")]
+
+
+def _parse_slash_ints(value: str) -> list[int]:
+    """Parses a ``current/total`` pair, i.e. ``6.773/49.725`` into ``[6773, 49725]``."""
+    return [int(part.replace(".", "")) for part in value.split("/")]
+
+
+def _parse_gem_tags(value: str) -> list[str]:
+    """Parses the comma separated gem tags, i.e. ``Cast, AoE, Duration``."""
+    return value.split(", ")
+
+
+_HandlerKey = TypeVar("_HandlerKey")
+
+
+def _build_fields_pattern(fields: Mapping[str, FieldHandler]) -> re.Pattern[str]:
+    """Compiles a single regular expression matching any of the given fields."""
+    return re.compile(
+        "|".join(handler.expression(field) for field, handler in fields.items()),
+        re.MULTILINE | re.UNICODE,
+    )
+
+
+def _build_handler_patterns(
+    handlers: Mapping[_HandlerKey, Mapping[str, FieldHandler]],
+) -> dict[_HandlerKey, re.Pattern[str]]:
+    """Compiles one regular expression per handler group, i.e. per item type."""
+    return {key: _build_fields_pattern(fields) for key, fields in handlers.items()}
+
+
+def _compile_fields(fields: Mapping[str, FieldHandler]) -> dict[str, re.Pattern[str]]:
+    """Compiles one regular expression per field, keyed by field name."""
+    return {
+        field: re.compile(handler.expression(field), re.UNICODE)
+        for field, handler in fields.items()
+    }
 
 
 class ITEM_TYPES(Enum):
@@ -234,149 +329,62 @@ class ItemParser:
 
     _re_rarity = re.compile(r"^Rarity: (?P<rarity>.*)$", re.UNICODE | re.MULTILINE)
 
-    _stat_handlers = {
+    _stat_handlers: dict[ITEM_TYPES, dict[str, FieldHandler]] = {
         ITEM_TYPES.ITEM: {
-            "map_tier": {
-                "re": "Map Tier",
-                "func": int,
-            },
-            "item_quantity": {
-                "re": "Item Quantity",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "item_rarity": {
-                "re": "Item Rarity",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "pack_size": {
-                "re": "Monster Pack Size",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "quality": {
-                "re": "Quality",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "armour": {
-                "re": "Armour",
-                "func": int,
-            },
-            "evasion": {
-                "re": "Evasion Rating",
-                "func": int,
-            },
-            "energy_shield": {
-                "re": "Energy Shield",
-                "func": int,
-            },
-            "physical_damage": {
-                "re": "Physical Damage",
-                "func": lambda s: [int(s2) for s2 in s.split("-")],
-            },
-            "elemental_damage": {
-                "re": "Elemental Damage",
-                "func": lambda s: [[int(s3) for s3 in s2.split("-")] for s2 in s.split(", ")],
-            },
-            "chaos_damage": {
-                "re": "Chaos Damage",
-                "func": lambda s: [int(s2) for s2 in s.split("-")],
-            },
-            "critical_strike_chance": {
-                "re": "Critical Strike Chance",
-                "func": lambda s: float(s.strip("%")),
-            },
-            "attacks_per_second": {
-                "re": "Attacks per Second",
-                "func": lambda s: float(s),
-            },
-            "item_class": {
-                "re2": r"^(?P<item_class>[^:]+)$",
-                "func": lambda s: s,
-            },
+            "map_tier": FieldHandler(converter=int, label="Map Tier"),
+            "item_quantity": FieldHandler(converter=_parse_percent_int, label="Item Quantity"),
+            "item_rarity": FieldHandler(converter=_parse_percent_int, label="Item Rarity"),
+            "pack_size": FieldHandler(converter=_parse_percent_int, label="Monster Pack Size"),
+            "quality": FieldHandler(converter=_parse_percent_int, label="Quality"),
+            "armour": FieldHandler(converter=int, label="Armour"),
+            "evasion": FieldHandler(converter=int, label="Evasion Rating"),
+            "energy_shield": FieldHandler(converter=int, label="Energy Shield"),
+            "physical_damage": FieldHandler(converter=_parse_damage_range, label="Physical Damage"),
+            "elemental_damage": FieldHandler(
+                converter=_parse_elemental_damage, label="Elemental Damage"
+            ),
+            "chaos_damage": FieldHandler(converter=_parse_damage_range, label="Chaos Damage"),
+            "critical_strike_chance": FieldHandler(
+                converter=_parse_percent_float, label="Critical Strike Chance"
+            ),
+            "attacks_per_second": FieldHandler(converter=float, label="Attacks per Second"),
+            "item_class": FieldHandler(converter=str, pattern=r"^(?P<item_class>[^:]+)$"),
         },
         ITEM_TYPES.GEM: {
-            "gem_level": {
-                "re": "Level",
-                "func": int,
-            },
-            "mana_cost": {
-                "re": "Mana Cost",
-                "func": int,
-            },
-            "mana_reserved": {
-                "re": "Mana Reserved",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "mana_multiplier": {
-                "re": "Mana Multiplier",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "souls_per_use": {
-                "re": "Souls Per Use",
-                "func": int,
-            },
-            "stored_uses": {
-                "re2": r"^Can Store (?P<stored_uses>[0-9]+) Use(?:|s)$",
-                "func": int,
-            },
-            "cooldown_time": {
-                "re": "Cooldown Time",
-                "func": lambda s: float(s.strip(" sec")),
-            },
-            "cast_time": {
-                "re": "Cast Time",
-                "func": lambda s: float(s.strip(" sec")),
-            },
-            "critical_strike_chance": {
-                "re": "Critical Strike Chance",
-                "func": lambda s: float(s.strip("%")),
-            },
-            "damage_effectiveness": {
-                "re": "Damage Effectiveness",
-                "func": lambda s: int(s.strip("%")) / 100,
-            },
-            "quality": {
-                "re": "Quality",
-                "func": lambda s: int(s.strip("%")),
-            },
-            "experience": {
-                "re": "Experience",
-                "func": lambda s: [int(s2.replace(".", "")) for s2 in s.split("/")],
-            },
+            "gem_level": FieldHandler(converter=int, label="Level"),
+            "mana_cost": FieldHandler(converter=int, label="Mana Cost"),
+            "mana_reserved": FieldHandler(converter=_parse_percent_int, label="Mana Reserved"),
+            "mana_multiplier": FieldHandler(converter=_parse_percent_int, label="Mana Multiplier"),
+            "souls_per_use": FieldHandler(converter=int, label="Souls Per Use"),
+            "stored_uses": FieldHandler(
+                converter=int, pattern=r"^Can Store (?P<stored_uses>[0-9]+) Use(?:|s)$"
+            ),
+            "cooldown_time": FieldHandler(converter=_parse_seconds_float, label="Cooldown Time"),
+            "cast_time": FieldHandler(converter=_parse_seconds_float, label="Cast Time"),
+            "critical_strike_chance": FieldHandler(
+                converter=_parse_percent_float, label="Critical Strike Chance"
+            ),
+            "damage_effectiveness": FieldHandler(
+                converter=_parse_percent_fraction, label="Damage Effectiveness"
+            ),
+            "quality": FieldHandler(converter=_parse_percent_int, label="Quality"),
+            "experience": FieldHandler(converter=_parse_slash_ints, label="Experience"),
         },
         ITEM_TYPES.CURRENCY: {
-            "stack_size": {
-                "re": "Stack Size",
-                "func": lambda s: [int(s2) for s2 in s.split("/")],
-            },
+            "stack_size": FieldHandler(converter=_parse_slash_ints, label="Stack Size"),
         },
     }
 
-    _re_stat_handlers = {
-        ITEM_TYPES.ITEM: _regex_build_from_handler_dict(_stat_handlers[ITEM_TYPES.ITEM]),
-        ITEM_TYPES.GEM: _regex_build_from_handler_dict(_stat_handlers[ITEM_TYPES.GEM]),
-        ITEM_TYPES.CURRENCY: _regex_build_from_handler_dict(_stat_handlers[ITEM_TYPES.CURRENCY]),
+    _re_stat_handlers: dict[ITEM_TYPES, re.Pattern[str]] = _build_handler_patterns(_stat_handlers)
+
+    _requirement_handlers: dict[str, FieldHandler] = {
+        "required_level": FieldHandler(converter=int, label="Level"),
+        "required_str": FieldHandler(converter=int, label="Str"),
+        "required_dex": FieldHandler(converter=int, label="Dex"),
+        "required_int": FieldHandler(converter=int, label="Int"),
     }
 
-    _requirement_handlers = {
-        "required_level": {
-            "re": "Level",
-            "func": int,
-        },
-        "required_str": {
-            "re": "Str",
-            "func": int,
-        },
-        "required_dex": {
-            "re": "Dex",
-            "func": int,
-        },
-        "required_int": {
-            "re": "Int",
-            "func": int,
-        },
-    }
-
-    _re_requirement_handlers = _regex_build_from_handler_dict(_requirement_handlers)
+    _re_requirement_handlers: re.Pattern[str] = _build_fields_pattern(_requirement_handlers)
 
     _re_requirement = re.compile(
         "^Requirements:",
@@ -385,23 +393,14 @@ class ItemParser:
     )
 
     # Uses similar syntax, but is built for each value separately
-    _re_singular = {
-        "limit": {
-            "re": "Limited to",
-            "func": int,
-        },
-        "item_level": {
-            "re": "Item Level",
-            "func": int,
-        },
-        "gem_tags": {
-            "re2": r"^(?P<gem_tags>[^:]+)$",
-            "func": lambda s: s.split(", "),
-        },
+    _singular_handlers: dict[str, FieldHandler] = {
+        "limit": FieldHandler(converter=int, label="Limited to"),
+        "item_level": FieldHandler(converter=int, label="Item Level"),
+        "gem_tags": FieldHandler(converter=_parse_gem_tags, pattern=r"^(?P<gem_tags>[^:]+)$"),
     }
-    _regex_update_singular_dict(_re_singular)
+    _re_singular: dict[str, re.Pattern[str]] = _compile_fields(_singular_handlers)
 
-    _re_sockets = _re_sockets_split = re.compile(r"^Sockets: (?P<sockets>.+)$", re.UNICODE)
+    _re_sockets = re.compile(r"^Sockets: (?P<sockets>.+)$", re.UNICODE)
 
     _re_sockets_split = re.compile("( |-)", re.UNICODE)
 
@@ -538,14 +537,10 @@ class ItemParser:
             last_linked = False
             for i, char in enumerate(self._re_sockets_split.split(match.group("sockets"))):
                 if i % 2 == 0:
-                    found = False
-                    for socket_colour in constants.SOCKET_COLOUR:
-                        if socket_colour.char == char:
-                            found = True
-                            break
-
-                    if not found:
-                        raise ValueError("Unsupported socket colour: %s" % char)
+                    try:
+                        socket_colour = constants.SOCKET_COLOUR(char)
+                    except ValueError:
+                        raise ValueError("Unsupported socket colour: %s" % char) from None
 
                     self.sockets.append(ItemSocket(i // 2, socket_colour))
 
@@ -656,34 +651,41 @@ class ItemParser:
             )
         ):
             match = self._re_prefix.match(self.base_item_name)
+            if match is None:
+                raise ValueError(
+                    'Could not detect the prefix of magic item "%s"' % self.base_item_name
+                )
             self.prefix = match.group("prefix")
             self.base_item_name = self.base_item_name.replace(self.prefix + " ", "")
 
     def _split(self, section):
         return self._re_split_newline.split(section)
 
-    def _handle_singular(self, string, key):
-        match = self._re_singular[key]["re_compiled"].match(string)
+    def _handle_singular(self, string: str, field: str) -> bool:
+        match = self._re_singular[field].match(string)
         if match:
-            setattr(self, key, self._re_singular[key]["func"](match.group(key)))
+            setattr(self, field, self._singular_handlers[field].converter(match.group(field)))
             return True
 
-        setattr(self, key, None)
+        setattr(self, field, None)
         return False
 
-    def _handle_handlers(self, string, regex, handlers):
-        for k in handlers:
-            setattr(self, k, None)
+    def _handle_handlers(
+        self, string: str, regex: re.Pattern[str], handlers: Mapping[str, FieldHandler]
+    ) -> bool:
+        for field in handlers:
+            setattr(self, field, None)
 
         found = False
         for match in regex.finditer(string):
             found = True
+            field = match.lastgroup
+            if field is None:  # pragma: no cover - all groups in handlers are named
+                continue
             setattr(
                 self,
-                match.lastgroup,
-                handlers[match.lastgroup]["func"](
-                    self._re_replace.sub("", match.group(match.lastgroup))
-                ),
+                field,
+                handlers[field].converter(self._re_replace.sub("", match.group(field))),
             )
 
         return found

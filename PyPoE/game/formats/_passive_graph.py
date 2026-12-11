@@ -350,7 +350,8 @@ class PSGFileBase(AbstractFileReadOnly[None]):
         # Done parsing, finalize the connections if the dat file is specified
         if self._passive_skills is not None:
             for i, psg_id in enumerate(self.root_passives):
-                self.root_passives[i] = self._passive_skills.index[PSG_COL][psg_id]
+                if isinstance(psg_id, int):
+                    self.root_passives[i] = self._passive_skills.index[PSG_COL][psg_id]
 
             for group in self.groups:
                 group._update_connections(self._passive_skills)

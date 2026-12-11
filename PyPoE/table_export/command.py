@@ -1,5 +1,7 @@
 """Resolve DAT export requests before passing them to a format writer."""
 
+from __future__ import annotations
+
 from argparse import ArgumentParser, Namespace, _SubParsersAction
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -42,7 +44,7 @@ class ExportPlan:
     @classmethod
     def select(
         cls, specification: Specification, names: Sequence[str] | None, language: str
-    ) -> "ExportPlan":
+    ) -> ExportPlan:
         if names is None:
             tables = tuple(TableRequest(name, name) for name in specification)
         else:

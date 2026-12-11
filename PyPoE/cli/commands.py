@@ -1,5 +1,7 @@
 """Console handlers for config and legacy setup commands."""
 
+from __future__ import annotations
+
 import argparse
 import os
 from enum import Enum

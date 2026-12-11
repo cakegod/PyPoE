@@ -489,3 +489,22 @@ class TestRelationalReader:
 
     def test_getitem(self, rr_instance):
         assert rr_instance["Main.dat"] == rr_instance.get_file("Data/Main.dat").reader
+
+
+def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
+    def read(relation_columns):
+        return dat.RelationalReader(
+            path_or_file_system=rr_temp_dir,
+            specification=load(os.path.join(spec_dir, "rr_test.py")),
+            read_options={"use_dat_value": False},
+            relation_columns=relation_columns,
+        )
+
+    raw = read({})
+    assert raw["Main.dat"][1]["ForeignKey"] == 1
+    assert "Data/Other.dat" not in raw.files
+
+    projected = read({"Main.dat": ("ForeignKey",)})
+    row = projected["Main.dat"][1]
+    assert row["ForeignKey"] is projected["Other.dat"][1]
+    assert row["ForeignKeyOffset"] == 2

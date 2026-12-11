@@ -119,10 +119,12 @@ class FileSystem:
                 pass
             else:
                 try:
-                    if self.ggpk:
-                        fr.bundle.read(_ggpk_file(self.ggpk, fr.bundle.ggpk_path).extract())
-                    else:
-                        fr.bundle.read(os.path.join(self.root_path, fr.bundle.ggpk_path))
+                    if fr.bundle.contents is None:
+                        if self.ggpk:
+                            source = _ggpk_file(self.ggpk, fr.bundle.ggpk_path).extract()
+                        else:
+                            source = os.path.join(self.root_path, fr.bundle.ggpk_path)
+                        fr.bundle.read(source, decompress=False)
                 except FileNotFoundError as exc:
                     raise OSError(
                         f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'

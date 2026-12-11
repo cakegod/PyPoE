@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Mapping, Sequence
 from json import dump
 from pathlib import Path
@@ -41,11 +42,15 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> Header
 
 
 class JSONExportHandler(DatExportHandler):
-    def __init__(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    def __init__(
+        self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser] | None = None
+    ) -> None:
         """
 
         :type sub_parser: argparse._SubParsersAction
         """
+        if sub_parser is None:
+            return
         self.json = sub_parser.add_parser(
             "json",
             help="Export to JSON",
@@ -96,37 +101,40 @@ class JSONExportHandler(DatExportHandler):
     def handle(self, args: argparse.Namespace) -> int:
         plan = self._plan(args)
         tables = list(self._iter_dat_files(plan, self._data_root(args, plan)))
-        target: Path = args.target.expanduser()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        encoding = "ascii" if args.ascii else "utf-8"
-        with atomic_output(target) as temporary, temporary.open("w", encoding=encoding) as f:
-            console("Building data object...")
-            out: list[JSONTable] = []
-            by_name: bool = args.use_object_format
-            for table in tables:
-                file_name, reader = table.request.key, table.reader
-                spec = reader.specification
-                data: Sequence[DatRecord | dict[str, object]]
-                if by_name:
-                    data = [
-                        {name: row[index] for index, name in enumerate(spec.columns_data)}
-                        for row in reader.table_data
-                    ]
-                else:
-                    data = reader.table_data
+        console("Building data object...")
+        out: list[JSONTable] = []
+        by_name: bool = args.use_object_format
+        for table in tables:
+            file_name, reader = table.request.key, table.reader
+            spec = reader.specification
+            data: Sequence[DatRecord | dict[str, object]]
+            if by_name:
+                data = [
+                    {name: row[index] for index, name in enumerate(spec.columns_data)}
+                    for row in reader.table_data
+                ]
+            else:
+                data = reader.table_data
 
-                out_obj: JSONTable = {
-                    "filename": file_name,
-                    "header": _header(spec.fields, by_name),
-                    "data": data,
-                }
-                if args.include_virtual_fields:
-                    out_obj["virtual_header"] = _header(spec.virtual_fields, by_name)
-                if args.include_record_length:
-                    out_obj["record_length"] = reader.table_record_length
-                out.append(out_obj)
+            out_obj: JSONTable = {
+                "filename": file_name,
+                "header": _header(spec.fields, by_name),
+                "data": data,
+            }
+            if args.include_virtual_fields:
+                out_obj["virtual_header"] = _header(spec.virtual_fields, by_name)
+            if args.include_record_length:
+                out_obj["record_length"] = reader.table_record_length
+            out.append(out_obj)
 
-            dump(out, f, ensure_ascii=args.ascii, indent=4)
-
-        print(f'Wrote {len(tables)} table(s) to "{target}"')
+        if args.target is None:
+            dump(out, sys.stdout, ensure_ascii=args.ascii, indent=4)
+            sys.stdout.write("\n")
+        else:
+            target: Path = args.target.expanduser()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            encoding = "ascii" if args.ascii else "utf-8"
+            with atomic_output(target) as temporary, temporary.open("w", encoding=encoding) as f:
+                dump(out, f, ensure_ascii=args.ascii, indent=4)
+            console(f'Wrote {len(tables)} table(s) to "{target}"', raw=True)
         return 0

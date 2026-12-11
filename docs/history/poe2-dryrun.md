@@ -76,7 +76,7 @@ run's 520 creates and 26,975 updates depend on the snapshot named above.
 ## What cannot be touched
 
 - **1,148 `Skill:` pages.** The guard refuses them in normal and dry-run
-  output. Proof: `skill by_gem name Fireball -w --wiki-dry-run` exits 0 and
+  output. Proof: `skill by_gem Fireball -w --wiki-dry-run` exits 0 and
   prints `Refusing dry-run output for Skill:FireballPlayer: its namespace is
   empty on poe2wiki.` The support gem path is generated the same way.
 - **1 item record is skipped before a page exists.** It has an empty name
@@ -161,11 +161,11 @@ poetry run python scripts/poe2wiki_pages.py poe2wiki items item \
   rowid 0 999999 -w --wiki-dry-run
 
 # skill proof
-poetry run pypoe_exporter poe2wiki skill by_gem name Fireball --print
-poetry run pypoe_exporter poe2wiki skill by_gem name AddedFireDamageSupport --print
+poetry run pypoe_exporter poe2wiki skill by_gem Fireball --print
+poetry run pypoe_exporter poe2wiki skill by_gem AddedFireDamageSupport --print
 
 # guard proof (dry run, no connection)
-poetry run pypoe_exporter poe2wiki skill by_gem name Fireball \
+poetry run pypoe_exporter poe2wiki skill by_gem Fireball \
   -w --wiki-dry-run
 
 # fetch every PoE 2 data table into a fresh cache

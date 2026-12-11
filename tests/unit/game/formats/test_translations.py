@@ -540,3 +540,30 @@ def test_tag2_value1():
         'Always Freeze': [100,],
     }
     _expected_result_assert(t, values)"""
+
+
+def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    (source / "specific.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
+    )
+    (source / "base.csd").write_text(
+        'description\n 1 damage\n 1\n # "Damage {0}"\n'
+        'lang "French"\n 1\n # "Dégâts {0}"\n'
+        'lang "German"\n 1\n # "Schaden {0}"\n'
+        'description\n 1 life\n 1\n # "Life {0}"\n',
+        encoding="utf-16",
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path), sequel=2, language="German"
+    )
+    tf = cache["specific.csd"]
+    assert tf.get_translation(["damage", "life"], [10, 5], lang="German") == [
+        "Schaden 10",
+        "Life 5",
+    ]
+    assert [entry.language for entry in tf.translations_hash["damage"][0].languages] == [
+        "English",
+        "German",
+    ]

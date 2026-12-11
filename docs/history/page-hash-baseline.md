@@ -1,7 +1,7 @@
 # PoE 2 wiki page hash baseline
 
-This is the checkable output baseline for the 0.5.5.10 cache. Use it to tell
-whether a run changed rendered output or only changed speed.
+This is the checkable output baseline for the 0.5.5.10 and 1.0.0.1 caches.
+Use it to tell whether a run changed rendered output or only changed speed.
 
 | Item | Value |
 | --- | --- |
@@ -13,6 +13,41 @@ whether a run changed rendered output or only changed speed.
 | SHA-256 | `39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c` |
 | CPU minimum | **156.187 s** |
 | CPU limit (+10%) | **171.806 s** |
+
+## 1.0.0.1 baseline
+
+This is the first baseline for the 1.0.0.1 cache. It is new game data, so the
+page count, byte count and hash differ from 0.5.5.10 by design. The check is
+zero failures and a repeatable hash, not equality with the old record.
+
+| Item | Value |
+| --- | --- |
+| Cache | `.cache/pypoe2/1.0.0.1` |
+| Command | `poe2wiki --patch 1.0.0.1 all --wiki-dry-run` |
+| Pages | **30,876** |
+| Failures | **0** |
+| Stream bytes | **24,361,823** |
+| SHA-256 | `10671b685ade7babcc7e53d0c71d94c8f1f91000de3d8f31db9eaa43dd52428e` |
+| Wall time | 172.915 s |
+| CPU time | 173.632 s |
+| Peak RSS | 2,026.4 MB |
+
+Reproduce with:
+
+```bash
+.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.1
+```
+
+The command prints the normal builder summary and then:
+
+```text
+PAGE_HASH 10671b68... BYTES 24361823 PAGES 30876
+```
+
+This record is one run on 2026-12-11. The 0.5.5.10 CPU guard above is not a
+limit for 1.0.0.1; the data and page count differ. The hash was taken after the
+missing-column skip was changed to preserve virtual fields, which is the same
+behavior as the 0.5.5.10 baseline.
 
 ## What the hash covers
 

@@ -111,14 +111,22 @@ def apply_simple_column_map(
         infobox[data["template"]] = value
 
 
-def format_template(ordered_dict: Mapping[str, object], template_name: str, indent: int) -> str:
+def format_template(
+    ordered_dict: Mapping[str, object],
+    template_name: str,
+    indent: int,
+    *,
+    parameter_indent: int = 0,
+) -> str:
     out = ["{{%s\n" % template_name]
     for k, v in ordered_dict.items():
         if v is not None:
             v = str(v)
             if "{{" not in v and "[[" not in v:
                 v = v.replace("|", "{{!}}")
-            out.append(("|{0: <%s}= {1}\n" % indent).format(k, v))
+            key = f"|{k} =" if indent == 0 else f"|{k:<{indent}}="
+            space = "" if v.startswith("\n") else " "
+            out.append(f"{' ' * parameter_indent}{key}{space}{v}\n")
     out.append("}}")
     return "".join(out)
 

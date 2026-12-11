@@ -21,13 +21,7 @@ class AscendancyWikiCondition(parser.WikiCondition):
     COPY_KEYS = ()
     NAME = "Ascendancy class"
     ADD_INCLUDE = False
-    INDENT = 2
-
-    def _get_text(self, data):
-        return ("{{Ascendancy class\n|name = %s\n|flavour_text = %s\n}}") % (
-            data["name"],
-            data["flavour_text"],
-        )
+    INDENT = 0
 
 
 class AscendancyCommandHandler(ExporterHandler):

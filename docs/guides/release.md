@@ -25,12 +25,12 @@ and shows the proposed changes. Nothing is published unless you choose **yes**.
 The default is **No**. If you already know the build and title:
 
 ```bash
-pypoe update "Falling Thunder" --patch X.Y.Z.BUILD
+pypoe update "Crude Bow" --patch X.Y.Z.BUILD
 ```
 
 For your first run, start with one article. Use `--preview` to review without
 being asked to publish. The guided updater handles already-existing base-item
-and gem articles that have a single identifiable `{{Item}}` block. It updates
+articles that have a single identifiable `{{Item}}` block. It updates
 reviewable mechanical fields, not every field in the export. It does not
 create pages, replace article prose, delete old fields, rebuild Cargo tables
 or purge caches. Ambiguous articles and fields that need manual review are
@@ -46,6 +46,13 @@ access is required. PyPoE stores no password on disk. Check the resulting
 wiki diff, rendered article, and relevant lists or Cargo rows before moving
 on to more pages. If the wiki page changed after preview, re-run the preview
 rather than overwriting the intervening edit.
+
+## Update a gem
+
+Run `pypoe export gem NAME --patch BUILD -o DIR` to generate the compact
+infobox and art. Use the [gem audit](poe2-skill-rendering.md#verify-a-build-before-updating-articles)
+before updating articles, then merge the verified infobox in the wiki editor.
+`pypoe update` does not write gem articles.
 
 ## Multiple pages or automation
 
@@ -69,8 +76,8 @@ plan is explicitly applied.
 
 ## Other tasks
 
-- `pypoe export item "Falling Thunder"` prints a local item template. Add `-o FILE`
-  to save it. It never writes to the wiki.
+- `pypoe export item "Falling Thunder"` prints the same compact gem infobox
+  without the art package. Add `-o FILE` to save it. It never writes to the wiki.
 - `pypoe data download X.Y.Z.BUILD` downloads and verifies a build for offline work.
 - `pypoe settings` shows your local settings.
 - `pypoe export all --patch BUILD` runs the release export suite offline. Add

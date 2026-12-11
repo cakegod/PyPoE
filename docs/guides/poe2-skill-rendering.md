@@ -1,0 +1,193 @@
+# PoE 2 gem exports and progression rendering
+
+Keep three things separate:
+
+| View | What it is for |
+| --- | --- |
+| `pypoe export source` | Reviewing the game record: item XP, effect timing, stat-set identities and level axes, quality and raw values. These aren't interchangeable or all suitable for the wiki. |
+| `pypoe export gem` | The compact `{{Item}}` infobox and its art. |
+| `pypoe export item` | The same compact `{{Item}}` wikitext for PoE 2 gems, without the package. Ordinary items keep their existing format. |
+| `Module:Item` and `Module:Skill` | Formatting the article and storing/querying the existing Cargo rows. The article remains the owner of the rows. |
+
+`Module:Item` calls `Module:Skill.process_skill_data` for gems. The call
+mutates the arguments for the card and stores the static skill, progression and
+numeric stat rows. The standalone skill HTML it builds is stored as `skill.html`
+even when the Item call doesn't return that HTML. Don't remove that render or
+change the Cargo keys without auditing consumers. The main and inline item
+cards also have different output contracts; one is not a drop-in cache of the
+other.
+
+## Compact gem infobox and art package
+
+```sh
+pypoe export gem "Falling Thunder" --patch 1.0.0.1 -o falling-thunder
+```
+
+This produces one `{{Item}}` source file per selected variant, an `images/`
+directory of upload-ready PNGs, and `manifest.json` recording the patch,
+bundle-index SHA-256, metadata ID, variants and original asset paths. The destination must be new.
+For an ambiguous in-game name use its exact metadata ID; for a single variant
+of a base gem add `--effect GRANTED_EFFECT_ID`.
+
+Supply `--data-dir DIR` alongside `--patch BUILD` to read a local client or
+cache from that build. Otherwise it uses the default patch cache (populate it with
+`pypoe data download BUILD`).
+Missing required bundles are fetched from the official CDN for that build into
+temporary storage. Neither the cache nor the wiki is written. Assets include
+the inventory icon and the indexed skill icons and hover covers for the gem's
+primary and additional effects. Skill icons use the existing `skill_icon` slot. Covers are optional
+package assets; the existing infobox does not display them. The build in the example is not a recommendation to publish old values.
+
+### Edit the article, not a second data page
+
+The only generated gem format is marked `gem_format = 1`. Identity, prose, translated
+quality, and curated fields stay as named `Item` arguments. A compact table
+replaces the repetitive level flags and numeric fields:
+
+```wikitext
+{{Item
+    |gem_format = 1
+    |name = Falling Thunder
+    |gem_levels =
+        level ; level_requirement ; cost_amounts ; damage_multiplier
+        1     ; 0                 ; 11           ; 140
+        2     ; 3                 ; 13           ; 154
+}}
+```
+
+A blank cell means not specified; `0` is an actual zero. A comma-separated
+list within `cost_amounts` is one cell. The optional `gem_stats` block uses
+`level; slot; stat; value` with `0` for static stats. Slots retain the old
+numbered stat order; normal wiki text, including `levelN_stat_text`, is never
+parsed as a delimited table. Separate `skill_sectionN_name` and
+`skill_sectionN_text` arguments hold card sections, with one stat per line.
+The argument and continuation indents and column padding are for editors; they
+do not affect parsing. A `skill_sectionN_kind = support` section appears
+under its own heading after quality, while other sections appear before it.
+`gem_min_level`, when present, defines the lower end of the tooltip range
+from the engraving tier. Earlier internal levels are retained in the data.
+An uncut gem needs neither level nor stat blocks. If a client record has no
+primary stat-set level 1, the package keeps the available metadata, description,
+quality and art but omits numbered progression rather than renumbering levels.
+
+`Module:Skill` expands the tables into its existing input fields before
+formatting and indexing. `Module:Item` expands the sections to the original
+`stat_text`, using the existing infobox markup and styles. The old format and its readers remain supported;
+no new table, reindex, data namespace, or server change is needed. The compact
+format preserves the normal wiki projection, not every raw mechanic in the
+client. Use `pypoe export source` without `--article` to audit raw records.
+The compatibility readers still render old articles, but no export generates
+flat gem wikitext. Gem updates are reviewed and merged in the wiki editor;
+`pypoe update` does not write gem articles.
+
+### Verify a build before updating articles
+
+Run this against a complete client of the **same build** the articles will
+use (a partial cache may lack translation bundles):
+
+```sh
+pypoe export gem-audit --patch BUILD --data-dir CLIENT_DIR -o gem-audit.json
+```
+
+The report identifies gems by metadata and effect ID, records the bundle-index
+hash, and checks formatted wikitext and keyed client rows. `error` blocks a
+bulk rollout, `review` calls out missing or ambiguous source data, and `checked`
+means only that the implemented checks passed. The audit never edits the wiki
+and does not certify translation, quality application, support compatibility,
+obtainability, or server-side behavior.
+
+1. Reconcile errors first. Open flagged gems with
+   `pypoe export source METADATA_ID --patch BUILD --data-dir CLIENT_DIR` and
+   compare the exact gem/effect records, not just names, against same-build
+   client tooltips. A comparison site helps find discrepancies but is not the
+   source of truth. Keep the report and the verified build with the review.
+2. Compare existing wiki articles by saved revision, including curated fields.
+   `export source --article` reports differences against the compact export
+   without editing. Compare `gem_levels`, `gem_stats`, and the section blocks
+   in the wiki editor. Existing articles are **not** scanned by
+   `gem-audit`.
+3. Preview representative active, support, meta, and multi-effect cards in
+   Scribunto. Include high-tier leveling (Cast on Critical), inherited stat
+   sets (Falling Thunder), a secondary support or minion, and a sparse record.
+   Record any intentionally unsupported case rather than guessing values.
+
+### Wiki-admin rollout
+
+1. Preview `.wiki/Module:Item.lua` and `.wiki/Module:Skill.lua` together as
+   sandbox modules with the wiki's corresponding dependencies
+   (invoke `{{#invoke:Item/sandbox|main` in place of `{{Item` in a preview). Install [the stat-section stylesheet](poe2-gem-sections.css)
+   as sanitized CSS at `Template:Item/gem-sections.css`. It adds only the
+   headings, not a new skin or card layout. Upload allowed PNGs as regular
+   files, using the generated names or updating the image arguments to match
+   existing files.
+2. Compare the old and new card, narrow-screen layout, progression, existing
+   list/hover output and the same-build values. Try an active gem, a support, a
+   meta gem, and a multi-effect gem. Carry forward curated fields (such as
+   `release_version`, icon overrides and quality metadata), navigation and
+   prose. The generated wikitext is an infobox, not a whole-article replacement.
+3. If approved, deploy both backward-compatible readers and the stylesheet
+   before converting articles. Roll back articles to their original `Item`
+   syntax **before** reverting the readers. There is no flat gem export mode.
+
+## Sandbox pilot: progression columns by stat ID
+
+The local `.wiki/Module:Skill.lua` candidate lets one progression column read
+its stored numeric value rather than scrape `levelN_stat_text`. Existing
+pattern columns use the old path; mixed tables are supported. This doesn't
+change the infobox, published data, Cargo schema, or writes. It makes one extra
+logical Cargo query only if at least one stat ID is requested, constrained to
+that article, displayed level range and selected IDs.
+
+For example, the Raise Zombie article snapshot used one **already stored**,
+percent-valued stat for its Empowered Zombie bonus:
+
+```wikitext
+{{Skill progression
+|c1_header = Empowered Zombies deal x% more damage with Hits
+|c1_abbr = Empowered<br>Zombies More<br>Damage
+|c1_stat_id = power_charged_zombie_hit_damage_+%_final
+|c1_pattern_value = %d%%
+}}
+```
+
+This is an alternative to `c1_pattern_extract`, not a fallback. Check the
+same-build article's `levelN_statM_id`/`value` pairs and the Cargo rows before
+converting a column. Values are in the units **already stored in Cargo**; no
+unit, component, default value, or scaling is inferred from the ID. A missing
+value displays as unavailable; zero and negative values remain numeric.
+Static level 0 is not a progression row. Duplicate values for one ID and
+level are an error, not a first/last-wins choice. Keep the legacy pattern for
+ranges, translated composite lines and stats not indexed at each level.
+
+### Before using it on a live article
+
+1. Test the candidate as `Module:Skill/sandbox` on an isolated wiki or wiki
+   test page with the matching dependencies (`Module:Skill/config/sandbox`
+   and `Module:Game/sandbox` if sandbox routing is in use). To isolate reads,
+   use `#invoke:Skill/sandbox|progression` with `page=Raise Zombie`. No article
+   or Cargo save is needed to exercise the progression query on indexed data.
+2. Compare the legacy pattern to the ID-based preview on the same indexed
+   revision, including the first/last levels, row and column order, units,
+   missing/zero values and parser reports. On preview, Cargo may still have the
+   **last saved** article data, so don't assume edits to item arguments are
+   reflected in the progression preview. Check ordinary legacy callers too.
+3. If parity holds and the wiki team approves the module change, deploy the
+   compatible reader first, then convert one verified article column. Revert
+   that column before reverting the reader. Do not initialize quality Cargo
+   tables, reindex the wiki, or move data off the article for this pilot.
+
+The repository tests run the real progression function in Lua with stubbed
+Scribunto/Cargo, including pattern parity, changed wording, zero, negative,
+missing and duplicate values. They are not a production MediaWiki parse or
+Cargo performance benchmark.
+
+## Where to go next
+
+For richer skill cards, continue with one **display-only** component at a time. Keep the source-backed effect/stat-set identity separate from its
+heading and translated text. Keep the old indexed projection and lists stable
+until there is a specific query or display that needs more detail. Don't turn
+numbered fields into a new opaque encoding, invent rows from sparse source
+axes, or make a separate Lua page per gem just to shorten the article source.
+When working on the render internals, separate argument normalization from
+HTML and Cargo writes, using parity fixtures for all three outputs before
+trying to eliminate work.

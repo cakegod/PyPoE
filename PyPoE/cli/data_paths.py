@@ -46,8 +46,8 @@ class PatchVersion:
             raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
-def add_data_arguments(parser: argparse.ArgumentParser) -> None:
-    sources = parser.add_mutually_exclusive_group()
+def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = False) -> None:
+    sources = parser if pin_local else parser.add_mutually_exclusive_group()
     sources.add_argument(
         "--data-dir", metavar="DIR", help="Read from this local game or fetched patch directory"
     )
@@ -55,7 +55,9 @@ def add_data_arguments(parser: argparse.ArgumentParser) -> None:
         "--patch",
         type=PatchVersion.parse,
         metavar="VERSION",
-        help="Use this patch in the default cache",
+        help="Select the exact build (default cache without --data-dir)"
+        if pin_local
+        else "Use this patch in the default cache",
     )
 
 

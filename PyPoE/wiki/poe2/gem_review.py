@@ -10,9 +10,9 @@ from mwparserfromhell import parse
 from mwparserfromhell.nodes import Template
 from mwparserfromhell.nodes.extras import Parameter
 
+from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, GEM_ITEM_CLASSES
 from PyPoE.wiki.wikitext import format_template
 
-GEM_CLASSES = frozenset({"Active Skill Gem", "Support Skill Gem", "Meta Skill Gem"})
 _IDENTITIES = ("metadata_id", "base_item_id")
 _MECHANICS = re.compile(
     r"(?:gem_tags|gem_tier|(?:strength|dexterity|intelligence)_percent|"
@@ -79,6 +79,11 @@ def article_fields(text: str) -> dict[str, str]:
     return {key: str(param.value).strip() for key, param in params.items()}
 
 
+def require_guided_item(fields: Mapping[str, str]) -> None:
+    if "gem_format" in fields or fields.get("class_id") in GEM_ITEM_CLASSES:
+        raise ValueError("Gem infobox: regenerate with 'pypoe export gem' and merge manually")
+
+
 def item_identity(fields: Mapping[str, str]) -> str:
     identities = [fields[key] for key in _IDENTITIES if key in fields]
     if len(identities) != 1 or not identities[0].startswith("Metadata/"):
@@ -115,6 +120,10 @@ def review_article(
     code, item, params = _item(article)
     before = {key: str(param.value).strip() for key, param in params.items()}
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}
+    if fields and ("gem_format" in before or "gem_format" in after):
+        raise ValueError(
+            "Compact gem infobox: regenerate with 'pypoe export gem' and merge manually"
+        )
     _check_identity(before, item_id, gem_only=gem_only)
     _check_identity(after, item_id, gem_only=gem_only)
     gem = before.get("class_id") in GEM_CLASSES

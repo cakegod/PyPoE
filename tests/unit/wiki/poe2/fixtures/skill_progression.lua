@@ -1,0 +1,193 @@
+-- Run the real Module:Skill progression entry point with stubbed Scribunto and Cargo.
+local labels = setmetatable({stat_id = 'id', stat_value = 'value'}, {__index = function(_, key) return key end})
+local function split(text, sep)
+    local result = {}
+    while true do
+        local from, to = text:find(sep, 1, true)
+        if not from then
+            result[#result+1] = text
+            return result
+        end
+        result[#result+1] = text:sub(1, from-1)
+        text = text:sub(to+1)
+    end
+end
+
+local nodes = {}
+local function html(tag, parent)
+    return setmetatable({name = tag, children = {}, parent = parent}, nodes)
+end
+nodes.__index = nodes
+function nodes:tag(name)
+    local node = html(name, self)
+    self:node(node)
+    return node
+end
+function nodes:node(node)
+    self.children[#self.children+1] = node
+    return self
+end
+function nodes:wikitext(value) return self:node(tostring(value)) end
+function nodes:addClass() return self end
+function nodes:done() return self.parent end
+function nodes:__tostring()
+    local children = {}
+    for i, child in ipairs(self.children) do children[i] = tostring(child) end
+    return '<' .. self.name .. '>' .. table.concat(children) .. '</' .. self.name .. '>'
+end
+
+local game = {
+    units = {seconds = {short_lower = 's'}},
+    constants = {skill = {cost_types = {ManaPerMinute = {long_upper = 'Mana/min'}, Mana = {long_lower = 'mana'}, Life = {long_lower = 'life'}}}},
+}
+local config = {
+    wrappers = {},
+    i18n = {
+        parameters = {
+            skill = labels,
+            progression = setmetatable({column = 'c'}, getmetatable(labels)),
+        },
+        progression = labels,
+        infobox = labels,
+        categories = {broken_progression_table = 'Broken progression'},
+        errors = {progression = {argument_unspecified = 'Missing %s'}},
+    },
+}
+_G.mw = {
+    loadData = function(name)
+        if name == 'Module:Game' then return game end
+        assert(name == 'Module:Skill/config')
+        return config
+    end,
+    language = {getContentLanguage = function() return {} end},
+    html = {create = html},
+    text = {trim = function(value) return (value:gsub('^%s*(.-)%s*$', '%1')) end},
+    title = {getCurrentTitle = function() return {fullText = 'Falling Thunder'} end},
+    logObject = function() end,
+}
+package.preload.strict = function() end
+package.preload['Module:Util'] = function()
+    return {
+        cast = {
+            table = function() return {} end,
+            number = tonumber,
+            text = tostring,
+            boolean = function(value) return value == true or value == 'True' end,
+        },
+        html = {
+            abbr = function(_, header) return header end,
+            table_cell = function() return '<td>NA</td>' end,
+            format_value = function(_, value) return tostring(value.min) end,
+        },
+        string = {split = split},
+        misc = {
+            maybe_sandbox = function() return false end,
+            add_category = function(cats)
+                return type(cats) == 'table' and table.concat(cats) or cats
+            end,
+            invoker_factory = function(func) return func end,
+        },
+    }
+end
+
+local stat_id = 'energy_generated_+%'
+local stat_queries = 0
+local rows = {
+    {level = '3', id = stat_id, value = '-9'},
+    {level = '2', id = stat_id, value = '0'},
+}
+local progression = {
+    {level = '0'},
+    {level = '1'},
+    {level = '2', stat_text = '0% increased Energy gained'},
+    {level = '3', stat_text = '-9% increased Energy gained'},
+}
+package.preload['Module:Cargo'] = function()
+    return {
+        declare_factory = function() end,
+        store = function() error('progression must not store data') end,
+        query = function(tables, fields, query)
+            if tables[1] == 'skill' then return {{_pageID = '42'}} end
+            if tables[1] == 'skill_levels' then return progression end
+            assert(tables[1] == 'skill_stats_per_level')
+            assert(table.concat(fields, ',') == 'level,id,value')
+            assert(query.where == "_pageID=42 AND level > 0 AND level <= 3 AND id IN ('" .. stat_id .. "')")
+            assert(query.limit == 4)
+            stat_queries = stat_queries + 1
+            return rows
+        end,
+    }
+end
+
+local skill = dofile(arg[1])
+local function args(overrides)
+    local base = {page = 'Cast on Critical', c1_header = 'Energy', c1_abbr = 'Energy', c1_pattern_value = '%d%%'}
+    for key, value in pairs(overrides) do base[key] = value end
+    return base
+end
+local pattern = '(-?%d+)%% increased Energy gained'
+local old = skill.progression(args{c1_pattern_extract = pattern})
+assert(stat_queries == 0)
+assert(old:find('<td>1</td><td>NA</td>', 1, true))
+assert(old:find('<td>2</td><td>0%</td>', 1, true))
+assert(old:find('<td>3</td><td>-9%</td>', 1, true))
+assert(skill.progression(args{c1_stat_id = stat_id}) == old)
+assert(stat_queries == 1)
+progression[3].stat_text = 'Wording changed'
+assert(skill.progression(args{c1_stat_id = stat_id}) == old)
+local mixed = skill.progression(args{
+    c1_stat_id = stat_id,
+    c2_header = 'Legacy', c2_abbr = 'Legacy', c2_pattern_extract = pattern, c2_pattern_value = '%d%%',
+})
+assert(mixed:find('<td>2</td><td>0%</td><td>NA</td>', 1, true))
+assert(mixed:find('<td>3</td><td>-9%</td><td>-9%</td>', 1, true))
+assert(stat_queries == 3)
+
+local function fails(options, message)
+    local ok, err = pcall(skill.progression, args(options))
+    assert(not ok and err:find(message, 1, true), tostring(err))
+end
+fails({c1_stat_id = stat_id, c1_pattern_extract = pattern}, 'cannot be combined')
+fails({c1_stat_id = "bad'id"}, 'Invalid skill stat ID')
+assert(stat_queries == 3)
+rows[3] = {level = '3', id = stat_id, value = '9'}
+fails({c1_stat_id = stat_id}, 'Duplicate stored skill stat')
+rows = {}
+assert(skill.progression(args{c1_stat_id = stat_id}):find('Broken progression', 1, true))
+
+
+local old_export = {
+    test = true, skill_id = 'FallingThunderPlayer', max_level = '2',
+    level1 = 'True', level1_damage_multiplier = '140',
+    level2 = 'True', level2_damage_multiplier = '154',
+}
+skill.process_skill_data(old_export)
+assert(old_export.max_level == 2)
+local invalid_cap = {test = true, skill_id = 'Missing', max_level = '99'}
+skill.process_skill_data(invalid_cap)
+assert(invalid_cap.max_level == 0)
+
+local packed = {
+    test = true, skill_id = 'FallingThunderPlayer', gem_format = '1',
+    gem_levels = 'level; level_requirement; damage_multiplier\n1; 0; 140\n2; ; 154',
+    gem_stats = 'level; slot; stat; value\n0; 1; known_+%; 0\n2; 1; another; -9',
+    level2_stat_text = '[[Linked|word]]; not read as a table cell',
+}
+assert(skill.process_skill_data(packed) == skill.process_skill_data{
+    test = true, skill_id = 'FallingThunderPlayer', level1 = 'True', level2 = 'True',
+    level1_level_requirement = '0', level1_damage_multiplier = '140', level2_damage_multiplier = '154',
+    static_stat1_id = 'known_+%', static_stat1_value = '0', level2_stat1_id = 'another', level2_stat1_value = '-9',
+    level2_stat_text = packed.level2_stat_text,
+})
+assert(packed.skill_levels[1].level_requirement == 0 and packed.skill_levels[2].level_requirement == nil)
+assert(packed.skill_levels[2].stats[1].value == -9 and packed.skill_levels[0].stats[1].id == 'known_+%')
+local function invalid_compact(args, message)
+    args.test, args.gem_format = true, '1'
+    local ok, err = pcall(skill.process_skill_data, args)
+    assert(not ok and err:find(message, 1, true), tostring(err))
+end
+invalid_compact({gem_levels = 'level; level_requirement\n2; 0'}, 'expected level 1')
+invalid_compact({gem_levels = 'level; stat_text\n1; 0'}, 'Invalid gem_levels column')
+invalid_compact({gem_levels = 'level; cost_amounts\n1; 1,'}, 'Invalid level cost')
+invalid_compact({gem_levels = 'level; damage_multiplier\n1; 140', level1_damage_multiplier = '0'}, 'Duplicate gem field')
+invalid_compact({gem_stats = 'level; slot; stat; value\n4; 1; some_stat; 0'}, 'Unknown gem_stats level')

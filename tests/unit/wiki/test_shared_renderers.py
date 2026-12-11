@@ -1,6 +1,9 @@
+import shutil
+import subprocess
 from argparse import Namespace
 
 import pytest
+from mwparserfromhell import parse
 from PIL import Image
 
 from PyPoE.wiki.poe1 import items as poe1_item
@@ -21,13 +24,48 @@ def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(modul
     assert list(fields) == ["name", "skip", "wiki", "count"]
 
 
-@pytest.mark.parametrize(("module", "mutates"), [(poe1_parser, True), (poe2_parser, False)])
-def test_module_formatting_retains_each_games_mutation_contract(module, mutates):
-    fields = {"name": "Item", "skip": None}
-    assert module.format_result_rows(Namespace(format="module"), fields, "unused") == (
-        '{name = "Item", debug_id = "1"}'
+def test_compact_item_keeps_every_parsed_value():
+    fields = {"name": "A|B", "skip": None, "quality": 0, "stat_text": "[[A|B]]<br>\n{{x|v=1}}"}
+    aligned = poe2_parser.format_result_rows(Namespace(format="template"), fields, "Item")
+    compact = poe2_item.ItemWikiCondition(fields, Namespace(format="template")).render()
+    assert len(compact) < len(aligned)
+    assert "|name = A{{!}}B" in compact
+
+    def parsed(text):
+        (item,) = parse(text).filter_templates(recursive=False)
+        return [(str(p.name).strip(), str(p.value).strip()) for p in item.params]
+
+    assert parsed(compact) == parsed(aligned)
+
+
+@pytest.mark.parametrize("module", [poe1_parser, poe2_parser])
+def test_template_lua_escapes_values_without_adding_fields(module):
+    fields = {"end": '"É\\\n\x001', "skip": None, "level1": False, "zero": 0, "empty": ""}
+    assert module.format_result_rows(Namespace(format="module"), fields, "Item") == (
+        "return {\n"
+        '    ["end"] = "\\034É\\092\\010\\0001",\n'
+        '    ["level1"] = "False",\n'
+        '    ["zero"] = "0",\n'
+        '    ["empty"] = "",\n'
+        "}"
     )
-    assert ("debug_id" in fields) is mutates
+    assert list(fields) == ["end", "skip", "level1", "zero", "empty"]
+
+
+def test_template_lua_executes_and_returns_literal_fields(tmp_path):
+    lua = shutil.which("luajit") or shutil.which("lua")
+    if lua is None:
+        pytest.skip("Lua not installed")
+    fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
+    module = poe2_parser.format_result_rows(Namespace(format="module"), fields, "Item")
+    (tmp_path / "item.lua").write_text(module, encoding="utf-8")
+    verify = r"""
+        local data = dofile('item.lua')
+        assert(data.name == 'a"b\\c\n' .. string.char(195, 169))
+        assert(data['a-b'] == 'x' .. string.char(0) .. 'y')
+        assert(data.missing == nil)
+    """
+    subprocess.run([lua, "-e", verify], cwd=tmp_path, check=True, timeout=10)
 
 
 @pytest.fixture

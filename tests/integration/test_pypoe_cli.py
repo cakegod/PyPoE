@@ -183,3 +183,24 @@ def test_update_noninteractive_requires_build_and_title(pypoe):
     result = pypoe("update", "--no-input")
     assert result.returncode == 1
     assert "Specify a wiki page and --patch BUILD" in result.stderr
+
+
+def test_lua_export_keeps_records_in_separate_modules(pypoe, tmp_path):
+    args = ("export", "unique", "Widowhail", "Andvarius", "--format", "lua")
+    result = pypoe(*args)
+    assert result.returncode == 1, result.stderr
+    assert "--output-dir" in result.stderr
+    assert not result.stdout
+
+    out = tmp_path / "modules"
+    result = pypoe(*args, "--output-dir", out)
+    assert result.returncode == 0, result.stderr
+    assert {file.name for file in out.iterdir()} == {"unique_Widowhail.lua", "unique_Andvarius.lua"}
+    assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
+
+
+def test_poe2_gem_skill_selector_points_to_the_canonical_export(pypoe):
+    result = pypoe("export", "skill", "--gem", "Falling Thunder")
+    assert result.returncode == 1, result.stderr
+    assert "use 'pypoe export gem NAME'" in result.stderr
+    assert not result.stdout

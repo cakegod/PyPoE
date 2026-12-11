@@ -252,6 +252,20 @@ def directory_records(index: Index, path: str) -> list[FileRecord]:
     return [index.get_file_record(f"{path}/{name}") for name in sorted(directory.files)]
 
 
+def files_under(index: Index, path: str, suffix: str) -> list[FileRecord]:
+    """Return file records under ``path``, including subdirectories."""
+    prefix = path.lower().rstrip("/") + "/"
+    records: list[FileRecord] = []
+    for directory in index.directories.values():
+        if directory.path != path.lower() and not directory.path.startswith(prefix):
+            continue
+        for name in sorted(directory.files):
+            if not name.lower().endswith(suffix):
+                continue
+            records.append(index.get_file_record(f"{directory.path}/{name}"))
+    return records
+
+
 def all_poe2_tables(index: Index) -> list[str]:
     from PyPoE.game import constants
     from PyPoE.game.schemas import load
@@ -420,6 +434,7 @@ def _fetch(request: FetchRequest) -> ExitCode:
     extra_paths = (
         "Metadata/PassiveSkillGraph.psg",
         "Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg",
+        "Metadata/LeagueSkillGraphs/ChayulaTreePassiveSkillGraph.psg",
         "Metadata/Characters/Character.ot",
         "Metadata/Monsters/Monster.ot",
         "Metadata/Items/Currency/StackableCurrency.it",
@@ -430,6 +445,7 @@ def _fetch(request: FetchRequest) -> ExitCode:
             extra_records.extend(directory_records(index, "Data/StatDescriptions"))
         except (FileNotFoundError, KeyError):
             pass
+        extra_records.extend(files_under(index, "Metadata/Items", ".it"))
         for path in extra_paths:
             try:
                 extra_records.append(index.get_file_record(path))

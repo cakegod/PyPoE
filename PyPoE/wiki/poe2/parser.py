@@ -53,7 +53,7 @@ from PyPoE.game.formats.translations import (
     install_data_dependant_quantifiers,
     use_translation_quantifiers,
 )
-from PyPoE.game.schemas import load
+from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
@@ -691,14 +691,15 @@ _inter_wiki_re = _make_inter_wiki_re()
 class DataContext:
     """Game data owned by one export invocation, loaded only when needed."""
 
-    def __init__(self, base_path: str, language: Language) -> None:
+    def __init__(self, base_path: str, language: Language, patch: object = None) -> None:
         self.base_path = base_path
         self.language = language
+        self.patch = patch or os.path.basename(os.path.normpath(base_path))
         self._translations = {}
 
     @cached_property
     def specification(self):
-        return load(version=gameconstants.VERSION.POE2)
+        return load_for_poe2_patch(self.patch)
 
     @cached_property
     def file_system(self):
@@ -812,7 +813,7 @@ class BaseParser(ParserPrimitives):
             root = _get_poe2_data_path(base_path, parsed_args)
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
-            shared = DataContext(root, get_language())
+            shared = DataContext(root, get_language(), getattr(parsed_args, "patch", None))
         self.data_context: DataContext = shared
         self.lang: LanguageKey = self.data_context.language
         self.specification = self.data_context.specification

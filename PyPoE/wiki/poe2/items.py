@@ -1956,7 +1956,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         "UncutSupportGemStackable": (_type_uncutgem,),
         "UncutReservationGemStackable": (_type_uncutgem,),
         # Currency-like items
-        "Currency": (_type_currency),
+        "Currency": (_type_currency,),
         "StackableCurrency": (
             _type_currency,
             _type_tiered_currency,
@@ -2063,7 +2063,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         base_ot = ITFile(parent_or_file_system=self.file_system)
         try:
             base_ot.read(self.file_system.get_file(inherits + ".it"))
-        except (FileNotFoundError, KeyError):
+        except (FileNotFoundError, KeyError, OSError):
             console(
                 f'Base .it file missing for "{inherits}"; rendering without it.',
                 msg=Msg.warning,
@@ -2097,7 +2097,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         base_ot = self._load_base_it(base_item_type["InheritsFrom"])
         try:
             ot = self.it[m_id + ".it"]
-        except FileNotFoundError:
+        except (FileNotFoundError, OSError):
             # If we couldn't find an ot for the specific item, use the base ot.
             ot = base_ot
         else:

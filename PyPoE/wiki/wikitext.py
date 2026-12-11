@@ -91,7 +91,11 @@ def apply_simple_column_map(
         list_object = list_object[0]
 
     for k, data in column_map:
-        value = list_object[k]
+        try:
+            value = list_object[k]
+        except KeyError:
+            # The 1.0 schema drops columns that this map still lists.
+            continue
 
         condition = data.get("condition")
         if condition is not None and not condition(value):

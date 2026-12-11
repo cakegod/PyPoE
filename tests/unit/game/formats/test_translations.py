@@ -569,27 +569,27 @@ def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
     ]
 
 
-@pytest.fixture
-def poe2_custom_file():
-    previous = translations._custom_translation_file
-    translations.set_custom_translation_file(sequel=2)
-    try:
-        yield translations.get_custom_translation_file(sequel=2)
-    finally:
-        translations._custom_translation_file = previous
+def test_custom_hidden_is_a_marker_not_text(tmp_path):
+    source = tmp_path / "custom.csd"
+    source.write_text(
+        'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
+        'description\n 1 second\n 1\n # "Second {0}"\n',
+        encoding="utf-16",
+    )
+    translation_file = translations.TranslationFile()
+    translation_file.read(str(source))
 
+    result = translation_file.get_translation(["first", "second"], [1, 2], full_result=True)
 
-def test_custom_hidden_is_a_marker_not_text(poe2_custom_file):
-    stat = "local_weapon_implicit_hidden_%_base_damage_is_fire"
-
-    result = poe2_custom_file.get_translation([stat], {stat: (100, 100)}, full_result=True)
-
-    assert result.lines == ["100% of this Weapon's base Physical Damage Converted to Fire Damage"]
-    assert result.markers == [{"custom_hidden"}]
-    assert result.extra_strings == [OrderedDict()]
+    assert result.lines == ["First 1", "Second 2"]
+    assert result.markers == [frozenset({"custom_hidden"}), frozenset()]
+    assert result.extra_strings == [OrderedDict(), OrderedDict()]
 
 
 def test_marker_and_text_quantifiers_are_handled_differently():
+    # The default keeps the result constructor compatible for existing callers.
+    assert translations.TranslationStringFormatResult("x", [], [], {}, []).markers == frozenset()
+
     handler = translations.TranslationQuantifierHandler()
     types = translations.TranslationQuantifier.QuantifierTypes
     marker = translations.TranslationQuantifier(id="test_marker_quantifier", type=types.MARKER)
@@ -600,7 +600,7 @@ def test_marker_and_text_quantifiers_are_handled_differently():
         id="test_bad_text_quantifier", type=types.STRING, handler=lambda: True
     )
     try:
-        handler.string_handlers[marker.id] = []
+        handler.marker_handlers[marker.id] = []
         handler.string_handlers[text.id] = []
         _quantified, strings, markers, _formats = handler.handle([], [])
         assert markers == {marker.id}

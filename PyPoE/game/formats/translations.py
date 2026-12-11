@@ -336,8 +336,8 @@ class TranslationStringFormatResult:
     unused: list[QuantifiedValue]
     values: list[QuantifiedValue]
     extra_strings: dict[str, str]
-    markers: set[str]
     formatted_values: list[tuple[str, str] | None]
+    markers: frozenset[str] = frozenset()
 
 
 class TranslationStringMatch(NamedTuple):
@@ -777,7 +777,7 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
                 raise
 
         return TranslationStringFormatResult(
-            string, unused, quantified, extra_strings, markers, formatted_values
+            string, unused, quantified, extra_strings, formatted_values, frozenset(markers)
         )
 
     def match_range(self, values: Sequence[StatNumber]) -> int:
@@ -1033,6 +1033,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         (
             ("index_handlers", None),
             ("string_handlers", None),
+            ("marker_handlers", None),
         )
     )
 
@@ -1042,23 +1043,31 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     regex: re.Pattern[str] | None = None
 
-    __slots__ = ["index_handlers", "string_handlers"]
+    __slots__ = ["index_handlers", "string_handlers", "marker_handlers"]
 
     def __init__(self):
         self.index_handlers: dict[str, list[int]] = defaultdict(list)
         self.string_handlers: dict[str, list[str]] = defaultdict(list)
+        self.marker_handlers: dict[str, list[str]] = defaultdict(list)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationQuantifierHandler):
             return False
 
-        if self.index_handlers != other.index_handlers:
-            return False
-
-        return True
+        return (
+            self.index_handlers == other.index_handlers
+            and self.string_handlers == other.string_handlers
+            and self.marker_handlers == other.marker_handlers
+        )
 
     def __hash__(self) -> int:
-        return hash(tuple(self.index_handlers.keys()))
+        return hash(
+            (
+                tuple(self.index_handlers),
+                tuple(self.string_handlers),
+                tuple(self.marker_handlers),
+            )
+        )
 
     def _warn_uncaptured(self, name: str):
         raise TypeError(f"Uncaptured quantifier {name}, add in PyPoE/poe/translations.py")
@@ -1099,6 +1108,8 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
         # if self.registered_handlers != other.registered_handlers:
         _diff_dict(self.index_handlers, other.index_handlers)
+        _diff_dict(self.string_handlers, other.string_handlers)
+        _diff_dict(self.marker_handlers, other.marker_handlers)
 
     def _lookup_quantifier(self, name: str, reverse: bool = False) -> "TranslationQuantifier":
         overrides = _QUANTIFIER_OVERRIDES.get()
@@ -1112,7 +1123,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         except KeyError:
             self._warn_uncaptured(handler_name)
             return None
-        if f.handler is None and f.type is not TranslationQuantifier.QuantifierTypes.MARKER:
+        if f.handler is None:
             # TODO: Show a warning here, not an error.
             # self._warn_uncaptured(handler_name)
             return None
@@ -1157,11 +1168,10 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                         warnings.warn(
                             f'Broken quantifier "{string}" - Error: {e}', TranslationWarning
                         )
-                elif handler.type in (
-                    TranslationQuantifier.QuantifierTypes.STRING,
-                    TranslationQuantifier.QuantifierTypes.MARKER,
-                ):
+                elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
                     self.string_handlers[handler.id] = args
+                elif handler.type == TranslationQuantifier.QuantifierTypes.MARKER:
+                    self.marker_handlers[handler.id] = args
             else:
                 # TODO: Throwing an error here prevents anything from being done when an
                 # unrecognized quanitfier is read, whether or not we end up using that
@@ -1173,7 +1183,12 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     def handle(
         self, values: Sequence[StatInput], is_range: Sequence[bool]
-    ) -> tuple[list[QuantifiedValue], dict[str, str], set[str], list["TranslationQuantifier"]]:
+    ) -> tuple[
+        list[QuantifiedValue],
+        dict[str, str],
+        frozenset[str],
+        list["TranslationQuantifier"],
+    ]:
         """
         Handle the given values based on the registered quantifiers.
 
@@ -1218,22 +1233,16 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 quantified[i] = self._whole_float_to_int(value)
 
         strings: dict[str, str] = OrderedDict()
-        markers: set[str] = set()
         for handler_name, args in self.string_handlers.items():
             quantifier = self._get_handler_func(handler_name)
-            if quantifier is None:
-                continue
-            if quantifier.type is TranslationQuantifier.QuantifierTypes.MARKER:
-                markers.add(handler_name)
-                continue
-            if quantifier.handler is None:
+            if quantifier is None or quantifier.handler is None:
                 continue
             value = quantifier.handler(*args)
             if not isinstance(value, str):
                 raise TypeError(f"Translation quantifier {handler_name!r} did not return text")
             strings[handler_name] = value
 
-        return quantified, strings, markers, formats
+        return quantified, strings, frozenset(self.marker_handlers), formats
 
     def handle_reverse(self, values: list[StatNumber | str]) -> list[int]:
         """
@@ -1597,8 +1606,8 @@ class TranslationResult(TranslationReprMixin[object]):
         source_ids,
         source_values,
         extra_strings,
-        markers,
         string_instances,
+        markers: list[frozenset[str]] | None = None,
     ):
         self.found: list[Translation] = found
         self.found_lines: list[str] = found_lines
@@ -1614,7 +1623,7 @@ class TranslationResult(TranslationReprMixin[object]):
         self.source_ids: list[str] = source_ids
         self.source_values: list[int] | list[tuple[int, int]] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
-        self.markers: list[set[str]] = markers
+        self.markers: list[frozenset[str]] = markers if markers is not None else []
         self.string_instances: list[TranslationString] = string_instances
 
     @property
@@ -2192,7 +2201,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         unused = []
         values_parsed = []
         extra_strings = []
-        markers = []
+        markers: list[frozenset[str]] = []
         string_instances = []
         formatted_values = {}
         for i, tr in enumerate(trans_found):

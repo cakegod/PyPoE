@@ -27,7 +27,7 @@ import os
 import re
 import warnings
 from collections import OrderedDict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
@@ -704,12 +704,18 @@ class DataContext:
 
     @cached_property
     def rr(self):
+        return self.relational_reader()
+
+    def relational_reader(
+        self, *, relation_columns: Mapping[str, Collection[str]] | None = None
+    ) -> RelationalReader:
         return RelationalReader(
             path_or_file_system=self.file_system,
             read_options={"use_dat_value": False, "auto_build_index": True, "x64": True},
             specification=self.specification,
             raise_error_on_missing_relation=False,
             language=self.language,
+            relation_columns=relation_columns,
         )
 
     @cached_property
@@ -723,9 +729,7 @@ class DataContext:
         key = tuple(sorted(options.items()))
         cache = self._translations.get(key)
         if cache is None:
-            cache = TranslationFileCache(
-                path_or_file_system=self.file_system, sequel=2, **options
-            )
+            cache = TranslationFileCache(path_or_file_system=self.file_system, sequel=2, **options)
             self._translations[key] = cache
         return cache
 
@@ -779,6 +783,8 @@ class BaseParser(ParserPrimitives):
     _files: list[str] = []
     _translations: list[str] = []
     _TC_KWARGS: dict[str, bool | str | None] = {}
+    _LOCALIZED_TRANSLATIONS = False
+    _RELATION_COLUMNS: ClassVar[Mapping[str, Collection[str]] | None] = None
     _parsed_args: BuilderOptions | None
 
     @property
@@ -809,8 +815,15 @@ class BaseParser(ParserPrimitives):
         self.lang: LanguageKey = self.data_context.language
         self.specification = self.data_context.specification
         self.file_system: FileSystem = self.data_context.file_system
-        self.rr: RelationalReader = self.data_context.rr
-        self.tc: TranslationFileCache = self.data_context.translation_cache(**self._TC_KWARGS)
+        self.rr: RelationalReader = (
+            self.data_context.rr
+            if self._RELATION_COLUMNS is None
+            else self.data_context.relational_reader(relation_columns=self._RELATION_COLUMNS)
+        )
+        tc_options = dict(self._TC_KWARGS)
+        if self._LOCALIZED_TRANSLATIONS:
+            tc_options["language"] = self.lang
+        self.tc: TranslationFileCache = self.data_context.translation_cache(**tc_options)
         self.ot: OTFileCache = self.data_context.ot
         self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom
@@ -837,9 +850,7 @@ class BaseParser(ParserPrimitives):
     def _format_custom_hidden(self, string: str) -> str:
         return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
 
-    def _format_description_tags(
-        self, text: str, tag_handler: "TagHandler | None" = None
-    ) -> str:
+    def _format_description_tags(self, text: str, tag_handler: "TagHandler | None" = None) -> str:
 
         tag_handler = tag_handler or _tag_handler_for(self.rr)
         try:
@@ -898,9 +909,7 @@ class BaseParser(ParserPrimitives):
 
         if mod is not None:
             values_by_stat = {
-                stat: self._fix_sign(value, mod["Id"], stat)
-                if isinstance(value, tuple)
-                else value
+                stat: self._fix_sign(value, mod["Id"], stat) if isinstance(value, tuple) else value
                 for stat, value in zip(stats_list, values_list, strict=False)
             }
         else:

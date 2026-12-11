@@ -36,7 +36,7 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Hashable, Iterable, Iterator, Mapping
+from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
 from enum import Enum, IntEnum
 from io import BytesIO
 from typing import Literal, NamedTuple, Protocol, TypeAlias, TypedDict, Union
@@ -510,9 +510,7 @@ class ColumnInfoAccessor(Protocol):
 class FileSpecAccessor(Protocol):
     """The part of a table specification a record reads."""
 
-    def __getitem__(
-        self, key: Literal["virtual_fields"], /
-    ) -> Mapping[str, VirtualField]: ...
+    def __getitem__(self, key: Literal["virtual_fields"], /) -> Mapping[str, VirtualField]: ...
 
 
 class DatRecordParent(Protocol):
@@ -1315,6 +1313,10 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
         Raises error instead of issuing an warning when a relation is broken
     language : str
         language subdirectory in data directory
+    relation_columns : Mapping[str, Collection[str]] or None
+        Optional projection of foreign-key columns to resolve, keyed by
+        logical table name (e.g. "BaseItemTypes.dat"). Unlisted foreign keys
+        stay raw. By default all relations are resolved.
     """,
     )
     def __init__(
@@ -1323,9 +1325,11 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
         specification: Specification = stable.specification,
         language=None,
         *args,
+        relation_columns: Mapping[str, Collection[str]] | None = None,
         **kwargs,
     ):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
+        self._relation_columns = relation_columns
         self.specification = specification
         self._language = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
@@ -1464,8 +1468,14 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
             )
         vf = self._dv_set_value if reader.use_dat_value else self._simple_set_value
 
+        relation_columns = self._relation_columns
+        included = (
+            None if relation_columns is None else relation_columns.get(table_key(file_name), ())
+        )
         for key, spec_row in reader.specification.fields.items():
             if spec_row.key:
+                if included is not None and key not in included:
+                    continue
                 spec_row_key = spec_row.key
                 try:
                     df_other_reader = self[spec_row_key]
@@ -1491,7 +1501,7 @@ class RelationalReader(AbstractFileCache[DatFile, DatReader]):
                 for i, row in enumerate(reader.table_data):
                     try:
                         reader.table_data[i][index] = vf(
-                            row[index],
+                            list.__getitem__(row, index),
                             df_other_reader,
                             key_id,
                             key_offset,

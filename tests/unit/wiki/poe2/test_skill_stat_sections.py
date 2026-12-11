@@ -1,0 +1,87 @@
+from PyPoE.game.formats.translations import TranslationFile
+from PyPoE.wiki.poe2 import skills
+from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
+
+
+class Row(dict):
+    __hash__ = object.__hash__
+
+
+def stat_set(key, label, constants=(), implicit=(), ignored=()):
+    return Row(
+        Id=key,
+        Label={"Text": label},
+        ConstantStats=[{"Id": stat} for stat, _ in constants],
+        ConstantStatsValues=[value for _, value in constants],
+        ImplicitStats=[{"Id": stat} for stat in implicit],
+        IgnoredStats=[{"Id": stat} for stat in ignored],
+    )
+
+
+def translations(text):
+    return TranslationFile(text.encode("utf-16"))
+
+
+def test_falling_thunder_renders_secondary_sections_and_inherited_values(monkeypatch):
+    melee = stat_set("MeleeId", "Melee", [("convert", 60), ("cone", 4)])
+    projectile = stat_set(
+        "ProjectileId",
+        "Projectile",
+        [("convert", 40), ("charge_damage", 50)],
+        implicit=["pierce"],
+        ignored=["cone"],
+    )
+    extra = stat_set("ExtraId", "Aftershock", [("extra", 2)])
+    effect = {"StatSet": melee, "AdditionalStatSets": [projectile]}
+    additional = {"ActiveSkill": None, "StatSet": extra, "AdditionalStatSets": []}
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(source, "_index_for", lambda *_: {})
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    tf = translations(
+        'description\n 1 convert\n 1\n # "Converts {0}%"\n'
+        'description\n 1 pierce\n 1\n # "Pierces all Targets"\n'
+        'description\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\n'
+        'description\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
+    )
+    levels = [
+        {
+            "GemLevel": 1,
+            "FloatStats": [],
+            "BaseResolvedValues": [],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+        }
+    ]
+    actual = source._grouped_stat_text(
+        effect,
+        {"AdditionalGrantedEffects": [additional]},
+        tf,
+        levels,
+        "Converts 60%<br>Cone length is 4 metres",
+    )
+    assert actual == (
+        "'''Melee'''<br>Converts 60%<br>Cone length is 4 metres<br>"
+        "'''Projectile'''<br>Converts 100%<br>Pierces all Targets<br>50% more Damage per Charge<br>"
+        "'''Aftershock'''<br>Triggers 2 Aftershocks"
+    )
+
+
+def test_section_stats_keep_companion_values_and_respect_ignored_stats():
+    statset = stat_set("variant", "Variant", [("min", 7)], ignored=["min"])
+    tags, values = section_values(
+        statset, [None, None], [{"min": 1, "max": 15}, {"min": 2, "max": 20}]
+    )
+    assert tags == ["min"]
+    assert values == {"min": 7, "max": (15, 20)}
+
+
+def test_quality_renders_restricted_and_unrestricted_text_from_zero():
+    tf = translations(
+        'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'
+        'description\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
+    )
+    assert quality_lines(tf, {"charge_damage": 1000, "save_charges": 1000}, "English") == [
+        "(0-20)% more Damage per Charge",
+        "(0-20)% chance to not remove Charges",
+    ]

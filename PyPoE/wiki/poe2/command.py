@@ -21,7 +21,8 @@ class WikiHandler(BaseHandler):
             "poe2wiki",
             help="Build Path of Exile 2 wiki pages",
             epilog=(
-                "Examples:\n"
+                "For a single PoE 2 export, try: pypoe gem 'Falling Thunder' or pypoe item NAME.\n\n"
+                "Advanced examples:\n"
                 "  pypoe_exporter poe2wiki all --wiki-dry-run\n"
                 "  pypoe_exporter poe2wiki ascendancy name Deadeye Titan -w --wiki-dry-run\n"
                 "  pypoe_exporter poe2wiki items item rowid 0 5 --print"

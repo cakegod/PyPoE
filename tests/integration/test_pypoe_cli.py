@@ -136,3 +136,36 @@ def test_wiki_diff_requires_dry_run_before_loading_data(pypoe):
     result = pypoe("poe2wiki", "ascendancy", "name", "Deadeye", "--wiki", "--wiki-diff")
     assert result.returncode == 2
     assert "--wiki-diff requires --wiki --wiki-dry-run" in result.stderr
+
+
+def test_gem_export_help_shows_positional_name(pypoe):
+    result = pypoe("poe2wiki", "skill", "by_gem", "--help")
+    assert result.returncode == 0, result.stderr
+    assert "pypoe poe2wiki skill by_gem Fireball --print" in result.stdout
+    assert "by_gem name Fireball" not in result.stdout
+
+
+def test_quick_unique_is_offline_and_has_clean_output(pypoe, tmp_path):
+    result = pypoe("unique", "Widowhail")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("{{Item\n")
+    assert "Widowhail" in result.stdout
+    target = tmp_path / "export" / "widowhail.wiki"
+    saved = pypoe("unique", "Widowhail", "-o", target)
+    assert saved.returncode == 0, saved.stderr
+    assert not saved.stdout
+    assert target.read_text() == result.stdout
+    missing = pypoe("unique", "No Such Unique", "-o", target, "--quiet")
+    assert missing.returncode == 1 and "No export for 'No Such Unique'" in missing.stderr
+    assert target.read_text() == result.stdout
+
+
+def test_quick_table_prints_json_without_progress(pypoe, tmp_path):
+    root = tmp_path / "game"
+    table = root / "Data" / "Balance" / "ItemClasses.datc64"
+    table.parent.mkdir(parents=True)
+    table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    result = pypoe("table", "ItemClasses", "--data-dir", root)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[0]["filename"] == "ItemClasses.dat"
+    assert "Reading DAT tables" in result.stderr

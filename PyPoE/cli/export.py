@@ -12,6 +12,7 @@ from PyPoE.cli.commands import ConfigHandler, SetupHandler
 from PyPoE.cli.console import OutputHook, run
 from PyPoE.cli.export_config import OPTIONS, config, load_config
 from PyPoE.cli.export_config import setup_config as setup_config
+from PyPoE.cli.quick_export import add_quick_exports
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.table_export.command import add_list_parser
 from PyPoE.table_export.json import JSONExportHandler
@@ -31,8 +32,8 @@ HELP_EXAMPLES = {
     "poe2wiki items item filter": (
         'pypoe_exporter poe2wiki items item filter --filter-id "Metadata/Items/Currency" --print'
     ),
-    "poe2wiki skill": "pypoe_exporter poe2wiki skill by_gem name Fireball --print",
-    "poe2wiki skill by_gem": "pypoe_exporter poe2wiki skill by_gem name Fireball --print",
+    "poe2wiki skill": "pypoe_exporter poe2wiki skill by_gem Fireball --print",
+    "poe2wiki skill by_gem": "pypoe_exporter poe2wiki skill by_gem Fireball --print",
     "poe2wiki skill by_name": "pypoe_exporter poe2wiki skill by_name Fireball --print",
     "poe2wiki skill by_row": "pypoe_exporter poe2wiki skill by_row 0 5 --print",
     "poe2wiki skill by_id": "pypoe_exporter poe2wiki skill by_id FireballPlayer --print",
@@ -105,17 +106,20 @@ def main_cli(argv=None):
 
 def _build_parser(unified):
     prog = "pypoe" if unified else "pypoe_exporter"
-    fetch_example = "pypoe fetch" if unified else "pypoe_fetch"
     main_parser = argparse.ArgumentParser(
         prog=prog,
-        description="Read Path of Exile game data, export tables, and build wiki pages.",
+        description="Read and export Path of Exile game data.",
         epilog=(
-            "Try it (no game installation needed):\n"
-            f"  {prog} poe2wiki uniques --name Widowhail --print\n\n"
-            "Export a PoE 2 table:\n"
-            f"  {fetch_example} --poe2 --tables ItemClasses\n"
-            f"  {prog} dat json out/items.json --poe2 --files ItemClasses\n\n"
-            f"Run '{prog} COMMAND --help' for command options."
+            (
+                "Start here:\n"
+                "  pypoe unique Widowhail          # try it offline, no game data needed\n"
+                "  pypoe fetch --poe2              # get data for gem and item exports\n"
+                '  pypoe gem "Falling Thunder"     # print wiki markup\n\n'
+                "More workflows: pypoe dat --help (batch tables), pypoe poe2wiki --help (wiki tools),\n"
+                "pypoe wiki --help (PoE 1), pypoe config --help (settings).\n"
+            )
+            if unified
+            else f"Run '{prog} COMMAND --help' for command options."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -132,6 +136,7 @@ def _build_parser(unified):
     main_sub = main_parser.add_subparsers(title="commands", metavar="COMMAND")
 
     if unified:
+        add_quick_exports(main_sub)
         fetch_parser = main_sub.add_parser("fetch", help="Download or verify a patch cache")
         fetch.add_arguments(fetch_parser)
         fetch_parser.set_defaults(func=fetch.handle)

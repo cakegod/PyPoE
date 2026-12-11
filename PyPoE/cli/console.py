@@ -114,13 +114,18 @@ class OutputHook:
 
 
 quiet: bool = False
+_progress_to_stderr: bool = False
 
 
-def run(parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]) -> int:
+def run(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]
+) -> int:
     """Run a parsed command with predictable exit status and diagnostics."""
-    global quiet
+    global quiet, _progress_to_stderr
     previous_quiet = quiet
+    previous_progress = _progress_to_stderr
     quiet = args.quiet
+    _progress_to_stderr = getattr(args, "output_only", False)
     if quiet:
         warnings.simplefilter("ignore")
 
@@ -156,6 +161,7 @@ def run(parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Call
         return ExitCode.FAILURE
     finally:
         quiet = previous_quiet
+        _progress_to_stderr = previous_progress
 
 
 @overload
@@ -198,7 +204,7 @@ def console(
     None or str
         if rtr is specified returns formatted message, None otherwise
     """
-    stream = sys.stdout if msg == Msg.default else sys.stderr
+    stream = sys.stdout if msg == Msg.default and not _progress_to_stderr else sys.stderr
     if raw:
         formatted = str(message)
     else:

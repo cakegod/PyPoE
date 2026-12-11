@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from PyPoE.game.storage.bundle import ENCODE_TYPES, Bundle, Index
+from PyPoE.game.storage.bundle import ENCODE_TYPES, Bundle, BundleSpan, Index
 
 
 def _bundle(chunks):
@@ -98,3 +98,25 @@ def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch):
     assert bundle.decompress() == block * 2
     assert lengths == [256, 256]
     assert bundle.payload == block * 2
+
+
+def test_extract_decodes_overlapping_chunks_once(monkeypatch):
+    chunks = [b"a" * 256, b"b" * 256, b"c" * 8]
+    bundle = Bundle()
+    bundle.read(_bundle(chunks))
+    decoded = []
+
+    def decode(chunk, size):
+        decoded.append(chunk)
+        assert len(chunk) == size
+        return chunk
+
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
+    assert bundle.extract(BundleSpan(512, 3)) == b"ccc"
+    assert bundle.extract(BundleSpan(520, 0)) == b""
+    assert decoded == chunks[1:]
+    with pytest.raises(ValueError, match="past the unpacked bundle"):
+        bundle.extract(BundleSpan(519, 2))
+    assert bundle.decompress() == b"".join(chunks)
+    assert decoded == [chunks[1], chunks[2], chunks[0]]

@@ -4,49 +4,51 @@ PyPoE reads Path of Exile game data, exports tables to JSON or Parquet, and
 builds pages for [poe2wiki.net](https://www.poe2wiki.net). You don't need a game
 installation or a wiki account to get started.
 
-## Install and try it
+## Quick start
 
 Requires Python 3.11 or newer. Install into your Python environment:
 
 ```bash
 python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git'
-pypoe --version
-pypoe --quiet poe2wiki uniques --name Widowhail --print
+pypoe unique Widowhail
 ```
 
-The last command prints one page from the bundled unique-item snapshot. It
-makes no network requests and writes nothing. Use `pypoe --help` to explore,
-or `pypoe COMMAND --help` for the options and examples for a command.
+`unique` prints a wiki template from the bundled snapshot. It needs no game
+files or account, makes no network requests, and does not edit the wiki.
+From a checkout, use `uv run pypoe` instead of `pypoe` (for example,
+`uv run pypoe unique Widowhail`). `python -m PyPoE` is also supported.
 
-From a source checkout, run `uv sync --locked` and prefix the commands with
-`uv run --locked`, e.g. `uv run --locked pypoe --help`. You can also use
-`python -m PyPoE` if the `pypoe` launcher isn't on your `PATH`.
-
-## Export your first game table
-
-Run these in the same directory. This downloads only the bundles needed for
-`ItemClasses` and writes the result to `out/itemclasses.json`:
+## Export a gem, item, or table
 
 ```bash
-pypoe fetch --poe2 --patch 0.5.5.10 --tables ItemClasses
-pypoe dat json out/itemclasses.json --poe2 --patch 0.5.5.10 --files ItemClasses
+pypoe fetch --poe2                           # once, if you don't have local data
+pypoe gem "Falling Thunder"                   # Skill wikitext: Melee, Projectile, quality, and levels
+pypoe item "Falling Thunder" -o falling-thunder.wiki  # full Item template for the wiki
+pypoe table ItemClasses -o item-classes.json  # a game table as JSON
 ```
 
-`fetch` defaults to PoE 1; pass `--poe2` on both commands for PoE 2. To find a
-table name before fetching it, run `pypoe dat list --poe2 ItemClass`. This
-searches the schema, not what you've downloaded. To verify an existing cache
-without a network request, add `--check` to the same fetch command. If the
-check fails, run it again without `--check` to repair the cache.
+The short commands default to PoE 2 and print the export to stdout. Use
+`-o FILE` to save instead, or `--quiet` to hide progress and warnings. They
+never publish. `gem` accepts an in-game name or internal gem effect ID. A
+multi-word name can be quoted or typed as-is; each command takes one name.
+Use `pypoe --help` to see the commands and `pypoe gem --help` (or any
+other command's `--help`) for examples and options.
+
+For a table-only download, run `pypoe fetch --poe2 --tables ItemClasses`.
+For gems and items, fetch without `--tables`; they need more than one table.
+To find a table name, use `pypoe dat list --poe2 ItemClass`. Append `--check`
+to a fetch command to verify the cache without downloading. `fetch` without
+`--poe2` still selects PoE 1; export its tables with `pypoe table TABLE --poe1`.
 
 | Data source | How to select it |
 | --- | --- |
-| A patch in the default cache | `--patch VERSION` selects that patch. Without it, an unconfigured exporter looks for the newest local patch in `.cache/pypoe2` or `.cache/pypoe`. |
-| An installation, extracted `Data`, or custom cache | Use `--data-dir PATH`. For a custom `fetch --cache PATH`, point `--data-dir` at `PATH/VERSION`, not the cache parent. |
-| One directory you use often | `pypoe config set poe2_data_dir PATH` for PoE 2, or `pypoe config set ggpk_path PATH` for PoE 1. |
+| Latest local patch | Automatically discovered when no directory or patch is specified. |
+| A specific cached patch | `pypoe gem Fireball --patch VERSION` |
+| An installation, extracted `Data`, or custom cache | Use `--data-dir DIR`. For `fetch --cache DIR`, pass `DIR/VERSION` as the data directory. |
+| A directory to reuse | `pypoe config set poe2_data_dir DIR` for PoE 2, or `pypoe config set ggpk_path DIR` for PoE 1. |
 
-`--patch` and `--data-dir` override automatic discovery and saved paths for
-that run only. Neither option downloads data. Use the same patch when joining
-table references across exports.
+Use the same patch when joining table references across exports. For multiple
+tables or non-default formats, see `pypoe dat --help`.
 
 ### Export to Parquet
 

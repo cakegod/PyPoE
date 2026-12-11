@@ -88,6 +88,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
 from typing import Generic, Literal, NamedTuple, TypeVar, overload
@@ -95,7 +96,7 @@ from typing import Generic, Literal, NamedTuple, TypeVar, overload
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
-from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
 from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
@@ -184,6 +185,7 @@ def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -
     if member is None:
         raise TypeError(f"{enum_name} is missing {member_name}")
     return int(member.value)
+
 
 _custom_translation_file: "TranslationFile | None" = None
 
@@ -308,7 +310,6 @@ class Translation(TranslationReprMixin["TranslationFile"]):
                 etr = tr
 
         return etr
-
 
 
 @dataclass(slots=True)
@@ -1402,9 +1403,8 @@ class TQRelationalData(TranslationQuantifier):
         index_start: int = 0,
         arg_size: int = 1,
     ):
-        self.table = relational_reader[table]
-        if index_column and index_column not in self.table.index:
-            self.table.build_index(index_column)
+        self._reader = relational_reader
+        self._table_name = table
         self.index_column = index_column
         self.value_column = value_column
         self.predicate = predicate
@@ -1418,6 +1418,14 @@ class TQRelationalData(TranslationQuantifier):
             reverse_handler=None if format_value else self.reverse,
             arg_size=arg_size,
         )
+
+    @cached_property
+    def table(self) -> DatReader:
+        # Installing a quantifier need not load its table unless it is used.
+        table = self._reader[self._table_name]
+        if self.index_column and self.index_column not in table.index:
+            table.build_index(self.index_column)
+        return table
 
     def range_format(
         self,
@@ -1469,9 +1477,7 @@ class TQRelationalData(TranslationQuantifier):
         values: list[DatCell] = [r[column] if column else r.rowid for r in rows]
 
         if convert_type == "short":
-            values = [
-                v - 0x10000 if isinstance(v, int) and v & 0x8000 else v for v in values
-            ]
+            values = [v - 0x10000 if isinstance(v, int) and v & 0x8000 else v for v in values]
 
         if len(values) == 1:
             return values[0]
@@ -1484,15 +1490,20 @@ class TQClientString(TranslationQuantifier):
         id: str,
         relational_reader: RelationalReader,
     ):
-        self.table = relational_reader["ClientStrings.dat64"]
-        if "Id" not in self.table.index:
-            self.table.build_index("Id")
+        self._reader = relational_reader
         super().__init__(
             id=id,
             type=self.QuantifierTypes.STRING,
             handler=self.handle,
             reverse_handler=None,
         )
+
+    @cached_property
+    def table(self) -> DatReader:
+        table = self._reader["ClientStrings.dat64"]
+        if "Id" not in table.index:
+            table.build_index("Id")
+        return table
 
     def handle(self, cs_id):
         try:
@@ -1734,6 +1745,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _read(self, buffer, *args, **kwargs):
         translation_index = 0
         self.translations = []
+        language_filter = self._parent.language if self._parent else None
         data = buffer.read().decode("utf-16")
 
         # starts with bom?
@@ -1780,7 +1792,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 language = "English"
                 while t:
                     all_strings_restricted = False
-                    tl = TranslationLanguage(language, parent=translation)
+                    current_language = language
                     tcount = regex_int.search(data, offset, offset_max)
                     if tcount is None:
                         raise ParserError(f"Missing translation string count near offset {offset}")
@@ -1794,6 +1806,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
                         offset_next_lang = language_match.start()
                         language = language_match.group("language") or language
 
+                    # English is also needed for the missing-language fallback.
+                    if language_filter is not None and current_language not in (
+                        "English",
+                        language_filter,
+                    ):
+                        offset = offset_next_lang
+                        continue
+
+                    tl = TranslationLanguage(current_language, parent=translation)
                     for _i in range(0, int(tcount.group())):
                         ts_match = regex_translation_string.search(data, offset, offset_next_lang)
                         if not ts_match:
@@ -2266,6 +2287,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         *args,
         merge_with_custom_file: bool | TranslationFile | None = None,
         sequel=1,
+        language: str | None = None,
         **kwargs,
     ):
         """
@@ -2276,8 +2298,12 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             translation file. If set to True, it will load the default
             translation file located in PyPoE's data directory. Alternatively a
             TranslationFile instance can be passed which then will be used.
+        language : str or None
+            Parse only this language and the English fallback. The default
+            parses every language. Included files use the same setting.
         """
         self.sequel = sequel
+        self.language = language
         if merge_with_custom_file is None or merge_with_custom_file is False:
             self._custom_file = None
         elif merge_with_custom_file is True:

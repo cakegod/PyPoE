@@ -596,6 +596,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     }
 
     # Skip items by class ID
+    _GEM_CLASSES = {"Active Skill Gem", "Meta Skill Gem", "Support Skill Gem"}
+
     _EXCLUDE_CLASSES = {
         "HiddenItem",
         "AtlasUpgradeItem",
@@ -1160,15 +1162,18 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             )
         else:
             self.rr2 = None
-        self._skipped_items = self._build_skip_list()
+        # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
+        self._skipped_items = self._build_skip_list(
+            include_gems=getattr(kwargs.get("parsed_args"), "include_gems", False),
+        )
 
-    def _build_skip_list(self):
+    def _build_skip_list(self, *, include_gems=False):
+        excluded = (
+            self._EXCLUDE_CLASSES - self._GEM_CLASSES if include_gems else self._EXCLUDE_CLASSES
+        )
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
-            if (
-                item["ItemClass"]["Id"] in self._EXCLUDE_CLASSES
-                or item["Id"] in self._SKIP_ITEMS_BY_ID
-            ):
+            if item["ItemClass"]["Id"] in excluded or item["Id"] in self._SKIP_ITEMS_BY_ID:
                 skip_list.add(item["Id"])
             elif item["ItemClass"]["Id"] in self._ITEM_SKIP_PATTERNS:
                 for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClass"]["Id"]]:
@@ -1237,7 +1242,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if additional:
             infobox["additional_skill_ids"] = ", ".join(a["Id"] for a in additional)
 
-        max_level = 19
+        max_level = 20
 
         # Active skills descriptions come from ActiveSkill.dat
         if ge["IsSupport"]:
@@ -1263,15 +1268,11 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             if supportGem["IsLineage"]:
                 infobox["required_level"] = skill_gem["MinLevelReq"]
             else:
-                infobox.pop("required_level")
-                infobox.pop("drop_level")
+                infobox.pop("required_level", None)
+                infobox.pop("drop_level", None)
 
             if gem_type["SupportText"]:
                 infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
-
-        # Skip more complicated skills
-        if ge["AdditionalStatSets"] or additional:
-            return False
 
         primary = OrderedDict()
         self._skill(
@@ -1281,6 +1282,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             msg_name=base_item_type["Name"],
             max_level=max_level,
             skill_gem=skill_gem,
+            gem_effect=gem_type,
         )
 
         for k, v in primary.items():

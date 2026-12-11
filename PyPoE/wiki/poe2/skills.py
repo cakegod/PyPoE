@@ -10,15 +10,15 @@ import posixpath
 import traceback
 import warnings
 from collections import OrderedDict, defaultdict
+from typing import cast
 
-from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.game.formats.stat_filters import StatFilterFile
-from PyPoE.game.formats.translations import StatValue, TranslationFile
+from PyPoE.game.formats.translations import StatRange, StatValue, TranslationFile
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values, stat_values
 from PyPoE.wiki.selection import SkillSelection
 
 __all__ = ["SkillHandler"]
@@ -94,9 +94,8 @@ class SkillHandler(ExporterHandler):
         s_gem.add_argument(
             "name",
             help=(
-                "Visible name (i.e. the name you see in game). Can be "
-                "specified multiple times. If not specified all named "
-                "skills will be exported"
+                "Gem name as displayed in game, or internal gem effect ID. "
+                "Quote names containing spaces. Omit names to export all gem effects."
             ),
             nargs="*",
             type=str,
@@ -289,6 +288,12 @@ class SkillParserShared(parser.BaseParser):
         super().__init__(*args, **kwargs)
         self._skill_stat_filters = None
 
+    def _index_for(self, table_name, column):
+        table = self.rr[table_name]
+        if column not in table.index:
+            table.build_index(column)
+        return table.index[column]
+
     @property
     def skill_stat_filter(self):
         """
@@ -325,7 +330,7 @@ class SkillParserShared(parser.BaseParser):
             tags=stats,
             values=values,
             full_result=True,
-            lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
+            lang=self.lang,
         )
         data["_tr"] = trans_rslt
 
@@ -394,28 +399,25 @@ class SkillParserShared(parser.BaseParser):
         max_level=None,
         msg_name=None,
         skill_gem=None,
+        gem_effect=None,
     ):
         if msg_name is None:
             msg_name = gra_eff["Id"]
 
         stat_set = gra_eff["StatSet"]
 
-        gra_eff_per_lvl = []
-        for row in self.rr["GrantedEffectsPerLevel.dat64"]:
-            if row["GrantedEffect"] == gra_eff:
-                gra_eff_per_lvl.append(row)
-
-        gra_eff_stats_pl = []
-        for row in self.rr["GrantedEffectStatSetsPerLevel.dat64"]:
-            if row["StatSet"] == stat_set:
-                gra_eff_stats_pl.append(row)
+        gra_eff_per_lvl = sorted(
+            self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect").get(gra_eff, ()),
+            key=lambda row: row["Level"],
+        )
+        gra_eff_stats_pl = sorted(
+            self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet").get(stat_set, ()),
+            key=lambda row: row["GemLevel"],
+        )
 
         if (not gra_eff_per_lvl) and (not gra_eff_stats_pl):
             console('No level progression found for "%s". Skipping.' % msg_name, msg=Msg.error)
             return
-
-        gra_eff_per_lvl.sort(key=lambda x: x["Level"])
-        gra_eff_stats_pl.sort(key=lambda x: x["GemLevel"])
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -649,71 +651,37 @@ class SkillParserShared(parser.BaseParser):
         #
         # Quality stats
         #
-        qual_stats = []
-        for row in self.rr["GrantedEffectQualityStats.dat64"]:
-            if row["GrantedEffectsKey"] == gra_eff:
-                qual_stats.append(row)
+        qual_stats = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
+            gra_eff, ()
+        )
 
-        for row in qual_stats:
+        if qual_stats:
             prefix = "quality_type1_"
-
-            # Quality stat data
-            stat_ids = [r["Id"] for r in row["StatsKeys"]]
-
-            abs_stats = [abs(v) for v in row["StatsValuesPermille"]]
-            lowest = max(50, min(1000, min(abs_stats)))
-            breakpoints = [str(v) for v in sorted({1000 / v for v in abs_stats if v and v < 1000})]
-
-            bp_tr = tf.get_translation(
-                tags=stat_ids,
-                values=[v / lowest for v in row["StatsValuesPermille"]],
-                full_result=True,
-                lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
-                restriction="gem_quality",
-            )
-            q40_tr = tf.get_translation(
-                tags=stat_ids,
-                values=[v / 25 for v in row["StatsValuesPermille"]],
-                full_result=True,
-                lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
-                restriction="gem_quality",
-            )
-
-            # Use the translation that shows the most values
-            # e.g. "(5-100)% chance to not pierce" rather than "Cannot pierce"
-            qtr = (
-                q40_tr
-                if sum(len(ts.tags) for ts in q40_tr.string_instances)
-                >= sum(len(ts.tags) for ts in bp_tr.string_instances)
-                else bp_tr
-            )
-
+            values = {}
             lines = []
-            for ts in qtr.string_instances:
-                values = []
-                for stat_id in ts.translation.ids:
-                    try:
-                        v = row["StatsValuesPermille"][stat_ids.index(stat_id)]
-                        values.append((v / 1000, v / 50))
-                    except ValueError:
-                        values.append(0)
-                lines.extend(
-                    ts.format_string(
-                        values=values,
-                        is_range=[bool(v) for v in values],
-                        custom_formatter=str,
-                    ).string.split("\n")
+            for row in qual_stats:
+                for stats_key, values_key in (
+                    ("Stats", "StatsValuesPermille"),
+                    ("AltStats", "AltStatValuesPermille"),
+                ):
+                    bonus = {
+                        stat["Id"]: amount
+                        for stat, amount in zip(row[stats_key], row[values_key], strict=False)
+                        if stat is not None and amount
+                    }
+                    lines.extend(quality_lines(tf, bonus, self.lang))
+                    if stats_key == "Stats":
+                        # Keep alternate bonuses in the tooltip without treating
+                        # them as standard quality in the numeric template fields.
+                        values.update(bonus)
+            if lines:
+                infobox[prefix + "stat_text"] = parser.process_keywords(
+                    self._format_lines(dict.fromkeys(lines))
                 )
-
-            infobox[prefix + "stat_text"] = parser.process_keywords(self._format_lines(lines))
+            breakpoints = sorted({1000 / abs(v) for v in values.values() if abs(v) < 1000})
             if breakpoints:
-                infobox[prefix + "breakpoints"] = ",".join(breakpoints)
-
-            self._write_stats(
-                infobox,
-                zip(stat_ids, row["StatsValuesPermille"], strict=False),
-                prefix,
-            )
+                infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
+            self._write_stats(infobox, values.items(), prefix)
 
         #
         # Special Static Stats like Costs or Duration
@@ -774,14 +742,15 @@ class SkillParserShared(parser.BaseParser):
                 else:
                     minerr = False
 
+                range_stat_ids: list[str]
                 if not maxerr and not minerr:
-                    stat_ids = stat_dict["stats"]
+                    range_stat_ids = cast(list[str], stat_dict["stats"])
                 elif maxerr and not minerr:
-                    stat_ids = stat_dict["stats"]
-                    stat_dict_max = {"values": [0] * len(stat_ids)}
+                    range_stat_ids = cast(list[str], stat_dict["stats"])
+                    stat_dict_max = {"values": [0] * len(range_stat_ids)}
                 elif not maxerr and minerr:
-                    stat_ids = stat_dict_max["stats"]
-                    stat_dict = {"values": [0] * len(stat_ids)}
+                    range_stat_ids = cast(list[str], stat_dict_max["stats"])
+                    stat_dict = {"values": [0] * len(range_stat_ids)}
                 elif maxerr and minerr:
                     console(
                         f'{msg_name} - Neither min or max level value available for "{key}".'
@@ -790,14 +759,12 @@ class SkillParserShared(parser.BaseParser):
                     )
                     continue
 
-                tr_values = []
+                tr_values: list[StatValue] = []
                 for j, value in enumerate(stat_dict["values"]):
-                    tr_values.append((value, stat_dict_max["values"][j]))
+                    tr_values.append(StatRange(value, stat_dict_max["values"][j]))
 
                 # Should only be one
-                line = tf.get_translation(
-                    stat_ids, tr_values, lang=config.get_option(ConfigKey.LANGUAGE, safe=False)
-                )
+                line = tf.get_translation(range_stat_ids, tr_values, lang=self.lang)
                 line = line[0] if line else ""
 
             if line:
@@ -805,48 +772,20 @@ class SkillParserShared(parser.BaseParser):
 
         self._write_stats(infobox, zip(stats, values, strict=False), "static_")
 
-        # Add the attack damage stat from the game data
-        if act_skill:
-            field_stats = (
-                # (
-                #     ('DamageEffectiveness', ),
-                #     ('active_skill_attack_damage_final_permyriad', ),
-                #     0,
-                # ),
-                # (
-                #     ('BaseMultiplier', ),
-                #     ('active_skill_attack_damage_final_permyriad', ),
-                #     0,
-                # ),
-                # (
-                #    ('BaseDuration', ),
-                #    ('base_skill_effect_duration', ),
-                #    0,
-                # ),
-            )
-            added = []
-            for value_keys, tags, default in field_stats:
-                values = [
-                    (level_data[0][key], level_data[max_level - 1][key]) for key in value_keys
-                ]
-                # Account for default (0 = 100%)
-                if values[0] != default:
-                    added.extend(
-                        tf.get_translation(
-                            tags=tags,
-                            values=values,
-                            lang=config.get_option(ConfigKey.LANGUAGE, safe=False),
-                        )
-                    )
-
-            if added:
-                lines = added + lines
-
-        infobox["stat_text"] = parser.process_keywords(self._format_lines(lines))
+        primary_text = parser.process_keywords(self._format_lines(lines))
+        infobox["stat_text"] = self._grouped_stat_text(
+            gra_eff, gem_effect, tf, gra_eff_stats_pl[:max_level], primary_text
+        )
 
         #
         # Output handling for progression
         #
+
+        req_levels = ()
+        if skill_gem and not gra_eff["IsSupport"]:
+            req_levels = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
+                skill_gem["ItemExperienceType"], ()
+            )
 
         # Body
         for i, row in enumerate(level_data):
@@ -857,34 +796,19 @@ class SkillParserShared(parser.BaseParser):
             infobox[prefix] = row["Level"]
             prefix += "_"
 
-            # Level and attribute requirements
-            if not gra_eff["IsSupport"]:
-                # Some effects have no SkillGems row or no experience type.
-                # They still render; only the level/attribute fields are absent.
-                req_levels = []
-                if skill_gem:
-                    if "ItemExperienceType" not in self.rr["ItemExperiencePerLevel.dat64"].index:
-                        self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
-                    req_levels = (
-                        self.rr["ItemExperiencePerLevel.dat64"]
-                        .index["ItemExperienceType"]
-                        .get(skill_gem["ItemExperienceType"], [])
-                    )
+            # Some effects have no SkillGems row or experience type.
+            if skill_gem is not None and i < len(req_levels):
+                infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
 
-                if req_levels and i < len(req_levels):
-                    infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
-
-                    # attributes
-                    attr_map = {
-                        "Str": "strength_requirement",
-                        "Int": "intelligence_requirement",
-                        "Dex": "dexterity_requirement",
-                    }
-                    for attr in ("Str", "Dex", "Int"):
-                        if skill_gem[attr]:
-                            infobox[prefix + attr_map[attr]] = gem_stat_requirement(
-                                req_levels[i]["Level"], skill_gem[attr]
-                            )
+                for attr, field in (
+                    ("Str", "strength_requirement"),
+                    ("Dex", "dexterity_requirement"),
+                    ("Int", "intelligence_requirement"),
+                ):
+                    if skill_gem[attr]:
+                        infobox[prefix + field] = gem_stat_requirement(
+                            req_levels[i]["Level"], skill_gem[attr]
+                        )
 
             # Column handling
             for column, column_data in self._SKILL_COLUMN_MAP:
@@ -926,22 +850,131 @@ class SkillParserShared(parser.BaseParser):
                 prefix,
             )
 
+    def _grouped_stat_text(self, effect, gem_effect, translation, levels, primary_text):
+        additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
+        if not effect["AdditionalStatSets"] and not additional_effects:
+            return primary_text
+
+        def label_for(stat_set, default):
+            return stat_set["Label"]["Text"] if stat_set["Label"] else default
+
+        index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
+        gem_levels = [row["GemLevel"] for row in levels]
+        if not gem_levels:
+            return primary_text
+
+        def local_rows(stat_set):
+            rows = {row["GemLevel"]: row for row in index.get(stat_set, ())}
+            return [rows.get(level) for level in gem_levels]
+
+        def inherited_rows(stat_set, rows):
+            return [stat_values(stat_set, row) for row in rows]
+
+        def section(stat_set, rows, inherited, tf, default_label):
+            tags, values = section_values(stat_set, rows, inherited)
+            translated = tf.get_translation(tags, values, full_result=True, lang=self.lang)
+            lines = [
+                line
+                for _, line in sorted(
+                    zip(translated.tf_indices, translated.found_lines, strict=True)
+                )
+                if line
+            ]
+            if not lines:
+                return None
+            return label_for(stat_set, default_label), parser.process_keywords(
+                self._format_lines(lines)
+            )
+
+        primary_set = effect["StatSet"]
+        sections = [(label_for(primary_set, ""), primary_text)] if primary_text else []
+        inherited = inherited_rows(primary_set, levels)
+        seen = {primary_set["Id"]}
+        for extra in effect["AdditionalStatSets"]:
+            if extra is None or extra["Id"] in seen:
+                continue
+            seen.add(extra["Id"])
+            if result := section(extra, local_rows(extra), inherited, translation, ""):
+                sections.append(result)
+
+        empty = [{} for _ in levels]
+        for granted in additional_effects:
+            if not granted or not granted["StatSet"]:
+                continue
+            active = granted["ActiveSkill"]
+            tf = self.tc[active["StatDescription"]] if active else translation
+            default_label = active["DisplayedName"] if active else ""
+            parent = granted["StatSet"]
+            parent_rows = local_rows(parent)
+            for stat_set in (parent, *granted["AdditionalStatSets"]):
+                if stat_set is None or stat_set["Id"] in seen:
+                    continue
+                seen.add(stat_set["Id"])
+                base = empty if stat_set == parent else inherited_rows(parent, parent_rows)
+                if result := section(stat_set, local_rows(stat_set), base, tf, default_label):
+                    sections.append(result)
+
+        if len(sections) == 1 and sections[0][1] == primary_text:
+            return primary_text
+        # Module:Item already renders stat_text as wikitext; it needs no new arguments.
+        return self._format_lines(
+            f"'''{label}'''<br>{text}" if label else text for label, text in sections
+        )
+
 
 class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
+    # Selection and rendering load their own tables on demand.
+    _files = []
+    _LOCALIZED_TRANSLATIONS = True
+    # Do not follow unrelated foreign keys (e.g. GemEffects -> Mods).
+    # Use the actual schema column, not its virtual alias.
+    _RELATION_COLUMNS = {
+        "ActiveSkills.dat": ("WeaponRequirements",),
+        "ActiveSkillWeaponRequirement.dat": ("WieldableClasses", "String"),
+        "WieldableClasses.dat": ("ItemClass",),
+        "ItemClasses.dat": ("ItemClassCategory",),
+        "GemEffects.dat": ("GrantedEffect", "AdditionalGrantedEffects"),
+        "GrantedEffects.dat": ("ActiveSkill", "StatSet", "CostTypes", "AdditionalStatSets"),
+        "GrantedEffectsPerLevel.dat": ("GrantedEffect",),
+        "GrantedEffectQualityStats.dat": ("GrantedEffect", "Stats", "AltStats"),
+        "GrantedEffectStatSets.dat": ("ConstantStats", "ImplicitStats", "IgnoredStats", "Label"),
+        "GrantedEffectStatSetsPerLevel.dat": ("StatSet", "FloatStats", "AdditionalStats"),
+        "SkillGems.dat": ("BaseItemType", "GemEffects", "ItemExperienceType"),
+        "ItemExperiencePerLevel.dat": ("ItemExperienceType",),
+    }
+
     def by_gem(self, parsed_args):
         parsed_args.allow_skill_gems = True
-        return self.export(
-            parsed_args,
-            self._effects_from_gems(
-                self._column_index_filter(
-                    dat_file_name="GemEffects.dat64",
-                    column_id="Id",
-                    arg_list=parsed_args.name,
-                )
-                if parsed_args.name
-                else self.rr["GemEffects.dat64"]
-            ),
-        )
+        names = parsed_args.name
+        # Older help examples showed a literal "name" before the gem names.
+        if len(names) > 1 and names[0] == "name":
+            names = names[1:]
+        gem_effects = self._gem_effects_by_name(names) if names else self.rr["GemEffects.dat64"]
+        return self.export(parsed_args, self._effects_from_gems(gem_effects))
+
+    def _gem_effects_by_name(self, names):
+        by_id = self._index_for("GemEffects.dat64", "Id")
+        by_name = None
+        effects = []
+        missing = []
+        for name in names:
+            if matches := by_id.get(name):
+                effects.extend(matches)
+                continue
+            if by_name is None:
+                by_name = defaultdict(list)
+                for gem in self.rr["SkillGems.dat64"]:
+                    if base_item := gem["BaseItemType"]:
+                        by_name[base_item["Name"].casefold()].extend(
+                            effect for effect in gem["GemEffects"] if effect is not None
+                        )
+            if matches := by_name.get(name.casefold()):
+                effects.extend(matches)
+            else:
+                missing.append(name)
+        if missing:
+            console("Gem names or effect IDs not found:\n" + "\n".join(missing), msg=Msg.warning)
+        return effects
 
     def _effects_from_named_skills(self, active_skills):
         gra_eff = OrderedDict()
@@ -964,26 +997,23 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
     def export(self, parsed_args, skills):
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
-        for key in self._GEM_EFFECT_COLUMNS:
-            self.rr["GemEffects.dat64"].build_index(key)
-        self.rr["SkillGems.dat64"].build_index("GemEffects")
-        self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
         r = ExporterResult()
+        if not skills:
+            return r
+        gem_effect_indexes = [
+            self._index_for("GemEffects.dat64", key) for key in self._GEM_EFFECT_COLUMNS
+        ]
+        skill_gem_index = self._index_for("SkillGems.dat64", "GemEffects")
+        levels_index = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
         for skill in skills:
             data = OrderedDict()
             max_level = None
             gem_effect = next(
-                (
-                    next(iter(self.rr["GemEffects.dat64"].index[key][skill]))
-                    for key in self._GEM_EFFECT_COLUMNS
-                    if skill in self.rr["GemEffects.dat64"].index[key]
-                ),
+                (next(iter(index[skill])) for index in gem_effect_indexes if skill in index),
                 None,
             )
             skill_gem = (
-                next(iter(self.rr["SkillGems.dat64"].index["GemEffects"][gem_effect]), None)
-                if gem_effect
-                else None
+                next(iter(skill_gem_index.get(gem_effect, ())), None) if gem_effect else None
             )
             if gem_effect and gem_effect["SupportText"]:
                 data["gem_description"] = parser.process_keywords(
@@ -996,11 +1026,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                         msg=Msg.warning,
                     )
                     continue
-                levels = (
-                    self.rr["ItemExperiencePerLevel.dat64"]
-                    .index["ItemExperienceType"]
-                    .get(skill_gem["ExperienceProgression"], [])
-                )
+                levels = levels_index.get(skill_gem["ItemExperienceType"], ())
                 max_level = len(levels) if levels else None
 
             try:
@@ -1010,12 +1036,14 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                     parsed_args=parsed_args,
                     max_level=max_level,
                     skill_gem=skill_gem,
+                    gem_effect=gem_effect,
                 )
             except Exception:
                 console(
                     f'Error when parsing skill "{skill["Id"]}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
+                continue
 
             cond = WikiCondition(
                 data=data,

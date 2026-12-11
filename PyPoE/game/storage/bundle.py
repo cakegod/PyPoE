@@ -109,6 +109,7 @@ class Bundle(AbstractFileReadOnly[None]):
         self.unknown6: int | None = None
         self.chunks: tuple[int, ...] | None = None
         self.data: dict[int, bytes] | bytes = {}
+        self._decoded_chunks: set[int] = set()
 
     @property
     def is_decompressed(self) -> bool:
@@ -150,6 +151,38 @@ class Bundle(AbstractFileReadOnly[None]):
             chunks[i] = raw[offset:end]
             offset = end
         self.data = chunks
+        self._decoded_chunks.clear()
+
+    def _decode_chunk(self, index: int, chunk_size: int, decoded_size: int) -> bytes:
+        chunks = self.data
+        if isinstance(chunks, bytes):
+            raise ValueError("Bundle has been decompressed already")
+        if index not in self._decoded_chunks:
+            size = min(chunk_size, decoded_size - index * chunk_size)
+            if size <= 0:
+                raise ValueError(f"Invalid decoded size for bundle chunk {index}")
+            chunks[index] = bytes(ooz.decompress(chunks[index], size))
+            self._decoded_chunks.add(index)
+        return chunks[index]
+
+    def extract(self, span: BundleSpan) -> bytes:
+        """Extract a file, decoding and caching only the chunks it overlaps."""
+        if isinstance(self.data, bytes):
+            return span.extract(self.data)
+        chunk_size = self.chunk_size
+        decoded_size = self.size_decompressed
+        if not chunk_size or decoded_size is None:
+            raise ValueError("Bundle does not contain a loaded chunk table")
+        if span.end > decoded_size:
+            raise ValueError("Indexed file extends past the unpacked bundle")
+        if span.size == 0:
+            return b""
+        first, offset = divmod(span.offset, chunk_size)
+        last = (span.end - 1) // chunk_size
+        chunks = b"".join(
+            self._decode_chunk(i, chunk_size, decoded_size) for i in range(first, last + 1)
+        )
+        return BundleSpan(offset, span.size).extract(chunks)
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
         """Decode the requested chunks and return the bundle's payload."""
@@ -163,12 +196,11 @@ class Bundle(AbstractFileReadOnly[None]):
         if end is None:
             end = len(chunks)
         for i in range(start, end):
-            size = min(chunk_size, decoded_size - i * chunk_size)
-            if size <= 0:
-                raise ValueError(f"Invalid decoded size for bundle chunk {i}")
-            chunks[i] = bytes(ooz.decompress(chunks[i], size))
+            self._decode_chunk(i, chunk_size, decoded_size)
         payload = b"".join(chunks.values())
-        self.data = payload
+        if len(self._decoded_chunks) == len(chunks):
+            self.data = payload
+            self._decoded_chunks.clear()
         return payload
 
     @property
@@ -234,7 +266,7 @@ class BundleRecord(IndexRecord):
         """
         return "Bundles2/" + self.file_name
 
-    def read(self, file_path_or_raw: FileSource) -> None:
+    def read(self, file_path_or_raw: FileSource, *, decompress: bool = True) -> None:
         """
         Reads the contents of this bundle if they haven't been read already
 
@@ -242,12 +274,16 @@ class BundleRecord(IndexRecord):
         ----------
         file_path_or_raw
             see Bundle.read
+        decompress
+            Decode the whole bundle up front. FileSystem skips this and
+            decodes files on demand instead.
         """
         if self.contents is None:
             contents = Bundle()
             contents.read(file_path_or_raw)
-            contents.decompress()
             self.contents = contents
+        if decompress:
+            self.contents.decompress()
 
 
 @dataclass(frozen=True, slots=True)
@@ -326,7 +362,7 @@ class FileRecord(IndexRecord):
         contents = self.bundle.contents
         if contents is None:
             raise ValueError(f"Bundle {self.bundle.file_name!r} is not loaded")
-        return self.span.extract(contents.payload)
+        return contents.extract(self.span)
 
 
 class DirectoryRecord(IndexRecord):

@@ -1,5 +1,10 @@
 """Tests for the release page hash tool."""
 
+import pytest
+
+from PyPoE.wiki.poe2 import batch
+from PyPoE.wiki.poe2.page import PageCandidate, PageResult
+from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
 
 
@@ -24,6 +29,41 @@ def test_hash_pages_returns_the_known_stream_hash():
 
     assert result == PageHash(
         sha256="e061995ce9414d4e4c8bdf885b6ec806835f51eab286a6bad348e602bf7df0b1",
-        bytes=10,
+        byte_count=10,
         pages=1,
     )
+
+
+def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys):
+    original = batch.AllCommandHandler._render_result
+
+    def fake_export_main(argv):
+        handler = object.__new__(batch.AllCommandHandler)
+        handler._render_result(
+            [PageResult("body", candidates=(PageCandidate("Title"),))],
+            None,
+        )
+        return 0
+
+    monkeypatch.setattr(page_hash.export, "main", fake_export_main)
+
+    assert page_hash.main(["--patch", "test"]) == 0
+    assert page_hash.main(["--patch", "test"]) == 0
+
+    output = capsys.readouterr().out
+    assert output.count("PAGES 1") == 2
+    assert batch.AllCommandHandler._render_result is original
+
+
+def test_main_restores_the_renderer_after_a_failure(monkeypatch):
+    original = batch.AllCommandHandler._render_result
+
+    def fake_export_main(argv):
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(page_hash.export, "main", fake_export_main)
+
+    with pytest.raises(RuntimeError, match="stop"):
+        page_hash.main([])
+
+    assert batch.AllCommandHandler._render_result is original

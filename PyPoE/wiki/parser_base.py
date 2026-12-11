@@ -26,8 +26,8 @@ StatValues = tuple[int, int]
 
 
 def get_language() -> Language:
-    """Return the configured exporter language as a checked value."""
-    language = config.get_option(ConfigKey.LANGUAGE)
+    """Return the configured language, defaulting to English when unset."""
+    language = config.option.get(ConfigKey.LANGUAGE, "English")
     if not isinstance(language, str) or not language:
         raise TypeError("The configured language must be a non-empty string")
     return Language(language)

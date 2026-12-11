@@ -3,10 +3,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from PyPoE.cli.export_config import config
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.builders import WIKI_BUILDERS
@@ -80,6 +82,11 @@ def item_data(tmp_path):
         )
     )
     return context
+
+
+def test_language_defaults_to_english_when_unset(monkeypatch):
+    monkeypatch.delitem(config.option, "language", raising=False)
+    assert get_language() == "English"
 
 
 def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, monkeypatch):

@@ -65,6 +65,8 @@ model commits. All three runs are in one process; the page hash held in each.
 Peak RSS grows after the first run because the process keeps caches; use the
 first run for a clean RSS. Wall time is context only. Compare CPU seconds from
 now on. Reject a commit whose three-run CPU minimum is above 171.806 s.
+The benchmark prints `BENCH_GUARD ... passed=...` and exits nonzero above the
+limit, so the guard is enforced by the command.
 
 ```bash
 .venv/bin/python tools/release/bench_wiki.py --patch 0.5.5.10

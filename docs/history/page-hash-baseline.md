@@ -26,11 +26,10 @@ zero failures and a repeatable hash, not equality with the old record.
 | Command | `poe2wiki --patch 1.0.0.1 all --wiki-dry-run` |
 | Pages | **30,876** |
 | Failures | **0** |
-| Stream bytes | **24,361,943** |
-| SHA-256 | `b1fc5ddbd704da0d43dfc625876227b1239ef50546e447aa195d7f122946a245` |
-| Wall time | 168.772 s |
-| CPU time | 169.366 s |
-| Peak RSS | 2,026.4 MB |
+| Stream bytes | **24,596,849** |
+| SHA-256 | `814eb32fe12ef355f2bb51d3986b575bba257355397d1e11e6031379364116e0` |
+| Wall time | 149.1 s |
+| Peak RSS | 2,249.2 MB |
 
 Reproduce the hash with:
 
@@ -41,7 +40,7 @@ Reproduce the hash with:
 The command prints the normal builder summary and then:
 
 ```text
-PAGE_HASH b1fc5ddb... BYTES 24361943 PAGES 30876
+PAGE_HASH 814eb32f... BYTES 24596849 PAGES 30876
 ```
 
 For wall, CPU and RSS, run one benchmark:
@@ -58,20 +57,24 @@ This record is one run on 2026-12-11. The hash was taken after the missing-colum
 skip was changed to preserve virtual fields, which is the same behavior as the
 0.5.5.10 baseline.
 
-### Known 1.0.0.1 input gaps
+### Resolved 1.0.0.1 input gaps
 
-The CDN returns HTTP 403 for some optional bundles. The export still builds all
-pages, but these pages have less input:
+The 403 responses were temporary. The CDN now serves every named bundle, so the
+fetch includes all `Metadata/Items/**/*.it` files and the Chayula league graph.
+The named `SanctumKey.it` and `AbstractCurrency.it` files are cached.
 
-* `Metadata/LeagueSkillGraphs/ChayulaTreePassiveSkillGraph.psg` is not available.
-  The Chayula league passives render without graph coordinates.
-* Some item `.it` bundles are not available, such as `SanctumKey.it` and
-  `AbstractCurrency.it`. Those items fall back to their base `.it` file, so a
-  tag or description can be missing.
-* The optional `IncursionRooms.dat` table is absent, so the incursion room
-  builder does not run.
-* Five 1.0 stat quantifiers have no table in the 0.5 schema. Their numeric
-  values render as `<unknown>` until the tables are named.
+* `PassiveSkills` has no reminder text column in 1.0. The old
+  `ReminderStrings` path is 0.5.5.10 only; the 1.0 overlay drops the field and
+  its `ReminderTextKeys` alias. No 1.0 page has passive reminder text because
+  the game no longer ships it.
+* `IncursionRooms.dat` is absent and was not renamed. `Incursion2Rooms.dat` is
+  the different Incursion 2 mechanic and cannot fill the old room pages. The
+  old builder and its registry entry are deleted.
+* The five quantifiers now use 1.0 tables. `IndexableMonsterMods.Index` maps to
+  a 0-based `Mods` row for the Headhunter and affinity names;
+  `ConquerorsCurrencyTypes` supplies the reforge currency name. A stat range
+  that covers several monster mods renders one `<Monster Mod>` placeholder
+  instead of the old fake `(<unknown>-<unknown>)` range.
 
 ## What the hash covers
 

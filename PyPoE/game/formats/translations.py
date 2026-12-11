@@ -91,7 +91,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, Literal, NamedTuple, TypeAlias, TypeVar, overload
+from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypeVar, overload
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -101,6 +101,8 @@ from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
+    "CUSTOM_HIDDEN",
+    "MarkerKind",
     "TranslationFile",
     "TranslationFileCache",
     "custom_translation_file",
@@ -110,6 +112,12 @@ __all__ = [
 ]
 
 CUSTOM_TRANSLATION_FILE = os.path.join(DATA_DIR, "custom_descriptions.txt")
+
+MarkerKind = NewType("MarkerKind", str)
+"""Kind of marker a translation quantifier attaches to a formatted line."""
+
+CUSTOM_HIDDEN = MarkerKind("custom_hidden")
+"""Marker that hides the line from the normal stat display."""
 
 regex_translation_string = re.compile(
     r"^"
@@ -337,7 +345,7 @@ class TranslationStringFormatResult:
     values: list[QuantifiedValue]
     extra_strings: dict[str, str]
     formatted_values: list[tuple[str, str] | None]
-    markers: frozenset[str] = frozenset()
+    markers: frozenset[MarkerKind] = frozenset()
 
 
 class TranslationStringMatch(NamedTuple):
@@ -1048,7 +1056,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
     def __init__(self):
         self.index_handlers: dict[str, list[int]] = defaultdict(list)
         self.string_handlers: dict[str, list[str]] = defaultdict(list)
-        self.marker_handlers: dict[str, list[str]] = defaultdict(list)
+        self.marker_handlers: dict[MarkerKind, list[str]] = defaultdict(list)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationQuantifierHandler):
@@ -1171,7 +1179,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
                     self.string_handlers[handler.id] = args
                 elif handler.type == TranslationQuantifier.QuantifierTypes.MARKER:
-                    self.marker_handlers[handler.id] = args
+                    self.marker_handlers[MarkerKind(handler.id)] = args
             else:
                 # TODO: Throwing an error here prevents anything from being done when an
                 # unrecognized quanitfier is read, whether or not we end up using that
@@ -1186,7 +1194,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
     ) -> tuple[
         list[QuantifiedValue],
         dict[str, str],
-        frozenset[str],
+        frozenset[MarkerKind],
         list["TranslationQuantifier"],
     ]:
         """
@@ -1607,7 +1615,7 @@ class TranslationResult(TranslationReprMixin[object]):
         source_values,
         extra_strings,
         string_instances,
-        markers: list[frozenset[str]] | None = None,
+        markers: list[frozenset[MarkerKind]] | None = None,
     ):
         self.found: list[Translation] = found
         self.found_lines: list[str] = found_lines
@@ -1623,7 +1631,7 @@ class TranslationResult(TranslationReprMixin[object]):
         self.source_ids: list[str] = source_ids
         self.source_values: list[int] | list[tuple[int, int]] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
-        self.markers: list[frozenset[str]] = markers if markers is not None else []
+        self.markers: list[frozenset[MarkerKind]] = markers if markers is not None else []
         self.string_instances: list[TranslationString] = string_instances
 
     @property
@@ -2201,7 +2209,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         unused = []
         values_parsed = []
         extra_strings = []
-        markers: list[frozenset[str]] = []
+        markers: list[frozenset[MarkerKind]] = []
         string_instances = []
         formatted_values = {}
         for i, tr in enumerate(trans_found):

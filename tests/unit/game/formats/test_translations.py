@@ -600,7 +600,7 @@ def test_marker_and_text_quantifiers_are_handled_differently():
         id="test_bad_text_quantifier", type=types.STRING, handler=lambda: True
     )
     try:
-        handler.marker_handlers[marker.id] = []
+        handler.marker_handlers[translations.MarkerKind(marker.id)] = []
         handler.string_handlers[text.id] = []
         _quantified, strings, markers, _formats = handler.handle([], [])
         assert markers == {marker.id}

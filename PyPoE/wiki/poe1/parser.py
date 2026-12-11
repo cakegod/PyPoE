@@ -38,6 +38,7 @@ from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.translations import (
+    CUSTOM_HIDDEN,
     MissingIdentifierWarning,
     TranslationFile,
     TranslationFileCache,
@@ -1573,7 +1574,7 @@ class BaseParser(ParserPrimitives):
             for i, line in enumerate(result.lines):
                 if line:
                     # Append "(Hidden)" to custom hidden stats
-                    if "custom_hidden" in result.markers[i]:
+                    if CUSTOM_HIDDEN in result.markers[i]:
                         line = self._format_custom_hidden(line)
 
                     # Format veiled stats

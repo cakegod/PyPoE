@@ -1109,7 +1109,11 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     @classmethod
     def init(cls):
-        cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(cls.handlers.keys()), re.UNICODE)
+        names = dict(cls.handlers)
+        overrides = _QUANTIFIER_OVERRIDES.get()
+        if overrides:
+            names.update(overrides)
+        cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(names), re.UNICODE)
 
     def diff(self, other: "TranslationQuantifierHandler") -> None:
         if not isinstance(other, TranslationQuantifierHandler):
@@ -2697,6 +2701,34 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
 
     # PoE2
     if relational_reader.specification.sequel == 2:
+        patch = getattr(relational_reader.specification, "poe2_patch", None) or ()
+        is_1_0 = patch >= (1, 0, 0, 1)
+        if is_1_0:
+            TQRelationalData(
+                id="soul_entrapment_soul_name",
+                relational_reader=relational_reader,
+                table="SoulCores.dat64",
+                value_column="BaseItemType",
+                format_value=lambda row: row["Name"],
+                placeholder="<Soul Core>",
+            )
+
+            # 1.0.0.1 adds stat descriptions for tables that the generated
+            # 0.5.5.10 schema does not describe. Keep the lines readable until
+            # those tables have names in the schema.
+            for quantifier_id in (
+                "conquerors_reforge_currency_hash_index",
+                "headhunter_indexable_monster_mod_name",
+                "greater_affinity",
+                "lesser_affinity",
+                "medium_affinity",
+            ):
+                TranslationQuantifier(
+                    id=quantifier_id,
+                    type=TranslationQuantifier.QuantifierTypes.STRING,
+                    handler=lambda value: "<unknown>",
+                )
+
         TQRelationalData(
             id="ultimatum_wager_type_hash",
             relational_reader=relational_reader,

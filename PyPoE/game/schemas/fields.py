@@ -251,6 +251,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
 
     sequel: int
     constants: ModuleType
+    poe2_patch: tuple[int, ...] | None = None
 
     def __init__(
         self,

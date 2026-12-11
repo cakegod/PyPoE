@@ -22,10 +22,6 @@ from PyPoE.wiki.wikitext import ColumnMap
 __all__ = ["ModParser", "ModsHandler"]
 
 
-class OutOfBoundsWarning(UserWarning):
-    pass
-
-
 class ModWikiCondition(parser.WikiCondition):
     COPY_KEYS = ("tier_text",)
     COPY_CONDITIONS = {

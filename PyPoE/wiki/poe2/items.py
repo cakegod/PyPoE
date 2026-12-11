@@ -72,30 +72,27 @@ def _type_factory(
     skip_warning=False,
 ):
     def func(self, infobox, base_item_type, extended_type=None):
-        if data_file == "BaseItemTypes.dat64":
-            data = base_item_type
-        else:
-            file: Table = self.rr[data_file]
-            data_type = extended_type or base_item_type
-            idx = data_type[row_index] if row_index else data_type.rowid
+        file: Table = self.rr[data_file]
+        data_type = extended_type or base_item_type
+        idx = data_type[row_index] if row_index else data_type.rowid
 
-            file.ensure_index(index_column)
+        file.ensure_index(index_column)
 
-            data: DatRecord | list[DatRecord] = []
-            try:
-                data = file.index[index_column][idx]
-            except KeyError:
-                pass
-            if not data:
-                if not skip_warning:
-                    warnings.warn(f'Missing {data_file} info for "{base_item_type["Name"]}"')
-                return fail_condition
-            elif not isinstance(data, DatRecord):
-                # Handle missing @unique on schema column
-                if len(data) == 1:
-                    data = data[0]
-                else:
-                    raise Exception(f"Multiple matches found for {game_id(base_item_type)}")
+        data: DatRecord | list[DatRecord] = []
+        try:
+            data = file.index[index_column][idx]
+        except KeyError:
+            pass
+        if not data:
+            if not skip_warning:
+                warnings.warn(f'Missing {data_file} info for "{base_item_type["Name"]}"')
+            return fail_condition
+        elif not isinstance(data, DatRecord):
+            # Handle missing @unique on schema column
+            if len(data) == 1:
+                data = data[0]
+            else:
+                raise Exception(f"Multiple matches found for {game_id(base_item_type)}")
 
         parser.apply_simple_column_map(infobox, data_mapping, data)
 
@@ -259,8 +256,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         "Meta Skill Gem",
         "InstanceLocalItem",
     )
-
-    _DROP_DISABLED_ITEMS_BY_ID = set()  # Leave empty
 
     # For some reason these items have different drop level in game and in BaseItemTypes.dat
     _DROP_LEVEL_BY_ID = {
@@ -1994,14 +1989,16 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         "InstanceLocalItem": (_type_currency,),
     }
 
-    _conflict_active_skill_gems_map = {
-        "Metadata/Items/Gems/SkillGemArcticArmour": True,
-        "Metadata/Items/Gems/SkillGemPhaseRun": True,
-        "Metadata/Items/Gems/SkillGemLightningTendrils": True,
-    }
+    _conflict_active_skill_gem_ids = frozenset(
+        {
+            "Metadata/Items/Gems/SkillGemArcticArmour",
+            "Metadata/Items/Gems/SkillGemPhaseRun",
+            "Metadata/Items/Gems/SkillGemLightningTendrils",
+        }
+    )
 
     def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
-        if game_id(base_item_type) not in self._conflict_active_skill_gems_map:
+        if game_id(base_item_type) not in self._conflict_active_skill_gem_ids:
             return None
         return base_item_type["Name"]
 
@@ -2297,10 +2294,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                         infobox[key] = icon
                     else:
                         infobox[key] = self.rr2["BaseItemTypes.dat64"][base_item_type.rowid]["Name"]
-
-                # putting this last since it's usually manually added
-                if m_id in self._DROP_DISABLED_ITEMS_BY_ID:
-                    infobox["drop_enabled"] = False
 
                 inventory_icon = infobox.get("inventory_icon") or page
                 if ":" in inventory_icon:

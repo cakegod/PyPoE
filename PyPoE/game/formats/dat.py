@@ -87,6 +87,18 @@ ColumnIndex = NewType("ColumnIndex", int)
 ColumnName: TypeAlias = FieldName
 """Name of a column, as defined by the specification of the table."""
 
+RelationColumns: TypeAlias = Mapping[TableName, Collection[ColumnName]]
+"""Source columns to resolve per table; ``None`` means every relation."""
+
+
+class RelationTarget(NamedTuple):
+    """Where a foreign key points: table, target column and row offset."""
+
+    table: TableName
+    column: ColumnName | None
+    offset: int
+
+
 DataSize: TypeAlias = int
 """Size in bytes."""
 
@@ -126,10 +138,6 @@ StoredCell: TypeAlias = Union[DatCell, "DatValue"]
 Values are :class:`DatValue` instances when the reader was created with
 ``use_dat_value`` and decoded cells otherwise.
 """
-
-DatValueContent: TypeAlias = DatCell | DataPointer
-"""Everything a :class:`DatValue` can hold in its ``value`` slot."""
-
 
 ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
 """Values of a ``zip`` virtual field; the columns are zipped lazily."""
@@ -233,7 +241,7 @@ class DatValue:
         "_target",
     ]
 
-    value: DatValueContent | None
+    value: DatCell | DataPointer | None
     size: DataSize | None
     offset: DataOffset | None
     parent: Union["DatValue", "Table", None]
@@ -242,7 +250,7 @@ class DatValue:
 
     def __init__(
         self,
-        value: DatValueContent | None = None,
+        value: DatCell | DataPointer | None = None,
         offset: DataOffset | None = None,
         size: DataSize | None = None,
         parent: Union["DatValue", "Table", None] = None,
@@ -497,10 +505,6 @@ class DatValue:
             return self.value
 
 
-CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
-"""A decoded cell or the nested list of cells of a ``ref|list`` column."""
-
-
 class ColumnInfoAccessor(Protocol):
     """The part of a column layout a record reads."""
 
@@ -695,6 +699,10 @@ class IndexResult(list[DatRecord]):
         if name in ("rowid", "parent", "iter", "keys"):
             return getattr(self.only(), name)
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
+
+
+CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
+"""A raw value produced by a cast, before it is stored in a row."""
 
 
 IndexKey: TypeAlias = CellValue | CellBytes | Enum | DatRecord
@@ -1350,11 +1358,11 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         specification: Specification = stable.specification,
         language: Language | None = None,
         *args,
-        relation_columns: Mapping[str, Collection[str]] | None = None,
+        relation_columns: RelationColumns | None = None,
         **kwargs,
     ):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
-        self._relation_columns = relation_columns
+        self._relation_columns: RelationColumns | None = relation_columns
         self.specification = specification
         self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
@@ -1378,17 +1386,17 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         options["x64"] = table_is_64bit(file_name)
         return options
 
-    def _set_value(self, obj, other, key, offset):
+    def _set_value(self, obj, other, target_column, target_offset):
         if obj is None:
             obj = None
-        elif key:
+        elif target_column:
             try:
-                obj = other.index[key][obj]
+                obj = other.index[target_column][obj]
                 if not obj:
                     raise KeyError(obj)
             except KeyError as exc:
                 msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
-                    key,
+                    target_column,
                     obj,
                     other.file_name,
                 )
@@ -1402,10 +1410,10 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         else:
             # offset is default 0
             try:
-                obj = other[obj - offset]
+                obj = other[obj - target_offset]
             except IndexError as exc:
                 msg = "Did not find proper value at index %s in %s" % (
-                    obj - offset,
+                    obj - target_offset,
                     other.file_name,
                 )
                 if self.raise_error_on_missing_relation:
@@ -1418,7 +1426,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             except ValueError as exc:
                 # probably need to add a value to the enum in <game>constants.py
                 msg = "Did not find proper value for %s in %s" % (
-                    obj - offset,
+                    obj - target_offset,
                     other,
                 )
                 if self.raise_error_on_missing_relation:
@@ -1430,21 +1438,21 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     obj = None
         return obj
 
-    def _dv_set_value(self, value, other, key, offset):
+    def _dv_set_value(self, value, other, target_column, target_offset):
         if value.is_pointer:
-            self._dv_set_value(value.child, other, key, offset)
+            self._dv_set_value(value.child, other, target_column, target_offset)
         elif value.is_list:
-            [self._dv_set_value(dv, other, key, offset) for dv in value.children]
+            [self._dv_set_value(dv, other, target_column, target_offset) for dv in value.children]
         else:
-            value.value = self._set_value(value.value, other, key, offset)
+            value.value = self._set_value(value.value, other, target_column, target_offset)
 
         return value
 
-    def _simple_set_value(self, value, other, key, offset):
+    def _simple_set_value(self, value, other, target_column, target_offset):
         if isinstance(value, list):
-            return [self._set_value(item, other, key, offset) for item in value]
+            return [self._set_value(item, other, target_column, target_offset) for item in value]
         else:
-            return self._set_value(value, other, key, offset)
+            return self._set_value(value, other, target_column, target_offset)
 
     def _get_file_instance_args(self, file_name, *args, **kwargs):
         opts = super()._get_file_instance_args(file_name)
@@ -1497,15 +1505,17 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         included = (
             None if relation_columns is None else relation_columns.get(table_key(file_name), ())
         )
-        for key, spec_row in reader.specification.fields.items():
-            if spec_row.key:
-                if included is not None and key not in included:
+        for source_column, field_spec in reader.specification.fields.items():
+            if field_spec.key:
+                if included is not None and source_column not in included:
                     continue
-                spec_row_key = spec_row.key
+                relation = RelationTarget(
+                    TableName(field_spec.key), field_spec.key_id, field_spec.key_offset
+                )
                 try:
-                    df_other_reader = self[spec_row_key]
+                    df_other_reader = self[relation.table]
                 except FileNotFoundError as exc:
-                    msg = f'Did not find table {spec_row_key} for foreign ref column "{key}" in {file_name}'
+                    msg = f'Did not find table {relation.table} for foreign ref column "{source_column}" in {file_name}'
                     if self.raise_error_on_missing_relation:
                         raise SpecificationError(
                             SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
@@ -1514,22 +1524,24 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                         warnings.warn(msg, SpecificationWarning)
                         continue
 
-                key_id = spec_row.key_id
-                key_offset = spec_row.key_offset
                 # Don't need to rebuild the index if it was specified as generic
                 # read option already.
-                if not self.read_options.get("auto_build_index") and not key_offset and key_id:
-                    df_other_reader.build_index(key_id)
+                if (
+                    not self.read_options.get("auto_build_index")
+                    and not relation.offset
+                    and relation.column
+                ):
+                    df_other_reader.build_index(relation.column)
 
-                index = reader.table_columns[key]["index"]
+                index = reader.table_columns[source_column]["index"]
 
                 for i, row in enumerate(reader.table_data):
                     try:
                         reader.table_data[i][index] = vf(
                             list.__getitem__(row, index),
                             df_other_reader,
-                            key_id,
-                            key_offset,
+                            relation.column,
+                            relation.offset,
                         )
                     except SpecificationError as e:
                         raise SpecificationError(
@@ -1538,17 +1550,20 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                             % {
                                 "fn": file_name,
                                 "row": i,
-                                "cn": key,
-                                "on": spec_row.key,
+                                "cn": source_column,
+                                "on": relation.table,
                                 "msg": e.msg,
                             },
                         ) from e
-            elif spec_row.enum:
-                const_enum = getattr(self.specification.constants, spec_row.enum)
-                index = reader.table_columns[key]["index"]
+            elif field_spec.enum:
+                const_enum = getattr(self.specification.constants, field_spec.enum)
+                index = reader.table_columns[source_column]["index"]
                 for i, row in enumerate(reader.table_data):
                     reader.table_data[i][index] = vf(
-                        value=row[index], other=const_enum, key=None, offset=0
+                        value=row[index],
+                        other=const_enum,
+                        target_column=None,
+                        target_offset=0,
                     )
 
         return df

@@ -177,7 +177,7 @@ StatValue = StatInput
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
 
-DatCell: TypeAlias = StatNumber | str | DatRecord | None
+TranslationCell: TypeAlias = StatNumber | str | DatRecord | None
 """A single value read from a dat table cell (or produced by a quantifier)."""
 
 
@@ -1497,13 +1497,13 @@ class TQRelationalData(TranslationQuantifier):
         result: DatRecord | list[DatRecord],
         column: str | None = None,
         convert_type: str | None = None,
-    ) -> DatCell | list[DatCell]:
+    ) -> TranslationCell | list[TranslationCell]:
         rows = [result] if isinstance(result, DatRecord) else list(result)
 
         if self.predicate:
             rows = [r for r in rows if r[self.predicate[0]] == self.predicate[1]]
 
-        values: list[DatCell] = [r[column] if column else r.rowid for r in rows]
+        values: list[TranslationCell] = [r[column] if column else r.rowid for r in rows]
 
         if convert_type == "short":
             values = [v - 0x10000 if isinstance(v, int) and v & 0x8000 else v for v in values]

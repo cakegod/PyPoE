@@ -26,28 +26,52 @@ zero failures and a repeatable hash, not equality with the old record.
 | Command | `poe2wiki --patch 1.0.0.1 all --wiki-dry-run` |
 | Pages | **30,876** |
 | Failures | **0** |
-| Stream bytes | **24,361,823** |
-| SHA-256 | `10671b685ade7babcc7e53d0c71d94c8f1f91000de3d8f31db9eaa43dd52428e` |
-| Wall time | 172.915 s |
-| CPU time | 173.632 s |
+| Stream bytes | **24,361,943** |
+| SHA-256 | `b1fc5ddbd704da0d43dfc625876227b1239ef50546e447aa195d7f122946a245` |
+| Wall time | 168.772 s |
+| CPU time | 169.366 s |
 | Peak RSS | 2,026.4 MB |
 
-Reproduce with:
+Reproduce the hash with:
 
 ```bash
-.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.1
+.venv/bin/python tools/release/page_hash.py --patch 1.0.0.1
 ```
 
 The command prints the normal builder summary and then:
 
 ```text
-PAGE_HASH 10671b68... BYTES 24361823 PAGES 30876
+PAGE_HASH b1fc5ddb... BYTES 24361943 PAGES 30876
 ```
 
-This record is one run on 2026-12-11. The 0.5.5.10 CPU guard above is not a
-limit for 1.0.0.1; the data and page count differ. The hash was taken after the
-missing-column skip was changed to preserve virtual fields, which is the same
-behavior as the 0.5.5.10 baseline.
+For wall, CPU and RSS, run one benchmark:
+
+```bash
+.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.1
+```
+
+It prints a `BENCH` line. Its final guard still uses the 0.5.5.10 CPU limit, so
+it can exit 1 for 1.0.0.1 even when all pages build. The 0.5.5.10 CPU guard is
+not a limit for 1.0.0.1; the data and page count differ.
+
+This record is one run on 2026-12-11. The hash was taken after the missing-column
+skip was changed to preserve virtual fields, which is the same behavior as the
+0.5.5.10 baseline.
+
+### Known 1.0.0.1 input gaps
+
+The CDN returns HTTP 403 for some optional bundles. The export still builds all
+pages, but these pages have less input:
+
+* `Metadata/LeagueSkillGraphs/ChayulaTreePassiveSkillGraph.psg` is not available.
+  The Chayula league passives render without graph coordinates.
+* Some item `.it` bundles are not available, such as `SanctumKey.it` and
+  `AbstractCurrency.it`. Those items fall back to their base `.it` file, so a
+  tag or description can be missing.
+* The optional `IncursionRooms.dat` table is absent, so the incursion room
+  builder does not run.
+* Five 1.0 stat quantifiers have no table in the 0.5 schema. Their numeric
+  values render as `<unknown>` until the tables are named.
 
 ## What the hash covers
 

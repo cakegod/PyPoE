@@ -3357,6 +3357,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
 
         name = infobox.get("name", base_item_type["Name"])
+        if not isinstance(name, str):
+            raise TypeError("Item name must be a string")
         cls_id = base_item_type["ItemClassesKey"]["Id"]
         m_id = base_item_type["Id"]
         override = self._NAME_OVERRIDE_BY_ID[language].get(m_id)

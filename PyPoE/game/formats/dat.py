@@ -46,9 +46,7 @@ from typing import (
     Protocol,
     TypeAlias,
     TypedDict,
-    TypeVar,
     Union,
-    overload,
 )
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
@@ -129,10 +127,6 @@ Values are :class:`DatValue` instances when the reader was created with
 DatValueContent: TypeAlias = DatCell | DataPointer
 """Everything a :class:`DatValue` can hold in its ``value`` slot."""
 
-IndexKey = NewType("IndexKey", object)
-"""A key stored in one column's lookup map."""
-
-_LookupDefault = TypeVar("_LookupDefault")
 
 ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
 """Values of a ``zip`` virtual field; the columns are zipped lazily."""
@@ -700,45 +694,11 @@ class IndexResult(list[DatRecord]):
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
-class IndexMap:
-    """One column's lookup map from a cell value to its rows.
+IndexKey: TypeAlias = CellValue | CellBytes | Enum | DatRecord
+"""A value stored as a key in one column's lookup map."""
 
-    Lookups accept the raw cell value. Storage uses :class:`IndexKey`, so the
-    two meanings of "index" (map and column position) stay separate.
-    """
-
-    __slots__ = ["_reader", "_column", "_rows"]
-
-    def __init__(self, reader: "Table", column: ColumnName):
-        self._reader = reader
-        self._column = column
-        self._rows: dict[IndexKey, IndexResult] = {}
-
-    def __getitem__(self, key: object) -> IndexResult:
-        index_key = IndexKey(key)
-        result = self._rows.get(index_key)
-        if result is None:
-            result = IndexResult(self._reader, self._column)
-            self._rows[index_key] = result
-        return result
-
-    @overload
-    def get(self, key: object) -> IndexResult | None: ...
-
-    @overload
-    def get(self, key: object, default: _LookupDefault) -> IndexResult | _LookupDefault: ...
-
-    def get(self, key: object, default: object = None) -> IndexResult | object:
-        return self._rows.get(IndexKey(key), default)
-
-    def __iter__(self) -> Iterator[IndexKey]:
-        return iter(self._rows)
-
-    def __len__(self) -> int:
-        return len(self._rows)
-
-    def __contains__(self, key: object) -> bool:
-        return key in self._rows
+IndexMap: TypeAlias = defaultdict[IndexKey, IndexResult]
+"""One column's lookup map from a cell value to its rows."""
 
 
 class Table(ReprMixin):
@@ -933,7 +893,7 @@ class Table(ReprMixin):
                 columns.add(aliases.get(c, c))
 
         for column in columns:
-            lookup = IndexMap(self, column)
+            lookup: IndexMap = defaultdict(lambda column=column: IndexResult(self, column))
             self.index[column] = lookup
             for alias in inv_alias[column]:
                 self.index[alias] = lookup

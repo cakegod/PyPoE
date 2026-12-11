@@ -2056,6 +2056,26 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             parsed_args, self._item_column_index_filter(column_id="Name", arg_list=parsed_args.name)
         )
 
+    def _load_base_it(self, inherits: str):
+        """Read one base .it file per run and reuse it for later items."""
+        cache = getattr(self, "_base_it_by_inherits", None)
+        if cache is None:
+            cache = self._base_it_by_inherits = {}
+        if inherits in cache:
+            return cache[inherits]
+
+        base_ot = ITFile(parent_or_file_system=self.file_system)
+        try:
+            base_ot.read(self.file_system.get_file(inherits + ".it"))
+        except (FileNotFoundError, KeyError):
+            console(
+                f'Base .it file missing for "{inherits}"; rendering without it.',
+                msg=Msg.warning,
+            )
+            base_ot = None
+        cache[inherits] = base_ot
+        return base_ot
+
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = base_item_type["Id"]
 
@@ -2078,15 +2098,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             else:
                 infobox["drop_level"] = base_item_type["DropLevel"]
 
-        base_ot = ITFile(parent_or_file_system=self.file_system)
-        try:
-            base_ot.read(self.file_system.get_file(base_item_type["InheritsFrom"] + ".it"))
-        except (FileNotFoundError, KeyError):
-            console(
-                f'Base .it file missing for "{m_id}"; rendering without it.',
-                msg=Msg.warning,
-            )
-            base_ot = None
+        base_ot = self._load_base_it(base_item_type["InheritsFrom"])
         try:
             ot = self.it[m_id + ".it"]
         except FileNotFoundError:

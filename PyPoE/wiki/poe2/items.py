@@ -215,12 +215,6 @@ class ItemsHandler(ExporterHandler):
             dest="english_file_link",
             default=True,
         )
-        kwargs["parser"].add_argument(
-            "--omit-skill-data",
-            action="store_true",
-            help="Don't export skill data for gem items.",
-            dest="omit_skill_data",
-        )
 
         if type == "item":
             self.add_image_arguments(parser)
@@ -229,18 +223,9 @@ class ItemsHandler(ExporterHandler):
 class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
-    # Core files we need to load
-    _files = [
-        "BaseItemTypes.datc64",
-    ]
-
-    # Core translations we need
-    _translations = [
-        "stat_descriptions.csd",
-        "gem_stat_descriptions.csd",
-        "skill_stat_descriptions.csd",
-        "active_skill_gem_stat_descriptions.csd",
-    ]
+    # Select the item first, then read the translations needed by its renderer.
+    _files = []
+    _LOCALIZED_TRANSLATIONS = True
 
     _item_column_index_filter = partialmethod(
         SkillParserShared._column_index_filter,
@@ -1147,7 +1132,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if self._language != "English":
             self.rr2 = RelationalReader(
                 path_or_file_system=self.file_system,
-                files=["BaseItemTypes.dat64"],
+                defer_relations=True,
                 read_options={
                     "use_dat_value": False,
                     "auto_build_index": True,
@@ -2080,12 +2065,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         base_ot = self._load_base_it(base_item_type["InheritsFrom"])
         try:
             ot = self.it[m_id + ".it"]
-        except (FileNotFoundError, OSError):
-            # If we couldn't find an ot for the specific item, use the base ot.
-            console(
-                f'Item .it file missing for "{m_id}"; using the base .it.',
-                msg=Msg.warning,
-            )
+        except FileNotFoundError:
+            # Inherited item definitions need not have an item-specific file.
             ot = base_ot
         else:
             # If we did find an ot for the specific item, use it and add things from the base to it.
@@ -2200,13 +2181,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     def _export(self, parsed_args, items):
         self._parsed_args = parsed_args
-        console("Found %s items. Removing disabled items..." % len(items))
         items = [
             base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
         ]
-        console("%s items left for processing." % len(items))
-
-        console("Loading additional files - this may take a while...")
         self._image_init(parsed_args)
 
         r = ExporterResult()
@@ -2215,7 +2192,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if self._language != "English" and parsed_args.english_file_link:
             self.rr2["BaseItemTypes.dat64"].ensure_index("Name")
 
-        console("Processing item information...")
         self.num_processed = 0
 
         for base_item_type in items:

@@ -120,3 +120,15 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch):
         bundle.extract(BundleSpan(519, 2))
     assert bundle.decompress() == b"".join(chunks)
     assert decoded == [chunks[1], chunks[2], chunks[0]]
+
+
+def test_sparse_index_uses_last_duplicate_and_supports_large_lookups():
+    index = _UncompressedIndex(sparse_lookup=True)
+    key = 2**64 - 1
+    index.read(_bundle([_raw_index([(key, 1, 3), (key, 2, 4)])]))
+    assert index._file_lookup is None
+    assert index.files[key].file_offset == 2
+    for missing in range(129):
+        assert missing not in index.files
+    assert index._file_lookup is not None
+    assert index.files[key].file_offset == 2

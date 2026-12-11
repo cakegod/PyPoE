@@ -1,6 +1,6 @@
 """Benchmark three full PoE 2 wiki dry runs in one process.
 
-Each run is ``poe2wiki --patch 0.5.5.10 all --wiki-dry-run``. The tool reports
+Each run is ``pypoe export all --patch 0.5.5.10``. The tool reports
 pages, failures, page hash, wall seconds, CPU seconds from
 ``time.process_time()`` and peak RSS. CPU time is the comparison gate; wall
 time is context because this machine is shared.
@@ -9,8 +9,7 @@ Usage::
 
     python tools/release/bench_wiki.py --patch 0.5.5.10
 
-Use ``--runs N`` to change the run count (default 3). Exporter arguments go
-before ``all``. Results are printed as ``BENCH`` lines and a final
+Use ``--runs N`` to change the run count (default 3). Other options go to ``pypoe export all``. Results are printed as ``BENCH`` lines and a final
 ``BENCH_MEDIAN``/``BENCH_MIN`` line.
 """
 
@@ -24,7 +23,7 @@ import time
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 
-from PyPoE.cli import export
+from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import batch
 from tools.release.page_hash import _make_renderer, hash_pages
 
@@ -91,7 +90,7 @@ def _run_once(args: list[str]) -> _Run:
     wall_start = time.perf_counter()
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            rc = export.main(["poe2wiki", *args, "all", "--wiki-dry-run"])
+            rc = main_cli(["export", "all", *args])
     finally:
         wall = time.perf_counter() - wall_start
         cpu = time.process_time() - cpu_start

@@ -2,7 +2,7 @@
 
 import os
 import subprocess
-from importlib.metadata import version
+from importlib.metadata import distribution, version
 from importlib.resources import files
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +12,9 @@ import PyPoE
 
 def main():
     assert PyPoE.__version__ == version("PyPoE"), "Runtime and installed versions differ"
+    assert {e.name for e in distribution("PyPoE").entry_points if e.group == "console_scripts"} == {
+        "pypoe"
+    }
     resources = files("PyPoE")
     for resource in (
         "resources/poe2/poe2db_uniques.json",
@@ -28,13 +31,15 @@ def main():
         env.pop("PYPOE2_DATA_DIR", None)
         for command in (
             ("pypoe", "--version"),
-            ("pypoe", "fetch", "--help"),
-            ("pypoe_fetch", "--help"),
-            ("pypoe_schema_import", "--help"),
+            ("pypoe", "update", "--help"),
+            ("pypoe", "data", "--help"),
+            ("pypoe", "export", "--help"),
+            ("pypoe", "settings", "--help"),
+            ("pypoe", "data", "schema", "--help"),
         ):
             subprocess.run(command, cwd=workdir, env=env, check=True, stdout=subprocess.DEVNULL)
         result = subprocess.run(
-            ["pypoe", "--quiet", "poe2wiki", "uniques", "--name", "Widowhail", "--print"],
+            ["pypoe", "--quiet", "export", "unique", "Widowhail"],
             cwd=workdir,
             env=env,
             capture_output=True,

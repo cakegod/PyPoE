@@ -1,9 +1,10 @@
-from argparse import ArgumentParser, Namespace
+from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.cli.export_config import config
+from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
@@ -11,7 +12,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.builders import WIKI_BUILDERS
+from PyPoE.wiki.poe2.builders import release_jobs
 from PyPoE.wiki.poe2.page import PageCandidate, PageResult
 
 
@@ -90,25 +91,18 @@ def test_language_defaults_to_english_when_unset(monkeypatch):
 
 
 def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, monkeypatch):
-    wiki = ArgumentParser()
-    sub = wiki.add_subparsers()
-    for handler, jobs in WIKI_BUILDERS:
-        handler(sub)
-        for job in jobs:
-            # Catch command renames or registration changes before a release run.
-            assert wiki.parse_args(job.argv).builder_command.action
-    job = WIKI_BUILDERS[0][1][0]
-    command = batch.AllCommandHandler(sub, wiki_parser=wiki, jobs=[job])
+    job = release_jobs()[0]
+    command = batch.AllCommandHandler([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
     monkeypatch.setattr(batch, "release_memory", lambda **kwargs: None)
-    args = wiki.parse_args([*job.argv, "--write", "--outdir", str(tmp_path)])
     # The fixture exposes both spellings read by the two layers, as the real
     # RelationalReader would via its table resolver.
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]
     item_data.rr["BaseItemTypes.dat"] = item_data.rr["BaseItemTypes.dat64"]
-    assert args.func(args) == 0
-    single = (tmp_path / "item_Fixture Sceptre.txt").read_text()
+    target = tmp_path / "item.wiki"
+    assert main_cli(["export", "item", "--rows", "0", "1", "-o", str(target)]) == 0
+    single = target.read_text().rstrip("\n")
 
     rendered = []
     original_render = PageResult.render
@@ -151,7 +145,7 @@ def test_candidates_do_not_share_existing_template_fields():
 
 
 def test_standalone_uniques_needs_no_game_data(exporter_cli):
-    result = exporter_cli("poe2wiki", "uniques", "--name", "Widowhail", "--print")
+    result = exporter_cli("export", "unique", "Widowhail")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "|name" in result.stdout and "Widowhail" in result.stdout
 

@@ -23,7 +23,7 @@ _DATA_PATH = (
 OPTIONS: dict[ConfigKey, tuple[str, str]] = {
     ConfigKey.VERSION: (
         f"is_version(default={constants.VERSION.DEFAULT.value})",
-        "Default DAT schema and PoE 1 installation type",
+        "Default PoE 1 DAT schema and installation type",
     ),
     ConfigKey.DISTRIBUTOR: (
         f"is_distributor(default={constants.DISTRIBUTOR.DEFAULT.value})",

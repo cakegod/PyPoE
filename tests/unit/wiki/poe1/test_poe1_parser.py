@@ -36,7 +36,7 @@ def parserobj(poe_version, cli_config):
     except KeyError:
         fail = True
     if fail:
-        pytest.skip("temp dir with extracted Data tables from pypoe_exporter not found")
+        pytest.skip("temp dir with extracted Data tables not found")
     return parser.BaseParser(base_path=path)
 
 

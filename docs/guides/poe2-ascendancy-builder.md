@@ -216,25 +216,13 @@ a live page with only the infobox.
 
 Added the `ascendancy` handler at
 [ascendancies.py](../../PyPoE/wiki/poe2/ascendancies.py). It uses
-the normal `poe2wiki` command surface and the normal dry-run path. Its
-`WikiCondition` replaces only the first `{{Ascendancy class}}` template; it
-keeps the existing article body. The handler therefore cannot replace a live
-article with an infobox-only stub.
+the local export path. Review the generated template against the existing
+article before applying any change manually. `pypoe update` does not publish
+ascendancy pages.
 
 ```bash
-PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  uv run --locked pypoe_exporter poe2wiki ascendancy name Deadeye Titan \
-  -w --wiki-dry-run
-# 2 ascendancy classes left for processing.
-```
-
-The all-rows dry run is:
-
-```bash
-PYPOE2_DATA_DIR=.cache/pypoe2/0.5.5.10 \
-  uv run --locked pypoe_exporter poe2wiki ascendancy rowid 0 37 \
-  -w --wiki-dry-run
-# 23 ascendancy classes left for processing.
+uv run --locked pypoe export ascendancy Deadeye Titan --patch 0.5.5.10
+uv run --locked pypoe export ascendancy --rows 0 37 --patch 0.5.5.10
 ```
 
 The run produced **23 infoboxes**. Every one has both fields. The two samples

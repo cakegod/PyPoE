@@ -8,7 +8,7 @@ committed poe2db snapshot instead:
 
 - Data: `PyPoE/resources/poe2/poe2db_uniques.json`
 - Fetch script: `tools/release/fetch_unique_snapshot.py`
-- Builder: `pypoe_exporter poe2wiki uniques`
+- Builder: `pypoe export unique`
 - Snapshot: 432 unique pages from 495 list cards, fetched 2026-12-10, with the
   poe2db source URL on every row. The other 63 cards are variants that point
   to existing pages.

@@ -1,26 +1,61 @@
-Wiki builders
-==============================================================================
+Wiki and data commands
+======================
 
-For a single PoE 2 export, start with ``pypoe gem NAME``, ``pypoe item NAME``,
-or ``pypoe unique NAME``. The output is local wikitext, printed by default.
-``gem`` prints a ``Skill`` template; use ``item`` for the full ``Item``
-template with the same skill text. Both keep labeled sections such as Melee
-and Projectile in ``stat_text`` and quality lines in ``quality_type1_stat_text``.
+Use ``pypoe update`` to update an existing PoE 2 item or gem article. It asks
+for the exact game build and wiki title, verifies or downloads the data,
+and shows a diff before any login or write. Use ``--preview`` to stop after
+showing the diff. For patch-day steps and bot authentication, see the
+`release-day runbook <https://github.com/Project-Path-of-Exile-Wiki/PyPoE/blob/master/docs/guides/release.md>`_.
 
-Use ``pypoe wiki --help`` for Path of Exile 1 or ``pypoe poe2wiki --help`` for
-Path of Exile 2. To run a full local PoE 2 preview, fetch a complete patch first:
+Use ``pypoe export item NAME`` for a local item or gem template; it never edits
+the wiki. The local cache stores game files, not rendered pages. An export still
+reads the data it needs and renders the page. Add ``--debug`` to see routine
+translation diagnostics, or ``--quiet`` to hide progress messages. Use
+``pypoe data download BUILD`` if you need to fetch data for offline work. For specialized builders, including PoE 1 and full offline batch
+checks, use ``pypoe export --help``.
+
+Review changes to one existing gem article
+------------------------------------------
+
+Use the gem's exact ``metadata_id`` (or ``base_item_id`` for a named variant)
+from its article source. Fetch and verify the build the wiki intends to use;
+``0.5.5.10`` below is a reproducible example, not a recommendation to publish
+an old patch. ``export source`` is offline and does not have a publish option.
 
 .. code-block:: sh
 
-    pypoe fetch --poe2 --patch 0.5.5.10
-    pypoe fetch --poe2 --patch 0.5.5.10 --check
-    pypoe poe2wiki --patch 0.5.5.10 all
+    pypoe data download 0.5.5.10 --check
+    pypoe export source --patch 0.5.5.10 \
+        Metadata/Items/Gems/SupportGemPerpetualCharge > perpetual-source.json
+    pypoe export source --patch 0.5.5.10 \
+        Metadata/Items/Gems/SupportGemPerpetualCharge \
+        --article perpetual-original.wiki --base-revision 127224 > perpetual-review.json
 
-Stop if verification fails. ``all`` renders pages without saving them or
-connecting to the wiki. With ``--wiki-titles FILE``, the report counts which
-candidate titles already exist in that snapshot. Pass ``--patch`` or
-``--data-dir`` before the builder name to select local input for that command.
+Save the actual article source (not its rendered HTML) to the input file.
+The report records the local source build, source rows and diagnostic findings,
+a field-by-field comparison with the current exporter, and hashes for the
+inputs and candidate. Source snapshots retain separate gem XP, effect timing,
+stat-set scaling, and quality rows, even when the existing ``Item`` format
+cannot display them. Row locators are valid only for the specified build.
+Neither every source row nor every proposed difference is a publishable
+mechanical fact. Keep the report and authorized input files with the reviewed
+run; record the exporter commit and old/new wiki revision IDs separately if
+using a checkout or after applying a manual change.
 
-For PoE 2 single-builder commands, ``--wiki --wiki-dry-run`` previews without
-publishing. Adding ``--wiki-diff`` reads the live wiki to compare pages. Plain
-``--wiki`` is a live publish action, not a local preview.
+To write a proposal, explicitly select only the mechanics you verified. For
+example, add ``--field stat_text --proposed perpetual-proposed.wiki`` to the
+article command. Repeat ``--field`` for more than one field. With no fields
+selected only a report is generated. The input file is never edited. The
+proposal must be a new path and is not created for a no-op. Unselected fields,
+other templates and article prose stay intact. The command refuses ambiguous
+or mismatched records and does not remove existing fields; review deletions
+and manually corrected values separately. If the current layout cannot
+represent the gem, its source-only report still works.
+
+For a manual pilot, use normal wiki editing on one existing article. For
+a guided bot update, use ``pypoe update``. Recheck that the article is still at the
+reviewed revision, preview the selected change and review the wiki's actual
+diff before saving. Afterwards check the card, progression and relevant Cargo
+rows and list output. If they differ unexpectedly, stop and revert only the
+reviewed changes (merge with any intervening human changes). No data-page
+creation, table rebuild or purge is part of this workflow.

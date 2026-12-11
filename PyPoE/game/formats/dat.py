@@ -36,8 +36,9 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from enum import Enum, IntEnum
+from functools import partial
 from io import BytesIO
 from typing import (
     Literal,
@@ -47,6 +48,7 @@ from typing import (
     TypeAlias,
     TypedDict,
     Union,
+    cast,
 )
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
@@ -623,6 +625,39 @@ class DatRecord(list):
         return self.parent.table_columns.keys()
 
 
+class _DeferredDatRecord(DatRecord):
+    """Resolve and memoize foreign keys and enums for cells a consumer reads."""
+
+    __slots__ = ["_resolved"]
+
+    def __init__(self, parent: "Table", rowid: int) -> None:
+        super().__init__(parent, rowid)
+        self._resolved = 0
+
+    def _resolve(self, index: int) -> None:
+        resolve = cast("Table", self.parent).deferred_relations.get(index)
+        if resolve is not None and not (self._resolved & (1 << index)):
+            self[index] = resolve(list.__getitem__(self, index))
+            self._resolved |= 1 << index
+
+    def __getitem__(self, item):
+        if isinstance(item, str):
+            column = self.parent.table_columns.get(item)
+            if column is not None:
+                self._resolve(column["index"])
+        elif isinstance(item, slice):
+            for index in range(*item.indices(len(self))):
+                self._resolve(index)
+        elif isinstance(item, int) and -len(self) <= item < len(self):
+            self._resolve(item % len(self))
+        return super().__getitem__(item)
+
+    def __iter__(self):
+        for index in range(len(self)):
+            self._resolve(index)
+            yield list.__getitem__(self, index)
+
+
 class IndexResult(list[DatRecord]):
     """
     Wrapper class for results of looking up values via Table.index
@@ -768,6 +803,7 @@ class Table(ReprMixin):
         specification: Specification | None,
         auto_build_index=False,
         x64=False,
+        defer_relations=False,
     ):
         """
         Parameters
@@ -790,6 +826,8 @@ class Table(ReprMixin):
             if the dat file is not in the specification
         """
         self.auto_build_index = auto_build_index
+        self._row_type = _DeferredDatRecord if defer_relations else DatRecord
+        self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
         self.index: dict[ColumnName, IndexMap] = {}
         self.data_parsed = []
@@ -1106,7 +1144,7 @@ class Table(ReprMixin):
 
     def _process_row(self, rowid):
         offset = 4 + rowid * self.table_record_length
-        row_data = DatRecord(self, rowid)
+        row_data = self._row_type(self, rowid)
         data_raw = self._file_raw[offset : offset + self.table_record_length]
 
         # We don't have any data, return early
@@ -1283,6 +1321,7 @@ class DatFile(AbstractFileReadOnly[Table]):
         use_dat_value: bool = True,
         auto_build_index: bool = False,
         x64: bool = False,
+        defer_relations: bool = False,
     ) -> Table:
         reader = Table(
             self._file_name,
@@ -1290,6 +1329,7 @@ class DatFile(AbstractFileReadOnly[Table]):
             use_dat_value=use_dat_value,
             auto_build_index=auto_build_index,
             x64=x64,
+            defer_relations=defer_relations,
         )
         self.reader = reader
         reader.read(buffer.read())
@@ -1337,6 +1377,9 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         Optional projection of foreign-key columns to resolve, keyed by
         logical table name (e.g. "BaseItemTypes.dat"). Unlisted foreign keys
         stay raw. ``None`` resolves every relation.
+    defer_relations : bool
+        Resolve foreign keys and enums only when a cell is read. Useful for
+        consumers that render a few rows rather than traversing the table graph.
     """,
     )
     def __init__(
@@ -1346,10 +1389,13 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         language: Language | None = None,
         *args,
         relation_columns: RelationColumns | None = None,
+        defer_relations: bool = False,
         **kwargs,
     ):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
         self._relation_columns: RelationColumns | None = relation_columns
+        self._defer_relations = defer_relations
+        self._relation_tables: dict[TableName, Table | None] = {}
         self.specification = specification
         self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
@@ -1371,6 +1417,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
     def _get_read_args(self, file_name, *args, **kwargs):
         options = super()._get_read_args(file_name, *args, **kwargs)
         options["x64"] = table_is_64bit(file_name)
+        options["defer_relations"] = self._defer_relations
         return options
 
     def _set_value(self, obj, other, relation: RelationTarget | None):
@@ -1447,6 +1494,33 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         opts["file_name"] = file_name.split("/")[-1]
         return opts
 
+    def _relation_table(self, file_name, source_column, relation):
+        try:
+            return self[relation.table]
+        except FileNotFoundError as exc:
+            msg = f'Did not find table {relation.table} for foreign ref column "{source_column}" in {file_name}'
+            if self.raise_error_on_missing_relation:
+                raise SpecificationError(
+                    SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
+                ) from exc
+            warnings.warn(msg, SpecificationWarning)
+            return None
+
+    def _deferred_value(self, file_name, source_column, relation, value):
+        raw = value.get_value() if isinstance(value, DatValue) else value
+        if raw is None or (isinstance(raw, list) and not raw):
+            return value  # An empty reference needs no target table.
+        table = relation.table
+        if table not in self._relation_tables:
+            self._relation_tables[table] = self._relation_table(file_name, source_column, relation)
+        other = self._relation_tables[table]
+        if other is None:
+            return value
+        if relation.column:
+            other.ensure_index(relation.column)
+        convert = self._dv_set_value if isinstance(value, DatValue) else self._simple_set_value
+        return convert(value, other, relation)
+
     def _after_load(self, file_name: str, file: DatFile) -> None:
         """Resolve every relation in a newly cached dat file.
 
@@ -1472,17 +1546,18 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 relation = RelationTarget(
                     TableName(field_spec.key), field_spec.key_id, field_spec.key_offset
                 )
-                try:
-                    df_other_reader = self[relation.table]
-                except FileNotFoundError as exc:
-                    msg = f'Did not find table {relation.table} for foreign ref column "{source_column}" in {file_name}'
-                    if self.raise_error_on_missing_relation:
-                        raise SpecificationError(
-                            SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                        ) from exc
-                    else:
-                        warnings.warn(msg, SpecificationWarning)
-                        continue
+                index = reader.table_columns[source_column]["index"]
+                if self._defer_relations:
+                    # DatFile.read has already built schema indexes on raw keys,
+                    # including indexes callers intentionally query by row ID.
+                    reader.deferred_relations[index] = partial(
+                        self._deferred_value, file_name, source_column, relation
+                    )
+                    continue
+
+                df_other_reader = self._relation_table(file_name, source_column, relation)
+                if df_other_reader is None:
+                    continue
 
                 # Don't need to rebuild the index if it was specified as generic
                 # read option already.
@@ -1492,8 +1567,6 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     and relation.column
                 ):
                     df_other_reader.build_index(relation.column)
-
-                index = reader.table_columns[source_column]["index"]
 
                 for i, row in enumerate(reader.table_data):
                     try:
@@ -1517,9 +1590,13 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             elif field_spec.enum:
                 const_enum = getattr(self.specification.constants, field_spec.enum)
                 index = reader.table_columns[source_column]["index"]
+                if self._defer_relations:
+                    reader.deferred_relations[index] = partial(vf, other=const_enum, relation=None)
+                    continue
+
                 for i, row in enumerate(reader.table_data):
                     reader.table_data[i][index] = vf(
-                        value=row[index],
+                        value=list.__getitem__(row, index),
                         other=const_enum,
                         relation=None,
                     )

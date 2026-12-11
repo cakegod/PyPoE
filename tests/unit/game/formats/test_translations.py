@@ -616,3 +616,28 @@ def test_marker_and_text_quantifiers_are_handled_differently():
         for name in (marker.id, text.id, bad.id):
             translations.TranslationQuantifierHandler.handlers.pop(name, None)
             translations.TranslationQuantifierHandler.reverse_handlers.pop(name, None)
+
+
+def test_include_overrides_and_removes_translations_without_reordering(tmp_path):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    (source / "base.csd").write_text(
+        'description\n 1 damage\n 1\n # "Old damage {0}"\n'
+        'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n'
+        'description\n 1 life\n 1\n # "Life {0}"\n',
+        encoding="utf-16",
+    )
+    (source / "skill.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\n'
+        "no_description obsolete\n"
+        'description\n 1 damage\n 1\n # "New damage {0}"\n',
+        encoding="utf-16",
+    )
+    cache = translations.TranslationFileCache(path_or_file_system=str(tmp_path), sequel=2)
+    tf = cache["skill.csd"]
+    assert [entry.ids for entry in tf.translations] == [["life"], ["damage"]]
+    assert tf.get_translation(["damage", "life", "obsolete"], [10, 5, 1]) == [
+        "New damage 10",
+        "Life 5",
+    ]
+    assert cache["base.csd"].get_translation(["damage"], [10]) == ["Old damage 10"]

@@ -4,7 +4,7 @@ import struct
 import pytest
 
 from PyPoE.cli import fetch
-from PyPoE.cli.export import main_cli
+from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
 from PyPoE.game.storage.filesystem import FileSystem
@@ -47,14 +47,14 @@ def fetch_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch, "download", download)
 
     def run(*extra):
-        return fetch.main(["--poe2", "--cache", str(tmp_path), "--patch", "0.0.0", *extra])
+        return main_cli(["data", "download", "0.0.0", "--cache", str(tmp_path), *extra])
 
     return run, tmp_path / "0.0.0", calls, downloads
 
 
 def test_fetch_cache_hit_and_refetch(fetch_fixture):
     run, root, calls, _ = fetch_fixture
-    assert run("--tables", "ItemClasses") == 0
+    assert run("--table", "ItemClasses") == 0
     assert calls == ["_.index.bin", BUNDLE]
     path = root / Index.PATH
     assert path.is_file()
@@ -64,31 +64,31 @@ def test_fetch_cache_hit_and_refetch(fetch_fixture):
     assert content["tables"] == {"Data/Balance/ItemClasses.datc64": BUNDLE}
 
     calls.clear()
-    assert run("--tables", "ItemClasses", "--check") == 0
-    assert run("--tables", "ItemClasses") == 0
+    assert run("--table", "ItemClasses", "--check") == 0
+    assert run("--table", "ItemClasses") == 0
     assert calls == []
 
     bundle = root / "Bundles2" / BUNDLE
     for invalidate in (lambda: bundle.unlink(), lambda: bundle.write_bytes(b"corrupt")):
         invalidate()
-        assert run("--tables", "ItemClasses", "--check") == 1
+        assert run("--table", "ItemClasses", "--check") == 1
         assert calls == []
-        assert run("--tables", "ItemClasses") == 0
+        assert run("--table", "ItemClasses") == 0
         assert calls == [BUNDLE]
         calls.clear()
 
-    assert run("--tables", "ItemClasses", "--force") == 0
+    assert run("--table", "ItemClasses", "--force") == 0
     assert calls == ["_.index.bin", BUNDLE]
 
 
 def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
     run, root, calls, downloads = fetch_fixture
     downloads[BUNDLE] = _bundle(b"too short")
-    assert run("--tables", TABLE) == 1
+    assert run("--table", TABLE) == 1
     assert "is short" in capsys.readouterr().err
     assert not (root / "manifest.json").exists()
     calls.clear()
-    assert run("--tables", TABLE, "--check") == 1
+    assert run("--table", TABLE, "--check") == 1
     assert calls == []
 
 
@@ -113,7 +113,7 @@ def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypat
 
     monkeypatch.setattr(fetch, "read_index", track_index)
     calls.clear()
-    assert run("--tables", TABLE, "--check") == 0
+    assert run("--table", TABLE, "--check") == 0
     assert index_reads == []  # Explicit requests can use the manifest alone.
     assert "cache complete:" in capsys.readouterr().out
     assert run("--check") == 0
@@ -161,9 +161,9 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
 
 
 def test_invalid_patch_is_rejected_before_fetching(fetch_fixture, capsys):
-    run, _, calls, _ = fetch_fixture
+    _, _, calls, _ = fetch_fixture
     with pytest.raises(SystemExit) as exc:
-        run("--patch", "../invalid", "--tables", TABLE)
+        main_cli(["data", "download", "../invalid", "--table", TABLE])
     assert exc.value.code == 2
     assert calls == []
     assert "Invalid patch version" in capsys.readouterr().err
@@ -175,14 +175,11 @@ def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypat
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
-    assert main_cli(["fetch", "--poe2", "--patch", "0.0.0", "--tables", "ItemClasses"]) == 0
+    assert main_cli(["data", "download", "0.0.0", "--table", "ItemClasses"]) == 0
     assert calls == ["_.index.bin", BUNDLE]
     output = tmp_path / "out" / "itemclasses.json"
-    assert (
-        main_cli(
-            ["dat", "json", str(output), "--poe2", "--patch", "0.0.0", "--files", "ItemClasses"]
-        )
-        == 0
-    )
+    assert main_cli(["export", "table", "ItemClasses", "--patch", "0.0.0", "-o", str(output)]) == 0
     assert json.loads(output.read_text())[0]["filename"] == "ItemClasses.dat"
+    assert main_cli(["data", "download", "0.0.0", "--table", "ItemClasses", "--check"]) == 0
+    assert calls == ["_.index.bin", BUNDLE]
     assert not (tmp_path / ".PyPoE").exists()

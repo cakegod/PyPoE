@@ -528,3 +528,25 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
     row = projected["Main.dat"][1]
     assert row["ForeignKey"] is projected["Other.dat"][1]
     assert row["ForeignKeyOffset"] == 2
+
+
+@pytest.mark.parametrize("use_dat_value", [True, False])
+def test_relational_reader_defers_foreign_keys_and_enums(rr_temp_dir, use_dat_value):
+    rr = dat.RelationalReader(
+        path_or_file_system=rr_temp_dir,
+        specification=load(os.path.join(spec_dir, "rr_test.py")),
+        read_options={"use_dat_value": use_dat_value, "auto_build_index": True},
+        defer_relations=True,
+    )
+    rows = rr["Main.dat"]
+    assert rows[-1]["ForeignKeyNone"] is None
+    enum_index = rows.table_columns["ConstTest"]["index"]
+    raw_enum = list.__getitem__(rows[0], enum_index)
+    assert type(raw_enum.get_value() if use_dat_value else raw_enum) is int
+    assert rows[0]["ConstTest"] is constants.MOD_DOMAIN(1)
+    assert set(rr.open_files) == {"Data/Main.dat"}
+    target = rows[1]["ForeignKeyCellValue"].only()
+    assert target is rr["Other.dat"][1]
+    assert rows[1]["ForeignKey"] is target
+    assert rows[1]["ForeignKeyOffset"] is target
+    assert rows[1]["ForeignKey"] is target

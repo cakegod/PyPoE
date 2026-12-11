@@ -478,8 +478,10 @@ class _FileLookup:
 class Index(Bundle):
     PATH = "Bundles2/_.index.bin"
 
-    def __init__(self) -> None:
+    def __init__(self, *, sparse_lookup: bool = False) -> None:
         super().__init__()
+        self._sparse_lookup = sparse_lookup
+        self._sparse_rows: dict[int, int | None] = {}
         self.bundles: dict[int, BundleRecord] = {}
         self.files: FileRecordMap = FileRecordMap(self)
         self.directories: dict[int, DirectoryRecord] = {}
@@ -590,7 +592,22 @@ class Index(Bundle):
     def _find_file_row(self, file_hash: int) -> int | None:
         lookup = self._file_lookup
         if lookup is None:
-            return None
+            if not self._sparse_lookup:
+                return None
+            if file_hash in self._sparse_rows:
+                return self._sparse_rows[file_hash]
+            # For a few lookups, scanning native arrays is cheaper than
+            # building the full hash table. Switch if the caller needs many.
+            if len(self._sparse_rows) >= 128:
+                self._build_file_lookup()
+                self._sparse_rows.clear()
+                return self._find_file_row(file_hash)
+            import numpy as np
+
+            matches = np.flatnonzero(np.frombuffer(self._file_hashes, dtype=np.uint64) == file_hash)
+            row = int(matches[-1]) if matches.size else None  # Last entry wins, as above.
+            self._sparse_rows[file_hash] = row
+            return row
 
         slot = (file_hash * 11400714819323198485) & lookup.mask
         while lookup.rows[slot]:
@@ -695,7 +712,9 @@ class Index(Bundle):
                 self.hash_algorithm = HASH_ALGORITHM.MURMURHASH64A
                 self.hash_seed = h
 
-        self._build_file_lookup()
+        self._sparse_rows.clear()
+        if not self._sparse_lookup:
+            self._build_file_lookup()
 
     def _make_paths(self, raw: bytes) -> list[bytes]:
         """

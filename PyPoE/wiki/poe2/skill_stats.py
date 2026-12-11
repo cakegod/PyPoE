@@ -1,7 +1,8 @@
 """Read and translate the local and inherited stats of a PoE 2 skill section."""
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from itertools import takewhile
 from typing import TypeAlias
 
 from PyPoE.game.formats.dat import DatRecord
@@ -9,6 +10,22 @@ from PyPoE.game.formats.translations import StatNumber, StatRange, StatValue, Tr
 from PyPoE.wiki.game_id import game_id
 
 StatValues: TypeAlias = dict[str, StatNumber]
+
+
+def level_axis(rows: Sequence[DatRecord], column: str) -> dict[int, DatRecord]:
+    """Index one owner's level rows without treating row order as the level key."""
+    result: dict[int, DatRecord] = {}
+    for row in rows:
+        level = row[column]
+        if type(level) is not int or level in result:
+            raise ValueError(f"Invalid or duplicate {column} {level!r}")
+        result[level] = row
+    return result
+
+
+def legacy_level_keys(levels: Collection[int]) -> list[int]:
+    """The Item reader stops at the first missing presence flag."""
+    return list(takewhile(levels.__contains__, range(1, len(levels) + 1)))
 
 
 def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValues:

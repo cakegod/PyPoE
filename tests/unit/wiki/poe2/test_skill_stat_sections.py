@@ -1,3 +1,8 @@
+from collections import OrderedDict
+from types import SimpleNamespace
+
+import pytest
+
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.wiki.poe2 import skills
 from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
@@ -85,3 +90,70 @@ def test_quality_renders_restricted_and_unrestricted_text_from_zero():
         "(0-20)% more Damage per Charge",
         "(0-20)% chance to not remove Charges",
     ]
+
+
+def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monkeypatch):
+    owner = stat_set("Primary", "Primary")
+    effect = Row(
+        Id="TestEffect",
+        StatSet=owner,
+        AdditionalStatSets=[],
+        ActiveSkill=None,
+        IsSupport=False,
+        CastTime=1000,
+        CostTypes=[{"Id": "Mana"}],
+    )
+    experience = Row()
+    gem = Row(ItemExperienceType=experience, Str=0, Dex=0, Int=0)
+
+    def set_level(key):
+        return {
+            "GemLevel": key,
+            "FloatStats": [],
+            "BaseResolvedValues": [],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+            "SpellCritChance": 0,
+            "AttackCritChance": 0,
+            "BaseMultiplier": 100 * key,
+        }
+
+    def effect_level(key, cost):
+        return dict.fromkeys(skills.SkillParser._GEPL_COPY, 0) | {
+            "Level": key,
+            "CostAmounts": [cost],
+        }
+
+    indexes = {
+        "GrantedEffectsPerLevel.dat64": {effect: [effect_level(3, 18), effect_level(1, 0)]},
+        "GrantedEffectStatSetsPerLevel.dat64": {owner: [set_level(k) for k in (3, 5, 1, 2)]},
+        "ItemExperiencePerLevel.dat64": {
+            experience: [
+                {"ItemCurrentLevel": 5, "Level": 12},
+                {"ItemCurrentLevel": 3, "Level": 6},
+                {"ItemCurrentLevel": 1, "Level": 0},
+            ]
+        },
+    }
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(
+        source, "tc", {"gem_stat_descriptions.csd": translations("")}, raising=False
+    )
+    monkeypatch.setattr(source, "_index_for", lambda table, _: indexes.get(table, {}))
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    generated = OrderedDict()
+    source._skill(effect, generated, SimpleNamespace(store_images=False), skill_gem=gem)
+
+    assert generated["level1_cost_amounts"] == "0"
+    assert generated["level1_level_requirement"] == 0
+    assert generated["level2"] is True
+    assert "level2_cost_amounts" not in generated
+    assert "level2_level_requirement" not in generated
+    assert generated["level3_cost_amounts"] == "18"
+    assert generated["level3_level_requirement"] == 6
+    assert "level4" not in generated and "level5" not in generated
+
+    indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
+    with pytest.raises(ValueError, match="no primary stat-set level 1"):
+        source._skill(effect, OrderedDict(), SimpleNamespace(store_images=False), skill_gem=gem)

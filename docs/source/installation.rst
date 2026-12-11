@@ -8,8 +8,7 @@ using pip and Git:
 
     python -m pip install "git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git"
 
-This installs the ``pypoe`` command and the legacy ``pypoe_exporter``,
-``pypoe_fetch``, and ``pypoe_schema_import`` launchers.
+This installs the ``pypoe`` command.
 The archived desktop UI is not part of the supported installation workflow.
 
 Working from a checkout
@@ -22,6 +21,6 @@ run the following from the repository root:
 
     uv sync --locked
     uv run --locked pytest -q
-    uv run --locked pypoe unique Widowhail
+    uv run --locked pypoe export unique Widowhail
 
 To build a source distribution and a wheel, run ``uv build``.

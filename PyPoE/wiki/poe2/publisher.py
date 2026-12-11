@@ -158,7 +158,10 @@ class WikiHandler(WikiHandlerBase):
                         and not rev1["comment"].startswith("PyPoE/ExporterBot/")
                         and rev2["*"]
                     )
-                    if previous_revision == new_lines:
+                    if (
+                        isinstance(previous_revision, str)
+                        and previous_revision.splitlines() == new_lines
+                    ):
                         console(
                             f"Update to {title} would be a manual revert, skipping this row.",
                             msg=Msg.warning,

@@ -40,10 +40,10 @@ def test_help_and_version_do_not_need_config(pypoe, tmp_path):
     assert not list((tmp_path / "home").iterdir())
     corrupt = tmp_path / "bad.conf"
     corrupt.write_text("[Config\nbroken", encoding="utf-8")
-    result = pypoe("--config", corrupt, "dat", "json", "--help")
+    result = pypoe("--config", corrupt, "export", "table", "--help")
     assert result.returncode == 0, result.stderr
-    assert "pypoe dat json out/items.json --poe2" in result.stdout
-    result = pypoe("--config", corrupt, "config", "show")
+    assert "Parquet directory" in result.stdout
+    result = pypoe("--config", corrupt, "settings")
     assert result.returncode == 1
     assert "Could not read config" in result.stderr
     assert "--config PATH" in result.stderr
@@ -52,20 +52,20 @@ def test_help_and_version_do_not_need_config(pypoe, tmp_path):
 
 def test_read_only_config_set_get_and_unset(pypoe, tmp_path):
     path = tmp_path / "profiles" / "local.conf"
-    result = pypoe("--config", path, "config")
+    result = pypoe("--config", path, "settings")
     assert result.returncode == 0, result.stderr
     assert "English [default]" in result.stdout
     assert not path.parent.exists()
-    result = pypoe("--config", path, "config", "set", "language", "French")
+    result = pypoe("--config", path, "settings", "set", "language", "French")
     assert result.returncode == 0, result.stderr
     before = path.read_bytes()
-    result = pypoe("--config", path, "config", "get", "language", "--raw")
+    result = pypoe("--config", path, "settings", "get", "language", "--raw")
     assert result.returncode == 0, result.stderr
     assert result.stdout == "French\n"
     assert path.read_bytes() == before
-    result = pypoe("--config", path, "config", "unset", "language")
+    result = pypoe("--config", path, "settings", "unset", "language")
     assert result.returncode == 0, result.stderr
-    assert pypoe("--config", path, "config", "get", "language", "--raw").stdout == "English\n"
+    assert pypoe("--config", path, "settings", "get", "language", "--raw").stdout == "English\n"
     assert not list((tmp_path / "home").iterdir())
 
 
@@ -76,46 +76,38 @@ def test_dat_discovery_and_explicit_source_overrides(pypoe, tmp_path):
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
     file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    result = pypoe("--config", cfg, "dat", "list", "--poe2", "itemclasses.dat")
+    result = pypoe("--config", cfg, "data", "tables", "itemclasses.dat")
     assert result.returncode == 0, result.stderr
     assert "ItemClasses.dat" in result.stdout.splitlines()
     target = tmp_path / "new" / "outputs" / "items.json"
     result = pypoe(
         "--config",
         cfg,
-        "dat",
-        "json",
-        target,
-        "--poe2",
+        "export",
+        "table",
+        "itemclasses",
         "--data-dir",
         root,
-        "--files",
-        "itemclasses",
+        "-o",
+        target,
         PYPOE2_DATA_DIR="/invalid/environment/override",
     )
     assert result.returncode == 0, result.stderr
-    assert str(root) in result.stdout
+    assert str(root) in result.stderr
     before = target.read_bytes()
     assert json.loads(before)[0]["filename"] == "ItemClasses.dat"
-    result = pypoe("dat", "json", target, "--poe2", "--data-dir", root, "--files", "ItemClasess")
+    result = pypoe("export", "table", "ItemClasess", "-o", target, "--data-dir", root)
     assert result.returncode == 1 and "Did you mean ItemClasses.dat" in result.stderr
     assert target.read_bytes() == before
-    result = pypoe("dat", "json", target, "--poe2", "--files")
-    assert result.returncode == 2 and "expected at least one argument" in result.stderr
-
-
-def test_quiet_print_keeps_the_requested_page(pypoe):
-    result = pypoe("--quiet", "poe2wiki", "uniques", "--name", "Widowhail", "--print")
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith("{{Item\n")
-    assert "Widowhail" in result.stdout and "Rendered" not in result.stdout
+    result = pypoe("export", "table")
+    assert result.returncode == 1 and "Give one or more table names" in result.stderr
 
 
 def test_fetch_check_is_config_free_and_offline(pypoe, tmp_path):
     config = tmp_path / "broken.conf"
     config.write_text("invalid config file", encoding="utf-8")
     cache = tmp_path / "custom cache"
-    result = pypoe("--config", config, "fetch", "--poe2", "--cache", cache, "--check")
+    result = pypoe("--config", config, "data", "download", "0.5.5.10", "--cache", cache, "--check")
     assert result.returncode == 1
     assert "cache incomplete" in result.stderr and "without --check" in result.stderr
     assert not cache.exists()
@@ -127,36 +119,37 @@ def test_wiki_pin_does_not_fall_back_to_saved_data(pypoe, tmp_path):
     index = tmp_path / ".cache/pypoe2/99.0.0" / Index.PATH
     index.parent.mkdir(parents=True)
     index.touch()
-    result = pypoe("poe2wiki", "--patch", "99.0.1", "all", PYPOE2_DATA_DIR=str(root))
+    result = pypoe("export", "all", "--patch", "99.0.1", PYPOE2_DATA_DIR=str(root))
     assert result.returncode == 1
-    assert "pypoe fetch --poe2 --patch 99.0.1" in result.stderr
+    assert "pypoe data download 99.0.1" in result.stderr
 
 
-def test_wiki_diff_requires_dry_run_before_loading_data(pypoe):
-    result = pypoe("poe2wiki", "ascendancy", "name", "Deadeye", "--wiki", "--wiki-diff")
-    assert result.returncode == 2
-    assert "--wiki-diff requires --wiki --wiki-dry-run" in result.stderr
+@pytest.mark.parametrize(
+    "command",
+    ["advanced", "wiki", "poe2wiki", "dat", "fetch", "unique", "gem-review", "config", "setup"],
+)
+def test_old_commands_are_not_routes(pypoe, command):
+    result = pypoe(command, "--help")
+    assert result.returncode == 2 and "invalid choice" in result.stderr
 
 
-def test_gem_export_help_shows_positional_name(pypoe):
-    result = pypoe("poe2wiki", "skill", "by_gem", "--help")
-    assert result.returncode == 0, result.stderr
-    assert "pypoe poe2wiki skill by_gem Fireball --print" in result.stdout
-    assert "by_gem name Fireball" not in result.stdout
+def test_export_rejects_wiki_write_flags(pypoe):
+    result = pypoe("export", "ascendancy", "Deadeye", "--wiki")
+    assert result.returncode == 2 and "unrecognized arguments: --wiki" in result.stderr
 
 
 def test_quick_unique_is_offline_and_has_clean_output(pypoe, tmp_path):
-    result = pypoe("unique", "Widowhail")
+    result = pypoe("export", "unique", "Widowhail")
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("{{Item\n")
     assert "Widowhail" in result.stdout
     target = tmp_path / "export" / "widowhail.wiki"
-    saved = pypoe("unique", "Widowhail", "-o", target)
+    saved = pypoe("export", "unique", "Widowhail", "-o", target)
     assert saved.returncode == 0, saved.stderr
     assert not saved.stdout
     assert target.read_text() == result.stdout
-    missing = pypoe("unique", "No Such Unique", "-o", target, "--quiet")
-    assert missing.returncode == 1 and "No export for 'No Such Unique'" in missing.stderr
+    missing = pypoe("export", "unique", "No Such Unique", "-o", target, "--quiet")
+    assert missing.returncode == 1 and "No matching export" in missing.stderr
     assert target.read_text() == result.stdout
 
 
@@ -165,7 +158,28 @@ def test_quick_table_prints_json_without_progress(pypoe, tmp_path):
     table = root / "Data" / "Balance" / "ItemClasses.datc64"
     table.parent.mkdir(parents=True)
     table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    result = pypoe("table", "ItemClasses", "--data-dir", root)
+    result = pypoe("export", "table", "ItemClasses", "--data-dir", root)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[0]["filename"] == "ItemClasses.dat"
     assert "Reading DAT tables" in result.stderr
+
+
+def test_home_help_has_only_task_oriented_commands(pypoe):
+    result = pypoe()
+    assert result.returncode == 0, result.stderr
+    for command in ("update", "export", "data", "settings"):
+        assert command in result.stdout
+    assert "poe2wiki" not in result.stdout and "gem-review" not in result.stdout
+
+
+def test_general_flags_work_after_the_task(pypoe, tmp_path):
+    path = tmp_path / "options.conf"
+    assert pypoe("settings", "set", "language", "French", "--config", path).returncode == 0
+    result = pypoe("settings", "get", "language", "--config", path, "--raw")
+    assert result.stdout == "French\n"
+
+
+def test_update_noninteractive_requires_build_and_title(pypoe):
+    result = pypoe("update", "--no-input")
+    assert result.returncode == 1
+    assert "Specify a wiki page and --patch BUILD" in result.stderr

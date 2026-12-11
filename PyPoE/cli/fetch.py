@@ -12,21 +12,17 @@ tables the exporter needs most. A manifest records the SHA-256 of every file,
 so a second run checks the cache and skips the network.
 """
 
-import argparse
 import hashlib
 import json
 import re
 import sys
 import time
-import traceback
 import urllib.request
-from argparse import ArgumentParser, Namespace
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from PyPoE import __version__
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import (
     DEFAULT_CACHE_POE1,
@@ -38,8 +34,6 @@ from PyPoE.game.formats.table_paths import find_table, table_candidates
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
 from PyPoE.support.exit_codes import ExitCode
 
-DEFAULT_PATCH_POE1 = PatchVersion("3.30.0.6")
-DEFAULT_PATCH_POE2 = PatchVersion("0.5.5.10")
 DEFAULT_TABLES_POE1 = (
     "BaseItemTypes.dat",
     "ItemClasses.dat",
@@ -57,10 +51,6 @@ class FetchGame(Enum):
     @property
     def cache_root(self) -> Path:
         return DEFAULT_CACHE_POE2 if self is FetchGame.POE2 else DEFAULT_CACHE_POE1
-
-    @property
-    def default_patch(self) -> PatchVersion:
-        return DEFAULT_PATCH_POE2 if self is FetchGame.POE2 else DEFAULT_PATCH_POE1
 
     @property
     def sequel(self) -> Sequel:
@@ -289,100 +279,15 @@ def read_index(path: Path) -> Index:
     return index
 
 
-def main(args: Sequence[str] | None = None) -> ExitCode:
-    """Run the standalone fetch command."""
-    parser = ArgumentParser(
-        prog="pypoe_fetch", description="Download and verify a local game data cache."
-    )
-    parser.add_argument("--version", action="version", version=f"PyPoE {__version__}")
-    add_arguments(parser)
-    options = parser.parse_args(args)
-    try:
-        return handle(options)
-    except KeyboardInterrupt:
-        print("Interrupted.", file=sys.stderr)
-        return ExitCode.INTERRUPTED
-    except Exception as exc:
-        if getattr(options, "debug", False):
-            traceback.print_exc()
-        else:
-            print(f"pypoe_fetch: {type(exc).__name__}: {exc}", file=sys.stderr)
-        return ExitCode.FAILURE
-
-
-def add_arguments(parser: ArgumentParser) -> None:
-    parser.formatter_class = argparse.RawDescriptionHelpFormatter
-    parser.epilog = (
-        "Examples:\n"
-        f"  {parser.prog} --poe2 --tables ItemClasses\n"
-        f"  {parser.prog} --poe2 --tables ItemClasses --check\n"
-        f"  {parser.prog} --poe2 --patch {DEFAULT_PATCH_POE2.value}"
-    )
-    parser.add_argument(
-        "--poe2",
-        action="store_true",
-        help="Fetch Path of Exile 2 data (default: Path of Exile 1)",
-    )
-    parser.add_argument(
-        "--patch",
-        type=PatchVersion.parse,
-        metavar="VERSION",
-        help="patch version; defaults to %s (PoE 1) or %s (PoE 2)"
-        % (DEFAULT_PATCH_POE1.value, DEFAULT_PATCH_POE2.value),
-    )
-    parser.add_argument(
-        "--cache",
-        type=Path,
-        default=None,
-        metavar="DIR",
-        help="Cache parent directory (default: .cache/pypoe or .cache/pypoe2)",
-    )
-    parser.add_argument(
-        "--tables",
-        nargs="+",
-        default=None,
-        metavar="TABLE",
-        help="Fetch only these tables (PoE 2: all schema tables; PoE 1: four core tables)",
-    )
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--force", action="store_true", help="download again")
-    mode.add_argument(
-        "--check",
-        action="store_true",
-        help="verify the cache and exit; do not download",
-    )
-    parser.add_argument(
-        "--debug",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help="Show a traceback when the fetch fails",
-    )
-
-
-def handle(options: Namespace) -> ExitCode:
-    game = FetchGame.POE2 if options.poe2 else FetchGame.POE1
-    mode = (
-        FetchMode.CHECK if options.check else FetchMode.FORCE if options.force else FetchMode.REUSE
-    )
-    request = FetchRequest(
-        game,
-        options.patch or game.default_patch,
-        (options.cache or game.cache_root).expanduser().absolute(),
-        tuple(options.tables) if options.tables is not None else None,
-        mode,
-    )
-    return _fetch(request)
-
-
 def _incomplete(cache: Path) -> ExitCode:
     print(
-        f"cache incomplete: {cache}\nRun the same fetch command without --check to repair it.",
+        f"cache incomplete: {cache}\nRun the same download command without --check to repair it.",
         file=sys.stderr,
     )
     return ExitCode.FAILURE
 
 
-def _fetch(request: FetchRequest) -> ExitCode:
+def fetch(request: FetchRequest) -> ExitCode:
     started = time.perf_counter()
     cache = request.cache
     manifest_path = cache / "manifest.json"
@@ -477,9 +382,9 @@ def _fetch(request: FetchRequest) -> ExitCode:
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)
         except FileNotFoundError as exc:
-            game_flag = " --poe2" if request.game is FetchGame.POE2 else ""
+            game_flag = " --game 1" if request.game is FetchGame.POE1 else ""
             print(
-                f"{exc} Check the patch and game, or run 'pypoe dat list{game_flag}' for schema names.",
+                f"{exc} Check the patch and game, or run 'pypoe data tables{game_flag}' for schema names.",
                 file=sys.stderr,
             )
             return ExitCode.FAILURE
@@ -503,7 +408,3 @@ def _fetch(request: FetchRequest) -> ExitCode:
         % (cache, len(manifest.files), total / 1024 / 1024, time.perf_counter() - started)
     )
     return ExitCode.SUCCESS
-
-
-if __name__ == "__main__":
-    sys.exit(main())

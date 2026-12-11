@@ -7,14 +7,19 @@ from PyPoE.wiki.poe2.page import PageCandidate, PageResult
 from PyPoE.wiki.poe2.publisher import WikiHandler
 
 
-def _export(*, dry_run=True, wiki_diff=False, wiki_threads=1, purge_cache="all"):
+def _export(
+    *, dry_run=True, wiki_diff=False, wiki_threads=1, purge_cache="all", manual_revert=False
+):
     page = Mock()
     page.name = "Example"
     page.exists = True
     page.text.return_value = "old content"
     page.revisions.return_value = [
-        {"comment": "PyPoE/ExporterBot/version", "*": "old content"},
-        {"comment": "manual edit", "*": "older content"},
+        {
+            "comment": "manual revert" if manual_revert else "PyPoE/ExporterBot/version",
+            "*": "old content",
+        },
+        {"comment": "previous edit", "*": "new content" if manual_revert else "older content"},
     ]
     page.save.return_value = {"result": "Success"}
     data_page = Mock()
@@ -81,3 +86,9 @@ def test_publish_still_saves_and_purges(purge_cache):
     page.touch.assert_called_once()
     page.purge.assert_called_once()
     data_page.touch.assert_called_once()
+
+
+def test_publish_preserves_a_manual_revert(capsys):
+    _, _, page, _ = _export(dry_run=False, manual_revert=True, purge_cache=None)
+    page.save.assert_not_called()
+    assert "would be a manual revert" in capsys.readouterr().err

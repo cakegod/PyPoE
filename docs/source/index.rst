@@ -45,7 +45,6 @@ CLI
 
     cli/overview
     cli/config
-    cli/setup
     cli/dat
     cli/wiki
 

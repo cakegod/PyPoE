@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from PyPoE.cli.export import config
+from PyPoE.cli.export_config import config
 from PyPoE.game import constants
 from PyPoE.wiki.poe1 import items as item
 

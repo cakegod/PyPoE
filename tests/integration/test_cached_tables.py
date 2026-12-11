@@ -1,6 +1,6 @@
 """Check that the local data cache parses real PoE tables.
 
-The cache is produced by ``tools/legacy/fetch_poe_data.py``. This test does not
+The cache is produced by ``pypoe data download``. This test does not
 download anything; the small no-download fixture lives in
 ``tests/fixtures/minimal_data``.
 """
@@ -33,7 +33,7 @@ TABLES_POE1 = {
 
 def test_cache_parses_real_tables(poe_version):
     if not (CACHE / "Bundles2" / "_.index.bin").is_file():
-        pytest.skip("data cache not found at %s; run pypoe_fetch --poe2 --patch 0.5.5.10" % CACHE)
+        pytest.skip("data cache not found at %s; run pypoe data download 0.5.5.10" % CACHE)
 
     specification = load(version=poe_version)
     x64 = poe_version == constants.VERSION.POE2

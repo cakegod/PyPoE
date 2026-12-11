@@ -30,7 +30,7 @@ class BuilderCommand:
 @dataclass(frozen=True, slots=True)
 class BatchJob:
     name: str
-    argv: tuple[str, ...]
+    command: BuilderCommand
     chunk: int = 0
     table: str | None = None
     optional_file: Path | None = None

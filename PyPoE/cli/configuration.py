@@ -232,9 +232,9 @@ class ConfigHelper(ConfigObj):
         try:
             value = self.option[key]
         except KeyError:
-            raise ConfigError(f"{key} is not set. Run: pypoe config set {key} VALUE") from None
+            raise ConfigError(f"{key} is not set. Run: pypoe settings set {key} VALUE") from None
         if safe and key in self.setup and self.setup[key]["performed"] is not True:
-            raise SetupError(f"Setup for {key} has not been run. Run: pypoe setup perform")
+            raise SetupError(f"The configured workspace for {key} is not initialized")
 
         try:
             return self.validator.check(self.optionspec[key], value)

@@ -14,16 +14,31 @@ from typing import cast
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.stat_filters import StatFilterFile
-from PyPoE.game.formats.translations import StatRange, StatValue, TranslationFile
+from PyPoE.game.formats.translations import (
+    MissingIdentifierWarning,
+    StatRange,
+    StatValue,
+    TranslationFile,
+)
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values, stat_values
+from PyPoE.wiki.poe2.skill_stats import (
+    legacy_level_keys,
+    level_axis,
+    quality_lines,
+    section_values,
+    stat_values,
+)
 from PyPoE.wiki.selection import SkillSelection
 from PyPoE.wiki.skill_effects import unique_effects
 
 __all__ = ["SkillHandler"]
+
+
+class UntranslatedSkillStatWarning(MissingIdentifierWarning):
+    """The stat has no display string; the wiki output retains its ID and value."""
 
 
 class SkillHandler(ExporterHandler):
@@ -139,7 +154,6 @@ class SkillParserShared(parser.BaseParser):
 
     # Fields to copy from GrantedEffectsPerLevel.dat64
     _GEPL_COPY = (
-        "Level",
         "CostMultiplier",
         "CostAmounts",
         "VaalSouls",
@@ -375,7 +389,7 @@ class SkillParserShared(parser.BaseParser):
             }
             stat_order[k] = trans_rslt.tf_indices[j]
         for stat, value in trans_rslt.missing:
-            warnings.warn(f"Missing translation for {stat}")
+            warnings.warn(f"Missing translation for {stat}", UntranslatedSkillStatWarning)
             stats_output[stat] = None
             data["stats"][stat] = {
                 "line": "",
@@ -407,18 +421,22 @@ class SkillParserShared(parser.BaseParser):
 
         stat_set = gra_eff["StatSet"]
 
-        gra_eff_per_lvl = sorted(
+        effect_levels = level_axis(
             self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect").get(gra_eff, ()),
-            key=lambda row: row["Level"],
+            "Level",
         )
-        gra_eff_stats_pl = sorted(
-            self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet").get(stat_set, ()),
-            key=lambda row: row["GemLevel"],
+        set_levels = level_axis(
+            self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet").get(stat_set, ())
+            if stat_set is not None
+            else (),
+            "GemLevel",
         )
-
-        if (not gra_eff_per_lvl) and (not gra_eff_stats_pl):
-            console('No level progression found for "%s". Skipping.' % msg_name, msg=Msg.error)
-            return
+        # Only the contiguous primary stat-set axis belongs in the legacy Item block.
+        # A local gem review retains and reports both full axes separately.
+        display_levels = legacy_level_keys(set_levels)
+        if not display_levels:
+            raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
+        gra_eff_stats_pl = [set_levels[level] for level in display_levels]
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -457,39 +475,20 @@ class SkillParserShared(parser.BaseParser):
         impl_stat_vals = [1 for i in range(len(impl_stats))]
 
         # Copy per-level stats into level_data
-        for i, lvl_stats in enumerate(gra_eff_stats_pl):
+        for level, lvl_stats in zip(display_levels, gra_eff_stats_pl, strict=True):
             data = defaultdict(lambda: None)
-            if len(gra_eff_per_lvl) > i:
-                lvl_effects = gra_eff_per_lvl[i]
-            else:
-                lvl_effects = None
-                warnings.warn(
-                    f"GrantedEffectsPerLevel is missing level {lvl_stats['GemLevel']} which"
-                    " GrantedEffectStatSetsPerLevel has."
-                )
-
-            if lvl_effects is not None and lvl_effects["Level"] != lvl_stats["GemLevel"]:
-                lvl_effects = None
-                warnings.warn(
-                    f"GrantedEffectsPerLevel is missing level {lvl_stats['GemLevel']} which"
-                    " GrantedEffectStatSetsPerLevel has."
-                )
+            lvl_effects = effect_levels.get(level)
 
             stats = [
-                game_id(r)
-                for stat_index, r in enumerate(lvl_stats["FloatStats"])
-                if stat_index < len(lvl_stats["BaseResolvedValues"])
-            ] + [game_id(r) for r in lvl_stats["AdditionalStats"]]
-            values = defaultdict(lambda: 0)
-            for k, v in zip(
-                stats + const_stats + impl_stats,
-                lvl_stats["BaseResolvedValues"]
-                + lvl_stats["AdditionalStatsValues"]
-                + const_stat_vals
-                + impl_stat_vals,
-                strict=False,
-            ):
-                values[k] = values[k] + v
+                game_id(stat)
+                for stats_key, values_key in (
+                    ("FloatStats", "BaseResolvedValues"),
+                    ("AdditionalStats", "AdditionalStatsValues"),
+                )
+                for stat, _ in zip(lvl_stats[stats_key], lvl_stats[values_key], strict=False)
+                if stat is not None
+            ]
+            values = stat_values(stat_set, lvl_stats)
 
             # Remove 0 (unused) stats
             # This will remove all +0 gem level entries.
@@ -694,14 +693,8 @@ class SkillParserShared(parser.BaseParser):
                 continue
 
             default = column_data.get("default")
-            if column in gra_eff_per_lvl[0]:
-                raw_value = gra_eff_per_lvl[0][column]
-            elif column in gra_eff_stats_pl[0]:
-                raw_value = gra_eff_stats_pl[0][column]
-            else:
-                raw_value = level_data[0][column]
-
-            if default is not None and raw_value == column_data["default"]:
+            raw_value = level_data[0].get(column)
+            if raw_value is None or raw_value == default:
                 continue
 
             df = column_data.get("skip_active")
@@ -782,24 +775,22 @@ class SkillParserShared(parser.BaseParser):
         # Output handling for progression
         #
 
-        req_levels = ()
+        req_levels = {}
         if skill_gem and not gra_eff["IsSupport"]:
-            req_levels = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
-                skill_gem["ItemExperienceType"], ()
+            req_levels = level_axis(
+                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
+                    skill_gem["ItemExperienceType"], ()
+                ),
+                "ItemCurrentLevel",
             )
 
-        # Body
-        for i, row in enumerate(level_data):
-            # Break for now (only up to lvl 20) TODO: Remove
-            if i == 20:
-                break
-            prefix = "level%s" % (i + 1)
-            infobox[prefix] = row["Level"]
+        for level, row in zip(display_levels[:20], level_data[:20], strict=True):
+            prefix = f"level{level}"
+            infobox[prefix] = level if level in effect_levels else True
             prefix += "_"
 
-            # Some effects have no SkillGems row or experience type.
-            if skill_gem is not None and i < len(req_levels):
-                infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
+            if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
+                infobox[prefix + "level_requirement"] = requirement["Level"]
 
                 for attr, field in (
                     ("Str", "strength_requirement"),
@@ -808,7 +799,7 @@ class SkillParserShared(parser.BaseParser):
                 ):
                     if skill_gem[attr]:
                         infobox[prefix + field] = gem_stat_requirement(
-                            req_levels[i]["Level"], skill_gem[attr]
+                            requirement["Level"], skill_gem[attr]
                         )
 
             # Column handling
@@ -865,7 +856,7 @@ class SkillParserShared(parser.BaseParser):
             return primary_text
 
         def local_rows(stat_set):
-            rows = {row["GemLevel"]: row for row in index.get(stat_set, ())}
+            rows = level_axis(index.get(stat_set, ()), "GemLevel")
             return [rows.get(level) for level in gem_levels]
 
         def inherited_rows(stat_set, rows):

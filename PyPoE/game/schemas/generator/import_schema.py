@@ -6,7 +6,7 @@ https://github.com/poe-tool-dev/dat-schema.
 import json
 import os
 import urllib.request
-from argparse import ArgumentParser, BooleanOptionalAction, Namespace, RawDescriptionHelpFormatter
+from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from types import SimpleNamespace
@@ -20,19 +20,11 @@ from PyPoE.game.schemas.generator.custom_attributes import CustomizedField, cust
 from PyPoE.game.schemas.generator.virtual_fields import virtual_fields_mappings
 
 SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json"
-DESTINATION = os.path.join(os.path.dirname(__file__), "..", "poe1", "generated.py")
-DESTINATION2 = os.path.join(os.path.dirname(__file__), "..", "poe2.py")
 
 
-def main() -> None:
-    parser = ArgumentParser(prog="pypoe_schema_import", description="Generate a DAT schema module.")
-    add_arguments(parser)
-    generate(parser.parse_args())
-
-
-def add_arguments(parser: ArgumentParser, *, require_output: bool = False) -> None:
+def add_arguments(parser: ArgumentParser) -> None:
     parser.formatter_class = RawDescriptionHelpFormatter
-    parser.epilog = f"Example:\n  {parser.prog} --poe2 --schema-file schema.json --output poe2.py"
+    parser.epilog = f"Example:\n  {parser.prog} --schema-file schema.json --output poe2.py"
     parser.add_argument(
         "--schema-file", "-f", help="Read a local JSON schema instead of downloading it"
     )
@@ -45,10 +37,8 @@ def add_arguments(parser: ArgumentParser, *, require_output: bool = False) -> No
     parser.add_argument(
         "--output",
         "-o",
-        required=require_output,
-        help="Output Python module"
-        if require_output
-        else f"Default: {DESTINATION} or {DESTINATION2}",
+        required=True,
+        help="Output Python module",
     )
     parser.add_argument(
         "--adapt-version",
@@ -58,14 +48,10 @@ def add_arguments(parser: ArgumentParser, *, require_output: bool = False) -> No
         default=[],
         help="Adapt the input schema to be compatible with another spec",
     )
-    parser.add_argument(
-        "--poe2", action=BooleanOptionalAction, help="Use the PoE 2 schema (default: PoE 1)"
-    )
 
 
 def generate(args: Namespace) -> None:
-
-    sequel = 2 if args.poe2 else 1
+    sequel = args.game
     if args.schema_file:
         schema_json = _read_dat_schema_local(args.schema_file)
     else:
@@ -78,7 +64,7 @@ def generate(args: Namespace) -> None:
         _adapt_to_spec(constants.VERSION[version.upper()], input_spec, virtual_fields)
 
     output_spec = _convert_tables(input_spec, virtual_fields, sequel)
-    _write_spec(output_spec, args.output or (DESTINATION2 if args.poe2 else DESTINATION))
+    _write_spec(output_spec, args.output)
 
 
 def _read_latest_dat_schema_release(url: str) -> str:
@@ -272,7 +258,3 @@ def _convert_virtual_fields(fields: Iterable[VirtualField]) -> str:
 def _write_spec(spec: str, path: str) -> None:
     with open(path, "w", encoding="utf-8") as f:
         f.write(spec)
-
-
-if __name__ == "__main__":
-    main()

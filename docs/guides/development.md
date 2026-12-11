@@ -105,34 +105,19 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
     `uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py`
     runs the optional Parquet export tests with PyArrow installed.
 
-5. Updating the specification from the source-of-truth schema:
+5. Updating a game schema:
 
-    - Update the generated schema:\
-    `pypoe_schema_import -a stable`
+    - Generate a PoE 1 schema with `pypoe data schema --game 1 --adapt-version stable -o generated.py`.
+    - Column aliases live in `PyPoE/game/schemas/generator/virtual_fields.py`.
+    - Select the bundled generated PoE 1 schema via `pypoe settings set version GENERATED`.
 
-    - Use the generated schema by default:\
-    `pypoe_exporter config set version GENERATED`
+6. Running the local builders:
 
-    - Column aliases can be edited in `PyPoE/game/schemas/generator/virtual_fields.py`
-
-6. Running:
-
-    - Configure output directory:\
-    `pypoe_exporter config set out_dir ../out/`
-
-    - Configure temp directory (images will be output here):\
-    `pypoe_exporter config set temp_dir ../tmp/`
-
-    - Configure ggpk path:\
-    `pypoe_exporter config set ggpk_path '.../Path of Exile/'`
-
-    - Perform dry run:\
-    `./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --dry-run`
-
-    - Check exported data in the output directory, especially the `./diff/` subdirectory which will show all changes that would made to the wiki
-
-    - Update the wiki (Caution! Updates the live site!):\
-    `./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --export`
+    - Verify a pinned PoE 2 build: `pypoe data download BUILD --check`.
+    - Run the release export suite: `pypoe export all --patch BUILD --output-dir out`.
+    - Inspect a single result: `pypoe export item "Falling Thunder" --patch BUILD`.
+    - To review or publish an existing PoE 2 Item article, use `pypoe update`.
+      See the [patch-day runbook](release.md) for credentials and safeguards.
 
 7. Building and upgrading dependencies
 
@@ -146,28 +131,12 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
       in sync. The ty version is pinned while its baseline format is in preview. `pyooz` is still required: Brotli and other general-purpose
       codecs cannot decode the game's Oodle bundles.
 
-8. Running in docker
+8. Running in Docker:
 
-    - Build the docker image with:\
-    `docker build . -t pypoe`
-
-    - Run a command within the docker image:\
-    `docker run pypoe pypoe_exporter wiki items item name "Silver Flask" --print`
-
-    - Run the full export script:\
-    `docker run pypoe ./export.bash --threads 30 -u <wiki-username> -p <wiki-password> --dry-run`
-
-    - Mount a volume within the docker (for instance you could mount a local directory to /pypoe/out to save exporter output,
-      or mount your local code to the PyPoE module location to test local changes without rebuilding the docker image):\
-    `docker run -v "$PWD"/out:/pypoe/out -v "$PWD"/PyPoE:$(docker run pypoe python -c "import PyPoE; print(PyPoE.__path__[0])") pypoe ./export.bash --write`
-
-    - The image reads game content from patchcdn.pathofexile.com by default. To mount your local ggpk dir you will need to
-      open a shell and configure pypoe before running your commands:
-    ```
-    docker run -v /path/to/ggpk:/ggpk_path -it pypoe bash
-    pypoe_exporter config set ggpk_path /ggpk_path
-    pypoe_exporter setup perform
-    # ...
+    ```sh
+    docker build -t pypoe .
+    docker run --rm pypoe pypoe export unique Widowhail
+    docker run --rm -v /path/to/data:/data:ro pypoe pypoe export item "Silver Flask" --game 1 --data-dir /data
     ```
 
 ## Setting up on VSCode

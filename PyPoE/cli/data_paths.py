@@ -128,13 +128,13 @@ def resolve_data_root(
         return _local_path(data_dir)
 
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
-    fetch = "pypoe fetch --poe2" if poe2 else "pypoe fetch"
+    game_flag = "" if poe2 else " --game 1"
     if patch is not None:
         for path in _cached_roots(cache, patch):
             if (path / Index.PATH).is_file():
                 return path
         raise FileNotFoundError(
-            f"Patch {patch.value} not found in {cache}. Run: {fetch} --patch {patch.value}"
+            f"Patch {patch.value} not found in {cache}. Run: pypoe data download {patch.value}{game_flag}"
             " (or use --data-dir DIR for a custom cache)."
         )
 
@@ -165,6 +165,6 @@ def resolve_data_root(
 
     game = "PoE 2" if poe2 else "PoE 1"
     raise FileNotFoundError(
-        f"No local {game} data found. Run: {fetch}\n"
+        f"No local {game} data found. Run: pypoe data download BUILD{game_flag}\n"
         "Or use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."
     )

@@ -15,3 +15,9 @@ RowId = NewType("RowId", int)
 
 Language = NewType("Language", str)
 """Data subdirectory and translation key, for example ``English``."""
+
+GameId = NewType("GameId", str)
+"""Value of a table's ``Id`` column, for example a metadata path."""
+
+TranslationId = NewType("TranslationId", str)
+"""Identifier a translation record matches against stat ids."""

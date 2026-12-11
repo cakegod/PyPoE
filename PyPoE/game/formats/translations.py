@@ -97,6 +97,7 @@ from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.dat import DatReader, DatRecord, RelationalReader
+from PyPoE.game.formats.identity import TranslationId
 from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
@@ -258,7 +259,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
 
     def __init__(self, identifier: str | None, tf_index: int, parent: "TranslationFile") -> None:
         self.languages: list[TranslationLanguage] = []
-        self.ids: list[str] = []
+        self.ids: list[TranslationId] = []
         self.identifier: str | None = identifier
         self.tf_index: int = tf_index
         self.parent = parent
@@ -1620,7 +1621,7 @@ class TranslationResult(TranslationReprMixin[object]):
         self.found: list[Translation] = found
         self.found_lines: list[str] = found_lines
         self.lines: list[str] = lines
-        self.missing_ids: list[str] = missing_ids
+        self.missing_ids: list[TranslationId] = missing_ids
         self.missing_values: list[int] = missing_values
         self.partial: list[Translation] = partial
         self.values: list[list[StatInput]] = [
@@ -1628,7 +1629,7 @@ class TranslationResult(TranslationReprMixin[object]):
         ]
         self.values_unused: list[int] = values_unused
         self.values_parsed: list[str] = values_parsed
-        self.source_ids: list[str] = source_ids
+        self.source_ids: list[TranslationId] = source_ids
         self.source_values: list[int] | list[tuple[int, int]] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
         self.markers: list[frozenset[MarkerKind]] = markers if markers is not None else []
@@ -1642,7 +1643,7 @@ class TranslationResult(TranslationReprMixin[object]):
         return [tr.tf_index for tr in self.found]
 
     @property
-    def found_ids(self) -> list[list[str]]:
+    def found_ids(self) -> list[list[TranslationId]]:
         """
         Generates a list of found ids and returns it.
 
@@ -1757,7 +1758,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if parent is not a :class:`TranslationFileCache`
         """
         self.translations: list[Translation] = []
-        self.translations_hash: dict[str, list[Translation]] = {}
+        self.translations_hash: dict[TranslationId, list[Translation]] = {}
         self._base_dir: str | None = base_dir
 
         if parent is not None:
@@ -1809,7 +1810,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     )
 
                 # Actually extract the individual ids
-                translation.ids = regex_id_strings.findall(id_string.group(0))
+                translation.ids = [
+                    TranslationId(value) for value in regex_id_strings.findall(id_string.group(0))
+                ]
 
                 if len(translation.ids) != id_count:
                     print(data[offset:offset_max])
@@ -1927,7 +1930,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 translation_index += 1
 
             elif match.group("no_description"):
-                self._remove_translation_hashed(match.group("no_description"))
+                self._remove_translation_hashed(TranslationId(match.group("no_description")))
                 pass
             elif match.group("include"):
                 if self._parent:
@@ -1964,14 +1967,14 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         return True
 
-    def _remove_translation_hashed(self, translation_id):
+    def _remove_translation_hashed(self, translation_id: TranslationId):
         for old_translation in self.translations_hash.pop(translation_id, []):
             try:
                 self.translations.remove(old_translation)
             except ValueError:
                 pass
 
-    def _add_translation_hashed(self, translation_id, translation):
+    def _add_translation_hashed(self, translation_id: TranslationId, translation):
         if translation_id in self.translations_hash:
             for old_translation in self.translations_hash[translation_id]:
                 # Identical, ignore
@@ -2137,11 +2140,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         if isinstance(tags, str):
             tags = [tags]
+        tag_ids = [TranslationId(tag) for tag in tags]
 
         if isinstance(values, list):
-            values = dict(zip(tags, values, strict=False))
+            values = dict(zip(tag_ids, values, strict=False))
 
-        tags = [self._VIRTUAL_STAT_LOOKUP.get(tag, tag) for tag in tags]
+        tag_ids = [TranslationId(self._VIRTUAL_STAT_LOOKUP.get(tag, tag)) for tag in tag_ids]
 
         for k, v in self._VIRTUAL_STAT_LOOKUP.items():
             if k in values:
@@ -2151,7 +2155,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         trans_missing = []
         trans_missing_values = []
         trans_found_values = []
-        for tag in tags:
+        for tag in tag_ids:
             # stats that are zero are not displayed
             try:
                 if tag not in values:
@@ -2247,7 +2251,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 values=trans_found_values,
                 values_unused=unused,
                 values_parsed=values_parsed,
-                source_ids=tags,
+                source_ids=tag_ids,
                 source_values=values,
                 extra_strings=extra_strings,
                 markers=markers,

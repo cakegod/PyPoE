@@ -47,3 +47,22 @@ The older recorded hashes (`5f190743...` and `fdabc609...`) came from harnesses
 that are not in the repository or from a different stream. Do not compare them
 with this baseline. This baseline was measured on 2026-12-11 from the tree after
 the marker fix (`c6bb4490`).
+
+## Refactor checkpoints
+
+All rows are full `all --wiki-dry-run` runs. Pages (27,927), failures (0) and the
+hash held in every row; the table records speed only.
+
+| Commit | Change | Builder s | Peak MB | Wall s |
+| --- | --- | ---: | ---: | ---: |
+| `28192cdc` | baseline and hash tool | 144.1 | 1,861.6 | 149.6 |
+| `a95d09f6` | read each base `.it` once | 145.6 | 1,861.3 | 151.6 |
+| `d46a42ab` | `ensure_index` for repeated lookups | 174.8 | 1,861.7 | 180.8 |
+| `6ce627fc` | cache names for conflict checks | 146.5 | 1,861.5 | 151.9 |
+
+The `d46a42ab` run was on a slower shared VM: `items` took 72.1 s against
+57.4 s at baseline, and every builder was slower. It did not add work; the
+output hash stayed the same. The four repeat removals are small next to
+translation and rendering, so the time differences are within run-to-run noise.
+The tag-handler setup was already cached once per reader; `67c22935` adds a
+test for it and no production change.

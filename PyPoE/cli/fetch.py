@@ -228,17 +228,28 @@ def _file_matches(path: Path, expected: FileDigest | None) -> bool:
     )
 
 
-def cache_is_valid(manifest: CacheManifest | None, cache: Path, tables: Iterable[str]) -> bool:
+def cache_is_valid(
+    manifest: CacheManifest | None,
+    cache: Path,
+    tables: Iterable[str],
+    extra_files: Iterable[str] = (),
+) -> bool:
     if manifest is None or manifest.patch.value != cache.name:
         return False
     entries = manifest.tables
-    files = {Index.PATH}
+    files = {Index.PATH, *extra_files}
     for table in tables:
         bundle = entries.get(table)
         if not bundle:
             return False
         files.add(f"Bundles2/{bundle}")
     return all(_file_matches(cache / path, manifest.files.get(path)) for path in files)
+
+
+def directory_records(index: Index, path: str) -> list[FileRecord]:
+    """Return file records for every file in a data directory."""
+    directory = index.get_dir_record(path)
+    return [index.get_file_record(f"{path}/{name}") for name in sorted(directory.files)]
 
 
 def all_poe2_tables(index: Index) -> list[str]:
@@ -405,18 +416,39 @@ def _fetch(request: FetchRequest) -> ExitCode:
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return ExitCode.FAILURE
-        if (
-            manifest is not None
-            and request.mode is not FetchMode.FORCE
-            and cache_is_valid(manifest, cache, tables)
-        ):
-            print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
-            return ExitCode.SUCCESS
+
+    extra_paths = (
+        "Metadata/PassiveSkillGraph.psg",
+        "Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg",
+        "Metadata/Characters/Character.ot",
+        "Metadata/Monsters/Monster.ot",
+        "Metadata/Items/Currency/StackableCurrency.it",
+    )
+    extra_records: list[FileRecord] = []
+    if request.game is FetchGame.POE2 and request.tables is None:
+        try:
+            extra_records.extend(directory_records(index, "Data/StatDescriptions"))
+        except (FileNotFoundError, KeyError):
+            pass
+        for path in extra_paths:
+            try:
+                extra_records.append(index.get_file_record(path))
+            except (FileNotFoundError, KeyError):
+                continue
+    extra_files = {f"Bundles2/{record.bundle.file_name}" for record in extra_records}
+
+    if (
+        manifest is not None
+        and request.mode is not FetchMode.FORCE
+        and cache_is_valid(manifest, cache, tables, extra_files)
+    ):
+        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+        return ExitCode.SUCCESS
 
     if (
         request.mode is FetchMode.CHECK
         and manifest is not None
-        and cache_is_valid(manifest, cache, tables)
+        and cache_is_valid(manifest, cache, tables, extra_files)
     ):
         print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return ExitCode.SUCCESS
@@ -424,6 +456,8 @@ def _fetch(request: FetchRequest) -> ExitCode:
         return _incomplete(cache)
 
     bundle_records: dict[str, list[FileRecord]] = {}
+    for record in extra_records:
+        bundle_records.setdefault(record.bundle.file_name, []).append(record)
     for table, requested in tables.items():
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)

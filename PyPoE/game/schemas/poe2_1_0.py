@@ -1,7 +1,7 @@
 """Path of Exile 2 1.0.0.1 schema overrides.
 
 The generated :mod:`PyPoE.game.schemas.poe2` module describes 0.5.5.10.  The
-1.0.0.1 tables keep almost all of that layout, but three tables changed shape.
+1.0.0.1 tables keep almost all of that layout, but six tables changed shape.
 This module copies the generated specification and replaces only those tables.
 """
 
@@ -16,12 +16,12 @@ def _fields(table: str) -> list[Field]:
 def _table(
     table: str,
     fields: list[Field],
-    virtual_fields: tuple[str, ...] = (),
+    without_virtual_fields: tuple[str, ...] = (),
 ) -> TableSpec:
     virtual = [
         field
         for name, field in _base.specification[table].virtual_fields.items()
-        if name not in virtual_fields
+        if name not in without_virtual_fields
     ]
     return TableSpec(fields, virtual)
 
@@ -55,7 +55,7 @@ passive_fields = [
 ]
 passive_fields.extend(Field(type="bool", name=f"Unknown{index}") for index in range(12, 41))
 specification["PassiveSkills.dat"] = _table(
-    "PassiveSkills.dat", passive_fields, virtual_fields=("ReminderTextKeys",)
+    "PassiveSkills.dat", passive_fields, without_virtual_fields=("ReminderTextKeys",)
 )
 
 gess_fields = [
@@ -67,6 +67,8 @@ specification["GrantedEffectStatSetsPerLevel.dat"] = _table(
     "GrantedEffectStatSetsPerLevel.dat", gess_fields
 )
 
+# These two tables are new in 1.0, so their fields cannot be derived from the
+# 0.5.5.10 specification.
 specification["ConquerorsCurrencyTypes.dat"] = TableSpec(
     (
         Field(type="ref|out", name="BaseItemType", key="BaseItemTypes.dat"),

@@ -48,6 +48,25 @@ that are not in the repository or from a different stream. Do not compare them
 with this baseline. This baseline was measured on 2026-12-11 from the tree after
 the marker fix (`c6bb4490`).
 
+## CPU baseline
+
+Measured at `1557ad8d` with the benchmark below. All three runs are in one
+process; the page hash held in each.
+
+| Run | Wall s | CPU s | Peak RSS MB |
+| --- | ---: | ---: | ---: |
+| 1 | 156.590 | 157.341 | 1,860.4 |
+| 2 | 153.251 | 153.734 | 2,505.4 |
+| 3 | 153.619 | 154.259 | 2,510.9 |
+
+**CPU median: 154.259 s. CPU minimum: 153.734 s.** Peak RSS grows after the
+first run because the process keeps caches; use the first run for a clean RSS.
+Wall time is context only. Compare CPU seconds from now on.
+
+```bash
+.venv/bin/python tools/release/bench_wiki.py --patch 0.5.5.10
+```
+
 ## Refactor checkpoints
 
 All rows are full `all --wiki-dry-run` runs. Pages (27,927), failures (0) and the

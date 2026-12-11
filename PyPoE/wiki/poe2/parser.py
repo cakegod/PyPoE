@@ -27,7 +27,7 @@ import os
 import re
 import warnings
 from collections import OrderedDict
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
@@ -291,6 +291,32 @@ class BaseParser(ParserPrimitives):
             raise
         return text
 
+    def _read_mod_stats(
+        self, mod: Row, excluded_stats: Iterable[object] = ()
+    ) -> tuple[list[StatId], list[tuple[int, int]]]:
+        """Read the populated ``StatN`` pairs of one mod row."""
+        stats: list[StatId] = []
+        values: list[tuple[int, int]] = []
+        columns = mod.parent.table_columns
+        for i in constants.MOD_STATS_RANGE:
+            if "StatsKey%s" % i in columns:
+                k = mod["StatsKey%s" % i]
+            elif "Stat%s" % i in columns:
+                # PoE 2 renamed the stat reference column from StatsKeyN to StatN.
+                k = mod["Stat%s" % i]
+            else:
+                continue
+            if k is None or k in excluded_stats or "Stat%sMin" % i not in columns:
+                continue
+
+            value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
+            if value[0] == 0 and value[1] == 0:
+                continue
+
+            stats.append(game_id(k))
+            values.append(value)
+        return stats, values
+
     def _get_stats(
         self,
         stats: Iterable[StatId] | None = None,
@@ -305,35 +331,13 @@ class BaseParser(ParserPrimitives):
                 )
             else:
                 translation_file = get_mod_translation_file(mod, constants)
-        stats_list: list[StatId]
-        values_list: list[TranslationValue]
+        stats_list: Sequence[StatId]
+        values_list: Sequence[TranslationValue]
         if stats is None or values is None:
             if mod is None:
                 raise ValueError("Mod must be set if any of stats or values aren't set")
             else:
-                stats_list = []
-                values_list = []
-                columns = mod.parent.table_columns
-                for i in constants.MOD_STATS_RANGE:
-                    if "StatsKey%s" % i in columns:
-                        k = mod["StatsKey%s" % i]
-                    elif "Stat%s" % i in columns:
-                        # PoE 2 renamed the stat reference column from
-                        # StatsKeyN to StatN.
-                        k = mod["Stat%s" % i]
-                    else:
-                        continue
-                    if k is None or "Stat%sMin" % i not in columns:
-                        continue
-
-                    stat = game_id(k)
-                    value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
-
-                    if value[0] == 0 and value[1] == 0:
-                        continue
-
-                    stats_list.append(stat)
-                    values_list.append(value)
+                stats_list, values_list = self._read_mod_stats(mod)
         else:
             stats_list = list(stats)
             values_list = list(values)

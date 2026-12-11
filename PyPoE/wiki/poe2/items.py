@@ -2136,6 +2136,21 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         for i, mod in enumerate(base_item_type["Implicit_Mods"]):
             infobox["implicit%s" % (i + 1)] = mod["Id"]
 
+    def _name_items_for(self, rr, language):
+        """Map each base item name to its usable rows once per language."""
+        cache = getattr(self, "_name_items_by_language", None)
+        if cache is None:
+            cache = self._name_items_by_language = {}
+        mapping = cache.get(language)
+        if mapping is None:
+            mapping = {}
+            for item in rr["BaseItemTypes.dat64"]:
+                if self._in_skip_list(item):
+                    continue
+                mapping.setdefault(item["Name"], []).append(item)
+            cache[language] = mapping
+        return mapping
+
     def _process_name_conflicts(self, infobox, base_item_type, language):
         rr = self.rr2 if language != self._language else self.rr
         # Get the base item of other language
@@ -2159,11 +2174,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             if appendix != "":
                 infobox["inventory_icon"] = name
         else:
-            items = [
-                item
-                for item in rr["BaseItemTypes.dat64"].index["Name"][name]
-                if not self._in_skip_list(item)
-            ]
+            items = self._name_items_for(rr, language).get(name, [])
             if len(items) > 1:
                 resolver = self._conflict_resolver_map.get(cls_id)
                 if resolver:

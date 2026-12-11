@@ -3,13 +3,16 @@
 import re
 from collections import OrderedDict
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
-from typing import NotRequired, TypedDict
+from typing import NewType, NotRequired, TypedDict
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Tag, Template, Text
 from mwparserfromhell.wikicode import Wikicode
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
+
+WikitextPlaceholder = NewType("WikitextPlaceholder", str)
+"""Temporary text that marks a removed template in a parsed page."""
 
 
 class TemplateMatch(TypedDict):
@@ -29,9 +32,9 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
     before, the last named parameter with a given name wins across matches.
     """
     code = parse(wikitext)
-    marker = "\0pypoe-template:"
-    while marker in wikitext:
-        marker += ":"
+    placeholder = WikitextPlaceholder("\0pypoe-template:")
+    while placeholder in wikitext:
+        placeholder = WikitextPlaceholder(placeholder + ":")
     positional: list[list[str]] = []
     named: OrderedDict[str, str] = OrderedDict()
 
@@ -44,13 +47,13 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
                         named[str(parameter.name).strip(" \n\t")] = value
                     elif value:
                         positional.append([value])
-                body.nodes[index] = Text(marker)
+                body.nodes[index] = Text(placeholder)
             elif isinstance(node, Tag) and not node.self_closing:
                 if str(node.tag).casefold() in _INCLUDE_TAGS:
                     separate_matches(node.contents)
 
     separate_matches(code)
-    return {"texts": str(code).split(marker), "args": positional, "kwargs": named}
+    return {"texts": str(code).split(placeholder), "args": positional, "kwargs": named}
 
 
 class ColumnMapping(TypedDict):

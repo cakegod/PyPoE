@@ -23,7 +23,7 @@ See PyPoE/LICENSE
 
 # flake8: noqa
 
-from PyPoE.game.schemas.fields import Field, TableSpec, Specification, VirtualField
+from PyPoE.game.schemas.fields import Field, Specification, TableSpec, VirtualField
 
 
 __all__ = [

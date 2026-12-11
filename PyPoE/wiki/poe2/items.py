@@ -2002,11 +2002,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     }
 
     def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
-        appendix = self._conflict_active_skill_gems_map.get(game_id(base_item_type))
-        if appendix is None:
-            return
-        else:
-            return base_item_type["Name"]
+        if game_id(base_item_type) not in self._conflict_active_skill_gems_map:
+            return None
+        return base_item_type["Name"]
 
     def _conflict_quest_items(self, infobox, base_item_type, rr, language):
         qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/Gallows/", "")
@@ -2021,21 +2019,16 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         return
 
-    def _conflict_map_fragments(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_divination_card(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_misc_map_item(self, infobox, base_item_type, rr, language):
+    def _conflict_name(self, infobox, base_item_type, rr, language):
+        """Resolve the conflict by keeping the base item name."""
         return base_item_type["Name"]
 
     _conflict_resolver_map = {
         "Active Skill Gem": _conflict_active_skill_gems,
         "QuestItem": _conflict_quest_items,
-        "MapFragment": _conflict_map_fragments,
-        "DivinationCard": _conflict_divination_card,
-        "MiscMapItem": _conflict_misc_map_item,
+        "MapFragment": _conflict_name,
+        "DivinationCard": _conflict_name,
+        "MiscMapItem": _conflict_name,
     }
 
     def by_id(self, parsed_args):

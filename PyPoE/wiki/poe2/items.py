@@ -1778,6 +1778,13 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     )
 
     def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
+        # The 1.0 SoulCores Type field is a record, not a plain id. The shared
+        # 0.5 output keeps the old value, so clean it only for 1.0.
+        if getattr(self.specification, "poe2_patch", None):
+            soulcore_type = soulcore["Type"]
+            infobox["augment_type_id"] = game_id(soulcore_type)
+            infobox["augment_type"] = parser.strip_keywords(soulcore_type["Name"])
+
         # Some have extra desc that is not in game
         if infobox.get("description"):
             infobox.pop("description")
@@ -2262,6 +2269,12 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             self._process_purchase_costs(base_item_type, infobox)
 
             funcs = self._cls_map.get(cls_id)
+            if getattr(self.specification, "poe2_patch", None) and cls_id in (
+                "Sceptre",
+                "Wand",
+                "Staff",
+            ):
+                funcs = (*(funcs or ()), type(self)._type_attribute)
             infoboxes = [infobox]
             if funcs:
                 for f in funcs:

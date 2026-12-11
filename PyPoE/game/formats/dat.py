@@ -88,7 +88,7 @@ ColumnName: TypeAlias = FieldName
 """Name of a column, as defined by the specification of the table."""
 
 RelationColumns: TypeAlias = Mapping[TableName, Collection[ColumnName]]
-"""Source columns to resolve per table; ``None`` means every relation."""
+"""Source columns to resolve per table, keyed by logical table name."""
 
 
 class RelationTarget(NamedTuple):
@@ -1333,10 +1333,10 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         Raises error instead of issuing an warning when a relation is broken
     language : str
         language subdirectory in data directory
-    relation_columns : Mapping[str, Collection[str]] or None
+    relation_columns : RelationColumns or None
         Optional projection of foreign-key columns to resolve, keyed by
         logical table name (e.g. "BaseItemTypes.dat"). Unlisted foreign keys
-        stay raw. By default all relations are resolved.
+        stay raw. ``None`` resolves every relation.
     """,
     )
     def __init__(
@@ -1447,34 +1447,13 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         opts["file_name"] = file_name.split("/")[-1]
         return opts
 
-    def get_file(self, file_name: str) -> DatFile:
+    def _after_load(self, file_name: str, file: DatFile) -> None:
+        """Resolve every relation in a newly cached dat file.
+
+        The base cache stores the file before calling this hook, so a relation
+        that points back to this table sees the cached instance.
         """
-        Attempts to return a dat file from the cache and if it isn't available,
-        reads it in.
-
-        During the process any relations (i.e. fields that have a "key" to
-        other .dat files specified) will be read. This will result in the
-        appropriate fields being replaced by the related row.
-        Note that a related row may be "None" if no key was specified in the
-        read dat file.
-
-        Parameters
-        ----------
-        file_name :  str
-            The name of the .dat to read. Extension is required.
-
-
-        Returns
-        -------
-        DatFile
-            Returns the given DatFile instance
-        """
-        if file_name in self.open_files:
-            return self.open_files[file_name]
-
-        df = super().get_file(file_name)
-
-        reader = df.reader
+        reader = file.reader
         if reader is None:
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
@@ -1544,5 +1523,3 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                         other=const_enum,
                         relation=None,
                     )
-
-        return df

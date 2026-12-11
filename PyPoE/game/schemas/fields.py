@@ -274,8 +274,8 @@ class Specification(dict[FieldKey, "TableSpec"]):
             on errors and error codes.
 
         """
-        for file_name, file in self.items():
-            for field_name, field in file.fields.items():
+        for table_name, table in self.items():
+            for field_name, field in table.fields.items():
                 # Validation
                 if field.key:
                     if field.key not in self:
@@ -283,7 +283,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             SpecificationError.ERRORS.INVALID_FOREIGN_KEY_FILE,
                             "%(dat_file)s->%(field)s->key: %(other)s is not in specification"
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                                 "other": field.key,
                             },
@@ -296,7 +296,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             "%(dat_file)s->%(field)s->key_id: %(other)s->"
                             "%(other_key)s not in specification"
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                                 "other": field.key,
                                 "other_key": other_key,
@@ -310,7 +310,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             "%(dat_file)s->%(field)s->enum: Either key or enum can "
                             "be specified but never both."
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                             },
                         )
@@ -320,21 +320,21 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             "%(dat_file)s->%(field)s->enum: Invalid constant enum "
                             '""%(enum)s" specified'
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                                 "enum": field.enum,
                             },
                         )
 
-            for field_name, virtual_field in file.virtual_fields.items():
+            for field_name, virtual_field in table.virtual_fields.items():
                 # Validation
-                if field_name in file.fields:
+                if field_name in table.fields:
                     raise SpecificationError(
                         SpecificationError.ERRORS.VIRTUAL_KEY_DUPLICATE,
                         "%(dat_file)s->virtual_fields->%(field)s use the same name "
                         "as a key specified in %(dat_file)s->fields"
                         % {
-                            "dat_file": file_name,
+                            "dat_file": table_name,
                             "field": field_name,
                         },
                     )
@@ -344,34 +344,34 @@ class Specification(dict[FieldKey, "TableSpec"]):
                         SpecificationError.ERRORS.VIRTUAL_KEY_EMPTY,
                         "%(dat_file)s->virtual_fields->%(field)s->fields is empty"
                         % {
-                            "dat_file": file_name,
+                            "dat_file": table_name,
                             "field": field_name,
                         },
                     )
 
                 for other_field in virtual_field.fields:
-                    if other_field not in file.fields and other_field not in file.virtual_fields:
+                    if other_field not in table.fields and other_field not in table.virtual_fields:
                         raise SpecificationError(
                             SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_KEY,
                             "%(dat_file)s->virtual_fields->%(field)s->fields: "
                             'Field "%(other_field)s" does not exist'
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                                 "other_field": other_field,
                             },
                         )
                     if (
                         virtual_field.zip
-                        and other_field in file.fields
-                        and not is_list_field_type(file.fields[other_field].type)
+                        and other_field in table.fields
+                        and not is_list_field_type(table.fields[other_field].type)
                     ):
                         raise SpecificationError(
                             SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_DATA_TYPE,
                             "%(dat_file)s->virtual_fields->%(field)s->zip: The zip "
                             'option requires "%(other_field)s" to be a list'
                             % {
-                                "dat_file": file_name,
+                                "dat_file": table_name,
                                 "field": field_name,
                                 "other_field": other_field,
                             },
@@ -397,15 +397,18 @@ class TableSpec:
         Ordered fields; each :class:`Field` supplies its own name
     virtual_fields : Sequence
         Ordered virtual fields, each with its own name
-    columns :  OrderedDict
+
+    Attributes
+    ----------
+    columns : OrderedDict
         Shortened list of columns excluding intermediate columns
-    columns_zip :  OrderedDict
+    columns_zip : OrderedDict
         Shortened list of columns excluding zipped columns
-    columns_all :  OrderedDict
+    columns_all : OrderedDict
         Complete list of columns, including all intermediate and virtual columns
-    columns_data :  OrderedDict
+    columns_data : OrderedDict
         List of all columns directly derived from the data
-    columns_unique:  OrderedDict
+    columns_unique : OrderedDict
         List of all unique columns (which are also considered indexable)
     """
 
@@ -444,9 +447,9 @@ class TableSpec:
         for field in fields or ():
             name = field.name
             if name is None:
-                raise ValueError("Every field in a file definition must have a name.")
+                raise ValueError("Every field in a table definition must have a name.")
             if name in self.fields:
-                raise ValueError("Field names must be unique within each file definition.")
+                raise ValueError("Field names must be unique within each table definition.")
             self.fields[name] = field
 
         if virtual_fields is None:

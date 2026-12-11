@@ -187,7 +187,9 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
         if file_name not in self.open_files:
             f = self._create_instance(file_name=file_name)
             self.open_files[file_name] = f
-        else:
-            f = self.open_files[file_name]
+            self._after_load(file_name, f)
 
-        return f
+        return self.open_files[file_name]
+
+    def _after_load(self, file_name: str, file: FileType) -> None:
+        """Hook for work that needs the file already in ``open_files``."""

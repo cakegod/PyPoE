@@ -11,6 +11,8 @@ whether a run changed rendered output or only changed speed.
 | Failures | **0** |
 | Stream bytes | **22,484,886** |
 | SHA-256 | `39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c` |
+| CPU minimum | **156.187 s** |
+| CPU limit (+10%) | **171.806 s** |
 
 ## What the hash covers
 
@@ -50,22 +52,26 @@ the marker fix (`c6bb4490`).
 
 ## CPU baseline
 
-Measured at `1557ad8d` with the benchmark below. All three runs are in one
-process; the page hash held in each.
+Measured at `e2ea4c16` with the benchmark below, immediately before the typed
+model commits. All three runs are in one process; the page hash held in each.
 
 | Run | Wall s | CPU s | Peak RSS MB |
 | --- | ---: | ---: | ---: |
-| 1 | 156.590 | 157.341 | 1,860.4 |
-| 2 | 153.251 | 153.734 | 2,505.4 |
-| 3 | 153.619 | 154.259 | 2,510.9 |
+| 1 | 163.165 | 164.021 | 1,859.7 |
+| 2 | 176.332 | 177.243 | 2,506.9 |
+| 3 | 155.686 | 156.187 | 2,508.6 |
 
-**CPU median: 154.259 s. CPU minimum: 153.734 s.** Peak RSS grows after the
-first run because the process keeps caches; use the first run for a clean RSS.
-Wall time is context only. Compare CPU seconds from now on.
+**CPU median: 164.021 s. CPU minimum: 156.187 s. CPU limit (+10%): 171.806 s.**
+Peak RSS grows after the first run because the process keeps caches; use the
+first run for a clean RSS. Wall time is context only. Compare CPU seconds from
+now on. Reject a commit whose three-run CPU minimum is above 171.806 s.
 
 ```bash
 .venv/bin/python tools/release/bench_wiki.py --patch 0.5.5.10
 ```
+
+The earlier 153.734 s baseline at `1557ad8d` used a different saved state and is
+kept only as history. Do not compare it with this one.
 
 ## Refactor checkpoints
 

@@ -1341,10 +1341,13 @@ class BaseParser(ParserPrimitives):
     ) -> None:
         self.parsed_args = parsed_args
         # Make sure to load the appropriate version of the specification
-        self.specification = load(version=get_game_version())
+        version = getattr(parsed_args, "dat_version", None) or get_game_version()
+        self.specification = load(version=version)
 
         self.base_path = Path(base_path)
-        self.file_system = FileSystem(root_path=get_content_path())
+        self.file_system = FileSystem(
+            root_path=getattr(parsed_args, "data_root", None) or get_content_path()
+        )
 
         opt = {
             "use_dat_value": False,

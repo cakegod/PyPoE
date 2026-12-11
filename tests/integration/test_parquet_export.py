@@ -11,26 +11,30 @@ TABLE = "ItemClasses.dat"
 
 def _configure(exporter_cli, version, root):
     for key, value in (("version", version), ("ggpk_path", root)):
-        result = exporter_cli("config", "set", key, value)
+        result = exporter_cli("settings", "set", key, value)
         assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_parquet_cli_help_without_loading_pyarrow(exporter_cli):
-    result = exporter_cli("dat", "parquet", "--help")
+    result = exporter_cli("export", "table", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "directory to write" in result.stdout
+    assert "Parquet directory" in result.stdout
 
 
 def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli):
     parquet = pytest.importorskip("pyarrow.parquet")
     _configure(exporter_cli, "GENERATED", ROOT)
     json_target = tmp_path / "json"
-    result = exporter_cli("dat", "json", json_target, "--use-object-format", "--files", TABLE)
+    result = exporter_cli(
+        "export", "table", TABLE, "--game", "1", "-o", json_target, "--use-object-format"
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     expected_rows = json.loads(json_target.read_text())[0]["data"]
 
     target = tmp_path / "table-exports"
-    result = exporter_cli("dat", "parquet", target, "--files", TABLE)
+    result = exporter_cli(
+        "export", "table", TABLE, "--game", "1", "--format", "parquet", "-o", target
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert [p.name for p in target.iterdir()] == ["ItemClasses.parquet"]
     table = parquet.read_table(target / "ItemClasses.parquet")
@@ -48,7 +52,9 @@ def test_parquet_writes_typed_empty_tables(tmp_path, exporter_cli):
     _configure(exporter_cli, "POE2", root)
 
     target = tmp_path / "empty"
-    result = exporter_cli("dat", "parquet", target, "--files", "Data/Balance/ItemClasses.datc64")
+    result = exporter_cli(
+        "export", "table", "Data/Balance/ItemClasses.datc64", "--format", "parquet", "-o", target
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     table = parquet.read_table(target / "ItemClasses.parquet")
     assert table.num_rows == 0

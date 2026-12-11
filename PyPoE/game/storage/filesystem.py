@@ -71,7 +71,7 @@ class FileSystem:
     when the get_file method is called.
     """
 
-    def __init__(self, root_path: str) -> None:
+    def __init__(self, root_path: str, *, sparse_lookup: bool = False) -> None:
         """
         Parameters
         ----------
@@ -89,7 +89,7 @@ class FileSystem:
             self.ggpk.read(ggpk_path)
             self.ggpk.directory_build()
 
-        self.index: Index | None = Index()
+        self.index: Index | None = Index(sparse_lookup=sparse_lookup)
         try:
             if self.ggpk:
                 self.index.read(_ggpk_file(self.ggpk, self.index.PATH).extract())

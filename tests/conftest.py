@@ -6,8 +6,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli.configuration import ConfigKey
-from PyPoE.cli.export import setup_config
-from PyPoE.cli.export_config import CONFIG_PATH, config, load_config
+from PyPoE.cli.export_config import CONFIG_PATH, config, load_config, setup_config
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
 from PyPoE.game.installation import PoEPath
@@ -158,7 +157,7 @@ def exporter_cli(tmp_path):
 
     def run(*args):
         return subprocess.run(
-            [sys.executable, "-m", "PyPoE.cli.export", *map(str, args)],
+            [sys.executable, "-m", "PyPoE", *map(str, args)],
             cwd=Path(__file__).resolve().parents[1],
             env=env,
             capture_output=True,

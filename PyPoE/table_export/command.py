@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from argparse import ArgumentParser, Namespace, _SubParsersAction
+from argparse import Namespace
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from difflib import get_close_matches
@@ -13,7 +13,7 @@ from tqdm import tqdm
 from PyPoE.cli import console as core
 from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.export_config import config
 from PyPoE.game import constants, schemas
 from PyPoE.game.formats.dat import DatFile, Table
@@ -68,10 +68,10 @@ class ExportPlan:
                     if suggestions
                     else ""
                 )
-                flag = " --poe2" if specification.sequel == 2 else ""
+                flag = " --game 1" if specification.sequel == 1 else ""
                 raise DatExportError(
                     f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
-                    f"Run 'pypoe dat list{flag}' to see available names."
+                    f"Run 'pypoe data tables{flag}' to see available names."
                 )
             tables = tuple(selections[key] for key in sorted(selections))
         if not tables:
@@ -85,51 +85,22 @@ class LoadedTable:
     reader: Table
 
 
-def _add_schema_arguments(parser: ArgumentParser) -> None:
-    game = parser.add_mutually_exclusive_group()
-    game.add_argument(
-        "--poe2", dest="schema", action="store_const", const="poe2", help="Use the PoE 2 schema"
-    )
-    game.add_argument(
-        "--poe1",
-        dest="schema",
-        action="store_const",
-        const="stable",
-        help="Use the stable PoE 1 schema",
-    )
-    game.add_argument(
-        "--schema",
-        choices=["stable", "generated", "beta", "alpha", "poe2"],
-        help="Override the saved DAT schema for this command",
-    )
+def schema_version(game: int, override: str | None) -> constants.VERSION:
+    if override:
+        version = constants.VERSION[override.upper()]
+        if (version == constants.VERSION.POE2) != (game == 2):
+            raise DatExportError(f"Schema {override} does not match --game {game}")
+        return version
+    if game == 2:
+        return constants.VERSION.POE2
+    saved = config.get_option(ConfigKey.VERSION)
+    if not isinstance(saved, constants.VERSION):
+        raise DatExportError("Invalid saved DAT schema. Specify --schema NAME.")
+    return constants.VERSION.STABLE if saved == constants.VERSION.POE2 else saved
 
 
-def _get_version(args: Namespace) -> constants.VERSION:
-    version: object = (
-        constants.VERSION[args.schema.upper()]
-        if args.schema
-        else config.get_option(ConfigKey.VERSION)
-    )
-    if not isinstance(version, constants.VERSION):
-        raise DatExportError("Invalid DAT schema. Choose --poe2, --poe1 or --schema NAME.")
-    return version
-
-
-def add_list_parser(sub_parser: _SubParsersAction[ArgumentParser]) -> None:
-    parser = sub_parser.add_parser(
-        "list",
-        help="Find table names in a DAT schema (no game data needed)",
-        description="List matching names in the selected schema, not files present in a cache.",
-    )
-    _add_schema_arguments(parser)
-    parser.add_argument(
-        "query", nargs="?", help="Filter table names by a case-insensitive substring"
-    )
-    parser.set_defaults(func=_list_tables, needs_config=lambda args: args.schema is None)
-
-
-def _list_tables(args: Namespace) -> int:
-    specification = schemas.load(version=_get_version(args))
+def list_tables(args: Namespace) -> int:
+    specification = schemas.load(version=schema_version(args.game, args.schema))
     matches = sorted(
         key for key in specification if (args.query or "").casefold() in key.casefold()
     )
@@ -142,24 +113,11 @@ def _list_tables(args: Namespace) -> int:
 
 
 class DatExportHandler:
-    def add_default_arguments(self, parser: ArgumentParser) -> None:
-        parser.set_defaults(func=self.handle, needs_config=True)
-        parser.add_argument(
-            "--files",
-            "--file",
-            metavar="TABLE",
-            nargs="+",
-            help="Table names or exact client paths. Required for partial caches; omit to try the full schema.",
-        )
-        _add_schema_arguments(parser)
-        add_data_arguments(parser)
-        parser.add_argument("-lang", "--language", help="Override the saved language (e.g. French)")
-
     def handle(self, args: Namespace) -> int:
         raise NotImplementedError
 
     def _plan(self, args: Namespace) -> ExportPlan:
-        version = _get_version(args)
+        version = schema_version(args.game, args.schema)
         language: object = args.language or config.get_option(ConfigKey.LANGUAGE)
         names: object = args.files
         if not isinstance(language, str) or not language:
@@ -169,7 +127,12 @@ class DatExportHandler:
         ):
             raise DatExportError("Expected a list of DAT table names")
         console(f"DAT schema: {version.name} ({language})")
-        return ExportPlan.select(schemas.load(version=version), names, Language(language))
+        spec = (
+            schemas.load_for_poe2_patch(getattr(args, "patch", None))
+            if args.game == 2 and not args.schema
+            else schemas.load(version=version)
+        )
+        return ExportPlan.select(spec, names, Language(language))
 
     def _data_root(self, args: Namespace, plan: ExportPlan) -> Path:
         # Prior DAT commands used ggpk_path even when the saved schema was PoE 2.
@@ -179,7 +142,7 @@ class DatExportHandler:
             base_path=legacy_path if isinstance(legacy_path, str) else None,
             data_dir=args.data_dir,
             patch=args.patch,
-            version=_get_version(args),
+            version=schema_version(args.game, args.schema),
         )
 
     def _iter_dat_files(self, plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:

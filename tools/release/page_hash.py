@@ -17,11 +17,11 @@ The baseline for patch 1.0.0.1 is 30,876 pages, 24,361,943 bytes and
 ``b1fc5ddbd704da0d43dfc625876227b1239ef50546e447aa195d7f122946a245``.
 See ``docs/history/page-hash-baseline.md``.
 
-Usage (exporter arguments go before ``all``)::
+Usage (accepts options for ``pypoe export all``)::
 
     python tools/release/page_hash.py --patch 0.5.5.10
 
-The command is always the full ``all --wiki-dry-run`` run.
+The command is always the full ``pypoe export all`` run.
 """
 
 from __future__ import annotations
@@ -33,8 +33,8 @@ from collections.abc import Iterable, Sequence, Set
 from dataclasses import dataclass
 from typing import Protocol
 
-from PyPoE.cli import export
 from PyPoE.cli.console import Msg, console
+from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import batch
 from PyPoE.wiki.poe2.page import PageResult
 
@@ -122,7 +122,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     type.__setattr__(batch.AllCommandHandler, "_render_result", _make_renderer(pages))
     args = list(sys.argv[1:] if argv is None else argv)
     try:
-        rc = export.main(["poe2wiki", *args, "all", "--wiki-dry-run"])
+        rc = main_cli(["export", "all", *args])
     finally:
         type.__setattr__(batch.AllCommandHandler, "_render_result", original)
     result = hash_pages(pages)

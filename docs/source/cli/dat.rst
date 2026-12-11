@@ -1,39 +1,35 @@
-DAT table export
-==============================================================================
+Game data and tables
+====================
 
-From the same directory, fetch and export one PoE 2 table:
-
-.. code-block:: sh
-
-    pypoe dat list --poe2 ItemClass
-    pypoe fetch --poe2 --patch 0.5.5.10 --tables ItemClasses
-    pypoe dat json out/items.json --poe2 --patch 0.5.5.10 --files ItemClasses
-
-``dat list`` searches names in the schema; it doesn't inspect the cache.
-``--files`` accepts bare names such as ``ItemClasses``, names such as
-``ItemClasses.dat``, or exact client paths such as
-``Data/Balance/ItemClasses.datc64``. Specify ``--files`` if you fetched only
-a subset of tables. If you omit ``--files``, the exporter
-tries all tables in the selected schema; tables not in the index or on disk
-are skipped. To point at a game or custom patch directory, substitute
-``--data-dir PATH`` for ``--patch``.
-
-JSON
-------------------------------------------------------------------------------
-
-JSON exports are arrays of tables. Each table contains ``filename``, ``header``
-and ``data``. With ``--use-object-format``, headers and records are keyed by
-column name instead of stored as arrays. The directory is created if needed.
-
-Parquet
-------------------------------------------------------------------------------
-
-Install PyPoE with the ``parquet`` extra, then use:
+Use the exact build number your data should represent:
 
 .. code-block:: sh
 
-    pypoe dat parquet out --poe2 --patch 0.5.5.10 --files ItemClasses
+    pypoe data tables ItemClass
+    pypoe data download 0.5.5.10 --table ItemClasses
+    pypoe data download 0.5.5.10 --table ItemClasses --check
+    pypoe export table ItemClasses --patch 0.5.5.10 -o items.json
 
-This writes ``out/ItemClasses.parquet`` with the physical DAT columns and a
-zero-based ``_rowid``. References are numeric. Join only between tables from
-the same game and patch.
+``data tables`` lists schema names and does not need game files. ``data
+download`` downloads the build into the local cache; use ``--check`` to verify
+without downloading. Repeat ``--table`` for multiple tables, or omit it to
+fetch the standard set (the PoE 2 catalogue or the PoE 1 core tables).
+
+Table export accepts multiple names or exact game paths. Use ``--all`` instead
+of names to export tables present locally. Explicitly named tables must all be
+present. The default game is PoE 2; use ``--game 1`` for PoE 1 data. Pin a
+cached build with ``--patch`` or use ``--data-dir`` for a specific local root.
+
+JSON is the default and prints to stdout if no file is specified. Install the
+``parquet`` extra to write one typed file per table:
+
+.. code-block:: sh
+
+    pypoe export table ItemClasses --patch 0.5.5.10 --format parquet -o out
+
+To generate a schema module for development, supply an output file. Without
+``--schema-file``, this downloads the upstream JSON schema:
+
+.. code-block:: sh
+
+    pypoe data schema --game 1 --schema-file schema.json --adapt-version stable -o generated.py

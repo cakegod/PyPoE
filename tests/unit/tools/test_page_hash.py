@@ -45,7 +45,7 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys
         )
         return 0
 
-    monkeypatch.setattr(page_hash.export, "main", fake_export_main)
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     assert page_hash.main(["--patch", "test"]) == 0
     assert page_hash.main(["--patch", "test"]) == 0
@@ -61,7 +61,7 @@ def test_main_restores_the_renderer_after_a_failure(monkeypatch):
     def fake_export_main(argv):
         raise RuntimeError("stop")
 
-    monkeypatch.setattr(page_hash.export, "main", fake_export_main)
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     with pytest.raises(RuntimeError, match="stop"):
         page_hash.main([])

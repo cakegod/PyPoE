@@ -28,11 +28,11 @@ def test_reader_and_specification():
 
 def test_json_export_path(tmp_path, exporter_cli):
     for key, value in (("version", "GENERATED"), ("ggpk_path", ROOT)):
-        result = exporter_cli("config", "set", key, value)
+        result = exporter_cli("settings", "set", key, value)
         assert result.returncode == 0, result.stdout + result.stderr
 
     target = tmp_path / "itemclasses.json"
-    result = exporter_cli("dat", "json", target, "--files", TABLE)
+    result = exporter_cli("export", "table", TABLE, "--game", "1", "-o", target)
     assert result.returncode == 0, result.stdout + result.stderr
 
     with open(target, encoding="utf-8") as handle:
@@ -48,14 +48,14 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     client_path = "Data/Balance/ItemClasses.datc64"
     (root / client_path).parent.mkdir(parents=True)
     (root / client_path).write_bytes(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
-    for key, value in (("version", "POE2"), ("ggpk_path", root)):
-        result = exporter_cli("config", "set", key, value)
+    for key, value in (("version", "POE2"), ("poe2_data_dir", root)):
+        result = exporter_cli("settings", "set", key, value)
         assert result.returncode == 0, result.stdout + result.stderr
 
     outputs = []
     for i, request in enumerate((TABLE, client_path)):
         target = tmp_path / f"items-{i}.json"
-        result = exporter_cli("dat", "json", target, "--include-record-length", "--files", request)
+        result = exporter_cli("export", "table", request, "--include-record-length", "-o", target)
         assert result.returncode == 0, result.stdout + result.stderr
         outputs.append(json.loads(target.read_text()))
     assert outputs[0] == outputs[1]
@@ -63,11 +63,11 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     assert outputs[0][0]["record_length"] == 0
 
     target = tmp_path / "missing.json"
-    result = exporter_cli("dat", "json", target, "--files", "Data/ItemClasses.datc64")
+    result = exporter_cli("export", "table", "Data/ItemClasses.datc64", "-o", target)
     assert result.returncode == 1
     assert "Data/ItemClasses.datc64" in result.stderr
     assert not target.exists()
-    result = exporter_cli("dat", "json", target, "--files", "NotATable.dat")
+    result = exporter_cli("export", "table", "NotATable.dat", "-o", target)
     assert result.returncode == 1
     assert "not in the specification" in result.stderr
     assert not target.exists()

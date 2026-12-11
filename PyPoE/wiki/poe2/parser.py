@@ -131,14 +131,17 @@ class DataContext:
 
     @cached_property
     def file_system(self):
-        return FileSystem(root_path=self.base_path)
+        return FileSystem(root_path=self.base_path, sparse_lookup=True)
 
     @cached_property
     def rr(self):
-        return self.relational_reader()
+        return self.relational_reader(defer_relations=True)
 
     def relational_reader(
-        self, *, relation_columns: Mapping[str, Collection[str]] | None = None
+        self,
+        *,
+        relation_columns: Mapping[str, Collection[str]] | None = None,
+        defer_relations: bool = False,
     ) -> RelationalReader:
         return RelationalReader(
             path_or_file_system=self.file_system,
@@ -147,6 +150,7 @@ class DataContext:
             raise_error_on_missing_relation=False,
             language=self.language,
             relation_columns=relation_columns,
+            defer_relations=defer_relations,
         )
 
     @cached_property

@@ -1,53 +1,58 @@
-"""PoE 2 wiki command registry, in release-run order."""
+"""The PoE 2 release export suite, in release-run order."""
 
-from PyPoE.wiki.poe2.areas import AreaCommandHandler
-from PyPoE.wiki.poe2.ascendancies import AscendancyCommandHandler
-from PyPoE.wiki.poe2.items import ItemsHandler
-from PyPoE.wiki.poe2.lua import LuaHandler
-from PyPoE.wiki.poe2.mods import ModsHandler
-from PyPoE.wiki.poe2.monsters import MonsterCommandHandler
-from PyPoE.wiki.poe2.passives import PassiveSkillCommandHandler
-from PyPoE.wiki.poe2.runner import BatchJob
-from PyPoE.wiki.poe2.skills import SkillHandler
-from PyPoE.wiki.poe2.uniques import UniquesHandler, UniquesParser
+from PyPoE.wiki.poe2 import lua
+from PyPoE.wiki.poe2.areas import AreaParser
+from PyPoE.wiki.poe2.ascendancies import AscendancyParser
+from PyPoE.wiki.poe2.items import ItemsParser
+from PyPoE.wiki.poe2.mods import ModParser
+from PyPoE.wiki.poe2.passives import AlternatePassiveSkillParser, PassiveSkillParser
+from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
+from PyPoE.wiki.poe2.uniques import UniquesParser
 
-# Batch jobs invoke the same registered builder commands as a single export.
-# Chunking caps memory use. Skill and Monster page commands are standalone only.
-WIKI_BUILDERS = (
-    (
-        ItemsHandler,
-        (
-            BatchJob(
-                "items", ("items", "item", "rowid", "--omit-skill-data"), 25, "BaseItemTypes.dat"
-            ),
+
+def release_jobs() -> tuple[BatchJob, ...]:
+    return (
+        BatchJob(
+            "items",
+            BuilderCommand(ItemsParser, ItemsParser.by_rowid),
+            25,
+            "BaseItemTypes.dat",
         ),
-    ),
-    (UniquesHandler, (BatchJob("uniques", ("uniques",), optional_file=UniquesParser.DATA_FILE),)),
-    (ModsHandler, (BatchJob("mods", ("mods", "rowid"), 250, "Mods.dat"),)),
-    (
-        PassiveSkillCommandHandler,
-        (
-            BatchJob("passive", ("passive", "passive", "rowid"), 100, "PassiveSkills.dat"),
-            BatchJob(
-                "alternate passive",
-                ("passive", "alternate", "rowid"),
-                100,
-                "AlternatePassiveSkills.dat",
-            ),
+        BatchJob(
+            "uniques",
+            BuilderCommand(UniquesParser, UniquesParser.all),
+            optional_file=UniquesParser.DATA_FILE,
         ),
-    ),
-    (AreaCommandHandler, (BatchJob("area", ("area", "rowid"), 50, "WorldAreas.dat"),)),
-    (
-        LuaHandler,
-        tuple(
-            BatchJob(f"lua {name}", ("lua", name))
-            for name in ("ot", "minimap", "monster", "packs", "keywords", "tags", "gemtags")
+        BatchJob("mods", BuilderCommand(ModParser, ModParser.by_rowid), 250, "Mods.dat"),
+        BatchJob(
+            "passive",
+            BuilderCommand(PassiveSkillParser, PassiveSkillParser.by_rowid),
+            100,
+            "PassiveSkills.dat",
         ),
-    ),
-    (
-        AscendancyCommandHandler,
-        (BatchJob("ascendancy", ("ascendancy", "rowid"), 50, "Ascendancy.dat"),),
-    ),
-    (MonsterCommandHandler, ()),
-    (SkillHandler, ()),
-)
+        BatchJob(
+            "alternate passive",
+            BuilderCommand(AlternatePassiveSkillParser, AlternatePassiveSkillParser.by_rowid),
+            100,
+            "AlternatePassiveSkills.dat",
+        ),
+        BatchJob("area", BuilderCommand(AreaParser, AreaParser.by_rowid), 50, "WorldAreas.dat"),
+        *(
+            BatchJob(f"lua {name}", BuilderCommand(cls, cls.main))
+            for name, cls in (
+                ("ot", lua.OTStatsParser),
+                ("minimap", lua.MinimapIconsParser),
+                ("monster", lua.MonsterParser),
+                ("packs", lua.MonsterPackParser),
+                ("keywords", lua.KeywordParser),
+                ("tags", lua.TagsParser),
+                ("gemtags", lua.GemTagsParser),
+            )
+        ),
+        BatchJob(
+            "ascendancy",
+            BuilderCommand(AscendancyParser, AscendancyParser.by_rowid),
+            50,
+            "Ascendancy.dat",
+        ),
+    )

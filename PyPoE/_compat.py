@@ -29,7 +29,6 @@ _ALIASES = {
     "cli.exporter.poe2wiki.admin": "wiki.poe2.admin",
     "cli.exporter.poe2wiki.admin.unique": "wiki.poe2.admin.unique",
     "cli.exporter.poe2wiki.all": "wiki.poe2.batch",
-    "cli.exporter.poe2wiki.core": "wiki.poe2.command",
     "cli.exporter.poe2wiki.handler": "wiki.poe2.publisher",
     "cli.exporter.poe2wiki.page": "wiki.poe2.page",
     "cli.exporter.poe2wiki.parser": "wiki.poe2.parser",
@@ -50,7 +49,6 @@ _ALIASES = {
     "cli.exporter.wiki": "wiki.poe1",
     "cli.exporter.wiki.admin": "wiki.poe1.admin",
     "cli.exporter.wiki.admin.unique": "wiki.poe1.admin.unique",
-    "cli.exporter.wiki.core": "wiki.poe1.command",
     "cli.exporter.wiki.handler": "wiki.poe1.publisher",
     "cli.exporter.wiki.parser": "wiki.poe1.parser",
     "cli.exporter.wiki.parsers": None,
@@ -142,12 +140,6 @@ _ALIASES = {
     "ui.shared.table_context_menus": "legacy_ui.shared.table_context_menus",
 }
 
-_RUNNABLE = {
-    "cli.exporter.core",
-    "poe.file.specification.generation.import_dat_schema",
-}
-
-
 # Python's from-list handling uses the canonical module name after an alias
 # resolves. Keep from-imports of renamed children available on legacy packages.
 _CHILDREN = {}
@@ -187,24 +179,6 @@ class _AliasLoader(Loader):
             _forward(self.fullname, self.target)
         else:
             module.__all__ = []
-            registries = {
-                "cli.exporter.wiki.parsers": ("wiki.poe1.builders", "WIKI_HANDLERS"),
-                "cli.exporter.poe2wiki.parsers": ("wiki.poe2.builders", "WIKI_BUILDERS"),
-            }
-            registry = registries.get(self.fullname.removeprefix(_PREFIX))
-            if registry is not None:
-                path, name = registry
-                setattr(module, name, getattr(import_module(_PREFIX + path), name))
-                module.__all__ = [name]
-
-    def get_code(self, fullname):
-        if fullname.removeprefix(_PREFIX) not in _RUNNABLE:
-            return None
-        return compile(
-            f"from {_PREFIX}{self.target} import main\nraise SystemExit(main())",
-            f"<{fullname}>",
-            "exec",
-        )
 
 
 class _AliasFinder(MetaPathFinder):

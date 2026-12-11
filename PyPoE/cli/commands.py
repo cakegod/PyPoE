@@ -1,4 +1,4 @@
-"""Console handlers for config and legacy setup commands."""
+"""Console handlers for local settings."""
 
 from __future__ import annotations
 
@@ -10,11 +10,10 @@ from pathlib import Path
 from validate import ValidateError
 
 from PyPoE.cli.configuration import ConfigError, ConfigHelper, ConfigKey
-from PyPoE.cli.console import console
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.exit_codes import ExitCode
 
-__all__ = ["BaseHandler", "ConfigHandler", "SetupHandler"]
+__all__ = ["BaseHandler", "ConfigHandler"]
 
 
 class BaseHandler:
@@ -64,19 +63,16 @@ class ConfigHandler(BaseHandler):
         self.descriptions: dict[ConfigKey, str] = (
             descriptions if descriptions is not None else dict.fromkeys(config.optionspec, "")
         )
-        self.parser = sub_parser.add_parser("config", help="Inspect or change saved settings")
+        self.parser = sub_parser.add_parser("settings", help="Inspect or change saved settings")
         program = self.parser.prog
         self.parser.formatter_class = argparse.RawDescriptionHelpFormatter
         self.parser.epilog = (
-            f"Examples:\n  {program} show\n  {program} set poe2_data_dir /data/0.5.5.10\n"
+            f"Examples:\n  {program}\n  {program} set poe2_data_dir /data/0.5.5.10\n"
             f"  {program} unset poe2_data_dir"
         )
-        self.parser.set_defaults(func=self.show)
-        config_sub = self.parser.add_subparsers()
+        self.parser.set_defaults(func=self.show, needs_config=True)
+        config_sub = self.parser.add_subparsers(title="commands", metavar="COMMAND")
         actions = (
-            ("show", "Show current values, defaults and invalid settings", self.show),
-            ("print_all", "List all known settings (same as show)", self.show),
-            ("print_debug", "Print config internals for debugging", self.print_debug),
             ("get", "Read one setting", self.get),
             ("set", "Save a setting", self.set),
             ("unset", "Remove a saved setting and restore its default", self.unset),
@@ -114,10 +110,6 @@ class ConfigHandler(BaseHandler):
         )
         return ExitCode.SUCCESS
 
-    def print_debug(self, args: argparse.Namespace) -> ExitCode:
-        print(str(self.config))
-        return ExitCode.SUCCESS
-
     def get(self, args: argparse.Namespace) -> ExitCode:
         key = ConfigKey(args.variable)
         value = _display_value(self.config.get_option(key, safe=False))
@@ -132,8 +124,6 @@ class ConfigHandler(BaseHandler):
             raise ConfigError(f"Invalid {key}: {exc}") from exc
         _save_config(self.config)
         print(f"Saved {key} = {_display_value(self.config.option[key])}")
-        if self.config.needs_setup(key) and not self.config.is_setup(key):
-            print("Legacy PoE 1 wiki workspace: run pypoe setup perform before using it.")
         return ExitCode.SUCCESS
 
     def unset(self, args: argparse.Namespace) -> ExitCode:
@@ -144,35 +134,4 @@ class ConfigHandler(BaseHandler):
         self.config.unset_option(key)
         _save_config(self.config)
         print(f"Removed saved value for {key}.")
-        return ExitCode.SUCCESS
-
-
-class SetupHandler(BaseHandler):
-    def __init__(
-        self,
-        sub_parser: argparse._SubParsersAction[argparse.ArgumentParser],
-        config: ConfigHelper,
-    ) -> None:
-        self.config: ConfigHelper = config
-        self.parser = sub_parser.add_parser("setup", help="Prepare the legacy PoE 1 wiki workspace")
-        self.parser.set_defaults(func=self._help, needs_config=False)
-        setup_sub = self.parser.add_subparsers()
-        setup_sub.add_parser("perform", help="Prepare the configured temp_dir").set_defaults(
-            func=self.setup, needs_config=True
-        )
-
-    def setup(self, args: argparse.Namespace) -> ExitCode:
-        changed = False
-        for key in self.config.setupspec:
-            section = self.config.setup[key]
-            if section["performed"] is True:
-                continue
-            console(f"Setting up {key}...")
-            for func in section.functions:
-                func(args)
-            section["performed"] = True
-            changed = True
-        if changed:
-            _save_config(self.config)
-        print("Legacy workspace setup complete.")
         return ExitCode.SUCCESS

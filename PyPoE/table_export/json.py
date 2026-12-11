@@ -42,62 +42,6 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> Header
 
 
 class JSONExportHandler(DatExportHandler):
-    def __init__(
-        self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser] | None = None
-    ) -> None:
-        """
-
-        :type sub_parser: argparse._SubParsersAction
-        """
-        if sub_parser is None:
-            return
-        self.json = sub_parser.add_parser(
-            "json",
-            help="Export to JSON",
-            formatter_class=argparse.RawTextHelpFormatter,
-        )
-        self.json.add_argument(
-            "target",
-            type=Path,
-            help="JSON file to write (parent directories are created if needed)",
-        )
-
-        self.json.add_argument(
-            "--use-object-format",
-            help=(
-                "Use objects keyed by column name instead of lists. "
-                "This increases the size of the export."
-            ),
-            dest="use_object_format",
-            action="store_true",
-        )
-
-        self.json.add_argument(
-            "--include-virtual-fields",
-            help="includes virtual_fields from the spec",
-            dest="include_virtual_fields",
-            action="store_true",
-        )
-
-        self.json.add_argument(
-            "--force-ascii-format",
-            help=(
-                "Will enforce the json file to be written as ascii, escaping "
-                "unicode characters using python escapes accordingly"
-            ),
-            dest="ascii",
-            action="store_true",
-        )
-
-        self.json.add_argument(
-            "--include-record-length",
-            help="Save the table record length of a DAT file",
-            dest="include_record_length",
-            action="store_true",
-        )
-
-        self.add_default_arguments(self.json)
-
     def handle(self, args: argparse.Namespace) -> int:
         plan = self._plan(args)
         tables = list(self._iter_dat_files(plan, self._data_root(args, plan)))

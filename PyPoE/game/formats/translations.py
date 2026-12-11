@@ -203,6 +203,10 @@ class TranslationWarning(ParserWarning):
     pass
 
 
+class PartialTagMatchWarning(TranslationWarning):
+    """Some inputs to a composite translation are absent and default to zero."""
+
+
 class MissingIdentifierWarning(TranslationWarning):
     pass
 
@@ -1692,6 +1696,29 @@ class TranslationReverseResult(TranslationReprMixin[object]):
         self.values: list[list[int]] = values
 
 
+class _TranslationEntries:
+    """An ordered list during parsing, indexed by stat IDs for cheap overrides."""
+
+    def __init__(self) -> None:
+        self.ordered: dict[int, Translation] = {}
+        self.by_ids: dict[tuple[TranslationId, ...], dict[int, Translation]] = {}
+        self.next_index = 0
+
+    def append(self, entry: Translation) -> None:
+        index = self.next_index
+        self.next_index += 1
+        self.ordered[index] = entry
+        self.by_ids.setdefault(tuple(entry.ids), {})[index] = entry
+
+    def remove(self, entry: Translation) -> None:
+        matches = self.by_ids.get(tuple(entry.ids), {})
+        for index, candidate in matches.items():
+            if candidate == entry:
+                del self.ordered[index]
+                del matches[index]
+                return
+
+
 class TranslationFile(AbstractFileReadOnly[None]):
     """
     Translation file reader.
@@ -1782,7 +1809,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
     def _read(self, buffer, *args, **kwargs):
         translation_index = 0
-        self.translations = []
+        entries = _TranslationEntries()
+        self.translations_hash.clear()
         language_filter = self._parent.language if self._parent else None
         data = buffer.read().decode("utf-16")
 
@@ -1928,13 +1956,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 # don't track the root translation at all in order to allow a subsequent unrestricted
                 # translation to be matched
                 if not all_strings_restricted:
-                    self.translations.append(translation)
+                    entries.append(translation)
                     for translation_id in translation.ids:
-                        self._add_translation_hashed(translation_id, translation)
+                        self._add_translation_hashed(translation_id, translation, entries)
                 translation_index += 1
 
             elif match.group("no_description"):
-                self._remove_translation_hashed(TranslationId(match.group("no_description")))
+                self._remove_translation_hashed(
+                    TranslationId(match.group("no_description")), entries
+                )
                 pass
             elif match.group("include"):
                 if self._parent:
@@ -1942,12 +1972,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     # Normalizing all path separators to / seems safe though
                     include_file = match.group("include").replace("\\", "/")
                     other_tf = self._parent.get_file(include_file)
-                    self.merge(other_tf)
+                    self._merge(other_tf, entries)
                     translation_index += len(other_tf.translations)
                 elif self._base_dir:
                     real_path = os.path.join(self._base_dir, match.group("include"))
                     other_tf = TranslationFile(real_path, base_dir=self._base_dir)
-                    self.merge(other_tf)
+                    self._merge(other_tf, entries)
                     translation_index += len(other_tf.translations)
                 else:
                     warnings.warn(
@@ -1960,6 +1990,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
             # Done, search next
             match = match_next
+        self.translations = list(entries.ordered.values())
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationFile):
@@ -1971,14 +2002,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         return True
 
-    def _remove_translation_hashed(self, translation_id: TranslationId):
+    def _remove_translation_hashed(
+        self, translation_id: TranslationId, entries: _TranslationEntries
+    ) -> None:
         for old_translation in self.translations_hash.pop(translation_id, []):
-            try:
-                self.translations.remove(old_translation)
-            except ValueError:
-                pass
+            entries.remove(old_translation)
 
-    def _add_translation_hashed(self, translation_id: TranslationId, translation):
+    def _add_translation_hashed(
+        self, translation_id: TranslationId, translation: Translation, entries: _TranslationEntries
+    ) -> None:
         if translation_id in self.translations_hash:
             for old_translation in self.translations_hash[translation_id]:
                 # Identical, ignore
@@ -1988,11 +2020,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 # Identical ids, but more recent - update
                 if translation.ids == old_translation.ids:
                     self.translations_hash[translation_id] = [translation]
-                    # Attempt to remove the old one if it exists
-                    try:
-                        self.translations.remove(old_translation)
-                    except ValueError:
-                        pass
+                    entries.remove(old_translation)
 
                     return
 
@@ -2039,14 +2067,22 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         if not isinstance(other, TranslationFile):
             TypeError("Wrong type: %s" % type(other))
-        translation_count = len(self.translations)
-        self.translations += other.translations
+        entries = _TranslationEntries()
+        for trans in self.translations:
+            entries.append(trans)
+        self._merge(other, entries)
+        self.translations[:] = entries.ordered.values()
+
+    def _merge(self, other: "TranslationFile", entries: _TranslationEntries) -> None:
+        translation_count = len(entries.ordered)
+        for trans in other.translations:
+            entries.append(trans)
         for trans_id, values in other.translations_hash.items():
             if len(values) == 0:
-                self._remove_translation_hashed(trans_id)
+                self._remove_translation_hashed(trans_id, entries)
             for trans in values:
                 trans.tf_index += translation_count
-                self._add_translation_hashed(trans_id, trans)
+                self._add_translation_hashed(trans_id, trans, entries)
 
         # self.translations_hash.update(other.translations_hash)
 
@@ -2208,8 +2244,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         if partial:
             warnings.warn(
-                "Partial tag match for %s from values " % ", ".join([str(p) for p in partial]),
-                TranslationWarning,
+                "Partial tag match (omitted inputs treated as zero): "
+                + "; ".join(", ".join(tr.ids) for tr in partial),
+                PartialTagMatchWarning,
             )
 
         trans_lines = []

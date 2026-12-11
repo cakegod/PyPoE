@@ -1,4 +1,4 @@
-from argparse import ArgumentParser, Namespace
+from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
@@ -14,14 +14,7 @@ def run_batch(monkeypatch, tmp_path):
     monkeypatch.setattr(batch, "release_memory", lambda **kwargs: None)
 
     def run(*builders, fail_fast=False):
-        wiki_parser = ArgumentParser()
-        sub = wiki_parser.add_subparsers()
-        jobs = []
-        for job, builder, method in builders:
-            command = BuilderCommand(builder, getattr(builder, method, None))
-            sub.add_parser(job.argv[0]).set_defaults(builder_command=command)
-            jobs.append(job)
-        command = batch.AllCommandHandler(sub, wiki_parser=wiki_parser, jobs=jobs)
+        command = batch.AllCommandHandler(builders)
         return command.run(Namespace(wiki_titles=None, fail_fast=fail_fast))
 
     return run
@@ -35,7 +28,7 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(run_batch, capsys)
         def by_rowid(self, args):
             pytest.fail("empty table should not need a chunk")
 
-    assert run_batch((BatchJob("empty", ("empty",), 2, "Table.dat"), Empty, "by_rowid")) == 0
+    assert run_batch(BatchJob("empty", BuilderCommand(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
     out = capsys.readouterr().out
     assert "empty" in out
     assert "Not run: empty" not in out
@@ -51,8 +44,13 @@ def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
         def __getitem__(self, name):
             raise error
 
+        def by_rowid(self, args):
+            pytest.fail("failed table lookup should not need a chunk")
+
     assert (
-        run_batch((BatchJob("required", ("required",), 2, "Table.dat"), Unreadable, "by_rowid"))
+        run_batch(
+            BatchJob("required", BuilderCommand(Unreadable, Unreadable.by_rowid), 2, "Table.dat")
+        )
         == 1
     )
     assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().err
@@ -62,7 +60,7 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
     monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
     monkeypatch.setattr(batch, "release_memory", lambda: pytest.fail("a skipped job has no work"))
     path = tmp_path / "missing.json"
-    builder = (BatchJob("uniques", ("uniques",), optional_file=path), None, "all")
+    builder = BatchJob("uniques", BuilderCommand(type(None), None), optional_file=path)
     assert run_batch(builder) == 0
     out = capsys.readouterr().out
     assert f"Not run: uniques (missing data file {path})" in out
@@ -94,8 +92,8 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
 
     assert (
         run_batch(
-            (BatchJob("broken", ("broken",), 2, "Table.dat"), Broken, "by_rowid"),
-            (BatchJob("next", ("next",)), Next, "run"),
+            BatchJob("broken", BuilderCommand(Broken, Broken.by_rowid), 2, "Table.dat"),
+            BatchJob("next", BuilderCommand(Next, Next.run)),
             fail_fast=fail_fast,
         )
         == 1
@@ -112,6 +110,11 @@ def test_missing_optional_table_is_not_a_failure(run_batch, capsys):
         def __getitem__(self, name):
             raise FileNotFoundError(name)
 
-    job = BatchJob("optional", ("optional",), 2, "Table.dat", optional_table=True)
-    assert run_batch((job, Absent, "by_rowid")) == 0
+        def by_rowid(self, args):
+            pytest.fail("missing optional table should not need a chunk")
+
+    job = BatchJob(
+        "optional", BuilderCommand(Absent, Absent.by_rowid), 2, "Table.dat", optional_table=True
+    )
+    assert run_batch(job) == 0
     assert "Not run: optional (optional table Table.dat missing)" in capsys.readouterr().out

@@ -1,13 +1,4 @@
-"""One-process runner for the working PoE 2 wiki builders.
-
-The normal CLI starts a separate Python process for every builder. That repeats
-the index, specification and translation setup for each one. This command runs
-the builders in a fixed order in one process and prints one summary.
-
-It never contacts the wiki. ``--wiki-dry-run`` is accepted for symmetry with
-the single-builder commands, and the command is offline even when the flag is
-omitted. The command renders every page once and discards the text.
-"""
+"""Run the PoE 2 release export suite with one shared data context."""
 
 from __future__ import annotations
 
@@ -37,7 +28,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
 from PyPoE.wiki.poe2.page import PageResult
-from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
+from PyPoE.wiki.poe2.runner import BatchJob
 
 __all__ = ["AllCommandHandler"]
 
@@ -113,63 +104,31 @@ def release_memory(level: int = 2, trim: bool = True) -> None:
         pass
 
 
+def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.description = "Render the PoE 2 release export suite offline; never edits the wiki."
+    parser.epilog = "Example:\n  pypoe export all --patch BUILD --output-dir out"
+    parser.add_argument(
+        "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
+    )
+    parser.add_argument(
+        "--fail-fast", action="store_true", help="Stop at the first builder or render failure"
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, help="Write pages and a manifest here (default: summary only)"
+    )
+    parser.set_defaults(func=run_batch, needs_config=True)
+
+
+def run_batch(args: argparse.Namespace) -> int:
+    from PyPoE.wiki.poe2.builders import release_jobs
+
+    return AllCommandHandler(release_jobs()).run(args)
+
+
 class AllCommandHandler:
-    def __init__(
-        self,
-        sub_parser: argparse._SubParsersAction[argparse.ArgumentParser],
-        *,
-        wiki_parser: argparse.ArgumentParser,
-        jobs: Sequence[BatchJob],
-    ) -> None:
-        self.wiki_parser = wiki_parser
+    def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
         self._page_number = 0
-        self.parser = sub_parser.add_parser(
-            "all",
-            help="Run every working PoE 2 builder in one process.",
-            description=(
-                "Run items, uniques, mods, passives, areas, Lua modules "
-                "and ascendancies in one process. Skill gems are skipped because the "
-                "Skill: namespace has no pages. The command is offline and never "
-                "writes to the wiki."
-            ),
-            epilog=(
-                "Examples:\n"
-                "  pypoe_exporter poe2wiki all --wiki-dry-run\n"
-                "  pypoe_exporter poe2wiki all --wiki-dry-run --wiki-titles titles.json\n"
-            ),
-            formatter_class=argparse.RawDescriptionHelpFormatter,
-        )
-        self.parser.set_defaults(func=self.run)
-        self.parser.add_argument(
-            "--wiki-dry-run",
-            "--dry-run",
-            dest="all_dry_run",
-            action="store_true",
-            help="Run without writing anything. This is the default.",
-        )
-        self.parser.add_argument(
-            "--wiki-titles",
-            type=Path,
-            help=(
-                "JSON snapshot of existing page titles. When supplied, the summary "
-                "counts created and updated pages. Without it those two columns are '-'."
-            ),
-        )
-        self.parser.add_argument(
-            "--fail-fast",
-            action="store_true",
-            help="Stop at the first builder failure, including a rendering error.",
-        )
-        self.parser.add_argument(
-            "--wiki-output",
-            type=Path,
-            metavar="DIR",
-            help=(
-                "Write every rendered page under DIR as a .wiki file, plus "
-                "pages.jsonl and a length-prefixed pages.stream. Never contacts the wiki."
-            ),
-        )
 
     def _existing_titles(self, path: Path | None) -> set[str] | None:
         if not path:
@@ -281,7 +240,7 @@ class AllCommandHandler:
             tracemalloc.start()
         started = time.perf_counter()
         self._page_number = 0
-        output_dir = getattr(args, "wiki_output", None)
+        output_dir = getattr(args, "output_dir", None)
         output_stream = output_manifest = output_digest = None
         if output_dir is not None:
             if output_dir.exists() and any(output_dir.iterdir()):
@@ -311,11 +270,17 @@ class AllCommandHandler:
                     not_run = "missing data file %s" % builder.optional_file
                 else:
                     try:
-                        parsed_args = self.wiki_parser.parse_args(builder.argv)
-                        parsed_args.quiet = True
-                        command: object = parsed_args.builder_command
-                        if not isinstance(command, BuilderCommand):
-                            raise TypeError(f"{builder.name}: not a builder command")
+                        parsed_args = argparse.Namespace(
+                            quiet=True,
+                            format="template",
+                            start=0,
+                            end=None,
+                            store_images=False,
+                            english_file_link=True,
+                            include_gems=False,
+                            re_id=None,
+                        )
+                        command = builder.command
                         source = command.open(base_path, parsed_args, data_context=data_context)
                         if sampler:
                             print(

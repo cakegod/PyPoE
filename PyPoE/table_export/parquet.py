@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from argparse import ArgumentParser, Namespace, _SubParsersAction
+from argparse import Namespace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -70,11 +70,6 @@ def _write_table(target: Path, reader: Table) -> None:
 
 
 class ParquetExportHandler(DatExportHandler):
-    def __init__(self, sub_parser: _SubParsersAction[ArgumentParser]) -> None:
-        parser = sub_parser.add_parser("parquet", help="Export one Parquet file per DAT table")
-        parser.add_argument("target", type=Path, help="directory to write the Parquet files into")
-        self.add_default_arguments(parser)
-
     def handle(self, args: Namespace) -> int:
         try:
             import pyarrow.parquet  # noqa: F401 - Check the optional dependency before loading data.

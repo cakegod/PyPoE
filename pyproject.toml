@@ -1,6 +1,6 @@
 [project]
 name = "PyPoE"
-version = "1.1.0"
+version = "2.0.0"
 description = "A suite of tools to export game data for Path of Exile"
 authors = [{ name = "Fábio Rodrigues Sousa", email = "cakegod@users.noreply.github.com" }]
 license = "GPL-3.0-only"
@@ -25,10 +25,7 @@ dependencies = [
 parquet = ["pyarrow>=26.0.1,<27"]
 
 [project.scripts]
-pypoe = "PyPoE.cli.export:main_cli"
-pypoe_exporter = "PyPoE.cli.export:main"
-pypoe_fetch = "PyPoE.cli.fetch:main"
-pypoe_schema_import = "PyPoE.game.schemas.generator.import_schema:main"
+pypoe = "PyPoE.cli.frontend:main_cli"
 
 [dependency-groups]
 dev = [

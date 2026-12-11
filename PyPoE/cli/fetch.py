@@ -438,6 +438,7 @@ def _fetch(request: FetchRequest) -> ExitCode:
         "Metadata/Characters/Character.ot",
         "Metadata/Monsters/Monster.ot",
         "Metadata/Items/Currency/StackableCurrency.it",
+        "Data/Balance/ConquerorsCurrencyTypes.datc64",
     )
     extra_records: list[FileRecord] = []
     if request.game is FetchGame.POE2 and request.tables is None:

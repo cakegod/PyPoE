@@ -80,7 +80,7 @@ def _run_once(args: list[str]) -> _Run:
     renderer = _make_renderer(pages)
     original = batch.AllCommandHandler._render_result
 
-    def hook(handler, result, titles, fail_fast=False):
+    def hook(handler, result, titles, fail_fast=False, **kwargs):
         page_counts = renderer(handler, result, titles, fail_fast)
         counts.append(page_counts)
         return page_counts

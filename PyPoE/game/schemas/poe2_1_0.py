@@ -58,6 +58,15 @@ specification["PassiveSkills.dat"] = _table(
     "PassiveSkills.dat", passive_fields, virtual_fields=("ReminderTextKeys",)
 )
 
+gess_fields = [
+    field
+    for field in _fields("GrantedEffectStatSetsPerLevel.dat")
+    if field.name not in ("Flag0", "Unknown0")
+]
+specification["GrantedEffectStatSetsPerLevel.dat"] = _table(
+    "GrantedEffectStatSetsPerLevel.dat", gess_fields
+)
+
 specification["ConquerorsCurrencyTypes.dat"] = TableSpec(
     (
         Field(type="ref|out", name="BaseItemType", key="BaseItemTypes.dat"),

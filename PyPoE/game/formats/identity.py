@@ -12,3 +12,6 @@ TableName = NewType("TableName", str)
 
 RowId = NewType("RowId", int)
 """Zero-based position of a row in its table."""
+
+Language = NewType("Language", str)
+"""Data subdirectory and translation key, for example ``English``."""

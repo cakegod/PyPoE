@@ -36,10 +36,10 @@ from typing import ClassVar, TypedDict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
-from PyPoE.cli.export_config import config
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatFile, DatReader, RelationalReader
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
@@ -689,7 +689,7 @@ _inter_wiki_re = _make_inter_wiki_re()
 class DataContext:
     """Game data owned by one export invocation, loaded only when needed."""
 
-    def __init__(self, base_path: str, language: LanguageKey) -> None:
+    def __init__(self, base_path: str, language: Language) -> None:
         self.base_path = base_path
         self.language = language
         self._translations = {}
@@ -810,7 +810,7 @@ class BaseParser(ParserPrimitives):
             root = _get_poe2_data_path(base_path, parsed_args)
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
-            shared = DataContext(root, config.option.get("language", "English"))
+            shared = DataContext(root, get_language())
         self.data_context: DataContext = shared
         self.lang: LanguageKey = self.data_context.language
         self.specification = self.data_context.specification

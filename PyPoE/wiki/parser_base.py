@@ -15,6 +15,7 @@ from PyPoE.cli.export_config import config
 from PyPoE.cli.export_paths import fix_path
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.images import decode_dds
@@ -24,12 +25,12 @@ from PyPoE.wiki.selection import Row, select_indexed_rows
 StatValues = tuple[int, int]
 
 
-def get_language() -> str:
-    """Return the configured exporter language as a checked string."""
+def get_language() -> Language:
+    """Return the configured exporter language as a checked value."""
     language = config.get_option(ConfigKey.LANGUAGE)
-    if not isinstance(language, str):
-        raise TypeError("The configured language must be a string")
-    return language
+    if not isinstance(language, str) or not language:
+        raise TypeError("The configured language must be a non-empty string")
+    return Language(language)
 
 
 def get_game_version() -> VERSION:

@@ -36,10 +36,20 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from enum import Enum, IntEnum
 from io import BytesIO
-from typing import Literal, NamedTuple, Protocol, TypeAlias, TypedDict, Union
+from typing import (
+    Literal,
+    NamedTuple,
+    NewType,
+    Protocol,
+    TypeAlias,
+    TypedDict,
+    TypeVar,
+    Union,
+    overload,
+)
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
@@ -73,8 +83,8 @@ DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
 # are used in byte arithmetic all over the reader. The aliases keep track of
 # what a given integer means without making that arithmetic unreadable.
 
-ColumnIndex: TypeAlias = int
-"""Position of a column within a row."""
+ColumnIndex = NewType("ColumnIndex", int)
+"""Position of a column within a row; not a lookup."""
 
 ColumnName: TypeAlias = FieldName
 """Name of a column, as defined by the specification of the table."""
@@ -119,8 +129,10 @@ Values are :class:`DatValue` instances when the reader was created with
 DatValueContent: TypeAlias = DatCell | DataPointer
 """Everything a :class:`DatValue` can hold in its ``value`` slot."""
 
-IndexKey: TypeAlias = CellValue | CellBytes | Enum
-"""Value a column can be indexed by; see :meth:`Table.build_index`."""
+IndexKey = NewType("IndexKey", object)
+"""A key stored in one column's lookup map."""
+
+_LookupDefault = TypeVar("_LookupDefault")
 
 ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
 """Values of a ``zip`` virtual field; the columns are zipped lazily."""
@@ -167,17 +179,6 @@ def _decode(cell: StoredCell) -> DatCell:
     if isinstance(cell, DatValue):
         return cell.get_value()
     return cell
-
-
-def _index_key(cell: DatCell) -> IndexKey:
-    """Narrow a cell to something that can be used as an index key.
-
-    Indexed columns hold single values; a list or row value cannot be used as a
-    key and is rejected the same way an unhashable dict key would be.
-    """
-    if cell is None or isinstance(cell, (int, float, str, bytes, Enum)):
-        return cell
-    raise TypeError(f"Unhashable index value: {cell!r}")
 
 
 def _zip_cells(column: ColumnName, values: list[DatCell]) -> ZippedCells:
@@ -655,7 +656,7 @@ class IndexResult(list[DatRecord]):
 
     __slots__ = ["_reader", "_column"]
 
-    def __init__(self, reader, column):
+    def __init__(self, reader: "Table", column: ColumnName):
         super().__init__()
         self._reader = reader
         self._column = column
@@ -697,6 +698,47 @@ class IndexResult(list[DatRecord]):
         if name in ("rowid", "parent", "iter", "keys"):
             return getattr(self.only(), name)
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
+
+
+class IndexMap:
+    """One column's lookup map from a cell value to its rows.
+
+    Lookups accept the raw cell value. Storage uses :class:`IndexKey`, so the
+    two meanings of "index" (map and column position) stay separate.
+    """
+
+    __slots__ = ["_reader", "_column", "_rows"]
+
+    def __init__(self, reader: "Table", column: ColumnName):
+        self._reader = reader
+        self._column = column
+        self._rows: dict[IndexKey, IndexResult] = {}
+
+    def __getitem__(self, key: object) -> IndexResult:
+        index_key = IndexKey(key)
+        result = self._rows.get(index_key)
+        if result is None:
+            result = IndexResult(self._reader, self._column)
+            self._rows[index_key] = result
+        return result
+
+    @overload
+    def get(self, key: object) -> IndexResult | None: ...
+
+    @overload
+    def get(self, key: object, default: _LookupDefault) -> IndexResult | _LookupDefault: ...
+
+    def get(self, key: object, default: object = None) -> IndexResult | object:
+        return self._rows.get(IndexKey(key), default)
+
+    def __iter__(self) -> Iterator[IndexKey]:
+        return iter(self._rows)
+
+    def __len__(self) -> int:
+        return len(self._rows)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._rows
 
 
 class Table(ReprMixin):
@@ -791,7 +833,7 @@ class Table(ReprMixin):
         """
         self.auto_build_index = auto_build_index
         self.x64 = x64
-        self.index: dict[str, dict[Hashable, IndexResult]] = {}
+        self.index: dict[ColumnName, IndexMap] = {}
         self.data_parsed = []
         self.data_offset = 0
         self.file_length = 0
@@ -822,7 +864,7 @@ class Table(ReprMixin):
         cast_row: list[str] = []
         for i, key in enumerate(self.specification.columns_data):
             k = self.specification.fields[key]
-            self.table_columns[key] = {"index": i, "section": k}
+            self.table_columns[key] = {"index": ColumnIndex(i), "section": k}
             casts = []
             remainder = k.type
             while remainder:
@@ -891,18 +933,19 @@ class Table(ReprMixin):
                 columns.add(aliases.get(c, c))
 
         for column in columns:
-            self.index[column] = defaultdict(lambda column=column: IndexResult(self, column))
+            lookup = IndexMap(self, column)
+            self.index[column] = lookup
             for alias in inv_alias[column]:
-                self.index[alias] = self.index[column]
+                self.index[alias] = lookup
 
         for row in self:
             for column in columns:
+                lookup = self.index[column]
                 if self.specification.fields[column].type.startswith("ref|list"):
                     for key in row[column]:
-                        self.index[column][key].append(row)
+                        lookup[key].append(row)
                 else:
-                    key = row[column]
-                    self.index[column][key].append(row)
+                    lookup[row[column]].append(row)
 
     def ensure_index(self, column=None):
         """Build the requested indexes only if they are not built yet."""

@@ -62,7 +62,20 @@ hash held in every row; the table records speed only.
 
 The `d46a42ab` run was on a slower shared VM: `items` took 72.1 s against
 57.4 s at baseline, and every builder was slower. It did not add work; the
-output hash stayed the same. The four repeat removals are small next to
-translation and rendering, so the time differences are within run-to-run noise.
+output hash stayed the same. The base `.it` and name-map changes remove real repeated work; the index and
+tag paths were already mostly guarded before this work. The time differences
+are within run-to-run noise, so this table does not claim a speed gain.
+
+An instrumented HEAD run counted the work directly:
+
+| Work | Lookups | Actual work |
+| --- | ---: | ---: |
+| Base `.it` files | 1,686 | 44 parses |
+| Base item name filters | 1,654 | 1 map build |
+| `BaseItemTypes.Name` builds | 1 | 1 (already guarded) |
+| Tag handler builds | 1 per reader | 1 per reader (already guarded) |
+
 The tag-handler setup was already cached once per reader; `67c22935` adds a
-test for it and no production change.
+test for it and no production change. The `ensure_index` commit keeps the
+repeated index calls honest; most of those call sites already checked the
+index first, so it adds no measurable time.

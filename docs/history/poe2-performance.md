@@ -1,5 +1,9 @@
 # PoE 2 Wiki `all` performance
 
+> **Historical.** This snapshot has 27,495 pages and the old `fdabc609...` hash.
+> Use [page-hash-baseline.md](page-hash-baseline.md) for the current 27,927-page
+> baseline (`39dfd498...`).
+
 Measured on the 0.5.5.10 cache and `/tmp/poe2wiki_titles.json`, before release day.
 All runs use one process and `--wiki-dry-run`; no wiki writes were made.
 

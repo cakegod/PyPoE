@@ -29,6 +29,10 @@ class Table(list):
     def build_index(self, column):
         self._index[column] = {row[column]: [row] for row in self}
 
+    def ensure_index(self, column):
+        if column not in self._index:
+            self.build_index(column)
+
 
 @pytest.fixture
 def item_data(tmp_path):

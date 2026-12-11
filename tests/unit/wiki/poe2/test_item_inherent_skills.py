@@ -15,6 +15,10 @@ class _Table:
         self.built.append(column)
         self.index[column] = {}
 
+    def ensure_index(self, column):
+        if column not in self.index:
+            self.build_index(column)
+
 
 class _Record(dict):
     def __init__(self, rowid, **values):

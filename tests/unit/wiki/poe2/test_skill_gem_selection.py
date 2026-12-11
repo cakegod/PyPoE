@@ -18,6 +18,10 @@ class Table:
         for row in self:
             index.setdefault(row[column], []).append(row)
 
+    def ensure_index(self, column):
+        if column not in self.index:
+            self.build_index(column)
+
 
 @pytest.fixture
 def skill_command(monkeypatch):

@@ -6,6 +6,7 @@ from typing import TypeAlias
 
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.translations import StatNumber, StatRange, StatValue, TranslationFile
+from PyPoE.wiki.game_id import game_id
 
 StatValues: TypeAlias = dict[str, StatNumber]
 
@@ -15,7 +16,7 @@ def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValu
     values: defaultdict[str, StatNumber] = defaultdict(int)
     for stat in stat_set["ImplicitStats"]:
         if stat is not None:
-            values[stat["Id"]] += 1
+            values[game_id(stat)] += 1
     sources = [(stat_set["ConstantStats"], stat_set["ConstantStatsValues"])]
     if level is not None:
         sources.extend(
@@ -28,7 +29,7 @@ def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValu
     for stats, amounts in sources:
         for stat, amount in zip(stats, amounts, strict=False):
             if stat is not None:
-                values[stat["Id"]] += amount
+                values[game_id(stat)] += amount
     return dict(values)
 
 
@@ -39,7 +40,7 @@ def section_values(
 ) -> tuple[list[str], dict[str, StatValue]]:
     """Get locally changed tags and values including any inherited companion stats."""
     local = [stat_values(stat_set, level) for level in levels]
-    ignored = {stat["Id"] for stat in stat_set["IgnoredStats"] if stat is not None}
+    ignored = {game_id(stat) for stat in stat_set["IgnoredStats"] if stat is not None}
     tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if amount)
     result: dict[str, StatValue] = {}
     all_stats = dict.fromkeys((*tags, *(stat for row in inherited for stat in row)))

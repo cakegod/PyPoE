@@ -1,4 +1,5 @@
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import AreaSelection
@@ -145,7 +146,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "tags",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([tag["Id"] for tag in v]),
+                "format": lambda v: ", ".join([game_id(tag) for tag in v]),
             },
         ),
         (
@@ -167,7 +168,11 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 "condition": lambda v: v,
                 "format": lambda v: ", ".join(
                     dict.fromkeys(
-                        [area["Id"] for area in v if area["Id"] not in AreaParser._SKIP_AREAS_BY_ID]
+                        [
+                            game_id(area)
+                            for area in v
+                            if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
+                        ]
                     ).keys()
                 ),
             },
@@ -177,7 +182,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "parent_area_id",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -185,7 +190,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "modifier_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([mod["Id"] for mod in v]),
+                "format": lambda v: ", ".join([game_id(mod) for mod in v]),
             },
         ),
         (
@@ -193,7 +198,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "boss_monster_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([mv["Id"] for mv in v]),
+                "format": lambda v: ", ".join([game_id(mv) for mv in v]),
             },
         ),
         # (
@@ -254,7 +259,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         r = ExporterResult()
 
         console("Removing disabled areas...")
-        areas = [a for a in areas if a["Id"] not in self._SKIP_AREAS_BY_ID]
+        areas = [a for a in areas if game_id(a) not in self._SKIP_AREAS_BY_ID]
         areas = [
             a
             for a in areas
@@ -328,9 +333,9 @@ def get_endgame_map_biomes(infobox, endgame_map):
 
     for ml in endgame_map["MapLocations"]:
         # Skip duplicate map locations
-        if ml["Id"] in seen:
+        if game_id(ml) in seen:
             continue
-        seen.add(ml["Id"])
+        seen.add(game_id(ml))
 
         biomes.extend(b["Name"] for b in ml["Biomes"])
         adjacent_biomes.extend(b["Name"] for b in ml["AdjacentBiomes"])

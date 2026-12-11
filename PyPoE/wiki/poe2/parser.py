@@ -59,6 +59,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import ParserPrimitives, get_language
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
@@ -896,7 +897,7 @@ class BaseParser(ParserPrimitives):
                     if k is None or "Stat%sMin" % i not in columns:
                         continue
 
-                    stat = k["Id"]
+                    stat = game_id(k)
                     value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
 
                     if value[0] == 0 and value[1] == 0:
@@ -910,7 +911,9 @@ class BaseParser(ParserPrimitives):
 
         if mod is not None:
             values_by_stat = {
-                stat: self._fix_sign(value, mod["Id"], stat) if isinstance(value, tuple) else value
+                stat: self._fix_sign(value, game_id(mod), stat)
+                if isinstance(value, tuple)
+                else value
                 for stat, value in zip(stats_list, values_list, strict=False)
             }
         else:
@@ -1015,7 +1018,7 @@ class BaseParser(ParserPrimitives):
         # Warn about missing translations
         if result.missing_ids:
             warnings.warn(
-                f"Mod {mod['Id'] if mod is not None else '??'}: Missing translations for ids"
+                f"Mod {game_id(mod) if mod is not None else '??'}: Missing translations for ids"
                 f" {result.missing_ids} and values {result.missing_values}",
                 MissingIdentifierWarning,
             )

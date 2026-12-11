@@ -10,6 +10,7 @@ import posixpath
 from collections import OrderedDict, defaultdict
 from functools import partial
 
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe1 import parser
@@ -290,7 +291,7 @@ class MinimapIconsParser(GenericLuaParser):
             self._apply_column_map(row, self._MINIMAP_ICONS_COLUMN_MAP, data["minimap_icons"])
 
             # Lua starts offsets at 1
-            data["minimap_icons_lookup"][row["Id"]] = row.rowid + 1
+            data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
 
         r = ExporterResult()
         for key, module_data in data.items():
@@ -458,7 +459,7 @@ class BestiaryParser(GenericLuaParser):
             {
                 "template": "mod_id",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -491,7 +492,7 @@ class BestiaryParser(GenericLuaParser):
         for row in self.rr["BestiaryRecipes.dat64"]:
             self._apply_column_map(row, self._BESTIARY_RECIPES_COLUMN_MAP, data["recipes"])
             for component in row["BestiaryRecipeComponentKeys"]:
-                recipe_components_temp[row["Id"]][component["Id"]] += 1
+                recipe_components_temp[game_id(row)][game_id(component)] += 1
 
         for row in self.rr["BestiaryRecipeComponent.dat64"]:
             self._apply_column_map(row, self._BESTIARY_COMPONENTS_COLUMN_MAP, data["components"])
@@ -542,7 +543,7 @@ class BlightParser(GenericLuaParser):
             {
                 "template": "modifier_id",
                 "condition": lambda v: v["Mod"],
-                "format": lambda v: v["Mod"]["Id"],
+                "format": lambda v: game_id(v["Mod"]),
             },
         ),
         (
@@ -550,14 +551,14 @@ class BlightParser(GenericLuaParser):
             {
                 "template": "passive_id",
                 "condition": lambda v: v["PassiveSkill"],
-                "format": lambda v: v["PassiveSkill"]["Id"],
+                "format": lambda v: game_id(v["PassiveSkill"]),
             },
         ),
         (
             "BlightCraftingTypesKey",
             {
                 "template": "type",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
     )
@@ -621,8 +622,8 @@ class BlightParser(GenericLuaParser):
             for i, oil in enumerate(row["BlightCraftingItemsKeys"], start=1):
                 recipe_items_data = {
                     "ordinal": i,
-                    "recipe_id": row["Id"],
-                    "item_id": oil["BaseItemTypesKey"]["Id"],
+                    "recipe_id": game_id(row),
+                    "item_id": game_id(oil["BaseItemTypesKey"]),
                 }
                 data["blight_crafting_recipes_items"].append(recipe_items_data)
 
@@ -741,42 +742,42 @@ class DelveParser(GenericLuaParser):
             "BaseItemTypesKey",
             {
                 "template": "base_item_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
             "AddedModsKeys",
             {
                 "template": "added_modifier_ids",
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
             "ForcedAddModsKeys",
             {
                 "template": "forced_modifier_ids",
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
             "SellPrice_ModsKeys",
             {
                 "template": "sell_price_modifier_ids",
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
             "ForbiddenDelveCraftingTagsKeys",
             {
                 "template": "forbidden_tags",
-                "format": lambda v: [r["TagsKey"]["Id"] for r in v],
+                "format": lambda v: [game_id(r["TagsKey"]) for r in v],
             },
         ),
         (
             "AllowedDelveCraftingTagsKeys",
             {
                 "template": "allowed_tags",
-                "format": lambda v: [r["TagsKey"]["Id"] for r in v],
+                "format": lambda v: [game_id(r["TagsKey"]) for r in v],
             },
         ),
         (
@@ -840,12 +841,12 @@ class DelveParser(GenericLuaParser):
                 row_data = self._apply_column_map(
                     row, self._DELVE_UPGRADES_COLUMN_MAP, data["delve_upgrade_stats"]
                 )
-                row_data["id"] = stat["Id"]
+                row_data["id"] = game_id(stat)
                 row_data["value"] = value
 
         for row in self.rr["DelveCraftingModifiers.dat64"]:
             # Ignore all the weird RandomFossileOutcome items.
-            if "RandomFossilOutcome" in row["BaseItemTypesKey"]["Id"]:
+            if "RandomFossilOutcome" in game_id(row["BaseItemTypesKey"]):
                 continue
             self._apply_column_map(row, self._DELVE_CRAFTING_MODIFIERS_COLUMN_MAP, data["fossils"])
             for data_prefix, data_type in (
@@ -854,10 +855,10 @@ class DelveParser(GenericLuaParser):
             ):
                 for i, tag in enumerate(row["%s_TagsKeys" % data_prefix]):
                     weight_data = {
-                        "base_item_id": row["BaseItemTypesKey"]["Id"],
+                        "base_item_id": game_id(row["BaseItemTypesKey"]),
                         "type": data_type,
                         "ordinal": i,
-                        "tag": tag["Id"],
+                        "tag": game_id(tag),
                         "weight": row["%s_Values" % data_prefix][i],
                     }
                     data["fossil_weights"].append(weight_data)
@@ -1009,7 +1010,7 @@ class HeistParser(GenericLuaParser):
             {
                 "template": "area_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
@@ -1017,21 +1018,21 @@ class HeistParser(GenericLuaParser):
             {
                 "template": "job_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
             "Contract_BaseItemTypesKey",
             {
                 "template": "contract_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
             "Blueprint_BaseItemTypesKey",
             {
                 "template": "blueprint_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -1063,7 +1064,7 @@ class HeistParser(GenericLuaParser):
             "MonsterVarietiesKey",
             {
                 "template": "id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -1077,7 +1078,7 @@ class HeistParser(GenericLuaParser):
             {
                 "template": "job_id",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -1107,9 +1108,9 @@ class HeistParser(GenericLuaParser):
 
         for row in self.rr["HeistNPCs.dat64"]:
             row_data = self._apply_column_map(row, self._HEIST_NPCS_COLUMN_MAP, data["heist_npcs"])
-            mid = row["MonsterVarietiesKey"]["Id"]
+            mid = game_id(row["MonsterVarietiesKey"])
 
-            skills = [r["Id"] for r in row["SkillLevel_HeistJobsKeys"]]
+            skills = [game_id(r) for r in row["SkillLevel_HeistJobsKeys"]]
             for i, job_id in enumerate(skills):
                 skill_data = {
                     "npc_id": mid,
@@ -1118,7 +1119,7 @@ class HeistParser(GenericLuaParser):
                 }
                 data["heist_npc_skills"].append(skill_data)
 
-            stats = [r["StatsKey"]["Id"] for r in row["HeistNPCStatsKeys"]]
+            stats = [game_id(r["StatsKey"]) for r in row["HeistNPCStatsKeys"]]
             for i, stat_id in enumerate(stats):
                 stat_data = {
                     "npc_id": mid,
@@ -1178,21 +1179,21 @@ class PantheonParser(GenericLuaParser):
             "WorldArea",
             {
                 "template": "target_area_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
             "CapturedMonster",
             {
                 "template": "target_monster_id",
-                "format": lambda v: v[0]["Id"],
+                "format": lambda v: game_id(v[0]),
             },
         ),
         (
             "CapturedVessel",
             {
                 "template": "item_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
     )
@@ -1211,7 +1212,7 @@ class PantheonParser(GenericLuaParser):
                 continue
             self._apply_column_map(row, self._PANTHEON_COLUMN_MAP, data["pantheon"])
             for i in range(1, 5):
-                stats = [v["Id"] for v in row["Effect%s_StatsKeys" % i]]
+                stats = [game_id(v) for v in row["Effect%s_StatsKeys" % i]]
                 if not stats:
                     continue
                 values = row["Effect%s_Values" % i]
@@ -1220,7 +1221,7 @@ class PantheonParser(GenericLuaParser):
                 if i > 1:
                     souls = self.rr["PantheonSouls.dat64"].index["PanelLayout"][row][i - 2]
                     row_data = self._apply_column_map(souls, self._PANTHEON_SOULS_COLUMN_MAP)
-                row_data["id"] = row["Id"]
+                row_data["id"] = game_id(row)
                 row_data["ordinal"] = i
                 row_data["name"] = row["GodName%s" % i]
                 row_data["stat_text"] = self._format_tr(
@@ -1232,7 +1233,7 @@ class PantheonParser(GenericLuaParser):
 
                 for j, (stat, value) in enumerate(zip(stats, values, strict=False), start=1):
                     stat_data = {
-                        "pantheon_id": row["Id"],
+                        "pantheon_id": game_id(row),
                         "pantheon_ordinal": i,
                         "ordinal": j,
                         "stat": stat,
@@ -1308,7 +1309,7 @@ class SynthesisParser(GenericLuaParser):
             "ModsKey",
             {
                 "template": "mod_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -1385,7 +1386,7 @@ class MonsterParser(GenericLuaParser):
             {
                 "template": "monster_resistance_id",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -1686,7 +1687,7 @@ class CraftingBenchParser(GenericLuaParser):
                 # This should be accessed by keys not values
                 # TODO: fix this.
                 "format": lambda v: (
-                    v["Hideout_NPCsKey"]["NPCMasterKey"]["Id"]
+                    game_id(v["Hideout_NPCsKey"]["NPCMasterKey"])
                     if v["Hideout_NPCsKey"]["NPCMasterKey"]
                     else None
                 ),
@@ -1706,7 +1707,7 @@ class CraftingBenchParser(GenericLuaParser):
             {
                 "template": "mod_id",
                 "condition": lambda v: any(v),
-                "format": lambda v: next(r["Id"] for r in v if r is not None),
+                "format": lambda v: next(game_id(r) for r in v if r is not None),
             },
         ),
         (
@@ -1736,7 +1737,7 @@ class CraftingBenchParser(GenericLuaParser):
             {
                 "template": "item_classes_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
@@ -1798,7 +1799,7 @@ class CraftingBenchParser(GenericLuaParser):
             "SortCategory",
             {
                 "template": "affix_type",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
     )
@@ -1862,12 +1863,12 @@ class MonsterPackParser(GenericLuaParser):
         monsterpack_data = {}
 
         def monster(m):
-            return {"monster_id": m["Id"], "name": m["Name"]}
+            return {"monster_id": game_id(m), "name": m["Name"]}
 
         for pack in self.rr["MonsterPacks.dat64"]:
             data = self._copy_from_keys(pack, self._DATA, rtr=True)
             data["areas"] = [
-                {"area_id": area["Id"], "name": area["Name"], "weight": weight}
+                {"area_id": game_id(area), "name": area["Name"], "weight": weight}
                 for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
             ]
             data["monsters"] = [
@@ -1884,13 +1885,13 @@ class MonsterPackParser(GenericLuaParser):
             self.rr["MonsterPacks.dat64"].build_index("NecropolisPack")
         necro_data = {}
         for pack in self.rr["NecropolisPacks.dat64"]:
-            data = {"id": pack["Id"], "name": pack["Name"]}
+            data = {"id": game_id(pack), "name": pack["Name"]}
 
             description = markup_to_wiki(pack["Description"]).splitlines()
             for type_tag in self.rr["CorpseTypeTags.dat64"]:
                 if type_tag["Name"] in description[0]:
                     description[0] = "{{moncat|%s}}%s" % (
-                        type_tag["Tag"]["Id"],
+                        game_id(type_tag["Tag"]),
                         description[0],
                     )
             data["description"] = "\n* ".join(description)
@@ -1911,19 +1912,19 @@ class MonsterPackParser(GenericLuaParser):
                     data["leader"] = "\n".join(leader)
 
             if pack["Mod"]:
-                data["mod_id"] = pack["Mod"]["Id"]
+                data["mod_id"] = game_id(pack["Mod"])
 
             monster_packs = self.rr["MonsterPacks.dat64"].index["NecropolisPack"][pack]
             if monster_packs:
-                data["monster_pack_ids"] = [m["Id"] for m in monster_packs]
+                data["monster_pack_ids"] = [game_id(m) for m in monster_packs]
 
-            necro_data[pack["Id"]] = data
+            necro_data[game_id(pack)] = data
 
         ember_data = {}
         for ember in self.rr["ItemisedNecropolisPacks.dat64"]:
             ember_data[ember["Item"]["Name"]] = {
-                "item_id": ember["Item"]["Id"],
-                "pack_id": ember["Pack"]["Id"],
+                "item_id": game_id(ember["Item"]),
+                "pack_id": game_id(ember["Pack"]),
             }
 
         r = ExporterResult()
@@ -1973,7 +1974,7 @@ class MercenariesParser(GenericLuaParser):
             "Attribute",
             {
                 "template": "attribute",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
     )
@@ -1989,7 +1990,7 @@ class MercenariesParser(GenericLuaParser):
             "Class",
             {
                 "template": "class_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -2035,7 +2036,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "tags",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
@@ -2057,7 +2058,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "weapon_class_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["ItemClass"]["Id"] for r in v],
+                "format": lambda v: [game_id(r["ItemClass"]) for r in v],
             },
         ),
         (
@@ -2065,7 +2066,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "build_stat_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
     )
@@ -2081,7 +2082,7 @@ class MercenariesParser(GenericLuaParser):
             "Stat",
             {
                 "template": "stat_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -2106,7 +2107,7 @@ class MercenariesParser(GenericLuaParser):
             "Category",
             {
                 "template": "category",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
     )
@@ -2116,14 +2117,14 @@ class MercenariesParser(GenericLuaParser):
             "GrantedEffect",
             {
                 "template": "skill_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
             "SupportCount",
             {
                 "template": "support_count",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -2131,7 +2132,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "support_ids",
                 "condition": lambda v: v,
-                "format": lambda v: [r["Id"] for r in v],
+                "format": lambda v: [game_id(r) for r in v],
             },
         ),
         (
@@ -2151,7 +2152,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "family",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -2182,7 +2183,7 @@ class MercenariesParser(GenericLuaParser):
             {
                 "template": "family",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -2246,10 +2247,10 @@ class MercenariesParser(GenericLuaParser):
                 row, self._MERCENARY_SUPPORTS_COLUMN_MAP, data["supports"]
             )
 
-            stats = [r["Id"] for r in row["Stats"]]
+            stats = [game_id(r) for r in row["Stats"]]
             for i, stat_id in enumerate(stats):
                 stat_data = {
-                    "support_id": row["Id"],
+                    "support_id": game_id(row),
                     "stat_id": stat_id,
                     "value": row["StatValues"][i],
                 }

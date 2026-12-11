@@ -13,6 +13,7 @@ from collections import OrderedDict, defaultdict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
+from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ModSelection
@@ -145,7 +146,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "mod_groups",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([m["Id"] for m in v]),
+                "format": lambda v: ", ".join([game_id(m) for m in v]),
             },
         ),
         (
@@ -161,7 +162,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "tags",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([t["Id"] for t in v]),
+                "format": lambda v: ", ".join([game_id(t) for t in v]),
             },
         ),
         (
@@ -204,7 +205,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
 
         mods = []
         for mod in self.rr[self._MODS_FILE_NAME]:
-            if parsed_args.re_id and not parsed_args.re_id.match(mod["Id"]):
+            if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mod):
                 continue
             for f in filters:
                 if not f["func"](mod[f["column"]], f["comp"]):
@@ -236,12 +237,12 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             parser.apply_simple_column_map(data, self._COPY_KEYS, mod)
 
             if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinitionsKey"]:
-                data["granted_buff_id"] = mod["BuffTemplate"]["BuffDefinitionsKey"]["Id"]
+                data["granted_buff_id"] = game_id(mod["BuffTemplate"]["BuffDefinitionsKey"])
                 data["granted_buff_value"] = mod["BuffTemplate"]["AuraRadius"]
 
             if mod["GrantedEffectsPerLevelKeys"]:
                 data["granted_skill"] = ", ".join(
-                    [k["GrantedEffect"]["Id"] for k in mod["GrantedEffectsPerLevelKeys"]]
+                    [game_id(k["GrantedEffect"]) for k in mod["GrantedEffectsPerLevelKeys"]]
                 )
 
             stats = []
@@ -252,7 +253,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 if k is None or k in buffstats:
                     continue
 
-                stat = k["Id"]
+                stat = game_id(k)
                 value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
 
                 # We've always omitted zero value stats, but with version 3.30,
@@ -290,7 +291,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             if mod["GrantedEffectsPerLevelKeys"]:
                 for gepl in mod["GrantedEffectsPerLevelKeys"]:
                     ge = gepl["GrantedEffect"]
-                    granted_effects.append((ge["Id"], gepl["Level"]))
+                    granted_effects.append((game_id(ge), gepl["Level"]))
             for i, (geid, gelv) in enumerate(granted_effects):
                 j = i + 1
                 data["granted_effect%s_id" % j] = geid
@@ -298,21 +299,21 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
 
             for i, tag in enumerate(mod["SpawnWeight_TagsKeys"]):
                 j = i + 1
-                data["spawn_weight%s_tag" % j] = tag["Id"]
+                data["spawn_weight%s_tag" % j] = game_id(tag)
                 data["spawn_weight%s_value" % j] = mod["SpawnWeight_Values"][i]
 
             for i, tag in enumerate(mod["GenerationWeight_TagsKeys"]):
                 j = i + 1
-                data["generation_weight%s_tag" % j] = tag["Id"]
+                data["generation_weight%s_tag" % j] = game_id(tag)
                 data["generation_weight%s_value" % j] = mod["GenerationWeight_Values"][i]
 
             if mod["ModTypeKey"]:
                 sell_price = defaultdict(int)
             for msp in mod["ModTypeKey"]["ModSellPriceTypesKeys"]:
                 if mod["ModTypeKey"]["Name"] != "SellPriceIsWisdomFragment":
-                    if msp["Id"] in constants.MOD_SELL_PRICES:
+                    if game_id(msp) in constants.MOD_SELL_PRICES:
                         for i, (item_id, amount) in enumerate(
-                            constants.MOD_SELL_PRICES[msp["Id"]].items(), start=1
+                            constants.MOD_SELL_PRICES[game_id(msp)].items(), start=1
                         ):
                             # print(mod['ModTypeKey']['Name'])
                             data["sell_price%s_name" % i] = self.rr["BaseItemTypes.dat64"].index[
@@ -328,7 +329,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     data["sell_price%s_amount" % i] = amount
 
             # 3+ tildes not allowed
-            page_name = "Modifier:" + self._format_wiki_title(mod["Id"])
+            page_name = "Modifier:" + self._format_wiki_title(game_id(mod))
             cond = ModWikiCondition(data, parsed_args)
 
             r.add_result(

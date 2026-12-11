@@ -53,6 +53,7 @@ from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import ParserPrimitives, StatValues, get_game_version, get_language
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
@@ -1429,7 +1430,7 @@ class BaseParser(ParserPrimitives):
                     if k is None:
                         continue
 
-                    stat = k["Id"]
+                    stat = game_id(k)
                     value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
 
                     if value[0] == 0 and value[1] == 0:
@@ -1444,7 +1445,7 @@ class BaseParser(ParserPrimitives):
         stat_ranges: dict[str, StatValues] | list[StatValues]
         if mod is not None:
             stat_ranges = {
-                stat: self._fix_sign(value, mod["Id"], stat)
+                stat: self._fix_sign(value, game_id(mod), stat)
                 for stat, value in zip(stats_list, values_list, strict=False)
             }
         else:
@@ -1495,7 +1496,7 @@ class BaseParser(ParserPrimitives):
                                 else "ModGrantsEffectWithLevel"
                             )
                         cs = self.rr["ClientStrings.dat64"].index["Id"][cs_id]["Text"]
-                        out.append(cs.format(self._format_skill_link(ge["Id"], name), lvl))
+                        out.append(cs.format(self._format_skill_link(game_id(ge), name), lvl))
                     break
 
         if mod and mod["Domain"] == constants.MOD_DOMAIN.MONSTER:
@@ -1589,7 +1590,7 @@ class BaseParser(ParserPrimitives):
         # Warn about missing translations
         if result.missing_ids:
             warnings.warn(
-                f"Mod {mod['Id'] if mod is not None else '??'}: Missing translations for ids"
+                f"Mod {game_id(mod) if mod is not None else '??'}: Missing translations for ids"
                 f" {result.missing_ids} and values {result.missing_values}",
                 MissingIdentifierWarning,
             )

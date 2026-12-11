@@ -2049,7 +2049,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     @overload
     def get_translation(
         self,
-        tags: list[str],
+        tags: Sequence[str],
         values: dict[str, StatInput] | list[StatInput],
         *,
         full_result: Literal[True],
@@ -2061,7 +2061,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     @overload
     def get_translation(
         self,
-        tags: list[str],
+        tags: Sequence[str],
         values: dict[str, StatInput] | list[StatInput],
         *,
         only_values: Literal[True],
@@ -2073,7 +2073,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     @overload
     def get_translation(
         self,
-        tags: list[str],
+        tags: Sequence[str],
         values: dict[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,
@@ -2085,7 +2085,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
     def get_translation(
         self,
-        tags: list[str],
+        tags: Sequence[str],
         values: dict[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,

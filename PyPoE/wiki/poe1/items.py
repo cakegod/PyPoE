@@ -26,6 +26,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_gem
@@ -1611,18 +1612,18 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
             if (
-                item["ItemClassesKey"]["Id"] in self._EXCLUDE_CLASSES
-                or item["Id"] in self._SKIP_ITEMS_BY_ID
+                game_id(item["ItemClassesKey"]) in self._EXCLUDE_CLASSES
+                or game_id(item) in self._SKIP_ITEMS_BY_ID
             ):
-                skip_list.add(item["Id"])
-            elif item["ItemClassesKey"]["Id"] in self._ITEM_SKIP_PATTERNS:
-                for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClassesKey"]["Id"]]:
-                    if re.search(pattern, item["Id"], flags=re.IGNORECASE):
-                        skip_list.add(item["Id"])
+                skip_list.add(game_id(item))
+            elif game_id(item["ItemClassesKey"]) in self._ITEM_SKIP_PATTERNS:
+                for pattern in self._ITEM_SKIP_PATTERNS[game_id(item["ItemClassesKey"])]:
+                    if re.search(pattern, game_id(item), flags=re.IGNORECASE):
+                        skip_list.add(game_id(item))
         return skip_list
 
     def _in_skip_list(self, item):
-        return item and item["Id"] in self._skipped_items
+        return item and game_id(item) in self._skipped_items
 
     def _tattoo(self, infobox: OrderedDict, base_item_type):
         if "BaseItemTypesKey" not in self.rr["PassiveSkillTattoos.dat64"].index:
@@ -1649,7 +1650,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 infobox["tattoo_min_adjacent"] = override["RequiresAdjacent"]
             if override["MaxAdjacent"]:
                 infobox["tattoo_max_adjacent"] = override["MaxAdjacent"]
-            stats = [s["Id"] for s in override["Stats"]]
+            stats = [game_id(s) for s in override["Stats"]]
             tr = self.tc["stat_descriptions.csd"].get_translation(
                 stats,
                 override["StatValues"],
@@ -1659,7 +1660,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             lines = [" ".join(line.splitlines()) for line in tr.lines]
             if override["Effect"]:
                 skill = override["Effect"]["GrantedEffect"]
-                infobox["tattoo_skill_id"] = skill["Id"]
+                infobox["tattoo_skill_id"] = game_id(skill)
             stat_text = "<br>".join(
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in lines
             )
@@ -1692,7 +1693,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 boss_chance = boss_chance + weight * pack["BossMonsterSpawnChance"]
 
             infobox["description"] = "<br>".join(data["Description"].splitlines())
-            infobox["pack_id"] = data["Pack"]["Id"]
+            infobox["pack_id"] = game_id(data["Pack"])
             if not math.isinf(min_packsize):
                 infobox["pack_min_size"] = min_packsize
             if not math.isinf(max_packsize):
@@ -1733,11 +1734,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             if gem_effect["ItemColor"] != constants.GEM_STYLES.DEFAULT:
                 return False
         if skill_gem["VaalVariant_BaseItemTypesKey"]:
-            infobox["vaal_variant_id"] = skill_gem["VaalVariant_BaseItemTypesKey"]["Id"]
+            infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemTypesKey"])
         if skill_gem["AwakenedVariant"]:
-            infobox["awakened_variant_id"] = skill_gem["AwakenedVariant"]["BaseItemTypesKey"]["Id"]
+            infobox["awakened_variant_id"] = game_id(
+                skill_gem["AwakenedVariant"]["BaseItemTypesKey"]
+            )
         if skill_gem["RegularVariant"]:
-            infobox["regular_variant_id"] = skill_gem["RegularVariant"]["BaseItemTypesKey"]["Id"]
+            infobox["regular_variant_id"] = game_id(skill_gem["RegularVariant"]["BaseItemTypesKey"])
         if ge_name:
             # A gem effect with a given name indicates that this gem is a variant
             # derived from the base gem. These include transfigured skill gems.
@@ -1750,13 +1753,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         # Skill IDs
         primary_ge = gem_effect["GrantedEffect"]
-        infobox["skill_id"] = primary_ge["Id"]
+        infobox["skill_id"] = game_id(primary_ge)
         if gem_effect["GrantedEffectHardmode"]:
-            infobox["ruthless_skill_id"] = gem_effect["GrantedEffectHardmode"]["Id"]
+            infobox["ruthless_skill_id"] = game_id(gem_effect["GrantedEffectHardmode"])
         if gem_effect["GrantedEffect2"]:
-            infobox["secondary_skill_id"] = gem_effect["GrantedEffect2"]["Id"]
+            infobox["secondary_skill_id"] = game_id(gem_effect["GrantedEffect2"])
         if gem_effect["GrantedEffect2Hardmode"]:
-            infobox["ruthless_secondary_skill_id"] = gem_effect["GrantedEffect2Hardmode"]["Id"]
+            infobox["ruthless_secondary_skill_id"] = game_id(gem_effect["GrantedEffect2Hardmode"])
 
         # Level requirements
         if "GrantedEffect" not in self.rr["GrantedEffectsPerLevel.dat64"].index:
@@ -1768,7 +1771,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             # Issue warning if level requirement is not a whole number
             if row["PlayerLevelReq"] % 1 != 0:
                 console(
-                    f"{primary_ge['Id']} level requirement for level {i} is {row['PlayerLevelReq']}",
+                    f"{game_id(primary_ge)} level requirement for level {i} is {row['PlayerLevelReq']}",
                     msg=Msg.warning,
                 )
             req_lvl = int(row["PlayerLevelReq"])
@@ -1792,9 +1795,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
 
         # Attribute requirements
-        if base_item_type["ItemClassesKey"]["Id"] == "Active Skill Gem":
+        if game_id(base_item_type["ItemClassesKey"]) == "Active Skill Gem":
             gtype = GemTypes.active
-        elif base_item_type["ItemClassesKey"]["Id"] == "Support Skill Gem":
+        elif game_id(base_item_type["ItemClassesKey"]) == "Support Skill Gem":
             gtype = GemTypes.support
         attr_weights = {
             "strength": skill_gem["StrengthRequirementPercent"],
@@ -1973,8 +1976,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             infobox["buff_value%s" % i] = value
 
         if flasks["BuffDefinitionsKey"]:
-            stats = [s["Id"] for s in flasks["BuffDefinitionsKey"]["StatsKeys"]] + [
-                s["Id"] for s in flasks["BuffDefinitionsKey"]["Binary_StatsKeys"]
+            stats = [game_id(s) for s in flasks["BuffDefinitionsKey"]["StatsKeys"]] + [
+                game_id(s) for s in flasks["BuffDefinitionsKey"]["Binary_StatsKeys"]
             ]
             values = flasks["BuffStatValues"] + [
                 1 for _ in flasks["BuffDefinitionsKey"]["Binary_StatsKeys"]
@@ -2019,7 +2022,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 {
                     "template": "buff_id",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         ),
@@ -2115,7 +2118,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 "<br>".join(self._format_description_tags(infobox["description"]).splitlines())
             )
             # Incubators have a numerical placeholder
-            if base_item_type["ItemClassesKey"]["Id"] == "IncubatorStackable":
+            if game_id(base_item_type["ItemClassesKey"]) == "IncubatorStackable":
                 infobox["description"] = infobox["description"].replace("{0}", "#")
         return True
 
@@ -2302,7 +2305,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             item_type = next(
                 (
                     self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
-                        i["ItemClassesKey"]["Id"],
+                        game_id(i["ItemClassesKey"]),
                         i["ItemClassesKey"]["ItemClassCategory"]["Text"] + suffix,
                     )
                     for i in (
@@ -2311,7 +2314,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                         or item_index[target + " Trap"]
                         or item_index["Summon " + target]
                     )
-                    if i["ItemClassesKey"] and i["ItemClassesKey"]["Id"] != "Microtransaction"
+                    if i["ItemClassesKey"] and game_id(i["ItemClassesKey"]) != "Microtransaction"
                 ),
                 None,
             )
@@ -2369,7 +2372,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             while infobox.get("map_fragment_bonus%s" % i) is not None:
                 i += 1
             for mod in map_fragment["ModsKeys"]:
-                infobox["map_fragment_bonus%s" % i] = mod["Id"]
+                infobox["map_fragment_bonus%s" % i] = game_id(mod)
                 i += 1
 
     _type_map_fragment = _type_factory(
@@ -2512,7 +2515,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 {
                     "template": "essence_monster_modifier_ids",
                     "condition": lambda v: v,
-                    "format": lambda v: ", ".join([m["Id"] for m in v]),
+                    "format": lambda v: ", ".join([game_id(m) for m in v]),
                 },
             ),
         ),
@@ -2629,7 +2632,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     "HarvestCraftOptionsKeys",
                     {
                         "template": "seed_granted_craft_option_ids",
-                        "format": lambda v: ",".join([k["Id"] for k in v]),
+                        "format": lambda v: ",".join([game_id(k) for k in v]),
                         "condition": lambda v: v,
                     },
                 ),
@@ -2768,7 +2771,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 {
                     "template": "heist_required_job_id",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
             (
@@ -2799,7 +2802,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 "HeistAreasKey",
                 {
                     "template": "heist_area_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         ),
@@ -2815,7 +2818,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 "RequiredJob_HeistJobsKey",
                 {
                     "template": "heist_required_job_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                     "condition": lambda v: v,
                 },
             ),
@@ -2837,7 +2840,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 "MonsterVariety",
                 {
                     "template": "monster_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                     "condition": lambda v: v,
                 },
             ),
@@ -2924,7 +2927,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         graft = self.rr["BrequelGraftTypes.dat64"].index["BaseItemType"][base_item_type.rowid]
         if graft["SkillGem"]:
             for gem_effect in graft["SkillGem"]["GemEffects"]:
-                infobox["graft_skill_id"] = gem_effect["GrantedEffect"]["Id"]
+                infobox["graft_skill_id"] = game_id(gem_effect["GrantedEffect"])
                 break
         return True
 
@@ -3144,7 +3147,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         return
 
     def _conflict_quest_items(self, infobox, base_item_type, rr, language):
-        qid = base_item_type["Id"].replace("Metadata/Items/QuestItems/", "")
+        qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/", "")
         match = re.match(r"(?:SkillBooks|Act[0-9]+)/Book-(?P<id>.*)", qid)
         if match:
             qid = match.group("id")
@@ -3175,7 +3178,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 else:
                     match = re.match(
                         r"Metadata/Items/QuestItems/Act7/Firefly(?P<id>[0-9]+)$",
-                        base_item_type["Id"],
+                        game_id(base_item_type),
                     )
                     if match:
                         pageid = "%s (%s)" % (
@@ -3195,7 +3198,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         # This is not perfect, but works currently.
         if ho["HideoutNPCsKey"]:
-            if base_item_type["Id"].startswith("Metadata/Items/Hideout/HideoutWounded"):
+            if game_id(base_item_type).startswith("Metadata/Items/Hideout/HideoutWounded"):
                 name_fmt = self._LANG[self._language]["decoration_wounded"]
             else:
                 name_fmt = self._LANG[self._language]["decoration"]
@@ -3206,9 +3209,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
             infobox["inventory_icon"] = name
             return name
-        elif base_item_type["Id"].startswith("Metadata/Items/Hideout/HideoutTotemPole"):
+        elif game_id(base_item_type).startswith("Metadata/Items/Hideout/HideoutTotemPole"):
             # Ingore the test doodads on purpose
-            if base_item_type["Id"].endswith("Test"):
+            if game_id(base_item_type).endswith("Test"):
                 return
 
             return base_item_type["Name"]
@@ -3293,13 +3296,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         )
 
     def _process_base_item_type(self, base_item_type, infobox):
-        m_id = base_item_type["Id"]
+        m_id = game_id(base_item_type)
 
         infobox["rarity_id"] = "normal"
 
         # BaseItemTypes.dat
         infobox["name"] = base_item_type["Name"]
-        infobox["class_id"] = base_item_type["ItemClassesKey"]["Id"]
+        infobox["class_id"] = game_id(base_item_type["ItemClassesKey"])
         infobox["size_x"] = base_item_type["Width"]
         infobox["size_y"] = base_item_type["Height"]
         if base_item_type["FlavourTextKey"]:
@@ -3307,7 +3310,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 self._format_description_tags(base_item_type["FlavourTextKey"]["Text"]).splitlines()
             )
 
-        if base_item_type["ItemClassesKey"]["Id"] not in self._IGNORE_DROP_LEVEL_CLASSES:
+        if game_id(base_item_type["ItemClassesKey"]) not in self._IGNORE_DROP_LEVEL_CLASSES:
             infobox["drop_level"] = base_item_type["DropLevel"]
 
         base_ot = ITFile(parent_or_file_system=self.file_system)
@@ -3324,7 +3327,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         if "enable_rarity" in ot["Mods"]:
             infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
 
-        tags = [t["Id"] for t in base_item_type["TagsKeys"]]
+        tags = [game_id(t) for t in base_item_type["TagsKeys"]]
         infobox["tags"] = ", ".join(tags + list(ot["Base"]["tag"]))
         infobox["metadata_id"] = m_id
 
@@ -3341,10 +3344,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
 
         for i, mod in enumerate(base_item_type["Implicit_ModsKeys"]):
-            infobox["implicit%s" % (i + 1)] = mod["Id"]
+            infobox["implicit%s" % (i + 1)] = game_id(mod)
 
         for i, mod in enumerate(base_item_type["TalismanEnchants"]):
-            infobox["enchantment%s" % (i + 1)] = mod["Id"]
+            infobox["enchantment%s" % (i + 1)] = game_id(mod)
 
     def _process_name_conflicts(
         self,
@@ -3359,8 +3362,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         name = infobox.get("name", base_item_type["Name"])
         if not isinstance(name, str):
             raise TypeError("Item name must be a string")
-        cls_id = base_item_type["ItemClassesKey"]["Id"]
-        m_id = base_item_type["Id"]
+        cls_id = game_id(base_item_type["ItemClassesKey"])
+        m_id = game_id(base_item_type)
         override = self._NAME_OVERRIDE_BY_ID[language].get(m_id)
         appendix = self._NAME_APPENDIX_BY_ID[language].get(m_id)
 
@@ -3431,8 +3434,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         for base_item_type in items:
             name = base_item_type["Name"]
-            cls_id = base_item_type["ItemClassesKey"]["Id"]
-            m_id = base_item_type["Id"]
+            cls_id = game_id(base_item_type["ItemClassesKey"])
+            m_id = game_id(base_item_type)
 
             self._print_item_rowid(len(items), base_item_type)
 
@@ -3576,7 +3579,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 return ico
 
             return flask_icon_process
-        if base_item_type["ItemClassesKey"]["Id"] in ("Active Skill Gem", "Support Skill Gem"):
+        if game_id(base_item_type["ItemClassesKey"]) in ("Active Skill Gem", "Support Skill Gem"):
             return self._get_gem_icon_process(infobox, comp)
         return self._resize_icon
 

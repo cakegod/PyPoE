@@ -3,6 +3,7 @@
 from collections import OrderedDict
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
@@ -125,7 +126,7 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             "MonsterType",
             {
                 "template": "monster_type_id",
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -168,7 +169,7 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "tags",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([r["Id"] for r in v]),
+                "format": lambda v: ", ".join([game_id(r) for r in v]),
             },
         ),
         (
@@ -176,7 +177,7 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "skill_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([r["Id"] for r in v]),
+                "format": lambda v: ", ".join([game_id(r) for r in v]),
             },
         ),
         (

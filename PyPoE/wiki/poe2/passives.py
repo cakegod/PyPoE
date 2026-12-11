@@ -8,6 +8,7 @@ from typing import ClassVar
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
@@ -72,7 +73,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
     def _handle_icon(self, infobox: dict[str, object], passive) -> None:
         file_path = passive["Icon_DDSFile"]
         if not file_path:
-            warnings.warn(f"Icon path file not found for {passive['Id']}: {passive['Name']}")
+            warnings.warn(f"Icon path file not found for {game_id(passive)}: {passive['Name']}")
             return
 
         infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
@@ -115,8 +116,8 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
             if value == 0:
                 j = j - 1
                 continue
-            stats.append(stat["Id"])
-            infobox["stat%s_id" % j] = stat["Id"]
+            stats.append(game_id(stat))
+            infobox["stat%s_id" % j] = game_id(stat)
             values.append(passive["Stat%sValue" % j])
             infobox["stat%s_value" % j] = passive["Stat%sValue" % j]
 
@@ -125,7 +126,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
                 self._get_stats(
                     stats=stats,
                     values=values,
-                    translation_file=get_translation_file(passive["Id"]),
+                    translation_file=get_translation_file(game_id(passive)),
                 )
             )
         )
@@ -146,7 +147,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
             #    stat_ids = [stat["Id"] for stat in buff_defs["Binary_StatsKeys"]]
             #    values = [1 for _ in stat_ids]
             # else:
-            stat_ids = [stat["Id"] for stat in buff_defs["Stats"]]
+            stat_ids = [game_id(stat) for stat in buff_defs["Stats"]]
             values = ps_buff["Buff_StatValues"]
 
             for _i, (sid, val) in enumerate(zip(stat_ids, values, strict=False)):
@@ -226,7 +227,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             {
                 "template": "atlas_sub_tree",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -242,7 +243,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             {
                 "template": "buff_id",
                 "condition": lambda v: v,
-                "format": lambda v: ",".join([x["BuffDefinitionsKey"]["Id"] for x in v]),
+                "format": lambda v: ",".join([game_id(x["BuffDefinitionsKey"]) for x in v]),
             },
         ),
         (
@@ -264,7 +265,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             {
                 "template": "granted_skill",
                 "condition": lambda v: v,
-                "format": lambda v: v["GemEffects"][0]["GrantedEffect"]["Id"],
+                "format": lambda v: game_id(v["GemEffects"][0]["GrantedEffect"]),
             },
         ),
         (
@@ -359,7 +360,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
         console("Accessing additional data...")
         skill_trees = {
-            row["Id"]: self._build_psg(row["PassiveSkillGraph"] + ".psg")
+            game_id(row): self._build_psg(row["PassiveSkillGraph"] + ".psg")
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
         self.rr["PassiveSkills.dat64"].build_index("PassiveSkillGraphId")
@@ -374,7 +375,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             # with a minimum increment of 1
             print_increment = max(len(passives) // 100, 1)
             if (rowid % 100 == 0) or (rowid % print_increment == 0):
-                console(f"Processing passive {passive['Id']} at {rowid}")
+                console(f"Processing passive {game_id(passive)} at {rowid}")
 
             # Copy over simple fields from the .dat64
             parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
@@ -449,9 +450,11 @@ class PassiveSkillParser(BasePassiveSkillParser):
                     infobox["tree%s_id" % tree_count] = tree
                     infobox["tree%s_connections" % tree_count] = ",".join(
                         [
-                            self.rr[self._PASSIVES_FILE_NAME].index["PassiveSkillGraphId"][
-                                normalize(psg_id)
-                            ]["Id"]
+                            game_id(
+                                self.rr[self._PASSIVES_FILE_NAME].index["PassiveSkillGraphId"][
+                                    normalize(psg_id)
+                                ]
+                            )
                             for psg_id in node.connections
                         ]
                     )
@@ -555,8 +558,8 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
         passives = [
             p
             for p in passives
-            if p["Id"]
-            and not p["Id"].startswith(("vaal_", "karui_", "maraketh_", "templar_", "eternal_"))
+            if game_id(p)
+            and not game_id(p).startswith(("vaal_", "karui_", "maraketh_", "templar_", "eternal_"))
         ]
 
         console("Found %s passives, processing..." % len(passives))
@@ -589,8 +592,8 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 except IndexError:
                     break
                 j = i + 1
-                stat_ids.append(stat["Id"])
-                infobox["stat%s_id" % j] = stat["Id"]
+                stat_ids.append(game_id(stat))
+                infobox["stat%s_id" % j] = game_id(stat)
                 value = passive["Stat%sMin" % j], passive["Stat%sMax" % j]
                 values.append(value)
                 infobox["stat%s_min" % j] = passive["Stat%sMin" % j]
@@ -599,7 +602,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             infobox["stat_text"] = parser.process_keywords(
                 "<br>".join(
                     self._get_stats(
-                        stat_ids, values, translation_file=get_translation_file(passive["Id"])
+                        stat_ids, values, translation_file=get_translation_file(game_id(passive))
                     )
                 )
             )

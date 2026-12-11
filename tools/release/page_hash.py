@@ -29,6 +29,7 @@ import struct
 import sys
 from collections.abc import Iterable, Sequence, Set
 from dataclasses import dataclass
+from typing import Protocol
 
 from PyPoE.cli import export
 from PyPoE.cli.console import Msg, console
@@ -39,7 +40,7 @@ from PyPoE.wiki.poe2.page import PageResult
 @dataclass(frozen=True, slots=True)
 class PageHash:
     sha256: str
-    bytes: int
+    byte_count: int
     pages: int
 
 
@@ -63,47 +64,66 @@ def hash_pages(pages: Iterable[tuple[str, str]]) -> PageHash:
     return PageHash(hashlib.sha256(stream).hexdigest(), len(stream), len(page_list))
 
 
-def _hash_render(
-    self: batch.AllCommandHandler,
-    result: Iterable[PageResult],
-    titles: Set[str] | None,
-    fail_fast: bool = False,
-) -> batch.PageCounts:
-    """Replace ``_render_result`` so the rendered text can be hashed."""
-    counts = batch.PageCounts()
-    for row in result:
-        try:
-            text = row.render()
-        except Exception as exc:
-            counts.failures += 1
-            console(f"Failed to render a page: {exc}", msg=Msg.error)
-            if fail_fast:
-                break
-            continue
-        for candidate in row.candidates:
-            pages.append((candidate.title, text))
-            counts.pages += 1
-            if candidate.blocked:
-                counts.blocked += 1
-            elif titles is not None:
-                if self._title_key(candidate.title) in titles:
-                    counts.updated += 1
-                else:
-                    counts.created += 1
-    return counts
+class _RenderHook(Protocol):
+    def __call__(
+        self,
+        handler: batch.AllCommandHandler,
+        result: Iterable[PageResult],
+        titles: Set[str] | None,
+        fail_fast: bool = False,
+    ) -> batch.PageCounts: ...
 
 
-pages: list[tuple[str, str]] = []
+def _make_renderer(
+    pages: list[tuple[str, str]],
+) -> _RenderHook:
+    """Make the render hook that collects text and copies the batch counts."""
+
+    def render(
+        handler: batch.AllCommandHandler,
+        result: Iterable[PageResult],
+        titles: Set[str] | None,
+        fail_fast: bool = False,
+    ) -> batch.PageCounts:
+        counts = batch.PageCounts()
+        for row in result:
+            try:
+                text = row.render()
+            except Exception as exc:
+                counts.failures += 1
+                console(f"Failed to render a page: {exc}", msg=Msg.error)
+                if fail_fast:
+                    break
+                continue
+            for candidate in row.candidates:
+                pages.append((candidate.title, text))
+                counts.pages += 1
+                if candidate.blocked:
+                    counts.blocked += 1
+                elif titles is not None:
+                    if handler._title_key(candidate.title) in titles:
+                        counts.updated += 1
+                    else:
+                        counts.created += 1
+        return counts
+
+    return render
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one full exporter pass and print ``PAGE_HASH`` for its output."""
-    batch.AllCommandHandler._render_result = _hash_render
+    pages: list[tuple[str, str]] = []
+    original = batch.AllCommandHandler._render_result
+    # Swap the class method for this run only; restore it even on failure.
+    type.__setattr__(batch.AllCommandHandler, "_render_result", _make_renderer(pages))
     args = list(sys.argv[1:] if argv is None else argv)
-    rc = export.main(["poe2wiki", *args, "all", "--wiki-dry-run"])
+    try:
+        rc = export.main(["poe2wiki", *args, "all", "--wiki-dry-run"])
+    finally:
+        type.__setattr__(batch.AllCommandHandler, "_render_result", original)
     result = hash_pages(pages)
     print(
-        f"PAGE_HASH {result.sha256} BYTES {result.bytes} PAGES {result.pages}",
+        f"PAGE_HASH {result.sha256} BYTES {result.byte_count} PAGES {result.pages}",
         flush=True,
     )
     return rc

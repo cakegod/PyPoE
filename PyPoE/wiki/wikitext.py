@@ -94,6 +94,9 @@ def apply_simple_column_map(
         try:
             value = list_object[k]
         except KeyError:
+            columns = list_object.keys()
+            if k in columns:
+                raise
             # The 1.0 schema drops columns that this map still lists.
             continue
 

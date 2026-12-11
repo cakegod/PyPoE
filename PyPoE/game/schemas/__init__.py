@@ -16,7 +16,7 @@ def load_for_poe2_patch(
 ) -> Specification:
     """Load the PoE 2 schema that matches ``patch``.
 
-    The generated schema describes 0.5.5.10.  Patch 1.0.0.1 changed four table
+    The generated schema describes 0.5.5.10.  Patch 1.0.0.1 changed three table
     layouts, so it gets a small overlay module.
     """
     value = getattr(patch, "value", patch)

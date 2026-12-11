@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import traceback
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 import mwparserfromhell
@@ -11,10 +12,15 @@ from rapidfuzz import fuzz
 
 from PyPoE.cli.console import console
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.arguments import BuilderOptions
 
 if TYPE_CHECKING:
     import mwclient
+
+
+class BaseItemCacheInstance(list):
+    index = {"Name": defaultdict(list)}
 
 
 class FuzzyMatch(TypedDict):
@@ -34,8 +40,10 @@ class UniqueCopyActions:
     site_english: mwclient.Site
     site_other: mwclient.Site
     words: Sequence[DatRecord]
-    cache: Mapping[str, Sequence[DatRecord]]
-    parsed_args: BuilderOptions | None
+    cache: dict[str, BaseItemCacheInstance]
+    parsed_args: BuilderOptions
+    file_system: FileSystem
+    lang: str
 
     def fuzzy_find_text(
         self,

@@ -93,6 +93,9 @@ DataSize: TypeAlias = int
 DataOffset: TypeAlias = int
 """Byte offset into a dat file."""
 
+DatSeparatorOffset = NewType("DatSeparatorOffset", int)
+"""Offset of the DAT magic separator that starts the variable data section."""
+
 # Cell types
 # -----------------------------------------------------------------------------
 
@@ -1144,20 +1147,21 @@ class Table(ReprMixin):
         self.table_rows = struct.unpack("<I", self._file_raw[0 : self._table_offset])[0]
         # Jump to last byte to get length
         self.file_length = len(self._file_raw)
-        marker = self._table_offset
+        separator_offset = DatSeparatorOffset(self._table_offset)
         if self.table_rows:
             while True:
-                marker = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, marker)
-                if marker == -1:
+                found = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, separator_offset)
+                if found == -1:
                     raise ValueError(f'Did not find data magic number in "{self.file_name}"')
-                if (marker - self._table_offset) % self.table_rows == 0:
+                separator_offset = DatSeparatorOffset(found)
+                if (separator_offset - self._table_offset) % self.table_rows == 0:
                     break
-                marker += 1
-        elif not self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, marker):
+                separator_offset = DatSeparatorOffset(separator_offset + 1)
+        elif not self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, separator_offset):
             raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
 
-        self.data_offset = marker
-        self.table_length = marker - self._table_offset
+        self.data_offset = separator_offset
+        self.table_length = separator_offset - self._table_offset
         self.table_record_length = self.table_length // self.table_rows if self.table_rows else 0
 
         if self.specification is None:

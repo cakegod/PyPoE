@@ -1,0 +1,59 @@
+"""Path of Exile 2 1.0.0.1 schema overrides.
+
+The generated :mod:`PyPoE.game.schemas.poe2` module describes 0.5.5.10.  The
+1.0.0.1 tables keep almost all of that layout, but four tables changed shape.
+This module copies the generated specification and replaces only those tables.
+"""
+
+from . import poe2 as _base
+from .fields import Field, Specification, TableSpec
+
+
+def _fields(table: str) -> list[Field]:
+    return list(_base.specification[table].fields.values())
+
+
+def _table(
+    table: str,
+    fields: list[Field],
+    virtual_fields: tuple[str, ...] = (),
+) -> TableSpec:
+    virtual = [
+        field
+        for name, field in _base.specification[table].virtual_fields.items()
+        if name not in virtual_fields
+    ]
+    return TableSpec(fields, virtual)
+
+
+specification = Specification(_base.specification.sequel, _base.specification)
+specification.poe2_patch = (1, 0, 0, 1)
+
+alternate_fields = [
+    field
+    for field in _fields("AlternateSkillTargetingBehaviours.dat")
+    if field.name
+    not in (
+        "MaxMineTargetingDistance",
+        "MaxTrapTargetingDistance",
+        "MaxTotemTargetingDistance",
+    )
+]
+specification["AlternateSkillTargetingBehaviours.dat"] = _table(
+    "AlternateSkillTargetingBehaviours.dat", alternate_fields
+)
+
+granted_effect_fields: list[Field] = []
+for field in _fields("GrantedEffects.dat"):
+    if field.name == "AddedActiveSkillTypes":
+        granted_effect_fields.append(Field(type="bool", name="Unknown7"))
+    granted_effect_fields.append(field)
+specification["GrantedEffects.dat"] = _table("GrantedEffects.dat", granted_effect_fields)
+
+passive_fields = [
+    field for field in _fields("PassiveSkills.dat") if field.name != "ReminderStrings"
+]
+passive_fields.extend(Field(type="bool", name=f"Unknown{index}") for index in range(12, 41))
+specification["PassiveSkills.dat"] = _table(
+    "PassiveSkills.dat", passive_fields, virtual_fields=("ReminderTextKeys",)
+)

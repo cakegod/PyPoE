@@ -1332,10 +1332,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         return True
 
     def _type_level(self, infobox, base_item_type):
-        if game_id(base_item_type) in self._REQUIRED_LEVEL_BY_ID:
-            infobox["required_level"] = self._REQUIRED_LEVEL_BY_ID[game_id(base_item_type)]
-        else:
-            infobox["required_level"] = base_item_type["DropLevel"]
+        infobox["required_level"] = self._REQUIRED_LEVEL_BY_ID.get(
+            game_id(base_item_type), base_item_type["DropLevel"]
+        )
         return True
 
     _type_attribute = _type_factory(
@@ -2063,12 +2062,13 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = game_id(base_item_type)
+        class_id = game_id(base_item_type["ItemClass"])
 
         infobox["rarity_id"] = "normal"
 
         # BaseItemTypes.dat
         infobox["name"] = base_item_type["Name"]
-        infobox["class_id"] = game_id(base_item_type["ItemClass"])
+        infobox["class_id"] = class_id
         infobox["size_x"] = base_item_type["Width"]
         infobox["size_y"] = base_item_type["Height"]
         if base_item_type["FlavourText"]:
@@ -2077,11 +2077,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 text=base_item_type["FlavourText"]["Text"],
             )
 
-        if game_id(base_item_type["ItemClass"]) not in self._IGNORE_DROP_LEVEL_CLASSES:
-            if game_id(base_item_type) in self._DROP_LEVEL_BY_ID:
-                infobox["drop_level"] = self._DROP_LEVEL_BY_ID[game_id(base_item_type)]
-            else:
-                infobox["drop_level"] = base_item_type["DropLevel"]
+        if class_id not in self._IGNORE_DROP_LEVEL_CLASSES:
+            infobox["drop_level"] = self._DROP_LEVEL_BY_ID.get(m_id, base_item_type["DropLevel"])
 
         base_ot = self._load_base_it(base_item_type["InheritsFrom"])
         try:
@@ -2122,7 +2119,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             )
 
         # Prepend charm slots implicit for belts
-        if game_id(base_item_type["ItemClass"]) == "Belt":
+        if class_id == "Belt":
             self.rr["Mods.dat64"].ensure_index("Id")
             base_item_type["Implicit_Mods"].insert(
                 0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"]

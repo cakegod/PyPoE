@@ -72,13 +72,15 @@ class ExporterResult(list[PageResult]):
         if isinstance(wiki_page, str):
             candidates = (PageCandidate(wiki_page),)
         else:
-            candidates = tuple(
-                PageCandidate(
-                    entry["page"],
-                    entry.get("condition"),
-                    (data_pages,) if isinstance(data_pages, str) else tuple(data_pages or ()),
+            normalized = []
+            for entry in wiki_page or ():
+                data_pages = entry.get("data_pages")
+                normalized.append(
+                    PageCandidate(
+                        entry["page"],
+                        entry.get("condition"),
+                        (data_pages,) if isinstance(data_pages, str) else tuple(data_pages or ()),
+                    )
                 )
-                for entry in wiki_page or ()
-                for data_pages in (entry.get("data_pages"),)
-            )
+            candidates = tuple(normalized)
         self.append(PageResult(text, out_file, candidates, wiki_message))

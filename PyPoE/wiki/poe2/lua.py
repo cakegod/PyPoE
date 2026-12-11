@@ -36,9 +36,6 @@ LuaColumnMap = Sequence[tuple[str, LuaFieldMapping]]
 
 
 class LuaFormatter:
-    def __init__(self):
-        pass
-
     @classmethod
     def format_module(self, data, indent=0, br=True):
         out = []

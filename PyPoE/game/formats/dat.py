@@ -43,6 +43,7 @@ from typing import Literal, NamedTuple, Protocol, TypeAlias, TypedDict, Union
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
+from PyPoE.game.formats.identity import RowId, TableName
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Field as SpecField
@@ -532,13 +533,14 @@ class DatRecord(list):
     ----------
     parent :  DatReader
         The parent DatReader instance this DatRecord instance belongs to
-    rowid :  int
+    rowid :  RowId
         The rowid of this DatRecord instance
     """
 
     __slots__ = ["parent", "rowid"]
 
     parent: DatRecordParent
+    rowid: RowId
 
     def __init__(self, parent: DatRecordParent, rowid: int):
         """
@@ -551,7 +553,7 @@ class DatRecord(list):
         """
         list.__init__(self)
         self.parent = parent
-        self.rowid = rowid
+        self.rowid = RowId(rowid)
 
     def __getitem__(self, item):
         if isinstance(item, str):
@@ -569,7 +571,9 @@ class DatRecord(list):
                     value = next(filter(lambda v: v is not None, value), None)
                 return value
             else:
-                raise KeyError(f"No column {item} found in {self.parent.file_name}")
+                raise KeyError(
+                    f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
+                )
 
         if item == 0:
             # rr.index has a different shape depending on if a column is marked as unique in the schema.
@@ -798,7 +802,7 @@ class DatReader(ReprMixin):
         self.table_rows = 0
 
         file_name = file_name.replace(".datc64", ".dat64")
-        self.file_name = file_name
+        self.file_name: TableName = TableName(file_name)
 
         self.use_dat_value = use_dat_value
         # Process specification

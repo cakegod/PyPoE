@@ -12,6 +12,7 @@ import pytest
 
 from PyPoE.game.constants.poe1 import MOD_DOMAIN, MOD_GENERATION_TYPE
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.identity import RowId
 from PyPoE.game.simulation import mods
 
 
@@ -37,9 +38,9 @@ class DatRecordOverride(DatRecord):
             raw_id = self.data["Id"]
             if not isinstance(raw_id, (str, int)):
                 raise TypeError("Id must be a string or integer")
-            self.rowid = int(raw_id)
+            self.rowid = RowId(int(raw_id))
         except (KeyError, TypeError, ValueError):
-            self.rowid = id(self)
+            self.rowid = RowId(id(self))
 
     def __getitem__(self, item):
         return self.data[item]

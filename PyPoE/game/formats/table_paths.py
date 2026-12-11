@@ -4,18 +4,20 @@ from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TypeVar
 
+from PyPoE.game.formats.identity import TableName
+
 _Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
 
 
-def table_key(name: str) -> str:
+def table_key(name: str) -> TableName:
     """Return the specification key for a bare name or a client path."""
     basename = PurePosixPath(name).name
     for suffix in _SUFFIXES:
         if basename.endswith(suffix):
             basename = basename.removesuffix(suffix)
             break
-    return basename + ".dat"
+    return TableName(basename + ".dat")
 
 
 def table_is_64bit(path: str) -> bool:
@@ -23,7 +25,11 @@ def table_is_64bit(path: str) -> bool:
 
 
 def table_candidates(
-    name: str, *, sequel: int = 1, language: str | None = None, prefer_x64: bool | None = None
+    name: str,
+    *,
+    sequel: int = 1,
+    language: str | None = None,
+    prefer_x64: bool | None = None,
 ) -> tuple[str, ...]:
     """Return paths in lookup order; a path specified by the caller is exact."""
     if "/" in name:

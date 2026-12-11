@@ -123,7 +123,7 @@ class AllCommandHandler:
             "all",
             help="Run every working PoE 2 builder in one process.",
             description=(
-                "Run items, uniques, mods, passives, areas, incursions, Lua modules "
+                "Run items, uniques, mods, passives, areas, Lua modules "
                 "and ascendancies in one process. Skill gems are skipped because the "
                 "Skill: namespace has no pages. The command is offline and never "
                 "writes to the wiki."

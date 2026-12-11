@@ -2,7 +2,6 @@
 
 from PyPoE.wiki.poe2.areas import AreaCommandHandler
 from PyPoE.wiki.poe2.ascendancies import AscendancyCommandHandler
-from PyPoE.wiki.poe2.incursion import IncursionCommandHandler
 from PyPoE.wiki.poe2.items import ItemsHandler
 from PyPoE.wiki.poe2.lua import LuaHandler
 from PyPoE.wiki.poe2.mods import ModsHandler
@@ -38,18 +37,6 @@ WIKI_BUILDERS = (
         ),
     ),
     (AreaCommandHandler, (BatchJob("area", ("area", "rowid"), 50, "WorldAreas.dat"),)),
-    (
-        IncursionCommandHandler,
-        (
-            BatchJob(
-                "incursion rooms",
-                ("incursion", "rooms", "rowid"),
-                100,
-                "IncursionRooms.dat",
-                optional_table=True,
-            ),
-        ),
-    ),
     (
         LuaHandler,
         tuple(

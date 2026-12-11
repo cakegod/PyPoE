@@ -93,8 +93,10 @@ The named `SanctumKey.it` and `AbstractCurrency.it` files are cached.
 `--wiki-output DIR` writes each rendered page to `DIR` as a `.wiki` file and
 writes `pages.jsonl` and the length-prefixed `pages.stream`. The stream is the
 same record format as the dry-run hash, so the printed `WROTE ... SHA256 ...`
-value must equal the `PAGE_HASH` value for the same patch. The option never
-contacts the wiki.
+value must equal the `PAGE_HASH` value for the same patch. `DIR` must be empty
+or absent; the command refuses a non-empty folder so stale pages cannot mix
+with a new export. A run with failures prints `INCOMPLETE` instead of `WROTE`.
+The option never contacts the wiki.
 
 ## What the hash covers
 

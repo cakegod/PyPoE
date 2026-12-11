@@ -2725,7 +2725,6 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
             ):
                 TranslationQuantifier(
                     id=quantifier_id,
-                    type=TranslationQuantifier.QuantifierTypes.STRING,
                     handler=lambda value: "<unknown>",
                 )
 

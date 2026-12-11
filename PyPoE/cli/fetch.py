@@ -445,14 +445,12 @@ def _fetch(request: FetchRequest) -> ExitCode:
         print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return ExitCode.SUCCESS
 
-    if (
-        request.mode is FetchMode.CHECK
-        and manifest is not None
-        and cache_is_valid(manifest, cache, tables, extra_files)
-    ):
-        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
-        return ExitCode.SUCCESS
     if request.mode is FetchMode.CHECK:
+        # A bundle can finish downloading between the first validity check and
+        # here. Check once more before reporting an incomplete cache.
+        if manifest is not None and cache_is_valid(manifest, cache, tables, extra_files):
+            print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+            return ExitCode.SUCCESS
         return _incomplete(cache)
 
     bundle_records: dict[str, list[FileRecord]] = {}

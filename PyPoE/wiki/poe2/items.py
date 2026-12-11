@@ -2099,6 +2099,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             ot = self.it[m_id + ".it"]
         except (FileNotFoundError, OSError):
             # If we couldn't find an ot for the specific item, use the base ot.
+            console(
+                f'Item .it file missing for "{m_id}"; using the base .it.',
+                msg=Msg.warning,
+            )
             ot = base_ot
         else:
             # If we did find an ot for the specific item, use it and add things from the base to it.

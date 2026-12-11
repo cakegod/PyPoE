@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from PyPoE.cli.console import console
 from PyPoE.game.formats.common import AbstractFileReadOnly
-from PyPoE.game.formats.dat import DatFile, DatReader, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatFile, IndexResult, RelationalReader, Table
 from PyPoE.support.mixins import ReprMixin
 
 PSG_COL = "PassiveSkillGraphId"
@@ -80,14 +80,14 @@ class GraphGroupBase(ReprMixin):
         """
         return self.x, self.y
 
-    def _update_connections(self, dat_reader: DatReader) -> None:
+    def _update_connections(self, dat_reader: Table) -> None:
         """
         Updates the stored connections using the given dat_reader instance.
 
         Parameters
         ----------
-        dat_reader: DatReader
-            :class:`PyPoE.game.formats.dat.DatReader` instance
+        dat_reader: Table
+            :class:`PyPoE.game.formats.dat.Table` instance
         """
         for node in self.nodes:
             node._update_connections(dat_reader)
@@ -176,8 +176,8 @@ class GraphGroupNodeBase(ReprMixin):
 
         Parameters
         ----------
-        dat_reader:  DatReader
-            :class:`PyPoE.game.formats.dat.DatReader` instance
+        dat_reader:  Table
+            :class:`PyPoE.game.formats.dat.Table` instance
         """
         # The reader index hands back row references, which replace the plain
         # graph ids stored here after parsing (see the class docstring), so this
@@ -198,8 +198,8 @@ class PSGFileBase(AbstractFileReadOnly[None]):
 
     Parameters
     ----------
-    _passive_skills : None or DatReader
-        reference to the :class:`PyPoE.game.formats.dat.DatReader` if specified
+    _passive_skills : None or Table
+        reference to the :class:`PyPoE.game.formats.dat.Table` if specified
     root_passives : list[int] or list[DatRecord]
         list of root (starting class) passive nodes
     groups : list[GraphGroup]
@@ -218,7 +218,7 @@ class PSGFileBase(AbstractFileReadOnly[None]):
     root_passives: list[PassiveSkillReference]
     groups: list[GraphGroupBase]
     unk: tuple[int, int]
-    _passive_skills: DatReader | None
+    _passive_skills: Table | None
 
     def __init__(
         self,
@@ -250,7 +250,7 @@ class PSGFileBase(AbstractFileReadOnly[None]):
             self._passive_skills.build_index("PassiveSkillGraphId")
 
     @staticmethod
-    def _from_relational_reader(reader: RelationalReader) -> DatReader:
+    def _from_relational_reader(reader: RelationalReader) -> Table:
         """
         Returns the PassiveSkills.dat reader for the game this file belongs to.
 
@@ -261,7 +261,7 @@ class PSGFileBase(AbstractFileReadOnly[None]):
 
         Returns
         -------
-        DatReader
+        Table
             the PassiveSkills.dat reader of the given relational reader
         """
         raise NotImplementedError
@@ -360,5 +360,5 @@ class PSGFileBase(AbstractFileReadOnly[None]):
         return bool(self.groups)
 
     @property
-    def passive_skills_dat_file(self) -> DatReader | None:
+    def passive_skills_dat_file(self) -> Table | None:
         return self._passive_skills

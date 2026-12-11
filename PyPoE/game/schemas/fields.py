@@ -709,6 +709,10 @@ class Field(_Common, ReprMixin):
         return getattr(self, item)
 
 
+TableSpec = File
+"""Schema for one table; the loaded rows live in :class:`Table`."""
+
+
 class VirtualField(_Common, ReprMixin):
     """
     Virtual fields are based off other Field instances and provide additional

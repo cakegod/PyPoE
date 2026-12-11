@@ -6,7 +6,7 @@ from argparse import ArgumentParser, Namespace, _SubParsersAction
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.game.formats.dat import DatReader
+from PyPoE.game.formats.dat import Table
 from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import DatExportError, DatExportHandler
 
@@ -43,7 +43,7 @@ def _arrow_type(dat_type: str, x64: bool) -> DataType:
     return types[dat_type]()
 
 
-def _write_table(target: Path, reader: DatReader) -> None:
+def _write_table(target: Path, reader: Table) -> None:
     import pyarrow as pa
     import pyarrow.parquet as parquet
 

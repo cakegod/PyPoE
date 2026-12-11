@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatReader
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
 from PyPoE.game.schemas.fields import Field, File, Specification
 
 _TABLE = "PropertyTest.dat"
@@ -15,7 +15,7 @@ _SPEC = Specification(
 
 
 def _reader(x64=False):
-    return DatReader(_TABLE, specification=_SPEC, x64=x64, use_dat_value=False)
+    return Table(_TABLE, specification=_SPEC, x64=x64, use_dat_value=False)
 
 
 def _table(rows, x64):

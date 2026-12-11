@@ -16,7 +16,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.cli.export_config import config
 from PyPoE.game import constants, schemas
-from PyPoE.game.formats.dat import DatFile, DatReader
+from PyPoE.game.formats.dat import DatFile, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
@@ -82,7 +82,7 @@ class ExportPlan:
 @dataclass(frozen=True, slots=True)
 class LoadedTable:
     request: TableRequest
-    reader: DatReader
+    reader: Table
 
 
 def _add_schema_arguments(parser: ArgumentParser) -> None:

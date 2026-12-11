@@ -38,7 +38,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatFile, DatReader, RelationalReader
+from PyPoE.game.formats.dat import DatFile, RelationalReader, Table
 from PyPoE.game.formats.identity import Language, TranslationId
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
@@ -2174,7 +2174,7 @@ _KEYWORD_LINK_MAP: dict[str, KeywordLink] = {
 }
 
 
-def _read_keywords(file_system: FileSystem, specification) -> DatReader:
+def _read_keywords(file_system: FileSystem, specification) -> Table:
     # The keyword renderer only needs one table, not a full relational read.
     path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
     dat_file = DatFile("KeywordPopups.dat", specification)
@@ -2187,11 +2187,11 @@ def _read_keywords(file_system: FileSystem, specification) -> DatReader:
 
 
 @lru_cache(maxsize=1)
-def _keywords_for_root(root: str) -> DatReader:
+def _keywords_for_root(root: str) -> Table:
     return _read_keywords(FileSystem(root), load(version=gameconstants.VERSION.POE2))
 
 
-def get_keywords_rr() -> DatReader:
+def get_keywords_rr() -> Table:
     context = _ACTIVE_DATA_CONTEXT.get()
     if context is not None:
         return context.keywords

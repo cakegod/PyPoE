@@ -81,6 +81,7 @@ _LANG: dict[str, dict[str, str]] = {
     },
 }
 
+
 class TagHandlerCallable(Protocol):
     """A bound handler for one description tag."""
 
@@ -1390,9 +1391,7 @@ class BaseParser(ParserPrimitives):
     def _format_custom_veiled(self, string: str, affix_type: str) -> str:
         return "{{Veiled|%s|%s}}" % (affix_type, string)
 
-    def _format_description_tags(
-        self, text: str, tag_handler: TagHandler | None = None
-    ) -> str:
+    def _format_description_tags(self, text: str, tag_handler: TagHandler | None = None) -> str:
         tag_handler = tag_handler or TagHandler(self.rr)
         try:
             text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
@@ -1772,9 +1771,7 @@ class WikiCondition:
         if page is not None:
             # Abuse this so it can be called as "text" and "condition"
             if self.template_arguments is None:
-                self.template_arguments = find_template(
-                    _page_text(page), self.MATCH or self.NAME
-                )
+                self.template_arguments = find_template(_page_text(page), self.MATCH or self.NAME)
                 if len(self.template_arguments["texts"]) == 1:
                     self.template_arguments = None
                     return False

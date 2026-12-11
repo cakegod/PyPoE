@@ -252,7 +252,8 @@ class IncursionRoomParser(parser.BaseParser):
                     },
                     {
                         "page": data["name"]
-                        + " (%s)" % (self._incursion_room_page_name[config.get_option(ConfigKey.LANGUAGE)]),
+                        + " (%s)"
+                        % (self._incursion_room_page_name[config.get_option(ConfigKey.LANGUAGE)]),
                         "condition": cond,
                     },
                 ],

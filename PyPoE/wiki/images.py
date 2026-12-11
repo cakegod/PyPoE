@@ -24,6 +24,7 @@ class GemShadeFactors(Protocol):
     val_factor: float
     lum_factor: float
 
+
 # DXGI format IDs for game textures not recognized by Pillow's DDS loader.
 _DXGI_SRGB_BLOCKS = {72: 71, 75: 74, 78: 77}  # BC1, BC2, BC3: same encoded bytes
 _DXGI_RAW_MODES = {

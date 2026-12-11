@@ -98,6 +98,7 @@ class GemAttribute(Protocol):
 
     abbr_lower: str
 
+
 SHADE_LUT: dict[GemShadeKey, GemShadeConstants] = {
     ("str", 1): gemshade_constants_from_hex("60 E5 50 BD 6F 12 83 BD 4E 62 90 3E 08 AC 1C 3F"),
     ("str", 2): gemshade_constants_from_hex("60 E5 50 BE B6 F3 7D 3E 33 33 B3 BE BA 49 4C 3F"),
@@ -3403,9 +3404,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     return
         return name
 
-    def _export(
-        self, parsed_args: Namespace, items: Sequence[Row], /
-    ) -> ExporterResult:
+    def _export(self, parsed_args: Namespace, items: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
         items = [

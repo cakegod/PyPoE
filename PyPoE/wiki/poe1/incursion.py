@@ -8,6 +8,7 @@ from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.game.formats.idl import IDLFile
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
@@ -107,7 +108,7 @@ class IncursionRoomParser(parser.BaseParser):
                 "RoomUpgrade_IncursionRoomsKey",
                 {
                     "template": "upgrade_room_id",
-                    "format": lambda value: value["Id"],
+                    "format": lambda value: game_id(value),
                     "condition": lambda value: value is not None,
                 },
             ),
@@ -131,7 +132,7 @@ class IncursionRoomParser(parser.BaseParser):
                 "ModsKey",
                 {
                     "template": "modifier_ids",
-                    "format": lambda value: ", ".join([v["Id"] for v in value]),
+                    "format": lambda value: ", ".join([game_id(v) for v in value]),
                     "condition": lambda value: value,
                 },
             ),
@@ -186,12 +187,12 @@ class IncursionRoomParser(parser.BaseParser):
 
         console("Parsing data into templates...")
         for incursion_room in incursion_rooms:
-            if "TEMPLATE" in incursion_room["Id"]:
-                console('Skipping template room "%s"' % incursion_room["Id"], msg=Msg.warning)
+            if "TEMPLATE" in game_id(incursion_room):
+                console('Skipping template room "%s"' % game_id(incursion_room), msg=Msg.warning)
                 continue
             elif not incursion_room["Name"]:
                 console(
-                    'Skipping incursion room "%s" without a name' % incursion_room["Id"],
+                    'Skipping incursion room "%s" without a name' % game_id(incursion_room),
                     msg=Msg.warning,
                 )
                 continue
@@ -215,7 +216,7 @@ class IncursionRoomParser(parser.BaseParser):
 
             if incursion_room["IncursionArchitectKey"]:
                 mv = incursion_room["IncursionArchitectKey"]["MonsterVarietiesKey"]
-                data["architect_metadata_id"] = mv["Id"]
+                data["architect_metadata_id"] = game_id(mv)
                 data["architect_name"] = mv["Name"]
 
             cond = IncursionRoomWikiCondition(

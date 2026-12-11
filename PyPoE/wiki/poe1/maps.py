@@ -15,6 +15,7 @@ from PIL.Image import Image as PILImage
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition, _type_factory
@@ -267,7 +268,7 @@ class MapsParser(ItemsParser):
                 "Regular_WorldAreasKey",
                 {
                     "template": "map_area_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
             (
@@ -281,7 +282,7 @@ class MapsParser(ItemsParser):
                 "Unique_WorldAreasKey",
                 {
                     "template": "unique_map_area_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                     "condition": lambda v: v is not None,
                 },
             ),
@@ -298,10 +299,10 @@ class MapsParser(ItemsParser):
     )
 
     def _conflict_maps(self, infobox, base_item_type, rr, language):
-        base_id = base_item_type["Id"].replace("Metadata/Items/Maps/", "")
+        base_id = game_id(base_item_type).replace("Metadata/Items/Maps/", "")
         map_series = None
         for row in rr[self._MAPSERIES_FILE_NAME]:
-            if not base_id.startswith(row["Id"]):
+            if not base_id.startswith(game_id(row)):
                 continue
             map_series = row
         name = self._format_map_name(base_item_type, map_series)
@@ -334,9 +335,9 @@ class MapsParser(ItemsParser):
     def _format_map_name(self, base_item_type, map_series=None, language=None):
         if language is None:
             language = self._language
-        if "Harbinger" in base_item_type["Id"]:
+        if "Harbinger" in game_id(base_item_type):
             # Resolve name conflicts between Harbinger maps
-            key = re.sub(r"^.*Harbinger", "", base_item_type["Id"])
+            key = re.sub(r"^.*Harbinger", "", game_id(base_item_type))
             name = f"{base_item_type['Name']} ({self._LANG[language][key]})"
         else:
             name = base_item_type["Name"]
@@ -394,8 +395,8 @@ class MapsParser(ItemsParser):
 
     def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
         parsed_args = self.parsed_args
-        generation = self._get_map_generation(map_series["Id"])
-        legacy = self._is_legacy_series(map_series["Id"])
+        generation = self._get_map_generation(game_id(map_series))
+        legacy = self._is_legacy_series(game_id(map_series))
         names = set(parsed_args.name) if "name" in parsed_args else None
         maps = []
         for map_data in self.rr["Maps.dat64"]:
@@ -410,20 +411,20 @@ class MapsParser(ItemsParser):
             necropolis_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Necropolis"]
             if (
                 map_series.rowid < necropolis_series.rowid
-                and map_data["BaseItemTypesKey"]["Id"] in self._MAPS_NIGHTMARE
+                and game_id(map_data["BaseItemTypesKey"]) in self._MAPS_NIGHTMARE
             ):
                 continue
             # Uber memory maps did not exist before Mercenaries series
             mercenaries_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Mercenaries"]
             if (
                 map_series.rowid < mercenaries_series.rowid
-                and map_data["BaseItemTypesKey"]["Id"] in self._MAPS_UBER_MEMORY
+                and game_id(map_data["BaseItemTypesKey"]) in self._MAPS_UBER_MEMORY
             ):
                 continue
             if (
                 legacy
                 or self._get_map_series_tier(map_data, map_series) > 0
-                or map_data["BaseItemTypesKey"]["Id"] in self._MAPS_OFF_ATLAS
+                or game_id(map_data["BaseItemTypesKey"]) in self._MAPS_OFF_ATLAS
             ):
                 maps.append(map_data)
         return maps
@@ -434,16 +435,16 @@ class MapsParser(ItemsParser):
         tier = 0
         if map_data.rowid in self.rr["MapSeriesTiers.dat64"].index["MapsKey"]:
             if (
-                map_series["Id"] in self._MAP_SERIES_TIERS_OVERRIDE
-                and map_data["BaseItemTypesKey"]["Id"]
-                in self._MAP_SERIES_TIERS_OVERRIDE[map_series["Id"]]
+                game_id(map_series) in self._MAP_SERIES_TIERS_OVERRIDE
+                and game_id(map_data["BaseItemTypesKey"])
+                in self._MAP_SERIES_TIERS_OVERRIDE[game_id(map_series)]
             ):
-                tier = self._MAP_SERIES_TIERS_OVERRIDE[map_series["Id"]][
-                    map_data["BaseItemTypesKey"]["Id"]
+                tier = self._MAP_SERIES_TIERS_OVERRIDE[game_id(map_series)][
+                    game_id(map_data["BaseItemTypesKey"])
                 ]
             else:
                 map_series_tiers = self.rr["MapSeriesTiers.dat64"].index["MapsKey"][map_data.rowid]
-                tier = map_series_tiers["%sTier" % map_series["Id"]]
+                tier = map_series_tiers["%sTier" % game_id(map_series)]
         return tier
 
     def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
@@ -522,13 +523,16 @@ class MapsParser(ItemsParser):
                     img = self._shade_sigil(img, color)
 
             if do_compositing:
-                if base_item_type["Id"] in self._MAPS_NIGHTMARE and tablet_images["Nightmare"]:
+                if game_id(base_item_type) in self._MAPS_NIGHTMARE and tablet_images["Nightmare"]:
                     plate_img = tablet_images["Nightmare"]
-                elif base_item_type["Id"] in self._MAPS_UBER_MEMORY and tablet_images["UberMemory"]:
+                elif (
+                    game_id(base_item_type) in self._MAPS_UBER_MEMORY
+                    and tablet_images["UberMemory"]
+                ):
                     plate_img = tablet_images["UberMemory"]
                 elif (
                     "MapShaperInfluence"
-                    in [mod["Id"] for mod in base_item_type["Implicit_ModsKeys"]]
+                    in [game_id(mod) for mod in base_item_type["Implicit_ModsKeys"]]
                     and tablet_images["Shaper"]
                 ):
                     plate_img = tablet_images["Shaper"]
@@ -554,7 +558,7 @@ class MapsParser(ItemsParser):
         parsed_args = self.parsed_args
         r = ExporterResult()
 
-        legacy = self._is_legacy_series(map_series["Id"])
+        legacy = self._is_legacy_series(game_id(map_series))
         maps = self._get_maps_in_series(map_series)
         console(f"Processing {len(maps)} maps in {map_series['Name']} series...")
 
@@ -593,7 +597,7 @@ class MapsParser(ItemsParser):
             # tier 1 maps which can drop rather early
             infobox["drop_level"] = 66 + tier if tier > 1 else 58
             infobox["map_series"] = map_series["Name"]
-            if base_item_type["Id"] in self._MAPS_TO_SKIP_COMPOSITING:
+            if game_id(base_item_type) in self._MAPS_TO_SKIP_COMPOSITING:
                 infobox["inventory_icon"] = name
                 icon_name = name
             else:
@@ -634,9 +638,11 @@ class MapsParser(ItemsParser):
                     continue
 
                 map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
-                do_coloring = not legacy and base_item_type["Id"] not in self._MAPS_TO_SKIP_COLORING
+                do_coloring = (
+                    not legacy and game_id(base_item_type) not in self._MAPS_TO_SKIP_COLORING
+                )
                 do_compositing = (
-                    not legacy and base_item_type["Id"] not in self._MAPS_TO_SKIP_COMPOSITING
+                    not legacy and game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
                 )
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
@@ -681,7 +687,7 @@ class MapsParser(ItemsParser):
             self._type_map_key(infobox, base_item_type)
 
             infobox["map_series"] = map_series["Name"]
-            if base_item_type["Id"] in self._MAPS_TO_SKIP_COMPOSITING:
+            if game_id(base_item_type) in self._MAPS_TO_SKIP_COMPOSITING:
                 infobox["inventory_icon"] = name
                 icon_name = name
             else:
@@ -723,7 +729,7 @@ class MapsParser(ItemsParser):
 
                 map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
                 do_coloring = False
-                do_compositing = base_item_type["Id"] not in self._MAPS_TO_SKIP_COMPOSITING
+                do_compositing = game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
                     out_path=map_ico,
@@ -762,7 +768,7 @@ class MapsParser(ItemsParser):
                 [
                     {
                         "ordinal": i,
-                        "id": tier["Id"],
+                        "id": game_id(tier),
                         "name": tier["Name"],
                     }
                     for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
@@ -790,7 +796,7 @@ class MapsParser(ItemsParser):
 
         if "Area1" not in self.rr["AtlasNode.dat64"].index:
             self.rr["AtlasNode.dat64"].build_index("Area1")
-        atlas_data = []
+        atlas_data: list[dict[str, object]] = []
         for map_data in maps:
             for world_area in (
                 map_data["Regular_WorldAreasKey"],
@@ -798,13 +804,13 @@ class MapsParser(ItemsParser):
             ):
                 if not world_area:
                     continue
-                node_data = {
-                    "series_id": map_series["Id"],
-                    "area_id": world_area["Id"],
+                node_data: dict[str, object] = {
+                    "series_id": game_id(map_series),
+                    "area_id": game_id(world_area),
                     "tier_0": self._get_map_series_tier(map_data, map_series),
                 }
                 atlas_data.append(node_data)
-        atlas_data = sorted(atlas_data, key=lambda x: x["area_id"])
+        atlas_data = sorted(atlas_data, key=lambda x: str(x["area_id"]))
         return atlas_data
 
     def _process_atlas_nodes_current(self, map_series: Row) -> list[dict[str, object]]:
@@ -822,7 +828,7 @@ class MapsParser(ItemsParser):
                 {
                     "template": "area_id",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
             (
@@ -837,7 +843,7 @@ class MapsParser(ItemsParser):
                 {
                     "template": "connections",
                     "condition": lambda v: v,
-                    "format": lambda v: [node["Id"] for node in v],
+                    "format": lambda v: [game_id(node) for node in v],
                 },
             ),
             (
@@ -852,7 +858,7 @@ class MapsParser(ItemsParser):
                 {
                     "template": "div_cards",
                     "condition": lambda v: v,
-                    "format": lambda v: [card["Id"] for card in v],
+                    "format": lambda v: [game_id(card) for card in v],
                 },
             ),
             (
@@ -860,7 +866,7 @@ class MapsParser(ItemsParser):
                 {
                     "template": "region_id",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         )
@@ -874,14 +880,14 @@ class MapsParser(ItemsParser):
             # Save off the base icons
             # tablet_images = self._get_map_tablet_images(map_series)
 
-        atlas_data = []
+        atlas_data: list[dict[str, object]] = []
         for node in nodes:
-            node_data = {}
+            node_data: dict[str, object] = {}
 
             # Copy over simple fields from the .dat64
             parser.apply_simple_column_map(node_data, column_map, node)
 
-            node_data["series_id"] = map_series["Id"]
+            node_data["series_id"] = game_id(map_series)
 
             atlas_data.append(node_data)
 
@@ -891,10 +897,10 @@ class MapsParser(ItemsParser):
 
                 # Warn about node with no icon
                 if not dds_file_path:
-                    warnings.warn(f'Missing Atlas node icon for "{node["Id"]}"')
+                    warnings.warn(f'Missing Atlas node icon for "{game_id(node)}"')
                     continue
 
-                icon_name = node["Id"]
+                icon_name = game_id(node)
                 node_ico = os.path.join(self._img_path, f"{icon_name}.dds")
                 # do_compositing = base_item_type["Id"] not in self._MAPS_TO_SKIP_COMPOSITING
                 self._write_dds(
@@ -913,7 +919,7 @@ class MapsParser(ItemsParser):
         if map_series is False:
             return r
 
-        legacy = self._is_legacy_series(map_series["Id"])
+        legacy = self._is_legacy_series(game_id(map_series))
         if legacy:
             console(
                 f"There is no additional Atlas node data to export for legacy map series {map_series['Name']}.",
@@ -929,10 +935,10 @@ class MapsParser(ItemsParser):
 
         r.add_result(
             text=LuaFormatter.format_module(atlas_data),
-            out_file="atlas_nodes_%s.lua" % map_series["Id"],
+            out_file="atlas_nodes_%s.lua" % game_id(map_series),
             wiki_page=[
                 {
-                    "page": "Module:Atlas/nodes_%s" % map_series["Id"],
+                    "page": "Module:Atlas/nodes_%s" % game_id(map_series),
                     "condition": None,
                 }
             ],

@@ -1,4 +1,5 @@
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import AreaSelection
@@ -131,7 +132,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "area_type_tags",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([tag["Id"] for tag in v]),
+                "format": lambda v: ", ".join([game_id(tag) for tag in v]),
             },
         ),
         (
@@ -139,7 +140,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "tags",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([tag["Id"] for tag in v]),
+                "format": lambda v: ", ".join([game_id(tag) for tag in v]),
             },
         ),
         (
@@ -161,7 +162,11 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 "condition": lambda v: v,
                 "format": lambda v: ", ".join(
                     dict.fromkeys(
-                        [area["Id"] for area in v if area["Id"] not in AreaParser._SKIP_AREAS_BY_ID]
+                        [
+                            game_id(area)
+                            for area in v
+                            if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
+                        ]
                     ).keys()
                 ),
             },
@@ -171,7 +176,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "parent_area_id",
                 "condition": lambda v: v,
-                "format": lambda v: v["Id"],
+                "format": lambda v: game_id(v),
             },
         ),
         (
@@ -179,7 +184,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "modifier_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([mod["Id"] for mod in v]),
+                "format": lambda v: ", ".join([game_id(mod) for mod in v]),
             },
         ),
         (
@@ -187,7 +192,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "boss_monster_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([mv["Id"] for mv in v]),
+                "format": lambda v: ", ".join([game_id(mv) for mv in v]),
             },
         ),
         (
@@ -195,7 +200,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "monster_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([mv["Id"] for mv in v]),
+                "format": lambda v: ", ".join([game_id(mv) for mv in v]),
             },
         ),
         (
@@ -219,7 +224,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             {
                 "template": "vaal_area_ids",
                 "condition": lambda v: v,
-                "format": lambda v: ", ".join([area["Id"] for area in v]),
+                "format": lambda v: ", ".join([game_id(area) for area in v]),
             },
         ),
         (
@@ -291,7 +296,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         r = ExporterResult()
 
         console("Removing disabled areas...")
-        areas = [a for a in areas if a["Id"] not in self._SKIP_AREAS_BY_ID]
+        areas = [a for a in areas if game_id(a) not in self._SKIP_AREAS_BY_ID]
         areas = [
             a
             for a in areas
@@ -323,7 +328,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             for i, (tag, value) in enumerate(
                 zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"], strict=False), start=1
             ):
-                infobox["spawn_weight%s_tag" % i] = tag["Id"]
+                infobox["spawn_weight%s_tag" % i] = game_id(tag)
                 infobox["spawn_weight%s_value" % i] = value
 
             # Flavour text

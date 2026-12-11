@@ -7,6 +7,7 @@ import warnings
 from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.wikitext import ColumnMap
@@ -84,7 +85,7 @@ class MasteryParser(parser.BaseParser):
         new = []
 
         for mastery in masteries:
-            if parsed_args.re_id and not parsed_args.re_id.match(mastery["Id"]):
+            if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mastery):
                 continue
 
             new.append(mastery)
@@ -94,7 +95,7 @@ class MasteryParser(parser.BaseParser):
     def _handle_icon(self, infobox, mastery):
         file_path = mastery["Art"]["InactiveIcon"]
         if not file_path:
-            warnings.warn(f"Icon path file not found for {mastery['Id']}: {infobox['Name']}")
+            warnings.warn(f"Icon path file not found for {game_id(mastery)}: {infobox['Name']}")
             return
 
         infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
@@ -144,7 +145,7 @@ class MasteryParser(parser.BaseParser):
         for passive in passives:
             mastery = passive["MasteryGroup"]
             if mastery:
-                masteries[mastery["Id"]] = mastery
+                masteries[game_id(mastery)] = mastery
         return masteries.values()
 
     def export(self, parsed_args, masteries):
@@ -180,14 +181,14 @@ class MasteryParser(parser.BaseParser):
             effects = list(mastery["MasteryEffects"])
             effect_index = 1
             for effect in effects:
-                infobox[f"effect{effect_index}_id"] = effect["Id"]
+                infobox[f"effect{effect_index}_id"] = game_id(effect)
 
                 stat_ids = []
                 values = []
                 stat_index = 1
                 for stat, value in effect["StatsZip"]:
-                    stat_ids.append(stat["Id"])
-                    infobox[f"effect{effect_index}_stat{stat_index}_id"] = stat["Id"]
+                    stat_ids.append(game_id(stat))
+                    infobox[f"effect{effect_index}_stat{stat_index}_id"] = game_id(stat)
                     values.append(value)
                     infobox[f"effect{effect_index}_stat{stat_index}_value"] = value
                     stat_index = stat_index + 1

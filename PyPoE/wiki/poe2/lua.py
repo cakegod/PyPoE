@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping, MutableSequence, Sequence
 from typing import Literal, TypedDict, overload
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.parser import _KEYWORD_LINK_MAP, BaseParser, strip_keywords
@@ -354,7 +355,7 @@ class MinimapIconsParser(GenericLuaParser):
             self._copy_from_keys(row, self._COPY_KEYS_MINIMAP_ICONS, minimap_icons)
 
             # Lua starts offsets at 1
-            minimap_icons_lookup[row["Id"]] = row.rowid + 1
+            minimap_icons_lookup[game_id(row)] = row.rowid + 1
 
         r = ExporterResult()
         for k in ("minimap_icons", "minimap_icons_lookup"):
@@ -679,7 +680,7 @@ class MonsterPackParser(GenericLuaParser):
         monsterpack_data = {}
 
         def monster(m):
-            return {"monster_id": m["Id"], "name": m["Name"]}
+            return {"monster_id": game_id(m), "name": m["Name"]}
 
         for pack in self.rr["MonsterPacks.dat64"]:
             data = self._copy_from_keys(pack, self._DATA, rtr=True)
@@ -687,7 +688,7 @@ class MonsterPackParser(GenericLuaParser):
             data["areas"] = []
             if "WorldAreasKeys" in columns and "Data0" in columns:
                 data["areas"] = [
-                    {"area_id": area["Id"], "name": area["Name"], "weight": weight}
+                    {"area_id": game_id(area), "name": area["Name"], "weight": weight}
                     for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
                 ]
             data["monsters"] = [
@@ -756,7 +757,7 @@ class KeywordParser(GenericLuaParser):
             self._copy_from_keys(row, self._COPY_KEYS_KEYWORDS, keywords)
 
             # Lua starts offsets at 1
-            keywords_lookup[row["Id"]] = row.rowid + 1
+            keywords_lookup[game_id(row)] = row.rowid + 1
 
         # Add links
         for key, values in _KEYWORD_LINK_MAP.items():
@@ -803,9 +804,9 @@ class TagsParser(GenericLuaParser):
         tags = OrderedDict()
 
         for row in self.rr["Tags.dat64"]:
-            tags[row["Id"]] = {}
+            tags[game_id(row)] = {}
             if row["DisplayString"]:
-                tags[row["Id"]]["name"] = row["DisplayString"]
+                tags[game_id(row)]["name"] = row["DisplayString"]
 
         r = ExporterResult()
         for k in ("tags",):
@@ -834,12 +835,12 @@ class GemTagsParser(GenericLuaParser):
         gem_tags_lookup = OrderedDict()
 
         for row in self.rr["GemTags.dat64"]:
-            gem_tags[row["Id"]] = {}
-            gem_tags[row["Id"]]["id"] = row.rowid + 1  # Lua starts offsets at 1
-            gem_tags[row["Id"]]["tag"] = strip_keywords(row["Name"])
+            gem_tags[game_id(row)] = {}
+            gem_tags[game_id(row)]["id"] = row.rowid + 1  # Lua starts offsets at 1
+            gem_tags[game_id(row)]["tag"] = strip_keywords(row["Name"])
 
             if row["Name"]:
-                gem_tags_lookup[strip_keywords(row["Name"])] = row["Id"]
+                gem_tags_lookup[strip_keywords(row["Name"])] = game_id(row)
 
         data = [gem_tags, gem_tags_lookup]
         parts = ["tags", "lookup"]

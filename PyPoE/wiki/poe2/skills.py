@@ -16,6 +16,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.stat_filters import StatFilterFile
 from PyPoE.game.formats.translations import StatRange, StatValue, TranslationFile
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values, stat_values
@@ -402,7 +403,7 @@ class SkillParserShared(parser.BaseParser):
         gem_effect=None,
     ):
         if msg_name is None:
-            msg_name = gra_eff["Id"]
+            msg_name = game_id(gra_eff)
 
         stat_set = gra_eff["StatSet"]
 
@@ -450,8 +451,8 @@ class SkillParserShared(parser.BaseParser):
         stat_order = defaultdict()
 
         # GrantedEffectStatSets.dat64
-        const_stats = [untr_stat["Id"] for untr_stat in stat_set["ConstantStats"]]
-        impl_stats = [untr_stat["Id"] for untr_stat in stat_set["ImplicitStats"]]
+        const_stats = [game_id(untr_stat) for untr_stat in stat_set["ConstantStats"]]
+        impl_stats = [game_id(untr_stat) for untr_stat in stat_set["ImplicitStats"]]
         const_stat_vals = stat_set["ConstantStatsValues"]
         impl_stat_vals = [1 for i in range(len(impl_stats))]
 
@@ -475,10 +476,10 @@ class SkillParserShared(parser.BaseParser):
                 )
 
             stats = [
-                r["Id"]
+                game_id(r)
                 for stat_index, r in enumerate(lvl_stats["FloatStats"])
                 if stat_index < len(lvl_stats["BaseResolvedValues"])
-            ] + [r["Id"] for r in lvl_stats["AdditionalStats"]]
+            ] + [game_id(r) for r in lvl_stats["AdditionalStats"]]
             values = defaultdict(lambda: 0)
             for k, v in zip(
                 stats + const_stats + impl_stats,
@@ -614,7 +615,7 @@ class SkillParserShared(parser.BaseParser):
             if act_skill["WeaponRequirements"]:
                 wieldable_classes = act_skill["WeaponRequirements"]["WieldableClasses"]
                 infobox["item_class_id_restriction"] = ", ".join(
-                    [wc["ItemClass"]["Id"] for wc in wieldable_classes]
+                    [game_id(wc["ItemClass"]) for wc in wieldable_classes]
                 )
 
                 # Text displayed in gem
@@ -633,7 +634,7 @@ class SkillParserShared(parser.BaseParser):
                 infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
 
         # From GrantedEffects.dat64
-        infobox["skill_id"] = gra_eff["Id"]
+        infobox["skill_id"] = game_id(gra_eff)
 
         if gra_eff["IsSupport"]:
             infobox["is_support"] = True
@@ -641,7 +642,7 @@ class SkillParserShared(parser.BaseParser):
             infobox["cast_time"] = gra_eff["CastTime"] / 1000
 
         if len(gra_eff["CostTypes"]) > 0:
-            infobox["static_cost_types"] = ",".join(ct["Id"] for ct in gra_eff["CostTypes"])
+            infobox["static_cost_types"] = ",".join(game_id(ct) for ct in gra_eff["CostTypes"])
             # cost_types are static so no need for 'static_'?
             # infobox["cost_types"] = ",".join(ct["Id"] for ct in gra_eff["CostTypes"])
 
@@ -657,15 +658,15 @@ class SkillParserShared(parser.BaseParser):
 
         if qual_stats:
             prefix = "quality_type1_"
-            values = {}
+            quality_values: dict[str, int] = {}
             lines = []
             for row in qual_stats:
                 for stats_key, values_key in (
                     ("Stats", "StatsValuesPermille"),
                     ("AltStats", "AltStatValuesPermille"),
                 ):
-                    bonus = {
-                        stat["Id"]: amount
+                    bonus: dict[str, int] = {
+                        game_id(stat): amount
                         for stat, amount in zip(row[stats_key], row[values_key], strict=False)
                         if stat is not None and amount
                     }
@@ -673,15 +674,15 @@ class SkillParserShared(parser.BaseParser):
                     if stats_key == "Stats":
                         # Keep alternate bonuses in the tooltip without treating
                         # them as standard quality in the numeric template fields.
-                        values.update(bonus)
+                        quality_values.update(bonus)
             if lines:
                 infobox[prefix + "stat_text"] = parser.process_keywords(
                     self._format_lines(dict.fromkeys(lines))
                 )
-            breakpoints = sorted({1000 / abs(v) for v in values.values() if abs(v) < 1000})
+            breakpoints = sorted({1000 / abs(v) for v in quality_values.values() if abs(v) < 1000})
             if breakpoints:
                 infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
-            self._write_stats(infobox, values.items(), prefix)
+            self._write_stats(infobox, quality_values.items(), prefix)
 
         #
         # Special Static Stats like Costs or Duration
@@ -889,11 +890,11 @@ class SkillParserShared(parser.BaseParser):
         primary_set = effect["StatSet"]
         sections = [(label_for(primary_set, ""), primary_text)] if primary_text else []
         inherited = inherited_rows(primary_set, levels)
-        seen = {primary_set["Id"]}
+        seen = {game_id(primary_set)}
         for extra in effect["AdditionalStatSets"]:
-            if extra is None or extra["Id"] in seen:
+            if extra is None or game_id(extra) in seen:
                 continue
-            seen.add(extra["Id"])
+            seen.add(game_id(extra))
             if result := section(extra, local_rows(extra), inherited, translation, ""):
                 sections.append(result)
 
@@ -907,9 +908,9 @@ class SkillParserShared(parser.BaseParser):
             parent = granted["StatSet"]
             parent_rows = local_rows(parent)
             for stat_set in (parent, *granted["AdditionalStatSets"]):
-                if stat_set is None or stat_set["Id"] in seen:
+                if stat_set is None or game_id(stat_set) in seen:
                     continue
-                seen.add(stat_set["Id"])
+                seen.add(game_id(stat_set))
                 base = empty if stat_set == parent else inherited_rows(parent, parent_rows)
                 if result := section(stat_set, local_rows(stat_set), base, tf, default_label):
                     sections.append(result)
@@ -1020,7 +1021,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
             if skill_gem:
                 if not parsed_args.allow_skill_gems:
                     console(
-                        f'Skipping skill gem skill "{skill["Id"]}" at row {skill.rowid}',
+                        f'Skipping skill gem skill "{game_id(skill)}" at row {skill.rowid}',
                         msg=Msg.warning,
                     )
                     continue
@@ -1038,7 +1039,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 )
             except Exception:
                 console(
-                    f'Error when parsing skill "{skill["Id"]}" at {skill.rowid}:', msg=Msg.error
+                    f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
                 continue

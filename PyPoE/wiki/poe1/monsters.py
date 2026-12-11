@@ -3,6 +3,7 @@
 from collections import OrderedDict
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
@@ -124,49 +125,49 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
                 "MonsterTypesKey",
                 {
                     "template": "monster_type_id",
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
             (
                 "ModsKeys",
                 {
                     "template": "mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (
                 "Part1_ModsKeys",
                 {
                     "template": "part1_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (
                 "Part2_ModsKeys",
                 {
                     "template": "part2_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (
                 "Endgame_ModsKeys",
                 {
                     "template": "endgame_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (
                 "TagsKeys",
                 {
                     "template": "tags",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (
                 "GrantedEffectsKeys",
                 {
                     "template": "skill_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
+                    "format": lambda v: ", ".join([game_id(r) for r in v]),
                 },
             ),
             (

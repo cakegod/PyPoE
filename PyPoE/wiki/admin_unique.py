@@ -14,6 +14,7 @@ import mwclient
 
 from PyPoE.cli.console import console
 from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.unique_copy import BaseItemCacheInstance, UniqueCopyActions
 
 
@@ -50,8 +51,8 @@ def init_unique_copy(host: UniqueCopyActions, *, unique_wordlist: int, wikis: Ma
 
     host.cache = defaultdict(BaseItemCacheInstance)
     for row in host.rr_english["BaseItemTypes.dat"]:
-        host.cache[row["ItemClassesKey"]["Id"]].append(row)
-        host.cache[row["ItemClassesKey"]["Id"]].index["Name"][row["Name"]].append(row)
+        host.cache[game_id(row["ItemClassesKey"])].append(row)
+        host.cache[game_id(row["ItemClassesKey"])].index["Name"][row["Name"]].append(row)
 
 
 class _CommandHandler(Protocol):

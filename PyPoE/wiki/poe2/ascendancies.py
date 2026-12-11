@@ -8,6 +8,7 @@ from collections import OrderedDict
 from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 
@@ -105,7 +106,7 @@ class AscendancyParser(parser.BaseParser):
 
         for row in rows:
             flavour_text = (row["FlavourText"] or "").replace("\r\n", "\n").replace("\r", "\n")
-            if not row["Id"] or not flavour_text:
+            if not game_id(row) or not flavour_text:
                 console(
                     'Skipping ascendancy "%s" with no Id or FlavourText' % row["Name"],
                     msg=Msg.warning,
@@ -114,7 +115,7 @@ class AscendancyParser(parser.BaseParser):
 
             data = OrderedDict(
                 (
-                    ("name", row["Id"]),
+                    ("name", game_id(row)),
                     ("flavour_text", "''%s''" % flavour_text),
                 )
             )
@@ -125,7 +126,7 @@ class AscendancyParser(parser.BaseParser):
 
             r.add_result(
                 text=condition,
-                out_file="ascendancy_%s.txt" % row["Id"],
+                out_file="ascendancy_%s.txt" % game_id(row),
                 wiki_page=[
                     {
                         "page": row["Name"],

@@ -21,6 +21,7 @@ from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.arguments import add_item_filter_arguments
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_gem
@@ -94,7 +95,7 @@ def _type_factory(
                 if len(data) == 1:
                     data = data[0]
                 else:
-                    raise Exception(f"Multiple matches found for {base_item_type['Id']}")
+                    raise Exception(f"Multiple matches found for {game_id(base_item_type)}")
 
         parser.apply_simple_column_map(infobox, data_mapping, data)
 
@@ -1173,16 +1174,16 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         )
         skip_list = set()
         for item in self.rr["BaseItemTypes.dat64"]:
-            if item["ItemClass"]["Id"] in excluded or item["Id"] in self._SKIP_ITEMS_BY_ID:
-                skip_list.add(item["Id"])
-            elif item["ItemClass"]["Id"] in self._ITEM_SKIP_PATTERNS:
-                for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClass"]["Id"]]:
-                    if re.search(pattern, item["Id"], flags=re.IGNORECASE):
-                        skip_list.add(item["Id"])
+            if game_id(item["ItemClass"]) in excluded or game_id(item) in self._SKIP_ITEMS_BY_ID:
+                skip_list.add(game_id(item))
+            elif game_id(item["ItemClass"]) in self._ITEM_SKIP_PATTERNS:
+                for pattern in self._ITEM_SKIP_PATTERNS[game_id(item["ItemClass"])]:
+                    if re.search(pattern, game_id(item), flags=re.IGNORECASE):
+                        skip_list.add(game_id(item))
         return skip_list
 
     def _in_skip_list(self, item):
-        return item and item["Id"] in self._skipped_items
+        return item and game_id(item) in self._skipped_items
 
     def _skill_gem(self, infobox: OrderedDict, base_item_type):
         try:
@@ -1207,7 +1208,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             if gem_type["ItemColor"] != constants.GEM_STYLES.DEFAULT:
                 return False
         if skill_gem["VaalVariant_BaseItemType"]:
-            infobox["vaal_variant_id"] = skill_gem["VaalVariant_BaseItemType"]["Id"]
+            infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemType"])
         if name:
             infobox["name"] = name
             infobox["base_item_id"] = infobox.pop("metadata_id")
@@ -1237,10 +1238,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         ge = gem_type["GrantedEffect"]
 
-        infobox["skill_id"] = ge["Id"]
+        infobox["skill_id"] = game_id(ge)
         additional = gem_type["AdditionalGrantedEffects"]
         if additional:
-            infobox["additional_skill_ids"] = ", ".join(a["Id"] for a in additional)
+            infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
         max_level = 20
 
@@ -1292,7 +1293,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     def _inherent_skill_max_level(self, effect_id):
         max_level = 0
         for row in self.rr["GrantedEffectsPerLevel.dat64"]:
-            if row["GrantedEffect"] and row["GrantedEffect"]["Id"] == effect_id:
+            if row["GrantedEffect"] and game_id(row["GrantedEffect"]) == effect_id:
                 max_level = max(max_level, row["Level"])
         return min(max_level, self._INHERENT_SKILL_MAX_LEVEL)
 
@@ -1307,13 +1308,13 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         for item in items:
             for skill in item["SkillsGranted"]:
-                skills.append(skill["GemEffects"][0]["GrantedEffect"]["Id"])
+                skills.append(game_id(skill["GemEffects"][0]["GrantedEffect"]))
 
         # Spear throw
-        if base_item_type["ItemClass"]["Id"] == "Spear":
+        if game_id(base_item_type["ItemClass"]) == "Spear":
             skills.append("SpearThrowPlayer")
 
-        can_roll_levels = base_item_type["ItemClass"]["Id"] in self._INHERENT_SKILL_LEVEL_CLASSES
+        can_roll_levels = game_id(base_item_type["ItemClass"]) in self._INHERENT_SKILL_LEVEL_CLASSES
         i = 0
         while i < len(skills):
             prefix = f"inherent_skill{i + 1}_"
@@ -1331,8 +1332,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         return True
 
     def _type_level(self, infobox, base_item_type):
-        if base_item_type["Id"] in self._REQUIRED_LEVEL_BY_ID:
-            infobox["required_level"] = self._REQUIRED_LEVEL_BY_ID[base_item_type["Id"]]
+        if game_id(base_item_type) in self._REQUIRED_LEVEL_BY_ID:
+            infobox["required_level"] = self._REQUIRED_LEVEL_BY_ID[game_id(base_item_type)]
         else:
             infobox["required_level"] = base_item_type["DropLevel"]
         return True
@@ -1435,8 +1436,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         for buff in flasks["UtilityBuff"]:
-            stats = [s["Id"] for s in buff["BuffDefinition"]["StatsKeys"]] + [
-                s["Id"] for s in buff["BuffDefinition"]["GrantedFlags"]
+            stats = [game_id(s) for s in buff["BuffDefinition"]["StatsKeys"]] + [
+                game_id(s) for s in buff["BuffDefinition"]["GrantedFlags"]
             ]
             values = buff["StatValues"] + [1 for _ in buff["BuffDefinition"]["GrantedFlags"]]
             tr = self.tc["stat_descriptions.csd"].get_translation(
@@ -1479,7 +1480,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 {
                     "template": "buff_id",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         ),
@@ -1723,7 +1724,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 {
                     "template": "essence_monster_modifier_ids",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         ),
@@ -1746,7 +1747,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 {
                     "template": "liquid_emotion_mod",
                     "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
+                    "format": lambda v: game_id(v),
                 },
             ),
         ),
@@ -1798,7 +1799,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 target = sc["StatCategory"]["TargetItemClasses"][0]["Name"]
 
             def get_stats(stats, values):
-                stats = [s["Id"] for s in stats]
+                stats = [game_id(s) for s in stats]
                 values = values
                 return "<br>".join(
                     self._get_stats(
@@ -1862,7 +1863,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 {
                     "template": "augment_type_id",
                     "condition": bool,
-                    "format": lambda v: v["Id"] if isinstance(v, dict) else v,
+                    "format": lambda v: game_id(v) if isinstance(v, dict) else v,
                 },
             ),
             (
@@ -1880,9 +1881,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     )
 
     def _type_uncutgem(self, infobox, base_item_type):
-        class_id = base_item_type["ItemClass"]["Id"]
+        class_id = game_id(base_item_type["ItemClass"])
         if class_id == "UncutSkillGemStackable":
-            if "Quest" in base_item_type["Id"]:
+            if "Quest" in game_id(base_item_type):
                 desc_text = "SkillGemBlueTextNoLevel"
             else:
                 desc_text = "SkillGemBlueText"
@@ -1994,14 +1995,14 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     }
 
     def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
-        appendix = self._conflict_active_skill_gems_map.get(base_item_type["Id"])
+        appendix = self._conflict_active_skill_gems_map.get(game_id(base_item_type))
         if appendix is None:
             return
         else:
             return base_item_type["Name"]
 
     def _conflict_quest_items(self, infobox, base_item_type, rr, language):
-        qid = base_item_type["Id"].replace("Metadata/Items/QuestItems/Gallows/", "")
+        qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/Gallows/", "")
 
         # Map fragments from Act 4
         if qid.startswith("Act4/MapFragment"):
@@ -2072,13 +2073,13 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         return base_ot
 
     def _process_base_item_type(self, base_item_type, infobox):
-        m_id = base_item_type["Id"]
+        m_id = game_id(base_item_type)
 
         infobox["rarity_id"] = "normal"
 
         # BaseItemTypes.dat
         infobox["name"] = base_item_type["Name"]
-        infobox["class_id"] = base_item_type["ItemClass"]["Id"]
+        infobox["class_id"] = game_id(base_item_type["ItemClass"])
         infobox["size_x"] = base_item_type["Width"]
         infobox["size_y"] = base_item_type["Height"]
         if base_item_type["FlavourText"]:
@@ -2087,9 +2088,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 text=base_item_type["FlavourText"]["Text"],
             )
 
-        if base_item_type["ItemClass"]["Id"] not in self._IGNORE_DROP_LEVEL_CLASSES:
-            if base_item_type["Id"] in self._DROP_LEVEL_BY_ID:
-                infobox["drop_level"] = self._DROP_LEVEL_BY_ID[base_item_type["Id"]]
+        if game_id(base_item_type["ItemClass"]) not in self._IGNORE_DROP_LEVEL_CLASSES:
+            if game_id(base_item_type) in self._DROP_LEVEL_BY_ID:
+                infobox["drop_level"] = self._DROP_LEVEL_BY_ID[game_id(base_item_type)]
             else:
                 infobox["drop_level"] = base_item_type["DropLevel"]
 
@@ -2107,7 +2108,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if ot is not None and "enable_rarity" in ot.get("Mods", {}):
             infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
 
-        tags = [t["Id"] for t in base_item_type["TagsKeys"]]
+        tags = [game_id(t) for t in base_item_type["TagsKeys"]]
         if ot is not None:
             tags += list(ot.get("Base", {}).get("tag", []))
         infobox["tags"] = ", ".join(tags)
@@ -2128,14 +2129,14 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             )
 
         # Prepend charm slots implicit for belts
-        if base_item_type["ItemClass"]["Id"] == "Belt":
+        if game_id(base_item_type["ItemClass"]) == "Belt":
             self.rr["Mods.dat64"].ensure_index("Id")
             base_item_type["Implicit_Mods"].insert(
                 0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"]
             )
 
         for i, mod in enumerate(base_item_type["Implicit_Mods"]):
-            infobox["implicit%s" % (i + 1)] = mod["Id"]
+            infobox["implicit%s" % (i + 1)] = game_id(mod)
 
     def _name_items_for(self, rr, language):
         """Map each base item name to its usable rows once per language."""
@@ -2159,8 +2160,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
 
         name = infobox.get("name", base_item_type["Name"])
-        cls_id = base_item_type["ItemClass"]["Id"]
-        m_id = base_item_type["Id"]
+        cls_id = game_id(base_item_type["ItemClass"])
+        m_id = game_id(base_item_type)
         override = self._NAME_OVERRIDE_BY_ID[language].get(m_id)
         override_2 = self._NAME_OVERRIDE_BY_ID_2[language].get(m_id)
         appendix = self._NAME_APPENDIX_BY_ID[language].get(m_id)
@@ -2241,8 +2242,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 continue
 
             name = base_item_type["Name"]
-            cls_id = base_item_type["ItemClass"]["Id"]
-            m_id = base_item_type["Id"]
+            cls_id = game_id(base_item_type["ItemClass"])
+            m_id = game_id(base_item_type)
             if not name:
                 console(
                     f'ITEM_SKIP id="{m_id}" class="{cls_id}": empty item name',

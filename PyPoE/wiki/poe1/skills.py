@@ -17,6 +17,7 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.stat_filters import StatFilterFile
 from PyPoE.game.formats.translations import StatInput, StatRange, TranslationFile
 from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
@@ -200,7 +201,7 @@ class SkillParserShared(parser.BaseParser):
                 "template": "cost_types",
                 "default": [],
                 "condition": lambda v: v and v[0] is not None,
-                "format": lambda v: ",".join(r["Id"] for r in v),
+                "format": lambda v: ",".join(game_id(r) for r in v),
             },
         ),
         (
@@ -478,7 +479,7 @@ class SkillParserShared(parser.BaseParser):
         for row in self.rr["GrantedEffectsPerLevel.dat64"].index["GrantedEffect"][gra_eff]:
             gra_eff_per_lvl[row["Level"]] = row
         if len(gra_eff_per_lvl) == 0:
-            console('No levels found for "%s". Skipping.' % gra_eff["Id"], msg=Msg.error)
+            console('No levels found for "%s". Skipping.' % game_id(gra_eff), msg=Msg.error)
             return
 
         stat_set = gra_eff["StatSet"]
@@ -488,16 +489,16 @@ class SkillParserShared(parser.BaseParser):
         for row in self.rr["GrantedEffectStatSetsPerLevel.dat64"].index["StatSet"][stat_set]:
             gra_eff_stats_pl[row["GemLevel"]] = row
         if len(gra_eff_stats_pl) == 0:
-            console('No level stats found for "%s". Skipping.' % gra_eff["Id"], msg=Msg.error)
+            console('No level stats found for "%s". Skipping.' % game_id(gra_eff), msg=Msg.error)
             return
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
             try:
                 base_skill_id = (
-                    act_skill["TransfigureBase"]["Id"]
+                    game_id(act_skill["TransfigureBase"])
                     if act_skill["TransfigureBase"]
-                    else act_skill["Id"]
+                    else game_id(act_skill)
                 )
                 tf = self.tc[self.skill_stat_filter.skills[base_skill_id].translation_file_path]
             except KeyError as e:
@@ -514,8 +515,8 @@ class SkillParserShared(parser.BaseParser):
         stat_order: dict[str, int] = {}
 
         # GrantedEffectStatSets.dat64
-        const_stats = [untr_stat["Id"] for untr_stat in stat_set["ConstantStats"]]
-        impl_stats = [untr_stat["Id"] for untr_stat in stat_set["ImplicitStats"]]
+        const_stats = [game_id(untr_stat) for untr_stat in stat_set["ConstantStats"]]
+        impl_stats = [game_id(untr_stat) for untr_stat in stat_set["ImplicitStats"]]
         const_stat_vals = stat_set["ConstantStatsValues"]
         impl_stat_vals = [1 for i in range(len(impl_stats))]
 
@@ -534,7 +535,7 @@ class SkillParserShared(parser.BaseParser):
                 lvl_effects = gra_eff_per_lvl[level]
             if lvl_effects is None:
                 console(
-                    f'Missing level data for "{gra_eff["Id"]}" at level {level}. Skipping.',
+                    f'Missing level data for "{game_id(gra_eff)}" at level {level}. Skipping.',
                     msg=Msg.error,
                 )
                 return
@@ -547,7 +548,7 @@ class SkillParserShared(parser.BaseParser):
                 lvl_stats = gra_eff_stats_pl[level]
             if lvl_stats is None:
                 console(
-                    f'Missing level stats data for "{gra_eff["Id"]}" at level {level}. Skipping.',
+                    f'Missing level stats data for "{game_id(gra_eff)}" at level {level}. Skipping.',
                     msg=Msg.error,
                 )
                 return
@@ -557,11 +558,11 @@ class SkillParserShared(parser.BaseParser):
             data["Level"] = level
             data["PlayerLevelReq"] = max(lvl_effects["PlayerLevelReq"], lvl_stats["PlayerLevelReq"])
 
-            stats = [
-                r["Id"]
+            stats: list[str] = [
+                game_id(r)
                 for stat_index, r in enumerate(lvl_stats["FloatStats"])
                 if stat_index < len(lvl_stats["BaseResolvedValues"])
-            ] + [r["Id"] for r in lvl_stats["AdditionalStats"]]
+            ] + [game_id(r) for r in lvl_stats["AdditionalStats"]]
             values = defaultdict(lambda: 0)
             for k, v in zip(
                 stats + const_stats + impl_stats,
@@ -693,11 +694,11 @@ class SkillParserShared(parser.BaseParser):
                 infobox["active_skill_name"] = act_skill["DisplayedName"]
             if act_skill["WeaponRestriction_ItemClassesKeys"]:
                 infobox["item_class_id_restriction"] = ", ".join(
-                    [c["Id"] for c in act_skill["WeaponRestriction_ItemClassesKeys"]]
+                    [game_id(c) for c in act_skill["WeaponRestriction_ItemClassesKeys"]]
                 )
 
         # From GrantedEffects.dat64
-        infobox["skill_id"] = gra_eff["Id"]
+        infobox["skill_id"] = game_id(gra_eff)
         if gra_eff["IsSupport"]:
             infobox["is_support"] = True
         else:
@@ -722,20 +723,20 @@ class SkillParserShared(parser.BaseParser):
             prefix = "quality_type1_"
 
             # Quality stat data
-            stat_ids = [r["Id"] for r in row["StatsKeys"]]
+            quality_stat_ids: list[str] = [game_id(r) for r in row["StatsKeys"]]
 
             abs_stats = [abs(v) for v in row["StatsValuesPermille"]]
             lowest = max(50, min(1000, min(abs_stats)))
             breakpoints = [str(v) for v in sorted({1000 / v for v in abs_stats if v and v < 1000})]
 
             bp_tr = tf.get_translation(
-                tags=stat_ids,
+                tags=quality_stat_ids,
                 values=[v / lowest for v in row["StatsValuesPermille"]],
                 full_result=True,
                 lang=get_language(),
             )
             q40_tr = tf.get_translation(
-                tags=stat_ids,
+                tags=quality_stat_ids,
                 values=[v / 25 for v in row["StatsValuesPermille"]],
                 full_result=True,
                 lang=get_language(),
@@ -755,7 +756,7 @@ class SkillParserShared(parser.BaseParser):
                 values: list[StatInput] = []
                 for stat_id in ts.parent.parent.ids:
                     try:
-                        raw_value = row["StatsValuesPermille"][stat_ids.index(stat_id)]
+                        raw_value = row["StatsValuesPermille"][quality_stat_ids.index(stat_id)]
                         if not isinstance(raw_value, (int, float)):
                             raise TypeError("Expected a numeric permille stat value")
                         values.append(StatRange(raw_value / 1000, raw_value / 50))
@@ -775,7 +776,7 @@ class SkillParserShared(parser.BaseParser):
 
             self._write_stats(
                 infobox,
-                zip(stat_ids, row["StatsValuesPermille"], strict=False),
+                zip(quality_stat_ids, row["StatsValuesPermille"], strict=False),
                 prefix,
             )
 
@@ -851,7 +852,7 @@ class SkillParserShared(parser.BaseParser):
                     stat_dict = {"values": [0] * len(stat_ids)}
                 elif maxerr and minerr:
                     console(
-                        f'{gra_eff["Id"]} - Neither min or max level value available for "{key}".'
+                        f'{game_id(gra_eff)} - Neither min or max level value available for "{key}".'
                         " Investigate.",
                         msg=Msg.warning,
                     )
@@ -926,7 +927,7 @@ class SkillParserShared(parser.BaseParser):
                 else:
                     # If its not a whole number, raise error, just to be safe
                     console(
-                        f"{gra_eff['Id']} level requirement for level {row['Level']}"
+                        f"{game_id(gra_eff)} level requirement for level {row['Level']}"
                         f" is {level_requirement}",
                         msg=Msg.warning,
                     )
@@ -994,7 +995,7 @@ class SkillParserShared(parser.BaseParser):
                     self._write_dds(
                         data=self.file_system.get_file(skill_icon),
                         out_path=os.path.join(
-                            self._img_path, "%s skill icon.dds" % (icon_name or gra_eff["Id"])
+                            self._img_path, "%s skill icon.dds" % (icon_name or game_id(gra_eff))
                         ),
                         parsed_args=parsed_args,
                     )
@@ -1073,7 +1074,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 )
             except Exception:
                 console(
-                    f'Error when parsing skill "{skill["Id"]}" at {skill.rowid}:', msg=Msg.error
+                    f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 

@@ -24,7 +24,6 @@ def main():
         "wiki/poe2/site/PyPoE.lua",
         "wiki/poe2/site/Game-data.wiki",
         "wiki/poe2/site/gem-sections.css",
-        "game/schemas/generator/template.py",
     ):
         assert resources.joinpath(*resource.split("/")).is_file(), f"Missing {resource}"
 
@@ -34,6 +33,7 @@ def main():
         env = dict(os.environ, HOME=str(home), APPDATA=str(home))
         env.pop("PYTHONPATH", None)
         env.pop("PYPOE2_DATA_DIR", None)
+        (home / "schema.json").write_text('{"tables": []}', encoding="utf-8")
         for command in (
             ("pypoe", "--version"),
             ("pypoe", "update", "--help"),
@@ -41,9 +41,10 @@ def main():
             ("pypoe", "data", "--help"),
             ("pypoe", "export", "--help"),
             ("pypoe", "settings", "--help"),
-            ("pypoe", "data", "schema", "--help"),
+            ("pypoe", "data", "schema", "home/schema.json", "-o", "schema.py"),
         ):
             subprocess.run(command, cwd=workdir, env=env, check=True, stdout=subprocess.DEVNULL)
+        assert "Specification(" in (Path(workdir) / "schema.py").read_text(encoding="utf-8")
         result = subprocess.run(
             ["pypoe", "--quiet", "export", "unique", "Widowhail"],
             cwd=workdir,

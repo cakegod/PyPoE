@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.wiki.poe2.site import ASSETS, preview_gem, site_command
+from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
 from PyPoE.wiki.poe2.update_api import Snapshot
 
 
@@ -19,6 +19,9 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path):
         "Module:Item",
         "Template:Item",
         "Template:Skill progression",
+        "Template:Game data/styles.css",
+        "Module:PyPoE",
+        "Template:Game data",
     ]
     assert all((tmp_path / r["path"]).is_file() for r in manifest["assets"])
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
@@ -28,7 +31,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path):
 
 
 def test_automatic_upgrades_require_known_predecessors():
-    css, _, item, wrapper, _ = ASSETS
+    css, _, item, wrapper, _ = GEM_ASSETS
     page = Snapshot(item.title, 1, 120, item.text + "\n", "time", 828, "Scribunto")
     assert item.compare(page) == "current"
     assert item.compare(replace(page, text=page.text + "-- editor")) == "site edits"

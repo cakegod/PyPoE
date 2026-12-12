@@ -1,4 +1,4 @@
-"""The installable PoE2Wiki gem readers, in dependency order."""
+"""Installable PoE2Wiki readers, in dependency order."""
 
 import json
 from dataclasses import dataclass, replace
@@ -47,7 +47,7 @@ class Asset:
 
 
 # Only byte-identical prior releases can be upgraded without a three-way merge.
-ASSETS = (
+GEM_ASSETS = (
     Asset(
         "Template:Item/gem-sections.css",
         "gem-sections.css",
@@ -78,12 +78,20 @@ ASSETS = (
     Asset("Template:Item", "Item.wiki", "wikitext"),
     Asset("Template:Skill progression", "Skill-progression.wiki", "wikitext"),
 )
+DATA_ASSETS = (
+    Asset("Template:Game data/styles.css", "Game-data.css", "sanitized-css"),
+    Asset("Module:PyPoE", "PyPoE.lua", "Scribunto"),
+    Asset("Template:Game data", "Game-data.wiki", "wikitext"),
+)
+ASSETS = GEM_ASSETS + DATA_ASSETS
 
 
-def inspect_site(api: WikiAPI) -> list[tuple[Asset, Snapshot | None, str]]:
-    pages = api.snapshots(asset.title for asset in ASSETS)
+def inspect_site(
+    api: WikiAPI, assets: tuple[Asset, ...] = ASSETS
+) -> list[tuple[Asset, Snapshot | None, str]]:
+    pages = api.snapshots(asset.title for asset in assets)
     results = []
-    for asset in ASSETS:
+    for asset in assets:
         page = pages[asset.title]
         status = asset.compare(page)
         if page and page.missing:

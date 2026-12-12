@@ -1,0 +1,17 @@
+.pypoe-data {
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+.pypoe-data caption {
+    text-align: left;
+    padding: 0.4em 0;
+}
+.pypoe-data th[scope="row"],
+.pypoe-data td {
+    overflow-wrap: anywhere;
+    text-align: left;
+    vertical-align: top;
+}
+.pypoe-data.sortable td:nth-child(2) {
+    text-align: right;
+}

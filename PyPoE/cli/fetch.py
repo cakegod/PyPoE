@@ -301,10 +301,11 @@ def cache_is_valid(
 
 def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
     """Return file records under ``path``, including subdirectories."""
-    prefix = path.lower().rstrip("/") + "/"
+    path = path.lower().rstrip("/")
+    prefix = path + "/"
     records: list[FileRecord] = []
     for directory in index.directories.values():
-        if directory.path != path.lower() and not directory.path.startswith(prefix):
+        if directory.path != path and not directory.path.startswith(prefix):
             continue
         for name in sorted(directory.files):
             if not name.lower().endswith(suffix):

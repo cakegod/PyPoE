@@ -478,14 +478,15 @@ local exporters.
 | `302c90f0` | Remove repeated PoE 2 table walks |
 | `79fc5e3e` | Move PoE 2 item tables into `item_constants.py` |
 | `8d1e67ac` | Delete the PoE 2 no-op interwiki helper |
+| `48d08279` | Delete the unused PoE 2 page API and edit summaries |
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| `PyPoE/` | 79,495 | 79,333 |
+| `PyPoE/` | 79,495 | 79,280 |
 | `tools/` | 1,178 | 1,178 |
-| **Total** | **80,673** | **80,511** |
+| **Total** | **80,673** | **80,458** |
 | PoE 1 layer | 7,542 | 7,542 |
-| PoE 2 layer | 7,931 | 7,578 |
+| PoE 2 layer | 7,931 | 7,525 |
 | Suite | 703 passed, 59 skipped | 695 passed, 59 skipped |
 
 | Module | Before | After |
@@ -493,11 +494,14 @@ local exporters.
 | `wiki/poe2/items.py` | 972 | 854 |
 | `wiki/poe2/item_constants.py` | 771 | 832 |
 | `wiki/poe2/parser.py` | 532 | 484 |
-| `wiki/poe2/page.py` | 93 | 75 |
+| `wiki/poe2/page.py` | 93 | 37 |
+| `wiki/poe2/lua.py` | 288 | 286 |
 
-Deleted: `PageMatch`, `PageCandidate.match`, `WikiCondition.match`, the whole
-`COPY_KEYS` / `COPY_MATCH` / `COPY_CONDITIONS` merge block and every subclass
-merge table (211 net lines and 8 tests); the repeated `MapTiers` and
+Deleted: `PageMatch`, `PageCandidate.match`, `WikiCondition.match`, the PoE 2
+`COPY_KEYS` / `COPY_MATCH` / `COPY_CONDITIONS` merge block and every PoE 2
+subclass merge table (211 net lines and 8 test cases); `add_result`,
+`WikiPageEntry`, `data_pages`, `wiki_message`, the callable page text, all
+`message=` edit summaries and `_MESSAGE` (69 lines); the repeated `MapTiers` and
 `GrantedEffectsPerLevel` walks; the mutable belt implicit list; the lazy base
 `.it` cache; and the two unused `format_module_group` options. The PoE 2
 `make_inter_wiki_links` no-op is gone. Moved: 61 lines of item drop-level,

@@ -1,21 +1,33 @@
-"""The base item name map is built once per language and reader."""
+"""Only matching names require resolving item classes and exclusion rules."""
 
 from PyPoE.wiki.poe2.items import ItemsParser
 
 
-def test_name_items_are_cached_per_language_and_reader():
+class NameTable:
+    def __init__(self, names):
+        self.names = names
+        self.index = {}
+        self.builds = 0
+
+    def ensure_index(self, column):
+        if column not in self.index:
+            self.index[column] = self.names
+            self.builds += 1
+
+
+def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(monkeypatch):
     parser = object.__new__(ItemsParser)
-    parser._in_skip_list = lambda item: item.get("skip", False)
-    rows = [
-        {"Name": "Alpha"},
-        {"Name": "Beta"},
-        {"Name": "Alpha", "skip": True},
-    ]
-    rr = {"BaseItemTypes.dat64": rows}
+    first = {"Id": "A", "ItemClass": {"Id": "Bow"}}
+    hidden = {"Id": "Metadata/Items/Gem/SkillGemUnknown", "ItemClass": {"Id": "Active Skill Gem"}}
+    second = {"Id": "B", "ItemClass": {"Id": "Boots"}}
+    english = NameTable({"Alpha": [first, hidden], "Unrelated": [{}]})
+    french = NameTable({"Alpha": [second]})
 
-    first = parser._name_items_for(rr, "English")
+    monkeypatch.setattr(parser, "rr", {"BaseItemTypes.dat64": english}, raising=False)
+    assert parser._items_named(parser.rr, "Alpha") == [first]
+    assert parser._items_named(parser.rr, "Missing") == []
+    assert english.builds == 1
 
-    assert list(first) == ["Alpha", "Beta"]
-    assert len(first["Alpha"]) == 1
-    assert parser._name_items_for(rr, "English") is first
-    assert parser._name_items_for({"BaseItemTypes.dat64": []}, "English") is not first
+    monkeypatch.setattr(parser, "rr", {"BaseItemTypes.dat64": french})
+    assert parser._items_named(parser.rr, "Alpha") == [second]
+    assert french.builds == 1

@@ -1,5 +1,6 @@
 """Image operations shared by wiki item icons and map sigils."""
 
+from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
 from typing import ClassVar, Protocol
@@ -16,13 +17,35 @@ class IconRescaler(Protocol):
     _ICON_MAX_DIMENSION: ClassVar[int]
 
 
-class GemShadeFactors(Protocol):
-    """The gem colour factors :func:`_shade_gem` reads."""
+@dataclass(frozen=True, slots=True)
+class GemShadeConstants:
+    """Gem colour factors recorded in the client shader."""
 
     hue_factor: float
     sat_factor: float
     val_factor: float
     lum_factor: float
+
+
+def gemshade_constants_from_hex(text: str) -> GemShadeConstants:
+    return GemShadeConstants(*unpack_from("<ffff", bytes.fromhex(text)))
+
+
+SHADE_LUT: dict[tuple[str, int], GemShadeConstants] = {
+    ("str", 1): gemshade_constants_from_hex("60 E5 50 BD 6F 12 83 BD 4E 62 90 3E 08 AC 1C 3F"),
+    ("str", 2): gemshade_constants_from_hex("60 E5 50 BE B6 F3 7D 3E 33 33 B3 BE BA 49 4C 3F"),
+    ("dex", 1): gemshade_constants_from_hex("9A 99 19 BE F4 FD 54 BD D1 22 5B 3E F0 A7 46 3F"),
+    ("dex", 2): gemshade_constants_from_hex("B8 1E 85 3E 0A D7 A3 3D 19 04 16 BF 23 DB 39 3F"),
+    ("int", 1): gemshade_constants_from_hex("AE 47 E1 BD AE 47 61 BE 0A D7 23 BD 00 00 80 3F"),
+    ("int", 2): gemshade_constants_from_hex("8F C2 75 3D 0A D7 23 3D 0A D7 A3 BD 00 00 80 3F"),
+}
+
+
+def flask_icon(image: Image.Image, width: int, height: int) -> Image.Image:
+    background = image.crop((0, 0, width, height))
+    front = image.crop((width, 0, 2 * width, height))
+    middle = image.crop((2 * width, 0, 3 * width, height))
+    return Image.alpha_composite(front, Image.alpha_composite(middle, background))
 
 
 # DXGI format IDs for game textures not recognized by Pillow's DDS loader.
@@ -150,7 +173,7 @@ def _hsv_to_rgb(hue, saturation, value):
     return np.stack((red, green, blue), axis=-1).astype(value.dtype, copy=False)
 
 
-def _shade_gem(base: Image.Image, constants: GemShadeFactors) -> Image.Image:
+def _shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
     """Apply the game's gem color shifts without quantizing intermediate HSV values."""
     rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
     rgb = rgba[..., :3]

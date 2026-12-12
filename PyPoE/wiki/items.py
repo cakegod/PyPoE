@@ -1,0 +1,153 @@
+"""Shared joins, item variants and page naming for both wiki builders."""
+
+import warnings
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Literal, TypeVar
+
+from PyPoE.cli.console import Msg, console
+from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.wiki.columns import ColumnMap, project
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.selection import ItemSelection
+
+_Result = TypeVar("_Result", covariant=True)
+
+
+@dataclass(frozen=True, slots=True)
+class ItemTables:
+    """The game's default foreign key and expected cardinality of an item join."""
+
+    foreign_key: str
+    single: bool
+
+    def component(
+        self,
+        table: str,
+        columns: ColumnMap = (),
+        *,
+        key: str | None = None,
+        source: str | None = None,
+        extra: Callable[..., object] | None = None,
+        missing: Literal["skip", "warn", "ignore"] = "skip",
+    ):
+        index = key or self.foreign_key
+
+        def apply(parser, fields, item, linked=None):
+            origin = linked if linked is not None else item
+            lookup = origin[source] if source else origin.rowid
+            matches = parser._index_for(table, index).get(lookup)
+            if not matches:
+                if missing != "ignore":
+                    warnings.warn(f'Missing {table} info for "{item["Name"]}"')
+                return missing != "skip"
+
+            if self.single and not isinstance(matches, DatRecord):
+                if len(matches) != 1:
+                    raise ValueError(f"Multiple {table} matches found for {game_id(item)}")
+                matches = matches[0]
+            # PoE 1 callbacks may need the complete group of related records.
+            row = matches if isinstance(matches, (DatRecord, IndexResult)) else matches[0]
+            fields.update(project(row, columns))
+            if extra:
+                extra(parser, fields, item, matches)
+            return True
+
+        return apply
+
+
+poe1_component = ItemTables("BaseItemTypesKey", single=False).component
+poe2_component = ItemTables("BaseItemType", single=True).component
+
+
+@dataclass(frozen=True, slots=True)
+class ItemTitles:
+    """Explicit page, display name and icon choices are independent."""
+
+    pages: Mapping[str, Mapping[str, str]]
+    suffixes: Mapping[str, Mapping[str, str]]
+    names: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    icons: Mapping[str, str] = field(default_factory=dict)
+    empty_suffix_sets_icon: bool = False
+
+
+class ItemBuilder(ItemSelection[_Result]):
+    _titles: ItemTitles
+    _language: str
+    rr2: RelationalReader | None
+    _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
+
+    def _english_reader(self) -> RelationalReader:
+        return self.rr2 if self.rr2 is not None else self.rr
+
+    def _process_name_conflicts(self, infobox, base_item_type, language):
+        reader = self.rr if language == self._language else self._english_reader()
+        item = reader[self._ITEMS][base_item_type.rowid]
+        metadata_id = game_id(item)
+        titles = self._titles
+        name = infobox.get("name", item["Name"])
+        page = titles.pages.get(language, {}).get(metadata_id)
+        display = titles.names.get(language, {}).get(metadata_id)
+        suffix = titles.suffixes.get(language, {}).get(metadata_id)
+        if page is not None:
+            name = infobox["inventory_icon"] = page
+        if display is not None:
+            name = infobox["name"] = display
+        if suffix is not None:
+            name += suffix
+            if suffix or titles.empty_suffix_sets_icon:
+                infobox["inventory_icon"] = name
+        elif len(self._items_named(reader, name)) > 1:
+            class_id = game_id(item[self._CLASS_KEY])
+            resolver = self._conflict_resolver_map.get(class_id)
+            title = resolver(self, infobox, item, reader, language) if resolver else None
+            if title is None:
+                console(
+                    f'Unresolved ambiguous item "{metadata_id}" with name "{name}". Skipping',
+                    msg=Msg.warning,
+                )
+                if not resolver:
+                    console(
+                        f'No name conflict handler defined for item class ID "{class_id}"',
+                        msg=Msg.warning,
+                    )
+                return None
+            console(
+                f'Name conflict resolved for item "{metadata_id}" with name "{name}": "{title}"',
+                msg=Msg.warning,
+            )
+            name = title
+        if metadata_id in titles.icons:
+            infobox["inventory_icon"] = titles.icons[metadata_id]
+        return name
+
+    def _item_variants(self, fields, item, components, *, strict=True):
+        """Components can enrich one item, omit it or expand it into several variants."""
+        variants = [fields]
+        for component in components:
+            expanded = []
+            for variant in variants:
+                try:
+                    result = component(self, variant, item)
+                except Exception as exc:
+                    if strict:
+                        raise
+                    console(
+                        f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self._CLASS_KEY])}": '
+                        f"{type(exc).__name__}: {exc}",
+                        msg=Msg.error,
+                    )
+                    result = False
+                if result is False:
+                    console(
+                        f'Required extra info for item "{item["Name"]}" with class ID '
+                        f'"{game_id(item[self._CLASS_KEY])}" not found. Skipping.',
+                        msg=Msg.warning,
+                    )
+                    break
+                if result is True:
+                    expanded.append(variant)
+                else:
+                    expanded.extend(result)
+            variants = expanded
+        return variants

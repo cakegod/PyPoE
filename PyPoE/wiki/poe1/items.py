@@ -3,17 +3,14 @@
 https://poewiki.net
 """
 
-import codecs
 import math
 import os
 import posixpath
 import re
-import struct
 import warnings
 from argparse import Namespace
 from collections import OrderedDict
 from collections.abc import Callable, MutableMapping, Sequence
-from dataclasses import dataclass
 from typing import ClassVar, Protocol, runtime_checkable
 
 from PIL import Image
@@ -21,77 +18,21 @@ from PIL.Image import Image as PILImage
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
+from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
-from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project, text_of
+from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
-from PyPoE.wiki.images import _shade_gem
+from PyPoE.wiki.items import ItemBuilder, ItemTitles, poe1_component
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.selection import ItemSelection, Row
-
-
-@dataclass
-class GemShadeConstants:
-    hue_factor: float
-    sat_factor: float
-    val_factor: float
-    lum_factor: float
-
-
-def gemshade_constants_from_hex(hex_text: str):
-    buf = codecs.decode(hex_text.replace(" ", ""), "hex")
-    return GemShadeConstants(*struct.unpack("<ffff", buf))
-
-
-def _type_factory(
-    data_file: str,
-    data_mapping: ColumnMap,
-    index_column="BaseItemTypesKey",
-    row_index=None,
-    function=None,
-    fail_condition=False,
-    skip_warning=False,
-):
-    def func(self, infobox, base_item_type, extended_type=None):
-        if data_file == "BaseItemTypes.dat64":
-            data = base_item_type
-        else:
-            file: Table = self.rr[data_file]
-            data_type = extended_type or base_item_type
-            idx = data_type[row_index] if row_index else data_type.rowid
-
-            if index_column not in file.index:
-                file.build_index(index_column)
-
-            data: DatRecord | list[DatRecord] = []
-            try:
-                data = file.index[index_column][idx]
-            except KeyError:
-                pass
-            if not data:
-                if not skip_warning:
-                    warnings.warn(f'Missing {data_file} info for "{base_item_type["Name"]}"')
-                return fail_condition
-
-        parser.apply_simple_column_map(infobox, data_mapping, data)
-
-        if function:
-            function(self, infobox, base_item_type, data)
-
-        return True
-
-    return func
-
-
-# Gem shading lookup key: attribute abbreviation and gem style.
-GemShadeKey = tuple[str, int]
+from PyPoE.wiki.selection import Row
 
 
 @runtime_checkable
@@ -99,16 +40,6 @@ class GemAttribute(Protocol):
     """An attribute constant exposing its short code (``str``/``dex``/``int``)."""
 
     abbr_lower: str
-
-
-SHADE_LUT: dict[GemShadeKey, GemShadeConstants] = {
-    ("str", 1): gemshade_constants_from_hex("60 E5 50 BD 6F 12 83 BD 4E 62 90 3E 08 AC 1C 3F"),
-    ("str", 2): gemshade_constants_from_hex("60 E5 50 BE B6 F3 7D 3E 33 33 B3 BE BA 49 4C 3F"),
-    ("dex", 1): gemshade_constants_from_hex("9A 99 19 BE F4 FD 54 BD D1 22 5B 3E F0 A7 46 3F"),
-    ("dex", 2): gemshade_constants_from_hex("B8 1E 85 3E 0A D7 A3 3D 19 04 16 BF 23 DB 39 3F"),
-    ("int", 1): gemshade_constants_from_hex("AE 47 E1 BD AE 47 61 BE 0A D7 23 BD 00 00 80 3F"),
-    ("int", 2): gemshade_constants_from_hex("8F C2 75 3D 0A D7 23 3D 0A D7 A3 BD 00 00 80 3F"),
-}
 
 
 class WikiCondition(parser.WikiCondition):
@@ -217,7 +148,7 @@ class ItemsHandler(ExporterHandler):
             self.add_image_arguments(parser)
 
 
-class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
+class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     _regex_format: ClassVar[re.Pattern[str]] = re.compile(
         r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE
     )
@@ -1576,7 +1507,6 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _language: str
     rr2: RelationalReader | None
-    _skipped_items: set[str]
 
     def __init__(
         self,
@@ -1599,31 +1529,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
         else:
             self.rr2 = None
-        self._skipped_items = self._build_skip_list()
 
-    def _english_reader(self) -> RelationalReader:
-        """Return the English data reader used for non-English exports."""
-        rr2 = self.rr2
-        if rr2 is None:
-            raise RuntimeError("The English data reader is only available for non-English exports")
-        return rr2
-
-    def _build_skip_list(self):
-        skip_list = set()
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if (
-                game_id(item["ItemClassesKey"]) in self._EXCLUDE_CLASSES
-                or game_id(item) in self._SKIP_ITEMS_BY_ID
-            ):
-                skip_list.add(game_id(item))
-            elif game_id(item["ItemClassesKey"]) in self._ITEM_SKIP_PATTERNS:
-                for pattern in self._ITEM_SKIP_PATTERNS[game_id(item["ItemClassesKey"])]:
-                    if re.search(pattern, game_id(item), flags=re.IGNORECASE):
-                        skip_list.add(game_id(item))
-        return skip_list
-
-    def _in_skip_list(self, item):
-        return item and game_id(item) in self._skipped_items
+    _titles = ItemTitles(_NAME_OVERRIDE_BY_ID, _NAME_APPENDIX_BY_ID, empty_suffix_sets_icon=True)
 
     def _tattoo(self, infobox: OrderedDict, base_item_type):
         if "BaseItemTypesKey" not in self.rr["PassiveSkillTattoos.dat64"].index:
@@ -1862,19 +1769,19 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         infobox["required_level"] = base_item_type["DropLevel"]
         return True
 
-    _type_attribute = _type_factory(
-        data_file="ComponentAttributeRequirements.dat64",
-        row_index="Id",
-        data_mapping=(
+    _type_attribute = poe1_component(
+        "ComponentAttributeRequirements.dat64",
+        source="Id",
+        columns=(
             Column("ReqStr", "required_strength", when=positive),
             Column("ReqDex", "required_dexterity", when=positive),
             Column("ReqInt", "required_intelligence", when=positive),
         ),
     )
 
-    _type_armour = _type_factory(
-        data_file="ArmourTypes.dat64",
-        data_mapping=(
+    _type_armour = poe1_component(
+        "ArmourTypes.dat64",
+        columns=(
             Column("ArmourMin", "armour_min", when=positive),
             Column("ArmourMax", "armour_max", when=positive),
             Column("EvasionMin", "evasion_min", when=positive),
@@ -1887,9 +1794,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         ),
     )
 
-    _type_shield = _type_factory(
-        data_file="ShieldTypes.dat64",
-        data_mapping=(Column("Block", "block"),),
+    _type_shield = poe1_component(
+        "ShieldTypes.dat64",
+        columns=(Column("Block", "block"),),
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -1913,29 +1820,29 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in tr.lines
             )
 
-    _type_flask = _type_factory(
-        data_file="Flasks.dat64",
-        data_mapping=(
+    _type_flask = poe1_component(
+        "Flasks.dat64",
+        columns=(
             Column("LifePerUse", "flask_life", when=positive),
             Column("ManaPerUse", "flask_mana", when=positive),
             Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
             Column("BuffDefinitionsKey", "buff_id", game_id, when=bool),
         ),
-        function=_apply_flask_buffs,
+        extra=_apply_flask_buffs,
     )
 
-    _type_flask_charges = _type_factory(
-        data_file="ComponentCharges.dat64",
-        row_index="Id",
-        data_mapping=(
+    _type_flask_charges = poe1_component(
+        "ComponentCharges.dat64",
+        source="Id",
+        columns=(
             Column("MaxCharges", "charges_max"),
             Column("PerCharge", "charges_per_use"),
         ),
     )
 
-    _type_weapon = _type_factory(
-        data_file="WeaponTypes.dat64",
-        data_mapping=(
+    _type_weapon = poe1_component(
+        "WeaponTypes.dat64",
+        columns=(
             Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
             Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
             Column("DamageMin", "physical_damage_min"),
@@ -1944,17 +1851,16 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         ),
     )
 
-    _type_quest_item = _type_factory(
-        data_file="QuestItems.dat64",
-        index_column="Item",
-        data_mapping=(
+    _type_quest_item = poe1_component(
+        "QuestItems.dat64",
+        key="Item",
+        columns=(
             Column(
                 "HelpText", "help_text", lambda v: "<br>".join(v["Text"].splitlines()), when=bool
             ),
             Column("Description", "description", text_of, when=bool),
         ),
-        fail_condition=True,
-        skip_warning=True,
+        missing="ignore",
     )
 
     def _currency_extra(self, infobox, base_item_type, currency):
@@ -1967,9 +1873,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 infobox["description"] = infobox["description"].replace("{0}", "#")
         return True
 
-    _type_currency = _type_factory(
-        data_file="CurrencyItems.dat64",
-        data_mapping=(
+    _type_currency = poe1_component(
+        "CurrencyItems.dat64",
+        columns=(
             Column("StackSize", "stack_size"),
             Column("Description", "description", when=bool),
             Column(
@@ -1980,8 +1886,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             ),
             Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
         ),
-        function=_currency_extra,
-        fail_condition=True,
+        extra=_currency_extra,
+        missing="warn",
     )
 
     _COSMETIC_NAME_MAP = {
@@ -2125,7 +2031,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             target = cosmetic_type.replace(" Skin", "").replace(" Effect", "")
             suffix = cosmetic_type.replace(target, "")
             if "Name" not in self.rr["BaseItemTypes.dat64"].index:
-                self.rr["BaseItemTypes.dat64"].build_index("Name")
+                self.rr["BaseItemTypes.dat64"].ensure_index("Name")
             item_index = self.rr["BaseItemTypes.dat64"].index["Name"]
             item_type = next(
                 (
@@ -2165,15 +2071,15 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
             del infobox["cosmetic_type"]
 
-    _type_microtransaction = _type_factory(
-        data_file="CurrencyItems.dat64",
-        data_mapping=(),
-        function=_cosmetics_extra,
+    _type_microtransaction = poe1_component(
+        "CurrencyItems.dat64",
+        columns=(),
+        extra=_cosmetics_extra,
     )
 
-    _type_hideout_doodad = _type_factory(
-        data_file="HideoutDoodads.dat64",
-        data_mapping=(
+    _type_hideout_doodad = poe1_component(
+        "HideoutDoodads.dat64",
+        columns=(
             Column("IsNonMasterDoodad", "is_master_doodad", lambda v: not v),
             Column("Variation_AOFiles", "variation_count", lambda v: len(v)),
         ),
@@ -2188,12 +2094,11 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 infobox["map_fragment_bonus%s" % i] = game_id(mod)
                 i += 1
 
-    _type_map_fragment = _type_factory(
-        data_file="MapFragmentMods.dat64",
-        data_mapping=(Column("MapFragmentLimit", "map_fragment_limit"),),
-        function=_map_fragment_extra,
-        fail_condition=True,
-        skip_warning=True,
+    _type_map_fragment = poe1_component(
+        "MapFragmentMods.dat64",
+        columns=(Column("MapFragmentLimit", "map_fragment_limit"),),
+        extra=_map_fragment_extra,
+        missing="ignore",
     )
 
     def _essence_extra(self, infobox, base_item_type, essence):
@@ -2277,9 +2182,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         return True
 
-    _type_essence = _type_factory(
-        data_file="Essences.dat64",
-        data_mapping=(
+    _type_essence = poe1_component(
+        "Essences.dat64",
+        columns=(
             Column("DropLevel", "drop_level", lambda v: v[0], when=bool),
             Column("ItemLevelRestriction", "essence_level_restriction", when=positive),
             Column("Level", "essence_level", when=positive),
@@ -2287,28 +2192,24 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             Column("EssenceTypeKey", "essence_category", lambda v: v["WordsKey"]["Text"]),
             Column("Monster_ModsKeys", "essence_monster_modifier_ids", joined_ids, when=bool),
         ),
-        function=_essence_extra,
-        fail_condition=True,
-        skip_warning=True,
+        extra=_essence_extra,
+        missing="ignore",
     )
 
-    _type_blight_item = _type_factory(
-        data_file="BlightCraftingItems.dat64",
-        data_mapping=(Column("Tier", "blight_item_tier"),),
-        fail_condition=True,
-        skip_warning=True,
+    _type_blight_item = poe1_component(
+        "BlightCraftingItems.dat64",
+        columns=(Column("Tier", "blight_item_tier"),),
+        missing="ignore",
     )
 
-    _type_labyrinth_trinket = _type_factory(
-        data_file="LabyrinthTrinkets.dat64",
-        data_mapping=(
-            Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),
-        ),
+    _type_labyrinth_trinket = poe1_component(
+        "LabyrinthTrinkets.dat64",
+        columns=(Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),),
     )
 
-    _type_incubator = _type_factory(
-        data_file="Incubators.dat64",
-        data_mapping=(Column("Description", "incubator_effect", lambda v: v),),
+    _type_incubator = poe1_component(
+        "Incubators.dat64",
+        columns=(Column("Description", "incubator_effect", lambda v: v),),
     )
 
     def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
@@ -2361,11 +2262,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         return True
 
-    _type_harvest_seed = _type_factory(
-        data_file="HarvestObjects.dat64",
-        data_mapping=(Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),),
-        function=_harvest_seed_extra,
-        # fail_condition=True,
+    _type_harvest_seed = poe1_component(
+        "HarvestObjects.dat64",
+        columns=(Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),),
+        extra=_harvest_seed_extra,
     )
 
     def _harvest_plant_booster_extra(self, infobox, base_item_type, harvest_object):
@@ -2394,11 +2294,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
         return True
 
-    _type_harvest_plant_booster = _type_factory(
-        data_file="HarvestObjects.dat64",
-        data_mapping=(),
-        function=_harvest_plant_booster_extra,
-        # fail_condition=True,
+    _type_harvest_plant_booster = poe1_component(
+        "HarvestObjects.dat64",
+        columns=(),
+        extra=_harvest_plant_booster_extra,
     )
 
     def _determine_heist_objective_value(self, objective):
@@ -2415,16 +2314,15 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             infobox["heist_target_value"] = value
         return True
 
-    _type_heist_objective = _type_factory(
-        data_file="HeistObjectives.dat64",
-        index_column="BaseItemType",
-        data_mapping=(
+    _type_heist_objective = poe1_component(
+        "HeistObjectives.dat64",
+        key="BaseItemType",
+        columns=(
             Column("Client", "heist_client", when=bool),
             Column("ValueMulti", "heist_target_value_multi", lambda v: f"{v:n}", when=positive),
         ),
-        function=_heist_objective_extra,
-        fail_condition=True,
-        skip_warning=True,
+        extra=_heist_objective_extra,
+        missing="ignore",
     )
 
     def _heist_quest_contract_extra(self, infobox, base_item_type, quest_contract):
@@ -2442,10 +2340,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             )
         return True
 
-    _heist_quest_contract = _type_factory(
-        data_file="HeistQuestContracts.dat64",
-        index_column="HeistContractsKey",
-        data_mapping=(
+    _heist_quest_contract = poe1_component(
+        "HeistQuestContracts.dat64",
+        key="HeistContractsKey",
+        columns=(
             Column("HeistJobsKey", "heist_required_job_id", game_id, when=bool),
             Column("JobLevel", "heist_required_job_level", when=positive),
             Column(
@@ -2455,31 +2353,29 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 when=bool,
             ),
         ),
-        function=_heist_quest_contract_extra,
-        fail_condition=True,
-        skip_warning=True,
+        extra=_heist_quest_contract_extra,
+        missing="ignore",
     )
 
-    _type_heist_contract = _type_factory(
-        data_file="HeistContracts.dat64",
-        data_mapping=(Column("HeistAreasKey", "heist_area_id", game_id),),
-        function=_heist_quest_contract,
-        fail_condition=True,
-        skip_warning=True,
+    _type_heist_contract = poe1_component(
+        "HeistContracts.dat64",
+        columns=(Column("HeistAreasKey", "heist_area_id", game_id),),
+        extra=_heist_quest_contract,
+        missing="ignore",
     )
 
-    _type_heist_equipment = _type_factory(
-        data_file="HeistEquipment.dat64",
-        data_mapping=(
+    _type_heist_equipment = poe1_component(
+        "HeistEquipment.dat64",
+        columns=(
             Column("RequiredJob_HeistJobsKey", "heist_required_job_id", game_id, when=bool),
             Column("RequiredLevel", "heist_required_job_level", when=positive),
         ),
     )
 
-    _type_corpse = _type_factory(
-        data_file="ItemisedCorpse.dat64",
-        index_column="BaseItem",
-        data_mapping=(
+    _type_corpse = poe1_component(
+        "ItemisedCorpse.dat64",
+        key="BaseItem",
+        columns=(
             Column("MonsterVariety", "monster_id", game_id, when=bool),
             Column(
                 "MonsterAbilities",
@@ -2491,19 +2387,19 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         ),
     )
 
-    _type_tincture = _type_factory(
-        data_file="Tinctures.dat64",
-        index_column="BaseItem",
-        data_mapping=(
+    _type_tincture = poe1_component(
+        "Tinctures.dat64",
+        key="BaseItem",
+        columns=(
             Column("DebuffInterval", "tincture_mana_burn", lambda v: f"{v / 1000:n}", when=bool),
             Column("Cooldown", "tincture_cooldown", lambda v: f"{v / 1000:n}", when=bool),
         ),
     )
 
-    _type_sentinel = _type_factory(
-        data_file="DroneBaseTypes.dat64",
-        index_column="BaseType",
-        data_mapping=(
+    _type_sentinel = poe1_component(
+        "DroneBaseTypes.dat64",
+        key="BaseType",
+        columns=(
             Column("Charges", "sentinel_charge", when=bool),
             Column("Duration", "sentinel_duration", when=bool),
             Column("EnemyLimit", "sentinel_empowers", when=bool),
@@ -2552,9 +2448,9 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                     )
         return True
 
-    _type_divination_card = _type_factory(
-        data_file="DivinationCardArt.dat64",
-        data_mapping=(
+    _type_divination_card = poe1_component(
+        "DivinationCardArt.dat64",
+        columns=(
             Column(
                 "Effects",
                 "card_effects",
@@ -2562,172 +2458,87 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
                 when=bool,
             ),
         ),
-        function=_divination_card_extra,
-        fail_condition=True,
+        extra=_divination_card_extra,
+        missing="warn",
     )
 
     """
     This defines the expected data elements for an item class.
     """
     _cls_map = {
-        # Jewellery
-        "Amulet": (),
-        # Armour types
-        "Armour": (
-            _type_level,
-            _type_attribute,
-            _type_armour,
+        **dict.fromkeys(
+            ("Amulet", "AtlasRegionUpgradeItem", "MetamorphosisDNA", "HeistBlueprint", "Trinket"),
+            (),
         ),
-        "Gloves": (
-            _type_level,
-            _type_attribute,
-            _type_armour,
-        ),
-        "Boots": (
-            _type_level,
-            _type_attribute,
-            _type_armour,
-        ),
-        "Body Armour": (
-            _type_level,
-            _type_attribute,
-            _type_armour,
-        ),
-        "Helmet": (
-            _type_level,
-            _type_attribute,
-            _type_armour,
+        **dict.fromkeys(
+            ("Armour", "Gloves", "Boots", "Body Armour", "Helmet"),
+            (_type_level, _type_attribute, _type_armour),
         ),
         "Shield": (_type_level, _type_attribute, _type_armour, _type_shield),
-        # Weapons
-        "Claw": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
+        **dict.fromkeys(
+            (
+                "Claw",
+                "Dagger",
+                "Rune Dagger",
+                "Wand",
+                "One Hand Sword",
+                "Thrusting One Hand Sword",
+                "One Hand Axe",
+                "One Hand Mace",
+                "Sceptre",
+                "Bow",
+                "Staff",
+                "Two Hand Sword",
+                "Two Hand Axe",
+                "Two Hand Mace",
+                "Warstaff",
+                "FishingRod",
+            ),
+            (_type_level, _type_attribute, _type_weapon),
         ),
-        "Dagger": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
+        **dict.fromkeys(
+            ("LifeFlask", "ManaFlask", "HybridFlask", "UtilityFlask"),
+            (_type_level, _type_flask, _type_flask_charges),
         ),
-        "Rune Dagger": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Wand": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "One Hand Sword": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Thrusting One Hand Sword": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "One Hand Axe": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "One Hand Mace": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Sceptre": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Bow": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Staff": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Two Hand Sword": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Two Hand Axe": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Two Hand Mace": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "Warstaff": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        "FishingRod": (
-            _type_level,
-            _type_attribute,
-            _type_weapon,
-        ),
-        # Flasks
-        "LifeFlask": (_type_level, _type_flask, _type_flask_charges),
-        "ManaFlask": (_type_level, _type_flask, _type_flask_charges),
-        "HybridFlask": (_type_level, _type_flask, _type_flask_charges),
-        "UtilityFlask": (_type_level, _type_flask, _type_flask_charges),
-        # Gems
         "Active Skill Gem": (_type_gem,),
         "Support Skill Gem": (_type_gem,),
-        # Currency-like items
-        "Currency": (_type_currency,),
+        **dict.fromkeys(
+            (
+                "Currency",
+                "DelveSocketableCurrency",
+                "DelveStackableSocketableCurrency",
+                "IncubatorStackable",
+                "Breachstone",
+                "InstanceLocalItem",
+                "Gold",
+                "BrequelFruit",
+            ),
+            (_type_currency,),
+        ),
         "StackableCurrency": (_type_currency, _type_essence, _type_blight_item, _tattoo),
-        "DelveSocketableCurrency": (_type_currency,),
-        "DelveStackableSocketableCurrency": (_type_currency,),
         "HideoutDoodad": (_type_currency, _type_hideout_doodad),
         "Microtransaction": (_type_currency, _type_microtransaction),
         "DivinationCard": (_type_currency, _type_divination_card),
-        "IncubatorStackable": (_type_currency,),
         "HarvestSeed": (_type_currency, _type_harvest_seed),
         "HarvestPlantBooster": (_type_currency, _type_harvest_plant_booster),
-        # Labyrinth stuff
-        # 'LabyrinthItem': (),
         "LabyrinthTrinket": (_type_labyrinth_trinket,),
-        # 'LabyrinthMapItem': (),
-        # Misc
         "MapFragment": (_type_currency, _type_map_fragment),
         "QuestItem": (_type_quest_item, _type_heist_contract),
-        "AtlasRegionUpgradeItem": (),
-        "MetamorphosisDNA": (),
-        # heist league
         "HeistContract": (_type_heist_contract,),
-        "HeistEquipmentWeapon": (_type_heist_equipment,),
-        "HeistEquipmentTool": (_type_heist_equipment,),
-        "HeistEquipmentUtility": (_type_heist_equipment,),
-        "HeistEquipmentReward": (_type_heist_equipment,),
-        "HeistBlueprint": (),
-        "Trinket": (),
+        **dict.fromkeys(
+            (
+                "HeistEquipmentWeapon",
+                "HeistEquipmentTool",
+                "HeistEquipmentUtility",
+                "HeistEquipmentReward",
+            ),
+            (_type_heist_equipment,),
+        ),
         "HeistObjective": (_type_heist_objective,),
-        "Breachstone": (_type_currency,),
         "ItemisedCorpse": (_type_corpse,),
         "NecropolisPack": (_allflame_ember,),
-        "InstanceLocalItem": (_type_currency,),
-        "Tincture": (
-            _type_level,
-            _type_tincture,
-        ),
-        "Gold": (_type_currency,),
+        "Tincture": (_type_level, _type_tincture),
         "SentinelDrone": (_type_sentinel,),
-        "BrequelFruit": (_type_currency,),
         "BrequelGraft": (_type_graft,),
     }
 
@@ -2867,22 +2678,6 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             #     infobox[prefix + '_name'] = item['Name']
             #     infobox[prefix + '_amount'] = cost
 
-    def by_id(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="BaseItemTypes.dat64", column_id="Id", arg_list=parsed_args.id
-            ),
-        )
-
-    def by_name(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="BaseItemTypes.dat64", column_id="Name", arg_list=parsed_args.name
-            ),
-        )
-
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = game_id(base_item_type)
 
@@ -2937,67 +2732,6 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         for i, mod in enumerate(base_item_type["TalismanEnchants"]):
             infobox["enchantment%s" % (i + 1)] = game_id(mod)
 
-    def _process_name_conflicts(
-        self,
-        infobox: MutableMapping[str, object],
-        base_item_type: Row,
-        language: str,
-    ):
-        rr = self._english_reader() if language != self._language else self.rr
-        # Get the base item of other language
-        base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
-
-        name = infobox.get("name", base_item_type["Name"])
-        if not isinstance(name, str):
-            raise TypeError("Item name must be a string")
-        cls_id = game_id(base_item_type["ItemClassesKey"])
-        m_id = game_id(base_item_type)
-        override = self._NAME_OVERRIDE_BY_ID[language].get(m_id)
-        appendix = self._NAME_APPENDIX_BY_ID[language].get(m_id)
-
-        if override is not None:
-            name = override
-            infobox["inventory_icon"] = name
-        if appendix is not None:
-            if not isinstance(name, str) or not isinstance(appendix, str):
-                raise TypeError("Item name overrides must be strings")
-            name += appendix
-            infobox["inventory_icon"] = name
-        else:
-            items = [
-                item
-                for item in rr["BaseItemTypes.dat64"].index["Name"][name]
-                if not self._in_skip_list(item)
-            ]
-            if len(items) > 1:
-                resolver = self._conflict_resolver_map.get(cls_id)
-                if resolver:
-                    name = resolver(self, infobox, base_item_type, rr, language)
-                    if name is None:
-                        console(
-                            'Unresolved ambiguous item "%s" with name "%s". Skipping'
-                            % (m_id, infobox["name"]),
-                            msg=Msg.warning,
-                        )
-                        return
-                    console(
-                        'Name conflict resolved for item "%s" with name "%s": "%s"'
-                        % (m_id, infobox["name"], name),
-                        msg=Msg.warning,
-                    )
-                else:
-                    console(
-                        'Unresolved ambiguous item "%s" with name "%s". Skipping'
-                        % (m_id, infobox["name"]),
-                        msg=Msg.warning,
-                    )
-                    console(
-                        'No name conflict handler defined for item class ID "%s"' % cls_id,
-                        msg=Msg.warning,
-                    )
-                    return
-        return name
-
     def _export(self, parsed_args: Namespace, items: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
@@ -3012,47 +2746,26 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         self._make_gem_overlays(parsed_args)
 
         r = ExporterResult()
-        self.rr["BaseItemTypes.dat64"].build_index("Name")
+        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
 
         if self._language != "English" and parsed_args.english_file_link:
-            self._english_reader()["BaseItemTypes.dat64"].build_index("Name")
+            self._english_reader()["BaseItemTypes.dat64"].ensure_index("Name")
 
         console("Processing item information...")
         self.num_processed = 0
 
         for base_item_type in items:
-            name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClassesKey"])
             m_id = game_id(base_item_type)
 
             self._print_item_rowid(len(items), base_item_type)
 
-            infobox = OrderedDict()
-            self._process_base_item_type(base_item_type, infobox)
-            self._process_purchase_costs(base_item_type, infobox)
+            base_fields = OrderedDict()
+            self._process_base_item_type(base_item_type, base_fields)
+            self._process_purchase_costs(base_item_type, base_fields)
 
-            funcs = self._cls_map.get(cls_id)
-            infoboxes = [infobox]
-            if funcs:
-                for f in funcs:
-                    next_infoboxes = []
-                    for item in infoboxes:
-                        result = f(self, item, base_item_type)
-                        if result is False:
-                            console(
-                                f'Required extra info for item "{name}" with class ID '
-                                f'"{cls_id}" not found. Skipping.',
-                                msg=Msg.warning,
-                            )
-                            break
-                        elif result is True:
-                            # normal function - modified the infobox dict
-                            next_infoboxes.append(item)
-                        else:
-                            next_infoboxes.extend(result)
-                    infoboxes = next_infoboxes
-
-            for infobox in infoboxes:
+            components = self._cls_map.get(cls_id, ())
+            for infobox in self._item_variants(base_fields, base_item_type, components):
                 # handle items with duplicate name entries
                 page = self._process_name_conflicts(infobox, base_item_type, self._language)
                 if page is None:
@@ -3159,12 +2872,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
 
             def flask_icon_process(img: PILImage) -> PILImage:
-                layer1 = img.crop((78, 0, 156, 156))
-                layer2 = img.crop((156, 0, 234, 156))
-                layer3 = img.crop((0, 0, 78, 156))
-                ico = Image.alpha_composite(layer1, Image.alpha_composite(layer2, layer3))
-                ico = self._resize_icon(ico)
-                return ico
+                return self._resize_icon(flask_icon(img, 78, 156))
 
             return flask_icon_process
         if game_id(base_item_type["ItemClassesKey"]) in ("Active Skill Gem", "Support Skill Gem"):

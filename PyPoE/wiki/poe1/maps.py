@@ -18,7 +18,8 @@ from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
-from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition, _type_factory
+from PyPoE.wiki.items import poe1_component
+from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import Row
@@ -254,9 +255,9 @@ class MapsParser(ItemsParser):
                 infobox
             )"""
 
-    _type_map = _type_factory(
-        data_file="Maps.dat64",
-        data_mapping=(
+    _type_map = poe1_component(
+        "Maps.dat64",
+        columns=(
             Column("Tier", "map_tier"),
             Column("Regular_WorldAreasKey", "map_area_id", game_id),
             Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
@@ -268,7 +269,7 @@ class MapsParser(ItemsParser):
                 when=present,
             ),
         ),
-        function=_maps_extra,
+        extra=_maps_extra,
     )
 
     def _conflict_maps(self, infobox, base_item_type, rr, language):
@@ -291,11 +292,11 @@ class MapsParser(ItemsParser):
         tier = map_key["MapTier"]
         infobox["map_area_level"] = self.rr["MapTiers.dat64"].index["Tier"][tier][0]["Level"]
 
-    _type_map_key = _type_factory(
-        data_file="MapKeys.dat64",
-        index_column="BaseItemType",
-        data_mapping=(Column("MapTier", "map_tier"),),
-        function=_map_key_extra,
+    _type_map_key = poe1_component(
+        "MapKeys.dat64",
+        key="BaseItemType",
+        columns=(Column("MapTier", "map_tier"),),
+        extra=_map_key_extra,
     )
 
     def _format_map_name(self, base_item_type, map_series=None, language=None):

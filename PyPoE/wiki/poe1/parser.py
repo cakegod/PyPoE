@@ -26,6 +26,7 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
@@ -34,6 +35,7 @@ from PyPoE.wiki.parser_base import (
     format_result_rows,
     get_game_version,
     get_language,
+    wiki_reader,
 )
 from PyPoE.wiki.poe1.inter_wiki import INTER_WIKI_MAP, INTER_WIKI_RE, MAX_RE
 from PyPoE.wiki.selection import Row
@@ -51,20 +53,8 @@ __all__ = [
 ]
 
 
-class TagHandlerCallable(Protocol):
-    """A bound handler for one description tag."""
-
-    def __call__(self, *, hstr: str, parameter: str | None) -> str: ...
-
-
-# A tag handler receives the contained string and the tag's parameter.
-TagHandlerFunc = TagHandlerCallable
-
-
 class BaseParser(ParserPrimitives):
     _constants = constants
-    _files: ClassVar[list[str]] = []
-    _translations: ClassVar[list[str]] = []
     _TC_KWARGS: ClassVar[TranslationOptions] = {}
 
     specification: Specification
@@ -79,48 +69,21 @@ class BaseParser(ParserPrimitives):
         parsed_args: BuilderOptions | None = None,
     ) -> None:
         self.parsed_args = parsed_args
-        # Make sure to load the appropriate version of the specification
         version = getattr(parsed_args, "dat_version", None) or get_game_version()
         self.specification = load(version=version)
-
         self.base_path = Path(base_path)
-        self.file_system = FileSystem(
-            root_path=getattr(parsed_args, "data_root", None)
-            or str(resolve_data_root(poe2=False, version=version))
+        root = getattr(parsed_args, "data_root", None) or resolve_data_root(
+            poe2=False, version=version
         )
-
-        opt = {
-            "use_dat_value": False,
-            "auto_build_index": True,
-            "x64": True,
-        }
-
-        # Load rr and translations which will be undoubtedly be needed for
-        # parsing
-        self.rr = RelationalReader(
-            path_or_file_system=self.file_system,
-            files=self._files,
-            read_options=opt,
-            specification=self.specification,
-            raise_error_on_missing_relation=False,
-            language=get_language(),
-        )
-        install_data_dependant_quantifiers(self.rr)
-        self.tc = TranslationFileCache(path_or_file_system=self.file_system, **self._TC_KWARGS)
-        for file_name in self._translations:
-            self.tc[file_name]
-
-        self.ot = OTFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.it = ITFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.custom = get_custom_translation_file()
-
+        self.file_system = FileSystem(root_path=str(root), sparse_lookup=True)
         self.lang = get_language()
+        self.rr = wiki_reader(self.file_system, self.specification, self.lang)
+        install_data_dependant_quantifiers(self.rr)
+        options: TranslationOptions = {**self._TC_KWARGS, "language": self.lang}
+        self.tc = TranslationFileCache(path_or_file_system=self.file_system, **options)
+        self.ot = OTFileCache(path_or_file_system=self.file_system)
+        self.it = ITFileCache(path_or_file_system=self.file_system)
+        self.custom = get_custom_translation_file()
 
     # Format translation result
     def _format_tr(self, tr: TranslationResult) -> str:
@@ -203,7 +166,7 @@ class TagHandler:
     }
 
     rr: RelationalReader
-    tag_handlers: dict[str, TagHandlerFunc]
+    tag_handlers: dict[str, TagHandlerCallable]
 
     def __init__(self, rr: RelationalReader) -> None:
         """

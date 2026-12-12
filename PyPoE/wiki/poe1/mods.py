@@ -22,19 +22,6 @@ class ModWikiCondition(parser.WikiCondition):
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
-    _STATS_FILE_NAME = "Stats.datc64"
-
-    # Load files in advance
-    _files = [
-        ModSelection.table_name,
-        _STATS_FILE_NAME,
-    ]
-
-    # Load translations in advance
-    _translations = [
-        "map_stat_descriptions.csd",
-    ]
-
     _TC_KWARGS = {
         "merge_with_custom_file": True,
     }

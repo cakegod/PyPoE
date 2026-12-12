@@ -23,12 +23,6 @@ class WikiCondition(parser.WikiCondition):
 class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ATLASNODE_FILE_NAME = "AtlasNode.datc64"
-    _files = [
-        AreaSelection.table_name,
-        _MAPPINS_FILE_NAME,
-        _ATLASNODE_FILE_NAME,
-    ]
-
     # Unreleased or disabled areas to avoid exporting to the wiki
     _SKIP_AREAS_BY_ID = [
         "NULL",

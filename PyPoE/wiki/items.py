@@ -3,12 +3,17 @@
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Literal, TypeVar
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.parser_base import wiki_reader
 from PyPoE.wiki.selection import ItemSelection
 
 _Result = TypeVar("_Result", covariant=True)
@@ -78,15 +83,19 @@ class ItemTitles:
 
 class ItemBuilder(ItemSelection[_Result]):
     _titles: ItemTitles
-    _language: str
-    rr2: RelationalReader | None
+    lang: str
+    file_system: FileSystem
+    specification: Specification
     _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
 
-    def _english_reader(self) -> RelationalReader:
-        return self.rr2 if self.rr2 is not None else self.rr
+    @cached_property
+    def english_reader(self) -> RelationalReader:
+        if self.lang == "English":
+            return self.rr
+        return wiki_reader(self.file_system, self.specification, Language("English"))
 
     def _process_name_conflicts(self, infobox, base_item_type, language):
-        reader = self.rr if language == self._language else self._english_reader()
+        reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
         metadata_id = game_id(item)
         titles = self._titles

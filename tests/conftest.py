@@ -155,12 +155,14 @@ def rr(file_system: FileSystem, game_specification) -> dat.RelationalReader:
 
 
 @pytest.fixture(scope="session")
-def poe1_extracted(poe_version):
-    """Use the same explicit data root as the table tests, never a personal settings file."""
+def poe1_data(poe_version):
+    """Run the PoE 1 wiki checks on either a downloaded build or loose files."""
     if poe_version == VERSION.POE2 or not (root := os.environ.get("PYPOE_DATA_DIR")):
-        pytest.skip("Set PYPOE_DATA_DIR to an extracted PoE 1 directory.")
-    if not any((Path(root) / "Data").glob("BaseItemTypes.dat*")):
-        pytest.skip("The PoE 1 tests require extracted Data tables.")
+        pytest.skip("Set PYPOE_DATA_DIR to a PoE 1 build.")
+    if not (Path(root) / Index.PATH).is_file() and not any(
+        (Path(root) / "Data").glob("BaseItemTypes.dat*")
+    ):
+        pytest.skip("No PoE 1 tables found.")
     return root
 
 

@@ -27,10 +27,6 @@ class MonsterWikiCondition(parser.WikiCondition):
 
 
 class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
-    _files = [
-        "MonsterVarieties.datc64",
-    ]
-
     _COPY_KEYS = (
         Column("Id", "metadata_id"),
         Column("MonsterTypesKey", "monster_type_id", game_id),

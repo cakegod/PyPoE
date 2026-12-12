@@ -32,7 +32,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
-from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
+from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language, wiki_reader
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
 
@@ -94,20 +94,7 @@ class DataContext:
         *,
         relation_columns: RelationColumns | None = None,
     ) -> RelationalReader:
-        return RelationalReader(
-            path_or_file_system=self.file_system,
-            read_options={
-                "use_dat_value": False,
-                "auto_build_index": True,
-                "x64": True,
-                "defer_cells": True,
-            },
-            specification=self.specification,
-            raise_error_on_missing_relation=False,
-            language=self.language,
-            relation_columns=relation_columns,
-            defer_relations=True,
-        )
+        return wiki_reader(self.file_system, self.specification, self.language, relation_columns)
 
     @cached_property
     def quantifiers(self):

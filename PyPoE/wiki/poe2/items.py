@@ -311,6 +311,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         )
 
         infobox["gem_tier"] = skill_gem["CraftingLevel"]
+        infobox["gem_effect_id"] = game_id(gem_type)
 
         ge = gem_type["GrantedEffect"]
 

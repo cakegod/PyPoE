@@ -116,6 +116,12 @@ def _update(args: argparse.Namespace) -> int:
     return update(args)
 
 
+def _site(args: argparse.Namespace) -> int:
+    from PyPoE.wiki.poe2.site import site_command
+
+    return site_command(args)
+
+
 def _parser() -> CommandParser:
     from PyPoE.cli import gem_audit, gem_package, gem_review
     from PyPoE.cli.commands import ConfigHandler
@@ -178,6 +184,23 @@ def _parser() -> CommandParser:
         epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update publish edits.json',
     )
     actions = update.commands()
+    site = actions.add_parser(
+        "site",
+        help="Extract the wiki modules, template wrappers and CSS",
+        description="Write the PoE2Wiki reader kit in install order. Never publishes.",
+    )
+    site.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("poe2wiki-site"),
+        metavar="DIR",
+        help="Empty destination directory (default: poe2wiki-site)",
+    )
+    site.add_argument(
+        "--check", action="store_true", help="Include diffs against live wiki revisions"
+    )
+    site.set_defaults(func=_site)
     preview = actions.add_parser(
         "preview",
         help="Show a diff without logging in",

@@ -8,10 +8,12 @@ import pytest
 
 
 def test_skill_progression_stat_columns():
-    lua = shutil.which("luajit") or shutil.which("lua")
+    lua = shutil.which("luajit") or shutil.which("lua") or shutil.which("texlua")
     if lua is None:
         pytest.skip("Lua not installed")
     root = Path(__file__).resolve().parents[4]
-    module = root / ".wiki" / "Module:Skill.lua"
+    module = root / "PyPoE/wiki/poe2/site/Skill.lua"
     fixture = Path(__file__).with_name("fixtures") / "skill_progression.lua"
-    subprocess.run([lua, str(fixture), str(module)], check=True, timeout=10)
+    subprocess.run(
+        [lua, str(fixture), str(module), str(module.with_name("Item.lua"))], check=True, timeout=10
+    )

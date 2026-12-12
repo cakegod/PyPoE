@@ -1,0 +1,179 @@
+"""The installable PoE2Wiki gem readers, in dependency order."""
+
+import json
+from dataclasses import dataclass, replace
+from difflib import unified_diff
+from html.parser import HTMLParser
+from importlib.resources import files
+from pathlib import Path
+
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
+from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.poe2.update_api import API_URL, Snapshot, WikiAPI
+
+
+@dataclass(frozen=True, slots=True)
+class Asset:
+    title: str
+    filename: str
+    model: str
+    predecessors: tuple[str, ...] = ()
+
+    @property
+    def text(self) -> str:
+        return files(__name__).joinpath(self.filename).read_text(encoding="utf-8").rstrip()
+
+    def compare(self, page: Snapshot | None) -> str:
+        if (
+            page is None
+            or page.title != self.title
+            or page.namespace != (828 if self.model == "Scribunto" else 10)
+        ):
+            return "invalid target"
+        if page.missing:
+            return "create"
+        if page.model != self.model:
+            return "wrong content model"
+        current = page.text.replace("\r\n", "\n").rstrip()
+        if current == self.text:
+            return "current"
+        if self.model == "wikitext":
+            # Never replace the wiki's own documentation, categories or wrapper code.
+            return "keep wrapper"
+        if content_digest(current) in self.predecessors:
+            return "upgrade"
+        return "site edits"
+
+
+# Only byte-identical prior releases can be upgraded without a three-way merge.
+ASSETS = (
+    Asset(
+        "Template:Item/gem-sections.css",
+        "gem-sections.css",
+        "sanitized-css",
+        ("7992712cbae831aa982d85b0dc8e88997f3dacc26a8ce3a552701eb7212fe8d4",),
+    ),
+    Asset(
+        "Module:Skill",
+        "Skill.lua",
+        "Scribunto",
+        (
+            "daa6f40b3cc8e3bf3c2167b2615208601977e3004e13b6eff09a3007861c4eef",
+            "502210ffc37c90837d5e97136483d7f1216260a39f86cfaf6f09033cbb1fa7de",
+            "e5356fa3e9e8c4d8dc15546acb27deed8f12c511d4b76200a77261e3bf664c47",
+            "60b0d417a63799a0affdbcfe693aecb3c29994a1f86a56599a193bd803c85c7a",
+        ),
+    ),
+    Asset(
+        "Module:Item",
+        "Item.lua",
+        "Scribunto",
+        (
+            "4f906d6e213e3f0a31cbab13fe622f08c76f50c53baa3c1984827260611248a8",
+            "e5a1478a21fd6c11f76471e44451e5e03435e7f5c5afad2401b7f1b047e23ed8",
+            "9d04d9ebdaadca724f48f46b52ee2bbf1d235bf985ffe74bde82581353080f02",
+        ),
+    ),
+    Asset("Template:Item", "Item.wiki", "wikitext"),
+    Asset("Template:Skill progression", "Skill-progression.wiki", "wikitext"),
+)
+
+
+def inspect_site(api: WikiAPI) -> list[tuple[Asset, Snapshot | None, str]]:
+    pages = api.snapshots(asset.title for asset in ASSETS)
+    results = []
+    for asset in ASSETS:
+        page = pages[asset.title]
+        status = asset.compare(page)
+        if page and page.missing:
+            page = replace(page, model=asset.model)
+        results.append((asset, page, status))
+    return results
+
+
+def site_command(args) -> int:
+    """Extract a portable admin kit, optionally with diffs from live revisions."""
+    output: Path = args.output
+    output.mkdir(parents=True, exist_ok=True)
+    if any(output.iterdir()):
+        raise ValueError(f"Use an empty output directory: {output}")
+    rows = (
+        inspect_site(WikiAPI()) if args.check else [(asset, None, "packaged") for asset in ASSETS]
+    )
+    manifest = []
+    for asset, page, status in rows:
+        path = output / asset.filename
+        path.write_text(asset.text, encoding="utf-8")
+        manifest.append(
+            {
+                "title": asset.title,
+                "path": asset.filename,
+                "model": asset.model,
+                "sha256": content_digest(asset.text),
+                "status": status,
+                "revision": page.revision if page else None,
+            }
+        )
+        if page and status not in {"keep wrapper", "current"}:
+            diff = unified_diff(
+                page.text.splitlines(),
+                asset.text.splitlines(),
+                page.title,
+                asset.filename,
+                lineterm="",
+            )
+            path.with_suffix(path.suffix + ".diff").write_text(
+                "\n".join(diff) + "\n", encoding="utf-8"
+            )
+        print(f"{asset.title} · {status} · {path}")
+    (output / "site.json").write_text(
+        json.dumps({"wiki": API_URL, "gem_format": GEM_FORMAT, "assets": manifest}, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    return 0
+
+
+class _Card(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.cards: list[dict] = []
+        self.error = False
+
+    def handle_starttag(self, tag, attrs) -> None:
+        attributes = dict(attrs)
+        classes = (attributes.get("class") or "").split()
+        if "item-box" in classes and "data-gem-format" in attributes:
+            self.cards.append(attributes)
+        if "scribunto-error" in classes or "error" in classes:
+            self.error = True
+
+
+def preview_gem(api: WikiAPI, title: str, article: str) -> None:
+    """Probe the real wrapper, both modules and an actual proposed infobox without saving."""
+    block = ArticleTemplate.read(article)
+    result = api._request(
+        "POST",
+        action="parse",
+        title=title,
+        text=str(block.template),
+        contentmodel="wikitext",
+        prop="text",
+        disableeditsection=1,
+    )
+    parser = _Card()
+    parser.feed(result["parse"]["text"])
+    fields = block.fields
+    expected = {
+        "data-gem-format": str(GEM_FORMAT),
+        "data-gem-effect-id": fields.get("gem_effect_id"),
+        "data-gem-level-count": fields.get("gem_level_count"),
+    }
+    if parser.error or not any(
+        all(card.get(k) == v for k, v in expected.items()) for card in parser.cards
+    ):
+        raise ValueError(
+            f"{title}: live Item preview did not render the expected format-{GEM_FORMAT} gem. "
+            "Run 'pypoe update site --check' to compare the installed readers."
+        )

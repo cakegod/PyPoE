@@ -47,8 +47,7 @@ cache from that build. Otherwise it uses the default patch cache (populate it wi
 Missing required bundles are fetched from the official CDN for that build into
 temporary storage. Neither the cache nor the wiki is written. Assets include
 the inventory icon and the indexed skill icons and hover covers for the gem's
-primary and additional effects. Skill icons use the existing `skill_icon` slot. Covers are optional
-package assets; the existing infobox does not display them. The build in the example is not a recommendation to publish old values.
+primary and additional effects. Skill icons use the existing `skill_icon` slot. Primary covers use the optional `skill_card_cover` filename. A missing file leaves the card unchanged. The build in the example is not a recommendation to publish old values.
 
 ### Edit the article, not a second data page
 
@@ -227,9 +226,9 @@ baseline. Never overwrite the previous report during the check.
 
 ### Wiki-admin rollout
 
-1. Preview `.wiki/Module:Item.lua` and `.wiki/Module:Skill.lua` together as
+1. Preview `PyPoE/wiki/poe2/site/Item.lua` and `PyPoE/wiki/poe2/site/Skill.lua` together as
    sandbox modules with the wiki's corresponding dependencies
-   (invoke `{{#invoke:Item/sandbox|main` in place of `{{Item` in a preview). Install [the stat-section stylesheet](poe2-gem-sections.css)
+   (invoke `{{#invoke:Item/sandbox|main` in place of `{{Item` in a preview). Install [the stat-section stylesheet](../../PyPoE/wiki/poe2/site/gem-sections.css)
    as sanitized CSS at `Template:Item/gem-sections.css`. It adds only the
    headings, not a new skin or card layout. Upload allowed PNGs as regular
    files, using the generated names or updating the image arguments to match
@@ -271,7 +270,7 @@ publisher or run one client startup per gem. Prepare **one reviewable plan**:
 
 ## Sandbox pilot: progression columns by stat ID
 
-The local `.wiki/Module:Skill.lua` candidate lets one progression column read
+The local `PyPoE/wiki/poe2/site/Skill.lua` candidate lets one progression column read
 its stored numeric value rather than scrape `levelN_stat_text`. Existing
 pattern columns use the old path; mixed tables are supported. This doesn't
 change the infobox, published data, Cargo schema, or writes. It makes one extra

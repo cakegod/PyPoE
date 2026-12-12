@@ -190,6 +190,7 @@ def _parser() -> CommandParser:
         "audit",
         help="Inventory missing wiki fields, requested pages and editor TODOs",
         description="Read live wiki content or a saved snapshot without a login or game installation.",
+        epilog="Example:\n  pypoe update audit -o audit",
     )
     audit.add_argument(
         "-o",
@@ -225,6 +226,7 @@ def _parser() -> CommandParser:
         "site",
         help="Extract the wiki modules, template wrappers and CSS",
         description="Write the PoE2Wiki reader kit in install order. Never publishes.",
+        epilog="Example:\n  pypoe update site -o site",
     )
     site.add_argument(
         "-o",

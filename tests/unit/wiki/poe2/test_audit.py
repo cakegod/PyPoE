@@ -79,7 +79,8 @@ def test_snapshot_resolves_redirects_loops_and_namespace_titles():
 
 
 def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_path):
-    state = {"now": "t1", "pages": [GEM, ALIAS]}
+    now = "t1"
+    pages = [GEM, ALIAS]
     reads = []
 
     def query(method, **params):
@@ -87,7 +88,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_pa
         rows = []
         if "pageids" in params:
             reads.append(params["pageids"])
-        for page in state["pages"]:
+        for page in pages:
             row = {
                 "pageid": page.page_id,
                 "ns": page.namespace,
@@ -105,7 +106,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_pa
                     }
                 ]
             rows.append(row)
-        return {"query": {"pages": rows}, "curtimestamp": state["now"]}
+        return {"query": {"pages": rows}, "curtimestamp": now}
 
     api = WikiAPI()
     monkeypatch.setattr(api, "_request", query)
@@ -114,10 +115,10 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_pa
         return list(import_wiki(api, tmp_path / "db", [0]))
 
     assert refresh() == [replace(GEM, server_time="t1"), replace(ALIAS, server_time="t1")]
-    state["now"] = "t2"
+    now = "t2"
     assert refresh()[0].server_time == "t2"
-    state["pages"] = [replace(GEM, title="Moved", revision=555)]
-    assert refresh() == [replace(state["pages"][0], server_time="t2")]
+    pages = [replace(GEM, title="Moved", revision=555)]
+    assert refresh() == [replace(pages[0], server_time="t2")]
     assert reads == ["10|11", "10"]
 
 

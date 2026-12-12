@@ -110,6 +110,15 @@ class Bundle(AbstractFileReadOnly[None]):
                 raise struct.error("Truncated bundle chunk data")
             yield chunk
 
+    def verify_file(self, path: str) -> int:
+        """Check every compressed chunk without keeping the decoded payload."""
+        with open(path, "rb") as stream:
+            chunks = self._chunks(stream, os.fstat(stream.fileno()).st_size)
+            size = sum(len(self._unpack(i, raw)) for i, raw in enumerate(chunks))
+        if not size or size != self.size_decompressed:
+            raise ValueError(f"Expected {self.size_decompressed} decoded bytes, got {size}")
+        return size
+
     def _open_local(self, path: str) -> None:
         # Keep only the chunk table until the first file is requested.
         with open(path, "rb") as stream:

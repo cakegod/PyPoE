@@ -19,13 +19,17 @@ import re
 import shlex
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from shutil import copyfileobj
+from urllib.parse import quote
 
 from PyPoE import __version__
+from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import (
     DEFAULT_BUILD,
@@ -37,6 +41,7 @@ from PyPoE.cli.data_paths import (
 )
 from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
+from PyPoE.support.atomic import atomic_output
 from PyPoE.support.exit_codes import ExitCode
 
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
@@ -139,32 +144,38 @@ def sha256(path: str | Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def download(url: str, destination: str | Path) -> None:
-    destination = Path(destination)
+def bundle_path(name: str) -> PurePosixPath:
+    path = PurePosixPath(name)
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or path.as_posix() != name
+        or not re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name)
+    ):
+        raise ValueError(f"Invalid bundle path in index: {name!r}")
+    return path
+
+
+def download(url: str, destination: Path) -> None:
+    """Stream into a temporary file. The caller validates it before installation."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".part")
-    console(f"Downloading {url}")
     try:
-        with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
-            with open(temporary, "wb") as handle:
-                while chunk := response.read(1024 * 1024):
-                    handle.write(chunk)
-        if temporary.stat().st_size == 0:
-            raise RuntimeError(f"empty download: {url}")
-        temporary.replace(destination)
-    finally:
-        temporary.unlink(missing_ok=True)
+        with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
+            with destination.open("wb") as handle:
+                copyfileobj(response, handle, length=1024 * 1024)
+    except urllib.error.URLError as exc:
+        reason = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc.reason)
+        raise RuntimeError(f"Could not download {url.rsplit('/', 1)[-1]} ({reason}).") from exc
+    if destination.stat().st_size == 0:
+        raise RuntimeError(f"Empty download: {url}")
 
 
 def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
-    bundle = Bundle()
-    bundle.read(str(path))
-    payload = bundle.decompress()
+    size = Bundle().verify_file(str(path))
     for record in file_records:
-        end = record.span.end
-        if end > len(payload):
-            raise RuntimeError("%s is short: need %d bytes, have %d" % (path, end, len(payload)))
-    return len(payload)
+        if record.span.end > size:
+            raise RuntimeError(f"{path} is short: need {record.span.end} bytes, have {size}")
+    return size
 
 
 def load_manifest(path: Path) -> CacheManifest | None:
@@ -239,7 +250,11 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
 
 def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     previous = load_manifest(path)
-    if previous is not None and previous.patch == manifest.patch:
+    if (
+        previous
+        and previous.patch == manifest.patch
+        and previous.files.get(Index.PATH) == manifest.files[Index.PATH]
+    ):
         manifest = CacheManifest(
             manifest.patch, previous.files | manifest.files, previous.tables | manifest.tables
         )
@@ -252,14 +267,8 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
         "tables": manifest.tables,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.part")
-    try:
-        with open(temporary, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    with atomic_output(path) as temporary:
+        temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return manifest
 
 
@@ -286,7 +295,7 @@ def cache_is_valid(
         bundle = entries.get(table)
         if not bundle:
             return False
-        files.add(f"Bundles2/{bundle}")
+        files.add(f"Bundles2/{bundle_path(bundle)}")
     return all(_file_matches(cache / path, manifest.files.get(path)) for path in files)
 
 
@@ -376,15 +385,27 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     table_bundles: dict[str, str] = {}
     manifest_files = manifest.files if manifest is not None else {}
 
-    index_manifest = manifest_files.get(Index.PATH)
-    index_ok = request.mode is not FetchMode.FORCE and _file_matches(index_path, index_manifest)
-    if not index_ok:
-        if request.mode is FetchMode.CHECK:
-            return _incomplete(request)
-        download(base_url + "/" + index_path.name, index_path)
-    files[Index.PATH] = FileDigest.from_file(index_path)
+    index_digest = manifest_files.get(Index.PATH)
+    if (
+        index_digest
+        and request.mode is not FetchMode.FORCE
+        and _file_matches(index_path, index_digest)
+    ):
+        index = read_index(index_path)
+        files[Index.PATH] = index_digest
+    elif request.mode is FetchMode.CHECK:
+        return _incomplete(request)
+    else:
+        console(f"Getting the PoE {request.game.value} file list for build {request.patch.value}…")
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        with atomic_output(index_path) as temporary:
+            download(base_url + "/" + index_path.name, temporary)
+            index = read_index(temporary)
+            files[Index.PATH] = FileDigest.from_file(temporary)
+        if files[Index.PATH] != index_digest:
+            manifest = None
+            manifest_files = {}
 
-    index = read_index(index_path)
     if tables is None:
         if request.game is FetchGame.POE2:
             tables = {path: path for path in all_poe2_tables(index, request.patch)}
@@ -419,7 +440,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 extra_records.append(index.get_file_record(path))
             except (FileNotFoundError, KeyError):
                 continue
-    extra_files = {f"Bundles2/{record.bundle.file_name}" for record in extra_records}
+    extra_files = {f"Bundles2/{bundle_path(record.bundle.file_name)}" for record in extra_records}
 
     if (
         manifest is not None
@@ -453,15 +474,36 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         table_bundles[table] = record.bundle.file_name
         bundle_records.setdefault(record.bundle.file_name, []).append(record)
 
-    for bundle_name, records in sorted(bundle_records.items()):
-        relative = "Bundles2/" + bundle_name
-        path = cache / relative
-        expected = manifest_files.get(relative)
-        if request.mode is FetchMode.FORCE or not _file_matches(path, expected):
-            download(base_url + "/" + bundle_name, path)
-        size = verify_bundle(path, records)
-        files[relative] = FileDigest.from_file(path)
-        console("Verified %s (%d bytes unpacked)" % (relative, size))
+    from tqdm import tqdm
+
+    console(f"Checking {len(bundle_records)} game files for build {request.patch.value}…")
+    try:
+        for name in tqdm(
+            sorted(bundle_records), desc="Game data", unit="file", disable=core.quiet or None
+        ):
+            relative = f"Bundles2/{bundle_path(name)}"
+            path = cache / relative
+            expected = manifest_files.get(relative)
+            if expected and request.mode is not FetchMode.FORCE and _file_matches(path, expected):
+                files[relative] = expected
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with atomic_output(path) as temporary:
+                download(base_url + "/" + name, temporary)
+                verify_bundle(temporary, bundle_records[name])
+                digest = FileDigest.from_file(temporary)
+            files[relative] = digest
+    except (Exception, KeyboardInterrupt):
+        if len(files) > 1:
+            completed = {
+                table: name for table, name in table_bundles.items() if f"Bundles2/{name}" in files
+            }
+            save_manifest(manifest_path, CacheManifest(request.patch, files, completed))
+            console(
+                f"Kept {len(files) - 1} verified game files. Run the same command again to resume.",
+                msg=Msg.warning,
+            )
+        raise
 
     manifest = save_manifest(manifest_path, CacheManifest(request.patch, files, table_bundles))
     total = manifest.size

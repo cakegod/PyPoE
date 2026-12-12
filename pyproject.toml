@@ -85,7 +85,6 @@ indent-style = "space"
 [tool.pytest.ini_options]
 markers = [
     "slow: full-table specification checks; run with -m slow",
-    "dependency: optional pytest-dependency metadata for simulated network tests",
 ]
 addopts = "-m 'not slow'"
 

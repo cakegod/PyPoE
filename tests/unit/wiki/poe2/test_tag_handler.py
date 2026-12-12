@@ -21,3 +21,25 @@ def test_tag_handler_is_built_once_per_reader(monkeypatch):
 
     assert first is second
     assert calls == [rr]
+
+
+def test_keyword_targets_prefer_exact_and_longest_spelling(monkeypatch):
+    monkeypatch.setitem(
+        parser._KEYWORD_LINK_MAP,
+        "Armour",
+        {"default": "Armour", "links": [("Arm", "Limb"), ("Armour", "Gear")]},
+    )
+    text = "[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]"
+    assert parser.process_keywords(text) == (
+        "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
+    )
+
+
+def test_keyword_terms_suppress_links_and_preserve_existing_markup(monkeypatch):
+    table = SimpleNamespace(index={"Id": {"Buff": [{"Term": "Buff (effect)"}]}})
+    monkeypatch.setattr(parser, "get_keywords_rr", lambda: table)
+    text = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
+    assert (
+        parser.process_keywords(text) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
+    )
+    assert parser.process_keywords("[DNT] " + text) == "[DNT] " + text

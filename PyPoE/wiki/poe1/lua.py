@@ -12,7 +12,6 @@ from functools import partial
 
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult

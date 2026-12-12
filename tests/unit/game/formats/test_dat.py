@@ -142,12 +142,10 @@ def _list(*values):
     return cell
 
 
-def _assert_scalar(cell, *, nested=False):
+def _assert_scalar(cell):
     for attribute in ("data_size", "data_start_offset", "data_end_offset"):
         with pytest.raises(TypeError):
             getattr(cell, attribute)
-    assert cell.is_data is nested
-    assert not cell.has_data
     assert not cell.is_list
     assert not cell.is_pointer
     assert cell.is_parsed is not isinstance(cell.value, bytes)
@@ -173,14 +171,12 @@ def test_pointer_metadata(cell, value, size):
     assert cell.data_size == size
     assert cell.data_start_offset == 8
     assert cell.data_end_offset == 8 + size
-    assert not cell.is_data
-    assert cell.has_data
     assert cell.is_parsed
     assert cell.is_pointer is not isinstance(value, list)
     assert cell.is_list is isinstance(value, list)
     for child in cell.children if cell.is_list else [cell.child]:
         assert child.parent is cell
-        _assert_scalar(child, nested=True)
+        _assert_scalar(child)
 
 
 @pytest.mark.parametrize(

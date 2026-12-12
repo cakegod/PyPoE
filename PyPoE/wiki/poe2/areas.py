@@ -18,7 +18,6 @@ def _connection_ids(areas):
 
 
 class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
-    _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ENDGAMEMAPS_FILE_NAME = "EndgameMaps.datc64"
 

@@ -13,7 +13,7 @@ from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
-from PyPoE.wiki.selection import SkillSelection
+from PyPoE.wiki.selection import SkillSelection, select_indexed_rows
 from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
 from PyPoE.wiki.skill_fields import POE1_FIELDS
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
@@ -274,18 +274,9 @@ class SkillParserShared(parser.BaseParser):
 
 class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
     def by_gem(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._effects_from_gems(
-                self._column_index_filter(
-                    dat_file_name="GemEffects.dat64",
-                    column_id="Id",
-                    arg_list=parsed_args.name,
-                )
-                if parsed_args.name
-                else self.rr["GemEffects.dat64"]
-            ),
-        )
+        table = self.rr["GemEffects.dat64"]
+        gems = select_indexed_rows(table, "Id", parsed_args.name)
+        return self.export(parsed_args, self._effects_from_gems(gems))
 
     def _effects_from_named_skills(self, active_skills):
         table = self.rr["GrantedEffects.dat64"]

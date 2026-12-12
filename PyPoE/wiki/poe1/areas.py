@@ -21,11 +21,10 @@ class WikiCondition(parser.WikiCondition):
 
 
 class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
-    _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ATLASNODE_FILE_NAME = "AtlasNode.datc64"
     _files = [
-        _WORLDAREAS_FILE_NAME,
+        AreaSelection.table_name,
         _MAPPINS_FILE_NAME,
         _ATLASNODE_FILE_NAME,
     ]

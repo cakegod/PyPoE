@@ -49,9 +49,9 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
 
 
 class PassiveSkillParser(BasePassiveSkillParser):
-    _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
+    table_name = "PassiveSkills.datc64"
     _files = [
-        _PASSIVES_FILE_NAME,
+        table_name,
     ]
 
     _MAX_STAT_ID = 5
@@ -129,7 +129,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             )
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
-        self.rr[self._PASSIVES_FILE_NAME].ensure_index("PassiveSkillGraphId")
+        self.rr[self.table_name].ensure_index("PassiveSkillGraphId")
         console("Found %s passives, processing..." % len(passives))
 
         self._image_init(parsed_args)
@@ -248,7 +248,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                     infobox["tree%s_connections" % tree_count] = ",".join(
                         [
                             game_id(
-                                self.rr[self._PASSIVES_FILE_NAME].index["PassiveSkillGraphId"][
+                                self.rr[self.table_name].index["PassiveSkillGraphId"][
                                     normalize(psg_id)
                                 ]
                             )
@@ -279,9 +279,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
-    _PASSIVES_FILE_NAME = "AlternatePassiveSkills.datc64"
+    table_name = "AlternatePassiveSkills.datc64"
     _files = [
-        _PASSIVES_FILE_NAME,
+        table_name,
     ]
 
     _MAX_STAT_ID = 2

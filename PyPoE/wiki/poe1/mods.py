@@ -22,12 +22,11 @@ class ModWikiCondition(parser.WikiCondition):
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
-    _MODS_FILE_NAME = "Mods.datc64"
     _STATS_FILE_NAME = "Stats.datc64"
 
     # Load files in advance
     _files = [
-        _MODS_FILE_NAME,
+        ModSelection.table_name,
         _STATS_FILE_NAME,
     ]
 
@@ -84,7 +83,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             )
 
         mods = []
-        for mod in self.rr[self._MODS_FILE_NAME]:
+        for mod in self.rr[self.table_name]:
             if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mod):
                 continue
             for f in filters:
@@ -93,9 +92,9 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             else:
                 mods.append(mod)
 
-        return self._export(parsed_args, mods)
+        return self.export(parsed_args, mods)
 
-    def _export(self, parsed_args, mods):
+    def export(self, parsed_args, mods):
         r = ExporterResult()
 
         if not mods:

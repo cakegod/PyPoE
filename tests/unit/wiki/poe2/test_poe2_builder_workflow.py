@@ -203,7 +203,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     source, args = job.open(item_data, english_file_link=False)
     args.gem_inventory = True
     args.include_gems = True
-    [page] = source._export(args, [base])
+    [page] = source.export(args, [base])
     fields = article_fields(page.render())
     assert fields["gem_format"] == str(GEM_FORMAT)
     assert fields["description"] == "Grants a level # gem."
@@ -212,7 +212,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     assert not review_article(page.render(), fields, base["Id"]).diff
 
     args.exclude_gems = True
-    assert not source._export(args, [base])
+    assert not source.export(args, [base])
 
 
 def test_find_and_export_an_item_without_exact_case_or_quotes(

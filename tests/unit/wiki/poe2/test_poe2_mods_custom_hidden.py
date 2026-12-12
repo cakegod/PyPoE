@@ -67,7 +67,7 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(monkeypatch, custom_fil
 
     context = SimpleNamespace(quantifiers={}, keywords=_KeywordTable())
     with parser.use_data_context(context):
-        result = mod_parser._export(Namespace(format="template"), [_record(fixture)])
+        result = mod_parser.export(Namespace(format="template"), [_record(fixture)])
 
     assert len(result) == 1
     assert result[0].candidates[0].title == "Modifier:SwordImplicitFireDamage1"

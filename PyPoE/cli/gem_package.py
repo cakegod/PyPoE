@@ -71,7 +71,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         args.store_images = False
         args.english_file_link = False
         args.format = "template"
-        command = BuilderCommand(ItemsParser, ItemsParser._export)
+        command = BuilderCommand(ItemsParser, ItemsParser.export)
         source = command.open(".", args, context)
         base, match_base = select_gem(source.rr, args.gem, args.effect)
         pages = command.build(source, args, [base])

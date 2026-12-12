@@ -744,7 +744,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         for i, mod in enumerate(implicit_mods):
             infobox["implicit%s" % (i + 1)] = game_id(mod)
 
-    def _export(self, parsed_args, items):
+    def export(self, parsed_args, items):
         self._parsed_args = parsed_args
         gem_inventory = getattr(parsed_args, "gem_inventory", False)
         items = list(

@@ -3,14 +3,13 @@
 import os.path
 import posixpath
 import warnings
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
-from PyPoE.wiki.selection import ColumnPattern
+from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
 
 __all__ = []
 
@@ -22,21 +21,9 @@ class WikiCondition(parser.WikiCondition):
     INDENT = 24
 
 
-class MasteryParser(parser.BaseParser):
-    _MASTERY_GROUPS_FILE_NAME = "PassiveSkillMasteryGroups.datc64"
-    _MASTERY_EFFECTS_FILE_NAME = "PassiveSkillMasteryEffects.datc64"
+class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
+    table_name = "PassiveSkillMasteryGroups.datc64"
     _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
-    _files = [
-        _MASTERY_GROUPS_FILE_NAME,
-        _MASTERY_EFFECTS_FILE_NAME,
-        _PASSIVES_FILE_NAME,
-    ]
-
-    _mastery_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name=_MASTERY_GROUPS_FILE_NAME,
-        error_msg="Several masteries have not been found:\n%s",
-    )
 
     _COPY_KEYS: ColumnMap = (Column("Id", "id"),)
 
@@ -57,36 +44,10 @@ class MasteryParser(parser.BaseParser):
                 parsed_args=self.parsed_args,
             )
 
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._mastery_column_index_filter(
-                dat_file_name=self._MASTERY_GROUPS_FILE_NAME,
-                column_id="Id",
-                arg_list=parsed_args.id,
-                error_msg="Several masteries have not been found:\n%s",
-            ),
-        )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr[self._MASTERY_GROUPS_FILE_NAME][parsed_args.start : parsed_args.end],
-        )
-
     def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._masteries_from_named_passives(
-                self._mastery_column_index_filter(
-                    dat_file_name=self._PASSIVES_FILE_NAME,
-                    column_id="Name",
-                    arg_list=parsed_args.name,
-                )
-                if parsed_args.name
-                else self.rr[self._PASSIVES_FILE_NAME]
-            ),
-        )
+        table = self.rr[self._PASSIVES_FILE_NAME]
+        passives = select_indexed_rows(table, "Name", parsed_args.name)
+        return self.export(parsed_args, self._masteries_from_named_passives(passives))
 
     def _masteries_from_named_passives(self, passives):
         masteries = {}

@@ -9,3 +9,6 @@ __pycache__
 /build
 .vscode
 .venv
+
+# Local drafts made by the guide
+/*.wiki

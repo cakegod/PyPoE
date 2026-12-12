@@ -1,5 +1,10 @@
 # Checking PoE 2 gems
 
+For one draft, run `pypoe start` and choose **3**. For repeat work,
+[set up the command](export.md#set-up-the-command), then use `pypoe data gems ice`
+to find the exact name. Save an offline copy with
+`pypoe gem export "Ice Nova" --text ice-nova.wiki`.
+
 Use the full client download for gem work. A single-table download can omit
 skill descriptions and stat sets. Replace `BUILD` with the dotted client
 version, or use `pypoe gem` to find the default build.
@@ -39,7 +44,8 @@ records before treating anything as removed. A missing value differs from zero.
 
 ## Review an article
 
-Use the exact base metadata ID for ambiguous names. Add `--effect ID` to
+For ambiguous names, copy the full label from `pypoe data gems` or use the
+exact base metadata ID. Add `--effect ID` to
 `gem export` to select a granted effect. Compare an unmodified UTF-8 article
 with the same build and supply the revision you copied.
 
@@ -50,7 +56,7 @@ pypoe gem export "Ice Nova" --patch BUILD -o ice-nova
 
 Choose a new directory. The package includes an infobox per selected variant,
 PNGs and a manifest of source assets. Missing artwork may be fetched from
-GGG's CDN. Omit `-o` for offline wikitext alone. Preserve article prose,
+GGG's CDN. Omit `-o` to print the wikitext offline. Preserve article prose,
 navigation, release information, quality metadata and icon overrides when
 merging an infobox. For batch review, use the [release workflow](release.md).
 

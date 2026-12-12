@@ -95,7 +95,7 @@ def _local_data(args: argparse.Namespace) -> bool:
         patch = args.patch or DEFAULT_BUILD
         root = (DEFAULT_CACHE_POE2 / patch.value).absolute()
         _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {root}.")
-        if _ask("Download game data now (about 710 MB)? [y/N]").casefold() not in {"y", "yes"}:
+        if _ask("Download game data now (about 710 MiB)? [y/N]").casefold() not in {"y", "yes"}:
             return False
         if main_cli(["data", "download", patch.value]):
             raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None
@@ -144,6 +144,8 @@ def start(args: argparse.Namespace) -> int:
                 f"Saved {path}\nOpen it in a text editor. Copy the text into the wiki editor and choose Show preview."
             )
         shortcut = ["pypoe", *command, *options, name]
+        if os.environ.get("UV_RUN_RECURSION_DEPTH"):
+            shortcut = ["uv", "run", "--locked", "--no-dev", *shortcut]
         _show(
             "Print this draft again with "
             + (subprocess.list2cmdline(shortcut) if os.name == "nt" else shlex.join(shortcut))

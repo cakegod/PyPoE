@@ -34,15 +34,30 @@ uv run --locked pypoe export table ItemClasses --game 1 --data-dir tests/fixture
 ```
 
 To test against full tables, set `PYPOE_DATA_DIR` to the game data directory
-containing `Bundles2/_.index.bin` and run `uv run --locked pytest -q -m slow`.
-Keep tests that only need a small input independent of a local cache.
+containing `Bundles2/_.index.bin`. PyPoE reads the PoE 2 build from
+`manifest.json` or the folder name. The following example uses the default
+download in a POSIX shell.
+
+```sh
+uv run --locked pypoe data download 1.0.0.2.8
+export PYPOE_DATA_DIR="$PWD/.cache/pypoe2/1.0.0.2.8"
+uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_specifications.py tests/integration/test_cached_tables.py
+```
+
+Keep the offline tests independent of the cache. To compare export performance,
+run `uv run --locked python tools/release/bench_wiki.py --patch 1.0.0.2.8 --runs 3`
+on each revision on the same host. Compare median times and peak memory.
+Check page counts, bytes and SHA-256 before accepting a speedup.
 
 ## Update a data source
 
 - **DAT schemas.** Generate a candidate from
   [dat-schema](https://github.com/poe-tool-dev/dat-schema) with
   `uv run --locked pypoe data schema --game 1 --adapt-version stable -o candidate.py`.
-  Check the layout against the target client before replacing a bundled schema.
+  For PoE 2, use `--game 2` and keep version-specific changes in the
+  [1.0 layouts](PyPoE/game/schemas/poe2_1_0.py). Compare the candidate with
+  the installed layouts. Verify row widths, relation targets and unique
+  indexes against the client. The input schema marks some repeated keys unique.
   Column aliases live in [virtual_fields.py](PyPoE/game/schemas/generator/virtual_fields.py).
 - **PoE 2 uniques.** Client tables alone do not link every unique to its base,
   mods and flavour text. To refresh the PoE2DB snapshot, run

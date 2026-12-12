@@ -1,11 +1,24 @@
 """Help is a read-only way to explore even commands that publish edits."""
 
 import shlex
+from pathlib import Path
 
 import pytest
 
 from PyPoE.cli.data_paths import DEFAULT_BUILD
 from PyPoE.cli.frontend import _parser, main_cli
+
+
+def test_guide_commands_parse_with_the_default_build():
+    root = Path(__file__).resolve().parents[2]
+    parser = _parser()
+    for guide in (root / "docs" / "guides").glob("*.md"):
+        for line in guide.read_text(encoding="utf-8").splitlines():
+            if line.startswith("pypoe "):
+                command = line.replace("BUILD", DEFAULT_BUILD.value)
+                args = parser.parse_args(shlex.split(command)[1:])
+                assert callable(args.func), (guide, line)
+                assert not getattr(args, "publish", False), (guide, line)
 
 
 def test_help_paths_match_flags_without_loading_settings(tmp_path, monkeypatch, capsys):

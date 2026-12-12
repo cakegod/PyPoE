@@ -54,21 +54,24 @@ The 1.0.0.1 build is gone from the CDN. Its last record was 30,876 pages,
 24,064,705 bytes and
 `cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e`.
 
-The 1.0.0.2.5 run has **92 more pages** and **626,017 fewer bytes**. The causes
-are known:
+The 1.0.0.2.5 run has **92 more pages** and **626,017 fewer bytes**.
 
-* **+88 Modifier pages.** The full 1.0 mod table has 18,697 rows and the run
-  writes 18,697 `Modifier:` pages. The old 1.0.0.1 cache held 18,609 mod pages;
-  it missed one mods bundle. ExileData's 1.0.0.2.5 `mods.json` also has 18,697
-  records. This is data coverage, not a hotfix.
-* **+4 item pages.** `Uncut Skill Gem`, `Uncut Skill Gem (quest item)`,
-  `Uncut Spirit Gem` and `Uncut Support Gem`. The item selector now keeps
-  uncut gems when bulk runs exclude skill gems (`7c0a12f9`).
+* The run writes 18,697 `Modifier:` pages. ExileData's 1.0.0.2.5 `mods.json`
+  also has 18,697 records, so this is the full mod table.
+* The run includes `Uncut Skill Gem`, `Uncut Skill Gem (quest item)`,
+  `Uncut Spirit Gem` and `Uncut Support Gem`. The old code produced the same
+  four pages on the 1.0.0.2.5 data, so they are not a data-only addition. They
+  were missing from the new run before `7c0a12f9` and are present now.
 * **2,226 pages changed text layout only.** Their template fields use the
   current order and 4-space indent instead of padded columns. A normalized
   line-by-line comparison of all 2,226 pages found **0 value changes**. This
   comes from the wiki refactors in the 49 commits before this pass, not from
   the hotfix.
+
+The old 1.0.0.1 run's per-builder counts were not recorded, and its cache is
+gone. The exact split of the 92 new pages is therefore **inferred**, not
+proven: it is consistent with the full mod table and the item pages above. A
+future comparison needs the old page list saved next to the hash.
 
 The hotfix itself changed no exported text. ExileData's 1.0.0.2.4 and
 1.0.0.2.5 archives differ only in `trade_stats` metadata and build stamps.

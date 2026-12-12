@@ -121,7 +121,7 @@ class TestTranslationResults:
     }
 
     functionality_tests = (
-        # Tags, values, result, message, trr, reverse keyargs
+        # Tags, values, result, message, trr, unused trailing keyargs
         (
             [
                 "tag_size1_uq1_no1",
@@ -362,7 +362,7 @@ class TestTranslationResults:
 
     live_functionality_tests = ()
     """live_functionality_tests = (
-        # File, Tags, values, result, message, trr, reverse keyargs
+        # File, Tags, values, result, message, trr, unused trailing keyargs
         (
             'skill_stat_descriptions.csd',
             ['base_number_of_projectiles_in_spiral_nova',

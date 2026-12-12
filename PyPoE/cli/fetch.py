@@ -16,6 +16,7 @@ and skips the network.
 import hashlib
 import json
 import re
+import shlex
 import sys
 import time
 import urllib.request
@@ -24,7 +25,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from PyPoE.cli.console import console
+from PyPoE import __version__
+from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import (
     DEFAULT_BUILD,
     DEFAULT_BUILD_POE1,
@@ -61,12 +63,18 @@ class FetchGame(Enum):
 
 def latest_build(game: FetchGame) -> PatchVersion:
     """Return the live build for ``game``, or the pinned default when offline."""
+    request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
     try:
-        with urllib.request.urlopen(CURRENT_URL, timeout=5) as response:
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - Fixed HTTPS version service.
             games = json.load(response)["games"]
         return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return DEFAULT_BUILD if game is FetchGame.POE2 else DEFAULT_BUILD_POE1
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        fallback = DEFAULT_BUILD if game is FetchGame.POE2 else DEFAULT_BUILD_POE1
+        console(
+            f"Could not check the live PoE {game.value} build ({exc}). Using {fallback.value}.",
+            msg=Msg.warning,
+        )
+        return fallback
 
 
 class FetchMode(Enum):
@@ -321,9 +329,16 @@ def read_index(path: Path) -> Index:
     return index
 
 
-def _incomplete(cache: Path) -> ExitCode:
+def _incomplete(request: FetchRequest) -> ExitCode:
+    command = ["pypoe", "data", "download", request.patch.value]
+    if request.game is FetchGame.POE1:
+        command.extend(["--game", "1"])
+    if request.cache_root.absolute() != request.game.cache_root.absolute():
+        command.extend(["--cache", str(request.cache_root)])
+    for name in request.tables or ():
+        command.extend(["--table", name])
     print(
-        f"cache incomplete: {cache}\nRun the same download command without --check to repair it.",
+        f"cache incomplete: {request.cache}\nRepair this build without --check:\n  {shlex.join(command)}",
         file=sys.stderr,
     )
     return ExitCode.FAILURE
@@ -354,7 +369,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         return ExitCode.SUCCESS
     index_path = cache / Index.PATH
     if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
-        return _incomplete(cache)
+        return _incomplete(request)
 
     base_url = request.game.cdn_url(request.patch)
     files: dict[str, FileDigest] = {}
@@ -365,7 +380,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     index_ok = request.mode is not FetchMode.FORCE and _file_matches(index_path, index_manifest)
     if not index_ok:
         if request.mode is FetchMode.CHECK:
-            return _incomplete(cache)
+            return _incomplete(request)
         download(base_url + "/" + index_path.name, index_path)
     files[Index.PATH] = FileDigest.from_file(index_path)
 
@@ -420,7 +435,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         if manifest is not None and cache_is_valid(manifest, cache, tables, extra_files):
             report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
             return ExitCode.SUCCESS
-        return _incomplete(cache)
+        return _incomplete(request)
 
     bundle_records: dict[str, list[FileRecord]] = {}
     for record in extra_records:

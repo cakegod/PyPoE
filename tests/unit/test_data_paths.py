@@ -13,18 +13,27 @@ def test_latest_build_reads_current_json(monkeypatch):
         def read(self):
             return b'{"games": {"poe1": "3.30.0.9", "poe2": "1.0.0.2.5"}}'
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: Response())
+    def read_version(request, **kwargs):
+        assert request.full_url == fetch.CURRENT_URL
+        assert request.get_header("User-agent").startswith("PyPoE/")
+        return Response()
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", read_version)
     assert fetch.latest_build(fetch.FetchGame.POE2).value == "1.0.0.2.5"
     assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
 
 
-def test_latest_build_falls_back_to_the_same_game(monkeypatch):
+def test_latest_build_falls_back_to_the_same_game(monkeypatch, capsys):
     def offline(*args, **kwargs):
         raise OSError("offline")
 
     monkeypatch.setattr(fetch.urllib.request, "urlopen", offline)
     assert fetch.latest_build(fetch.FetchGame.POE2) == data_paths.DEFAULT_BUILD
     assert fetch.latest_build(fetch.FetchGame.POE1) == data_paths.DEFAULT_BUILD_POE1
+    warnings = capsys.readouterr().err
+    assert "offline" in warnings
+    assert data_paths.DEFAULT_BUILD.value in warnings
+    assert data_paths.DEFAULT_BUILD_POE1.value in warnings
 
 
 def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch):

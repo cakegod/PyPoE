@@ -3,31 +3,28 @@
 https://poe2wiki.net
 """
 
-import codecs
 import math
 import os
 import re
-import struct
 import warnings
 from collections import OrderedDict
 from collections.abc import Mapping
-from dataclasses import dataclass
-from functools import partialmethod
 
 from PIL import Image
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
+from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.arguments import add_item_filter_arguments
-from PyPoE.wiki.columns import Column, ColumnMap, positive, present
+from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
-from PyPoE.wiki.images import _shade_gem
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
+from PyPoE.wiki.items import ItemBuilder, ItemTitles, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gem_infobox import (
     GEM_CLASSES,
@@ -38,88 +35,11 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
-from PyPoE.wiki.selection import ItemSelection
 from PyPoE.wiki.wikitext import TemplateMatch
-
-
-def log_error(msg, func):
-    def wrapped(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except Exception:
-            warnings.warn(msg, stacklevel=2)
-            raise
-
-    return wrapped
-
-
-@dataclass
-class GemShadeConstants:
-    hue_factor: float
-    sat_factor: float
-    val_factor: float
-    lum_factor: float
-
-
-def gemshade_constants_from_hex(hex_text: str):
-    buf = codecs.decode(hex_text.replace(" ", ""), "hex")
-    return GemShadeConstants(*struct.unpack("<ffff", buf))
 
 
 def _skip(*_):
     return False
-
-
-def _type_factory(
-    data_file: str,
-    data_mapping: ColumnMap,
-    index_column="BaseItemType",
-    row_index=None,
-    function=None,
-    fail_condition=False,
-    skip_warning=False,
-):
-    def func(self, infobox, base_item_type, extended_type=None):
-        file: Table = self.rr[data_file]
-        data_type = extended_type or base_item_type
-        idx = data_type[row_index] if row_index else data_type.rowid
-
-        file.ensure_index(index_column)
-
-        data: DatRecord | list[DatRecord] = []
-        try:
-            data = file.index[index_column][idx]
-        except KeyError:
-            pass
-        if not data:
-            if not skip_warning:
-                warnings.warn(f'Missing {data_file} info for "{base_item_type["Name"]}"')
-            return fail_condition
-        elif not isinstance(data, DatRecord):
-            # Handle missing @unique on schema column
-            if len(data) == 1:
-                data = data[0]
-            else:
-                raise Exception(f"Multiple matches found for {game_id(base_item_type)}")
-
-        parser.apply_simple_column_map(infobox, data_mapping, data)
-
-        if function:
-            function(self, infobox, base_item_type, data)
-
-        return True
-
-    return log_error(f"type_factory error for {data_file}", func)
-
-
-SHADE_LUT: dict[(str, int), GemShadeConstants] = {
-    ("str", 1): gemshade_constants_from_hex("60 E5 50 BD 6F 12 83 BD 4E 62 90 3E 08 AC 1C 3F"),
-    ("str", 2): gemshade_constants_from_hex("60 E5 50 BE B6 F3 7D 3E 33 33 B3 BE BA 49 4C 3F"),
-    ("dex", 1): gemshade_constants_from_hex("9A 99 19 BE F4 FD 54 BD D1 22 5B 3E F0 A7 46 3F"),
-    ("dex", 2): gemshade_constants_from_hex("B8 1E 85 3E 0A D7 A3 3D 19 04 16 BF 23 DB 39 3F"),
-    ("int", 1): gemshade_constants_from_hex("AE 47 E1 BD AE 47 61 BE 0A D7 23 BD 00 00 80 3F"),
-    ("int", 2): gemshade_constants_from_hex("8F C2 75 3D 0A D7 23 3D 0A D7 A3 BD 00 00 80 3F"),
-}
 
 
 class WikiCondition(parser.WikiCondition):
@@ -240,18 +160,14 @@ class ItemsHandler(ExporterHandler):
             self.add_image_arguments(parser)
 
 
-class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
+class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
     # Select the item first, then read the translations needed by its renderer.
     _files = []
     _LOCALIZED_TRANSLATIONS = True
 
-    _item_column_index_filter = partialmethod(
-        SkillParserShared._column_index_filter,
-        dat_file_name="BaseItemTypes.dat64",
-        error_msg="Several items have not been found:\n%s",
-    )
+    _CLASS_KEY = "ItemClass"
 
     # Item inventory icons are scaled down so that this is the largest dimension
     _ICON_MAX_DIMENSION = 420
@@ -1163,24 +1079,15 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         else:
             self.rr2 = None
         # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
-        self._skipped_items = self._build_skip_list(
-            include_gems=getattr(kwargs.get("parsed_args"), "include_gems", False),
-        )
+        if getattr(kwargs.get("parsed_args"), "include_gems", False):
+            self._EXCLUDE_CLASSES = set(self._EXCLUDE_CLASSES) - GEM_CLASSES
 
-    def _build_skip_list(self, *, include_gems=False):
-        excluded = self._EXCLUDE_CLASSES - GEM_CLASSES if include_gems else self._EXCLUDE_CLASSES
-        skip_list = set()
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if game_id(item["ItemClass"]) in excluded or game_id(item) in self._SKIP_ITEMS_BY_ID:
-                skip_list.add(game_id(item))
-            elif game_id(item["ItemClass"]) in self._ITEM_SKIP_PATTERNS:
-                for pattern in self._ITEM_SKIP_PATTERNS[game_id(item["ItemClass"])]:
-                    if re.search(pattern, game_id(item), flags=re.IGNORECASE):
-                        skip_list.add(game_id(item))
-        return skip_list
-
-    def _in_skip_list(self, item):
-        return item and game_id(item) in self._skipped_items
+    _titles = ItemTitles(
+        _NAME_OVERRIDE_BY_ID,
+        _NAME_APPENDIX_BY_ID,
+        _NAME_OVERRIDE_BY_ID_2,
+        _FORCE_INVENTORY_ICON_BY_ID,
+    )
 
     def _skill_gem(self, infobox: OrderedDict, base_item_type):
         gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
@@ -1335,19 +1242,19 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         )
         return True
 
-    _type_attribute = _type_factory(
-        data_file="AttributeRequirements.dat64",
-        data_mapping=(
+    _type_attribute = poe2_component(
+        "AttributeRequirements.dat64",
+        columns=(
             Column("ReqStr", "required_strength", when=positive),
             Column("ReqDex", "required_dexterity", when=positive),
             Column("ReqInt", "required_intelligence", when=positive),
         ),
-        fail_condition=True,
+        missing="warn",
     )
 
-    _type_armour = _type_factory(
-        data_file="ArmourTypes.dat64",
-        data_mapping=(
+    _type_armour = poe2_component(
+        "ArmourTypes.dat64",
+        columns=(
             Column("Armour", "armour_min", when=positive),
             Column("Armour", "armour_max", when=positive),
             Column("Evasion", "evasion_min", when=positive),
@@ -1363,9 +1270,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         ),
     )
 
-    _type_shield = _type_factory(
-        data_file="ShieldTypes.dat64",
-        data_mapping=(Column("Block", "block"),),
+    _type_shield = poe2_component(
+        "ShieldTypes.dat64",
+        columns=(Column("Block", "block"),),
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -1384,30 +1291,30 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 self._format_lines([parser.make_inter_wiki_links(line) for line in tr.lines])
             )
 
-    _type_flask = _type_factory(
-        data_file="Flasks.dat64",
-        data_mapping=(
+    _type_flask = poe2_component(
+        "Flasks.dat64",
+        columns=(
             Column("LifePerUse", "flask_life", when=positive),
             Column("ManaPerUse", "flask_mana", when=positive),
             Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
             Column("BuffDefinition", "buff_id", game_id, when=bool),
         ),
-        function=_apply_flask_buffs,
+        extra=_apply_flask_buffs,
     )
 
-    _type_flask_charges = _type_factory(
-        data_file="ComponentCharges.dat64",
-        index_column="BaseItemTypesKey",
-        row_index="Id",
-        data_mapping=(
+    _type_flask_charges = poe2_component(
+        "ComponentCharges.dat64",
+        key="BaseItemTypesKey",
+        source="Id",
+        columns=(
             Column("MaxCharges", "charges_max"),
             Column("PerCharge", "charges_per_use"),
         ),
     )
 
-    _type_weapon = _type_factory(
-        data_file="WeaponTypes.dat64",
-        data_mapping=(
+    _type_weapon = poe2_component(
+        "WeaponTypes.dat64",
+        columns=(
             Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
             Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
             Column("DamageMin", "physical_damage_min"),
@@ -1417,15 +1324,15 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         ),
     )
 
-    _type_spirit = _type_factory(
-        data_file="ItemSpirit.dat64",
-        data_mapping=(Column("SpiritGranted", "spirit", when=present),),
-        fail_condition=True,
+    _type_spirit = poe2_component(
+        "ItemSpirit.dat64",
+        columns=(Column("SpiritGranted", "spirit", when=present),),
+        missing="warn",
     )
 
-    _type_quest_item = _type_factory(
-        data_file="QuestItems.dat64",
-        data_mapping=(
+    _type_quest_item = poe2_component(
+        "QuestItems.dat64",
+        columns=(
             Column(
                 "HelpText", "help_text", lambda v: parser.process_keywords(v["Text"]), when=bool
             ),
@@ -1456,23 +1363,22 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         return True
 
-    _type_currency = _type_factory(
-        data_file="CurrencyItems.dat64",
-        data_mapping=(
+    _type_currency = poe2_component(
+        "CurrencyItems.dat64",
+        columns=(
             Column("StackSize", "stack_size"),
             Column("Description", "description", when=bool),
             Column("Directions", "help_text", when=bool),
             Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
         ),
-        function=_currency_extra,
-        fail_condition=True,
+        extra=_currency_extra,
+        missing="warn",
     )
 
-    _type_tiered_currency = _type_factory(
-        data_file="TieredCurrency.dat64",
-        data_mapping=(Column("MinimumModLevel", "crafting_mod_level_min", when=bool),),
-        fail_condition=True,
-        skip_warning=True,
+    _type_tiered_currency = poe2_component(
+        "TieredCurrency.dat64",
+        columns=(Column("MinimumModLevel", "crafting_mod_level_min", when=bool),),
+        missing="ignore",
     )
 
     def _type_map_extra(self, infobox, base_item_type, waystone):
@@ -1485,10 +1391,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         return True
 
-    _type_map = _type_factory(
-        data_file="Maps.dat64",
-        data_mapping=(Column("Tier", "map_tier"),),
-        function=_type_map_extra,
+    _type_map = poe2_component(
+        "Maps.dat64",
+        columns=(Column("Tier", "map_tier"),),
+        extra=_type_map_extra,
     )
 
     def _type_essence_extra(self, infobox, base_item_type, essence):
@@ -1525,32 +1431,29 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         return True
 
-    _type_essence = _type_factory(
-        data_file="Essences.dat64",
-        data_mapping=(Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),),
-        function=_type_essence_extra,
-        fail_condition=True,
-        skip_warning=True,
+    _type_essence = poe2_component(
+        "Essences.dat64",
+        columns=(Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),),
+        extra=_type_essence_extra,
+        missing="ignore",
     )
 
-    _type_liquid_emotion = _type_factory(
-        data_file="BlightCraftingItems.dat64",
-        data_mapping=(
+    _type_liquid_emotion = poe2_component(
+        "BlightCraftingItems.dat64",
+        columns=(
             Column("Tier", "liquid_emotion_tier"),
             Column("EnchantedMod", "liquid_emotion_mod", game_id, when=bool),
         ),
-        fail_condition=True,
-        skip_warning=True,
+        missing="ignore",
     )
 
-    _type_abyss_bones = _type_factory(
-        data_file="AbyssBenchTicketTypes.dat64",
-        data_mapping=(
+    _type_abyss_bones = poe2_component(
+        "AbyssBenchTicketTypes.dat64",
+        columns=(
             Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
             Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
         ),
-        fail_condition=True,
-        skip_warning=True,
+        missing="ignore",
     )
 
     def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
@@ -1619,9 +1522,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
         return True
 
-    _type_soulcore = _type_factory(
-        data_file="SoulCores.dat64",
-        data_mapping=(
+    _type_soulcore = poe2_component(
+        "SoulCores.dat64",
+        columns=(
             Column("RequiredLevel", "required_level", when=positive),
             Column(
                 "Limit",
@@ -1646,7 +1549,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 when=bool,
             ),
         ),
-        function=_type_soulcore_extra,
+        extra=_type_soulcore_extra,
     )
 
     def _type_uncutgem(self, infobox, base_item_type):
@@ -1675,57 +1578,61 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     This defines the expected data elements for an item class.
     """
     _cls_map = {
-        # Jewellery
-        "Amulet": (_type_inherent_skill, _type_level),
-        "Ring": (_type_inherent_skill, _type_level),
-        "Belt": (_type_inherent_skill, _type_level),
-        # Armour types
-        "Gloves": (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
-        "Boots": (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
-        "Body Armour": (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
-        "Helmet": (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
+        **dict.fromkeys(
+            ("Amulet", "Ring", "Belt", "Quiver", "Wand", "Staff", "TrapTool"),
+            (_type_inherent_skill, _type_level),
+        ),
+        **dict.fromkeys(
+            ("Gloves", "Boots", "Body Armour", "Helmet", "Focus"),
+            (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
+        ),
         "Shield": (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
         "Buckler": (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
-        "Focus": (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
-        # Martial weapons
-        "Claw": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Dagger": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "One Hand Sword": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "One Hand Axe": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "One Hand Mace": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Bow": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Two Hand Sword": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Two Hand Axe": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Two Hand Mace": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Talisman": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "FishingRod": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Warstaff": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Spear": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Crossbow": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Flail": (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        "Quiver": (_type_inherent_skill, _type_level),
-        # Caster weapons
-        "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),
-        "Wand": (_type_inherent_skill, _type_level),
-        "Staff": (_type_inherent_skill, _type_level),
-        "TrapTool": (_type_inherent_skill, _type_level),
-        # Flasks
-        "LifeFlask": (_type_level, _type_flask, _type_flask_charges),
-        "ManaFlask": (_type_level, _type_flask, _type_flask_charges),
-        "UtilityFlask": (_type_level, _type_flask, _type_flask_charges),  # Aka charm
-        # Gems
-        "Active Skill Gem": (_skill_gem,),
-        "Support Skill Gem": (
-            _type_level,
-            _skill_gem,
+        **dict.fromkeys(
+            (
+                "Claw",
+                "Dagger",
+                "One Hand Sword",
+                "One Hand Axe",
+                "One Hand Mace",
+                "Bow",
+                "Two Hand Sword",
+                "Two Hand Axe",
+                "Two Hand Mace",
+                "Talisman",
+                "FishingRod",
+                "Warstaff",
+                "Spear",
+                "Crossbow",
+                "Flail",
+            ),
+            (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
         ),
+        "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),
+        **dict.fromkeys(
+            ("LifeFlask", "ManaFlask", "UtilityFlask"),
+            (_type_level, _type_flask, _type_flask_charges),
+        ),
+        "Active Skill Gem": (_skill_gem,),
         "Meta Skill Gem": (_skill_gem,),
-        # Uncut gems
-        "UncutSkillGemStackable": (_type_uncutgem,),
-        "UncutSupportGemStackable": (_type_uncutgem,),
-        "UncutReservationGemStackable": (_type_uncutgem,),
-        # Currency-like items
-        "Currency": (_type_currency,),
+        "Support Skill Gem": (_type_level, _skill_gem),
+        **dict.fromkeys(
+            ("UncutSkillGemStackable", "UncutSupportGemStackable", "UncutReservationGemStackable"),
+            (_type_uncutgem,),
+        ),
+        **dict.fromkeys(
+            (
+                "Currency",
+                "Omen",
+                "IncubatorStackable",
+                "BrequelFruit",
+                "DivinationCard",
+                "MapFragment",
+                "Breachstone",
+                "InstanceLocalItem",
+            ),
+            (_type_currency,),
+        ),
         "StackableCurrency": (
             _type_currency,
             _type_tiered_currency,
@@ -1733,28 +1640,20 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             _type_liquid_emotion,
             _type_abyss_bones,
         ),
-        "SoulCore": (
-            _type_currency,
-            _type_soulcore,
+        "SoulCore": (_type_currency, _type_soulcore),
+        "Map": (_type_map,),
+        **dict.fromkeys(
+            (
+                "TowerAugmentation",
+                "ExpeditionLogbook",
+                "PinnacleKey",
+                "UltimatumKey",
+                "ItemisedSanctum",
+                "Relic",
+            ),
+            (),
         ),
-        "Omen": (_type_currency,),
-        "IncubatorStackable": (_type_currency,),
-        "BrequelFruit": (_type_currency,),
-        "DivinationCard": (_type_currency,),
-        # Misc
-        "Map": (_type_map,),  # Aka waystone
-        "MapFragment": (_type_currency,),
-        "TowerAugmentation": (),  # Aka tablets
-        "Breachstone": (_type_currency,),
-        "ExpeditionLogbook": (),
-        "PinnacleKey": (),
         "QuestItem": (_type_quest_item,),
-        "UltimatumKey": (),
-        # Sanctum
-        "ItemisedSanctum": (),  # Aka trial coins
-        "Relic": (),
-        # Other
-        "InstanceLocalItem": (_type_currency,),
     }
 
     _conflict_active_skill_gem_ids = frozenset(
@@ -1794,16 +1693,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         "DivinationCard": _conflict_name,
         "MiscMapItem": _conflict_name,
     }
-
-    def by_id(self, parsed_args):
-        return self._export(
-            parsed_args, self._item_column_index_filter(column_id="Id", arg_list=parsed_args.id)
-        )
-
-    def by_name(self, parsed_args):
-        return self._export(
-            parsed_args, self._item_column_index_filter(column_id="Name", arg_list=parsed_args.name)
-        )
 
     def _load_base_it(self, inherits: str):
         """Read one base .it file per run and reuse it for later items."""
@@ -1889,79 +1778,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         for i, mod in enumerate(base_item_type["Implicit_Mods"]):
             infobox["implicit%s" % (i + 1)] = game_id(mod)
 
-    def _name_items_for(self, rr, language):
-        """Map each base item name to its usable rows once per language."""
-        cache = getattr(self, "_name_items_by_language", None)
-        if cache is None:
-            cache = self._name_items_by_language = {}
-        key = (language, id(rr))
-        mapping = cache.get(key)
-        if mapping is None:
-            mapping = {}
-            for item in rr["BaseItemTypes.dat64"]:
-                if self._in_skip_list(item):
-                    continue
-                mapping.setdefault(item["Name"], []).append(item)
-            cache[key] = mapping
-        return mapping
-
-    def _process_name_conflicts(self, infobox, base_item_type, language):
-        rr = self.rr2 if language != self._language else self.rr
-        # Get the base item of other language
-        base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
-
-        name = infobox.get("name", base_item_type["Name"])
-        cls_id = game_id(base_item_type["ItemClass"])
-        m_id = game_id(base_item_type)
-        override = self._NAME_OVERRIDE_BY_ID[language].get(m_id)
-        override_2 = self._NAME_OVERRIDE_BY_ID_2[language].get(m_id)
-        appendix = self._NAME_APPENDIX_BY_ID[language].get(m_id)
-
-        if override is not None:
-            name = override
-            infobox["inventory_icon"] = name
-        if override_2 is not None:
-            name = override_2
-            infobox["name"] = name
-        if appendix is not None:
-            name += appendix
-            if appendix != "":
-                infobox["inventory_icon"] = name
-        else:
-            items = self._name_items_for(rr, language).get(name, [])
-            if len(items) > 1:
-                resolver = self._conflict_resolver_map.get(cls_id)
-                if resolver:
-                    name = resolver(self, infobox, base_item_type, rr, language)
-                    if name is None:
-                        console(
-                            'Unresolved ambiguous item "%s" with name "%s". Skipping'
-                            % (m_id, infobox["name"]),
-                            msg=Msg.warning,
-                        )
-                        return
-                    console(
-                        'Name conflict resolved for item "%s" with name "%s": "%s"'
-                        % (m_id, infobox["name"], name),
-                        msg=Msg.warning,
-                    )
-                else:
-                    console(
-                        'Unresolved ambiguous item "%s" with name "%s". Skipping'
-                        % (m_id, infobox["name"]),
-                        msg=Msg.warning,
-                    )
-                    console(
-                        'No name conflict handler defined for item class ID "%s"' % cls_id,
-                        msg=Msg.warning,
-                    )
-                    return
-
-        if m_id in self._FORCE_INVENTORY_ICON_BY_ID:
-            infobox["inventory_icon"] = self._FORCE_INVENTORY_ICON_BY_ID.get(m_id)
-
-        return name
-
     def _export(self, parsed_args, items):
         self._parsed_args = parsed_args
         gem_inventory = getattr(parsed_args, "gem_inventory", False)
@@ -1970,11 +1786,6 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         self._image_init(parsed_args)
 
         r = ExporterResult()
-        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
-
-        if self._language != "English" and parsed_args.english_file_link:
-            self.rr2["BaseItemTypes.dat64"].ensure_index("Name")
-
         self.num_processed = 0
 
         for base_item_type in items:
@@ -2003,47 +1814,17 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             if not gem_inventory or getattr(parsed_args, "debug", False):
                 self._print_item_rowid(len(items), base_item_type)
 
-            infobox = OrderedDict()
-            self._process_base_item_type(base_item_type, infobox)
+            base_fields = OrderedDict()
+            self._process_base_item_type(base_item_type, base_fields)
 
-            funcs = self._cls_map.get(cls_id)
+            components = self._cls_map.get(cls_id, ())
             if getattr(self.specification, "poe2_patch", None) and cls_id in (
                 "Sceptre",
                 "Wand",
                 "Staff",
             ):
-                funcs = (*(funcs or ()), type(self)._type_attribute)
-            infoboxes = [infobox]
-            if funcs:
-                for f in funcs:
-                    next_infoboxes = []
-                    for item in infoboxes:
-                        try:
-                            result = f(self, item, base_item_type)
-                        except Exception as exc:
-                            if gem:
-                                raise
-                            console(
-                                f'ITEM_ERROR name="{name}" id="{m_id}" class="{cls_id}": '
-                                f"{type(exc).__name__}: {exc}",
-                                msg=Msg.error,
-                            )
-                            result = False
-                        if result is False:
-                            console(
-                                f'Required extra info for item "{name}" with class id '
-                                f'"{cls_id}" not found. Skipping.',
-                                msg=Msg.warning,
-                            )
-                            break
-                        elif result is True:
-                            # normal function - modified the infobox dict
-                            next_infoboxes.append(item)
-                        else:
-                            next_infoboxes.extend(result)
-                    infoboxes = next_infoboxes
-
-            for infobox in infoboxes:
+                components = (*components, type(self)._type_attribute)
+            for infobox in self._item_variants(base_fields, base_item_type, components, strict=gem):
                 # handle items with duplicate name entries
                 page = (
                     infobox["name"]
@@ -2062,7 +1843,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                     if icon:
                         infobox[key] = icon
                     else:
-                        infobox[key] = self.rr2["BaseItemTypes.dat64"][base_item_type.rowid]["Name"]
+                        infobox[key] = self._english_reader()["BaseItemTypes.dat64"][
+                            base_item_type.rowid
+                        ]["Name"]
 
                 inventory_icon = infobox.get("inventory_icon") or page
                 if ":" in inventory_icon:
@@ -2116,12 +1899,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
 
             def flask_icon_process(img: Image):
-                layer1 = img.crop((105, 0, 210, 212))
-                layer2 = img.crop((210, 0, 315, 212))
-                layer3 = img.crop((0, 0, 105, 212))
-                ico = Image.alpha_composite(layer1, Image.alpha_composite(layer2, layer3))
-                ico = self._resize_icon(ico)
-                return ico
+                return self._resize_icon(flask_icon(img, 105, 212))
 
             return flask_icon_process
         # if comp == constants.ITEM_VISUAL_COMPOSITIONS.GEM:

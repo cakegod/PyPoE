@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from argparse import Namespace
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Generic, NewType, TypeVar
 
@@ -52,7 +52,7 @@ class ColumnPattern:
 def _select_indexed(
     table: Table, column: str, terms: Iterable[object], error_message: str
 ) -> list[Row]:
-    table.build_index(column)
+    table.ensure_index(column)
     index = table.index[column]
     unique = column in table.specification.columns_unique
     rows: list[Row] = []
@@ -214,6 +214,36 @@ class _InternalExportSelection(_Selection, Generic[_Result]):
 class ItemSelection(_InternalExportSelection[_Result]):
     num_processed: int
     _ITEMS = "BaseItemTypes.dat64"
+    _CLASS_KEY = "ItemClassesKey"
+    _EXCLUDE_CLASSES: Collection[str]
+    _SKIP_ITEMS_BY_ID: Collection[str]
+    _ITEM_SKIP_PATTERNS: Mapping[str, Collection[str]]
+    _ITEM_NOT_FOUND = "Several arguments have not been found:\n%s"
+
+    def by_id(self, parsed_args: Namespace) -> _Result:
+        rows = self._index_ids(self._ITEMS, parsed_args.id, self._ITEM_NOT_FOUND)
+        return self._export(parsed_args, rows)
+
+    def by_name(self, parsed_args: Namespace) -> _Result:
+        rows = self._index(self._ITEMS, "Name", parsed_args.name, self._ITEM_NOT_FOUND)
+        return self._export(parsed_args, rows)
+
+    def _in_skip_list(self, item: Row) -> bool:
+        if not item:
+            return False
+        metadata_id = game_id(item)
+        if metadata_id in self._SKIP_ITEMS_BY_ID:
+            return True
+        class_id = game_id(item[self._CLASS_KEY])
+        return class_id in self._EXCLUDE_CLASSES or any(
+            re.search(pattern, metadata_id, flags=re.IGNORECASE)
+            for pattern in self._ITEM_SKIP_PATTERNS.get(class_id, ())
+        )
+
+    def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
+        table = reader[self._ITEMS]
+        table.ensure_index("Name")
+        return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
 
     def by_rowid(self, parsed_args: Namespace) -> _Result:
         return self._export(parsed_args, self._window(self._ITEMS, parsed_args))
@@ -231,7 +261,7 @@ class ItemSelection(_InternalExportSelection[_Result]):
         if class_ids:
             selected: list[DatRecord] = []
             for item in items:
-                item_class: object = item["ItemClassesKey"]
+                item_class: object = item[self._CLASS_KEY]
                 if (
                     isinstance(item_class, (DatRecord, IndexResult))
                     and game_id(item_class) in class_ids

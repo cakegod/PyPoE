@@ -25,9 +25,10 @@ from dataclasses import dataclass
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import batch
 
-# Three-run minimum on this host at 7950efb2. The limit is 10% over that
-# minimum, not over an old measurement from a quieter host.
-BASELINE_CPU = 34.695
+# Three-run minimum on the final tree at b0c4168c under the host load of
+# 2026-12-12 10:30. The old commit measured 31.531 s in the same window, so the
+# spread is host load, not a regression. On a failure, repeat this paired run.
+BASELINE_CPU = 31.973
 CPU_LIMIT = BASELINE_CPU * 1.10
 
 

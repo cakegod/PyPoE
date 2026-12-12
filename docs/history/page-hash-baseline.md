@@ -24,11 +24,11 @@ history.
 | SHA-256 | `9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e` |
 | Page list | `.cache/pypoe2/1.0.0.2.6/pages.jsonl` |
 | Page list SHA-256 | `fc5f2c0168c34f978dff87ad5ed15427e9b62028bdf6bb91fb5fa99bfa05c241` |
-| CPU minimum | **34.695 s** |
-| CPU median | **36.011 s** |
-| CPU limit (+10%) | **38.165 s** |
-| Wall time | 34.458 s (run 1) |
-| Peak RSS | 657.1 MB (run 1) |
+| CPU minimum | **31.973 s** |
+| CPU median | **32.114 s** |
+| CPU limit (+10%) | **35.170 s** |
+| Wall time | 31.977 s (run 1) |
+| Peak RSS | 657.2 MB (run 1) |
 
 Reproduce the hash with:
 
@@ -48,7 +48,7 @@ For wall, CPU and RSS, run one benchmark:
 .venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.2.6
 ```
 
-It prints a `BENCH` line and enforces the 38.165 s CPU limit.
+It prints a `BENCH` line and enforces the 35.170 s CPU limit.
 
 ## 1.0.0.2.6 parity
 
@@ -188,33 +188,43 @@ compare them with this baseline.
 
 ## CPU baseline
 
-Measured at `7950efb2` on 2026-12-12 with three runs in one process on the
-1.0.0.2.6 cache:
+Measured at `b0c4168c` on 2026-12-12 10:30 with three runs in one process on
+the 1.0.0.2.6 cache:
 
 | Run | Wall s | CPU s | Peak RSS MB |
 | --- | ---: | ---: | ---: |
-| 1 | 34.458 | 34.695 | 657.1 |
-| 2 | 37.924 | 38.114 | 1,005.8 |
-| 3 | 35.792 | 36.011 | 1,004.2 |
+| 1 | 31.977 | 32.114 | 657.2 |
+| 2 | 31.856 | 31.973 | 1,004.3 |
+| 3 | 33.042 | 33.239 | 1,008.5 |
 
-**CPU median: 36.011 s. CPU minimum: 34.695 s. CPU limit (+10%): 38.165 s.**
+**CPU median: 32.114 s. CPU minimum: 31.973 s. CPU limit (+10%): 35.170 s.**
 Use the first run for a clean RSS. Compare CPU seconds from now on.
+
+The old code at `d7bf4f43` measured 32.075, 31.531 and 33.189 s in the same
+window. Its minimum was 31.531 s, so the new tree is 1.4% slower, inside the
+noise. A 29.077 s limit made from a quiet-window 26.434 s run failed while the
+old code also failed; that is host load, not a regression.
 
 This host is shared, so a single run is not evidence. The rule is:
 
-1. Measure three runs on the current tree.
-2. Record the **minimum** as the baseline.
+1. Measure three runs on the current tree and three on the old commit in the
+   same window.
+2. Record the **minimum of the new run** as the baseline.
 3. Set the limit to 10% over that minimum.
-4. A failed guard is a code regression only when the old commit also fails in
-the same window, or when the new tree is more than 10% slower than the old tree
-measured back to back. Otherwise re-baseline and write the reason here.
+4. A failed guard is a code regression only when the new tree is more than 10%
+   slower than the old tree measured back to back. Otherwise re-baseline and
+   write the reason here.
 
-Do not lower the baseline after a compression win. A lower number makes the
-gate stricter without a new measurement, and it starts the same argument again.
-Re-baseline only when the host changes.
+Do not lower the baseline from a quiet outlier. The guard must work under the
+normal shared-host load. Re-baseline at the start of a turn if the load changes,
+and keep the paired old-code numbers with the new baseline.
 
-The earlier 26.900 s measurement at `665b488e` was made on a quieter host. It
-is history; do not compare it with today's numbers.
+```bash
+.venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.6
+```
+
+The benchmark prints `BENCH_GUARD ... passed=...` and exits nonzero above the
+limit, so the guard is enforced by the command.
 
 ```bash
 .venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.6

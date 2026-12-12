@@ -68,9 +68,6 @@ class ITFile(AbstractKeyValueFile):
 
     EXTENSION = ".it"
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
 
 @doc(append=AbstractKeyValueFileCache)
 class ITFileCache(AbstractKeyValueFileCache[ITFile]):

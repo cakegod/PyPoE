@@ -1,10 +1,19 @@
-"""Read and conditionally edit existing PoE2Wiki articles through the Action API."""
+"""Revision-pinned MediaWiki reads and writes for PoE2Wiki."""
 
+import time
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 import requests
 
 API_URL = "https://www.poe2wiki.net/api.php"
+MAX_TITLES = 50
+
+
+class WikiRefusal(ValueError):
+    def __init__(self, code: str, info: str) -> None:
+        super().__init__(f"PoE2Wiki refused the request ({code}): {info}")
+        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,74 +23,143 @@ class Snapshot:
     revision: int
     text: str
     server_time: str
+    namespace: int = 0
+    model: str = "wikitext"
 
+    @property
+    def missing(self) -> bool:
+        return self.page_id == 0
 
-class WikiAPI:
-    def __init__(self) -> None:
-        self.session = requests.Session()
-        self.session.headers["User-Agent"] = (
-            "PyPoE guided wiki updater (https://github.com/Project-Path-of-Exile-Wiki/PyPoE)"
-        )
-        self.account = ""
-        self.csrf = ""
-
-    def _request(self, method: str, **values: str | int) -> dict:
-        data = {"format": "json", "formatversion": "2", **values}
-        try:
-            response = self.session.request(
-                method,
-                API_URL,
-                params=data if method == "GET" else None,
-                data=data if method == "POST" else None,
-                timeout=(10, 30),
-                allow_redirects=False,
-            )
-            if response.status_code != 200:
-                raise ValueError(f"PoE2Wiki returned HTTP {response.status_code}")
-            result = response.json()
-        except requests.RequestException as exc:
-            raise ValueError(
-                "Could not reach PoE2Wiki. No edit will be retried automatically."
-            ) from exc
-        if not isinstance(result, dict):
-            raise ValueError("PoE2Wiki returned an unexpected response")
-        if error := result.get("error"):
-            raise ValueError(f"PoE2Wiki refused the request ({error['code']}): {error['info']}")
-        return result
-
-    def snapshot(self, title: str) -> Snapshot:
-        if not title.strip() or any(ch in title for ch in "|\r\n"):
-            raise ValueError("Enter one wiki article title per argument")
-        result = self._request(
-            "GET",
-            action="query",
-            titles=title,
-            redirects=1,
-            prop="revisions",
-            rvprop="ids|content|contentmodel",
-            rvslots="main",
-            curtimestamp=1,
-        )
-        pages = result["query"]["pages"]
-        if len(pages) != 1:
-            raise ValueError(f"Could not resolve a single page for {title!r}")
-        page = pages[0]
-        if page.get("missing") or page.get("invalid") or page.get("ns") != 0:
-            raise ValueError(f"{title!r} is not an existing main-namespace article")
+    @classmethod
+    def from_page(cls, page: dict, timestamp: str) -> "Snapshot":
+        title = page["title"]
+        if page.get("missing"):
+            return cls(title, 0, 0, "", timestamp, page["ns"], page.get("contentmodel", "wikitext"))
         revisions = page.get("revisions", [])
         if len(revisions) != 1:
             raise ValueError(f"Could not read the current revision of {title!r}")
         revision = revisions[0]
         slot = revision["slots"]["main"]
-        if slot.get("contentmodel") != "wikitext" or not isinstance(slot.get("content"), str):
-            raise ValueError(f"{title!r} is not a readable wikitext article")
-        return Snapshot(
-            page["title"],
+        if not isinstance(slot.get("content"), str):
+            raise ValueError(f"Could not read the content of {title!r}")
+        return cls(
+            title,
             page["pageid"],
             revision["revid"],
             slot["content"],
-            result["curtimestamp"],
+            timestamp,
+            page["ns"],
+            slot["contentmodel"],
         )
+
+
+class WikiAPI:
+    def __init__(self) -> None:
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
+        self.account = ""
+        self.csrf = ""
+
+    def _request(self, method: str, **values: str | int) -> dict:
+        data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
+        reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
+        for attempt in range(4):
+            delay = 5 * 2**attempt
+            try:
+                response = self.session.request(
+                    method,
+                    API_URL,
+                    params=data if method == "GET" else None,
+                    data=data if method == "POST" else None,
+                    timeout=(10, 60),
+                    allow_redirects=False,
+                )
+            except requests.RequestException as exc:
+                if reading and attempt < 3 and not isinstance(exc, requests.exceptions.ProxyError):
+                    time.sleep(delay)
+                    continue
+                raise ValueError(
+                    "Could not reach PoE2Wiki. No edit will be retried automatically."
+                ) from exc
+            retry = response.headers.get("Retry-After", "")
+            if retry.isdecimal():
+                delay = max(delay, int(retry))
+            if response.status_code != 200:
+                if reading and attempt < 3 and response.status_code in {429, 502, 503, 504}:
+                    time.sleep(delay)
+                    continue
+                raise ValueError(f"PoE2Wiki returned HTTP {response.status_code}")
+            try:
+                result = response.json()
+            except ValueError as exc:
+                raise ValueError("PoE2Wiki returned an unreadable response") from exc
+            if not isinstance(result, dict):
+                raise ValueError("PoE2Wiki returned an unexpected response")
+            if not (error := result.get("error")):
+                return result
+            # Explicit refusal is safe to retry. Never replay a write with an unknown outcome.
+            if attempt == 3 or error["code"] not in {"maxlag", "ratelimited", "readonly"}:
+                raise WikiRefusal(error["code"], error.get("info", ""))
+            time.sleep(delay)
+        raise AssertionError("unreachable")
+
+    def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
+        """Resolve normalization and redirects by name, never by API result order.
+
+        Missing, directly requested titles have page_id zero. Invalid targets, redirect
+        loops and redirects to missing pages cannot be created through an alias.
+        """
+        names = list(dict.fromkeys(titles))
+        if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
+            raise ValueError("Enter one wiki page title per argument")
+        found = {}
+        for start in range(0, len(names), MAX_TITLES):
+            group = names[start : start + MAX_TITLES]
+            result = self._request(
+                "GET" if len(group) == 1 else "POST",
+                action="query",
+                titles="|".join(group),
+                redirects=1,
+                prop="revisions",
+                rvprop="ids|content|contentmodel",
+                rvslots="main",
+                curtimestamp=1,
+            )
+            query = result["query"]
+            pages = {
+                p["title"]: Snapshot.from_page(p, result["curtimestamp"])
+                for p in query.get("pages", [])
+                if not p.get("invalid")
+            }
+            normal = {p["from"]: p["to"] for p in query.get("normalized", [])}
+            redirects = {p["from"]: p["to"] for p in query.get("redirects", [])}
+            for name in group:
+                title = normal.get(name, name)
+                seen = set()
+                while title in redirects and title not in seen:
+                    seen.add(title)
+                    title = redirects[title]
+                page = pages.get(title)
+                found[name] = None if title in seen or (seen and page and page.missing) else page
+        return found
+
+    def snapshot(self, title: str) -> Snapshot:
+        page = self.snapshots([title])[title]
+        if page is None or page.missing or page.namespace != 0:
+            raise ValueError(f"{title!r} is not an existing main-namespace article")
+        if page.model != "wikitext":
+            raise ValueError(f"{title!r} is not a readable wikitext article")
+        return page
+
+    def listings(self, kind: str, **values: str | int) -> Iterator[dict]:
+        """Follow both MediaWiki continuation keys, including empty intermediate pages."""
+        more: dict = {}
+        while True:
+            result = self._request("GET", action="query", list=kind, **values, **more)
+            yield from result["query"][kind]
+            more = result.get("continue", {})
+            if not more:
+                return
 
     def login(self, username: str, password: str) -> None:
         tokens = self._request("GET", action="query", meta="tokens", type="login")["query"][
@@ -104,24 +182,39 @@ class WikiAPI:
         if not self.account or self.csrf == "+\\":
             raise ValueError("Could not establish an authenticated wiki session")
 
-    def save(self, base: Snapshot, text: str, build: str) -> None:
+    def save(
+        self,
+        base: Snapshot,
+        text: str,
+        build: str,
+        *,
+        summary: str = "update reviewed item data",
+        bot: bool = False,
+    ) -> int | None:
         if not self.account or not self.csrf:
             raise ValueError("Log in before publishing")
+        target: dict[str, str | int] = (
+            {"title": base.title, "createonly": 1, "contentmodel": base.model}
+            if base.missing
+            else {"pageid": base.page_id, "baserevid": base.revision, "nocreate": 1}
+        )
+        if bot:
+            target["bot"] = 1
         result = self._request(
             "POST",
             action="edit",
-            pageid=base.page_id,
             text=text,
-            summary=f"PyPoE/ExporterBot/{build}: update reviewed item data",
-            baserevid=base.revision,
+            summary=f"PyPoE/ExporterBot/{build}: {summary}",
             starttimestamp=base.server_time,
-            nocreate=1,
             maxlag=5,
             token=self.csrf,
             assertuser=self.account,
             **{"assert": "user"},
+            **target,
         )
-        if result.get("edit", {}).get("result") != "Success":
+        edit = result.get("edit", {})
+        if edit.get("result") != "Success":
             raise ValueError(
                 f"Could not confirm the edit to {base.title}. Check the wiki before retrying."
             )
+        return edit.get("newrevid")

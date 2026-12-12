@@ -1,0 +1,96 @@
+import json
+from dataclasses import replace
+from unittest.mock import Mock, call
+
+import pytest
+
+from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
+from PyPoE.wiki.poe2.release_writer import ReleaseWriter
+from PyPoE.wiki.poe2.update_api import Snapshot, WikiRefusal
+
+BUILD = "1.0.0.1"
+PAGES = [Snapshot(name, i, 100 + i, "old", "now") for i, name in enumerate(("A", "B", "C"), 1)]
+EDITS = [Change("items", page, "new") for page in PAGES]
+
+
+def simulate():
+    api = Mock()
+    api.save.side_effect = lambda base, *a, **k: base.revision + 1
+    api.snapshots.side_effect = lambda titles: {
+        p.title: replace(p, text="new", revision=p.revision + 1) for p in PAGES if p.title in titles
+    }
+    return api
+
+
+def test_preview_only_logs_old_and_new_bodies(tmp_path):
+    api, credentials = Mock(), Mock()
+    with ReleaseLog(tmp_path, BUILD, False) as log:
+        assert log.propose(EDITS[0])
+        ReleaseWriter(api, log, credentials).apply(EDITS)
+        assert not log.history.exists()
+        assert log.finish(True) == 0
+    credentials.assert_not_called()
+    api.save.assert_not_called()
+    plan = json.loads((log.directory / "plan.jsonl").read_text())
+    assert plan["before"] == "old" and plan["after"] == "new"
+
+
+def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(tmp_path):
+    api, credentials = simulate(), Mock(return_value=("Bot@Login", "Example password"))
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, credentials, batch_size=1, limit=2, delay=0)
+        writer.apply([c for c in EDITS if log.propose(c)])
+        assert log.finish(True) == 0
+    assert api.snapshots.call_count == 2
+    assert api.save.call_count == 2
+    assert log.counts["items"]["deferred"] == 1
+    credentials.assert_called_once()
+    history = log.history.read_text()
+    assert "Example password" not in history
+    assert [json.loads(row)["saved"] for row in history.splitlines()] == [None, 102, None, 103]
+    with ReleaseLog(tmp_path, BUILD, True) as rerun:
+        assert not rerun.propose(Change("items", replace(PAGES[0], revision=108), "new"))
+        assert rerun.counts["items"]["conflict"] == 1
+        assert rerun.propose(EDITS[-1])
+
+
+def test_skip_edit_conflicts_and_continue_other_pages(tmp_path):
+    api = simulate()
+    api.save.side_effect = [102, WikiRefusal("editconflict", "edited"), 104]
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), delay=0)
+        writer.apply([c for c in EDITS if log.propose(c)])
+        assert log.counts["items"]["conflict"] == 1
+        assert log.counts["items"]["saved"] == 2
+        assert log.finish(True) == 1
+
+
+def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_path):
+    api = simulate()
+    api.save.side_effect = [102, ValueError("No edit will be retried automatically.")]
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), delay=0)
+        with pytest.raises(ValueError, match="No edit"):
+            writer.apply([c for c in EDITS if log.propose(c)])
+        assert api.save.call_count == 2
+    with ReleaseLog(tmp_path, BUILD, True) as followup:
+        assert followup.last["A"]["saved"] == 102
+        assert followup.last["B"]["saved"] is None
+        assert "C" not in followup.last
+        assert followup.propose(EDITS[1])  # Same original revision is still present.
+        assert not followup.propose(
+            Change("items", replace(PAGES[1], revision=188, text="other"), "new")
+        )
+
+
+def test_failed_read_back_stops_before_the_next_batch(tmp_path):
+    api = Mock()
+    api.save.return_value = 102
+    api.snapshots.return_value = {"A": PAGES[0]}
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1, delay=0)
+        with pytest.raises(ValueError, match="Stopped"):
+            writer.apply([c for c in EDITS if log.propose(c)])
+        assert api.save.call_args_list == [
+            call(PAGES[0], "new", BUILD, summary=EDITS[0].summary, bot=True)
+        ]

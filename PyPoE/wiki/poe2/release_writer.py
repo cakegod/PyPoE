@@ -1,0 +1,102 @@
+"""Serial bot writes with bounded verification batches and an interruption journal."""
+
+import time
+from collections.abc import Callable, Sequence
+
+from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
+from PyPoE.wiki.poe2.update_api import WikiAPI, WikiRefusal
+
+_CONFLICTS = frozenset(
+    {"editconflict", "articleexists", "pagedeleted", "nocreate-missing", "missingtitle"}
+)
+_PROTECTED = frozenset(
+    {"protectedpage", "protectedtitle", "cascadeprotected", "titleblacklist-forbidden"}
+)
+
+
+class ReleaseWriter:
+    def __init__(
+        self,
+        api: WikiAPI,
+        log: ReleaseLog,
+        credentials: Callable[[], tuple[str, str]],
+        *,
+        batch_size: int = 25,
+        limit: int | None = None,
+        delay: float = 1.0,
+    ) -> None:
+        self.api = api
+        self.log = log
+        self.credentials = credentials
+        self.batch_size = batch_size
+        self.remaining = limit
+        self.delay = delay
+        self.logged_in = False
+        self.next_write = 0.0
+
+    def authenticate(self) -> None:
+        if not self.log.publish:
+            raise RuntimeError("Cannot authenticate a preview")
+        if not self.logged_in:
+            self.api.login(*self.credentials())
+            self.logged_in = True
+
+    def pace(self) -> None:
+        if (wait := self.next_write - time.monotonic()) > 0:
+            time.sleep(wait)
+        self.next_write = time.monotonic() + self.delay
+
+    def apply(self, changes: Sequence[Change]) -> None:
+        if not self.log.publish:
+            return
+        if self.remaining is not None:
+            for change in changes[self.remaining :]:
+                self.log.note(change.topic, "deferred", change.title, "Edit limit reached")
+            changes = changes[: self.remaining]
+            self.remaining -= len(changes)
+        for start in range(0, len(changes), self.batch_size):
+            self._batch(changes[start : start + self.batch_size])
+
+    def _batch(self, changes: Sequence[Change]) -> None:
+        self.authenticate()
+        saved: list[tuple[Change, int | None]] = []
+        try:
+            for change in changes:
+                self.pace()
+                self.log.checkpoint(change)
+                try:
+                    revision = self.api.save(
+                        change.base, change.text, self.log.build, summary=change.summary, bot=True
+                    )
+                except WikiRefusal as exc:
+                    if exc.code not in _CONFLICTS | _PROTECTED:
+                        raise
+                    status = "conflict" if exc.code in _CONFLICTS else "review"
+                    self.log.note(change.topic, status, change.title, str(exc))
+                    continue
+                saved.append((change, revision))
+        finally:
+            if saved:
+                self._verify(saved)
+
+    def _verify(self, saved: list[tuple[Change, int | None]]) -> None:
+        pages = self.api.snapshots([change.title for change, _ in saved])
+        failed = []
+        for change, revision in saved:
+            page = pages[change.title]
+            if (
+                page is None
+                or page.missing
+                or page.title != change.title
+                or (not change.base.missing and page.page_id != change.base.page_id)
+                or (revision and page.revision != revision)
+                or page.text != change.text
+            ):
+                self.log.note(
+                    change.topic, "error", change.title, "Could not verify the saved revision"
+                )
+                failed.append(change.title)
+            else:
+                self.log.checkpoint(change, page)
+        if failed:
+            raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")

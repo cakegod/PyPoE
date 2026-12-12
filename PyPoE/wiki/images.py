@@ -92,11 +92,10 @@ def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Im
 
 
 def _srgb_to_linear(img):
-    return np.piecewise(
-        img,
-        [img < 0.04045, img >= 0.04045],
-        [lambda v: v / 12.92, lambda v: ((v + 0.055) / 1.055) ** 2.4],
-    )
+    # Evaluate the power in double precision before rounding to the image dtype.
+    # A float32 power can turn a round trip through the gem shader from 64 to 63.
+    linear = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
+    return np.where(img < 0.04045, img / 12.92, linear)
 
 
 def _linear_to_srgb(img):

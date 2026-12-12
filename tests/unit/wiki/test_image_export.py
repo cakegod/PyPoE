@@ -1,14 +1,13 @@
 from argparse import Namespace
 from io import BytesIO
 from struct import pack
-from types import SimpleNamespace
 
 import brotli
 import pytest
 from PIL import Image
 
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki.images import _shade_gem, crop_icon, decode_dds
+from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_dds
 from PyPoE.wiki.parser_base import ParserPrimitives
 
 
@@ -113,10 +112,7 @@ def test_gem_shader_matches_previous_output(shifts, pixels):
     # Reference pixels captured from the former Matplotlib-based shader.
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)
-    constants = SimpleNamespace(
-        **dict(zip(("hue_factor", "sat_factor", "val_factor", "lum_factor"), shifts, strict=False))
-    )
-    result = _shade_gem(image, constants)
+    result = _shade_gem(image, GemShadeConstants(*shifts))
     assert result.mode == "RGBA" and result.size == image.size
     assert result.tobytes() == bytes.fromhex(pixels)
     assert image.tobytes() == raw

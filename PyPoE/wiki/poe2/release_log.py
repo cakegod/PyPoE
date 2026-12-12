@@ -1,0 +1,156 @@
+"""Per-run coverage and durable, build-scoped recovery for a patch rollout."""
+
+import json
+from collections import Counter, defaultdict
+from contextlib import ExitStack
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TextIO
+
+from PyPoE import __version__
+from PyPoE.support.atomic import atomic_output
+from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.poe2.update_api import API_URL, Snapshot
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    topic: str
+    base: Snapshot
+    text: str
+
+    @property
+    def title(self) -> str:
+        return self.base.title
+
+    @property
+    def summary(self) -> str:
+        if self.topic == "site":
+            return "install format-3 gem readers"
+        return ("create " if self.base.missing else "update ") + self.topic + " from client data"
+
+
+def _append(stream: TextIO, row: dict) -> None:
+    stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+class ReleaseLog(ExitStack):
+    """Plans never contain credentials. Store old revisions before sending edits."""
+
+    def __init__(self, root: Path, build: str, publish: bool) -> None:
+        super().__init__()
+        self.build = build
+        self.publish = publish
+        self.directory = root / build / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+        self.directory.mkdir(parents=True)
+        self.counts: dict[str, Counter[str]] = defaultdict(Counter)
+        self.metadata: dict[str, object] = {
+            "wiki": API_URL,
+            "build": build,
+            "pypoe_version": __version__,
+            "mode": "publish" if publish else "preview",
+            "counts": self.counts,
+        }
+        self.coverage, self.todos, self.plan = (
+            self.enter_context((self.directory / name).open("x", encoding="utf-8"))
+            for name in ("coverage.jsonl", "todos.jsonl", "plan.jsonl")
+        )
+        self.last: dict[str, dict] = {}
+        self.history = self.directory.parent / "edits.jsonl"
+        if self.history.exists():
+            with self.history.open(encoding="utf-8") as history:
+                for line in history:
+                    entry = json.loads(line)
+                    self.last[entry["title"]] = entry
+        self.journal = (
+            self.enter_context(self.history.open("a", encoding="utf-8")) if publish else None
+        )
+
+    def note(self, topic: str, status: str, title: str, reason: str = "", **detail) -> None:
+        self.counts[topic][status] += 1
+        row = {"topic": topic, "title": title, "status": status, **detail}
+        if reason:
+            row["reason"] = reason
+        _append(self.coverage, row)
+        if status in {"error", "conflict", "review", "missing", "todo", "blocked", "unmatched"}:
+            _append(self.todos, row)
+
+    def propose(self, change: Change) -> bool:
+        base = change.base
+        previous = self.last.get(change.title)
+        if (
+            previous
+            and previous["after"] != content_digest(base.text)
+            and (previous.get("saved") or base.revision != previous["revision"])
+        ):
+            self.note(
+                change.topic,
+                "conflict",
+                base.title,
+                "Page changed after an earlier bot attempt",
+                revision=base.revision,
+            )
+            return False
+        _append(
+            self.plan,
+            {
+                "topic": change.topic,
+                "title": base.title,
+                "page_id": base.page_id,
+                "revision": base.revision,
+                "before": base.text,
+                "after": change.text,
+            },
+        )
+        self.note(
+            change.topic, "create" if base.missing else "update", base.title, revision=base.revision
+        )
+        return True
+
+    def checkpoint(self, change: Change, saved: Snapshot | None = None) -> None:
+        if self.journal is None:
+            raise RuntimeError("Cannot publish from a preview")
+        base = change.base
+        entry = {
+            "run": self.directory.name,
+            "topic": change.topic,
+            "title": base.title,
+            "page_id": saved.page_id if saved else base.page_id,
+            "revision": base.revision,
+            "after": content_digest(change.text),
+            "saved": saved.revision if saved else None,
+        }
+        self.plan.flush()
+        _append(self.journal, entry)
+        self.journal.flush()
+        self.last[base.title] = entry
+        if saved:
+            self.note(
+                change.topic,
+                "saved",
+                base.title,
+                revision=base.revision,
+                new_revision=saved.revision,
+            )
+
+    def finish(self, completed: bool) -> int:
+        self.metadata["completed"] = completed
+        self.metadata["finished"] = datetime.now(UTC).isoformat()
+        with atomic_output(self.directory / "report.json") as path:
+            path.write_text(
+                json.dumps(self.metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+        totals: Counter[str] = Counter()
+        for topic, counts in self.counts.items():
+            totals.update(counts)
+            print(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
+        print(f"PoE 2 {self.build} · {totals['saved']:,} saved · {self.directory}")
+        if not self.publish:
+            print("Preview only. Add --publish to write eligible changes.")
+        return int(
+            not completed
+            or totals["error"] > 0
+            or totals["conflict"] > 0
+            or (self.publish and totals["blocked"] > 0)
+        )

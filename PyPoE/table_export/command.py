@@ -11,10 +11,9 @@ from pathlib import Path
 from tqdm import tqdm
 
 from PyPoE.cli import console as core
-from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
-from PyPoE.cli.export_config import config
+from PyPoE.cli.settings import config
 from PyPoE.game import constants, schemas
 from PyPoE.game.formats.dat import DatFile, Table
 from PyPoE.game.formats.identity import Language
@@ -93,9 +92,7 @@ def schema_version(game: int, override: str | None) -> constants.VERSION:
         return version
     if game == 2:
         return constants.VERSION.POE2
-    saved = config.get_option(ConfigKey.VERSION)
-    if not isinstance(saved, constants.VERSION):
-        raise DatExportError("Invalid saved DAT schema. Specify --schema NAME.")
+    saved = constants.VERSION[config.get("version")]
     return constants.VERSION.STABLE if saved == constants.VERSION.POE2 else saved
 
 
@@ -118,7 +115,7 @@ class DatExportHandler:
 
     def _plan(self, args: Namespace) -> ExportPlan:
         version = schema_version(args.game, args.schema)
-        language: object = args.language or config.get_option(ConfigKey.LANGUAGE)
+        language: object = args.language or config.get("language")
         names: object = args.files
         if not isinstance(language, str) or not language:
             raise DatExportError("Invalid language")

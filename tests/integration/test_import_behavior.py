@@ -36,12 +36,12 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
                 assert warnings.filters == filters
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
 
-                from PyPoE.cli import export_config
+                from PyPoE.cli import settings
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
-                assert export_config.config.filename is None
-                assert not export_config.config.option
+                assert settings.config.filename is None
+                assert not settings.config.option
                 from pathlib import Path
-                assert Path(export_config.CONFIG_PATH).parent == Path(PyPoE.APP_DIR)
+                assert settings.default_path().parent == Path(PyPoE.APP_DIR)
                 """),
         ],
         cwd=ROOT,

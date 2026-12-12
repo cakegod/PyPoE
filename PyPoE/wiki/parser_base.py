@@ -10,10 +10,8 @@ from typing import ClassVar
 
 from PIL.Image import Image
 
-from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import console
-from PyPoE.cli.export_config import config
-from PyPoE.cli.export_paths import fix_path
+from PyPoE.cli.settings import config
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
@@ -38,18 +36,11 @@ StatValues = tuple[int, int]
 
 def get_language() -> Language:
     """Return the configured language, defaulting to English when unset."""
-    language = config.option.get(ConfigKey.LANGUAGE, "English")
-    if not isinstance(language, str) or not language:
-        raise TypeError("The configured language must be a non-empty string")
-    return Language(language)
+    return Language(config.get("language"))
 
 
 def get_game_version() -> VERSION:
-    """Return the configured game version as a checked enum member."""
-    version = config.get_option(ConfigKey.VERSION)
-    if not isinstance(version, VERSION):
-        raise TypeError("The configured game version must be a VERSION member")
-    return version
+    return VERSION[config.get("version")]
 
 
 class ParserPrimitives:
@@ -251,7 +242,9 @@ class ParserPrimitives:
         parsed_args: BuilderOptions,
         process: Callable[[Image], Image] | None = None,
     ) -> None:
-        out_path = fix_path(os.fspath(out_path))
+        path = Path(out_path)
+        filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
+        out_path = str(path.with_name(filename))
         if parsed_args.convert_images == "md5sum":
             with open(out_path.replace(".dds", ".md5sum"), "w") as f:
                 f.write(md5(data, usedforsecurity=False).hexdigest())

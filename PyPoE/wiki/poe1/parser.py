@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_paths import get_content_path
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
@@ -1307,7 +1307,8 @@ class BaseParser(ParserPrimitives):
 
         self.base_path = Path(base_path)
         self.file_system = FileSystem(
-            root_path=getattr(parsed_args, "data_root", None) or get_content_path()
+            root_path=getattr(parsed_args, "data_root", None)
+            or str(resolve_data_root(poe2=False, version=version))
         )
 
         opt = {

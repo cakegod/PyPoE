@@ -35,7 +35,6 @@ from typing import Literal, TextIO, overload
 
 from colorama import Fore, Style
 
-from PyPoE.cli.configuration import ConfigError, SetupError
 from PyPoE.support.exit_codes import ExitCode
 
 __all__ = ["Msg", "OutputHook", "console", "run"]
@@ -166,7 +165,7 @@ def run(
         else:
             detail = (
                 str(exc)
-                if isinstance(exc, (ConfigError, SetupError, ValueError, FileNotFoundError))
+                if isinstance(exc, (ValueError, FileNotFoundError))
                 else f"{type(exc).__name__}: {exc}"
             )
             console(f"Error: {detail}", msg=Msg.error, raw=True)

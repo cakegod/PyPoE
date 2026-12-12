@@ -1,6 +1,7 @@
 """Case-insensitive discovery without guessing which record to export."""
 
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Sequence
 from difflib import get_close_matches
 
 
@@ -11,7 +12,14 @@ def suggestion(query: str, names: Iterable[str]) -> str:
 
 
 def matching_names(names: Iterable[str], query: str | None, label: str) -> list[str]:
-    choices = sorted(set(names))
+    def order(name: str):
+        # Show level 2 before level 10.
+        return [
+            int(part) if i % 2 else part.casefold()
+            for i, part in enumerate(re.split(r"(\d+)", name))
+        ], name
+
+    choices = sorted(set(names), key=order)
     needle = (query or "").casefold()
     matches = [name for name in choices if needle in name.casefold()]
     if not matches:
@@ -20,3 +28,36 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
         hint = suggestion(needle, choices) or " Try a shorter search or omit it."
         raise ValueError(f"No {label} names match {query!r}.{hint}")
     return matches
+
+
+def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:
+    """Accept unambiguous capitalization and a single unquoted multi-word name."""
+    if all(term in available for term in terms):
+        return list(terms)
+    folded: dict[str, list[str]] = {}
+    for name in available:
+        folded.setdefault(name.casefold(), []).append(name)
+
+    def match(term: str) -> str | None:
+        if term in available:
+            return term
+        choices = folded.get(term.casefold(), [])
+        if len(choices) > 1:
+            raise ValueError(f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}")
+        return choices[0] if choices else None
+
+    names = []
+    for term in terms:
+        name = match(term)
+        if not name:
+            if len(terms) > 1 and all(" " not in word for word in terms):
+                phrase = " ".join(terms)
+                if combined := match(phrase):
+                    return [combined]
+                if not any(word.casefold() in folded for word in terms):
+                    term = phrase
+            raise ValueError(
+                f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
+            )
+        names.append(name)
+    return names

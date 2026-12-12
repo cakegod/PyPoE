@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from PyPoE.wiki.poe2.gem_source import select_gem
+from PyPoE.wiki.poe2.gem_source import gem_names, select_gem
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 
 
@@ -35,6 +35,8 @@ def test_selects_distinct_gem_ids_and_named_variants():
     source = cast(ItemsParser, source)
     with pytest.raises(ValueError, match=r"Ambiguous gem name.*Metadata/Gem1, Metadata/Gem2"):
         select_gem(source.rr, "gem", None)
+    assert gem_names(source.rr) == {"Gem (Gem 1)", "Gem (Gem 2)", "Named Variant"}
+    assert select_gem(source.rr, "gem (Gem 1)", None) == (first, True)
     assert select_gem(source.rr, "Metadata/Gem2", None) == (second, True)
     assert select_gem(source.rr, "named variant", None) == (first, False)
     assert select_gem(source.rr, "Gem", "VariantPlayer") == (first, True)

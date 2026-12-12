@@ -1,0 +1,25 @@
+import pytest
+
+from PyPoE.support.names import exact_names, matching_names
+
+
+def test_search_orders_level_numbers_and_suggests_near_misses():
+    names = {"Level 10", "Level 2", "Spark"}
+    assert matching_names(names, "lev", "gem") == ["Level 2", "Level 10"]
+    with pytest.raises(ValueError, match="Did you mean Spark"):
+        matching_names(names, "sparc", "gem")
+
+
+def test_exact_names_prefer_multiple_valid_terms_and_keep_their_order():
+    names = {"Blue", "Red", "Red Blue", "Shortbow"}
+    assert exact_names(["red", "BLUE"], names, "") == ["Red", "Blue"]
+    assert exact_names(["Red Blue"], names, "") == ["Red Blue"]
+    with pytest.raises(ValueError, match="Did you mean Shortbow"):
+        exact_names(["Short", "Bow"], names, "")
+
+
+def test_case_insensitive_lookup_never_guesses_between_variants():
+    names = {"First", "FIRST"}
+    assert exact_names(["First"], names, "") == ["First"]
+    with pytest.raises(ValueError, match="exact spelling"):
+        exact_names(["first"], names, "")

@@ -3,7 +3,8 @@
 import argparse
 from pathlib import Path
 
-from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion
+from PyPoE.cli.arguments import Words
+from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion, add_data_arguments, resolve_data_root
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.support.names import matching_names
 from PyPoE.table_export.command import list_tables
@@ -53,11 +54,30 @@ def _download(args: argparse.Namespace) -> int:
     return fetch.fetch(request)
 
 
-def _uniques(args: argparse.Namespace) -> None:
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+def available_names(kind: str, args: argparse.Namespace) -> set[str]:
+    if kind == "uniques":
+        from PyPoE.wiki.poe2.uniques import UniquesParser
 
-    names = UniquesParser(None, args).names
-    print("\n".join(matching_names(names, args.query, "unique item")))
+        return UniquesParser(None, args).names
+
+    from PyPoE.wiki.parser_base import get_language
+    from PyPoE.wiki.poe2.parser import DataContext
+
+    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    rr = DataContext(str(root), get_language(), args.patch).rr
+    if kind == "gems":
+        from PyPoE.wiki.poe2.gem_source import gem_names
+
+        return gem_names(rr)
+
+    from PyPoE.wiki.poe2.items import item_names
+
+    return item_names(rr)
+
+
+def _search(args: argparse.Namespace) -> None:
+    names = available_names(args.kind, args)
+    print("\n".join(matching_names(names, args.query, args.label)))
 
 
 def add_snapshot(parser: argparse.ArgumentParser) -> None:
@@ -122,17 +142,28 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
     add_schema(tables)
     tables.set_defaults(func=list_tables, needs_config=True)
 
-    uniques = commands.add_parser(
-        "uniques",
-        help="Search unique item names offline",
-        description="List names from the PoE 2 snapshot for use with pypoe export unique.",
-        epilog="Example:\n  pypoe data uniques hail",
-    )
-    uniques.add_argument(
-        "query", metavar="TEXT", nargs="?", help="Filter by a case-insensitive substring"
-    )
-    add_snapshot(uniques)
-    uniques.set_defaults(func=_uniques)
+    for kind, label, export, example in (
+        ("uniques", "unique item", "export unique", "hail"),
+        ("items", "base item", "export item", "bow"),
+        ("gems", "gem", "gem export", "ice"),
+    ):
+        search = commands.add_parser(
+            kind,
+            help=f"Search PoE 2 {label} names "
+            + ("offline" if kind == "uniques" else "in local game data"),
+            description=f"Find a name for pypoe {export}. Omit the search to list all names.",
+            epilog=f"Example:\n  pypoe data {kind} {example}",
+        )
+        search.add_argument(
+            "query", action=Words, metavar="TEXT", nargs="*", help="Any part of the name"
+        )
+        if kind == "uniques":
+            add_snapshot(search)
+        else:
+            add_data_arguments(search)
+            if kind == "gems":
+                search.set_defaults(patch=DEFAULT_BUILD)
+        search.set_defaults(func=_search, kind=kind, label=label, needs_config=kind != "uniques")
 
     schema = commands.add_parser("schema", help="Generate a DAT schema module from JSON")
     add_game(schema)

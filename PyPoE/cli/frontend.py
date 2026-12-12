@@ -61,7 +61,7 @@ def _parser() -> CommandParser:
         help="Export tables, wiki pages or Lua modules locally",
         description="Write to stdout or save with -o. No wiki edits. For PoE 2 gems, use pypoe gem export.",
         epilog=(
-            'Examples:\n  pypoe export item "Short Bow"\n'
+            'Examples:\n  pypoe export item "Crude Bow"\n'
             "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
             "  pypoe export unique Widowhail"
         ),
@@ -69,10 +69,10 @@ def _parser() -> CommandParser:
     commands.add_parser(
         "data",
         configure=_data,
-        help="Find tables and uniques or download game data",
+        help="Find names and tables or download game data",
         description="Search offline, download a client build or generate a schema.",
         epilog=(
-            "Examples:\n  pypoe data uniques hail\n  pypoe data tables Item\n"
+            "Examples:\n  pypoe data uniques hail\n  pypoe data items bow\n  pypoe data gems ice\n  pypoe data tables Item\n"
             f"  pypoe data download {DEFAULT_BUILD.value} --table ItemClasses\n"
             "  pypoe export table ItemClasses"
         ),
@@ -89,7 +89,7 @@ def _parser() -> CommandParser:
         configure=_updates,
         help="Preview changes to PoE2Wiki or publish edits",
         description="Preview changes without signing in. Only publish FILE and run --publish write to PoE2Wiki.",
-        epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
+        epilog='Examples:\n  pypoe update preview "Crude Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
     )
     add_settings(commands)
     return parser
@@ -183,7 +183,7 @@ def _updates(update: CommandParser) -> None:
         "preview",
         help="Preview changes to existing articles",
         description="Compare existing Item articles with game data. Downloads missing data and shows a diff without signing in.",
-        epilog='Example:\n  pypoe update preview "Short Bow" -o edits.json',
+        epilog='Example:\n  pypoe update preview "Crude Bow" -o edits.json',
     )
     preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
     preview.add_argument(

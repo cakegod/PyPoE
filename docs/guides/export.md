@@ -76,6 +76,10 @@ Then run `pypoe export table ItemClasses --format parquet -o tables`.
 
 ## Choose a build
 
+PyPoE chooses the table layout from the game and build. If you have an older
+command, remove `--schema`. The old `version` setting is ignored. For a PoE 2
+build such as 0.5.5.10, use `--patch 0.5.5.10`.
+
 - **PoE 2** · `pypoe gem` shows the current default. `pypoe data download`
   without a number looks up the live build. A newer layout may need a PyPoE
   update. Repeat the exact build with `--patch` when searching and exporting.

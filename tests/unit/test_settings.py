@@ -9,9 +9,6 @@ from PyPoE.cli.settings import Settings
 @pytest.mark.parametrize(
     ("key", "value", "expected"),
     [
-        ("version", "1", "STABLE"),
-        ("version", "VERSION.GENERATED", "GENERATED"),
-        ("version", "16", "POE2"),
         ("distributor", "2", "STEAM"),
         ("distributor", "DISTRIBUTOR.INTERNATIONAL", "INTERNATIONAL"),
         ("language", "french", "French"),
@@ -48,8 +45,7 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path):
     [
         ("language", "france", "French"),
         ("language", "bad, input", "Choose from"),
-        ("version", "POE3", "STABLE"),
-        ("version", "__class__", "STABLE"),
+        ("distributor", "__class__", "STEAM"),
         ("distributor", "123", "STEAM"),
         ("ggpk_path", "missing", "Folder not found"),
         ("poe2_data_dir", "https://example.org", "Folder not found"),

@@ -9,12 +9,6 @@ ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
 
 
-def _configure(exporter_cli, version, root):
-    for key, value in (("version", version), ("ggpk_path", root)):
-        result = exporter_cli("settings", "set", key, value)
-        assert result.returncode == 0, result.stdout + result.stderr
-
-
 def test_parquet_cli_help_without_loading_pyarrow(exporter_cli):
     result = exporter_cli("export", "table", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -23,7 +17,7 @@ def test_parquet_cli_help_without_loading_pyarrow(exporter_cli):
 
 def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli):
     parquet = pytest.importorskip("pyarrow.parquet")
-    _configure(exporter_cli, "GENERATED", ROOT)
+    assert exporter_cli("settings", "set", "ggpk_path", ROOT).returncode == 0
     json_target = tmp_path / "json"
     result = exporter_cli("export", "table", TABLE, "--game", "1", "-o", json_target, "--objects")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -47,7 +41,7 @@ def test_parquet_writes_typed_empty_tables(tmp_path, exporter_cli):
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
     file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    _configure(exporter_cli, "POE2", root)
+    assert exporter_cli("settings", "set", "poe2_data_dir", root).returncode == 0
 
     target = tmp_path / "empty"
     result = exporter_cli(

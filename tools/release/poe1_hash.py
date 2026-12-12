@@ -11,10 +11,9 @@ from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
-from PyPoE.cli.data_paths import DEFAULT_CACHE_POE1, PatchVersion, resolve_data_root
+from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
 from PyPoE.cli.fetch import FetchGame, latest_build
 from PyPoE.cli.settings import config
-from PyPoE.table_export.command import schema_version
 from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
 
 JOBS: tuple[tuple[str, str, str, str], ...] = (
@@ -49,7 +48,7 @@ LUA_JOBS = (
 )
 
 
-def _arguments(patch: PatchVersion, root: Path, version: object) -> Namespace:
+def _arguments(patch: PatchVersion | None, root: Path) -> Namespace:
     return Namespace(
         format="template",
         start=0,
@@ -59,7 +58,6 @@ def _arguments(patch: PatchVersion, root: Path, version: object) -> Namespace:
         include_gems=True,
         exclude_gems=False,
         english_file_link=True,
-        dat_version=version,
         data_root=str(root),
         quiet=True,
         name=[],
@@ -103,20 +101,14 @@ def _lua_class(module: str) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--patch", type=PatchVersion.parse, help="Exact PoE 1 build")
-    parser.add_argument("--data-dir", type=Path, help="Read a local patch directory")
-    parser.add_argument(
-        "--schema",
-        choices=("stable", "generated", "alpha", "beta"),
-        default="generated",
-        help="DAT schema (default: generated)",
-    )
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--patch", type=PatchVersion.parse, help="Exact PoE 1 build")
+    source.add_argument("--data-dir", type=Path, help="Read a local patch directory offline")
     parser.add_argument("--only", help="Comma-separated job names")
     args = parser.parse_args(argv)
 
     config.load(None)
-    version = schema_version(1, args.schema)
-    patch = args.patch or latest_build(FetchGame.POE1)
+    patch = None if args.data_dir else args.patch or latest_build(FetchGame.POE1)
     root = resolve_data_root(
         poe2=False, data_dir=str(args.data_dir) if args.data_dir else None, patch=patch
     )
@@ -131,7 +123,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     rows: list[tuple[str, str]] = []
     failed = 0
     for name, (parser_class, action) in jobs:
-        parsed = _arguments(patch, root, version)
+        parsed = _arguments(patch, root)
         try:
             source = parser_class(base_path=root, parsed_args=parsed)
             result = getattr(source, action)(parsed)
@@ -158,9 +150,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"FAILURES {failed}",
         flush=True,
     )
-    directory = DEFAULT_CACHE_POE1 / patch.value
-    if failed == 0 and directory.is_dir():
-        summary = write_page_list(directory, rows)
+    if not failed and patch and root.is_dir():
+        summary = write_page_list(root, rows)
         if summary:
             print(summary, flush=True)
     return 1 if failed else 0

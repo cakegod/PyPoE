@@ -17,9 +17,6 @@ from PyPoE.game.storage.filesystem import FileSystem
 
 __all__ = []
 _argparse_versions = {
-    "stable": VERSION.STABLE,
-    "beta": VERSION.BETA,
-    "alpha": VERSION.ALPHA,
     "generated": VERSION.GENERATED,
     "poe2": VERSION.POE2,
 }

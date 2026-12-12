@@ -32,7 +32,6 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import (
     ParserPrimitives,
     format_result_rows,
-    get_game_version,
     get_language,
     wiki_reader,
 )
@@ -67,8 +66,7 @@ class BaseParser(ParserPrimitives):
         parsed_args: BuilderOptions | None = None,
     ) -> None:
         self.parsed_args = parsed_args
-        version = getattr(parsed_args, "dat_version", None) or get_game_version()
-        self.specification = load(version=version)
+        self.specification = load()
         self.base_path = Path(base_path)
         root = getattr(parsed_args, "data_root", None) or resolve_data_root(poe2=False)
         self.file_system = FileSystem(root_path=str(root), sparse_lookup=True)

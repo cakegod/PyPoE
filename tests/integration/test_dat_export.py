@@ -5,6 +5,8 @@ import struct
 from pathlib import Path
 from typing import assert_type
 
+import pytest
+
 from PyPoE.game import constants
 from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
@@ -62,9 +64,8 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     client_path = "Data/Balance/ItemClasses.datc64"
     (root / client_path).parent.mkdir(parents=True)
     (root / client_path).write_bytes(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
-    for key, value in (("version", "POE2"), ("poe2_data_dir", root)):
-        result = exporter_cli("settings", "set", key, value)
-        assert result.returncode == 0, result.stdout + result.stderr
+    result = exporter_cli("settings", "set", "poe2_data_dir", root)
+    assert result.returncode == 0, result.stdout + result.stderr
 
     outputs = []
     for i, request in enumerate((TABLE, client_path)):
@@ -103,12 +104,14 @@ def test_missing_later_table_leaves_no_partial_json(tmp_path, exporter_cli):
         assert not list(tmp_path.glob("*.part"))
 
 
-def test_poe1_uses_generated_schema_by_default_but_respects_explicit_choices(exporter_cli):
-    args = ("export", "table", TABLE, "--game", "1", "--data-dir", ROOT)
-    assert exporter_cli(*args).returncode == 0
-    assert exporter_cli("settings", "set", "version", "STABLE").returncode == 0
-    legacy = exporter_cli(*args)
-    assert legacy.returncode == 1 and "STABLE" in legacy.stderr
-    assert exporter_cli(*args, "--schema", "generated").returncode == 0
-    assert exporter_cli("settings", "set", "version", "POE2").returncode == 0
-    assert exporter_cli(*args).returncode == 0
+@pytest.mark.parametrize("old_version", ["STABLE", "BETA", "ALPHA", "POE2", "1"])
+def test_old_settings_cannot_override_the_current_game(exporter_cli, tmp_path, old_version):
+    config = tmp_path / "old.conf"
+    original = f"[Config]\nversion = {old_version}\n"
+    config.write_text(original, encoding="utf-8")
+    result = exporter_cli(
+        "--config", config, "export", "table", TABLE, "--game", "1", "--data-dir", ROOT
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[0]["data"]
+    assert config.read_text(encoding="utf-8") == original

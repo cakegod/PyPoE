@@ -358,9 +358,8 @@ def test_table_discovery_and_export_use_the_same_build(pypoe, tmp_path):
     old = "0.5.5.10"
     assert pypoe("data", "tables", name, "--patch", old).returncode == 1
     args = ("export", "table", name, "--data-dir", root)
-    for extra in (("--patch", old), ("--schema", "poe2")):
-        result = pypoe(*args, *extra)
-        assert result.returncode == 1 and "not in the specification" in result.stderr
+    result = pypoe(*args, "--patch", old)
+    assert result.returncode == 1 and "not in the specification" in result.stderr
 
 
 def test_table_export_checks_a_renamed_cache_manifest_before_writing(pypoe, tmp_path):

@@ -10,7 +10,7 @@ from typing import NamedTuple
 from configobj import ConfigObj, ConfigObjError, Section
 
 from PyPoE import _get_app_dir
-from PyPoE.game.constants import DISTRIBUTOR, VERSION
+from PyPoE.game.constants import DISTRIBUTOR
 from PyPoE.support.atomic import atomic_output
 
 LANGUAGES = (
@@ -37,11 +37,6 @@ SETTINGS = {
     "language": Setting("Language for game data", "English", LANGUAGES),
     "poe2_data_dir": Setting("PoE 2 game or downloaded build folder"),
     "ggpk_path": Setting("PoE 1 game folder"),
-    "version": Setting(
-        "Default PoE 1 table schema",
-        VERSION.GENERATED.name,
-        ("STABLE", "GENERATED", "ALPHA", "BETA", "POE2"),
-    ),
     "distributor": Setting(
         "Where to look for an installed PoE 1 client",
         DISTRIBUTOR.DEFAULT.name,
@@ -55,7 +50,7 @@ def default_path() -> Path:
 
 
 def _enum_name(enum: type[IntEnum], value: str) -> str:
-    # Earlier releases saved numeric values or qualified names such as VERSION.STABLE.
+    # Earlier releases saved numeric values or qualified names such as DISTRIBUTOR.STEAM.
     try:
         return (
             enum(int(value)).name
@@ -80,8 +75,6 @@ def _validate(key: str, raw: object) -> str:
         return str(folder)
     if key == "distributor":
         value = _enum_name(DISTRIBUTOR, value)
-    elif key == "version":
-        value = _enum_name(VERSION, value)
     for name in choices:
         if name.casefold() == value.casefold():
             return name

@@ -61,8 +61,6 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
             str(source),
             "--output",
             str(output),
-            "--adapt-version",
-            "stable",
             "--game",
             str(sequel),
         ],
@@ -103,7 +101,7 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
     ]
     tables = [{"name": name, "validFor": 3, "columns": columns} for name in ("Z", "A")]
     source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
-    generate(Namespace(source=str(source), output=output, game=1, adapt_version=[]))
+    generate(Namespace(source=str(source), output=output, game=1))
 
     spec = load(path=output)
     assert list(spec) == ["A.dat", "Z.dat"]

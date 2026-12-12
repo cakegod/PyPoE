@@ -56,7 +56,9 @@ change or a median CPU time above the printed limit fails the check.
 
 - **DAT schemas.** Generate a candidate from
   [dat-schema](https://github.com/poe-tool-dev/dat-schema) with
-  `uv run --locked pypoe data schema --game 1 --adapt-version stable -o candidate.py`.
+  `uv run --locked pypoe data schema --game 1 -o candidate.py`.
+  The generator carries forward aliases for the selected game when the
+  corresponding fields are still present.
   For PoE 2, use `--game 2` and keep version-specific changes in the
   [1.0 layouts](PyPoE/game/schemas/poe2_1_0.py). Compare the candidate with
   the installed layouts. Verify row widths, relation targets and unique

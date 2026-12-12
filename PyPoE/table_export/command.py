@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import DEFAULT_BUILD, resolve_data_root
-from PyPoE.cli.settings import SETTINGS, config
-from PyPoE.game import constants, schemas
+from PyPoE.cli.settings import config
+from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
@@ -79,31 +79,16 @@ class LoadedTable:
     reader: Table
 
 
-def schema_version(game: int, override: str | None) -> constants.VERSION:
-    if override:
-        version = constants.VERSION[override.upper()]
-        if (version == constants.VERSION.POE2) != (game == 2):
-            raise DatExportError(f"Schema {override} does not match --game {game}")
-        return version
-    if game == 2:
-        return constants.VERSION.POE2
-    saved = constants.VERSION[config.get("version")]
-    return (
-        constants.VERSION[SETTINGS["version"].default] if saved == constants.VERSION.POE2 else saved
-    )
-
-
-def _search_schema(args: Namespace, version: constants.VERSION) -> Specification:
-    if args.game == 2 and not args.schema:
+def _search_schema(args: Namespace) -> Specification:
+    if args.game == 2:
         return schemas.load_for_poe2_patch(args.patch or DEFAULT_BUILD)
-    return schemas.load(version=version)
+    return schemas.load()
 
 
 def list_tables(args: Namespace) -> int:
-    version = schema_version(args.game, args.schema)
-    if args.patch and (args.game != 2 or args.schema):
-        raise DatExportError("Use --patch with the automatic PoE 2 schema only.")
-    specification = _search_schema(args, version)
+    if args.patch and args.game != 2:
+        raise DatExportError("Table names vary by patch only for PoE 2.")
+    specification = _search_schema(args)
     print("\n".join(matching_names(specification, args.query, "table")))
     return 0
 
@@ -113,7 +98,6 @@ class DatExportHandler:
         raise NotImplementedError
 
     def _plan(self, args: Namespace) -> tuple[ExportPlan, Path]:
-        version = schema_version(args.game, args.schema)
         language: object = args.language or config.get("language")
         names: object = args.files
         if not isinstance(language, str) or not language:
@@ -134,9 +118,9 @@ class DatExportHandler:
         except FileNotFoundError:
             # Give a spelling correction before asking for a potentially large download.
             if names:
-                ExportPlan.select(_search_schema(args, version), names, Language(language))
+                ExportPlan.select(_search_schema(args), names, Language(language))
             raise
-        if args.game == 2 and not args.schema:
+        if args.game == 2:
             from PyPoE.cli.fetch import poe2_build
 
             patch = poe2_build(root, args.patch)
@@ -144,8 +128,8 @@ class DatExportHandler:
             layout = patch.value if patch else "base layout, use --patch BUILD to specify a version"
             console(f"DAT schema: PoE 2 {layout} ({language})")
         else:
-            spec = schemas.load(version=version)
-            console(f"DAT schema: {version.name} ({language})")
+            spec = schemas.load()
+            console(f"DAT schema: PoE 1 ({language})")
         return ExportPlan.select(spec, names, Language(language)), root
 
     def _iter_dat_files(self, plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:

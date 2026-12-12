@@ -12,18 +12,11 @@ def sequel(version):
 
 
 class VERSION(NumericEnum):
-    """Client and schema versions. Values also serve as installation search flags."""
+    """Built-in DAT layouts. Use load_for_poe2_patch to select a PoE 2 build."""
 
-    STABLE = 1
-    BETA = 2
-    ALPHA = 4
     GENERATED = 8
     POE2 = 16
-    POE2_STABLE = 32
-
-    ALL = STABLE | BETA | ALPHA | GENERATED
-
-    DEFAULT = STABLE
+    DEFAULT = GENERATED
 
 
 class DISTRIBUTOR(NumericEnum):

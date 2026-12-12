@@ -13,7 +13,6 @@ from PIL.Image import Image
 
 from PyPoE.cli.console import console
 from PyPoE.cli.settings import config
-from PyPoE.game.constants import VERSION
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import RelationalReader, RelationColumns
 from PyPoE.game.formats.identity import Language
@@ -47,10 +46,6 @@ _STAT_COLUMNS = tuple(
 def get_language() -> Language:
     """Return the configured language, defaulting to English when unset."""
     return Language(config.get("language"))
-
-
-def get_game_version() -> VERSION:
-    return VERSION[config.get("version")]
 
 
 def wiki_reader(

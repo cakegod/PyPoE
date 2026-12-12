@@ -638,58 +638,24 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if infobox.get("description"):
             infobox.pop("description")
 
-        results = OrderedDict(
-            (
-                ("generic", []),
-                ("bonded", []),
-            )
-        )
-
-        # Stats
-        self.rr["SoulCoreStats.dat64"].ensure_index("SoulCore")
-
-        for sc in self.rr["SoulCoreStats.dat64"].index["SoulCore"][soulcore]:
-            if sc["StatCategory"]["Display"]:
-                target = sc["StatCategory"]["Display"]
-            else:  # Unsure if this is that or something else
-                target = sc["StatCategory"]["TargetItemClasses"][0]["Name"]
-
-            def get_stats(stats, values):
-                stats = [game_id(s) for s in stats]
-                values = values
-                return "<br>".join(
-                    self._get_stats(
-                        stats=stats, values=values, translation_file="stat_descriptions.csd"
-                    )
+        # Group translated lines by destination, keeping client order within each group.
+        ordinary, bonded = [], []
+        for row in self._index_for("SoulCoreStats.dat64", "SoulCore")[soulcore]:
+            category = row["StatCategory"]
+            target = category["Display"] or category["TargetItemClasses"][0]["Name"]
+            for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
+                if not row[field]:
+                    continue
+                stats = [game_id(stat) for stat in row[field]]
+                text = self._get_stats(
+                    stats, row[field + "Values"], translation_file="stat_descriptions.csd"
                 )
+                lines.append(f"{target}: {'<br>'.join(text)}")
 
-            # Get stats
-            if sc["Stats"]:
-                results["generic"].append([target, get_stats(sc["Stats"], sc["StatsValues"])])
-            if sc["BondedStats"]:
-                results["bonded"].append(
-                    [target, get_stats(sc["BondedStats"], sc["BondedStatsValues"])]
-                )
-
-        # Join stats into one string
-        for key, value in results.items():
-            if value:
-                results[key] = parser.process_keywords(
-                    "<br>".join(f"{target}: {desc}" for target, desc in value)
-                )
-
-        # Finish
-        parts = []
-        if results["generic"]:
-            parts.append(results["generic"])
-        if results["bonded"]:
-            parts.append("Bonded:<br>" + results["bonded"])
-
-        if results["generic"]:
-            infobox["augment_stat_text"] = results["generic"]
-        if results["bonded"]:
-            infobox["augment_stat_text_bonded"] = results["bonded"]
-
+        if ordinary:
+            infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
+        if bonded:
+            infobox["augment_stat_text_bonded"] = parser.process_keywords("<br>".join(bonded))
         return True
 
     _type_soulcore = poe2_component(

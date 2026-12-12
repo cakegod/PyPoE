@@ -9,12 +9,6 @@ Documentation
 
 .. autoclass:: GemTypes
 
-.. autofunction:: armour_damage_reduction
-
-.. autofunction:: chance_to_hit
-
-.. autofunction:: chance_to_evade
-
 .. autofunction:: gem_stat_requirement
 """
 
@@ -35,68 +29,6 @@ class GemTypes(Enum):
 
     support = 1
     active = 2
-
-
-def armour_damage_reduction(armour, damage):
-    """
-    Calculates the damage reduction from armour.
-
-    .. note::
-
-        The final damage reduction may differ; there are other stats that can
-        grant damage reduction and damage reduction is capped.
-
-    Parameters
-    ----------
-    armour : int
-        Armour value of the defender
-    damage : int
-        Physical damage of the attacker's hit before mitigation
-
-    Returns
-    -------
-    int
-        damage reduction factor
-    """
-    return armour / (armour + 10 * damage)
-
-
-def chance_to_hit(accuracy, evasion):
-    """
-    Calculates the chance to hit for the given accuracy and evasion.
-
-    Parameters
-    ----------
-    accuracy : int
-        Accuracy rating of the attacker
-    evasion : int
-        Evasion rating of the defender
-
-    Returns
-    -------
-    float
-        chance to hit
-    """
-    return accuracy / (accuracy + (evasion * 0.25) ** 0.8)
-
-
-def chance_to_evade(accuracy, evasion):
-    """
-    Calculates the chance to evade for the given accuracy and evasion.
-
-    Parameters
-    ----------
-    accuracy : int
-        Accuracy rating of the attacker
-    evasion : int
-        Evasion rating of the defender
-
-    Returns
-    -------
-    float
-        chance to evade
-    """
-    return 1 - chance_to_hit(accuracy, evasion)
 
 
 def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):

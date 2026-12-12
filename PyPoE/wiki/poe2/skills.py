@@ -425,7 +425,6 @@ class SkillParserShared(parser.BaseParser):
 
 
 class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
-    _LOCALIZED_TRANSLATIONS = True
     # Do not follow unrelated foreign keys (e.g. GemEffects -> Mods).
     # Use the actual schema column, not its virtual alias.
     _RELATION_COLUMNS = {

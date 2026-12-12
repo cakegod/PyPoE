@@ -542,7 +542,18 @@ def test_tag2_value1():
     _expected_result_assert(t, values)"""
 
 
-def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
+@pytest.mark.parametrize(
+    ("language", "damage", "parsed"),
+    [
+        ("English", "Damage 10", ["English"]),
+        ("German", "Schaden 10", ["English", "German"]),
+        ("Italian", "Damage 10", ["English"]),
+        (None, "Damage 10", ["English", "French", "German"]),
+    ],
+)
+def test_localized_cache_keeps_english_fallback_through_includes(
+    tmp_path, language, damage, parsed
+):
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "specific.csd").write_text(
@@ -556,20 +567,19 @@ def test_localized_cache_keeps_english_fallback_through_includes(tmp_path):
         encoding="utf-16",
     )
     cache = translations.TranslationFileCache(
-        path_or_file_system=str(tmp_path), sequel=2, language="German"
+        path_or_file_system=str(tmp_path), sequel=2, language=language
     )
     tf = cache["specific.csd"]
-    assert tf.get_translation(["damage", "life"], [10, 5], lang="German") == [
-        "Schaden 10",
-        "Life 5",
-    ]
-    assert [
-        entry.language
-        for entry in tf.translations_hash[translations.TranslationId("damage")][0].languages
-    ] == [
-        "English",
-        "German",
-    ]
+    assert tf.get_translation(["damage", "life"], [10, 5], lang=language) == [damage, "Life 5"]
+    block = tf.translations_hash[translations.TranslationId("damage")][0]
+    assert [entry.language for entry in block.languages] == parsed
+
+
+def test_translation_error_identifies_stat_and_does_not_print_client_text(capsys):
+    source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
+    with pytest.raises(translations.ParserError, match="strength"):
+        translations.TranslationFile().read(source.encode("utf-16"))
+    assert capsys.readouterr().out == ""
 
 
 def test_custom_hidden_is_a_marker_not_text(tmp_path):

@@ -75,20 +75,20 @@ def item_data(tmp_path):
     }
     context.it = {item["Id"] + ".it": {}}
     context.quantifiers = {}
-    context._translations[()] = dict.fromkeys(
-        (
-            "stat_descriptions.csd",
-            "gem_stat_descriptions.csd",
-            "skill_stat_descriptions.csd",
-            "active_skill_gem_stat_descriptions.csd",
-        )
-    )
     return context
 
 
 def test_language_defaults_to_english_when_unset(monkeypatch):
     monkeypatch.delitem(config.option, "language", raising=False)
     assert get_language() == "English"
+
+
+def test_wiki_builders_share_translations_in_the_selected_language(tmp_path):
+    context = parser.DataContext(str(tmp_path), Language("French"))
+    cache = context.translation_cache()
+    assert cache.language == "French"
+    assert context.translation_cache(language="French") is cache
+    assert context.translation_cache(merge_with_custom_file=True).language == "French"
 
 
 def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsys):

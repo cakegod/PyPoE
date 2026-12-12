@@ -1,8 +1,7 @@
 """Wikitext and field operations common to both wiki exporters."""
 
-import re
 from collections import OrderedDict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import NewType, TypedDict
 
 from mwparserfromhell import parse
@@ -75,23 +74,3 @@ def format_template(
             out.append(f"{' ' * parameter_indent}{key}{space}{v}\n")
     out.append("}}")
     return "".join(out)
-
-
-def compile_inter_wiki_rules(
-    mapping: Mapping[str, Sequence[tuple[str, Mapping[str, object]]]], max_terms: int
-) -> dict[str, list[re.Pattern[str]]]:
-    out = {}
-    for language, _inter_wiki_mapping in mapping.items():
-        out[language] = []
-        for i in range(0, (len(_inter_wiki_mapping) // max_terms) + 1):
-            id = i * max_terms
-            out[language].append(
-                re.compile(
-                    r"(?![^\[]*\]\])\b(?P<text>%s)\b"
-                    % "|".join(
-                        ["(%s)" % item[0] for item in _inter_wiki_mapping[id : id + max_terms]]
-                    ),
-                    re.UNICODE | re.IGNORECASE,
-                )
-            )
-    return out

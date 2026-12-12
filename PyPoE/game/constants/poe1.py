@@ -34,8 +34,10 @@ __all__ = [
     "DELVE_UPGRADE_TYPE",
     "GAME_MODES",
     "GEM_STYLES",
+    "HARVEST_OBJECT_TYPES",
     "ITEM_VISUAL_COMPOSITIONS",
     "LIFEFORCE_TYPES",
+    "MAP_FRAGMENT_FAMILIES",
     "MAP_GENERATION",
     "MOD_DOMAIN",
     "MOD_GENERATION_TYPE",
@@ -45,7 +47,10 @@ __all__ = [
     "PASSIVE_SKILL_SIZES",
     "PASSIVE_SKILL_TYPES",
     "RARITY",
+    "SCARAB_TYPES",
+    "SHOP_PACKAGE_PLATFORM",
     "SOCKET_COLOUR",
+    "STAT_INTERPOLATION_TYPES",
     "WORDLISTS",
 ]
 
@@ -885,3 +890,67 @@ class LIFEFORCE_TYPES(Enum, metaclass=IntEnumMetaOverride):
         obj.id = id
         obj.name_lower = lower
         return obj
+
+
+# The historical PoE 1 specifications refer to these enums by name.
+class SHOP_PACKAGE_PLATFORM(IntEnumOverride):
+    PC = 1
+    XBOX = 2
+    PS = 3
+    PLAYSTATION = PS
+
+
+class MAP_FRAGMENT_FAMILIES(IntEnumOverride):
+    BESTIARY_AND_SULPHITE = 0
+    BREACH = 1
+    CARTOGRAPHY_SCARAB = 2
+    RELIQUARY_SCARAB = 3
+    SHAPER_SCARAB = 4
+    ELDER_SCARAB = 5
+    DIVINATION_SCARAB = 6
+    TORMENT_SCARAB = 7
+    AMBUSH_SCARAB = 8
+    HARBINGER_SCARAB = 9
+    EXPEDITION_SCARAB = 10
+    LEGION_SCARAB = 11
+    METAMORPH_SCARAB = 12
+    BLIGHT_SCARAB = 13
+    ABYSS_SCARAB = 14
+    KARUI = 15
+    MARAKETH = 16
+    ETERNAL = 17
+    TEMPLAR = 18
+    VAAL = 19
+    REGULAR = 126
+    DEFAULT = REGULAR
+    STANDARD = REGULAR
+
+
+class STAT_INTERPOLATION_TYPES(IntEnumOverride):
+    CONSTANT = 1
+    LINEAR = 2
+    EXPONENTIAL = 3
+
+
+class SCARAB_TYPES(IntEnumOverride):
+    BESTIARY = 0
+    BREACH = 1
+    CARTOGRAPHY = 2
+    RELIQUARY = 3
+    SHAPER = 4
+    ELDER = 5
+    DIVINATION = 6
+    TORMENT = 7
+    AMBUSH = 8
+    HARBINGER = 9
+    PERANDUS = 10
+    LEGION = 11
+    METAMORPH = 12
+    SULFITE = 13
+
+
+class HARVEST_OBJECT_TYPES(IntEnumOverride):
+    NONE = 0
+    WILD = 1
+    VIVID = 2
+    PRIMAL = 3

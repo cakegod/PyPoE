@@ -54,7 +54,7 @@ def _write_report(text: str, output: Path | None) -> None:
 
 
 def review(args: argparse.Namespace) -> int:
-    from PyPoE.game.storage.bundle import Index
+    from PyPoE.cli.fetch import pinned_index_sha256
     from PyPoE.wiki.parser_base import get_language
     from PyPoE.wiki.poe2.gem_review import content_digest, review_article
     from PyPoE.wiki.poe2.gem_source import read_gem_source
@@ -82,6 +82,7 @@ def review(args: argparse.Namespace) -> int:
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
     data_root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    digest = pinned_index_sha256(data_root, args.patch)
     context = DataContext(str(data_root), get_language(), args.patch)
     archive = read_gem_source(context, args.item_id)
     report: dict[str, object] = {
@@ -91,7 +92,7 @@ def review(args: argparse.Namespace) -> int:
         "pypoe_version": __version__,
         "source": archive,
         "source_sha256": content_digest(_json(archive)),
-        "bundle_index_sha256": _file_digest(data_root / Index.PATH),
+        "bundle_index_sha256": digest,
     }
     if (manifest := data_root / "manifest.json").is_file():
         report["fetch_manifest_sha256"] = _file_digest(manifest)

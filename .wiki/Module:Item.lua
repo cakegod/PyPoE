@@ -16,7 +16,7 @@ local m_game = use_sandbox and mw.loadData('Module:Game/sandbox') or mw.loadData
 
 -- Lazy loading
 local f_query_item -- require('Module:Item util').query_item
-local f_process_skill_data -- require('Module:Skill').process_skill_data
+local m_skill -- require('Module:Skill')
 local f_item_link -- require('Module:Item link').item_link
 local f_skill_link -- require('Module:Skill link').skill_link
 local f_query_area_info -- require('Module:Area').query_area_info
@@ -49,11 +49,11 @@ function h.query_item(args, qargs)
 end
 
 -- Lazy loading for Module:Skill
-function h.process_skill_data(tpl_args)
-    if not f_process_skill_data then
-        f_process_skill_data = use_sandbox and require('Module:Skill/sandbox').process_skill_data or require('Module:Skill').process_skill_data
+function h.skill_module()
+    if not m_skill then
+        m_skill = use_sandbox and require('Module:Skill/sandbox') or require('Module:Skill')
     end
-    return f_process_skill_data(tpl_args)
+    return m_skill
 end
 
 -- Lazy loading for Module:Item link
@@ -172,7 +172,7 @@ function h.process_arguments(tpl_args, params)
                 tpl_args._deprecated_args = tpl_args._deprecated_args or {}
                 table.insert(tpl_args._deprecated_args, k)
             end
-            if k == 'gem_tags' and tpl_args.gem_format == '1' then
+            if k == 'gem_tags' and tpl_args.gem_format ~= nil then
                 -- New client tags can arrive before Module:Game is updated.
                 if tpl_args[k] ~= nil then tpl_args[k] = m_util.cast.table(tpl_args[k]) end
             elseif arg_def.func ~= nil then
@@ -257,7 +257,9 @@ end
 -- Keep a flat projection for hover cards and Cargo.
 function h.expand_gem_sections(tpl_args)
     if tpl_args.gem_format == nil then return end
-    if tpl_args.gem_format ~= '1' then error('Unsupported gem_format: ' .. tpl_args.gem_format) end
+    if tpl_args.gem_format ~= '1' and tpl_args.gem_format ~= '2' then
+        error('Unsupported gem_format: ' .. tpl_args.gem_format)
+    end
     local indexes = {}
     for key in pairs(tpl_args) do
         if type(key) == 'string' then
@@ -577,7 +579,7 @@ c.item_infobox_groups = {
         },
         {
             show = function (tpl_args)
-                return tpl_args.skill_levels and (tpl_args.gem_format ~= '1' or tpl_args.max_level > 0)
+                return tpl_args.skill_levels and (tpl_args.gem_format == nil or tpl_args.max_level > 0)
                     and (tpl_args.class_id == 'Active Skill Gem' or tpl_args.class_id == 'Meta Skill Gem')
             end,
             func = function (tpl_args)
@@ -3443,6 +3445,11 @@ local function _main(tpl_args)
     tpl_args._store_data = {}
     tpl_args._errors = {}
 
+    -- Early consumers (including gem acquisition) also read the skill fields.
+    if tpl_args.gem_format ~= nil then
+        h.skill_module().expand_compact_gem(tpl_args)
+    end
+
     -- Item configuration
     tpl_args._item_config = s.get_item_config(tpl_args)
 
@@ -3489,8 +3496,8 @@ local function _main(tpl_args)
     -- Skill gems
     h.expand_gem_sections(tpl_args)
     if cfg.class_groups.gems.keys[tpl_args.class_id] then
-        h.process_skill_data(tpl_args)
-        if tpl_args.gem_format == '1' then
+        h.skill_module().process_skill_data(tpl_args)
+        if tpl_args.gem_format ~= nil then
             local min = tonumber(tpl_args.gem_min_level)
             if min and min > 1 and min <= tpl_args.max_level and tpl_args.skill_levels[min] then
                 tpl_args._gem_min_level = min

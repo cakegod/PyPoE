@@ -8,13 +8,12 @@ from tempfile import TemporaryDirectory
 from PyPoE.cli.card_art import CdnFileSystem
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
-from PyPoE.cli.fetch import FetchGame, sha256
+from PyPoE.cli.fetch import FetchGame, pinned_index_sha256
 from PyPoE.game.formats.dat import DatRecord
-from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds, get_language
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
-from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, format_gem_infobox
+from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, GEM_ITEM_CLASSES, format_gem_infobox
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.runner import BuilderCommand
@@ -71,6 +70,7 @@ def select_gem(source: ItemsParser, query: str, effect: str | None) -> tuple[Dat
 
 def export_gem_package(args: argparse.Namespace) -> int:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    digest = pinned_index_sha256(root, args.patch)
     output = args.output_dir.expanduser()
     if output.exists() or output.is_symlink():
         raise ValueError(f"Gem package output already exists: {output}")
@@ -184,9 +184,9 @@ def export_gem_package(args: argparse.Namespace) -> int:
             json.dumps(
                 {
                     "build": args.patch.value,
-                    "bundle_index_sha256": sha256(root / Index.PATH),
+                    "bundle_index_sha256": digest,
                     "metadata_id": game_id(base),
-                    "gem_format": 1,
+                    "gem_format": GEM_FORMAT,
                     "variants": manifest,
                 },
                 ensure_ascii=False,

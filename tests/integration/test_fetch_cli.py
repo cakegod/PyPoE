@@ -183,3 +183,49 @@ def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypat
     assert main_cli(["data", "download", "0.0.0", "--table", "ItemClasses", "--check"]) == 0
     assert calls == ["_.index.bin", BUNDLE]
     assert not (tmp_path / ".PyPoE").exists()
+
+
+def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, monkeypatch):
+    from types import SimpleNamespace
+
+    run, root, calls, downloads = fetch_fixture
+    nested = "data/statdescriptions/specific_skill_stat_descriptions/example/statset_0.csd"
+    translations = "stats.bundle.bin"
+    downloads[translations] = _bundle(b"translation")
+    read_index = fetch.read_index
+
+    def with_skill_description(path):
+        index = read_index(path)
+        folder, name = nested.rsplit("/", 1)
+        monkeypatch.setitem(index.directories, 123, SimpleNamespace(path=folder, files=[name]))
+        get = index.get_file_record
+        record = SimpleNamespace(
+            bundle=SimpleNamespace(file_name=translations), span=SimpleNamespace(end=11)
+        )
+        monkeypatch.setattr(
+            index, "get_file_record", lambda key: record if key == nested else get(key)
+        )
+        return index
+
+    monkeypatch.setattr(fetch, "read_index", with_skill_description)
+    assert run() == 0
+    assert translations in calls
+    calls.clear()
+    assert run("--check") == 0
+    (root / "Bundles2" / translations).unlink()
+    assert run("--check") == 1
+    assert calls == []
+    assert run() == 0
+    assert calls == [translations]
+
+
+def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
+    run, root, _, _ = fetch_fixture
+    assert run() == 0
+    patch = fetch.PatchVersion("0.0.0")
+    assert fetch.pinned_index_sha256(root, patch) == fetch.sha256(root / Index.PATH)
+    with pytest.raises(ValueError, match="Requested build"):
+        fetch.pinned_index_sha256(root, fetch.PatchVersion("0.0.1"))
+    (root / Index.PATH).write_bytes(b"not the pinned index")
+    with pytest.raises(ValueError, match="does not match"):
+        fetch.pinned_index_sha256(root, patch)

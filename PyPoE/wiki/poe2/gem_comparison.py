@@ -1,0 +1,123 @@
+"""Compare gem projections by stable game IDs, not names or DAT row numbers."""
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import NotRequired, TypedDict
+
+from PyPoE.wiki.poe2.gem_infobox import GEM_TABLES, gem_table_rows
+
+AUDIT_VERSION = 2
+
+
+class Record(TypedDict):
+    name: str
+    id: str
+    effect: str | None
+    variant: str | None
+    fields: NotRequired[dict[str, str]]
+    game_class: str
+    findings: list[dict[str, object]]
+    status: NotRequired[str]
+
+
+def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
+    """Use cell addresses for diffs so alignment and stat slot shifts don't cause churn."""
+    fields: dict[str, str] = {}
+    for key, value in arguments.items():
+        value = value.strip().replace("{{!}}", "|")
+        if key not in GEM_TABLES:
+            if re.fullmatch(r"skill_section[1-9]\d*_text", key):
+                value = "\n".join(line.strip() for line in value.splitlines())
+            fields[key] = value
+            continue
+        header, *rows = gem_table_rows(key, value)
+        for row in rows:
+            address = f"{key}[{row[0]}]"
+            if key == "gem_levels":
+                fields[address] = "True"  # A level can exist without any dynamic columns.
+                for column, cell in zip(header[1:], row[1:], strict=True):
+                    if cell:
+                        fields[f"{address}.{column}"] = cell
+            elif key in {"gem_stats", "gem_quality_stats"}:
+                fields[f"{address}.{row[2]}"] = row[3]
+            else:
+                fields[address] = row[1]
+    return fields
+
+
+def _index(records):
+    index = {}
+    for row in records:
+        key = row["id"], row["variant"]
+        if key in index:
+            raise ValueError(f"Duplicate gem audit identity: {key}")
+        index[key] = row
+    return index
+
+
+def validate_baseline(report, language: str) -> None:
+    if not isinstance(report, dict) or report.get("audit_version") != AUDIT_VERSION:
+        raise ValueError("Incompatible gem audit baseline; regenerate it with this exporter")
+    if report.get("language") != language:
+        raise ValueError(f"Gem audit baseline must use the same language ({language})")
+    records = report.get("records")
+    if (
+        not isinstance(records, list)
+        or not records
+        or not report.get("build")
+        or not report.get("bundle_index_sha256")
+    ):
+        raise ValueError("Incomplete gem audit baseline")
+    for row in records:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("id"), str)
+            or not isinstance(row.get("name"), str)
+            or not isinstance(row.get("findings"), list)
+            or not isinstance(row.get("variant", False), str | None)
+            or not isinstance(row.get("effect", False), str | None)
+            or row.get("status") not in ("checked", "review")
+            or not isinstance(row.get("fields"), dict)
+            or not row["fields"]
+            or not all(isinstance(value, str) for value in row["fields"].values())
+        ):
+            raise ValueError("Baseline must be a complete gem audit without errors")
+    _index(records)
+
+
+def compare_audits(baseline, records: Sequence[Record]):
+    """Report changes separately from same-build correctness checks."""
+    before = _index(baseline["records"])
+    after = _index(row for row in records if "fields" in row)
+    failed = {row["id"] for row in records if "fields" not in row}
+
+    def identity(row):
+        return {key: row[key] for key in ("id", "variant", "effect", "name")}
+
+    added = [identity(row) for key, row in after.items() if key not in before]
+    removed = [
+        identity(row) for key, row in before.items() if key not in after and key[0] not in failed
+    ]
+    changed = []
+    for key, row in after.items():
+        if key not in before:
+            continue
+        old, new = before[key]["fields"], row["fields"]
+        differences = {
+            name: {"before": old.get(name), "after": new.get(name)}
+            for name in sorted(old.keys() | new.keys())
+            if old.get(name) != new.get(name)
+        }
+        if differences or before[key]["findings"] != row["findings"]:
+            changed.append(
+                identity(row)
+                | {"fields": differences, "previous_findings": before[key]["findings"]}
+            )
+    return {
+        "build": baseline["build"],
+        "bundle_index_sha256": baseline["bundle_index_sha256"],
+        "added": added,
+        "removed": removed,
+        "changed": changed,
+        "unavailable": sorted(failed),
+    }

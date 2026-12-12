@@ -7,6 +7,7 @@ https://poe2wiki.net
 
 import os
 import posixpath
+import re
 import traceback
 import warnings
 from collections import OrderedDict, defaultdict
@@ -326,10 +327,18 @@ class SkillParserShared(parser.BaseParser):
         return self._skill_stat_filters
 
     def _write_stats(self, infobox, stats_and_values, global_prefix):
-        for i, val in enumerate(stats_and_values):
-            prefix = "%sstat%s_" % (global_prefix, (i + 1))
-            infobox[prefix + "id"] = val[0]
-            infobox[prefix + "value"] = val[1]
+        # Multiple translation lines can consume the same numeric companion.
+        # Cargo needs one value per stat at this level, not one per line.
+        seen = {}
+        for stat, value in stats_and_values:
+            if stat in seen:
+                if seen[stat] != value:
+                    raise ValueError(f"Conflicting values for {global_prefix}{stat}")
+                continue
+            seen[stat] = value
+            prefix = f"{global_prefix}stat{len(seen)}_"
+            infobox[prefix + "id"] = stat
+            infobox[prefix + "value"] = value
 
     def _translate_stats(
         self,
@@ -563,8 +572,6 @@ class SkillParserShared(parser.BaseParser):
         # GrantedEffectStatSets.dat64
         const_stats = [game_id(untr_stat) for untr_stat in stat_set["ConstantStats"]]
         impl_stats = [game_id(untr_stat) for untr_stat in stat_set["ImplicitStats"]]
-        const_stat_vals = stat_set["ConstantStatsValues"]
-        impl_stat_vals = [1 for i in range(len(impl_stats))]
 
         # Copy per-level stats into level_data
         for level, lvl_stats in zip(display_levels, gra_eff_stats_pl, strict=True):
@@ -661,8 +668,12 @@ class SkillParserShared(parser.BaseParser):
         # GrantedEffectStatSets.dat64
         const_data = defaultdict()
         const_tr_stats = self._translate_stats(
-            [stat for stat in const_stats + impl_stats if stat not in dynamic["stat_keys"]],
-            dict(zip(const_stats + impl_stats, const_stat_vals + impl_stat_vals, strict=False)),
+            [
+                stat
+                for stat in dict.fromkeys(const_stats + impl_stats)
+                if stat not in dynamic["stat_keys"]
+            ],
+            dict(stat_values(stat_set)),
             tf,
             const_data,
             stat_order,
@@ -793,7 +804,7 @@ class SkillParserShared(parser.BaseParser):
         if gem_item:
             for i, (label, text, is_support) in enumerate(sections, 1):
                 if label:
-                    infobox[f"skill_section{i}_name"] = label
+                    infobox[f"skill_section{i}_name"] = self._section_label(label)
                 if is_support:
                     infobox[f"skill_section{i}_kind"] = "support"
                 infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
@@ -872,6 +883,14 @@ class SkillParserShared(parser.BaseParser):
                 ],
                 prefix,
             )
+
+    def _section_label(self, label: str) -> str:
+        # Conditional supports can grant both an attack and a spell of the same name.
+        def substitute(match: re.Match[str]) -> str:
+            tags = self._index_for("GemTags.dat64", "Id").get(match[1])
+            return parser.strip_keywords(tags.only()["Name"]) if tags else match[0]
+
+        return re.sub(r"<<support_context_(attack|spell)>>", substitute, label)
 
     def _stat_sections(
         self, effect, gem_effect, translation, levels, primary_text, *, meta_tooltip=False

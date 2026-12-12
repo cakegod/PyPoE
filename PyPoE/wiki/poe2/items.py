@@ -1184,18 +1184,18 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         return item and game_id(item) in self._skipped_items
 
     def _skill_gem(self, infobox: OrderedDict, base_item_type):
-        try:
-            skill_gem = self.rr["SkillGems.dat64"].index["BaseItemType"][base_item_type.rowid]
-        except KeyError:
+        gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
+        if not gems:
             return False
 
         result = []
-        for gem_type in skill_gem["GemEffects"]:
-            if gem_type is None or gem_type["GrantedEffect"] is None:
-                continue
-            copy = infobox.copy()
-            if self._skill_gem_type(copy, base_item_type, skill_gem, gem_type):
-                result.append(copy)
+        for skill_gem in gems:
+            for gem_type in skill_gem["GemEffects"]:
+                if gem_type is None or gem_type["GrantedEffect"] is None:
+                    continue
+                copy = infobox.copy()
+                if self._skill_gem_type(copy, base_item_type, skill_gem, gem_type):
+                    result.append(copy)
 
         return result
 

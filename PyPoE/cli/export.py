@@ -92,13 +92,16 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     selection.add_argument("--all", action="store_true", help="Select all rows")
     if kind == "skill":
         selection.add_argument(
-            "--gem", action="append", metavar="NAME", help="Select by gem name (repeatable)"
+            "--gem",
+            action="append",
+            metavar="NAME",
+            help="Select a PoE 1 gem by name (repeatable); for PoE 2 use export gem",
         )
         parser.add_argument(
             "--include-gems",
             dest="allow_skill_gems",
             action="store_true",
-            help="Include gem effects in PoE 2 skill selections",
+            help=argparse.SUPPRESS,
         )
     if kind in {"item", "mod", "area", "monster", "passive", "mastery"}:
         parser.add_argument(

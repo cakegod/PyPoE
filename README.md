@@ -14,6 +14,7 @@ python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki
 | --- | --- |
 | Review and update an existing PoE 2 base-item article | `pypoe update` |
 | Export a PoE 2 gem infobox and its art | `pypoe export gem NAME --patch BUILD -o DIR` |
+| Audit all named PoE 2 gems | `pypoe export gem-audit --patch BUILD -o audit.json` |
 | Try an export without downloading game data | `pypoe export unique Widowhail` |
 | Download data for a specific build | `pypoe data download BUILD` |
 | See your settings | `pypoe settings` |

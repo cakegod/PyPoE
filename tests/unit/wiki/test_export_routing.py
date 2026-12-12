@@ -29,7 +29,7 @@ def test_common_selections(kind):
 @pytest.mark.parametrize(
     ("selection", "builder_name", "action"),
     [
-        (["skill", "--gem", "Falling Thunder"], "SkillParser", "by_gem"),
+        (["skill", "--game", "1", "--gem", "Fireball"], "SkillParser", "by_gem"),
         (["item", "--filter-name", "Gem"], "ItemsParser", "by_filter"),
         (["monster", "--filter-id", "Metadata"], "MonsterParser", "by_filter"),
         (
@@ -70,3 +70,9 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
         if debug
         else ["broken relation"]
     )
+
+
+@pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"], ["--all", "--include-gems"]])
+def test_poe2_gems_use_the_compact_item_export(selection):
+    with pytest.raises(ValueError, match="pypoe export gem NAME"):
+        _command(_parser().parse_args(["export", "skill", *selection]))

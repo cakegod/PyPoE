@@ -1048,13 +1048,18 @@ data.infobox_table = {
 
 -- The compact article format is decoded once, then follows the same display
 -- and Cargo path as legacy Item/Skill arguments. No second stored data source.
-local function compact_rows(block)
+local function compact_rows(block, trailing_text)
     local rows = {}
     for line in (block or ''):gmatch('[^\r\n]+') do
         if mw.text.trim(line) ~= '' then
             local cells = {}
-            for cell in (line .. ';'):gmatch('([^;]*);') do
-                cells[#cells+1] = mw.text.trim(cell)
+            if trailing_text then
+                local left, right = line:match('^([^;]*);(.*)$')
+                if left then cells = {mw.text.trim(left), mw.text.trim(right)} end
+            else
+                for cell in (line .. ';'):gmatch('([^;]*);') do
+                    cells[#cells+1] = mw.text.trim(cell)
+                end
             end
             rows[#rows+1] = cells
         end
@@ -1072,18 +1077,44 @@ local function compact_put(args, key, value)
     args[key] = value
 end
 
+local function compact_column_value(name, value)
+    if name ~= 'cost_amounts' and name ~= 'cost_types' then return compact_number(value) end
+    for part in (value .. ','):gmatch('([^,]*),') do
+        part = mw.text.trim(part)
+        if name == 'cost_amounts' and not compact_number(part) then return false end
+        if name == 'cost_types' and not part:match('^[A-Za-z0-9_]+$') then return false end
+    end
+    return true
+end
+
+local function compact_slot(value)
+    return value:match('^[1-9]%d?%d?$')
+end
+
+local function compact_stat(args, prefix, slot, stat, value)
+    if not compact_slot(slot) or not stat:match('^[A-Za-z0-9_.+%%-]+$') or not compact_number(value) then
+        error('Invalid compact gem stat: ' .. stat, 2)
+    end
+    local key = prefix .. '_stat' .. slot
+    compact_put(args, key .. '_id', stat)
+    compact_put(args, key .. '_value', value)
+end
+
 local function expand_compact_gem(args)
-    if args.gem_format ~= '1' then return end
+    if args.gem_format == nil or args._gem_tables_expanded then return end
+    if args.gem_format ~= '1' and args.gem_format ~= '2' then
+        error('Unsupported gem_format: ' .. args.gem_format, 2)
+    end
+    local allowed, seen = {}, {}
+    for _, field in pairs(tables.progression.fields) do
+        if field.name and (field.type == 'Integer' or field.type == 'Float' or field.name == 'cost_amounts') then
+            allowed[field.name] = true
+        end
+    end
     local levels = compact_rows(args.gem_levels)
     local columns = levels[1]
     if columns then
         if columns[1] ~= 'level' then error('gem_levels must start with a level column', 2) end
-        local allowed, seen = {}, {}
-        for _, field in pairs(tables.progression.fields) do
-            if field.name and (field.type == 'Integer' or field.type == 'Float' or field.name == 'cost_amounts') then
-                allowed[field.name] = true
-            end
-        end
         for i = 2, #columns do
             local name = columns[i]
             if not allowed[name] or seen[name] then error('Invalid gem_levels column: ' .. name, 2) end
@@ -1099,11 +1130,7 @@ local function expand_compact_gem(args)
             compact_put(args, prefix, 'True')
             for j = 2, #columns do
                 if row[j] ~= '' then
-                    if columns[j] == 'cost_amounts' then
-                        for amount in (row[j] .. ','):gmatch('([^,]*),') do
-                            if not compact_number(mw.text.trim(amount)) then error('Invalid level cost: ' .. row[j], 2) end
-                        end
-                    elseif not compact_number(row[j]) then
+                    if not compact_column_value(columns[j], row[j]) then
                         error('Invalid ' .. columns[j] .. ' at level ' .. level, 2)
                     end
                     compact_put(args, prefix .. '_' .. columns[j], row[j])
@@ -1117,18 +1144,51 @@ local function expand_compact_gem(args)
     end
     for i = 2, #stats do
         local row = stats[i]
-        if #row ~= 4 or not (row[1] == '0' or row[1]:match('^[1-9]%d?%d?$'))
-            or not row[2]:match('^[1-9]%d?%d?$') or not row[3]:match('^[A-Za-z0-9_.+%%-]+$')
-            or not compact_number(row[4]) then
+        if #row ~= 4 or not (row[1] == '0' or compact_slot(row[1])) then
             error('Invalid gem_stats row ' .. (i - 1), 2)
         end
         if row[1] ~= '0' and not args['level' .. row[1]] then
             error('Unknown gem_stats level: ' .. row[1], 2)
         end
-        local prefix = (row[1] == '0' and 'static' or ('level' .. row[1])) .. '_stat' .. row[2]
-        compact_put(args, prefix .. '_id', row[3])
-        compact_put(args, prefix .. '_value', row[4])
+        compact_stat(args, row[1] == '0' and 'static' or ('level' .. row[1]), row[2], row[3], row[4])
     end
+
+    local static = compact_rows(args.gem_static)
+    if static[1] and table.concat(static[1], ';') ~= 'field;value' then
+        error('gem_static needs field; value', 2)
+    end
+    for i = 2, #static do
+        local row = static[i]
+        if #row ~= 2 or not (allowed[row[1]] or row[1] == 'cost_types') or not compact_column_value(row[1], row[2]) then
+            error('Invalid gem_static row ' .. (i - 1), 2)
+        end
+        compact_put(args, 'static_' .. row[1], row[2])
+    end
+
+    local quality = compact_rows(args.gem_quality_stats)
+    if quality[1] and table.concat(quality[1], ';') ~= 'type;slot;stat;value' then
+        error('gem_quality_stats needs type; slot; stat; value', 2)
+    end
+    for i = 2, #quality do
+        local row = quality[i]
+        if #row ~= 4 or not compact_slot(row[1]) then
+            error('Invalid gem_quality_stats row ' .. (i - 1), 2)
+        end
+        compact_stat(args, 'quality_type' .. row[1], row[2], row[3], row[4])
+    end
+
+    local texts = compact_rows(args.gem_level_text, true)
+    if texts[1] and table.concat(texts[1], ';') ~= 'level;text' then
+        error('gem_level_text needs level; text', 2)
+    end
+    for i = 2, #texts do
+        local row = texts[i]
+        if #row ~= 2 or not compact_slot(row[1]) or not args['level' .. row[1]] or row[2] == '' then
+            error('Invalid gem_level_text row ' .. (i - 1), 2)
+        end
+        compact_put(args, 'level' .. row[1] .. '_stat_text', row[2])
+    end
+    args._gem_tables_expanded = true
 end
 
 local function _process_skill_data(tpl_args)
@@ -1658,6 +1718,8 @@ p.table_skill_levels = m_cargo.declare_factory{data=tables.progression}
 p.table_skill_stats_per_level = m_cargo.declare_factory{data=tables.skill_stats_per_level}
 p.table_skill_quality = m_cargo.declare_factory{data=tables.skill_quality}
 p.table_skill_quality_stats = m_cargo.declare_factory{data=tables.skill_quality_stats}
+
+p.expand_compact_gem = expand_compact_gem
 
 function p.process_skill_data(tpl_args)
     _process_skill_data(tpl_args)

@@ -33,7 +33,8 @@ def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValu
     values: defaultdict[str, StatNumber] = defaultdict(int)
     for stat in stat_set["ImplicitStats"]:
         if stat is not None:
-            values[game_id(stat)] += 1
+            # ImplicitStats is presence-only; some builds repeat the same flag.
+            values[game_id(stat)] = 1
     sources = [(stat_set["ConstantStats"], stat_set["ConstantStatsValues"])]
     if level is not None:
         sources.extend(

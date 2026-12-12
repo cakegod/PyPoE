@@ -40,13 +40,13 @@ package assets; the existing infobox does not display them. The build in the exa
 
 ### Edit the article, not a second data page
 
-The only generated gem format is marked `gem_format = 1`. Identity, prose, translated
+The only generated gem format is marked `gem_format = 2`. Identity, prose, translated
 quality, and curated fields stay as named `Item` arguments. A compact table
 replaces the repetitive level flags and numeric fields:
 
 ```wikitext
 {{Item
-    |gem_format = 1
+    |gem_format = 2
     |name = Falling Thunder
     |gem_levels =
         level ; level_requirement ; cost_amounts ; damage_multiplier
@@ -56,14 +56,21 @@ replaces the repetitive level flags and numeric fields:
 ```
 
 A blank cell means not specified; `0` is an actual zero. A comma-separated
-list within `cost_amounts` is one cell. The optional `gem_stats` block uses
-`level; slot; stat; value` with `0` for static stats. Slots retain the old
-numbered stat order; normal wiki text, including `levelN_stat_text`, is never
-parsed as a delimited table. Separate `skill_sectionN_name` and
-`skill_sectionN_text` arguments hold card sections, with one stat per line.
-The argument and continuation indents and column padding are for editors; they
-do not affect parsing. A `skill_sectionN_kind = support` section appears
-under its own heading after quality, while other sections appear before it.
+list within `cost_amounts` is one cell. The other optional tables are:
+
+| Argument | Columns | Contents |
+| --- | --- | --- |
+| `gem_stats` | `level ; slot ; stat ; value` | Raw numeric stat pairs; level `0` means static. |
+| `gem_static` | `field ; value` | Fixed mechanics such as reservation or cost types, without the `static_` prefix. |
+| `gem_quality_stats` | `type ; slot ; stat ; value` | Numeric quality stat pairs, preserving the existing quality type and stat slot. |
+| `gem_level_text` | `level ; text` | Single-line translated stat text per level. Further semicolons are part of the text. |
+
+Descriptions, quality tooltip text, and multi-line prose remain named wikitext
+arguments. Separate `skill_sectionN_name` and `skill_sectionN_text` arguments
+hold card sections, with one stat per line. The indentation and column padding
+are for editors; they do not affect parsing. Do not define the same field in a
+table and as a separate argument. A `skill_sectionN_kind = support` section
+appears under its own heading after quality; other sections appear before it.
 `gem_min_level`, when present, defines the lower end of the tooltip range
 from the engraving tier. Earlier internal levels are retained in the data.
 An uncut gem needs neither level nor stat blocks. If a client record has no
@@ -76,28 +83,70 @@ formatting and indexing. `Module:Item` expands the sections to the original
 no new table, reindex, data namespace, or server change is needed. The compact
 format preserves the normal wiki projection, not every raw mechanic in the
 client. Use `pypoe export source` without `--article` to audit raw records.
-The compatibility readers still render old articles, but no export generates
+The readers also accept version 1 and existing flat articles, but no export generates
 flat gem wikitext. Gem updates are reviewed and merged in the wiki editor;
 `pypoe update` does not write gem articles.
 
 ### Verify a build before updating articles
 
-Run this against a complete client of the **same build** the articles will
-use (a partial cache may lack translation bundles):
+Start with a **full** download (not `--table`). It includes nested skill and
+stat-set descriptions. Rerun it to repair caches made by older versions.
+Keep the first reviewed report as your baseline:
 
 ```sh
-pypoe export gem-audit --patch BUILD --data-dir CLIENT_DIR -o gem-audit.json
+pypoe data download BUILD
+pypoe export gem-audit --patch BUILD -o reviewed.json
 ```
 
-The report identifies gems by metadata and effect ID, records the bundle-index
-hash, and checks formatted wikitext and keyed client rows. `error` blocks a
-bulk rollout, `review` calls out missing or ambiguous source data, and `checked`
-means only that the implemented checks passed. The audit never edits the wiki
-and does not certify translation, quality application, support compatibility,
-obtainability, or server-side behavior.
+On every new patch, substitute its exact dotted build number for `NEXT`:
+
+```sh
+pypoe data download NEXT
+pypoe export gem-audit --patch NEXT --baseline reviewed.json --fail-on-change -o candidate.json
+```
+
+For an existing cache, `pypoe data download NEXT --check` verifies it without
+downloading. Alternatively, add `--data-dir CLIENT_DIR` to the audit to use a
+complete local client. The gem package, audit and source commands reject a
+cache manifest with a different build or bundle index. For a client without
+a manifest, verify the build independently. Keep the report's index SHA-256
+with the client version, language and exporter revision.
+
+The audit renders and reparses each named variant. It checks effect links,
+tier, level keys, requirements, resource vectors, timing, critical chance,
+reservation, multipliers and the primary stat values at each projected level.
+Static values are checked at every level, including when a stat disappears.
+It checks standard quality in raw permille, **not** by treating alternate
+bonuses as standard quality. Repeated implicit flags count as presence and
+are flagged for review. Uncut gems have no skill progression to check.
+
+- `error`: a failed export or deterministic mismatch. The command exits
+  nonzero. Do not use this report as a baseline.
+- `review`: inspect missing or ambiguous source data, placeholders, or
+  sections that may deserve a closer look. Different effects can have the
+  same text, and a stat set need not have visible text.
+- `checked`: only the implemented checks passed. The audit never edits the
+  wiki and does not certify translation, quality application, support
+  compatibility, obtainability, or server-side behavior.
+
+The `comparison` section matches `BaseItemTypes.Id` and `GemEffects.Id`
+(`variant`, null for uncut gems), **not** display names, row offsets or a
+potentially shared `GrantedEffects.Id` (`effect`). It lists `added`,
+`removed`, `changed` and `unavailable` identities. An export failure is not
+proof of removal. Inspect changed fields such as `gem_levels[14].cost_amounts`
+or `gem_stats[0].some_stat`; `null` means absent, not zero. Alignment and
+stat-slot renumbering alone are ignored. Only the exported fields and audit
+findings are compared, not every raw mechanic or artwork change.
+
+`--fail-on-change` also exits nonzero for added, removed or changed records,
+including changes in review findings. It still writes the report. Omit it for
+an informational comparison. Use an error-free **version 2 audit** in the
+same language; regenerate older reports from their pinned builds. Check the
+changes and outstanding reviews before promoting the candidate as the next
+baseline. Never overwrite the previous report during the check.
 
 1. Reconcile errors first. Open flagged gems with
-   `pypoe export source METADATA_ID --patch BUILD --data-dir CLIENT_DIR` and
+   `pypoe export source METADATA_ID --patch NEXT` (add the same `--data-dir` if used) and
    compare the exact gem/effect records, not just names, against same-build
    client tooltips. A comparison site helps find discrepancies but is not the
    source of truth. Keep the report and the verified build with the review.

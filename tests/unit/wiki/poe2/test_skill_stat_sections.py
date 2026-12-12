@@ -200,3 +200,26 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(monkeypatch):
         ("Example Meta", "Trigger Socketed Skills", False),
         ("Support", "Socketed Skills deal 20% less Damage", True),
     ]
+
+
+def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail():
+    source = object.__new__(skills.SkillParser)
+    fields = {}
+    source._write_stats(fields, [("shared", -5), ("shared", -5), ("other", 0)], "level2_")
+    assert fields == {
+        "level2_stat1_id": "shared",
+        "level2_stat1_value": -5,
+        "level2_stat2_id": "other",
+        "level2_stat2_value": 0,
+    }
+    with pytest.raises(ValueError, match="Conflicting values"):
+        source._write_stats({}, [("shared", -5), ("shared", 5)], "static_")
+
+
+def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(monkeypatch):
+    source = object.__new__(skills.SkillParser)
+    tags = {"spell": SimpleNamespace(only=lambda: {"Name": "[Spell|Sort]"})}
+    monkeypatch.setattr(source, "_index_for", lambda *_: tags)
+    assert source._section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
+    assert source._section_label("<<support_context_attack>>") == "<<support_context_attack>>"
+    assert source._section_label("<<new_context>>") == "<<new_context>>"

@@ -97,7 +97,6 @@ _FLAVOUR = Column(
 
 class PassiveSkillParser(BasePassiveSkillParser):
     _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
-    _files = [_PASSIVES_FILE_NAME]
     _MESSAGE = "Passive skill updater"
 
     _COPY_KEYS: ColumnMap = (
@@ -238,7 +237,6 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _PASSIVES_FILE_NAME = "AlternatePassiveSkills.datc64"
-    _files = [_PASSIVES_FILE_NAME]
     _MESSAGE = "Alternate passive skill updater"
     _POE1_PREFIXES = ("vaal_", "karui_", "maraketh_", "templar_", "eternal_")
 

@@ -118,8 +118,6 @@ class ItemWikiCondition(WikiCondition):
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
-    # Select the item first, then read the translations needed by its renderer.
-    _files = []
     _LOCALIZED_TRANSLATIONS = True
 
     _CLASS_KEY = "ItemClass"

@@ -350,7 +350,7 @@ then remove defaults and no-op scaffolding. The 1.0.0.2.6 gate is identical to
 | `tools/` | 1,177 | 1,177 |
 | **Total** | **83,611** | **83,554** |
 | PoE 1 layer | 7,564 | 7,545 |
-| Suite | 751 passed, 59 skipped | 751 passed, 59 skipped |
+| Suite | 751 passed, 59 skipped | 750 passed, 59 skipped |
 
 | Module | Before | After |
 | --- | ---: | ---: |
@@ -375,7 +375,9 @@ and stay until Fábio retires them.
 Replaced: 15 more `build_index` calls now use `ensure_index`; the two
 conditional builds in `poe2/parser.py` became one call each. This keeps indexes
 built by another builder or tag handler instead of walking the table again.
-Three test fakes now implement `ensure_index`, and all tests pass.
+Three test fakes now implement `ensure_index`, and all tests pass. The shared
+colorize test now runs once, not twice under two module copies, so the count is
+750.
 
 `wiki/poe1/items.py` was not split. Its 1,460 lines are one `ItemsParser` class:
 the `_type_*` tables, their `_extra` hooks and the page assembly all share the

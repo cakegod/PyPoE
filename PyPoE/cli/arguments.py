@@ -4,10 +4,11 @@ import argparse
 import re
 import sys
 import textwrap
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+from contextlib import contextmanager
 from difflib import get_close_matches
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, TextIO
 
 from PyPoE.cli.console import console
 from PyPoE.support.atomic import atomic_output
@@ -42,18 +43,29 @@ def page_filename(name: str | None, fallback: str) -> str:
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or fallback).strip(" .") or fallback
 
 
-def write_text(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_output(path) as temporary:
-        temporary.write_text(text, encoding="utf-8")
-
-
-def write_output(text: str, path: Path | None) -> None:
-    """Print or save the same newline-terminated text."""
+@contextmanager
+def text_output(path: Path | None) -> Generator[TextIO]:
+    """Replace a file only after the entire export succeeds."""
     if path is None:
-        print(text)
-    else:
-        write_text(path, text + "\n")
+        yield sys.stdout
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_output(path) as temporary, temporary.open("w", encoding="utf-8") as stream:
+        yield stream
+
+
+def write_output(text: str | Iterable[str], path: Path | None) -> None:
+    """Separate pages with a blank line and finish with one newline."""
+    pages = (text,) if isinstance(text, str) else text
+    # Render before printing. Unlike a temporary file, stdout cannot roll back.
+    if path is None:
+        pages = tuple(pages)
+    with text_output(path) as stream:
+        for i, page in enumerate(pages):
+            if i:
+                stream.write("\n")
+            print(page, file=stream)
+    if path is not None:
         console(f"Saved to {path}")
 
 

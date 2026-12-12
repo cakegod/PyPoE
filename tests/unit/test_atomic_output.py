@@ -1,5 +1,6 @@
 import pytest
 
+from PyPoE.cli.arguments import write_output
 from PyPoE.support.atomic import atomic_output
 
 
@@ -15,3 +16,28 @@ def test_failed_write_leaves_previous_result_in_place(tmp_path):
         _interrupted_write(temporary)
     assert target.read_text(encoding="utf-8") == "previous export"
     assert list(tmp_path.iterdir()) == [target]
+
+
+def test_multiple_pages_match_on_disk_and_stdout(tmp_path, capsys):
+    target = tmp_path / "drafts" / "pages.wiki"
+    pages = ["First\npage", "Deuxième page"]
+    write_output(iter(pages), target)
+    write_output(iter(pages), None)
+    assert (
+        target.read_text(encoding="utf-8") == capsys.readouterr().out == "\n\n".join(pages) + "\n"
+    )
+
+
+def test_late_render_failure_never_publishes_partial_text(tmp_path, capsys):
+    def pages():
+        yield "First page"
+        raise ValueError("Second page failed")
+
+    target = tmp_path / "pages.wiki"
+    target.write_text("Old export", encoding="utf-8")
+    for path in (None, target):
+        with pytest.raises(ValueError, match="Second page failed"):
+            write_output(pages(), path)
+    assert target.read_text(encoding="utf-8") == "Old export"
+    assert list(tmp_path.iterdir()) == [target]
+    assert not capsys.readouterr().out

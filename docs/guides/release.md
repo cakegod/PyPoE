@@ -1,6 +1,7 @@
 # Updating PoE2Wiki
 
-Choose the [checkout](../../README.md) approved for the patch. Replace
+To make a local draft, use [the guide](../../README.md#make-your-first-draft).
+For live page comparisons, use the version approved for the patch. Replace
 `BUILD` with the exact PoE 2 client build. If PyPoE cannot read a changed
 table, resolve the schema mismatch before publishing.
 
@@ -13,14 +14,19 @@ table, resolve the schema mismatch before publishing.
 ## Review specific base items
 
 ```sh
-pypoe update preview "Short Bow" --patch BUILD -o edits.json
+pypoe update preview "Crude Bow" -o edits.json
 ```
 
-Preview checks the article before downloading missing game data. It requires
+This example uses the default build shown by `pypoe gem`. Add `--patch BUILD`
+for another build. Preview reads the live article before downloading missing
+game data. It needs no login and makes no edit. The article requires
 a single `{{Item}}` with a clear metadata ID. Supply more quoted titles for
 a batch. Omit `-o` for a diff alone, or choose a new file to save the plan.
 
-Read the diff. Repeat `--field NAME` to narrow the mechanical changes and
+Read the proposed changes in the terminal. Lines starting with `-` show the
+current text, lines starting with `+` show its replacement, and unmarked
+lines give context. `edits.json` is a saved plan for PyPoE. Keep it unchanged.
+Repeat `--field NAME` to narrow the mechanical changes and
 include related fields together. Check quality text manually, since the
 numbers may omit an effect. Use the wiki editor for deletions, ambiguous
 articles and changes to prose.

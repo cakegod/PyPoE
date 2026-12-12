@@ -1,69 +1,48 @@
 # PyPoE
 
-Read Path of Exile game data, export tables and wiki pages, or review changes
-to [PoE2Wiki](https://www.poe2wiki.net/).
+Create a Path of Exile 2 wiki infobox, look up items and gems, or export game
+tables for either Path of Exile game. The guided exporter saves a text file on
+your computer. **It never publishes a wiki edit.**
 
-## Try it offline
+## Make your first draft
 
-From this checkout, install PyPoE in a Python 3.11+ virtual environment.
-If you use [uv](https://docs.astral.sh/uv/), you can skip installation and
-use `uv run --locked pypoe` for the commands below.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
+   It sets up Python and the packages PyPoE needs.
+2. On this GitHub page, choose **Code → Download ZIP**. Extract the ZIP to a
+   folder you can write to, such as Documents.
+3. Open **Start PyPoE.cmd** on Windows or **Start PyPoE.command** on macOS.
+   On Linux, open a terminal in the extracted folder and run
+   `sh "Start PyPoE.command"`. The first run needs internet access to install the tools.
+4. Press **Enter three times** to try the included Widowhail example. Open
+   `Widowhail.wiki` in a text editor. It contains the `{{Item}}` text for the infobox.
+   The guide prints the full file location and gives later drafts their own names.
 
-```sh
-python -m pip install .
-pypoe data uniques hail
-pypoe export unique Widowhail
-```
+Already have PyPoE installed? Run `pypoe start`. You can also run `uv run --locked --no-dev pypoe start`
+from the folder containing `pyproject.toml`.
 
-The first command after installation finds matching names. The second prints
-a wiki infobox. Both use a bundled [PoE2DB](https://poe2db.tw/us/Unique_item)
-snapshot, so you can try them without a game installation or wiki account.
-The snapshot may lag behind the game.
+| Choose | What you can make | Where the information comes from |
+| --- | --- | --- |
+| **1** | Unique item, such as Widowhail | An included [PoE2DB snapshot](https://poe2db.tw/us/Unique_item) that may lag behind the game |
+| **2** | Base item, such as Crude Bow | Local PoE 2 game data |
+| **3** | Gem, such as Ice Nova | Local PoE 2 game data |
 
-## Work with game data
+Type part of a name and pick a numbered match. Press **Enter** to accept
+the suggested file, type `-` to print the text, or type `q` to quit. For choices
+2 and 3, PyPoE asks before downloading the game data if you need it
+(about 710 MiB for the default build). Keep the folder to reuse the download.
 
-Run `pypoe gem` to see the default PoE 2 build and the exact download command.
-Replace `BUILD` below with a dotted build number. For PoE 1, add `--game 1`
-to the download and table commands and omit `--patch` from `data tables`.
+## Review a draft
 
-```sh
-pypoe data download BUILD
-pypoe data tables Item --patch BUILD
-pypoe export table ItemClasses --patch BUILD --objects -o items.json
-pypoe gem export "Ice Nova" --patch BUILD
-```
+Compare the values with the game. In the wiki source editor, merge only
+the infobox fields you checked. Keep the article text, links and editor notes.
+Choose **Show preview** to check the result before saving anything on the wiki.
 
-- A download without a build looks up the live PoE 2 version. Use the same
-  explicit build throughout to reproduce an export. Verify a local copy with
-  `pypoe data download BUILD --check`.
-- Already have the files? Use `--data-dir DIR` to read a local game folder or
-  cache. For PoE 2, table exports read the build from the cache manifest or
-  versioned folder. Supply `--patch BUILD` with `--data-dir` for unversioned
-  files, which otherwise use the base layout.
-  Run `pypoe settings` to see your saved paths and language.
-- For Parquet, install with `python -m pip install ".[parquet]"` and use
-  `--format parquet -o DIR` with `export table`.
+## Go further
 
-## Review a wiki change
-
-```sh
-pypoe update preview "Short Bow" -o edits.json
-```
-
-This reads the article, downloads missing game data and prints a diff.
-The saved plan lets you review the proposed edits before publishing.
-See [updating PoE2Wiki](docs/guides/release.md) for publication and recovery,
-or [checking PoE 2 gems](docs/guides/poe2-skill-rendering.md) for variant,
-progression and artwork checks.
-
-## Find your way around
-
-Run `pypoe` for the main commands or `pypoe help export table` for examples.
-Use `-q` to hide progress on stderr and `--debug` for a traceback.
-`python -m PyPoE` runs the same CLI.
-
-For tab completion in Bash, run `source <(pypoe --completion bash)`.
-Use `pypoe --completion zsh`, `fish` or `powershell` to print the script for
-your shell.
-
-[Contributing and testing](CONTRIBUTING.md) · [License](LICENSE)
+- [Export from the command line](docs/guides/export.md) covers installation,
+  searching, files, artwork, tables, builds and common problems.
+- [Check PoE 2 gems](docs/guides/poe2-skill-rendering.md) explains variants,
+  levels and quality.
+- [Review or publish wiki changes](docs/guides/release.md) explains live previews,
+  saved plans and recovery.
+- [Contribute and test](CONTRIBUTING.md) · [License](LICENSE)

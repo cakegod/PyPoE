@@ -1,0 +1,95 @@
+# Export from the command line
+
+For a numbered menu, [open the guide](../../README.md#make-your-first-draft).
+These examples use short commands for repeat work.
+
+## Set up the command
+
+Open a terminal in the folder containing `pyproject.toml`. With
+[uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
+run `uv tool install .` once. If uv asks you to update your path, run
+`uv tool update-shell` and reopen the terminal. With an active Python 3.11+
+virtual environment, `python -m pip install .` also works.
+
+You can skip that step by replacing `pypoe` in each command with
+`uv run --locked --no-dev pypoe`. The launchers use this form.
+Run commands from the same folder to reuse downloads and find your drafts.
+
+## Search and save
+
+Try the included unique items without a game install or wiki login.
+
+```sh
+pypoe data uniques hail
+pypoe export unique Widowhail -o Widowhail.wiki
+```
+
+For other items and gems, get the default PoE 2 build once. The files go
+into `.cache/pypoe2/1.0.0.2.8`. If interrupted, repeat the download command.
+PyPoE checks completed files and continues with any missing ones.
+
+```sh
+pypoe data download 1.0.0.2.8
+pypoe data items bow
+pypoe export item "Crude Bow" -o "Crude Bow.wiki"
+pypoe data gems ice
+pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
+```
+
+- Search by part of a name. Omit the search text for the full list.
+  For duplicate gem names, copy the complete label, such as
+  `pypoe gem export "Spark (Skill Gem)"`.
+- Omit the output option to print the text. A direct file export can replace
+  an existing file. The guided exporter always suggests an unused name.
+- To save gem text **and artwork**, use `pypoe gem export "Ice Nova" -o ice-nova`.
+  Choose a new folder. Missing artwork may download from the game servers.
+- To save separate drafts, quote each name and use
+  `pypoe export item "Crude Bow" "Shortbow" --split -o bows`.
+- For a local batch, use `pypoe export all -o pages` with an empty folder.
+  This writes thousands of files. Omit `-o pages` to render and print a summary.
+
+## Read tables
+
+```sh
+pypoe data tables Item
+pypoe export table ItemClasses --objects -o items.json
+pypoe export table BaseItemTypes ItemClasses -o tables.json
+```
+
+`data tables` searches the built-in layouts offline. A specific game build
+can omit some of those tables. Use `--objects` for a field name on every
+value, or omit it for smaller rows with a separate header. `--all` exports
+all known tables present locally.
+
+For Parquet, run `uv tool install --force ".[parquet]"` from the project
+folder, or `python -m pip install ".[parquet]"` in your virtual environment.
+Then run `pypoe export table ItemClasses --format parquet -o tables`.
+
+## Choose a build
+
+- **PoE 2** · `pypoe gem` shows the current default. `pypoe data download`
+  without a number looks up the live build. A newer layout may need a PyPoE
+  update. Repeat the exact build with `--patch` when searching and exporting.
+- **Your own files** · Use `pypoe start --data-dir "My game folder"` or
+  add `--data-dir` to the relevant search and export commands. Select the folder
+  containing `Bundles2`. Give `--patch` for an unversioned folder. Gem exports
+  require its index. For loose files and older layouts see `pypoe help export table`.
+- **PoE 1** · Use `--game 1` and the build you downloaded. For example, run
+  `pypoe data download 3.30.0.9 --game 1` and then
+  `pypoe export table ItemClasses --game 1 --patch 3.30.0.9 -o classes.json`.
+
+## When something goes wrong
+
+| What happened | What to try |
+| --- | --- |
+| My computer cannot find `pypoe` | Open a terminal in the extracted folder and use `uv run --locked --no-dev pypoe start`. |
+| No matching item | Search `data uniques`, `data items` or `data gems`. A base item and a unique have different names. |
+| Missing file or incomplete download | Run `pypoe data download 1.0.0.2.8 --check` offline. Repeat the download without `--check` to repair the default build. |
+| Wrong language or game folder | Check `pypoe settings`. Use `pypoe settings unset language` to restore English. |
+| I need to report a problem | Repeat with `--debug`. Include the command, game and build. Remove personal paths and credentials before sharing. |
+
+Run `pypoe --help` for every command, or `pypoe help gem export` for
+one task. `-q` hides progress. `python -m PyPoE` works in an environment
+where the package is installed. For tab completion in Bash, run
+`source <(pypoe --completion bash)`. Substitute `zsh`, `fish` or `powershell`
+in `pypoe --completion bash` to print a script for that shell.

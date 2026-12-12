@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli import guide
-from PyPoE.cli.data_paths import DEFAULT_BUILD
+from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.cli.frontend import main_cli
 
 
@@ -89,6 +89,25 @@ def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
     assert download == ["data", "download", DEFAULT_BUILD.value]
     assert export[:4] == ["gem", "export", "--patch", DEFAULT_BUILD.value]
     assert export[-4:] == ["--text", str(Path.cwd() / "Ice Nova.wiki"), "--", "Ice Nova"]
+
+
+def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypatch):
+    cache = DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value / "Bundles2"
+    cache.mkdir(parents=True)
+    (cache / "_.index.bin").write_bytes(b"index only")
+    calls = []
+
+    def execute(args):
+        calls.append(args)
+        return 0
+
+    monkeypatch.setattr(guide, "main_cli", execute)
+    monkeypatch.setattr(guide, "available_names", lambda *args: {"Crude Bow"})
+    assert "Resume downloading" in start("2\nn\nq\n").err
+    assert not calls
+    start("2\ny\n\n-\n")
+    assert calls[0] == ["data", "download", DEFAULT_BUILD.value]
+    assert calls[1][:2] == ["export", "item"]
 
 
 @pytest.mark.parametrize("interactive", [False, True])

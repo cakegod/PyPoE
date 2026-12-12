@@ -22,7 +22,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path, PurePosixPath
 from shutil import copyfileobj
@@ -133,6 +133,7 @@ class CacheManifest:
     patch: PatchVersion
     files: dict[str, FileDigest]
     tables: dict[str, str]
+    partial: bool = False
 
     @property
     def size(self) -> int:
@@ -207,7 +208,7 @@ def load_manifest(path: Path) -> CacheManifest | None:
         for key, value in tables.items()
         if isinstance(key, str) and isinstance(value, str)
     }
-    return CacheManifest(version, valid_files, valid_tables)
+    return CacheManifest(version, valid_files, valid_tables, manifest.get("partial") is True)
 
 
 def _local_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
@@ -256,7 +257,10 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
         and previous.files.get(Index.PATH) == manifest.files[Index.PATH]
     ):
         manifest = CacheManifest(
-            manifest.patch, previous.files | manifest.files, previous.tables | manifest.tables
+            manifest.patch,
+            previous.files | manifest.files,
+            previous.tables | manifest.tables,
+            previous.partial and manifest.partial,
         )
     data = {
         "patch": manifest.patch.value,
@@ -266,6 +270,8 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
         },
         "tables": manifest.tables,
     }
+    if manifest.partial:
+        data["partial"] = True
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(path) as temporary:
         temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -279,6 +285,20 @@ def _file_matches(path: Path, expected: FileDigest | None) -> bool:
         and path.stat().st_size == expected.size
         and sha256(path) == expected.sha256
     )
+
+
+def download_needed(cache: Path) -> bool:
+    """Spot partial downloads before a guided draft. Full hashes belong to --check."""
+    manifest = load_manifest(cache / "manifest.json")
+    if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
+        return True
+    for name, entry in manifest.files.items():
+        if name != Index.PATH:
+            bundle_path(name.removeprefix("Bundles2/"))
+        path = cache / name
+        if not path.is_file() or path.stat().st_size != entry.size:
+            return True
+    return False
 
 
 def cache_is_valid(
@@ -448,6 +468,8 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         and request.mode is not FetchMode.FORCE
         and cache_is_valid(manifest, cache, tables, extra_files)
     ):
+        if manifest.partial and request.tables is None and request.mode is FetchMode.REUSE:
+            save_manifest(manifest_path, replace(manifest, partial=False))
         report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return ExitCode.SUCCESS
 
@@ -499,14 +521,18 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             completed = {
                 table: name for table, name in table_bundles.items() if f"Bundles2/{name}" in files
             }
-            save_manifest(manifest_path, CacheManifest(request.patch, files, completed))
+            save_manifest(
+                manifest_path, CacheManifest(request.patch, files, completed, partial=True)
+            )
             console(
                 f"Kept {len(files) - 1} verified game files. Run the same command again to resume.",
                 msg=Msg.warning,
             )
         raise
 
-    manifest = save_manifest(manifest_path, CacheManifest(request.patch, files, table_bundles))
+    manifest = save_manifest(
+        manifest_path, CacheManifest(request.patch, files, table_bundles, partial=names is not None)
+    )
     total = manifest.size
     report(
         "cache ready: %s, %d files, %.1f MB, %.1f s"

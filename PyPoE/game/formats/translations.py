@@ -132,18 +132,16 @@ regex_translation_string = re.compile(
     re.UNICODE | re.MULTILINE,
 )
 
-regex_ids = re.compile(r"\S+.*(?!\s[0-9]+)", re.UNICODE | re.MULTILINE)
-regex_id_strings = re.compile(r"([\S]+)", re.UNICODE)
-regex_strings = re.compile(r'(?:"(.+)")|([\S]+)+', re.UNICODE)
-regex_int = re.compile(r"[0-9]+", re.UNICODE)
-regex_isnumber = re.compile(r"^-?[0-9]+$", re.UNICODE)
-regex_lang = re.compile(r'^[\s]*lang "(?P<language>[\w ]+)"[\s]*$', re.UNICODE | re.MULTILINE)
+regex_ids = re.compile(r"([0-9]+)\s+(\S+.*)")
+regex_int = re.compile(r"[0-9]+")
+regex_isnumber = re.compile(r"^-?[0-9]+$")
+regex_lang = re.compile(r'^\s*lang "(?P<language>[\w ]+)"\s*$', re.MULTILINE)
 regex_tokens = re.compile(
-    r'(?:^"(?P<header>.*)"$)'
-    r'|(?:^include "(?P<include>.*)")'
-    r"|(?:^no_description[ \t]*(?P<no_description>[\w+%]*)[ \t]*$)"
-    r"|(?P<description>^description[\s]*(?P<identifier>[\S]*)[\s]*$)",
-    re.UNICODE | re.MULTILINE,
+    r'^(?:"(?P<header>.*)"$'
+    r'|include "(?P<include>.*)"'
+    r"|no_description[ \t]*(?P<no_description>[\w+%]*)[ \t]*$"
+    r"|(?P<description>description\s*(?P<identifier>\S*)\s*$))",
+    re.MULTILINE,
 )
 
 # Warnings
@@ -1192,7 +1190,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 # translation string. Is there a way to fail more gracefully?
                 raise TypeError(
                     f'Encountered unrecognized quantifier "{partial}" while '
-                    "reading translation file. Add in PyPoE/poe/translations.py."
+                    "reading translation file. Add in PyPoE/game/formats/translations.py."
                 )
 
     def handle(
@@ -1806,167 +1804,101 @@ class TranslationFile(AbstractFileReadOnly[None]):
             for path in file_path:
                 self.merge(TranslationFile(path))
 
+    @staticmethod
+    def _read_strings(data: str, offset: int, end: int, language: TranslationLanguage) -> None:
+        count = regex_int.search(data, offset, end)
+        if count is None:
+            raise ParserError(f"Missing translation string count near offset {offset}")
+        offset = count.end()
+        ids = language.parent.ids
+        for _ in range(int(count.group())):
+            match = regex_translation_string.search(data, offset, end)
+            if not match:
+                line = data.count("\n", 0, offset) + 1
+                raise ParserError(f"Malformed translation string near line {line} for {ids}")
+            offset = match.end()
+            text = TranslationString(parent=language)
+            text.restrictions = match["restriction"].split()
+            limits = match["minmax"].split()
+            if len(limits) < len(ids):
+                raise ParserError(f"Missing translation range for {ids} at offset {match.start()}")
+            for limit in limits[: len(ids)]:
+                low, separator, high = limit.removeprefix("!").partition("|")
+                minimum = int(low) if regex_isnumber.match(low) else None
+                if separator:
+                    maximum = int(high) if regex_isnumber.match(high) else None
+                else:
+                    maximum = minimum
+                    if minimum is None and low != "#":
+                        warnings.warn(
+                            f"Malformed translation range {limit!r} for {ids}. Assuming # instead.",
+                            TranslationWarning,
+                        )
+                TranslationRange(minimum, maximum, parent=text, negated=limit.startswith("!"))
+
+            # Physical line breaks are for readability. Escaped newlines belong to the text.
+            text._set_string("".join(line.strip() for line in match["description"].splitlines()))
+            if match["quantifier"]:
+                text.quantifier.register_from_string(match["quantifier"])
+
+    def _read_description(
+        self, data: str, header: re.Match[str], end: int, index: int
+    ) -> Translation | None:
+        ids = regex_ids.search(data, header.end(), end)
+        if ids is None:
+            raise ValueError(f"Missing translation IDs near offset {header.end()}")
+        translation = Translation(identifier=header["identifier"], tf_index=index, parent=self)
+        translation.ids = [TranslationId(value) for value in ids[2].split()]
+        if len(translation.ids) != int(ids[1]):
+            raise ValueError(
+                f"Expected {ids[1]} translation IDs at offset {ids.start()}, got {translation.ids}"
+            )
+
+        # Every block starts in English. Stop once we have the requested language
+        # and its fallback instead of scanning the remaining localizations.
+        selected = self._parent.language if self._parent else None
+        language = "English"
+        offset = ids.end()
+        while True:
+            following = regex_lang.search(data, offset, end)
+            if selected is None or language in ("English", selected):
+                group = TranslationLanguage(language, parent=translation)
+                self._read_strings(data, offset, following.start() if following else end, group)
+                if (
+                    language == "English"
+                    and not following
+                    and all(text.restrictions for text in group.strings)
+                ):
+                    # A restricted-only entry must not shadow the unrestricted translation.
+                    return None
+            if following is None or language == selected:
+                return translation
+            offset = following.end()
+            language = following["language"]
+
     def _read(self, buffer, *args, **kwargs):
         translation_index = 0
         entries = _TranslationEntries()
         self._hash.clear()
         self._included = None
         self._removed.clear()
-        language_filter = self._parent.language if self._parent else None
         data = buffer.read().decode("utf-16")
 
-        # starts with bom?
-        offset = 0
-        match = regex_tokens.search(data, offset)
+        match = regex_tokens.search(data)
         while match is not None:
-            offset = match.end()
-            match_next = regex_tokens.search(data, offset)
-            offset_max = match_next.start() if match_next else len(data)
-            if match.group("description"):
-                translation = Translation(
-                    identifier=match.group("identifier"), tf_index=translation_index, parent=self
-                )
-
-                # Parse the IDs for the translations
-                id_count = regex_int.search(data, offset, offset_max)
-                if id_count is None:
-                    raise ValueError(
-                        "Couldn't find id count between offset %s and %s" % (offset, offset_max)
-                    )
-                offset = id_count.end()
-                id_count = int(id_count.group())
-
-                id_string = regex_ids.search(data, offset, offset_max)
-                if id_string is None:
-                    raise ValueError(
-                        "Couldn't find id count between offset %s and %s" % (offset, offset_max)
-                    )
-
-                # Actually extract the individual ids
-                translation.ids = [
-                    TranslationId(value) for value in regex_id_strings.findall(id_string.group(0))
-                ]
-
-                if len(translation.ids) != id_count:
-                    print(data[offset:offset_max])
-                    raise ValueError(
-                        "Mismatched number of id strings found (%s found vs %s "
-                        "expected) between offset %s and %s"
-                        % (len(translation.ids), id_count, offset, offset_max)
-                    )
-
-                offset = id_string.end()
-
-                t = True
-                language = "English"
-                while t:
-                    all_strings_restricted = False
-                    current_language = language
-                    tcount = regex_int.search(data, offset, offset_max)
-                    if tcount is None:
-                        raise ParserError(f"Missing translation string count near offset {offset}")
-                    offset = tcount.end()
-                    language_match = regex_lang.search(data, offset, offset_max)
-
-                    if language_match is None:
-                        offset_next_lang = offset_max
-                        t = False
-                    else:
-                        offset_next_lang = language_match.start()
-                        language = language_match.group("language") or language
-
-                    # English is also needed for the missing-language fallback.
-                    if language_filter is not None and current_language not in (
-                        "English",
-                        language_filter,
-                    ):
-                        offset = offset_next_lang
-                        continue
-
-                    tl = TranslationLanguage(current_language, parent=translation)
-                    for _i in range(0, int(tcount.group())):
-                        ts_match = regex_translation_string.search(data, offset, offset_next_lang)
-                        if not ts_match:
-                            context = 20
-                            line_number = data.count("\n", 0, offset)
-                            before = data[max(offset - context, 0) : offset]
-                            match = data[offset : offset_next_lang + 1]
-                            after = data[
-                                offset_next_lang + 1 : min(offset_next_lang + context, offset_max)
-                            ]
-                            raise ParserError(
-                                f"Malformed translation string near line {line_number}"
-                                f" @ ids {translation.ids}: \u2018...{before}[{match}]{after}...\u2019"
-                            )
-
-                        offset = ts_match.end()
-
-                        ts = TranslationString(parent=tl)
-
-                        if ts_match.group("restriction"):
-                            ts.restrictions = ts_match.group("restriction").strip().split()
-
-                        # Min/Max limiter
-                        limiter = ts_match.group("minmax").strip().split()
-                        for j in range(0, id_count):
-                            matchstr = limiter[j]
-                            if matchstr.startswith("!"):
-                                matchstr = matchstr[1:]
-                                negated = True
-                            else:
-                                negated = False
-
-                            if matchstr == "#":
-                                TranslationRange(None, None, parent=ts, negated=negated)
-                            elif regex_isnumber.match(matchstr):
-                                value = int(matchstr)
-                                TranslationRange(value, value, parent=ts, negated=negated)
-                            elif "|" in matchstr:
-                                minmax = matchstr.split("|")
-                                min_val = (
-                                    int(minmax[0]) if regex_isnumber.match(minmax[0]) else None
-                                )
-                                max_val = (
-                                    int(minmax[1]) if regex_isnumber.match(minmax[1]) else None
-                                )
-                                TranslationRange(min_val, max_val, parent=ts, negated=negated)
-                            else:
-                                TranslationRange(None, None, parent=ts, negated=negated)
-                                warnings.warn(
-                                    'Malformed quantifier string "%s" near index %s (parent %s).'
-                                    " Assuming # instead."
-                                    % (matchstr, ts_match.start("minmax"), translation.ids),
-                                    TranslationWarning,
-                                )
-
-                        # assuming that line breaks within the description are just for dev legibility,
-                        # as they seem to be preceded by escaped newlines (literal \n) anyway
-                        ts._set_string(
-                            "".join(s.strip() for s in ts_match.group("description").splitlines())
-                        )
-
-                        ts.quantifier.register_from_string(
-                            ts_match.group("quantifier"),
-                        )
-
-                    if not [s for s in tl.strings if not s.restrictions] and language == "English":
-                        all_strings_restricted = True
-                    offset = offset_next_lang
-
-                # since translation strings with restrictions are skipped when resolving translations,
-                # don't track the root translation at all in order to allow a subsequent unrestricted
-                # translation to be matched
-                if not all_strings_restricted:
+            match_next = regex_tokens.search(data, match.end())
+            if match["description"]:
+                end = match_next.start() if match_next else len(data)
+                translation = self._read_description(data, match, end, translation_index)
+                if translation is not None:
                     entries.append(translation)
                     for translation_id in translation.ids:
                         self._add_translation_hashed(translation_id, translation, entries)
                 translation_index += 1
-
             elif match.group("no_description"):
                 self._remove_translation_hashed(
                     TranslationId(match.group("no_description")), entries
                 )
-                pass
             elif match.group("include"):
                 if self._parent:
                     # Not sure if \ instead of / in include file path is valid - only seen in unused files
@@ -1996,10 +1928,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
                         "or parent specified. Skipping.",
                         TranslationWarning,
                     )
-            elif match.group("header"):
-                pass
-
-            # Done, search next
             match = match_next
         self._translations = list(entries.ordered.values())
 
@@ -2082,10 +2010,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     self._discard(old_translation, entries)
 
                     return
-
-                """print('Diff for id: %s' % translation_id)
-                translation.diff(other)
-                print('')"""
 
                 warnings.warn(f'Duplicate id "{translation_id}"', DuplicateIdentifierWarning)
                 self._hash[translation_id] = [*existing, translation]

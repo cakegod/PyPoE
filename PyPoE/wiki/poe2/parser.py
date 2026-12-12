@@ -149,6 +149,7 @@ class DataContext:
         return overrides
 
     def translation_cache(self, **options: Unpack[TranslationOptions]) -> TranslationFileCache:
+        options.setdefault("language", self.language)
         key = tuple(sorted(options.items()))
         cache = self._translations.get(key)
         if cache is None:
@@ -186,7 +187,6 @@ def use_data_context(context):
 class BaseParser(ParserPrimitives):
     _constants = constants
     _TC_KWARGS: ClassVar[TranslationOptions] = {}
-    _LOCALIZED_TRANSLATIONS = False
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
 
     def __init__(
@@ -211,10 +211,7 @@ class BaseParser(ParserPrimitives):
             if self._RELATION_COLUMNS is None
             else self.data_context.relational_reader(relation_columns=self._RELATION_COLUMNS)
         )
-        tc_options = self._TC_KWARGS.copy()
-        if self._LOCALIZED_TRANSLATIONS:
-            tc_options["language"] = self.lang
-        self.tc: TranslationFileCache = self.data_context.translation_cache(**tc_options)
+        self.tc = self.data_context.translation_cache(**self._TC_KWARGS)
         self.ot: OTFileCache = self.data_context.ot
         self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom

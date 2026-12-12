@@ -214,7 +214,7 @@ def update(args: argparse.Namespace) -> int:
             item_identity(existing)
         except ValueError as exc:
             raise ValueError(f"{base.title}: {exc}. Use the wiki editor for this article.") from exc
-    console(f"Checking local game data for {patch.value}…", raw=True)
+    console(f"Checking local game data for {patch.value}…")
     root = _cached_patch(patch)
     context = DataContext(str(root), Language("English"), patch)
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)

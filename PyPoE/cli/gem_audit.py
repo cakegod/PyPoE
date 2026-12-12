@@ -547,7 +547,7 @@ def project_gems(
             skipped += 1
             continue
         if len(records) >= next_progress and sys.stderr.isatty():
-            console(f"  {len(records):,} records processed", raw=True)
+            console(f"  {len(records):,} records processed")
             next_progress += 250
         metadata = game_id(base)
         try:
@@ -687,7 +687,7 @@ def audit(args: argparse.Namespace) -> int:
     elif args.fail_on_change:
         raise ValueError("--fail-on-change requires --baseline")
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    console(f"Checking PoE 2 gems · {args.patch.value} · {language}", raw=True)
+    console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)
     version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
     context = DataContext(str(root), language, args.patch)
@@ -732,10 +732,7 @@ def audit(args: argparse.Namespace) -> int:
         for reason, count in reasons.most_common(3):
             print(f"  {count:>4}  {labels.get(reason, reason.replace('_', ' ').capitalize())}")
     if args.skill_diagnostics and not args.debug:
-        console(
-            f"{args.skill_diagnostics.total()} rendering warnings. Use --debug for details.",
-            raw=True,
-        )
+        console(f"{args.skill_diagnostics.total()} rendering warnings. Use --debug for details.")
     for item in records:
         for finding in item["findings"]:
             if finding["severity"] == "error":

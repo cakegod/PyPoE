@@ -8,63 +8,18 @@ import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from enum import Enum
-from typing import Literal, TextIO, overload
 
 from colorama import Fore, Style
 
 from PyPoE.support.exit_codes import ExitCode
 
-__all__ = ["Msg", "OutputHook", "console", "run"]
+__all__ = ["Msg", "console", "run"]
 
 
 class Msg(Enum):
     default = Style.RESET_ALL
     error = Style.BRIGHT + Fore.RED
     warning = Style.BRIGHT + Fore.YELLOW
-
-
-# Signature of warnings.showwarning.
-ShowWarning = Callable[[Warning | str, type[Warning], str, int, TextIO | None, str | None], None]
-
-# Signature of warnings.formatwarning.
-FormatWarning = Callable[[Warning | str, type[Warning], str, int, str | None], str]
-
-
-class OutputHook:
-    """Format Python warnings for callers that opt into a console hook."""
-
-    def __init__(self, show_warning: ShowWarning) -> None:
-        self._orig_show_warning = show_warning
-        self._orig_format_warning: FormatWarning = warnings.formatwarning
-        # The methods below match the stdlib hooks exactly. They are installed
-        # with setattr because the hooks are declared as functions in typeshed
-        # and ty rejects assigning any other function to such an attribute.
-        formatter: FormatWarning = self.format_warning
-        shower: ShowWarning = self.show_warning
-        setattr(warnings, "formatwarning", formatter)  # noqa: B010 - hook signature is matched above.
-        setattr(warnings, "showwarning", shower)  # noqa: B010 - hook signature is matched above.
-
-    def format_warning(
-        self: "OutputHook",
-        message: Warning | str,
-        category: type[Warning],
-        filename: str,
-        lineno: int,
-        line: str | None = None,
-    ) -> str:
-        detail = f"{filename}:{lineno}: {category.__name__}: {message}\n"
-        return console(detail, msg=Msg.warning, rtr=True)
-
-    def show_warning(
-        self: "OutputHook",
-        message: Warning | str,
-        category: type[Warning],
-        filename: str,
-        lineno: int,
-        file: TextIO | None = None,
-        line: str | None = None,
-    ) -> None:
-        self._orig_show_warning(message, category, filename, lineno, file, line)
 
 
 quiet: bool = False
@@ -127,7 +82,7 @@ def run(
                 return ExitCode.SUCCESS
             return ExitCode.FAILURE if code < 0 else code
     except KeyboardInterrupt:
-        console("Interrupted.", msg=Msg.error, raw=True)
+        print("Interrupted.", file=sys.stderr, flush=True)
         return ExitCode.INTERRUPTED
     except BrokenPipeError:
         raise
@@ -139,36 +94,13 @@ def run(
         return ExitCode.FAILURE
 
 
-@overload
-def console(
-    message: object,
-    msg: Msg = Msg.default,
-    rtr: Literal[False] = False,
-    raw: bool = False,
-) -> None: ...
-
-
-@overload
-def console(
-    message: object,
-    msg: Msg = Msg.default,
-    rtr: Literal[True] = True,
-    raw: bool = False,
-) -> str: ...
-
-
-def console(
-    message: object, msg: Msg = Msg.default, rtr: bool = False, raw: bool = False
-) -> str | None:
-    """Write diagnostics to stderr, or return the formatted text with rtr=True."""
-    formatted = str(message)
-    if not raw and msg != Msg.default:
+def console(message: object, msg: Msg = Msg.default) -> None:
+    """Write progress and diagnostics to stderr. Errors always reach the editor."""
+    if quiet and msg != Msg.error:
+        return
+    if msg != Msg.default:
         label = "Warning:" if msg == Msg.warning else "Error:"
         if sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb":
             label = f"{msg.value}{label}{Style.RESET_ALL}"
-        formatted = f"{label} {formatted}"
-    if rtr:
-        return formatted
-    if not quiet or msg == Msg.error:
-        print(formatted, file=sys.stderr, flush=True)
-    return None
+        message = f"{label} {message}"
+    print(message, file=sys.stderr, flush=True)

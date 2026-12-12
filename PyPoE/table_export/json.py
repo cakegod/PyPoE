@@ -101,5 +101,5 @@ class JSONExportHandler(DatExportHandler):
             target.parent.mkdir(parents=True, exist_ok=True)
             with atomic_output(target) as temporary, temporary.open("w", encoding="utf-8") as file:
                 count = _write_tables(file.write, tables, args)
-            console(f'Wrote {count} table(s) to "{target}"', raw=True)
+            console(f'Wrote {count} table(s) to "{target}"')
         return 0

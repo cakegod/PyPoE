@@ -76,8 +76,8 @@ def pytest_generate_tests(metafunc):
     ):
         tests = []
         for file_name, file_section in load(version=get_version(metafunc.config)).items():
-            for field_name, field_section in file_section["fields"].items():
-                if not field_section["unique"]:
+            for field_name, field_section in file_section.fields.items():
+                if not field_section.unique:
                     continue
                 tests.append((file_name, field_name))
 

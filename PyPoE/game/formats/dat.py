@@ -36,7 +36,7 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from enum import Enum, IntEnum
 from functools import partial
 from io import BytesIO
@@ -61,10 +61,9 @@ from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,
     TableSpec,
-    VirtualField,
 )
 from PyPoE.game.schemas.poe1 import stable as stable
-from PyPoE.support.decorators import deprecated, doc
+from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
@@ -89,7 +88,7 @@ ColumnIndex = NewType("ColumnIndex", int)
 ColumnName: TypeAlias = FieldName
 """Name of a column, as defined by the specification of the table."""
 
-RelationColumns: TypeAlias = Mapping[TableName, Collection[ColumnName]]
+RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
 """Source columns to resolve per table, keyed by logical table name."""
 
 
@@ -135,10 +134,6 @@ substitutes for foreign keys and enum columns.
 """
 
 
-ZippedCells: TypeAlias = Iterator[tuple[DatCell, ...]]
-"""Values of a ``zip`` virtual field; the columns are zipped lazily."""
-
-
 class CastType(IntEnum):
     """How the cell of a column is stored in the fixed width table."""
 
@@ -173,16 +168,6 @@ class ColumnInfo(TypedDict):
     """Position of the column within a row."""
     section: SpecField
     """Specification field the column was read with."""
-
-
-def _zip_cells(column: ColumnName, values: list[DatCell]) -> ZippedCells:
-    """Zip the list values of a ``zip`` virtual field."""
-    columns: list[list[DatCell]] = []
-    for value in values:
-        if not isinstance(value, list):
-            raise TypeError(f'Virtual field "{column}" requires list columns')
-        columns.append(value)
-    return zip(*columns, strict=False)
 
 
 class DatValue:
@@ -500,12 +485,6 @@ class ColumnInfoAccessor(Protocol):
     def __getitem__(self, key: Literal["index"], /) -> ColumnIndex: ...
 
 
-class FileSpecAccessor(Protocol):
-    """The part of a table specification a record reads."""
-
-    def __getitem__(self, key: Literal["virtual_fields"], /) -> Mapping[str, VirtualField]: ...
-
-
 class DatRecordParent(Protocol):
     """The reader surface a :class:`DatRecord` depends on."""
 
@@ -516,7 +495,7 @@ class DatRecordParent(Protocol):
     def table_columns(self) -> Mapping[str, ColumnInfoAccessor]: ...
 
     @property
-    def specification(self) -> FileSpecAccessor: ...
+    def specification(self) -> TableSpec: ...
 
 
 class DatRecord(list):
@@ -554,18 +533,17 @@ class DatRecord(list):
                 if isinstance(value, DatValue):
                     value = value.get_value()
                 return value
-            elif item in self.parent.specification["virtual_fields"]:
-                field = self.parent.specification["virtual_fields"][item]
-                value = [self[fn] for fn in field["fields"]]
-                if field["zip"]:
-                    value = zip(*value, strict=False)
-                if field["alias"]:
-                    value = next(filter(lambda v: v is not None, value), None)
-                return value
-            else:
+            field = self.parent.specification.virtual_fields.get(item)
+            if field is None:
                 raise KeyError(
                     f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
                 )
+            values = [self[key] for key in field.fields]
+            if field.zip:
+                values = zip(*values, strict=False)
+            if field.alias:
+                return next((value for value in values if value is not None), None)
+            return values
 
         if item == 0:
             # rr.index has a different shape depending on if a column is marked as unique in the schema.
@@ -580,14 +558,6 @@ class DatRecord(list):
     def __repr__(self):
         stuff = ["{%s: %s}" % (k, self[i]) for i, k in enumerate(self.parent.table_columns)]
         return "[%s]" % ", ".join(stuff)
-
-    """def find_all(self, key, value):
-        row_index = self._get_column_index(key)
-        values = []
-        for row in self:
-            if row[row_index] == value:
-                values.append(value)
-        return values"""
 
     def __hash__(self):
         return hash((self.parent.file_name, self.rowid))
@@ -1024,7 +994,6 @@ class Table(ReprMixin):
         parent: "DatValue | None" = None,
         offset: DataOffset | None = None,
         data: tuple[int, ...] | None = None,
-        queue_data: bool | None = None,
     ) -> "CastResult":
         if offset is None:
             offset = 0
@@ -1233,60 +1202,6 @@ class Table(ReprMixin):
                 v = row[k]
                 print("|- %s: %s" % (k, v))
 
-    @deprecated
-    def export_to_html(self, export_table=True, export_data=False):
-        outstr = []
-        if export_table:
-            outstr.append("<table>")
-
-            outstr.append("<thead>")
-            outstr.append("<tr>")
-            outstr.append("<th>")
-            outstr.append("ROW")
-            outstr.append("</th>")
-            for key in self.specification["fields"]:
-                outstr.append("<th>")
-                disp = self.specification["fields"][key]["display"]
-                if not disp:
-                    disp = key
-                outstr.append(disp)
-                outstr.append("</th>")
-            outstr.append("</tr>")
-            outstr.append("</thead>")
-
-            outstr.append("<tbody>")
-            for row in self.table_data:
-                outstr.append("<tr>")
-                outstr.append("<th>")
-                outstr.append(str(row.rowid))
-                outstr.append("</th>")
-                for dv in row:
-                    outstr.append("<td>")
-                    if self.use_dat_value:
-                        outstr.append(str(dv.get_value()))
-                    elif isinstance(dv, (DatRecord, IndexResult)):
-                        outstr.append(str(dv.rowid))
-                    else:
-                        outstr.append(str(dv))
-                    outstr.append("</td>")
-                outstr.append("</tr>")
-            outstr.append("</tbody>")
-
-            outstr.append("</table>")
-        if export_data:
-            outstr.append("<table>")
-
-            outstr.append("<thead>")
-            outstr.append("<tr>")
-            outstr.append("</tr>")
-            outstr.append("</thead>")
-
-            outstr.append("<tbody>")
-            outstr.append("</tbody>")
-
-            outstr.append("</table>")
-        return "".join(outstr)
-
 
 class DatFile(AbstractFileReadOnly[Table]):
     """
@@ -1414,8 +1329,8 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             raise RuntimeError(f"Table {item!r} has no parsed reader")
         return table.reader
 
-    def _get_read_args(self, file_name, *args, **kwargs):
-        options = super()._get_read_args(file_name, *args, **kwargs)
+    def _get_read_args(self, file_name: str) -> dict[str, object]:
+        options = super()._get_read_args(file_name)
         options["x64"] = table_is_64bit(file_name)
         options["defer_relations"] = self._defer_relations
         return options
@@ -1489,7 +1404,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         else:
             return self._set_value(value, other, relation)
 
-    def _get_file_instance_args(self, file_name, *args, **kwargs):
+    def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
         opts = super()._get_file_instance_args(file_name)
         opts["file_name"] = file_name.split("/")[-1]
         return opts

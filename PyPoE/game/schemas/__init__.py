@@ -1,4 +1,4 @@
-""".. autofunction:: load"""
+"""Load built-in or local DAT schemas."""
 
 import importlib
 import os
@@ -11,12 +11,10 @@ from PyPoE.game.schemas.fields import Specification
 __all__ = ["load", "load_for_poe2_patch"]
 
 
-def load_for_poe2_patch(
-    patch: object = None,
-) -> Specification:
+def load_for_poe2_patch(patch: object = None) -> Specification:
     """Load the PoE 2 schema that matches ``patch``.
 
-    The generated schema describes 0.5.5.10.  Patch 1.0.0.1 changed three table
+    The generated schema describes 0.5.5.10.  Patch 1.0.0.1 changed several table
     layouts, so it gets a small overlay module.
     """
     value = getattr(patch, "value", patch)
@@ -37,66 +35,29 @@ def load(
     reload: bool = False,
     validate: bool | None = None,
 ) -> Specification:
+    """Load a module exposing a Specification named specification.
+
+    Built-ins use Python's import cache unless reload is set. Local modules
+    are executed on each call and validated by default.
     """
-    Loads a specification from a python module that can be used for the dat
-    files.
-    The file must implement the classes from
-    :py:mod:`PyPoE.game.schemas.fields` and expose the specification
-    with a variable "specification" for this to work properly.
-
-    Built-in specifications are cached by Python's import system. Custom
-    specifications are read when this function is called.
-
-    Parameters
-    ----------
-    path :  str
-        If specified, read the specified python module as specification
-    version : constants.VERSION
-        Version of the game to load the specification for; only works if
-        path is not specified.
-    reload : bool
-        Whether to reload a cached built-in specification.
-    validate : bool or None
-        Whether additional validation will be run on the Specification.
-        By default (None), this will only occur when custom specifications are
-        loaded and not when default specifications are loaded.
-
-    Returns
-    -------
-    :class:`.fields.Specification`
-        The specification defined by the module.
-
-
-    Raises
-    ------
-    ValueError
-        if version passed is not valid
-    SpecificationError
-        if validation is enabled and any issues occur
-    """
+    if validate is None:
+        validate = path is not None
     if path is None:
-        if validate is None:
-            validate = False
-
-        if version in (
+        if version not in (
             constants.VERSION.STABLE,
             constants.VERSION.BETA,
             constants.VERSION.ALPHA,
             constants.VERSION.GENERATED,
             constants.VERSION.POE2,
         ):
-            schema_name = (
-                "poe2" if version == constants.VERSION.POE2 else f"poe1.{version.name.lower()}"
-            )
-            module = importlib.import_module(f"{__package__}.{schema_name}")
-        else:
-            raise ValueError("Unknown version or version currently not supported: %s" % version)
+            raise ValueError(f"Unknown version or version currently not supported: {version}")
+        schema_name = (
+            "poe2" if version == constants.VERSION.POE2 else f"poe1.{version.name.lower()}"
+        )
+        module = importlib.import_module(f"{__package__}.{schema_name}")
         if reload:
             module = importlib.reload(module)
     else:
-        if validate is None:
-            validate = True
-
         name = "_pypoe_custom_schema"
         loader = SourceFileLoader(name, os.fspath(path))
         spec = spec_from_file_location(name, loader.path, loader=loader)

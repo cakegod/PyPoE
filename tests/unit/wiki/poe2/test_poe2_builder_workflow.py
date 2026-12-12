@@ -8,6 +8,7 @@ from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
+from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
@@ -57,7 +58,7 @@ def item_data(tmp_path):
         SimpleNamespace(
             file_name="ItemSpirit.dat64",
             table_columns={"SpiritGranted": {"index": 0}},
-            specification={"virtual_fields": {}},
+            specification=TableSpec(),
         ),
         0,
     )

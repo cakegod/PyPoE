@@ -71,3 +71,19 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     assert result.returncode == 1
     assert "not in the specification" in result.stderr
     assert not target.exists()
+
+
+def test_missing_later_table_leaves_no_partial_json(tmp_path, exporter_cli):
+    folder = tmp_path / "Data" / "Balance"
+    folder.mkdir(parents=True)
+    (folder / "ItemClasses.datc64").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+    args = ("export", "table", "ItemClasses", "Stats", "--data-dir", tmp_path)
+    target = tmp_path / "existing.json"
+    target.write_bytes(b"previous export")
+    for extra in ((), ("-o", target)):
+        result = exporter_cli(*args, *extra)
+        assert result.returncode == 1
+        assert "Stats" in result.stderr
+        assert not result.stdout
+        assert target.read_bytes() == b"previous export"
+        assert not list(tmp_path.glob("*.part"))

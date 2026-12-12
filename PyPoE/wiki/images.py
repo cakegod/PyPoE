@@ -6,7 +6,7 @@ from struct import pack, unpack_from
 from typing import ClassVar, Protocol
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 RgbColor = tuple[int, int, int]
 
@@ -104,23 +104,6 @@ def _linear_to_srgb(img):
         [img < 0.0031308, img >= 0.0031308],
         [lambda v: v * 12.92, lambda v: 1.055 * v ** (1.0 / 2.4) - 0.055],
     )
-
-
-def _colorize_rgba(
-    img: Image.Image,
-    black: str,
-    white: str,
-    mid: str | None = None,
-    blackpoint: int = 0,
-    whitepoint: int = 255,
-    midpoint: int = 127,
-) -> Image.Image:
-    img_a = img.getchannel("A")
-    img_gray = ImageOps.grayscale(img)
-
-    ret = ImageOps.colorize(img_gray, black, white, mid, blackpoint, whitepoint, midpoint)
-    ret.putalpha(img_a)
-    return ret
 
 
 def _resize_icon(self: IconRescaler, img: Image.Image) -> Image.Image:

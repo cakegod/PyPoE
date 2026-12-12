@@ -102,11 +102,15 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             return pages
 
         pins = self._index_for(self._MAPPINS_FILE_NAME, "WorldAreasKeys")
-        maps = self._index_for(self._ENDGAMEMAPS_FILE_NAME, "WorldArea")
+        maps = {
+            game_id(row["WorldArea"]): row
+            for row in self.rr[self._ENDGAMEMAPS_FILE_NAME]
+            if row["WorldArea"]
+        }
         console(f"Found {len(areas)} areas, processing...")
         for area in areas:
             infobox = project(area, self._COPY_KEYS)
-            source = maps.get(area)
+            source = maps.get(game_id(area))
             if not source and (locations := pins.get(area)):
                 source = locations[0]
             if source and source["FlavourText"]:

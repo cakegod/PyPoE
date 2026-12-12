@@ -24,9 +24,8 @@ from pathlib import Path
 from PyPoE.cli.data_paths import DEFAULT_CACHE_POE1, PatchVersion, resolve_data_root
 from PyPoE.cli.fetch import FetchGame, latest_build
 from PyPoE.cli.settings import config
-from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import schema_version
-from PyPoE.wiki.page_stream import PageDigest, encode_page
+from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
 
 JOBS: tuple[tuple[str, str, str, str], ...] = (
     ("items", "items", "ItemsParser", "by_rowid"),
@@ -39,6 +38,8 @@ JOBS: tuple[tuple[str, str, str, str], ...] = (
     ("masteries", "masteries", "MasteryParser", "by_rowid"),
     ("incursion", "incursion", "IncursionRoomParser", "by_rowid"),
     ("maps", "maps", "MapsParser", "export_maps"),
+    ("map-series", "maps", "MapsParser", "export_map_series"),
+    ("atlas-nodes", "maps", "MapsParser", "export_atlas_nodes"),
 )
 
 LUA_JOBS = (
@@ -105,20 +106,26 @@ def _builders() -> list[tuple[str, tuple[type, str]]]:
 
 
 def _lua_class(module: str) -> str:
-    from PyPoE.cli.export import _LUA_POE1
+    from PyPoE.cli.export import LUA_POE1
 
-    return _LUA_POE1[module]
+    return LUA_POE1[module]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--patch", type=PatchVersion.parse, help="Exact PoE 1 build")
     parser.add_argument("--data-dir", type=Path, help="Read a local patch directory")
+    parser.add_argument(
+        "--schema",
+        choices=("stable", "generated", "alpha", "beta"),
+        default="generated",
+        help="DAT schema (default: generated)",
+    )
     parser.add_argument("--only", help="Comma-separated job names")
     args = parser.parse_args(argv)
 
     config.load(None)
-    version = schema_version(1, None)
+    version = schema_version(1, args.schema)
     patch = args.patch or latest_build(FetchGame.POE1)
     root = resolve_data_root(
         poe2=False, data_dir=str(args.data_dir) if args.data_dir else None, patch=patch
@@ -162,15 +169,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         flush=True,
     )
     directory = DEFAULT_CACHE_POE1 / patch.value
-    if directory.is_dir():
-        text = "".join(f"{page_hash}\t{title}\n" for page_hash, title in sorted(rows))
-        path = directory / "pages.jsonl"
-        with atomic_output(path) as temporary:
-            temporary.write_text(text, encoding="utf-8")
-        print(
-            f"PAGE_LIST {path} SHA256 {hashlib.sha256(text.encode()).hexdigest()} PAGES {len(rows)}",
-            flush=True,
-        )
+    if failed == 0 and directory.is_dir():
+        summary = write_page_list(directory, rows)
+        if summary:
+            print(summary, flush=True)
     return 1 if failed else 0
 
 

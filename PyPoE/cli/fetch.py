@@ -7,9 +7,10 @@ The cache has the layout that FileSystem and the exporter already use:
     <cache>/<patch>/Bundles2/Folders/.../data.datc64.bundle.bin
 
 For PoE 2 the default is every data table in the specification, so one
-command is enough for a full catalogue run. For PoE 1 the default is the four
-tables the exporter needs most. A manifest records the SHA-256 of every file,
-so a second run checks the cache and skips the network.
+command is enough for a full catalogue run. For PoE 1 the default is every
+DAT table plus the translation, item and passive-graph files the builders read.
+A manifest records the SHA-256 of every file, so a second run checks the cache
+and skips the network.
 """
 
 import hashlib
@@ -26,6 +27,7 @@ from pathlib import Path
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import (
     DEFAULT_BUILD,
+    DEFAULT_BUILD_POE1,
     DEFAULT_CACHE_POE1,
     DEFAULT_CACHE_POE2,
     PatchVersion,
@@ -64,7 +66,7 @@ def latest_build(game: FetchGame) -> PatchVersion:
             games = json.load(response)["games"]
         return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
     except (OSError, ValueError, KeyError, TypeError):
-        return DEFAULT_BUILD
+        return DEFAULT_BUILD if game is FetchGame.POE2 else DEFAULT_BUILD_POE1
 
 
 class FetchMode(Enum):

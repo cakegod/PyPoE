@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.support.atomic import atomic_output
+from PyPoE.wiki.page_stream import write_page_list
 from PyPoE.wiki.poe2.batch import PageDigest, capture_pages, encode_page
 
 CACHE_ROOT = Path(".cache/pypoe2")
@@ -84,22 +84,6 @@ def _patch(args: Sequence[str]) -> str | None:
     return None
 
 
-def _write_page_list(patch: str | None, pages: PageList) -> None:
-    if patch is None:
-        return
-    directory = CACHE_ROOT / patch
-    if not directory.is_dir():
-        return
-    text = "".join(
-        f"{digest}\t{title}\n" for digest, title in sorted(pages.rows, key=lambda row: row[1])
-    )
-    path = directory / "pages.jsonl"
-    with atomic_output(path) as temporary:
-        temporary.write_text(text, encoding="utf-8")
-    digest = hashlib.sha256(text.encode()).hexdigest()
-    print(f"PAGE_LIST {path} SHA256 {digest} PAGES {len(pages.rows)}", flush=True)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one full exporter pass and print PAGE_HASH for its output."""
     args = sys.argv[1:] if argv is None else argv
@@ -110,7 +94,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"PAGE_HASH {result.sha256} BYTES {result.byte_count} PAGES {result.pages}",
         flush=True,
     )
-    _write_page_list(_patch(args), pages)
+    patch = _patch(args)
+    if rc == 0 and patch is not None:
+        directory = CACHE_ROOT / patch
+        if directory.is_dir():
+            summary = write_page_list(directory, pages.rows)
+            if summary:
+                print(summary, flush=True)
     return rc
 
 

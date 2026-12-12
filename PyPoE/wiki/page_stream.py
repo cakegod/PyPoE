@@ -2,8 +2,12 @@
 
 import hashlib
 import struct
+from collections.abc import Iterable
+from pathlib import Path
 
-__all__ = ["PageDigest", "encode_page"]
+from PyPoE.support.atomic import atomic_output
+
+__all__ = ["PageDigest", "encode_page", "write_page_list"]
 
 
 def encode_page(title: str, body: bytes) -> bytes:
@@ -27,3 +31,16 @@ class PageDigest:
         self._hash.update(frame)
         self.pages += 1
         self.byte_count += len(frame)
+
+
+def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | None:
+    """Write a title-sorted ``sha256<TAB>title`` list and return its summary."""
+    ordered = sorted(rows, key=lambda row: row[1])
+    if not ordered:
+        return None
+    text = "".join(f"{digest}\t{title}\n" for digest, title in ordered)
+    path = directory / "pages.jsonl"
+    with atomic_output(path) as temporary:
+        temporary.write_text(text, encoding="utf-8")
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    return f"PAGE_LIST {path} SHA256 {digest} PAGES {len(ordered)}"

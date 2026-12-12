@@ -30,7 +30,7 @@ _GROUPS = (
     "gem_tags gem_tier gem_min_level drop_level required_level required_strength required_dexterity required_intelligence strength_percent dexterity_percent intelligence_percent item_class_id_restriction equipment_requirement",
     "quality is_support support_gem_category cast_time gem_description description help_text stat_text static_stat_text",
     "gem_quality_stats",
-    "gem_static gem_level_count gem_levels gem_stats gem_level_text",
+    "gem_static gem_level_count gem_fixed_level gem_levels gem_stats gem_level_text",
     "flavour_text release_version removal_version",
 )
 _ORDER = {
@@ -54,7 +54,7 @@ def _order(key: str) -> tuple[int, int, int, str]:
 
 def format_item_infobox(data: Mapping[str, object]) -> str:
     """Indent arguments and only the continuation blocks understood by the gem readers."""
-    if "gem_format" in data or "gem_level_count" in data:
+    if "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data:
         decode_gem(data)
     formatted: dict[str, object] = {}
     breaks = set()

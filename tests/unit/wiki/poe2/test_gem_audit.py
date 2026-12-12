@@ -248,3 +248,55 @@ def test_internal_status_uses_client_identity_and_primary_text_only():
     assert gem_audit._internal_reason(variant(description="[DNT-UNUSED] Internal"))
     assert gem_audit._internal_reason(variant(support_text="[DNT] Description"))
     assert gem_audit._internal_reason(variant(description="Trigger a spell")) is None
+
+
+def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values():
+    fields = {
+        "gem_fixed_level": "14",
+        "gem_levels": "level; level_requirement\n14; 58",
+        "gem_static": "field; value\nspirit_reservation_flat; 100",
+    }
+
+    def check():
+        return check_progression(
+            fields,
+            primary={14: row(BaseMultiplier=0)},
+            timing={14: row(AttackSpeedMultiplier=0, Reservation=100, CostAmounts=[])},
+            experience={14: row(Level=58)},
+            cost_types=[],
+            attributes={},
+            tier=0,
+            support=False,
+            fixed_level=14,
+        )
+
+    assert check() == []
+    fields["gem_levels"] = "level; level_requirement\n14; 57"
+    assert check()[0]["field"] == "level_requirement"
+    fields["gem_fixed_level"] = "1"
+    assert check()[0]["check"] == "wrong_fixed_level"
+
+
+def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats():
+    from PyPoE.wiki.poe2.skill_stats import single_gem_level
+
+    static = row(
+        FloatStats=[],
+        AdditionalStats=[],
+        AdditionalFlags=[],
+        BaseMultiplier=0,
+        SpellCritChance=0,
+        AttackCritChance=0,
+    )
+    xp, effect = row(Level=26), row(Reservation=60)
+    owner = row(Id="FixedLevel8")
+    level = single_gem_level(owner, {8: xp}, {8: effect}, {1: static})
+    assert level and (level.number, level.effect, level.stats) == (8, effect, static)
+    assert single_gem_level(owner, {8: xp}, {1: effect}, {1: static}) is None
+    assert single_gem_level(row(Id="Normal"), {8: xp}, {8: effect}, {8: static}) is None
+    static = row(FloatStats=[row(Id="scaling")])
+    assert single_gem_level(owner, {8: xp}, {8: effect}, {1: static}) is None
+    level = single_gem_level(
+        row(Id="GemProgressionSingleLevel"), {1: xp}, {1: effect, 2: effect}, {1: static, 2: static}
+    )
+    assert level and level.number == 1

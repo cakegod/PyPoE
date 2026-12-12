@@ -3449,7 +3449,7 @@ local function _main(tpl_args)
     tpl_args._errors = {}
 
     -- Without the marker the normal Item path silently ignores these tables.
-    if not tpl_args.gem_format and (tpl_args.gem_level_count or tpl_args.gem_levels or
+    if not tpl_args.gem_format and (tpl_args.gem_level_count or tpl_args.gem_fixed_level or tpl_args.gem_levels or
        tpl_args.gem_static or tpl_args.gem_stats or tpl_args.gem_quality_stats or tpl_args.gem_level_text) then
         error('Missing gem_format for gem tables')
     end
@@ -3506,7 +3506,7 @@ local function _main(tpl_args)
     if cfg.class_groups.gems.keys[tpl_args.class_id] then
         h.skill_module().process_skill_data(tpl_args)
         if tpl_args.gem_format ~= nil then
-            local min = tonumber(tpl_args.gem_min_level)
+            local min = tonumber(tpl_args.gem_fixed_level or tpl_args.gem_min_level)
             if min and min > 1 and min <= tpl_args.max_level and tpl_args.skill_levels[min] then
                 tpl_args._gem_min_level = min
             end

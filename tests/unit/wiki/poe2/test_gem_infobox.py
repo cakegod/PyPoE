@@ -259,3 +259,31 @@ def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup():
 def test_missing_version_cannot_drop_sparse_level_count():
     with pytest.raises(ValueError, match="requires gem_format"):
         decode_gem({"gem_level_count": 1})
+
+
+def test_fixed_gem_has_one_row_at_its_actual_level():
+    data = compact_gem(
+        {
+            "gem_fixed_level": 14,
+            "level14": True,
+            "level14_level_requirement": 58,
+            "level14_stat1_id": "flag",
+            "level14_stat1_value": 1,
+        }
+    )
+    assert data["gem_level_count"] == 1
+    fields = projection_fields(find_template(format_item_infobox(data), "Item")["kwargs"])
+    assert fields["gem_levels[14].level_requirement"] == "58"
+    assert fields["gem_stats[14].flag"] == "1"
+    assert "gem_levels[1]" not in fields
+    with pytest.raises(ValueError, match="sole level"):
+        compact_gem({"gem_fixed_level": 14, "level1": True})
+    for change in (
+        {"gem_level_count": 2},
+        {"gem_fixed_level": 0},
+        {"gem_fixed_level": 201},
+        {"gem_min_level": 2},
+        {"gem_fixed_level": 12},
+    ):
+        with pytest.raises(ValueError, match=r"gem_fixed_level|unknown level"):
+            decode_gem(data | change)

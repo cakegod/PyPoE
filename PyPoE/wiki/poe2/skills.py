@@ -21,6 +21,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     level_axis,
     quality_lines,
     section_values,
+    single_gem_level,
     stat_values,
 )
 from PyPoE.wiki.selection import SkillSelection
@@ -93,11 +94,29 @@ class SkillParserShared(parser.BaseParser):
             else (),
             "GemLevel",
         )
-        # Only the contiguous primary stat-set axis belongs in the legacy Item block.
-        # A local gem review retains and reports both full axes separately.
-        display_levels = legacy_level_keys(set_levels)
         gem_item = gem_effect is not None
-        if not display_levels and not gem_item:
+        req_levels = {}
+        if skill_gem and not gra_eff["IsSupport"]:
+            req_levels = level_axis(
+                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
+                    skill_gem["ItemExperienceType"], ()
+                ),
+                "ItemCurrentLevel",
+            )
+        fixed = (
+            single_gem_level(skill_gem["ItemExperienceType"], req_levels, effect_levels, set_levels)
+            if gem_item and skill_gem and not gra_eff["IsSupport"]
+            else None
+        )
+        levels = (
+            [fixed]
+            if fixed
+            else [
+                SkillLevel(number, effect_levels.get(number), set_levels[number])
+                for number in legacy_level_keys(set_levels)
+            ]
+        )
+        if not levels and not gem_item:
             raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
 
         act_skill = gra_eff["ActiveSkill"]
@@ -175,16 +194,14 @@ class SkillParserShared(parser.BaseParser):
 
         self._write_quality(infobox, gra_eff, tf, act_skill)
 
-        if not display_levels:
+        if not levels:
             warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
             return
-        levels = [
-            SkillLevel(number, effect_levels.get(number), set_levels[number])
-            for number in display_levels
-        ]
+        if fixed and fixed.number != 1:
+            infobox["gem_fixed_level"] = fixed.number
         max_level = min(20, len(levels), max_level if max_level is not None else 20)
         first = 0
-        if gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
+        if not fixed and gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
             tier = skill_gem["CraftingLevel"]
             if 1 < tier <= max_level:
                 infobox["gem_min_level"] = tier
@@ -233,15 +250,6 @@ class SkillParserShared(parser.BaseParser):
         #
         # Output handling for progression
         #
-
-        req_levels = {}
-        if skill_gem and not gra_eff["IsSupport"]:
-            req_levels = level_axis(
-                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
-                    skill_gem["ItemExperienceType"], ()
-                ),
-                "ItemCurrentLevel",
-            )
 
         for source, block in progression.levels[:20]:
             level = source.number

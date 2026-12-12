@@ -48,7 +48,12 @@ def gem_name(name: str) -> str:
 
 def progression_field(key: str) -> bool:
     """Fields consumed by the compact reader, including their legacy equivalents."""
-    if key in GEM_TABLES or key in {"gem_format", "gem_level_count", "static_cost_types"}:
+    if key in GEM_TABLES or key in {
+        "gem_format",
+        "gem_level_count",
+        "gem_fixed_level",
+        "static_cost_types",
+    }:
         return True
     if match := _LEVEL.fullmatch(key):
         if not match[2]:
@@ -118,7 +123,11 @@ def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
         for k, v in data.items()
         if (m := _LEVEL.fullmatch(k)) and not m[2] and str(v) == "True"
     )
-    if len(levels) > 200 or levels != list(range(1, len(levels) + 1)):
+    fixed = data.get("gem_fixed_level")
+    if fixed is not None:
+        if len(levels) != 1 or str(levels[0]) != str(fixed):
+            raise ValueError("gem_fixed_level must match the sole level")
+    elif len(levels) > 200 or levels != list(range(1, len(levels) + 1)):
         raise ValueError("Gem progression needs consecutive levels starting at 1")
     if levels:
         result["gem_level_count"] = len(levels)
@@ -177,8 +186,9 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
     """Validate format 3, then project to the same semantic tables as legacy readers."""
     args = {k: str(v) for k, v in data.items() if v is not None}
     version = args.get("gem_format")
-    if version != "3" and "gem_level_count" in args:
-        raise ValueError("gem_level_count requires gem_format = 3")
+    for key in ("gem_level_count", "gem_fixed_level"):
+        if version != "3" and key in args:
+            raise ValueError(f"{key} requires gem_format = 3")
     if version in (None, "1", "2"):
         return args
     if version != "3":
@@ -187,6 +197,12 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
     if count is not None and (not _index(count) or int(count) > 200):
         raise ValueError("gem_level_count must be between 1 and 200")
     n = int(count or 0)
+    fixed = args.get("gem_fixed_level")
+    if fixed is not None and (
+        n != 1 or not _index(fixed) or int(fixed) > 200 or "gem_min_level" in args
+    ):
+        raise ValueError("gem_fixed_level requires exactly one level (1-200) and no gem_min_level")
+    level_keys = [int(fixed)] if fixed else range(1, n + 1)
     quality_types = set()
     for name in args:
         if m := re.fullmatch(r"quality_type([0-9]+)_stat_text", name):
@@ -199,7 +215,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
             or re.match(r"quality_type\d+_stat\d+_", name)
         ):
             raise ValueError(f"Unexpected legacy field in format 3: {name}")
-    levels: dict[int, dict[str, str]] = {i: {} for i in range(1, n + 1)}
+    levels: dict[int, dict[str, str]] = {i: {} for i in level_keys}
     columns: set[str] = set()
     for key, header in HEADERS.items():
         if key not in args:
@@ -220,7 +236,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
                     raise ValueError(f"{where}: invalid quality type {group}")
                 quality_types.add(int(group))
             elif key != "gem_static" and not (key == "gem_stats" and group == "static"):
-                if not _index(group) or int(group) > n:
+                if not _index(group) or int(group) not in levels:
                     raise ValueError(f"{where}: unknown level {group}")
             if key in ("gem_stats", "gem_quality_stats"):
                 _, slot, value, stat = row

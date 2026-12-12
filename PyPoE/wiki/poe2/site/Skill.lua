@@ -870,7 +870,9 @@ data.infobox_table = {
     {
         header = i18n.infobox.skill_id,
         func = function (tpl_args)
-            return string.format('[[%s|%s]]', mw.title.getCurrentTitle().fullText, tpl_args.skill_id)
+            if tpl_args.skill_id and tpl_args.skill_id ~= '' then
+                return string.format('[[%s|%s]]', mw.title.getCurrentTitle().fullText, tpl_args.skill_id)
+            end
         end
     },
     {
@@ -1549,16 +1551,6 @@ local function _process_skill_data(tpl_args)
 end
 
 local function _skill(tpl_args)
-    --[[
-    Display skill infobox
-
-    Examples
-    --------
-    =p.skill{gem_description='Icy bolts rain down over the targeted area.', active_skill_name='Icestorm', skill_id='IcestormUniqueStaff12', cast_time=0.75, required_level=1, static_mana_cost=22, static_critical_strike_chance=6, static_damage_effectiveness=30, static_damage_multiplier=100, static_stat1_id='spell_minimum_base_cold_damage_+_per_10_intelligence', static_stat1_value=1, static_stat2_id='spell_maximum_base_cold_damage_+_per_10_intelligence', static_stat2_value=3, static_stat3_id='base_skill_effect_duration', static_stat3_value=1500, static_stat4_id='fire_storm_fireball_delay_ms', static_stat4_value=100, static_stat5_id='skill_effect_duration_per_100_int', static_stat5_value=150, static_stat6_id='skill_override_pvp_scaling_time_ms', static_stat6_value=450, static_stat7_id='firestorm_drop_ground_ice_duration_ms', static_stat7_value=500, static_stat8_id='skill_art_variation', static_stat8_value=4, static_stat9_id='base_skill_show_average_damage_instead_of_dps', static_stat9_value=1, static_stat10_id='is_area_damage', static_stat10_value=1, stat_text='Deals 1 to 3 base Cold Damage per 10 Intelligence<br>Base duration is 1.5 seconds<br>One impact every 0.1 seconds<br>0.15 seconds additional Base Duration per 100 Intelligence', quality_stat_text = nil, level1=true, level1_level_requirement=1}
-
-    ]]
-
-    -- Handle skill data and get infobox
     local infobox = _process_skill_data(tpl_args)
 
     -- Container
@@ -1913,11 +1905,8 @@ function p.decorate_gem(infobox, args)
     end
 end
 
-function p.process_skill_data(tpl_args)
-    _process_skill_data(tpl_args)
-end
-
-p._skill = p.process_skill_data
+p.process_skill_data = _process_skill_data
+p._skill = _process_skill_data
 
 --
 -- Template:Skill

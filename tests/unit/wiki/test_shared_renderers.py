@@ -1,4 +1,3 @@
-import shutil
 import subprocess
 from argparse import Namespace
 
@@ -51,10 +50,7 @@ def test_template_lua_escapes_values_without_adding_fields(module):
     assert list(fields) == ["end", "skip", "level1", "zero", "empty"]
 
 
-def test_template_lua_executes_and_returns_literal_fields(tmp_path):
-    lua = shutil.which("luajit") or shutil.which("lua")
-    if lua is None:
-        pytest.skip("Lua not installed")
+def test_template_lua_executes_and_returns_literal_fields(tmp_path, lua):
     fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
     module = poe2_parser.format_result_rows(Namespace(format="module"), fields, "Item")
     (tmp_path / "item.lua").write_text(module, encoding="utf-8")
@@ -64,7 +60,8 @@ def test_template_lua_executes_and_returns_literal_fields(tmp_path):
         assert(data['a-b'] == 'x' .. string.char(0) .. 'y')
         assert(data.missing == nil)
     """
-    subprocess.run([lua, "-e", verify], cwd=tmp_path, check=True, timeout=10)
+    (tmp_path / "check.lua").write_text(verify, encoding="utf-8")
+    subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
 
 
 @pytest.fixture

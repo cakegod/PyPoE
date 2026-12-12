@@ -1,4 +1,3 @@
-import shutil
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -51,10 +50,7 @@ def records(override=0):
     return table(fields, rows)
 
 
-def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path):
-    lua = shutil.which("luajit") or shutil.which("lua") or shutil.which("texlua")
-    if lua is None:
-        pytest.skip("Lua not installed")
+def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path, lua):
     catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=1600)
     catalog.add("Records", records())
     catalog.add(

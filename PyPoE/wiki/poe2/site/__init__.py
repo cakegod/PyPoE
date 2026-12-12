@@ -65,6 +65,7 @@ GEM_ASSETS = (
             "502210ffc37c90837d5e97136483d7f1216260a39f86cfaf6f09033cbb1fa7de",
             "e5356fa3e9e8c4d8dc15546acb27deed8f12c511d4b76200a77261e3bf664c47",
             "60b0d417a63799a0affdbcfe693aecb3c29994a1f86a56599a193bd803c85c7a",
+            "0108ca50abb78c8c17ac9e258e0a3ec76a23553e787fb6c48dd05d0f1337aee8",
         ),
     ),
     Asset(

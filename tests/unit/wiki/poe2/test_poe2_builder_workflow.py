@@ -20,6 +20,9 @@ from PyPoE.wiki.poe2.page import PageResult
 class ItemRow(dict):
     rowid = 0
 
+    def __hash__(self):
+        return hash(self["Id"])
+
 
 class Table(list):
     def __init__(self, rows=(), **indexes):
@@ -53,7 +56,7 @@ def item_data(tmp_path):
         TagsKeys=[],
         Implicit_Mods=[],
     )
-    effect = {"Id": "FixtureSpellPlayer"}
+    effect = ItemRow(Id="FixtureSpellPlayer")
     spirit = DatRecord(
         SimpleNamespace(
             file_name="ItemSpirit.dat64",

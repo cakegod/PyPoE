@@ -10,7 +10,6 @@ from typing import TextIO
 
 from PyPoE import __version__
 from PyPoE.support.atomic import atomic_output
-from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gem_review import content_digest
 from PyPoE.wiki.poe2.release import Projection
 from PyPoE.wiki.poe2.release_state import Baseline
@@ -31,7 +30,11 @@ class Change:
     @property
     def summary(self) -> str:
         if self.topic == "site":
-            return f"install format-{GEM_FORMAT} gem readers"
+            return "install game data readers"
+        if self.topic == "data":
+            return (
+                "activate client tables" if self.title.endswith("/catalog") else "stage client data"
+            )
         return ("create " if self.base.missing else "update ") + self.topic + " from client data"
 
 

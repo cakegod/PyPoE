@@ -9,6 +9,7 @@ import pytest
 from PyPoE.cli import fetch, release_build, wiki_update
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import update_api, wiki_snapshot
+from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_manifest
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.release import ItemKey, Projection
 from PyPoE.wiki.poe2.release_writer import ReleaseWriter
@@ -61,7 +62,10 @@ class Wiki:
     def snapshots(self, titles):
         return {
             t: self.pages.get(
-                t, Snapshot(t, 0, 0, "", "now", 10 if t.startswith("Template:") else 0)
+                t,
+                Snapshot(
+                    t, 0, 0, "", "now", {"Template": 10, "Module": 828}.get(t.partition(":")[0], 0)
+                ),
             )
             for t in titles
         }
@@ -78,6 +82,9 @@ class Wiki:
         return base.revision + 1
 
     def _request(self, method, **params):
+        if params["action"] == "expandtemplates":
+            assert params["text"] == "{{#invoke:PyPoE|version}}"
+            return {"expandtemplates": {"wikitext": "1" if self.renders else ""}}
         assert params["action"] == "parse"
         assert "Editor text" not in params["text"]
         card = '<span class="item-box -gem" data-gem-format="3" data-gem-effect-id="SparkA" data-gem-level-count="1"></span>'
@@ -203,3 +210,57 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert run(tmp_path, "--patch", "2.0.0.7", "--publish", "--create") == 1
     assert "Bow" not in wiki.pages
     assert len(wiki.writes) == 2
+
+
+def make_catalog(wiki, root, build="1.0.0.1"):
+    catalog = Catalog(root / "datasets", build)
+    for name in ("One", "Two"):
+        digest = catalog.store('{"' + name + '"}')
+        catalog.tables[name] = Dataset(name, digest, 1, "", build)
+    wiki.inventory = release_build.Inventory(catalog=catalog)
+    return catalog
+
+
+def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(wiki, tmp_path):
+    make_catalog(wiki, tmp_path)
+    assert run(tmp_path, "--only", "data", "--publish") == 0
+    assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
+    assert run(tmp_path, "--only", "data", "--create") == 0
+    assert reports(tmp_path)[-1]["counts"]["data"]["create"] == 3
+    assert not wiki.writes and not wiki.login.called
+
+
+def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
+    catalog = make_catalog(wiki, tmp_path)
+    flags = ("--only", "data", "--publish", "--create")
+    assert run(tmp_path, *flags, "--limit", "1") == 0
+    assert CATALOG not in wiki.pages and len(wiki.writes) == 1
+    assert run(tmp_path, *flags) == 0
+    assert [t for t, _ in wiki.writes] == [DATA_ROOT + d for d in catalog.shards] + [CATALOG]
+    assert all(wiki.pages[t].model == "Scribunto" for t, _ in wiki.writes)
+    assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
+    assert run(tmp_path, *flags) == 0
+    assert len(wiki.writes) == 3
+    next_version = make_catalog(wiki, tmp_path, build="1.2.0.1")
+    del next_version.tables["Two"]
+    next_version.failures.add("Two")
+    assert run(tmp_path, "--only", "data", "--publish", "--patch", "1.2.0.1") == 0
+    active = read_manifest(wiki.pages[CATALOG].text)
+    assert active["Two"].build == "1.0.0.1" and active["One"].build == "1.2.0.1"
+    assert len(wiki.writes) == 4 and wiki.writes[-1][0] == CATALOG
+
+
+def test_catalog_blocks_foreign_or_unverifiable_modules(wiki, tmp_path):
+    catalog = make_catalog(wiki, tmp_path)
+    flags = ("--only", "data", "--publish", "--create")
+    wiki.renders = False
+    assert run(tmp_path, *flags) == 1
+    assert not wiki.writes
+    wiki.renders = True
+    title = DATA_ROOT + next(iter(catalog.shards))
+    wiki.pages[title] = Snapshot(title, 1, 1, "return {1}", "now", 828, "Scribunto")
+    assert run(tmp_path, *flags) == 1
+    assert not wiki.writes and CATALOG not in wiki.pages
+    wiki.pages[CATALOG] = replace(wiki.pages.pop(title), title=CATALOG, text="-- hand edits")
+    assert run(tmp_path, *flags) == 1
+    assert not wiki.writes

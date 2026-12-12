@@ -11,6 +11,7 @@ from PyPoE.cli import console as core
 from PyPoE.cli.gem_audit import GemBuild, project_gems
 from PyPoE.wiki.poe2.batch import release_memory
 from PyPoE.wiki.poe2.builders import release_jobs
+from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.page import PageResult
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.release import ItemKey, Projection
@@ -29,6 +30,7 @@ class Inventory:
     pages: dict[str, list[Projection]] = field(default_factory=lambda: defaultdict(list))
     failures: list[tuple[str, str, str]] = field(default_factory=list)
     sources: dict[str, dict] = field(default_factory=dict)
+    catalog: Catalog | None = None
 
     def add_gems(self, build: GemBuild) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
@@ -117,6 +119,22 @@ def build_inventory(
     quiet = core.quiet
     core.quiet = not debug
     try:
+        if "data" in topics:
+            from PyPoE.cli.catalog import build_catalog
+
+            if not quiet:
+                print("Indexing client tables…", flush=True)
+            catalog, tables = build_catalog(context, output)
+            inventory.catalog = catalog
+            inventory.sources["data"] = {
+                "tables": len(catalog.tables),
+                "rows": sum(t.count for t in catalog.tables.values()),
+                "shards": len(catalog.shards),
+                "unreadable": len(catalog.failures),
+                "report": "tables.json",
+            }
+            for name in sorted(catalog.failures):
+                inventory.failures.append(("data", name, tables[name]["reason"]))
         if "gems" in topics:
             if not quiet:
                 print("Building gems and checking client values…", flush=True)

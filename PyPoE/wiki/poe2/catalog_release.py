@@ -1,0 +1,92 @@
+"""Stage immutable Scribunto pages before switching the site's table index."""
+
+from dataclasses import replace
+
+from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, FORMAT, Catalog, read_manifest
+from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.poe2.release_log import Change
+from PyPoE.wiki.poe2.release_writer import ReleaseWriter
+from PyPoE.wiki.poe2.update_api import Snapshot
+
+
+def _module(title: str, page: Snapshot | None) -> Snapshot:
+    if page is None or page.title != title or page.namespace != 828:
+        raise ValueError(f"{title} is not a direct module target")
+    if page.missing:
+        return replace(page, model="Scribunto")
+    if page.model != "Scribunto":
+        raise ValueError(f"{title} is not a Scribunto module")
+    return page
+
+
+def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
+    log = writer.log
+    names = [DATA_ROOT + digest for digest in catalog.shards]
+    # Avoid MediaWiki's result byte ceiling even when pages approach the shard limit.
+    for offset in range(0, len(names), 20):
+        if writer.remaining == 0 and log.publish:
+            return False
+        group = names[offset : offset + 20]
+        pages = writer.api.snapshots(group)
+        changes = []
+        for title in group:
+            base = _module(title, pages[title])
+            digest = title.removeprefix(DATA_ROOT)
+            if not base.missing:
+                if content_digest(base.text) != digest:
+                    raise ValueError(f"Existing data does not match its hash at {title}")
+                log.note("data", "current", title, revision=base.revision)
+                continue
+            text = catalog.shards[digest].read_text(encoding="utf-8")
+            change = Change("data", base, text)
+            if not log.propose(change):
+                return False
+            changes.append(change)
+        writer.apply(changes)
+        if log.publish and not all(log.last.get(c.title, {}).get("saved") for c in changes):
+            return False
+    return True
+
+
+def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, ready: bool) -> None:
+    log = writer.log
+    if not catalog.tables:
+        log.note("data", "error", CATALOG, "No readable tables. Keeping the current catalog.")
+        return
+    try:
+        base = _module(CATALOG, writer.api.snapshots([CATALOG])[CATALOG])
+        if base.missing and not create:
+            log.note("data", "missing", CATALOG, "Use --create for the first catalog.")
+            return
+        previous = {} if base.missing else read_manifest(base.text)
+        if log.publish:
+            if writer.remaining == 0:
+                log.note("data", "deferred", CATALOG, "Edit limit reached")
+                return
+            if not ready:
+                raise ValueError("Install the Game data reader first with --install-site.")
+            response = writer.api._request(
+                "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
+            )
+            version = response.get("expandtemplates", {}).get("wikitext", "").strip()
+            if version != str(FORMAT):
+                raise ValueError("The live PyPoE reader does not support this catalog format")
+        text = catalog.manifest(previous)
+        for name in sorted(catalog.failures & previous.keys()):
+            log.note("data", "retained", name, f"Still using {previous[name].build}")
+        for name in sorted(previous.keys() - catalog.tables.keys() - catalog.failures):
+            log.note(
+                "data", "unmatched", name, "Table absent from client. Old data pages retained."
+            )
+        if not _stage(writer, catalog):
+            status = "deferred" if writer.remaining == 0 else "blocked"
+            log.note("data", status, CATALOG, "Waiting for all staged data pages to be verified")
+            return
+        if base.text == text:
+            log.note("data", "current", CATALOG, revision=base.revision)
+            return
+        change = Change("data", base, text)
+        if log.propose(change):
+            writer.apply([change])
+    except ValueError as exc:
+        log.note("data", "blocked", CATALOG, str(exc))

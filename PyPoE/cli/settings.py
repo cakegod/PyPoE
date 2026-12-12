@@ -1,4 +1,4 @@
-"""Read the five user settings on demand. Preserve other sections and comments."""
+"""Load preferences on demand and preserve unrelated sections and comments."""
 
 from __future__ import annotations
 
@@ -155,6 +155,10 @@ def add_settings(commands: argparse._SubParsersAction) -> None:
         task.add_argument("key", metavar="KEY", choices=SETTINGS, help=", ".join(SETTINGS))
         if name == "set":
             task.add_argument("value", metavar="VALUE", help="New value")
+            task.epilog += "\n\nAccepted values:\n" + "\n".join(
+                f"  {key}: {', '.join(setting.choices) or 'Existing folder'}"
+                for key, setting in SETTINGS.items()
+            )
 
 
 def _show(args: argparse.Namespace) -> None:
@@ -168,7 +172,7 @@ def _show(args: argparse.Namespace) -> None:
             print(f"  {key:<14} {value} [{source}]  — {setting.description}")
         except ValueError as exc:
             print(f"  {key:<14} {exc}\n  Reset with pypoe settings unset {key}")
-    print("\nTry pypoe settings set language French or pypoe settings unset language.")
+    print("\nRun pypoe settings set --help for accepted values.")
 
 
 def _get(args: argparse.Namespace) -> None:

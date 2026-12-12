@@ -2,9 +2,9 @@
 
 from collections import Counter
 from collections.abc import Iterable
-from difflib import get_close_matches
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.support.names import suggestion
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.parser import DataContext
@@ -92,6 +92,7 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
         names.add(name)
         match_base = game_id(base) == query if by_id else name.casefold() == query.casefold()
         variants = gem_variants(rr, base) if not by_id or (effect and match_base) else ()
+        names.update(v["Name"] for v in variants if v["Name"])
         if effect:
             variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
             if not variants:
@@ -102,8 +103,7 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
         if match_base or match_variant:
             matches.append((base, match_base))
     if not matches:
-        suggestions = get_close_matches(query, sorted(names), n=3) if not by_id else []
-        hint = f" Did you mean: {', '.join(suggestions)}?" if suggestions and not effect else ""
+        hint = suggestion(query, names) if not by_id and not effect else ""
         raise ValueError(f"No matching PoE 2 gem: {query!r}.{hint}")
     if len(matches) > 1:
         ids = ", ".join(game_id(base) for base, _ in matches)

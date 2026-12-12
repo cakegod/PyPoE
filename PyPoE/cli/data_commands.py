@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.schemas.generator import import_schema
+from PyPoE.support.names import matching_names
 from PyPoE.table_export.command import list_tables
 
 
@@ -46,6 +47,23 @@ def _download(args: argparse.Namespace) -> int:
         mode,
     )
     return fetch.fetch(request)
+
+
+def _uniques(args: argparse.Namespace) -> None:
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+
+    names = UniquesParser(None, args).names
+    print("\n".join(matching_names(names, args.query, "unique item")))
+
+
+def add_snapshot(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--snapshot",
+        dest="unique_file",
+        metavar="FILE",
+        type=Path,
+        help="Read a custom JSON snapshot",
+    )
 
 
 def add_data_commands(commands: argparse._SubParsersAction) -> None:
@@ -93,6 +111,18 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
     add_game(tables)
     add_schema(tables)
     tables.set_defaults(func=list_tables, needs_config=True)
+
+    uniques = commands.add_parser(
+        "uniques",
+        help="Search unique item names offline",
+        description="List names from the PoE 2 snapshot for use with pypoe export unique.",
+        epilog="Example:\n  pypoe data uniques hail",
+    )
+    uniques.add_argument(
+        "query", metavar="TEXT", nargs="?", help="Filter by a case-insensitive substring"
+    )
+    add_snapshot(uniques)
+    uniques.set_defaults(func=_uniques)
 
     schema = commands.add_parser("schema", help="Generate a DAT schema module from JSON")
     add_game(schema)

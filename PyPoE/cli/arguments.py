@@ -56,7 +56,7 @@ class HelpFormatter(argparse.HelpFormatter):
                 line,
                 width=width,
                 initial_indent=indent,
-                subsequent_indent=indent,
+                subsequent_indent=indent + ("    " if line.startswith("  ") else ""),
                 break_long_words=False,
                 break_on_hyphens=False,
             )
@@ -135,7 +135,21 @@ class CommandParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         hint = f"Try: {self.prog} --help"
-        if match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
+        if message.startswith("the following arguments are required: "):
+            message = "missing " + message.split(": ", 1)[1]
+            # Do not suggest a write command as a shortcut for a missing plan.
+            if self.epilog and self.prog != "pypoe update publish":
+                example = next(
+                    (
+                        line.strip()
+                        for line in self.epilog.splitlines()
+                        if line.startswith("  pypoe ")
+                    ),
+                    None,
+                )
+                if example:
+                    hint = f"Example: {example}"
+        elif match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
             value = match[1]
             moved = {"gem": "export", "gem-audit": "check", "source": "inspect"}
             choices = self.children
@@ -162,6 +176,11 @@ class CommandParser(argparse.ArgumentParser):
         elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
             if near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
                 hint = f"Did you mean '{near[0]}'?"
+        elif message.startswith("unrecognized arguments: ") and self.prog in {
+            "pypoe gem export",
+            "pypoe gem inspect",
+        }:
+            hint = f'Quote gem names with spaces. Example: {self.prog} "Ice Nova"'
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 
     def _load(self) -> None:
@@ -173,6 +192,12 @@ class CommandParser(argparse.ArgumentParser):
 
     def parse_known_args(self, args=None, namespace=None):
         self._load()
+        # A misspelled global flag with a value would make argparse diagnose
+        # the value as an unknown command instead of pointing out the flag.
+        if self._commands and args and args[0].startswith("--"):
+            flag = args[0].split("=", 1)[0]
+            if flag != "--" and flag not in self._option_string_actions:
+                self.error(f"unrecognized arguments: {flag}")
         return super().parse_known_args(args, namespace)
 
     def format_help(self) -> str:

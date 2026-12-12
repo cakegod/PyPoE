@@ -5,7 +5,6 @@ from __future__ import annotations
 from argparse import Namespace
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from difflib import get_close_matches
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,6 +16,7 @@ from PyPoE.game import constants, schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
+from PyPoE.support.names import matching_names, suggestion
 
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import Table
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 __all__ = ["DatExportError"]
 
 
-class DatExportError(Exception):
+class DatExportError(ValueError):
     """A requested .dat table cannot be exported."""
 
 
@@ -61,12 +61,7 @@ class ExportPlan:
                     )
                     selections[key] = TableRequest(key, requested)
             if unknown:
-                suggestions = get_close_matches(table_key(unknown[0]).casefold(), canonical, n=3)
-                hint = (
-                    " Did you mean " + ", ".join(canonical[key] for key in suggestions) + "?"
-                    if suggestions
-                    else ""
-                )
+                hint = suggestion(table_key(unknown[0]), specification)
                 flag = " --game 1" if specification.sequel == 1 else ""
                 raise DatExportError(
                     f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
@@ -98,14 +93,7 @@ def schema_version(game: int, override: str | None) -> constants.VERSION:
 
 def list_tables(args: Namespace) -> int:
     specification = schemas.load(version=schema_version(args.game, args.schema))
-    matches = sorted(
-        key for key in specification if (args.query or "").casefold() in key.casefold()
-    )
-    if not matches:
-        raise DatExportError(
-            f"No table names match {args.query!r}. Try a shorter search or omit it."
-        )
-    print("\n".join(matches))
+    print("\n".join(matching_names(specification, args.query, "table")))
     return 0
 
 

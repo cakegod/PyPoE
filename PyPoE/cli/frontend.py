@@ -61,10 +61,10 @@ def _parser() -> CommandParser:
     commands.add_parser(
         "data",
         configure=_data,
-        help="Find tables, download game data or generate a schema",
-        description="Search the bundled schemas offline or download a client build.",
+        help="Find tables and uniques or download game data",
+        description="Search offline, download a client build or generate a schema.",
         epilog=(
-            "Examples:\n  pypoe data tables Item\n"
+            "Examples:\n  pypoe data uniques hail\n  pypoe data tables Item\n"
             f"  pypoe data download {DEFAULT_BUILD.value} --table ItemClasses\n"
             "  pypoe export table ItemClasses"
         ),
@@ -127,7 +127,7 @@ def _gems(gem: CommandParser) -> None:
             "export",
             _gem_export,
             "Print an infobox or save it with artwork",
-            'export "Ice Nova" -o ice-nova',
+            'export "Ice Nova"\n  pypoe gem export "Ice Nova" -o ice-nova',
         ),
     ):
         task = tasks.add_parser(
@@ -273,7 +273,10 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
     task = args.command_parser
     del args.command_parser
     if unknown:
-        task.error(f"unrecognized arguments: {' '.join(unknown)}")
+        # Never echo the value of an unsupported flag (it may be a secret).
+        flag = next((token for token in unknown if token.startswith("-")), None)
+        detail = flag.split("=", 1)[0] if flag else " ".join(unknown)
+        task.error(f"unrecognized arguments: {detail}")
     if not hasattr(args, "func"):
         task.print_help()
         return 0

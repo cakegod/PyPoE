@@ -243,3 +243,45 @@ def test_gem_help_needs_no_client_or_config(pypoe, tmp_path):
     assert "1.0.0.2.6" in result.stdout
     assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
     assert not list((tmp_path / "home").iterdir())
+
+
+def test_find_and_export_snapshot_names_without_config(pypoe, tmp_path):
+    bad_config = tmp_path / "bad.conf"
+    bad_config.write_text("[Config", encoding="utf-8")
+    result = pypoe("data", "uniques", "WiDoWh", "--config", bad_config)
+    assert result.returncode == 0 and not result.stderr
+    assert "Widowhail" in result.stdout.splitlines()
+
+    target = tmp_path / "old.wiki"
+    target.write_text("unchanged", encoding="utf-8")
+    typo = pypoe("export", "unique", "Andvarius", "widwhail", "-o", target, "--quiet")
+    assert typo.returncode == 1 and not typo.stdout
+    assert "Did you mean Widowhail?" in typo.stderr
+    assert "pypoe data uniques" in typo.stderr
+    assert target.read_text() == "unchanged"
+
+
+def test_custom_snapshot_uses_the_same_names_for_search_and_export(pypoe, tmp_path):
+    snapshot = tmp_path / "snapshot.json"
+    snapshot.write_text(
+        json.dumps(
+            {"uniques": [{"name": "Custom Bow", "base_item": "Crude Bow", "class_id": "Bow"}]}
+        ),
+        encoding="utf-8",
+    )
+    options = ["--snapshot", snapshot]
+    result = pypoe("data", "uniques", *options)
+    assert result.stdout == "Custom Bow\n"
+    export = pypoe("export", "unique", result.stdout.strip(), *options)
+    assert export.returncode == 0 and "Custom Bow" in export.stdout
+    snapshot.write_text("[]", encoding="utf-8")
+    invalid = pypoe("data", "uniques", *options)
+    assert invalid.returncode == 1 and not invalid.stdout
+    assert "no uniques list" in invalid.stderr
+
+
+def test_table_search_suggests_a_real_name(pypoe):
+    result = pypoe("data", "tables", "itemclases")
+    assert result.returncode == 1 and not result.stdout
+    assert "Did you mean ItemClasses.dat?" in result.stderr
+    assert "DatExportError" not in result.stderr

@@ -28,10 +28,14 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.lua_tokens import format_template_module
 from PyPoE.wiki.selection import Row, select_indexed_rows
+from PyPoE.wiki.wikitext import format_template
 
 # A stat's (min, max) value pair as read from a DAT row.
 StatValues = tuple[int, int]
+
+DEFAULT_INDENT = 32
 
 
 def get_language() -> Language:
@@ -260,3 +264,17 @@ class ParserPrimitives:
                 f.write(self.file_system.extract_dds(data))
 
                 console('Wrote "%s"' % out_path)
+
+
+def format_result_rows(
+    parsed_args: BuilderOptions,
+    ordered_dict: Mapping[str, object],
+    template_name: str,
+    indent: int = DEFAULT_INDENT,
+) -> str:
+    """Format result rows as a wiki template or a Lua module."""
+    if parsed_args.format == "template":
+        return format_template(ordered_dict, template_name, indent)
+    if parsed_args.format == "module":
+        return format_template_module(ordered_dict)
+    raise ValueError(f'Unknown output format "{parsed_args.format}"')

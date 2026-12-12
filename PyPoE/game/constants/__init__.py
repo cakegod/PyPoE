@@ -1,59 +1,18 @@
 """Select game-specific constants by schema version and client distributor."""
 
-from enum import IntEnum
-
 from PyPoE.game.constants import poe1 as poe1constants
 from PyPoE.game.constants import poe2 as poe2constants
-from PyPoE.game.constants._enum import NumericEnumMeta
+from PyPoE.game.constants.shared import NumericEnum
 
 __all__ = ["DISTRIBUTOR", "VERSION", "sequel"]
 
 
 def sequel(version):
-    if version == 1:
-        return poe1constants
-    else:
-        return poe2constants
+    return poe1constants if version == 1 else poe2constants
 
 
-class IntEnumMetaOverride(NumericEnumMeta):
-    pass
-
-
-class IntEnumOverride(IntEnum, metaclass=IntEnumMetaOverride):
-    pass
-
-
-class VERSION(IntEnumOverride):
-    """
-    Used to differentiate between the different release versions of the game,
-    i.e. between delpoyment (live/stable) version and temporary betas for
-    example.
-
-    This constant is primarily virtual and has no direct relevance to the game
-    files, but it is used in context of accounting for differences between the
-    released versions of available Path of Exile clients.
-
-    Attributes
-    ----------
-    STABLE
-        The stable version of Path of Exile. This will refer to the currently
-        playable, public version.
-    BETA
-        Beta version of Path of Exile.
-        As of currently, there is no beta running and this was only used
-        for the Awakening Beta.
-    ALPHA
-        Alpha version of Path of Exile.
-    GENERATED
-        Schema generated from https://github.com/poe-tool-dev/dat-schema
-    ALL
-        All registered version types.
-    DEFAULT
-        Default version (i.e. stable variants). For most use cases this is the
-        preferred and default selection.
-
-    """
+class VERSION(NumericEnum):
+    """Client and schema versions. Values also serve as installation search flags."""
 
     STABLE = 1
     BETA = 2
@@ -67,31 +26,8 @@ class VERSION(IntEnumOverride):
     DEFAULT = STABLE
 
 
-class DISTRIBUTOR(IntEnumOverride):
-    """
-    Used to differentiate between the different distributors of the clients.
-
-    This constant is primarily virtual and has no direct relevance to the game
-    files, but it is used in context of accounting for differences between the
-    released versions of available Path of Exile clients.
-
-    Attributes
-    ----------
-    GGG
-        The standalone client
-    STEAM
-        The international steam client
-    GARENA
-        Garena client
-    INTERNATIONAL
-        The international client(s). This generally refers to the clients
-        GGG is maintaining itself and share the same realm (i.e. currently
-        the standalone and steam client)
-    ALL
-        All clients
-    DEFAULT
-        Default selection for clients, i.e. all.
-    """
+class DISTRIBUTOR(NumericEnum):
+    """Distributors to include when searching for a local installation."""
 
     GGG = 1
     STEAM = 2

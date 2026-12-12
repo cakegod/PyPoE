@@ -4,12 +4,11 @@ template and keeps the rest of the page, so a run cannot replace the article
 with an infobox-only stub.
 """
 
-from functools import partialmethod
-
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.selection import TableSelection
 
 __all__ = []
 
@@ -43,51 +42,16 @@ class AscendancyCommandHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
-class AscendancyParser(parser.BaseParser):
-    _files = [
-        "Ascendancy.dat",
-        "Characters.dat",
-    ]
-
-    _ascendancy_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name="Ascendancy.dat",
-        error_msg="Several ascendancies have not been found:\n%s",
-    )
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["Ascendancy.dat"].table_data[parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._ascendancy_column_index_filter(
-                column_id="Id",
-                arg_list=parsed_args.id,
-            ),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._ascendancy_column_index_filter(
-                column_id="Name",
-                arg_list=parsed_args.name,
-            ),
-        )
+class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
+    table_name = "Ascendancy.dat"
+    _files = [table_name, "Characters.dat"]
+    _NOT_FOUND = "Several ascendancies have not been found:\n%s"
 
     def export(self, parsed_args, ascendancies):
         pages = ExporterResult()
 
         rows = [
-            row
-            for row in ascendancies
-            if row["Name"]
-            and not row["Name"].startswith(("[DNT", "[UNUSED"))
-            and not row["Disabled"]
+            row for row in ascendancies if parser.visible_name(row["Name"]) and not row["Disabled"]
         ]
         console("%s ascendancy classes left for processing." % len(rows))
 

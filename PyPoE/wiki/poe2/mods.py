@@ -1,22 +1,12 @@
-"""Wiki mods exporter
-
-https://poe2wiki.net
-
-TODO
-===============================================================================
-
-FIX the jewel generator (corrupted)
-"""
-
-import re
+"""PoE 2 modifier infoboxes."""
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
-from PyPoE.wiki.game_id import game_id, game_id_matches
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.selection import ModSelection
+from PyPoE.wiki.selection import ColumnPattern, ModSelection
 
 __all__ = ["ModParser", "ModsHandler"]
 
@@ -79,23 +69,9 @@ class ModsHandler(ExporterHandler):
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     _MODS_FILE_NAME = "Mods.datc64"
-    _STATS_FILE_NAME = "Stats.datc64"
-
-    # Load files in advance
-    _files = [
-        _MODS_FILE_NAME,
-        _STATS_FILE_NAME,
-        # "GoldModPrices.datc64",
-    ]
-
-    # Load translations in advance
-    _translations = [
-        "map_stat_descriptions.csd",
-    ]
-
-    _TC_KWARGS = {
-        "merge_with_custom_file": True,
-    }
+    _files = [_MODS_FILE_NAME, "Stats.datc64"]
+    _translations = ["map_stat_descriptions.csd"]
+    _TC_KWARGS = {"merge_with_custom_file": True}
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
@@ -109,37 +85,20 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     )
 
     def by_filter(self, parsed_args):
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-
-        filters = []
-        if parsed_args.domain:
-            filters.append(
-                {
-                    "column": "Domain",
-                    "comp": getattr(constants.MOD_DOMAIN, parsed_args.domain),
-                    "func": lambda m, c: m == c,
-                }
-            )
-        if parsed_args.generation_type:
-            filters.append(
-                {
-                    "column": "GenerationType",
-                    "comp": getattr(constants.MOD_GENERATION_TYPE, parsed_args.generation_type),
-                    "func": lambda m, c: m == c,
-                }
-            )
-
-        mods = []
-        for mod in self.rr[self._MODS_FILE_NAME]:
-            if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mod):
-                continue
-            for f in filters:
-                if not f["func"](mod[f["column"]], f["comp"]):
-                    break
-            else:
-                mods.append(mod)
-
+        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        domain = constants.MOD_DOMAIN[parsed_args.domain] if parsed_args.domain else None
+        generation = (
+            constants.MOD_GENERATION_TYPE[parsed_args.generation_type]
+            if parsed_args.generation_type
+            else None
+        )
+        mods = [
+            mod
+            for mod in self.rr[self.table_name]
+            if (pattern is None or pattern.matches(mod))
+            and (domain is None or mod["Domain"] == domain)
+            and (generation is None or mod["GenerationType"] == generation)
+        ]
         return self._export(parsed_args, mods)
 
     def _export(self, parsed_args, mods):
@@ -157,32 +116,24 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         for mod in mods:
             infobox = project(mod, self._COPY_KEYS)
 
-            if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinition"]:
-                infobox["granted_buff_id"] = game_id(mod["BuffTemplate"]["BuffDefinition"])
-                infobox["granted_buff_value"] = mod["BuffTemplate"]["AuraRadius"]
+            buff = mod["BuffTemplate"]
+            if buff and buff["BuffDefinition"]:
+                infobox["granted_buff_id"] = game_id(buff["BuffDefinition"])
+                infobox["granted_buff_value"] = buff["AuraRadius"]
+            if effects := mod["GrantedEffectsPerLevel"]:
+                infobox["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
 
-            if mod["GrantedEffectsPerLevel"]:
-                infobox["granted_skill"] = ", ".join(
-                    [game_id(k["GrantedEffect"]) for k in mod["GrantedEffectsPerLevel"]]
-                )
+            stats, values = self._read_mod_stats(mod, buff["StatsKey"] if buff else [])
+            lines = self._get_stats(stats, values, mod)
+            infobox["stat_text"] = parser.process_keywords("<br>".join(lines))
+            for slot, (stat, (low, high)) in enumerate(zip(stats, values, strict=False), 1):
+                infobox[f"stat{slot}_id"] = stat
+                infobox[f"stat{slot}_min"] = low
+                infobox[f"stat{slot}_max"] = high
 
-            buffstats = mod["BuffTemplate"]["StatsKey"] if mod["BuffTemplate"] else []
-            stats, values = self._read_mod_stats(mod, buffstats)
-
-            infobox["stat_text"] = parser.process_keywords(
-                "<br>".join(self._get_stats(stats, values, mod))
-            )
-
-            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values, strict=False), start=1):
-                infobox["stat%s_id" % i] = sid
-                infobox["stat%s_min" % i] = vmin
-                infobox["stat%s_max" % i] = vmax
-
-            # Spawn weights
-            for i, tag in enumerate(mod["SpawnWeight_Tags"]):
-                j = i + 1
-                infobox["spawn_weight%s_tag" % j] = game_id(tag)
-                infobox["spawn_weight%s_value" % j] = mod["SpawnWeight_Values"][i]
+            for slot, tag in enumerate(mod["SpawnWeight_Tags"], 1):
+                infobox[f"spawn_weight{slot}_tag"] = game_id(tag)
+                infobox[f"spawn_weight{slot}_value"] = mod["SpawnWeight_Values"][slot - 1]
 
             pages.add_template(
                 ModWikiCondition(infobox, parsed_args),

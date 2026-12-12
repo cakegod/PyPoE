@@ -32,6 +32,7 @@ def test_base_it_is_read_once_for_the_same_inherits(tmp_path, monkeypatch):
     _FakeIT.reads = []
     file_system = _FileSystem(source)
     parser = object.__new__(items.ItemsParser)
+    parser._base_it_by_inherits = {}
     monkeypatch.setattr(parser, "file_system", file_system, raising=False)
 
     first = parser._load_base_it("BaseType")
@@ -49,6 +50,7 @@ def test_base_it_reads_different_inherits(tmp_path, monkeypatch):
     _FakeIT.reads = []
     file_system = _FileSystem(source)
     parser = object.__new__(items.ItemsParser)
+    parser._base_it_by_inherits = {}
     monkeypatch.setattr(parser, "file_system", file_system, raising=False)
 
     first = parser._load_base_it("One")
@@ -63,6 +65,7 @@ def test_missing_base_it_is_cached(monkeypatch):
     _FakeIT.reads = []
     file_system = _FileSystem()
     parser = object.__new__(items.ItemsParser)
+    parser._base_it_by_inherits = {}
     monkeypatch.setattr(parser, "file_system", file_system, raising=False)
 
     assert parser._load_base_it("Missing") is None

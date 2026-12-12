@@ -17,10 +17,10 @@ class LuaFormatter:
         return f"local data = {cls.format_value(data, indent + 1, br)}\nreturn data"
 
     @classmethod
-    def format_module_group(cls, data, parts, indent=0, br=True):
+    def format_module_group(cls, data, parts):
         lines = ["local data = {}"]
         for index, name in enumerate(parts):
-            lines.append(f"data.{name} = {cls.format_value(data[index], indent + 1, br)}")
+            lines.append(f"data.{name} = {cls.format_value(data[index], 1)}")
         return "\n".join([*lines, "return data"])
 
     @staticmethod

@@ -16,6 +16,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pyooz>=0.0.8,<0.1",
     "requests>=2.34.2,<3",
+    "shtab>=1.14.2,<2",
     "tqdm>=4.70.1,<5",
 ]
 

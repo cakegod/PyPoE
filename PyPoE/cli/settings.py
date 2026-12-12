@@ -152,7 +152,7 @@ def add_settings(commands: argparse._SubParsersAction) -> None:
             epilog=f"Example:\n  pypoe settings {name} {example}",
         )
         task.set_defaults(func=callback)
-        task.add_argument("key", metavar="KEY", choices=SETTINGS, help=", ".join(SETTINGS))
+        task.add_argument("key", metavar="KEY", choices=tuple(SETTINGS), help=", ".join(SETTINGS))
         if name == "set":
             task.add_argument("value", metavar="VALUE", help="New value")
             task.epilog += "\n\nAccepted values:\n" + "\n".join(

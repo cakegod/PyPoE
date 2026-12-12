@@ -226,3 +226,25 @@ class CommandParser(argparse.ArgumentParser):
                 task.error(f"argument COMMAND: invalid choice: {word!r}")
             task = choices[word]
         task.print_help()
+
+
+class Completion(argparse.Action):
+    """Generate a static script from the same tree as --help."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        import shtab
+
+        def prepare(task: CommandParser) -> None:
+            for child in task.children.values():
+                prepare(child)
+            for action in task._actions:
+                if action.help == argparse.SUPPRESS and action.option_strings:
+                    action.help = parser._option_string_actions[action.option_strings[0]].help
+                if action.metavar == "DIR":
+                    vars(action)["complete"] = shtab.DIRECTORY
+                elif action.type is Path or action.metavar in ("FILE", "PATH", "SOURCE"):
+                    vars(action)["complete"] = shtab.FILE
+
+        prepare(parser)
+        print(shtab.complete(parser, shell=values))
+        parser.exit()

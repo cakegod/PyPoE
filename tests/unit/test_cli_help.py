@@ -101,3 +101,17 @@ def test_unknown_flag_values_are_not_repeated(args, capsys):
         main_cli(["export", "unique", "Widowhail", *args])
     error = capsys.readouterr().err
     assert "--wiki-password" in error and "private" not in error
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
+def test_completion_covers_lazy_commands_without_reading_config(shell, tmp_path, capsys):
+    config = tmp_path / "bad.conf"
+    config.write_text("[Config", encoding="utf-8")
+    with pytest.raises(SystemExit) as result:
+        main_cli(["--config", str(config), "--completion", shell])
+    assert result.value.code == 0
+    script = capsys.readouterr()
+    assert not script.err
+    for word in ("pypoe", "ascendancy", "uniques", "parquet", "poe2_data_dir", "--patch"):
+        assert word in script.out
+    assert str(config) not in script.out

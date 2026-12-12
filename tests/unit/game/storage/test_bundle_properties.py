@@ -185,3 +185,18 @@ def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):
     path.write_bytes(_bundle(chunks)[:-1])
     with pytest.raises(struct.error):
         Bundle()._open_local(str(path))
+
+
+def test_bundle_verification_decodes_every_chunk_without_caching(tmp_path, monkeypatch):
+    path = tmp_path / "cache.bundle.bin"
+    path.write_bytes(_bundle([b"a" * 256, b"b" * 17]))
+    bundle = Bundle()
+    monkeypatch.setattr(bundle, "_unpack", lambda i, raw: raw)
+    assert bundle.verify_file(str(path)) == 273
+    assert not bundle.data
+    monkeypatch.setattr(bundle, "_unpack", lambda i, raw: raw[:-1])
+    with pytest.raises(ValueError, match="Expected 273 decoded bytes"):
+        bundle.verify_file(str(path))
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(struct.error, match="Truncated bundle chunk data"):
+        bundle.verify_file(str(path))

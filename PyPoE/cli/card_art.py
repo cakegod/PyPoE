@@ -1,21 +1,9 @@
 """Read missing files from the same official CDN index as a local build."""
 
-import re
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
-from PyPoE.cli.fetch import download
+from PyPoE.cli.fetch import bundle_path, download
 from PyPoE.game.storage.filesystem import FileSystem
-
-
-def _bundle_path(name: str) -> PurePosixPath:
-    path = PurePosixPath(name)
-    if (
-        path.is_absolute()
-        or ".." in path.parts
-        or not re.fullmatch(r"[A-Za-z0-9_./-]+\.bundle\.bin", name)
-    ):
-        raise ValueError(f"Invalid bundle path in index: {name!r}")
-    return path
 
 
 class CdnFileSystem(FileSystem):
@@ -36,7 +24,7 @@ class CdnFileSystem(FileSystem):
                 pass
             else:
                 if record.bundle.contents is None and not self.ggpk:
-                    relative = _bundle_path(record.bundle.file_name)
+                    relative = bundle_path(record.bundle.file_name)
                     local = Path(self.root_path, "Bundles2") / relative
                     if not local.is_file():
                         local = self.temp / relative

@@ -204,10 +204,11 @@ def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypat
     assert not (tmp_path / ".PyPoE").exists()
 
 
-def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, monkeypatch):
+@pytest.fixture
+def nested_bundle(fetch_fixture, monkeypatch):
     from types import SimpleNamespace
 
-    run, root, calls, downloads = fetch_fixture
+    _, _, _, downloads = fetch_fixture
     nested = "data/statdescriptions/specific_skill_stat_descriptions/example/statset_0.csd"
     translations = "stats.bundle.bin"
     downloads[translations] = _bundle(b"translation")
@@ -227,6 +228,12 @@ def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, monkeypatch
         return index
 
     monkeypatch.setattr(fetch, "read_index", with_skill_description)
+    return translations
+
+
+def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, nested_bundle):
+    run, root, calls, _ = fetch_fixture
+    translations = nested_bundle
     assert run() == 0
     assert translations in calls
     calls.clear()
@@ -295,3 +302,79 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
     ]
     assert json.loads(report.read_text())["sources"]["data"]["tables"] == 1
     assert calls == []
+
+
+@pytest.mark.parametrize("interrupt", [False, True])
+def test_interrupted_download_resumes_only_verified_files(
+    fetch_fixture, nested_bundle, monkeypatch, interrupt
+):
+    run, root, calls, _ = fetch_fixture
+    download = fetch.download
+
+    def stop_after_first(url, destination):
+        if url.endswith("/" + BUNDLE):
+            if interrupt:
+                raise KeyboardInterrupt
+            destination.write_bytes(_bundle(b"short"))
+        else:
+            download(url, destination)
+
+    monkeypatch.setattr(fetch, "download", stop_after_first)
+    assert run() == (130 if interrupt else 1)
+    manifest = json.loads((root / "manifest.json").read_text())
+    assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + nested_bundle}
+    assert not manifest["tables"]
+    assert not (root / "Bundles2" / BUNDLE).exists()
+    assert not list(root.rglob("*.part"))
+    assert run("--check") == 1
+
+    monkeypatch.setattr(fetch, "download", download)
+    calls.clear()
+    assert run() == 0
+    assert calls == [BUNDLE]
+    assert run("--check") == 0
+
+
+@pytest.mark.parametrize("damaged", ["_.index.bin", BUNDLE])
+def test_failed_force_keeps_the_last_verified_file(fetch_fixture, damaged):
+    run, root, _, downloads = fetch_fixture
+    assert run() == 0
+    manifest = (root / "manifest.json").read_bytes()
+    downloads[damaged] = _bundle(b"short")
+    assert run("--force") == 1
+    assert (root / "manifest.json").read_bytes() == manifest
+    assert not list(root.rglob("*.part"))
+    assert run("--check") == 0
+    assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
+
+
+def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path):
+    path = tmp_path / "manifest.json"
+    build = fetch.PatchVersion("1.2.3")
+    first = fetch.FileDigest(12, "0" * 64)
+    second = fetch.FileDigest(14, "1" * 64)
+    fetch.save_manifest(path, fetch.CacheManifest(build, {Index.PATH: first}, {"a": BUNDLE}))
+    new = fetch.CacheManifest(build, {Index.PATH: second}, {"b": BUNDLE})
+    assert fetch.save_manifest(path, new) == new
+    assert fetch.load_manifest(path) == new
+
+
+@pytest.mark.parametrize(
+    "name", ["../bad.bundle.bin", "/root.bundle.bin", "not-a-bundle", "D:/bad.bundle.bin"]
+)
+def test_bundle_filenames_must_stay_inside_the_cache(name):
+    with pytest.raises(ValueError, match="Invalid bundle path"):
+        fetch.bundle_path(name)
+
+
+def test_download_supports_indexed_names_with_spaces(tmp_path, monkeypatch):
+    from io import BytesIO
+
+    def read(url, timeout):
+        assert url == "https://example.org/Bundles2/folders/traditional%20chinese.bundle.bin"
+        return BytesIO(b"payload")
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", read)
+    name = fetch.bundle_path("folders/traditional chinese.bundle.bin")
+    fetch.download(f"https://example.org/Bundles2/{name}", tmp_path / name)
+    assert (tmp_path / name).read_bytes() == b"payload"

@@ -6,24 +6,15 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
-from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
-    command.add_argument("item_id", metavar="METADATA_ID", help="Exact BaseItemTypes ID")
-    command.add_argument("--patch", metavar="VERSION", type=PatchVersion.parse, required=True)
-    command.add_argument("--data-dir", metavar="DIR", help="Use a local client of VERSION")
+    command.add_argument("gem", metavar="NAME_OR_ID", help="Exact name or base metadata ID")
     command.add_argument("-o", "--output", type=Path, help="Write the JSON report to a file")
     command.add_argument("--article", type=Path, help="Unmodified UTF-8 article wikitext")
     command.add_argument("--base-revision", type=int, help="Wiki revision of the article snapshot")
-    command.add_argument(
-        "--field",
-        action="append",
-        default=[],
-        help=argparse.SUPPRESS,
-    )
-    command.add_argument("--proposed", type=Path, help=argparse.SUPPRESS)
     command.set_defaults(
         func=review,
         needs_config=True,
@@ -66,25 +57,19 @@ def review(args: argparse.Namespace) -> int:
         args.output = None
     if args.output is not None:
         args.output = args.output.expanduser()
-    if args.output is not None and any(
-        path is not None and path.resolve() == args.output.resolve()
-        for path in (args.article, args.proposed)
-    ):
-        raise ValueError("The report output must be separate from the article and proposal")
-    if args.article is None and (args.field or args.proposed or args.base_revision is not None):
-        raise ValueError("--field, --proposed and --base-revision require --article")
-    if args.base_revision is not None and args.base_revision <= 0:
-        raise ValueError("--base-revision must be positive")
-    if args.field or args.proposed is not None:
-        raise ValueError(
-            "Gem review is read-only; regenerate with 'pypoe export gem' and merge manually"
-        )
+        if args.article and args.article.resolve() == args.output.resolve():
+            raise ValueError("The report output must be separate from the article")
+    if args.base_revision is not None:
+        if not args.article:
+            raise ValueError("--base-revision requires --article")
+        if args.base_revision <= 0:
+            raise ValueError("--base-revision must be positive")
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
     data_root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     digest = pinned_index_sha256(data_root, args.patch)
     context = DataContext(str(data_root), get_language(), args.patch)
-    archive = read_gem_source(context, args.item_id)
+    archive = read_gem_source(context, args.gem)
     report: dict[str, object] = {
         "report_version": 1,
         "patch": args.patch.value,
@@ -100,7 +85,11 @@ def review(args: argparse.Namespace) -> int:
         _write_report(_json(report), args.output)
         return 0
 
-    args.id = [args.item_id]
+    reference = archive["item"]
+    if not isinstance(reference, dict):
+        raise ValueError("Missing base item reference")
+    item_id = reference["Id"]
+    args.id = [item_id]
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)
     source = builder.open(".", args, data_context=context)
     candidates = builder.build(source, args)
@@ -109,13 +98,13 @@ def review(args: argparse.Namespace) -> int:
         raise ValueError(
             "Expected one supported Item export for this gem; source-only review is available"
         )
-    review = review_article(article, candidates[0].text.data, args.item_id)
+    review = review_article(article, candidates[0].text.data, item_id)
     report["article"] = {
         "base_revision": args.base_revision,
         "source_sha256": content_digest(article),
         "proposed_sha256": content_digest(review.proposed),
         "generated_sha256": content_digest(candidates[0].render()),
-        "selected_fields": args.field,
+        "selected_fields": [],
         "field_differences": review.changes,
         "diff": review.diff,
     }

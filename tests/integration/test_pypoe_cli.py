@@ -59,13 +59,13 @@ def test_read_only_config_set_get_and_unset(pypoe, tmp_path):
     result = pypoe("--config", path, "settings", "set", "language", "French")
     assert result.returncode == 0, result.stderr
     before = path.read_bytes()
-    result = pypoe("--config", path, "settings", "get", "language", "--raw")
+    result = pypoe("--config", path, "settings", "get", "language")
     assert result.returncode == 0, result.stderr
     assert result.stdout == "French\n"
     assert path.read_bytes() == before
     result = pypoe("--config", path, "settings", "unset", "language")
     assert result.returncode == 0, result.stderr
-    assert pypoe("--config", path, "settings", "get", "language", "--raw").stdout == "English\n"
+    assert pypoe("--config", path, "settings", "get", "language").stdout == "English\n"
     assert not list((tmp_path / "home").iterdir())
 
 
@@ -167,7 +167,7 @@ def test_quick_table_prints_json_without_progress(pypoe, tmp_path):
 def test_home_help_has_only_task_oriented_commands(pypoe):
     result = pypoe()
     assert result.returncode == 0, result.stderr
-    for command in ("update", "export", "data", "settings"):
+    for command in ("gem", "update", "export", "data", "settings"):
         assert command in result.stdout
     assert "poe2wiki" not in result.stdout and "gem-review" not in result.stdout
 
@@ -175,25 +175,27 @@ def test_home_help_has_only_task_oriented_commands(pypoe):
 def test_general_flags_work_after_the_task(pypoe, tmp_path):
     path = tmp_path / "options.conf"
     assert pypoe("settings", "set", "language", "French", "--config", path).returncode == 0
-    result = pypoe("settings", "get", "language", "--config", path, "--raw")
+    result = pypoe("settings", "get", "language", "--config", path)
     assert result.stdout == "French\n"
 
 
-def test_update_noninteractive_requires_build_and_title(pypoe):
-    result = pypoe("update", "--no-input")
-    assert result.returncode == 1
-    assert "Specify a wiki page and --patch BUILD" in result.stderr
+def test_update_requires_explicit_publication(pypoe):
+    result = pypoe("update")
+    assert result.returncode == 0 and "preview" in result.stdout and "publish" in result.stdout
+    assert pypoe("update", "preview").returncode == 2
+    assert pypoe("update", "publish").returncode == 2
+    assert pypoe("update", "publish", "plan.json", "--patch", "1.0.0.1").returncode == 2
 
 
 def test_lua_export_keeps_records_in_separate_modules(pypoe, tmp_path):
     args = ("export", "unique", "Widowhail", "Andvarius", "--format", "lua")
     result = pypoe(*args)
     assert result.returncode == 1, result.stderr
-    assert "--output-dir" in result.stderr
+    assert "--split -o DIR" in result.stderr
     assert not result.stdout
 
     out = tmp_path / "modules"
-    result = pypoe(*args, "--output-dir", out)
+    result = pypoe(*args, "--split", "-o", out)
     assert result.returncode == 0, result.stderr
     assert {file.name for file in out.iterdir()} == {"unique_Widowhail.lua", "unique_Andvarius.lua"}
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
@@ -202,5 +204,41 @@ def test_lua_export_keeps_records_in_separate_modules(pypoe, tmp_path):
 def test_poe2_gem_skill_selector_points_to_the_canonical_export(pypoe):
     result = pypoe("export", "skill", "--gem", "Falling Thunder")
     assert result.returncode == 1, result.stderr
-    assert "use 'pypoe export gem NAME'" in result.stderr
+    assert "use 'pypoe gem export NAME'" in result.stderr
     assert not result.stdout
+
+
+@pytest.mark.parametrize(
+    ("old", "task"), [("gem", "export"), ("gem-audit", "check"), ("source", "inspect")]
+)
+def test_retired_gem_routes_explain_the_replacement(pypoe, old, task):
+    result = pypoe("export", old)
+    assert result.returncode == 2
+    assert f"Use: pypoe gem {task}" in result.stderr
+    assert not result.stdout
+
+
+@pytest.mark.parametrize(
+    ("words", "hint"),
+    [
+        (("settings", "get", "langauge"), "language"),
+        (("export", "lua", "tagz"), "tags"),
+        (("data", "tabels"), "pypoe data tables"),
+        (("update", "preveiw"), "pypoe update preview"),
+        (("gem", "chekc"), "pypoe gem check"),
+        (("gem", "check", "--ptach"), "--patch"),
+    ],
+)
+def test_typo_suggestions_are_local_to_the_task(pypoe, words, hint):
+    result = pypoe(*words)
+    assert result.returncode == 2
+    assert f"Did you mean '{hint}'?" in result.stderr
+    assert not result.stdout
+
+
+def test_gem_help_needs_no_client_or_config(pypoe, tmp_path):
+    result = pypoe("gem")
+    assert result.returncode == 0
+    assert "1.0.0.1" in result.stdout
+    assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
+    assert not list((tmp_path / "home").iterdir())

@@ -1,15 +1,15 @@
 Wiki and data commands
 ======================
 
-Use ``pypoe update`` to update an existing PoE 2 base-item article. It asks
-for the exact game build and wiki title, verifies or downloads the data,
-and shows a diff before any login or write. Use ``--preview`` to stop after
-showing the diff. For patch-day steps and bot authentication, see the
+Use ``pypoe update preview "Short Bow" -o edits.json`` to review an existing
+PoE 2 item article against build ``1.0.0.1``. Override with ``--patch BUILD``.
+Preview never logs in or publishes. After review, only ``pypoe update publish edits.json``
+can write the planned changes. For patch-day steps and bot authentication, see the
 `release-day runbook <https://github.com/Project-Path-of-Exile-Wiki/PyPoE/blob/master/docs/guides/release.md>`_.
 
 Use ``pypoe export item NAME`` to generate wikitext without editing the wiki.
-For PoE 2 gems this always means compact ``Item`` wikitext, just like
-``export gem``. Ordinary items and standalone skills use their existing format.
+For PoE 2 gems use ``pypoe gem export NAME`` to print compact ``Item``
+wikitext offline. All gem commands use build ``1.0.0.1`` unless overridden.
 The local cache stores game files, not
 rendered pages. An export still
 reads the data it needs and renders the page. Add ``--debug`` to see routine
@@ -20,14 +20,14 @@ specialized builders, including PoE 1 and full offline batch checks, use
 
 For non-gem items, ``pypoe export item NAME --format lua -o item.lua`` writes a loadable Lua
 module containing the projected template argument strings, not raw game data.
-For multiple records, use ``--output-dir`` to write one module per file. The
+For multiple records, use ``--split -o DIR`` to write one module per file. The
 live ``Template:Item`` does not load these files. For richer source rows rather
-than an alternative spelling of the template arguments, use ``export source``.
+than an alternative spelling of the template arguments, use ``gem inspect``.
 
 Export a compact gem package
 ----------------------------
 
-``pypoe export gem "Falling Thunder" --patch BUILD -o DIR`` writes the compact
+``pypoe gem export "Falling Thunder" --patch BUILD -o DIR`` writes the compact
 ``Item`` wikitext, PNG artwork, and an asset manifest to a new directory. Use
 an exact metadata ID if a name is ambiguous and ``--effect ID`` to select a
 variant. With ``--data-dir DIR``, use a local client of the specified build.
@@ -40,8 +40,8 @@ for sandbox setup and rollback.
 Audit gem exports before publication
 ------------------------------------
 
-``pypoe export gem-audit --patch BUILD --data-dir CLIENT_DIR -o REPORT.json``
-checks every eligible base gem in a complete client. The report lists each
+``pypoe gem check`` checks every eligible base gem in a complete client.
+Add ``-o REPORT.json`` for details or ``--data-dir CLIENT_DIR`` for a local client. The report lists each
 metadata/effect identity, deterministic value mismatches, and cases needing
 review. It exits nonzero on errors, writes no wiki pages, and does not compare
 the articles currently on the wiki or certify gameplay behavior.
@@ -56,19 +56,14 @@ even if there are no audit errors. Write the new report to a different file.
 Review changes to one existing gem article
 ------------------------------------------
 
-Use the gem's exact ``metadata_id`` (or ``base_item_id`` for a named variant)
-from its article source. Fetch and verify the build the wiki intends to use;
-``0.5.5.10`` below is a reproducible example, not a recommendation to publish
-an old patch. ``export source`` is offline and does not have a publish option.
+Use an exact name or the ``metadata_id`` (``base_item_id`` for a named variant)
+from the article. ``gem inspect`` is offline and cannot publish.
 
 .. code-block:: sh
 
-    pypoe data download 0.5.5.10 --check
-    pypoe export source --patch 0.5.5.10 \
-        Metadata/Items/Gems/SupportGemPerpetualCharge > perpetual-source.json
-    pypoe export source --patch 0.5.5.10 \
-        Metadata/Items/Gems/SupportGemPerpetualCharge \
-        --article perpetual-original.wiki --base-revision 127224 > perpetual-review.json
+    pypoe data download 1.0.0.1 --check
+    pypoe gem inspect "Ice Nova" -o source.json
+    pypoe gem inspect "Ice Nova" --article original.wiki --base-revision 127224 -o review.json
 
 Save the actual article source (not its rendered HTML) to the input file.
 The report records the local source build, source rows and diagnostic findings,

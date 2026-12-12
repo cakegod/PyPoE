@@ -12,17 +12,42 @@ python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki
 
 | Task | Command |
 | --- | --- |
-| Review and update an existing PoE 2 base-item article | `pypoe update` |
-| Export a PoE 2 gem infobox and its art | `pypoe export gem NAME --patch BUILD -o DIR` |
-| Audit all named PoE 2 gems | `pypoe export gem-audit --patch BUILD -o audit.json` |
+| Review an existing PoE 2 base-item article | `pypoe update preview "Short Bow" -o edits.json` |
+| Export a PoE 2 gem infobox and its art | `pypoe gem export NAME -o DIR` |
+| Audit all named PoE 2 gems | `pypoe gem check` |
 | Try an export without downloading game data | `pypoe export unique Widowhail` |
 | Download data for a specific build | `pypoe data download BUILD` |
 | See your settings | `pypoe settings` |
 
-`update` shows a diff before asking to publish and defaults to **No**. It uses
-ordinary wiki editing permissions and a MediaWiki Bot Password, not server
-access. See the [patch-day runbook](docs/guides/release.md) for previews and
-saved plans.
+`update preview` never publishes. Read the diff, then use `pypoe update publish edits.json`
+only if you approve the saved changes. Publishing requires ordinary wiki editing
+permissions and a MediaWiki Bot Password. See the [patch-day runbook](docs/guides/release.md).
+
+## Command conventions
+
+- Run a command with `--help` for a working example. Use `--quiet` to hide progress.
+- Use `-o FILE` to save a result. For separate page files, use `--split -o DIR`.
+- Select pages by exact name, `--id ID`, `--rows START STOP` (exclusive stop), or `--all`.
+  Snapshot uniques and map items accept names or `--all`.
+- `pypoe settings get language` prints just the value. Change it with
+  `pypoe settings set language French` or restore it with `pypoe settings unset language`.
+
+## PoE 2 gems
+
+All `gem` commands use **1.0.0.1** unless you explicitly pass `--patch BUILD`.
+The client records are authoritative. PyPoE never substitutes a different cached build.
+
+```bash
+pypoe data download 1.0.0.1                 # Once, if not already cached
+pypoe gem check                             # Summary only; add -o audit.json for details
+pypoe gem inspect "Ice Nova"                # Raw client records as JSON
+pypoe gem export "Ice Nova"                 # Offline wikitext on stdout
+pypoe gem export "Ice Nova" -o ice-nova     # New directory with infobox, art and manifest
+```
+
+Use the exact metadata ID instead of a name if there are multiple matches.
+Only the art package may fetch missing bundles from GGG’s official CDN. None of
+these commands edits the wiki. Run `pypoe gem` to see the available tasks.
 
 ## Local exports
 
@@ -30,17 +55,14 @@ Replace `BUILD` with the exact dotted build number you want to use.
 
 ```bash
 pypoe data download BUILD
-pypoe export gem "Falling Thunder" --patch BUILD -o falling-thunder
-pypoe export source Metadata/Items/Gems/SkillGemFallingThunder --patch BUILD -o source.json
 pypoe data tables ItemClasses
 pypoe export table ItemClasses BaseItemTypes --patch BUILD -o tables.json
 pypoe export table ItemClasses --patch BUILD --format parquet -o tables
-pypoe export all --patch BUILD --output-dir pages
+pypoe export all --patch BUILD -o pages
 ```
 
-`export` never edits the wiki. Gem packages can fetch missing same-build
-bundles from GGG’s official CDN. With no explicit
-source it uses your configured local data or a local cache. The cache holds
+`export` never edits the wiki. With no explicit
+source it uses your configured local data or the local cache (PoE 2: `1.0.0.1`). The cache holds
 client data, not finished pages: each export reads the files it needs and
 renders fresh output. Use `--patch` for
 an exact build in the default cache or `--data-dir` for an installation or

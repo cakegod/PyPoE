@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from PyPoE.cli import fetch
-from PyPoE.cli.data_paths import PatchVersion
+from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.table_export.command import list_tables
 
@@ -25,6 +25,8 @@ def add_schema(parser: argparse.ArgumentParser) -> None:
 
 def _download(args: argparse.Namespace) -> int:
     game = fetch.FetchGame(args.game)
+    if args.patch is None and args.game == 1:
+        raise ValueError("Give the exact PoE 1 build: pypoe data download BUILD --game 1")
     mode = (
         fetch.FetchMode.CHECK
         if args.check
@@ -34,7 +36,7 @@ def _download(args: argparse.Namespace) -> int:
     )
     request = fetch.FetchRequest(
         game,
-        args.patch,
+        args.patch or DEFAULT_BUILD,
         (args.cache or game.cache_root).expanduser().absolute(),
         tuple(args.table) if args.table else None,
         mode,
@@ -46,10 +48,14 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
     download = commands.add_parser(
         "download",
         help="Download or verify an exact build",
-        epilog="Example:\n  pypoe data download 0.5.5.10 --table ItemClasses",
+        epilog="Example:\n  pypoe data download --table ItemClasses",
     )
     download.add_argument(
-        "patch", metavar="BUILD", type=PatchVersion.parse, help="Exact build number"
+        "patch",
+        nargs="?",
+        metavar="BUILD",
+        type=PatchVersion.parse,
+        help=f"Exact build (PoE 2 default: {DEFAULT_BUILD.value}; required for PoE 1)",
     )
     add_game(download)
     download.add_argument(
@@ -67,9 +73,13 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
     download.set_defaults(func=_download)
 
     tables = commands.add_parser(
-        "tables", help="Find table names in a DAT schema (no game data needed)"
+        "tables",
+        help="Find table names in a DAT schema (no game data needed)",
+        epilog="Example:\n  pypoe data tables Item",
     )
-    tables.add_argument("query", nargs="?", help="Filter by a case-insensitive substring")
+    tables.add_argument(
+        "query", metavar="TEXT", nargs="?", help="Filter by a case-insensitive substring"
+    )
     add_game(tables)
     add_schema(tables)
     tables.set_defaults(func=list_tables, needs_config=True)

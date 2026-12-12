@@ -427,6 +427,14 @@ class SkillParserShared(parser.BaseParser):
         skill_gem=None,
         gem_effect=None,
     ):
+        def warn(message: str) -> None:
+            diagnostics = getattr(parsed_args, "skill_diagnostics", None)
+            if diagnostics is not None:
+                diagnostics[message] += 1
+                if not parsed_args.debug:
+                    return
+            console(message, msg=Msg.warning)
+
         if msg_name is None:
             msg_name = game_id(gra_eff)
 
@@ -568,10 +576,7 @@ class SkillParserShared(parser.BaseParser):
             self._write_stats(infobox, quality_values.items(), prefix)
 
         if not display_levels:
-            console(
-                f"{msg_name}: no primary stat-set level 1; exporting without progression.",
-                msg=Msg.warning,
-            )
+            warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
             return
         gra_eff_stats_pl = [set_levels[level] for level in display_levels]
 
@@ -785,11 +790,7 @@ class SkillParserShared(parser.BaseParser):
                     range_stat_ids = cast(list[str], stat_dict_max["stats"])
                     stat_dict = {"values": [0] * len(range_stat_ids)}
                 elif maxerr and minerr:
-                    console(
-                        f'{msg_name} - Neither min or max level value available for "{key}".'
-                        " Investigate.",
-                        msg=Msg.warning,
-                    )
+                    warn(f'{msg_name}: no minimum or maximum level value for "{key}".')
                     continue
 
                 tr_values: list[StatValue] = []
@@ -1078,7 +1079,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
 
     def export(self, parsed_args, skills):
         if skills and getattr(parsed_args, "allow_skill_gems", False):
-            raise ValueError("For PoE 2 gems, use 'pypoe export gem NAME' instead")
+            raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
         r = ExporterResult()
@@ -1090,7 +1091,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         for skill in skills:
             if any(skill in index for index in gem_effect_indexes):
                 console(
-                    f'Skipping gem effect "{game_id(skill)}"; use export gem for its infobox',
+                    f'Skipping gem effect "{game_id(skill)}"; use gem export for its infobox',
                     msg=Msg.warning,
                 )
                 continue

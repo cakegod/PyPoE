@@ -78,5 +78,5 @@ def test_adds_only_selected_field_and_refuses_overwriting_comment():
 def test_legacy_proposal_cannot_write_into_a_compact_article():
     original = FIXTURE.read_text(encoding="utf-8")
     compact = original.replace("{{Item", "{{Item\n|gem_format = 1", 1)
-    with pytest.raises(ValueError, match="regenerate with 'pypoe export gem'"):
+    with pytest.raises(ValueError, match="regenerate with 'pypoe gem export'"):
         review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"])

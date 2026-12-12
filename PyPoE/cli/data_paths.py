@@ -46,6 +46,9 @@ class PatchVersion:
             raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
+DEFAULT_BUILD = PatchVersion("1.0.0.1")
+
+
 def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = False) -> None:
     sources = parser if pin_local else parser.add_mutually_exclusive_group()
     sources.add_argument(
@@ -54,7 +57,7 @@ def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = Fal
     sources.add_argument(
         "--patch",
         type=PatchVersion.parse,
-        metavar="VERSION",
+        metavar="BUILD",
         help="Select the exact build (default cache without --data-dir)"
         if pin_local
         else "Use this patch in the default cache",
@@ -150,7 +153,7 @@ def resolve_data_root(
     elif (ggpk_path := _configured_path(ConfigKey.GGPK_PATH)) is not None:
         return _local_path(ggpk_path)
 
-    for path in _cached_roots(cache, None):
+    for path in _cached_roots(cache, DEFAULT_BUILD if poe2 else None):
         if (path / Index.PATH).is_file() or (path / ("Data/Balance" if poe2 else "Data")).is_dir():
             return path
 
@@ -166,7 +169,8 @@ def resolve_data_root(
             return Path(paths[0])
 
     game = "PoE 2" if poe2 else "PoE 1"
+    build = DEFAULT_BUILD.value if poe2 else "BUILD"
     raise FileNotFoundError(
-        f"No local {game} data found. Run: pypoe data download BUILD{game_flag}\n"
+        f"No local {game} data found. Run: pypoe data download {build}{game_flag}\n"
         "Or use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."
     )

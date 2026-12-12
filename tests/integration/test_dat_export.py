@@ -55,7 +55,7 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     outputs = []
     for i, request in enumerate((TABLE, client_path)):
         target = tmp_path / f"items-{i}.json"
-        result = exporter_cli("export", "table", request, "--include-record-length", "-o", target)
+        result = exporter_cli("export", "table", request, "--record-length", "-o", target)
         assert result.returncode == 0, result.stdout + result.stderr
         outputs.append(json.loads(target.read_text()))
     assert outputs[0] == outputs[1]

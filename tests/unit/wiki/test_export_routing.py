@@ -72,7 +72,65 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
     )
 
 
-@pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"], ["--all", "--include-gems"]])
+@pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
 def test_poe2_gems_use_the_compact_item_export(selection):
-    with pytest.raises(ValueError, match="pypoe export gem NAME"):
+    with pytest.raises(ValueError, match="pypoe gem export NAME"):
         _command(_parser().parse_args(["export", "skill", *selection]))
+
+
+@pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
+def test_gem_tasks_pin_the_same_build_without_requiring_output(words):
+    parser = _parser()
+    args = parser.parse_args(["gem", *words])
+    assert args.patch.value == "1.0.0.1"
+    assert args.output is None
+    args = parser.parse_args(["gem", *words, "--patch", "2.0.0.1", "-o", "target"])
+    assert args.patch.value == "2.0.0.1"
+    assert args.output.name == "target"
+
+
+def test_every_leaf_has_a_parseable_example():
+    import argparse
+    import shlex
+
+    root = _parser()
+
+    def check(parser):
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for child in action.choices.values():
+                    check(child)
+                return
+        assert parser.epilog, parser.prog
+        examples = [
+            line.strip() for line in parser.epilog.splitlines() if line.strip().startswith("pypoe ")
+        ]
+        assert examples, parser.prog
+        for example in examples:
+            args = root.parse_args(shlex.split(example)[1:])
+            assert args.command_parser is parser
+            assert callable(args.func)
+
+    check(root)
+
+
+@pytest.mark.parametrize("kind", ["unique", "map"])
+def test_bulk_page_exports_require_explicit_selection(kind):
+    parser = _parser()
+    for selection in ([], ["Name", "--all"]):
+        with pytest.raises(ValueError, match="--all"):
+            _command(parser.parse_args(["export", kind, *selection]))
+    assert _command(parser.parse_args(["export", kind, "--all"]))
+
+
+def test_default_download_matches_preview(monkeypatch):
+    from PyPoE.cli import fetch
+
+    requests = []
+    monkeypatch.setattr(fetch, "fetch", requests.append)
+    assert main_cli(["data", "download", "--check"]) == 0
+    preview = _parser().parse_args(["update", "preview", "Short Bow"])
+    assert requests[0].patch == preview.patch
+    assert preview.patch.value == "1.0.0.1"
+    assert main_cli(["data", "download", "--game", "1"]) == 1
+    assert len(requests) == 1

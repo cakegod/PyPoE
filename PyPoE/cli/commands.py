@@ -67,25 +67,29 @@ class ConfigHandler(BaseHandler):
         program = self.parser.prog
         self.parser.formatter_class = argparse.RawDescriptionHelpFormatter
         self.parser.epilog = (
-            f"Examples:\n  {program}\n  {program} set poe2_data_dir /data/0.5.5.10\n"
+            f"Examples:\n  {program}\n  {program} set poe2_data_dir /data/1.0.0.1\n"
             f"  {program} unset poe2_data_dir"
         )
         self.parser.set_defaults(func=self.show, needs_config=True)
         config_sub = self.parser.add_subparsers(title="commands", metavar="COMMAND")
         actions = (
-            ("get", "Read one setting", self.get),
+            ("get", "Print just the value of one setting", self.get),
             ("set", "Save a setting", self.set),
             ("unset", "Remove a saved setting and restore its default", self.unset),
         )
         for name, help_text, callback in actions:
             parser = config_sub.add_parser(name, help=help_text, description=help_text)
             parser.set_defaults(func=callback)
-            if name in {"get", "set", "unset"}:
-                parser.add_argument("variable", choices=self.descriptions, help="Setting name")
+            example = {"get": "language", "set": "language French", "unset": "language"}[name]
+            parser.epilog = f"Example:\n  {parser.prog} {example}"
+            parser.add_argument(
+                "variable",
+                metavar="KEY",
+                choices=self.descriptions,
+                help="Setting name: " + ", ".join(self.descriptions),
+            )
             if name == "set":
-                parser.add_argument("value", help="New value")
-            elif name == "get":
-                parser.add_argument("--raw", action="store_true", help="Print only the value")
+                parser.add_argument("value", metavar="VALUE", help="New value")
 
     def show(self, args: argparse.Namespace) -> ExitCode:
         path = _config_filename(self.config)
@@ -113,7 +117,7 @@ class ConfigHandler(BaseHandler):
     def get(self, args: argparse.Namespace) -> ExitCode:
         key = ConfigKey(args.variable)
         value = _display_value(self.config.get_option(key, safe=False))
-        print(value if args.raw else f"{key} = {value}")
+        print(value)
         return ExitCode.SUCCESS
 
     def set(self, args: argparse.Namespace) -> ExitCode:

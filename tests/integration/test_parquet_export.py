@@ -25,9 +25,7 @@ def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli):
     parquet = pytest.importorskip("pyarrow.parquet")
     _configure(exporter_cli, "GENERATED", ROOT)
     json_target = tmp_path / "json"
-    result = exporter_cli(
-        "export", "table", TABLE, "--game", "1", "-o", json_target, "--use-object-format"
-    )
+    result = exporter_cli("export", "table", TABLE, "--game", "1", "-o", json_target, "--objects")
     assert result.returncode == 0, result.stdout + result.stderr
     expected_rows = json.loads(json_target.read_text())[0]["data"]
 

@@ -173,7 +173,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
         Index within the translation file
     """
 
-    __slots__ = ["languages", "ids", "identifier", "tf_index"]
+    __slots__ = ["languages", "ids", "identifier", "tf_index", "quality_only"]
 
     _REPR_EXTRA_ATTRIBUTES = OrderedDict((("ids", None),))
 
@@ -184,6 +184,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
         self.ids: list[TranslationId] = []
         self.identifier: str | None = identifier
         self.tf_index: int = tf_index
+        self.quality_only = False
         self.parent = parent
 
     def __eq__(self, other: object) -> bool:
@@ -350,36 +351,23 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
                     short_values.append(StatRange(lower, upper))
                     is_range.append(True)
 
-        temp: list[tuple[int, TranslationString]] = []
+        # A matching quality line takes precedence over ordinary wording.
+        # Keep the first equally specific line in client order.
+        best = (False, 0)
+        chosen = None
         for ts in self.strings:
-            # TODO: check whether this really is a non issue now
-            # if len(values) != len(ts.range):
-            #   raise Exception('mismatch %s' % ts.range)
-
-            if ts.restrictions:
-                # only known restrictions are 'table_only' and 'gem_quality'
-                if restriction is None:
-                    continue
-
-                # Explicit handling of known restrictions
-                if restriction == "gem_quality":
-                    if "gem_quality" in ts.restrictions:
-                        pass
-                    else:
-                        continue
-                else:
-                    continue
-
-            match = ts.match_range(test_values)
-            temp.append((match, ts))
-
-        # Only the highest scoring/matching translation...
-        rating, ts = max(temp, key=lambda item: item[0], default=(0, None))
-
-        if rating <= 0 or ts is None:
+            if ts.restrictions and (
+                restriction != "gem_quality" or "gem_quality" not in ts.restrictions
+            ):
+                continue
+            rating = ts.match_range(test_values)
+            score = (bool(ts.restrictions), rating)
+            if rating > 0 and score > best:
+                chosen, best = ts, score
+        if chosen is None:
             return None
 
-        return TranslationStringMatch(string=ts, values=short_values, is_range=is_range)
+        return TranslationStringMatch(string=chosen, values=short_values, is_range=is_range)
 
     def format_string(
         self,
@@ -476,10 +464,11 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
             self.quantifier,
             self.range,
             self.string,
-        ) == (other.quantifier, other.range, other.string)
+            self.restrictions,
+        ) == (other.quantifier, other.range, other.string, other.restrictions)
 
     def __hash__(self) -> int:
-        return hash((self.string, tuple(self.range), self.quantifier))
+        return hash((self.string, tuple(self.range), self.quantifier, tuple(self.restrictions)))
 
     def _set_string(self, string: str) -> None:
         string = string.replace("%%", "%").replace("\\n", "\n")
@@ -1498,13 +1487,13 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if selected is None or language in ("English", selected):
                 group = TranslationLanguage(language, parent=translation)
                 self._read_strings(data, offset, following.start() if following else end, group)
-                if (
-                    language == "English"
-                    and not following
-                    and all(text.restrictions for text in group.strings)
-                ):
-                    # A restricted-only entry must not shadow the unrestricted translation.
-                    return None
+                if language == "English" and all(text.restrictions for text in group.strings):
+                    # Some files add just the gem_quality description for a
+                    # stat whose ordinary translation lives in a shared include.
+                    if any("gem_quality" in text.restrictions for text in group.strings):
+                        translation.quality_only = True
+                    elif not following:
+                        return None
             if following is None or language == selected:
                 return translation
             offset = following.end()
@@ -1632,23 +1621,20 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _add_translation_hashed(
         self, translation_id: TranslationId, translation: Translation, entries: _TranslationEntries
     ) -> None:
-        if existing := self._lookup(translation_id):
-            for old_translation in existing:
-                # Identical, ignore
-                if translation == old_translation:
-                    return
-
-                # Identical ids, but more recent - update
-                if translation.ids == old_translation.ids:
-                    self._hash[translation_id] = [translation]
-                    self._discard(old_translation, entries)
-
-                    return
-
-                warnings.warn(f'Duplicate id "{translation_id}"', DuplicateIdentifierWarning)
-                self._hash[translation_id] = [*existing, translation]
-        else:
-            self._hash[translation_id] = [translation]
+        existing = self._lookup(translation_id) or []
+        for previous in existing:
+            if previous.quality_only != translation.quality_only:
+                continue
+            if translation == previous:
+                return
+            if translation.ids == previous.ids:
+                self._hash[translation_id] = [
+                    translation if entry is previous else entry for entry in existing
+                ]
+                self._discard(previous, entries)
+                return
+            warnings.warn(f'Duplicate id "{translation_id}"', DuplicateIdentifierWarning)
+        self._hash[translation_id] = [*existing, translation]
 
     def merge(self, other: "TranslationFile"):
         """
@@ -1814,7 +1800,11 @@ class TranslationFile(AbstractFileReadOnly[None]):
             # TODO: We don't normally want to display zero value stats, but
             # should they still be counted as missing if they're not found
             # in the translation hash?
-            if not (matches := self._lookup(tag)):
+            matches = self._lookup(tag)
+            if matches and (len(matches) > 1 or matches[0].quality_only):
+                quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
+                matches = [t for t in matches if t.quality_only == quality]
+            if not matches:
                 trans_missing.append(tag)
                 trans_missing_values.append(values[tag])
                 continue

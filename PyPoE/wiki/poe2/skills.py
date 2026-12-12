@@ -19,6 +19,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
     legacy_level_keys,
     level_axis,
+    quality_fallback,
     quality_lines,
     section_values,
     single_gem_level,
@@ -308,6 +309,8 @@ class SkillParserShared(parser.BaseParser):
                                 text := quality_lines(local_tf, bonus, self.lang)
                             ):
                                 break
+                    if not text and bonus and stats_key == "Stats":
+                        text = quality_fallback(game_id(gra_eff), bonus, self.lang)
                     lines.extend(text)
                     if stats_key == "Stats":
                         # Keep alternate bonuses in the tooltip without treating

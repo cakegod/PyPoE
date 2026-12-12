@@ -20,10 +20,6 @@ from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ModSelection
 
 
-class OutOfBoundsWarning(UserWarning):
-    pass
-
-
 class ModWikiCondition(parser.WikiCondition):
     COPY_KEYS = ("tier_text",)
     COPY_CONDITIONS = {

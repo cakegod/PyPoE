@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from argparse import Namespace
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Generic, NewType, TypeVar
 
@@ -283,14 +283,6 @@ class ItemSelection(_InternalExportSelection[_Result]):
         if self.num_processed % print_granularity == 0:
             console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
         self.num_processed += 1
-
-
-def _simple_conflict_factory(data: Mapping[GameId, str]) -> Callable[[object, object, Row], str]:
-    def _conflict_handler(self: object, infobox: object, base_item_type: Row) -> str:
-        appendix = data.get(game_id(base_item_type), "")
-        return _text(base_item_type, "Name") + appendix
-
-    return _conflict_handler
 
 
 class ModSelection(_InternalExportSelection[_Result]):

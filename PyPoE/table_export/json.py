@@ -1,39 +1,26 @@
-""".dat export to JSON
-
-.dat export to JSON
-"""
+"""Write the original indented JSON layout without retaining every table at once."""
 
 from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Mapping, Sequence
-from json import dump
+from collections.abc import Callable, Iterable, Mapping
+from json import JSONEncoder
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from shutil import copyfileobj
+from tempfile import SpooledTemporaryFile
 
 from PyPoE.cli.console import console
-from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import Field, VirtualField
 from PyPoE.support.atomic import atomic_output
-from PyPoE.table_export.command import DatExportHandler
+from PyPoE.table_export.command import DatExportHandler, LoadedTable
 
-__all__ = ["JSONExportHandler"]
-
-
-ColumnHeader = dict[str, object]
-Header = list[ColumnHeader] | dict[str, ColumnHeader]
+_BATCH_ROWS = 512
+Write = Callable[[str], object]
 
 
-class JSONTable(TypedDict):
-    filename: str
-    header: Header
-    data: Sequence[DatRecord | dict[str, object]]
-    virtual_header: NotRequired[Header]
-    record_length: NotRequired[int]
-
-
-def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> Header:
+def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object:
     columns = {
         name: {"name": name, "rowid": index, **field.as_dict()}
         for index, (name, field) in enumerate(fields.items())
@@ -41,41 +28,74 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> Header
     return columns if by_name else list(columns.values())
 
 
+def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
+    rows = reader.table_data
+    if not rows:
+        write("[]")
+        return
+    write("[")
+    for start in range(0, len(rows), _BATCH_ROWS):
+        batch = rows[start : start + _BATCH_ROWS]
+        if by_name:
+            names = reader.specification.columns_data
+            data = [dict(zip(names, row, strict=True)) for row in batch]
+        else:
+            data = batch
+        if start:
+            write(",")
+        # Join the interiors of the encoded arrays at the table's indentation.
+        body = encoder.encode(data).removeprefix("[").removesuffix("\n]")
+        write(body.replace("\n", "\n        "))
+    write("\n        ]")
+
+
+def _write_tables(write: Write, tables: Iterable[LoadedTable], args: argparse.Namespace) -> int:
+    encoder = JSONEncoder(ensure_ascii=args.ascii, indent=4)
+    by_name = args.use_object_format
+
+    def field(name: str, value: object) -> None:
+        text = encoder.encode(value).replace("\n", "\n        ")
+        write(f',\n        "{name}": {text}')
+
+    count = 0
+    for table in tables:
+        reader = table.reader
+        spec = reader.specification
+        write("[" if not count else ",")
+        write('\n    {\n        "filename": ' + encoder.encode(table.request.key))
+        field("header", _header(spec.fields, by_name))
+        write(',\n        "data": ')
+        _write_rows(write, encoder, reader, by_name)
+        if args.include_virtual_fields:
+            field("virtual_header", _header(spec.virtual_fields, by_name))
+        if args.include_record_length:
+            field("record_length", reader.table_record_length)
+        write("\n    }")
+        count += 1
+        # Drop the row -> table -> rows cycle before reading the next table.
+        reader.table_data.clear()
+    write("\n]" if count else "[]")
+    return count
+
+
 class JSONExportHandler(DatExportHandler):
     def handle(self, args: argparse.Namespace) -> int:
         plan = self._plan(args)
-        tables = list(self._iter_dat_files(plan, self._data_root(args, plan)))
-        console("Building data object...")
-        out: list[JSONTable] = []
-        by_name: bool = args.use_object_format
-        for table in tables:
-            file_name, reader = table.request.key, table.reader
-            spec = reader.specification
-            data: Sequence[DatRecord | dict[str, object]]
-            if by_name:
-                data = [dict(zip(spec.columns_data, row, strict=True)) for row in reader.table_data]
-            else:
-                data = reader.table_data
-
-            out_obj: JSONTable = {
-                "filename": file_name,
-                "header": _header(spec.fields, by_name),
-                "data": data,
-            }
-            if args.include_virtual_fields:
-                out_obj["virtual_header"] = _header(spec.virtual_fields, by_name)
-            if args.include_record_length:
-                out_obj["record_length"] = reader.table_record_length
-            out.append(out_obj)
-
+        tables = self._iter_dat_files(plan, self._data_root(args, plan))
         if args.target is None:
-            dump(out, sys.stdout, ensure_ascii=args.ascii, indent=4)
-            sys.stdout.write("\n")
+            # A missing later table must not leave a partial document on stdout.
+            if len(plan.tables) == 1:
+                _write_tables(sys.stdout.write, tables, args)
+            else:
+                with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:
+                    _write_tables(buffer.write, tables, args)
+                    buffer.seek(0)
+                    copyfileobj(buffer, sys.stdout)
+            print()
         else:
             target: Path = args.target.expanduser()
             target.parent.mkdir(parents=True, exist_ok=True)
-            encoding = "ascii" if args.ascii else "utf-8"
-            with atomic_output(target) as temporary, temporary.open("w", encoding=encoding) as f:
-                dump(out, f, ensure_ascii=args.ascii, indent=4)
-            console(f'Wrote {len(tables)} table(s) to "{target}"', raw=True)
+            with atomic_output(target) as temporary, temporary.open("w", encoding="utf-8") as file:
+                count = _write_tables(file.write, tables, args)
+            console(f'Wrote {count} table(s) to "{target}"', raw=True)
         return 0

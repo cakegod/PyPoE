@@ -28,8 +28,10 @@ Index Records
 
 from __future__ import annotations
 
+import os
 import struct
 from array import array
+from bisect import bisect_right
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from enum import IntEnum
@@ -110,6 +112,8 @@ class Bundle(AbstractFileReadOnly[None]):
         self.chunks: tuple[int, ...] | None = None
         self.data: dict[int, bytes] | bytes = {}
         self._decoded_chunks: set[int] = set()
+        self._source: str | None = None
+        self._offsets: list[int] = []
 
     @property
     def is_decompressed(self) -> bool:
@@ -120,7 +124,26 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError("Bundle has been decompressed already")
 
         raw = buffer.read()
+        self._read_header(raw, len(raw))
+        self._source = None
+        self.data = {
+            i: raw[start : self._offsets[i + 1]] for i, start in enumerate(self._offsets[:-1])
+        }
 
+    def _open_local(self, path: str) -> None:
+        # Keep only the chunk table. A patch can reference hundreds of bundles
+        # while needing just one or two chunks from each.
+        with open(path, "rb") as stream:
+            length = os.fstat(stream.fileno()).st_size
+            header = stream.read(60)
+            (count,) = struct.unpack_from("<I", header, 36)
+            if 60 + count * 4 > length:
+                raise struct.error("Truncated bundle chunk table")
+            self._read_header(header + stream.read(count * 4), length)
+        self._source = os.path.abspath(path)
+        self.data = {}
+
+    def _read_header(self, raw: bytes, length: int) -> None:
         self.uncompressed_size, self.data_size, self.head_size = struct.unpack_from(
             "<III", raw, offset=0
         )
@@ -143,15 +166,24 @@ class Bundle(AbstractFileReadOnly[None]):
         self.chunks = struct.unpack_from("<%sI" % self.entry_count, raw, offset=offset)
         offset += self.entry_count * 4
 
-        if offset + sum(self.chunks) > len(raw):
+        self._offsets = [offset]
+        for size in self.chunks:
+            offset += size
+            self._offsets.append(offset)
+        if offset > length:
             raise struct.error("Truncated bundle chunk data")
-        chunks: dict[int, bytes] = {}
-        for i, size in enumerate(self.chunks):
-            end = offset + size
-            chunks[i] = raw[offset:end]
-            offset = end
-        self.data = chunks
         self._decoded_chunks.clear()
+
+    def _compressed_chunk(self, index: int) -> bytes:
+        if self._source is None:
+            raise ValueError("Missing local bundle source")
+        start, end = self._offsets[index : index + 2]
+        with open(self._source, "rb") as stream:
+            stream.seek(start)
+            data = stream.read(end - start)
+        if len(data) != end - start:
+            raise struct.error("Truncated bundle chunk data")
+        return data
 
     def _decode_chunk(self, index: int, chunk_size: int, decoded_size: int) -> bytes:
         chunks = self.data
@@ -161,7 +193,8 @@ class Bundle(AbstractFileReadOnly[None]):
             size = min(chunk_size, decoded_size - index * chunk_size)
             if size <= 0:
                 raise ValueError(f"Invalid decoded size for bundle chunk {index}")
-            chunks[index] = bytes(ooz.decompress(chunks[index], size))
+            raw = self._compressed_chunk(index) if self._source else chunks[index]
+            chunks[index] = bytes(ooz.decompress(raw, size))
             self._decoded_chunks.add(index)
         return chunks[index]
 
@@ -191,14 +224,17 @@ class Bundle(AbstractFileReadOnly[None]):
             return chunks
         chunk_size = self.chunk_size
         decoded_size = self.size_decompressed
-        if not chunks or not chunk_size or decoded_size is None:
+        count = len(self._offsets) - 1 if self._source else len(chunks)
+        if not count or not chunk_size or decoded_size is None:
             raise ValueError("Bundle does not contain a loaded chunk table")
         if end is None:
-            end = len(chunks)
+            end = count
         for i in range(start, end):
             self._decode_chunk(i, chunk_size, decoded_size)
-        payload = b"".join(chunks.values())
-        if len(self._decoded_chunks) == len(chunks):
+        payload = b"".join(
+            chunks[i] if i in chunks else self._compressed_chunk(i) for i in range(count)
+        )
+        if len(self._decoded_chunks) == count:
             self.data = payload
             self._decoded_chunks.clear()
         return payload
@@ -280,7 +316,10 @@ class BundleRecord(IndexRecord):
         """
         if self.contents is None:
             contents = Bundle()
-            contents.read(file_path_or_raw)
+            if not decompress and isinstance(file_path_or_raw, str):
+                contents._open_local(file_path_or_raw)
+            else:
+                contents.read(file_path_or_raw)
             self.contents = contents
         if decompress:
             self.contents.decompress()
@@ -472,7 +511,6 @@ class FileRecordMap(Mapping[int, FileRecord]):
 class _FileLookup:
     hashes: array[int]
     rows: array[int]
-    mask: int
 
 
 class Index(Bundle):
@@ -567,27 +605,17 @@ class Index(Bundle):
             column.frombytes(native.tobytes())
 
     def _build_file_lookup(self) -> None:
-        count = len(self._file_hashes)
-        capacity = 8
-        while capacity < count * 2:
-            capacity <<= 1
+        import numpy as np
 
-        slot_hashes = array("Q", [0]) * capacity
-        slot_rows = array("I", [0]) * capacity
-        mask = capacity - 1
-
-        for row, file_hash in enumerate(self._file_hashes):
-            slot = (file_hash * 11400714819323198485) & mask
-            while slot_rows[slot]:
-                if slot_hashes[slot] == file_hash:
-                    slot_rows[slot] = row + 1
-                    break
-                slot = (slot + 1) & mask
-            else:
-                slot_hashes[slot] = file_hash
-                slot_rows[slot] = row + 1
-
-        self._file_lookup = _FileLookup(slot_hashes, slot_rows, mask)
+        # A dense sorted index avoids a second, mostly empty hash table. Stable
+        # ordering lets bisect_right select the last record for duplicate hashes.
+        hashes = np.frombuffer(self._file_hashes, dtype=np.uint64)
+        order = hashes.argsort(kind="stable")
+        rows = array("I")
+        rows.frombytes(order.astype(np.uint32).tobytes())
+        keys = array("Q")
+        keys.frombytes(hashes[order].tobytes())
+        self._file_lookup = _FileLookup(keys, rows)
 
     def _find_file_row(self, file_hash: int) -> int | None:
         lookup = self._file_lookup
@@ -609,11 +637,9 @@ class Index(Bundle):
             self._sparse_rows[file_hash] = row
             return row
 
-        slot = (file_hash * 11400714819323198485) & lookup.mask
-        while lookup.rows[slot]:
-            if lookup.hashes[slot] == file_hash:
-                return lookup.rows[slot] - 1
-            slot = (slot + 1) & lookup.mask
+        slot = bisect_right(lookup.hashes, file_hash) - 1
+        if slot >= 0 and lookup.hashes[slot] == file_hash:
+            return lookup.rows[slot]
         return None
 
     def _file_record(self, row: int) -> FileRecord:

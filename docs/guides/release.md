@@ -52,7 +52,9 @@ rather than overwriting the intervening edit.
 Run `pypoe export gem NAME --patch BUILD -o DIR` to generate the compact
 infobox and art. Use the [gem audit](poe2-skill-rendering.md#verify-a-build-before-updating-articles)
 before updating articles, then merge the verified infobox in the wiki editor.
-`pypoe update` does not write gem articles.
+For each patch, compare against the previous reviewed report with
+`pypoe export gem-audit --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json`.
+Investigate differences before replacing the baseline. `pypoe update` does not write gem articles.
 
 ## Multiple pages or automation
 

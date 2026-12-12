@@ -183,6 +183,24 @@ def load_manifest(path: Path) -> CacheManifest | None:
     return CacheManifest(version, valid_files, valid_tables)
 
 
+def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
+    """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
+    path = root / "manifest.json"
+    digest = sha256(root / Index.PATH)
+    if path.is_file():
+        manifest = load_manifest(path)
+        if manifest is None:
+            raise ValueError(f"Invalid patch manifest: {path}")
+        if manifest.patch != patch:
+            raise ValueError(
+                f"Requested build {patch.value}, cache contains {manifest.patch.value}"
+            )
+        index = manifest.files.get(Index.PATH)
+        if index is None or index.sha256 != digest:
+            raise ValueError(f"Bundle index does not match the manifest for {patch.value}")
+    return digest
+
+
 def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     previous = load_manifest(path)
     if previous is not None and previous.patch == manifest.patch:
@@ -236,13 +254,7 @@ def cache_is_valid(
     return all(_file_matches(cache / path, manifest.files.get(path)) for path in files)
 
 
-def directory_records(index: Index, path: str) -> list[FileRecord]:
-    """Return file records for every file in a data directory."""
-    directory = index.get_dir_record(path)
-    return [index.get_file_record(f"{path}/{name}") for name in sorted(directory.files)]
-
-
-def files_under(index: Index, path: str, suffix: str) -> list[FileRecord]:
+def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
     """Return file records under ``path``, including subdirectories."""
     prefix = path.lower().rstrip("/") + "/"
     records: list[FileRecord] = []
@@ -347,10 +359,8 @@ def fetch(request: FetchRequest) -> ExitCode:
     )
     extra_records: list[FileRecord] = []
     if request.game is FetchGame.POE2 and request.tables is None:
-        try:
-            extra_records.extend(directory_records(index, "Data/StatDescriptions"))
-        except (FileNotFoundError, KeyError):
-            pass
+        # Individual skill and stat-set translations live several directories deep.
+        extra_records.extend(files_under(index, "Data/StatDescriptions"))
         extra_records.extend(files_under(index, "Metadata/Items", ".it"))
         for path in extra_paths:
             try:

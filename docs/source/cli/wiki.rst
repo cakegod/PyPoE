@@ -46,6 +46,13 @@ metadata/effect identity, deterministic value mismatches, and cases needing
 review. It exits nonzero on errors, writes no wiki pages, and does not compare
 the articles currently on the wiki or certify gameplay behavior.
 
+For a downloaded build, omit ``--data-dir``. Use a full ``pypoe data download BUILD``
+to include skill-specific translations. Add ``--baseline PREVIOUS.json`` to
+compare against a reviewed version 2 report in the same language. Changes are
+keyed by metadata and gem variant IDs and include individual level and stat
+values. ``--fail-on-change`` makes differences return a nonzero exit status
+even if there are no audit errors. Write the new report to a different file.
+
 Review changes to one existing gem article
 ------------------------------------------
 

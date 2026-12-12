@@ -92,6 +92,7 @@ end
 
 local stat_id = 'energy_generated_+%'
 local stat_queries = 0
+local stored_quality = nil
 local rows = {
     {level = '3', id = stat_id, value = '-9'},
     {level = '2', id = stat_id, value = '0'},
@@ -105,7 +106,10 @@ local progression = {
 package.preload['Module:Cargo'] = function()
     return {
         declare_factory = function() end,
-        store = function() error('progression must not store data') end,
+        store = function(row)
+            if not stored_quality then error('progression must not store data') end
+            stored_quality[#stored_quality+1] = {row._table, row.set_id, row.id, row.value, row.stat_text}
+        end,
         query = function(tables, fields, query)
             if tables[1] == 'skill' then return {{_pageID = '42'}} end
             if tables[1] == 'skill_levels' then return progression end
@@ -188,6 +192,37 @@ local function invalid_compact(args, message)
 end
 invalid_compact({gem_levels = 'level; level_requirement\n2; 0'}, 'expected level 1')
 invalid_compact({gem_levels = 'level; stat_text\n1; 0'}, 'Invalid gem_levels column')
-invalid_compact({gem_levels = 'level; cost_amounts\n1; 1,'}, 'Invalid level cost')
+invalid_compact({gem_levels = 'level; cost_amounts\n1; 1,'}, 'Invalid cost_amounts at level 1')
 invalid_compact({gem_levels = 'level; damage_multiplier\n1; 140', level1_damage_multiplier = '0'}, 'Duplicate gem field')
 invalid_compact({gem_stats = 'level; slot; stat; value\n4; 1; some_stat; 0'}, 'Unknown gem_stats level')
+
+local function project_extra(args)
+    args.test = true
+    stored_quality = {}
+    skill.process_skill_data(args)
+    local quality_row, stat_row = stored_quality[1], stored_quality[2]
+    local quality = args.skill_quality[1]
+    assert(#stored_quality == 2 and quality_row[2] == 1 and quality_row[5] == 'Extra quality text')
+    assert(stat_row[3] == 'quality_bonus' and stat_row[4] == 0)
+    assert(quality.stats[1].id == 'quality_bonus' and quality.stats[1].value == 0)
+    assert(args.skill_levels[0].spirit_reservation_flat == 100)
+    assert(args.skill_levels[1].stat_text == '[[Energy|energy]]; includes a semicolon')
+    stored_quality = nil
+end
+project_extra{
+    gem_format = '2', gem_levels = 'level\n1',
+    gem_static = 'field; value\nspirit_reservation_flat; 100',
+    gem_quality_stats = 'type; slot; stat; value\n1; 1; quality_bonus; 0',
+    gem_level_text = 'level; text\n1; [[Energy|energy]]; includes a semicolon',
+    quality_type1_stat_text = 'Extra quality text',
+}
+project_extra{
+    level1 = 'True', static_spirit_reservation_flat = '100',
+    quality_type1_stat1_id = 'quality_bonus', quality_type1_stat1_value = '0',
+    level1_stat_text = '[[Energy|energy]]; includes a semicolon',
+    quality_type1_stat_text = 'Extra quality text',
+}
+invalid_compact({gem_static = 'field; value\nspirit_reservation_flat; unknown'}, 'Invalid gem_static row')
+invalid_compact({gem_static = 'field; value\nstat_text; 1'}, 'Invalid gem_static row')
+invalid_compact({gem_quality_stats = 'type; slot; stat; value\n1; 1; some_stat; 0', quality_type1_stat1_id = 'other'}, 'Duplicate gem field')
+invalid_compact({gem_level_text = 'level; text\n2; unknown level'}, 'Invalid gem_level_text row')

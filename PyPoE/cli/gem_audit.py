@@ -7,20 +7,31 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import NotRequired, TypedDict
 
 from PyPoE import __version__
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
-from PyPoE.cli.fetch import sha256
+from PyPoE.cli.fetch import pinned_index_sha256
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
-from PyPoE.game.storage.bundle import Index
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.gem_comparison import (
+    AUDIT_VERSION,
+    Record,
+    compare_audits,
+    projection_fields,
+    validate_baseline,
+)
+from PyPoE.wiki.poe2.gem_infobox import (
+    GEM_CLASSES,
+    GEM_FORMAT,
+    GEM_ITEM_CLASSES,
+    GEM_TABLES,
+    gem_table_rows,
+)
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 from PyPoE.wiki.poe2.parser import DataContext
@@ -30,19 +41,21 @@ from PyPoE.wiki.poe2.skill_stats import level_axis, stat_values
 _SECTIONS = re.compile(r"skill_section[1-9]\d*_text\Z")
 
 
-class Record(TypedDict):
-    name: str
-    id: str
-    effect: str | None
-    game_class: str
-    findings: list[dict[str, object]]
-    status: NotRequired[str]
-
-
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--patch", type=PatchVersion.parse, required=True, metavar="BUILD")
     parser.add_argument("--data-dir", metavar="DIR", help="Use a complete local client of BUILD")
     parser.add_argument("-o", "--output", type=Path, required=True, metavar="REPORT.json")
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        metavar="REPORT.json",
+        help="Compare with a previous error-free gem audit",
+    )
+    parser.add_argument(
+        "--fail-on-change",
+        action="store_true",
+        help="Exit nonzero on any difference from --baseline",
+    )
     parser.set_defaults(
         func=audit,
         needs_config=True,
@@ -54,15 +67,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _rows(block: str) -> list[list[str]]:
-    return [[cell.strip() for cell in row.split(";")] for row in block.splitlines() if row.strip()]
-
-
 def _canonical(value: str, key: str) -> object:
     # MediaWiki expands this escape back to a literal pipe after separating arguments.
     value = value.replace("{{!}}", "|")
-    if key in {"gem_levels", "gem_stats"}:
-        return _rows(value)
+    if key in GEM_TABLES:
+        return gem_table_rows(key, value)
     if _SECTIONS.fullmatch(key):
         return [line.strip() for line in value.strip().splitlines()]
     return value.strip()
@@ -83,7 +92,10 @@ def _numeric(value: str | None, expected: object) -> bool:
     if value is None or expected is None:
         return value is expected
     try:
-        return math.isclose(float(value), float(str(expected)), abs_tol=1e-8, rel_tol=1e-6)
+        number = float(value)
+        if isinstance(expected, int):
+            return number == expected
+        return math.isclose(number, float(str(expected)), abs_tol=1e-8, rel_tol=1e-6)
     except ValueError:
         return False
 
@@ -105,11 +117,16 @@ def check_progression(
     def flag(severity: str, check: str, **detail: object) -> None:
         findings.append({"severity": severity, "check": check, **detail})
 
-    table = _rows(args.get("gem_levels", ""))
+    table = gem_table_rows("gem_levels", args.get("gem_levels", ""))
+    static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
+
+    def static_value(field: str) -> str | None:
+        return static.get(field, args.get("static_" + field))
+
     levels = {int(row[0]): dict(zip(table[0], row, strict=True)) for row in table[1:]}
     first_gap = next((level for level in range(1, 21) if level not in primary), 21)
     expected = set(range(1, first_gap))
-    if set(levels) != expected or len(levels) != len(table[1:]):
+    if [row[0] for row in table[1:]] != list(map(str, sorted(expected))):
         flag("error", "wrong_level_keys", expected=sorted(expected), actual=sorted(levels))
     if gaps := sorted(level for level in primary.keys() - expected if level <= 20):
         flag("review", "unprojected_primary_levels", levels=gaps)
@@ -136,7 +153,7 @@ def check_progression(
     mismatches: dict[str, list[dict[str, object]]] = {}
 
     def check(field: str, level: int, want: object, *, default: str | None = None) -> None:
-        actual = levels[level].get(field) or args.get("static_" + field) or default
+        actual = levels[level].get(field) or static_value(field) or default
         if not _numeric(actual, want):
             mismatches.setdefault(field, []).append(
                 {"level": level, "expected": want, "actual": actual}
@@ -144,7 +161,7 @@ def check_progression(
 
     mismatched_cost_shape = []
     cost_types_text = [
-        part.strip() for part in args.get("static_cost_types", "").split(",") if part.strip()
+        part.strip() for part in (static_value("cost_types") or "").split(",") if part.strip()
     ]
     if cost_types_text != list(cost_types):
         flag("error", "wrong_cost_types", expected=list(cost_types), actual=cost_types_text)
@@ -153,16 +170,36 @@ def check_progression(
             if not support:
                 check("level_requirement", level, xp["Level"])
                 for attribute, coefficient in attributes.items():
-                    if coefficient:
-                        check(
-                            attribute + "_requirement",
-                            level,
-                            gem_stat_requirement(xp["Level"], coefficient),
-                        )
+                    check(
+                        attribute + "_requirement",
+                        level,
+                        gem_stat_requirement(xp["Level"], coefficient) if coefficient else None,
+                    )
         check(
             "damage_multiplier", level, 100 + primary[level]["BaseMultiplier"] / 100, default="100"
         )
+        row = primary[level]
+        columns = row.keys()
+        if "SpellCritChance" in columns:
+            spell, attack = row["SpellCritChance"], row["AttackCritChance"]
+            if spell and attack and spell != attack:
+                flag("review", "multiple_critical_chances", level=level, spell=spell, attack=attack)
+            else:
+                check("critical_strike_chance", level, (spell or attack) / 100, default="0")
         if effect := timing.get(level):
+            columns = effect.keys()
+            for column, field, scale in (
+                ("Cooldown", "cooldown", 1000),
+                ("AttackTime", "attack_time", 1000),
+                ("StoredUses", "stored_uses", 1),
+                ("VaalSouls", "vaal_souls_requirement", 1),
+                ("VaalStoredUses", "vaal_stored_uses", 1),
+                ("SoulGainPreventionDuration", "vaal_soul_gain_prevention_time", 1000),
+            ):
+                if column in columns:
+                    check(field, level, effect[column] / scale, default="0")
+            if support:
+                check("cost_multiplier", level, effect["CostMultiplier"])
             check(
                 "attack_speed_multiplier",
                 level,
@@ -170,26 +207,116 @@ def check_progression(
                 default="100",
             )
             check("spirit_reservation_flat", level, effect["Reservation"], default="0")
-            if cost_types:
-                amounts = effect["CostAmounts"]
-                if len(amounts) != len(cost_types) or any(amount is None for amount in amounts):
-                    if level in playable:
-                        mismatched_cost_shape.append(level)
-                else:
-                    price = (
-                        levels[level].get("cost_amounts") or args.get("static_cost_amounts") or ""
+            amounts = effect["CostAmounts"]
+            if len(amounts) != len(cost_types) or any(amount is None for amount in amounts):
+                if level in playable:
+                    mismatched_cost_shape.append(level)
+            else:
+                price = levels[level].get("cost_amounts") or static_value("cost_amounts") or ""
+                actual = price.split(",") if price else []
+                if len(actual) != len(amounts) or not all(
+                    _numeric(cell, amount) for cell, amount in zip(actual, amounts, strict=True)
+                ):
+                    mismatches.setdefault("cost_amounts", []).append(
+                        {"level": level, "expected": amounts, "actual": price}
                     )
-                    actual = price.split(",") if price else []
-                    if len(actual) != len(amounts) or not all(
-                        _numeric(cell, amount) for cell, amount in zip(actual, amounts, strict=True)
-                    ):
-                        mismatches.setdefault("cost_amounts", []).append(
-                            {"level": level, "expected": amounts, "actual": price}
-                        )
     for field, rows in mismatches.items():
         flag("error", "wrong_progression_value", field=field, rows=rows)
     if mismatched_cost_shape:
         flag("review", "unresolved_cost_vector", levels=mismatched_cost_shape)
+    return findings
+
+
+def check_stats(
+    args: Mapping[str, str],
+    owner: DatRecord | None,
+    primary: Mapping[int, DatRecord],
+    quality: Sequence[DatRecord],
+) -> list[dict[str, object]]:
+    """Check both directions, including omitted stats and level-zero (static) values."""
+    findings: list[dict[str, object]] = []
+
+    def flag(check: str, **detail: object) -> None:
+        findings.append({"severity": "error", "check": check, **detail})
+
+    def read(table: str) -> dict[int, dict[str, str]]:
+        groups: dict[int, dict[str, str]] = {}
+        for group, slot, stat, amount in gem_table_rows(table, args.get(table, ""))[1:]:
+            values = groups.setdefault(int(group), {})
+            if stat in values:
+                flag("duplicate_stat", table=table, group=group, stat=stat)
+            if int(slot) != len(values) + 1:
+                flag("wrong_stat_slot", table=table, group=group, slot=slot)
+            values[stat] = amount
+        return groups
+
+    def compare(table, group, expected, actual):
+        for stat in sorted(expected.keys() | actual.keys()):
+            # The wiki projection omits zero contributions, but a reported zero
+            # still needs a matching source stat. Never default an unknown ID to 0.
+            if expected.get(stat) == 0 and stat not in actual:
+                continue
+            if not _numeric(actual.get(stat), expected.get(stat)):
+                flag(
+                    "wrong_stat_value",
+                    table=table,
+                    group=group,
+                    stat=stat,
+                    expected=expected.get(stat),
+                    actual=actual.get(stat),
+                )
+
+    def pairs(row, ids, amounts):
+        stats, values = row[ids], row[amounts]
+        if len(stats) != len(values) or None in stats or None in values:
+            findings.append(
+                {
+                    "severity": "review",
+                    "check": "unresolved_stat_vector",
+                    "field": ids,
+                    "stats": len(stats),
+                    "values": len(values),
+                }
+            )
+        return zip(stats, values, strict=False)
+
+    stats = read("gem_stats")
+    static = stats.pop(0, {})
+    if owner is not None:
+        implicit = Counter(game_id(stat) for stat in owner["ImplicitStats"] if stat is not None)
+        if duplicates := sorted(stat for stat, count in implicit.items() if count > 1):
+            findings.append(
+                {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
+            )
+        pairs(owner, "ConstantStats", "ConstantStatsValues")
+        for level in range(1, 21):
+            if level not in primary:
+                break
+            row = primary[level]
+            pairs(row, "FloatStats", "BaseResolvedValues")
+            pairs(row, "AdditionalStats", "AdditionalStatsValues")
+            dynamic = stats.pop(level, {})
+            for stat in sorted(static.keys() & dynamic.keys()):
+                flag("duplicate_stat", table="gem_stats", group=level, stat=stat)
+            compare("gem_stats", level, stat_values(owner, row), static | dynamic)
+    if stats or (static and 1 not in primary):
+        flag("stats_outside_projection", levels=sorted(stats), static=bool(static))
+
+    # Only the standard quality vector belongs in the numeric wiki group.
+    # Alternate stats have their own targets and may contribute tooltip text.
+    bonuses: dict[str, int] = {}
+    for row in quality:
+        pairs(row, "AltStats", "AltStatValuesPermille")
+        for stat, value in pairs(row, "Stats", "StatsValuesPermille"):
+            if stat is not None and value is not None:
+                key = game_id(stat)
+                if key in bonuses:
+                    flag("ambiguous_quality_stat", stat=key)
+                bonuses[key] = value
+    exported = read("gem_quality_stats")
+    compare("gem_quality_stats", 1, bonuses, exported.pop(1, {}))
+    if exported:
+        flag("unexpected_quality_groups", groups=sorted(exported))
     return findings
 
 
@@ -245,10 +372,27 @@ def _variant_findings(source, arguments, gem, variant):
                 "actual_tier": arguments.get("gem_tier"),
             }
         )
+    expected_cast = None if effect["IsSupport"] else effect["CastTime"] / 1000
+    if (arguments.get("is_support") == "True") != effect["IsSupport"] or not _numeric(
+        arguments.get("cast_time"), expected_cast
+    ):
+        findings.append(
+            {
+                "severity": "error",
+                "check": "wrong_support_or_cast_time",
+                "expected_cast_time": expected_cast,
+                "actual": arguments.get("cast_time"),
+            }
+        )
+    if not arguments.get("gem_description"):
+        findings.append({"severity": "review", "check": "no_description"})
+    if re.search(r"\{\d+\}", arguments["name"]):
+        findings.append({"severity": "review", "check": "unresolved_name_placeholder"})
     sections = [text for key, text in arguments.items() if _SECTIONS.fullmatch(key)]
     if any(
-        "[DNT" in value or "[UNUSED" in value
-        for value in (arguments.get("gem_description", ""), *sections)
+        "[DNT" in value or "[UNUSED" in value or "<<" in value
+        for key, value in arguments.items()
+        if key.startswith(("skill_section", "quality_type", "gem_description", "active_skill_name"))
     ):
         findings.append({"severity": "review", "check": "unlocalized_tooltip"})
     quality = source._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
@@ -265,58 +409,71 @@ def _variant_findings(source, arguments, gem, variant):
         findings.append(
             {"severity": "review", "check": "repeated_section_lines", "lines": repeated}
         )
-    if (secondary or effect["AdditionalStatSets"]) and len(sections) < 2:
-        findings.append({"severity": "review", "check": "fewer_sections_than_stat_owners"})
-    if owner is not None:
-        cached: dict[int, Mapping[str, object]] = {}
-        for level, _, stat, amount in _rows(arguments.get("gem_stats", ""))[1:]:
-            if level == "0" or (row := primary.get(int(level))) is None:
-                continue
-            at = int(level)
-            if at not in cached:
-                cached[at] = stat_values(owner, row)
-            if not _numeric(amount, cached[at].get(stat)):
-                findings.append(
-                    {
-                        "severity": "review",
-                        "check": "stat_requires_interpretation",
-                        "level": int(level),
-                        "stat": stat,
-                        "expected": cached[at].get(stat),
-                        "actual": amount,
-                    }
-                )
+    owners = {
+        game_id(stat_set)
+        for granted in (effect, *variant["AdditionalGrantedEffects"])
+        if granted is not None
+        for stat_set in (granted["StatSet"], *granted["AdditionalStatSets"])
+        if stat_set is not None
+    }
+    if len(owners) > 1 and len(sections) < len(owners):
+        findings.append(
+            {
+                "severity": "review",
+                "check": "fewer_sections_than_stat_owners",
+                "owners": sorted(owners),
+                "sections": len(sections),
+            }
+        )
+    findings.extend(check_stats(arguments, owner, primary, quality))
     return findings
 
 
 def audit(args: argparse.Namespace) -> int:
+    path = args.output.expanduser()
+    language = get_language()
+    baseline = None
+    if args.baseline is not None:
+        previous = args.baseline.expanduser()
+        if previous.resolve() == path.resolve():
+            raise ValueError("The audit output must be separate from --baseline")
+        baseline = json.loads(previous.read_text(encoding="utf-8"))
+        validate_baseline(baseline, language)
+    elif args.fail_on_change:
+        raise ValueError("--fail-on-change requires --baseline")
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    digest = sha256(root / Index.PATH)
-    context = DataContext(str(root), get_language(), args.patch)
+    digest = pinned_index_sha256(root, args.patch)
+    context = DataContext(str(root), language, args.patch)
     command = BuilderCommand(ItemsParser, ItemsParser._export)
     source = command.open(".", args, context)
     records: list[Record] = []
     skipped = 0
+    gem_index = source.rr["SkillGems.dat64"].index["BaseItemType"]
     for base in source.rr["BaseItemTypes.dat64"]:
         cls, name = game_id(base["ItemClass"]), base["Name"]
-        if cls not in GEM_ITEM_CLASSES:
+        gems = gem_index.get(base.rowid, ())
+        if cls not in GEM_ITEM_CLASSES and not gems:
             continue
         if not name or "[DNT" in name or "[UNUSED" in name:
             skipped += 1
             continue
         metadata = game_id(base)
-        variants: dict[tuple[str, str], tuple[DatRecord, DatRecord]] = {}
-        for gem in source.rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ()):
-            for variant in gem["GemEffects"]:
-                if variant is None or variant["GrantedEffect"] is None or "[DNT" in variant["Name"]:
-                    continue
-                if gem["IsVaalVariant"] and variant["ItemColor"] != GEM_STYLES.DEFAULT:
-                    continue
-                variants[variant["Name"] or name, game_id(variant["GrantedEffect"])] = (
-                    gem,
-                    variant,
-                )
         try:
+            if gems and cls not in GEM_CLASSES:
+                raise ValueError(f"Unsupported SkillGems item class {cls!r}")
+            variants: dict[tuple[str, str], tuple[DatRecord, DatRecord]] = {}
+            for gem in gems:
+                for variant in gem["GemEffects"]:
+                    if variant is None or variant["GrantedEffect"] is None:
+                        raise ValueError("Unresolved gem variant or granted effect")
+                    if "[DNT" in variant["Name"]:
+                        continue
+                    if gem["IsVaalVariant"] and variant["ItemColor"] != GEM_STYLES.DEFAULT:
+                        continue
+                    key = (variant["Name"] or name, game_id(variant["GrantedEffect"]))
+                    if key in variants:
+                        raise ValueError(f"Ambiguous source variant {key}")
+                    variants[key] = (gem, variant)
             pages = command.build(source, args, [base])
             if not pages:
                 raise ValueError("No generated infobox")
@@ -326,7 +483,7 @@ def audit(args: argparse.Namespace) -> int:
                     raise ValueError("Expected an Item infobox")
                 packed = page.text.data
                 arguments = article_fields(page.render())
-                if arguments.get("gem_format") != "1":
+                if arguments.get("gem_format") != str(GEM_FORMAT):
                     raise ValueError("Expected the compact gem format")
                 effect = arguments.get("skill_id")
                 identity = arguments.get("metadata_id") or arguments.get("base_item_id")
@@ -339,11 +496,13 @@ def audit(args: argparse.Namespace) -> int:
                     findings.append(
                         {"severity": "error", "check": "wrong_identity", "actual": identity}
                     )
+                variant_id = None
                 if cls in GEM_CLASSES:
                     if effect is None:
                         raise ValueError("Missing skill_id")
                     key = (arguments["name"], effect)
                     gem, variant = variants[key]
+                    variant_id = game_id(variant)
                     if key in seen:
                         raise ValueError(f"Duplicate export {key}")
                     seen.add(key)
@@ -353,6 +512,8 @@ def audit(args: argparse.Namespace) -> int:
                         "name": arguments["name"],
                         "id": metadata,
                         "effect": effect,
+                        "variant": variant_id,
+                        "fields": projection_fields(arguments),
                         "game_class": cls,
                         "findings": findings,
                     }
@@ -365,6 +526,7 @@ def audit(args: argparse.Namespace) -> int:
                     "name": name,
                     "id": metadata,
                     "effect": None,
+                    "variant": None,
                     "game_class": cls,
                     "findings": [
                         {
@@ -375,14 +537,16 @@ def audit(args: argparse.Namespace) -> int:
                     ],
                 }
             )
+    if not any(item["game_class"] in GEM_CLASSES for item in records):
+        raise ValueError("No named skill gems in this build; cannot audit the export")
     counts: Counter[str] = Counter()
     for item in records:
         statuses = {finding["severity"] for finding in item["findings"]}
         status = "error" if "error" in statuses else "review" if statuses else "checked"
         item["status"] = status
         counts[status] += 1
-    report = {
-        "audit_version": 1,
+    report: dict[str, object] = {
+        "audit_version": AUDIT_VERSION,
         "build": args.patch.value,
         "bundle_index_sha256": digest,
         "pypoe_version": __version__,
@@ -391,11 +555,18 @@ def audit(args: argparse.Namespace) -> int:
         "counts": dict(counts),
         "records": records,
     }
-    path = args.output.expanduser()
+    changed = False
+    if baseline is not None:
+        diff = compare_audits(baseline, records)
+        report["comparison"] = diff
+        changed = any(diff[key] for key in ("added", "removed", "changed"))
+        console(
+            f"Since {diff['build']}: {len(diff['added'])} added, {len(diff['removed'])} removed, {len(diff['changed'])} changed."
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(path) as output:
         output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     console(
         f"Gem audit: {counts['checked']} checked, {counts['review']} to review, {counts['error']} errors. {path}"
     )
-    return int(bool(counts["error"]))
+    return int(bool(counts["error"]) or (args.fail_on_change and changed))

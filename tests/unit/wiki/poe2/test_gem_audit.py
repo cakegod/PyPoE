@@ -1,6 +1,6 @@
 from typing import cast
 
-from PyPoE.cli.gem_audit import _missing_fields, check_progression
+from PyPoE.cli.gem_audit import _missing_fields, check_progression, check_stats
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.poe2.gem_infobox import format_gem_infobox
 from PyPoE.wiki.poe2.gem_review import article_fields
@@ -14,8 +14,7 @@ def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference():
     fields = {
         "gem_min_level": "1",
         "gem_levels": "level; level_requirement; cost_amounts\n1; 0; 11\n2; 3; 29",
-        "static_cost_types": "Mana",
-        "static_spirit_reservation_flat": "100",
+        "gem_static": "field; value\ncost_types; Mana\nspirit_reservation_flat; 100",
     }
     findings = check_progression(
         fields,
@@ -68,3 +67,94 @@ def test_audit_round_trips_aligned_rows_and_retains_zero():
     assert _missing_fields(record, fields) == []
     fields["gem_levels"] = fields["gem_levels"].replace("0", "")
     assert _missing_fields(record, fields) == ["gem_levels"]
+
+
+def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions():
+    owner = row(
+        ImplicitStats=[row(Id="flag")], ConstantStats=[row(Id="bonus")], ConstantStatsValues=[-2]
+    )
+    primary = {
+        1: row(
+            FloatStats=[row(Id="bonus"), row(Id="unused")],
+            BaseResolvedValues=[5, 0],
+            AdditionalStats=[],
+            AdditionalStatsValues=[],
+        )
+    }
+    quality = [
+        row(
+            Stats=[row(Id="chance")],
+            StatsValuesPermille=[-250],
+            AltStats=[row(Id="alt")],
+            AltStatValuesPermille=[500],
+        )
+    ]
+    fields = {
+        "gem_stats": "level; slot; stat; value\n0; 1; flag; 1\n1; 1; bonus; 3",
+        "gem_quality_stats": "type; slot; stat; value\n1; 1; chance; -250",
+    }
+    assert check_stats(fields, owner, primary, quality) == []
+    fields["gem_stats"] = "level; slot; stat; value\n0; 1; flag; 0\n1; 1; bogus; 0"
+    fields["gem_quality_stats"] += "\n1; 2; alt; 500"
+    findings = check_stats(fields, owner, primary, quality)
+    assert {(f["stat"], f["expected"], f["actual"]) for f in findings} == {
+        ("flag", 1, "0"),
+        ("bonus", 3, None),
+        ("bogus", None, "0"),
+        ("alt", None, "500"),
+    }
+    assert all(f["severity"] == "error" for f in findings)
+    assert {f["stat"] for f in check_stats({}, owner, primary, quality)} == {
+        "chance",
+        "flag",
+        "bonus",
+    }
+
+
+def test_audit_checks_support_multiplier_and_timing_units():
+    args = {
+        "gem_levels": "level\n1",
+        "gem_static": "field; value\ncost_multiplier; 130\ncooldown; 0.2\nstored_uses; 8\ncritical_strike_chance; 5.5",
+    }
+    timing = row(
+        CostMultiplier=130,
+        Cooldown=200,
+        StoredUses=8,
+        AttackSpeedMultiplier=0,
+        Reservation=0,
+        CostAmounts=[],
+    )
+
+    def check():
+        return check_progression(
+            args,
+            primary={1: row(BaseMultiplier=0, SpellCritChance=550, AttackCritChance=0)},
+            timing={1: timing},
+            experience={},
+            cost_types=[],
+            attributes={},
+            tier=3,
+            support=True,
+        )
+
+    assert check() == []
+    args["gem_static"] = "field; value\ncooldown; 200\ncritical_strike_chance; 550"
+    assert {item["field"] for item in check()} == {
+        "cooldown",
+        "cost_multiplier",
+        "critical_strike_chance",
+        "stored_uses",
+    }
+
+
+def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source():
+    owner = row(
+        ImplicitStats=[row(Id="never_freeze"), row(Id="never_freeze")],
+        ConstantStats=[],
+        ConstantStatsValues=[],
+    )
+    level = row(FloatStats=[], BaseResolvedValues=[], AdditionalStats=[], AdditionalStatsValues=[])
+    fields = {"gem_stats": "level; slot; stat; value\n0; 1; never_freeze; 1"}
+    assert check_stats(fields, owner, {1: level}, []) == [
+        {"severity": "review", "check": "repeated_implicit_flags", "stats": ["never_freeze"]}
+    ]

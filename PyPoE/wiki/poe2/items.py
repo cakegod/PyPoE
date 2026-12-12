@@ -24,7 +24,17 @@ from PyPoE.wiki.images import flask_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, compact_gem
-from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
+from PyPoE.wiki.poe2.item_constants import (
+    DROP_LEVEL_BY_ID,
+    EXCLUSIONS,
+    IGNORE_DROP_LEVEL_CLASSES,
+    INHERENT_SKILL_FIXED_LEVELS,
+    INHERENT_SKILL_LEVEL_CLASSES,
+    INHERENT_SKILL_MAX_LEVEL,
+    LANG,
+    REQUIRED_LEVEL_BY_ID,
+    TITLES,
+)
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
@@ -52,69 +62,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     # Item inventory icons are scaled down so that this is the largest dimension
     _ICON_MAX_DIMENSION = 420
 
-    _IGNORE_DROP_LEVEL_CLASSES = (
-        "Active Skill Gem",
-        "Meta Skill Gem",
-        "InstanceLocalItem",
-    )
-
-    # For some reason these items have different drop level in game and in BaseItemTypes.dat
-    _DROP_LEVEL_BY_ID = {
-        # Amulets
-        "Metadata/Items/Amulets/FourAmulet8": 22,
-        # Sceptres
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a": 24,
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b": 24,
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c": 24,
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": 24,
-    }
-
-    _REQUIRED_LEVEL_BY_ID = {
-        # Amulets
-        "Metadata/Items/Amulets/FourAmulet8": 24,
-        # Staves
-        "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
-    }
-
-    # Inherent skills on these item classes can roll levels 1-20.
-    _INHERENT_SKILL_LEVEL_CLASSES = {
-        "Claw",
-        "Dagger",
-        "One Hand Sword",
-        "One Hand Axe",
-        "One Hand Mace",
-        "Bow",
-        "Two Hand Sword",
-        "Two Hand Axe",
-        "Two Hand Mace",
-        "Talisman",
-        "FishingRod",
-        "Warstaff",
-        "Crossbow",
-        "Flail",
-        "Sceptre",
-        "Wand",
-        "Staff",
-    }
-    # The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.
-    _INHERENT_SKILL_MAX_LEVEL = 20
-    _INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}
-
     _titles = TITLES
     _exclusions = EXCLUSIONS
-
-    _LANG = {
-        "English": {
-            "Low": "Low Tier",
-            "Mid": "Mid Tier",
-            "High": "High Tier",
-            "Uber": "Max Tier",
-            "decoration": "%s (%s %s decoration)",
-            "decoration_wounded": "%s (%s %s decoration, Wounded)",
-            "of": "%s of %s",
-            "descent": "Descent",
-        },
-    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -252,7 +201,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         for row in self.rr["GrantedEffectsPerLevel.dat64"]:
             if row["GrantedEffect"] and game_id(row["GrantedEffect"]) == effect_id:
                 max_level = max(max_level, row["Level"])
-        return min(max_level, self._INHERENT_SKILL_MAX_LEVEL)
+        return min(max_level, INHERENT_SKILL_MAX_LEVEL)
 
     def _type_inherent_skill(self, infobox, base_item_type):
         self.rr["ItemInherentSkills.dat64"].ensure_index("BaseItemType")
@@ -271,12 +220,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if game_id(base_item_type["ItemClass"]) == "Spear":
             skills.append("SpearThrowPlayer")
 
-        can_roll_levels = game_id(base_item_type["ItemClass"]) in self._INHERENT_SKILL_LEVEL_CLASSES
+        can_roll_levels = game_id(base_item_type["ItemClass"]) in INHERENT_SKILL_LEVEL_CLASSES
         i = 0
         while i < len(skills):
             prefix = f"inherent_skill{i + 1}_"
             infobox[prefix + "id"] = skills[i]
-            if skills[i] in self._INHERENT_SKILL_FIXED_LEVELS:
+            if skills[i] in INHERENT_SKILL_FIXED_LEVELS:
                 infobox[prefix + "min_level"] = 0
                 infobox[prefix + "max_level"] = 0
             elif can_roll_levels:
@@ -289,7 +238,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         return True
 
     def _type_level(self, infobox, base_item_type):
-        infobox["required_level"] = self._REQUIRED_LEVEL_BY_ID.get(
+        infobox["required_level"] = REQUIRED_LEVEL_BY_ID.get(
             game_id(base_item_type), base_item_type["DropLevel"]
         )
         return True
@@ -691,7 +640,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             qid = qid[-1]
             return "%s (%s)" % (
                 base_item_type["Name"],
-                self._LANG[language]["of"] % (qid, 4),
+                LANG[language]["of"] % (qid, 4),
             )
 
         return
@@ -743,8 +692,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 text=base_item_type["FlavourText"]["Text"],
             )
 
-        if class_id not in self._IGNORE_DROP_LEVEL_CLASSES:
-            infobox["drop_level"] = self._DROP_LEVEL_BY_ID.get(m_id, base_item_type["DropLevel"])
+        if class_id not in IGNORE_DROP_LEVEL_CLASSES:
+            infobox["drop_level"] = DROP_LEVEL_BY_ID.get(m_id, base_item_type["DropLevel"])
 
         base_ot = self._load_base_it(base_item_type["InheritsFrom"])
         try:

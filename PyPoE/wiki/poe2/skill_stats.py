@@ -6,7 +6,7 @@ from itertools import takewhile
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.skill_progression import StatValues
+from PyPoE.wiki.skill_progression import SkillLevel, StatValues
 
 
 def level_axis(rows: Sequence[DatRecord], column: str) -> dict[int, DatRecord]:
@@ -23,6 +23,42 @@ def level_axis(rows: Sequence[DatRecord], column: str) -> dict[int, DatRecord]:
 def legacy_level_keys(levels: Collection[int]) -> list[int]:
     """The Item reader stops at the first missing presence flag."""
     return list(takewhile(levels.__contains__, range(1, len(levels) + 1)))
+
+
+def single_gem_level(
+    experience_type: DatRecord | None,
+    requirements: Mapping[int, DatRecord],
+    effects: Mapping[int, DatRecord],
+    primary: Mapping[int, DatRecord],
+) -> SkillLevel | None:
+    """A fixed gem has one *item* level, even when its skill can scale further."""
+    if experience_type is None or len(requirements) != 1:
+        return None
+    level = next(iter(requirements))
+    if not 1 <= level <= 20 or level not in effects:
+        return None
+    kind = game_id(experience_type)
+    if kind == "GemProgressionSingleLevel" and level == 1 and 1 in primary:
+        return SkillLevel(1, effects[1], primary[1])
+    if kind != f"FixedLevel{level}" or set(effects) != {level}:
+        return None
+    if set(primary) == {level}:
+        return SkillLevel(level, effects[level], primary[level])
+    # Hydra has fixed level 8 timing and requirements. Its sole stat row at
+    # level 1 contains no scaling data. Never borrow values from a different level.
+    if set(primary) == {1} and not any(
+        primary[1][key]
+        for key in (
+            "FloatStats",
+            "AdditionalStats",
+            "AdditionalFlags",
+            "BaseMultiplier",
+            "SpellCritChance",
+            "AttackCritChance",
+        )
+    ):
+        return SkillLevel(level, effects[level], primary[1])
+    return None
 
 
 def hidden_stat_set(stat_set: DatRecord) -> bool:

@@ -179,7 +179,7 @@ function h.display.factory.range_value(args)
     return function (tpl_args)
         local value = {}
         local static = tpl_args.skill_levels[0] or {}
-        local first = tpl_args.skill_levels[1] or {}
+        local first = tpl_args.skill_levels[tonumber(tpl_args.gem_fixed_level) or 1] or {}
         local last = tpl_args.skill_levels[tpl_args.max_level] or {}
         if args.set_name and args.set_id then
             local function field(row)
@@ -1146,6 +1146,10 @@ local function expand_flat_gem(args, allowed)
     if count and (not compact_slot(count) or tonumber(count) > 200) then
         error('gem_level_count must be between 1 and 200')
     end
+    local fixed = args.gem_fixed_level
+    if fixed and (count ~= '1' or not compact_slot(fixed) or tonumber(fixed) > 200 or args.gem_min_level) then
+        error('gem_fixed_level requires exactly one level (1-200) and no gem_min_level')
+    end
     local quality, groups, fields = {}, {}, {}
     for key in pairs(args) do
         if type(key) == 'string' then
@@ -1161,7 +1165,7 @@ local function expand_flat_gem(args, allowed)
             end
         end
     end
-    for level = 1, tonumber(count) or 0 do fields['level' .. level] = 'True' end
+    for level = 1, tonumber(count) or 0 do fields['level' .. (fixed or level)] = 'True' end
     for _, spec in ipairs(flat_tables) do
         local name, header, width = spec[1], spec[2], spec[3]
         local rows = compact_rows(args[name], name == 'gem_level_text')
@@ -1255,7 +1259,10 @@ end
 
 local function expand_compact_gem(args)
     if args._gem_tables_expanded == true then return end
-    if args.gem_format ~= '3' and args.gem_level_count then error('gem_level_count requires gem_format = 3') end
+    if args.gem_format ~= '3' then
+        if args.gem_level_count then error('gem_level_count requires gem_format = 3') end
+        if args.gem_fixed_level then error('gem_fixed_level requires gem_format = 3') end
+    end
     if args.gem_format == nil then
         for _, spec in ipairs(flat_tables) do
             if args[spec[1]] then error('Missing gem_format for gem tables') end
@@ -1427,7 +1434,9 @@ local function _process_skill_data(tpl_args)
 
     -- Handle level progression
     local level_count = 0
-    for i=1, math.huge do -- repeat until no more levels are found
+    -- Fixed gems have one row at the client level. Cargo must keep that key.
+    local fixed = tonumber(tpl_args.gem_fixed_level)
+    for i = fixed or 1, fixed or math.huge do
         local prefix = i18n.parameters.skill.level .. i
         local level = m_util.cast.boolean(tpl_args[prefix])
         if not level then
@@ -1698,24 +1707,32 @@ local function _progression(tpl_args)
     }
     local results = m_cargo.query({tables.progression.table}, fields, query)
 
-    -- Re-index by level
+    -- Level zero stores common properties. A fixed-level gem can have just
+    -- one other row, so neither the array length nor ipairs gives its key.
     skill_data.levels = {}
+    local level_keys = {}
     for _, v in ipairs(results) do
-        skill_data.levels[tonumber(v.level)] = v
+        local level = tonumber(v.level)
+        if not level or level < 0 or level % 1 ~= 0 or skill_data.levels[level] then
+            error('Invalid or duplicate stored skill level: ' .. tostring(v.level))
+        end
+        skill_data.levels[level] = v
+        if level > 0 then level_keys[#level_keys + 1] = level end
     end
-    if #skill_data.levels == 0 then
+    table.sort(level_keys)
+    if #level_keys == 0 then
         error(i18n.errors.progression.missing_level_data)
     end
 
-    local stat_values = progression_stat_values(skill_data._pageID, #skill_data.levels, stat_ids)
+    local stat_values = progression_stat_values(skill_data._pageID, level_keys[#level_keys], stat_ids)
 
     -- Expand costs data
     h.expand_costs_data(tpl_args, skill_data.levels)
 
     -- Set up html table headers
     local headers = {}
-    for _, row in ipairs(skill_data.levels) do
-        for k, v in pairs(row) do
+    for _, level in ipairs(level_keys) do
+        for k, v in pairs(skill_data.levels[level]) do
             headers[k] = true
         end
     end
@@ -1752,7 +1769,8 @@ local function _progression(tpl_args)
     local tblrow
     local lastexp = 0
     local experience
-    for level, row in ipairs(skill_data.levels) do
+    for _, level in ipairs(level_keys) do
+        local row = skill_data.levels[level]
         tblrow = tbl:tag('tr')
         for _, tmap in ipairs(data.skill_progression_table) do
             if headers[tmap.field] then
@@ -1895,6 +1913,7 @@ function p.decorate_gem(infobox, args)
     infobox:attr('data-gem-format', args.gem_format)
         :attr('data-gem-effect-id', args.gem_effect_id)
         :attr('data-gem-level-count', args.gem_level_count)
+        :attr('data-gem-fixed-level', args.gem_fixed_level)
     local cover = args.skill_card_cover
     if not cover or not cover:match('^[^%[%]{}|:#/]+%.png$') then return end
     local file = mw.title.makeTitle(6, cover)

@@ -42,7 +42,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.runner import BuilderCommand
-from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, stat_values
+from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
 
 _SECTIONS = re.compile(r"skill_section[1-9]\d*_text\Z")
 
@@ -113,6 +113,7 @@ def check_progression(
     attributes: Mapping[str, int],
     tier: int,
     support: bool,
+    fixed_level: int | None = None,
 ) -> list[dict[str, object]]:
     """Check the compact projection against the keyed DAT axes, not another export."""
     findings: list[dict[str, object]] = []
@@ -128,7 +129,10 @@ def check_progression(
 
     levels = {int(row[0]): dict(zip(table[0], row, strict=True)) for row in table[1:]}
     first_gap = next((level for level in range(1, 21) if level not in primary), 21)
-    expected = set(range(1, first_gap))
+    expected = {fixed_level} if fixed_level is not None else set(range(1, first_gap))
+    marker = fixed_level if fixed_level and fixed_level > 1 else None
+    if not _numeric(args.get("gem_fixed_level"), marker):
+        flag("error", "wrong_fixed_level", expected=marker, actual=args.get("gem_fixed_level"))
     if [row[0] for row in table[1:]] != list(map(str, sorted(expected))):
         flag("error", "wrong_level_keys", expected=sorted(expected), actual=sorted(levels))
     if gaps := sorted(level for level in primary.keys() - expected if level <= 20):
@@ -149,7 +153,7 @@ def check_progression(
     if extra := sorted(
         level
         for level in timing.keys() - primary.keys()
-        if not support and max(1, tier) <= level <= 20
+        if fixed_level is None and not support and max(1, tier) <= level <= 20
     ):
         flag("review", "effect_only_playable_rows", levels=extra)
 
@@ -235,6 +239,8 @@ def check_stats(
     owner: DatRecord | None,
     primary: Mapping[int, DatRecord],
     quality: Sequence[DatRecord],
+    *,
+    fixed_level: int | None = None,
 ) -> list[dict[str, object]]:
     """Check both directions, including omitted stats and level-zero (static) values."""
     findings: list[dict[str, object]] = []
@@ -292,7 +298,7 @@ def check_stats(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
         pairs(owner, "ConstantStats", "ConstantStatsValues")
-        for level in range(1, 21):
+        for level in (fixed_level,) if fixed_level is not None else range(1, 21):
             if level not in primary:
                 break
             row = primary[level]
@@ -302,7 +308,7 @@ def check_stats(
             for stat in sorted(static.keys() & dynamic.keys()):
                 flag("duplicate_stat", table="gem_stats", group=level, stat=stat)
             compare("gem_stats", level, stat_values(owner, row), static | dynamic)
-    if stats or (static and 1 not in primary):
+    if stats or (static and (fixed_level or 1) not in primary):
         flag("stats_outside_projection", levels=sorted(stats), static=bool(static))
 
     # Only the standard quality vector belongs in the numeric wiki group.
@@ -363,8 +369,13 @@ def _variant_findings(source, arguments, gem, variant):
         if xp is not None
         else {}
     )
+    fixed = None if effect["IsSupport"] else single_gem_level(xp, experience, timing, primary)
+    if fixed:
+        primary = {fixed.number: fixed.stats}
+    fixed_level = fixed.number if fixed else None
     findings = check_progression(
         arguments,
+        fixed_level=fixed_level,
         primary=primary,
         timing=timing,
         experience=experience,
@@ -445,7 +456,7 @@ def _variant_findings(source, arguments, gem, variant):
                 "sections": len(sections),
             }
         )
-    findings.extend(check_stats(arguments, owner, primary, quality))
+    findings.extend(check_stats(arguments, owner, primary, quality, fixed_level=fixed_level))
     return findings
 
 

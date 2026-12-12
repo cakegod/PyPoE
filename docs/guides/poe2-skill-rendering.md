@@ -19,8 +19,10 @@ language and exporter revision with the review.
 
 `gem check` renders and reparses each named variant. It checks projected
 mechanics against client records. An **error** means the export failed or a
-value disagreed. Investigate **review** findings such as ambiguous effects
-against the client tooltip. A passing check cannot establish obtainability,
+value disagreed. Investigate **review** findings against the client tooltip.
+**Internal** records have a placeholder, playtest, removed or untranslated
+primary skill. The report retains them with a reason and the release planner
+leaves them out. A passing check cannot establish obtainability,
 translation quality, artwork or the contents of a live article.
 
 Keep an error-free, reviewed report as `reviewed.json`. For the next build,
@@ -69,8 +71,10 @@ and empty tables, preserve explicit zeroes and avoid defining a field twice.
 Slots start at 1 in each group and must be consecutive. Keep stat IDs unique
 within a group. Reader errors count nonblank rows after the header.
 `gem_level_count` includes internal levels, even those with no rows.
-`gem_min_level` sets the tooltip's lower bound. Keep original level numbers
-and omit progression if the client lacks the first primary level.
+`gem_min_level` sets the tooltip's lower bound. For a fixed-level gem,
+use `gem_level_count = 1` and `gem_fixed_level` with its actual level.
+For example, Cast on Death uses level 14 in all its rows. Leave gaps in
+unverified client data for review.
 Compare the translated text and numeric stats against the same build.
 
 ## Verify the readers

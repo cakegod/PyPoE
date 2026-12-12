@@ -66,6 +66,7 @@ GEM_ASSETS = (
             "e5356fa3e9e8c4d8dc15546acb27deed8f12c511d4b76200a77261e3bf664c47",
             "60b0d417a63799a0affdbcfe693aecb3c29994a1f86a56599a193bd803c85c7a",
             "0108ca50abb78c8c17ac9e258e0a3ec76a23553e787fb6c48dd05d0f1337aee8",
+            "287e03e6207f72f1506794f1778093adad2ab16ffeaec57c7dc195ae4c89f23a",
         ),
     ),
     Asset(
@@ -78,6 +79,7 @@ GEM_ASSETS = (
             "4f906d6e213e3f0a31cbab13fe622f08c76f50c53baa3c1984827260611248a8",
             "e5a1478a21fd6c11f76471e44451e5e03435e7f5c5afad2401b7f1b047e23ed8",
             "9d04d9ebdaadca724f48f46b52ee2bbf1d235bf985ffe74bde82581353080f02",
+            "c0512df7ee68ea182918af7d29a08645556d2aba76af90bf96054a686e49a416",
         ),
     ),
     Asset("Template:Item", "Item.wiki", "wikitext"),
@@ -182,6 +184,7 @@ def preview_gem(api: WikiAPI, title: str, article: str) -> None:
         "data-gem-format": str(GEM_FORMAT),
         "data-gem-effect-id": fields.get("gem_effect_id"),
         "data-gem-level-count": fields.get("gem_level_count"),
+        "data-gem-fixed-level": fields.get("gem_fixed_level"),
     }
     if parser.error or not any(
         all(card.get(k) == v for k, v in expected.items()) for card in parser.cards

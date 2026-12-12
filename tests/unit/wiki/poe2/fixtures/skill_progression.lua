@@ -103,6 +103,7 @@ end
 
 local stat_id = 'energy_generated_+%'
 local stat_queries = 0
+local highest_level = 3
 local stored_quality = nil
 local rows = {
     {level = '3', id = stat_id, value = '-9'},
@@ -126,8 +127,8 @@ package.preload['Module:Cargo'] = function()
             if tables[1] == 'skill_levels' then return progression end
             assert(tables[1] == 'skill_stats_per_level')
             assert(table.concat(fields, ',') == 'level,id,value')
-            assert(query.where == "_pageID=42 AND level > 0 AND level <= 3 AND id IN ('" .. stat_id .. "')")
-            assert(query.limit == 4)
+            assert(query.where == "_pageID=42 AND level > 0 AND level <= " .. highest_level .. " AND id IN ('" .. stat_id .. "')")
+            assert(query.limit == highest_level + 1)
             stat_queries = stat_queries + 1
             return rows
         end,
@@ -307,6 +308,10 @@ reject({gem_stats = flat_header .. 'static;1;0.5;flag'}, 'integer stat value')
 reject({gem_static = 'field;value\ncost_amounts;1,0.5'}, 'gem_static row 1')
 reject({gem_level_count = '1', gem_levels = 'level;field;value\n1;level_requirement;1.4'}, 'gem_levels row 1')
 reject({gem_level_count = '201'}, 'gem_level_count')
+reject({gem_fixed_level = '8'}, 'gem_fixed_level')
+reject({gem_fixed_level = '8', gem_level_count = '2'}, 'gem_fixed_level')
+reject({gem_fixed_level = '8', gem_level_count = '1', gem_min_level = '2'}, 'gem_fixed_level')
+reject({gem_fixed_level = '8', gem_level_count = '1', gem_levels = 'level;field;value\n1;duration;1'}, 'unknown level 1')
 reject({gem_levels = 'level;field;value\n1;duration;1'}, 'gem_levels row 1')
 reject({gem_static = 'field;value\nduration;0\nduration;1'}, 'gem_static row 2')
 reject({gem_level_count = '1', gem_stats = flat_header .. '1;1;0;a\n1;3;1;b'}, 'expected slot 2, found 3')
@@ -345,3 +350,23 @@ compare_storage({
 })
 assert(writes[2].id == 'bonus' and writes[2].value == 0)
 assert(writes[3].cost_amounts == '7,0' and writes[3].duration == 0)
+
+writes = {}
+local fixed = {
+    gem_format = '3', gem_level_count = '1', gem_fixed_level = '14',
+    gem_levels = 'level;field;value\n14;level_requirement;58',
+    gem_stats = flat_header .. '14;1;123;flag',
+}
+skill.process_skill_data(fixed)
+assert(fixed.max_level == 14 and not fixed.skill_levels[1])
+assert(fixed.skill_levels[14].level_requirement == 58)
+assert(writes[1].level == 14 and writes[2].level == 14)
+skill.decorate_gem(box, fixed)
+assert(attrs['data-gem-fixed-level'] == '14')
+
+highest_level = 14
+progression = {{level = '14'}, {level = '0'}}
+rows = {{level = '14', id = stat_id, value = '123'}}
+local single = skill.progression(args{c1_stat_id = stat_id})
+assert(single:find('<td>14</td><td>123%</td>', 1, true))
+assert(not single:find('<td>1</td>', 1, true))

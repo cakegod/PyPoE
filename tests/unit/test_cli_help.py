@@ -73,3 +73,31 @@ assert not {"numpy", "pyarrow", "requests", "PyPoE.game.storage.bundle"} & sys.m
         ],
         check=True,
     )
+
+
+@pytest.mark.parametrize(
+    ("words", "hint"),
+    [
+        (["--confing", "file", "settings"], "--config"),
+        (["gem", "export", "Ice", "Nova"], 'pypoe gem export "Ice Nova"'),
+        (["gem", "inspect"], 'pypoe gem inspect "Ice Nova"'),
+        (["export", "item", "--filter-name", "["], "invalid regular expression"),
+        (["export", "item", "--filter-id", ""], "give a pattern"),
+        (["update", "publish"], "pypoe update publish --help"),
+    ],
+)
+def test_input_errors_offer_a_local_fix(words, hint, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main_cli(words)
+    assert exit_info.value.code == 2
+    output = capsys.readouterr()
+    assert hint in output.err
+    assert not output.out
+
+
+@pytest.mark.parametrize("args", [["--wiki-password", "private"], ["--wiki-password=private"]])
+def test_unknown_flag_values_are_not_repeated(args, capsys):
+    with pytest.raises(SystemExit):
+        main_cli(["export", "unique", "Widowhail", *args])
+    error = capsys.readouterr().err
+    assert "--wiki-password" in error and "private" not in error

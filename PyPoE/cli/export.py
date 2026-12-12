@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.cli.data_commands import add_game, add_schema
+from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import schema_version
@@ -72,6 +72,16 @@ def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool =
     )
 
 
+def _pattern(value: str) -> str:
+    if not value:
+        raise argparse.ArgumentTypeError("give a pattern, or use --all to select every row")
+    try:
+        re.compile(value)
+    except re.error as exc:
+        raise argparse.ArgumentTypeError(f"invalid regular expression: {exc}") from exc
+    return value
+
+
 def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     parser.add_argument(
         "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
@@ -99,6 +109,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             "--filter-id",
             dest="re_id",
             metavar="REGEX",
+            type=_pattern,
             help="Filter by game ID (regular expression)",
         )
     if kind == "item":
@@ -106,6 +117,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             "--filter-name",
             dest="re_name",
             metavar="REGEX",
+            type=_pattern,
             help="Filter by name (regular expression)",
         )
         classes = selectors.add_mutually_exclusive_group()
@@ -146,7 +158,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
             help=help_text,
             description=f"{help_text}. Choose names or one selection method.",
             epilog=(
-                'Examples:\n  pypoe export item "Short Bow"\n  pypoe export item --filter-name "Bow$" --split -o bows'
+                'Examples:\n  pypoe export item "Short Bow"\n  pypoe export item --filter-name ".*Bow$" --split -o bows'
                 if kind == "item"
                 else f"Example:\n  pypoe export {kind} --rows 0 5"
             ),
@@ -201,18 +213,12 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     unique = kinds.add_parser(
         "unique",
         help="Unique items from the bundled PoE 2 snapshot",
-        description="Export PoE 2 uniques from a snapshot. No game installation or download needed.",
+        description="Export PoE 2 uniques offline. Find exact names with pypoe data uniques.",
         epilog="Example:\n  pypoe export unique Widowhail",
     )
     unique.add_argument("name", nargs="*", metavar="NAME", help="Exact unique names")
     unique.add_argument("--all", action="store_true", help="Export every unique in the snapshot")
-    unique.add_argument(
-        "--snapshot",
-        dest="unique_file",
-        metavar="FILE",
-        type=Path,
-        help="Read a custom JSON snapshot",
-    )
+    add_snapshot(unique)
     _output(unique, images=False)
     unique.set_defaults(func=_pages, kind="unique", game=2)
 
@@ -386,7 +392,8 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
 
         modules = LUA_POE1 if game == 1 else MODULES
         if args.module not in modules:
-            raise ValueError(f"Lua module {args.module!r} is not available for PoE {game}")
+            other = 1 if game == 2 else 2
+            raise ValueError(f"Lua module {args.module!r} is only available with --game {other}.")
         if game == 2:
             builder = MODULES[args.module]
             return BuilderCommand(builder, builder.main)
@@ -433,7 +440,7 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                     raise ValueError(f"--{field.replace('_', '-')} is not available for PoE {game}")
                 if value not in allowed.__members__:
                     raise ValueError(
-                        f"Invalid {field}: {value!r}. Choose from {', '.join(allowed.__members__)}"
+                        f"Invalid --{field.replace('_', '-')}: {value!r}. Choose from {', '.join(allowed.__members__)}"
                     )
     cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), cls)
     return BuilderCommand(cls, getattr(cls, action))

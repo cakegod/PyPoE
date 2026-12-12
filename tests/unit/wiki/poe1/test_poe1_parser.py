@@ -7,6 +7,7 @@ import pytest
 
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.inter_wiki import _compile
 
 
 @pytest.fixture(scope="module")
@@ -82,6 +83,9 @@ iwdata = (
         "Socketed Gems are Supported by level 10 Faster Casting Support",
         "[[Item socket|Socketed]] Gems are Supported by level 10 [[Faster Casting Support]]",
     ),
+    ("Atlas Passives", "Atlas [[Passive Skill|Passives]]"),
+    ("60% reduced Effect of Freeze on you", "60% reduced Effect of [[Freeze]] on you"),
+    ("[[Life|Maximum Life]] and Mana", "[[Life|Maximum Life]] and [[Mana]]"),
 )
 
 # Input string, template name, other text, template args, template kwargs
@@ -182,6 +186,19 @@ def test_divination_card_tags(parserobj):
 @pytest.mark.parametrize(("string", "result"), iwdata)
 def test_interwiki_linker(string, result):
     assert parser.make_inter_wiki_links(string) == result
+
+
+def test_link_rules_keep_priority_and_treat_plain_names_literally():
+    link = _compile((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
+    assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
+    with pytest.raises(ValueError, match="non-capturing"):
+        _compile((("Fire(ball)", "Skill"),))
+
+
+def test_cached_links_are_english_only(monkeypatch):
+    assert parser.make_inter_wiki_links("Life") == "[[Life]]"
+    monkeypatch.setattr(parser, "get_language", lambda: "French")
+    assert parser.make_inter_wiki_links("Life") == "Life"
 
 
 @pytest.mark.parametrize(("string", "template", "texts", "args", "kwargs"), ftdata)

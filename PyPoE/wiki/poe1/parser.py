@@ -37,7 +37,7 @@ from PyPoE.wiki.parser_base import (
     get_language,
     wiki_reader,
 )
-from PyPoE.wiki.poe1.inter_wiki import INTER_WIKI_MAP, INTER_WIKI_RE, MAX_RE
+from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import TemplateMatch, find_template
 
@@ -347,49 +347,8 @@ def _page_text(page: object) -> str:
 
 
 def make_inter_wiki_links(string: str) -> str:
-    """
-    Formats the given string according to the predefined inter wiki formatting
-    rules and returns it.
-
-    Parameters
-    ----------
-    string : str
-        String to format
-
-    Returns
-    -------
-    str
-        String formatted with inter wiki links
-    """
-
-    language = get_language()
-    _inter_wiki = INTER_WIKI_RE.get(language)
-    if _inter_wiki is None:
-        return string
-
-    mapping = INTER_WIKI_MAP[language]
-
-    for i, regex in enumerate(_inter_wiki):
-        out = []
-        last_index = 0
-        for match in regex.finditer(string):
-            text = match.group("text")
-            # Offset by 1 to account for text group
-            index = match.groups().index(text, 1) - 1
-            data = mapping[i * MAX_RE + index][1]
-            link = data["link"].format(text=text)  # Replace {text} placeholder in link with text
-            out.append(string[last_index : match.start("text")])
-            if link == text:
-                out.append("[[%s]]" % link)
-            else:
-                out.append("[[%s|%s]]" % (link, text))
-
-            last_index = match.end("text")
-
-        out.append(string[last_index:])
-        string = "".join(out)
-
-    return string
+    """Add wiki links in languages with known link rules."""
+    return link_english(string) if get_language() == "English" else string
 
 
 def strip_keywords(text: str) -> str:

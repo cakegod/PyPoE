@@ -14,6 +14,7 @@ from collections import OrderedDict, defaultdict
 from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import copy
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import cached_property
@@ -1317,27 +1318,8 @@ class TranslationResult(TranslationReprMixin[object]):
         return zip(self.missing_ids, self.missing_values, strict=False)
 
 
-class _TranslationEntries:
-    """An ordered list during parsing, indexed by stat IDs for cheap overrides."""
-
-    def __init__(self) -> None:
-        self.ordered: dict[int, Translation] = {}
-        self.by_ids: dict[tuple[TranslationId, ...], dict[int, Translation]] = {}
-        self.next_index = 0
-
-    def append(self, entry: Translation) -> None:
-        index = self.next_index
-        self.next_index += 1
-        self.ordered[index] = entry
-        self.by_ids.setdefault(tuple(entry.ids), {})[index] = entry
-
-    def remove(self, entry: Translation) -> None:
-        matches = self.by_ids.get(tuple(entry.ids), {})
-        for index, candidate in matches.items():
-            if candidate == entry:
-                del self.ordered[index]
-                del matches[index]
-                return
+# Keep the original order, with constant-time removal by object identity.
+_TranslationEntries = dict[int, Translation]
 
 
 class TranslationFile(AbstractFileReadOnly[None]):
@@ -1360,7 +1342,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
         is only one.
     """
 
-    __slots__ = ["_translations", "_hash", "_base_dir", "_parent", "_included", "_removed"]
+    __slots__ = [
+        "_translations",
+        "_hash",
+        "_base_dir",
+        "_parent",
+        "_included",
+        "_removed",
+        "_next_index",
+    ]
 
     _VIRTUAL_STAT_LOOKUP = {
         "corrosive_shroud_maximum_stored_poison_damage": "virtual_plague_bearer_maximum_stored_poison_damage"
@@ -1408,6 +1398,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if parent is not a TranslationFileCache
         """
         self._translations: list[Translation] = []
+        self._next_index = 0
         self._included: TranslationFile | None = None
         self._removed: set[int] = set()
         self._hash: dict[TranslationId, list[Translation]] = {}
@@ -1505,8 +1496,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
             language = following["language"]
 
     def _read(self, buffer, *args, **kwargs):
-        translation_index = 0
-        entries = _TranslationEntries()
+        self._next_index = 0
+        entries: _TranslationEntries = {}
         self._hash.clear()
         self._included = None
         self._removed.clear()
@@ -1517,39 +1508,32 @@ class TranslationFile(AbstractFileReadOnly[None]):
             match_next = regex_tokens.search(data, match.end())
             if match["description"]:
                 end = match_next.start() if match_next else len(data)
-                translation = self._read_description(data, match, end, translation_index)
+                translation = self._read_description(data, match, end, self._next_index)
+                self._next_index += 1
                 if translation is not None:
-                    entries.append(translation)
-                    for translation_id in translation.ids:
-                        self._add_translation_hashed(translation_id, translation, entries)
-                translation_index += 1
+                    self._add(translation, entries)
             elif match.group("no_description"):
                 self._remove_translation_hashed(
                     TranslationId(match.group("no_description")), entries
                 )
             elif match.group("include"):
                 if self._parent:
-                    # Not sure if \ instead of / in include file path is valid - only seen in unused files
-                    # Normalizing all path separators to / seems safe though
                     include_file = match.group("include").replace("\\", "/")
-                    other_tf = self._parent.get_file(include_file)
+                    other = self._parent.get_file(include_file)
                     # Skill-specific files typically start with the same huge
                     # dictionary. Keep only local overrides for forward lookups.
                     if (
                         self._parent.share_includes
-                        and not translation_index
+                        and not self._next_index
                         and data.count('include "') == 1
                     ):
-                        self._included = other_tf
-                        translation_index = other_tf._size()
+                        self._included = other
+                        self._next_index = other._next_index
                     else:
-                        self._merge(other_tf, entries)
-                        translation_index += len(other_tf.translations)
+                        self._merge(other, entries)
                 elif self._base_dir:
-                    real_path = os.path.join(self._base_dir, match.group("include"))
-                    other_tf = TranslationFile(real_path, base_dir=self._base_dir)
-                    self._merge(other_tf, entries)
-                    translation_index += len(other_tf.translations)
+                    path = os.path.join(self._base_dir, match.group("include"))
+                    self._merge(TranslationFile(path, base_dir=self._base_dir), entries)
                 else:
                     warnings.warn(
                         "Translation file includes other file, but no base_dir "
@@ -1557,11 +1541,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                         TranslationWarning,
                     )
             match = match_next
-        self._translations = list(entries.ordered.values())
-
-    def _size(self) -> int:
-        inherited = self._included._size() if self._included is not None else 0
-        return inherited - len(self._removed) + len(self._translations)
+        self._translations = list(entries.values())
 
     def _lookup(self, key: TranslationId) -> list[Translation] | None:
         local = self._hash.get(key)
@@ -1610,30 +1590,41 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _remove_translation_hashed(
         self, translation_id: TranslationId, entries: _TranslationEntries
     ) -> None:
-        for old_translation in self._lookup(translation_id) or ():
-            self._discard(old_translation, entries)
-        if self._included is not None:
-            self._hash[translation_id] = []
-        else:
-            self._hash.pop(translation_id, None)
+        for old in self._lookup(translation_id) or ():
+            self._discard(old, entries)
+            # A compound description must disappear from every lookup.
+            for key in old.ids:
+                remaining = [entry for entry in self._lookup(key) or () if entry is not old]
+                if remaining or self._included is not None:
+                    self._hash[key] = remaining
+                else:
+                    self._hash.pop(key, None)
 
     def _discard(self, old: Translation, entries: _TranslationEntries) -> None:
         if self._included is not None and old.parent is not self:
             self._removed.add(id(old))
         else:
-            entries.remove(old)
+            entries.pop(id(old), None)
+
+    def _add(self, entry: Translation, entries: _TranslationEntries) -> None:
+        entries[id(entry)] = entry
+        for key in entry.ids:
+            self._add_translation_hashed(key, entry, entries)
 
     def _add_translation_hashed(
         self, translation_id: TranslationId, translation: Translation, entries: _TranslationEntries
     ) -> None:
         existing = self._lookup(translation_id) or []
         for previous in existing:
+            if previous is translation:
+                return
             if previous.quality_only != translation.quality_only:
                 continue
             if (
                 translation == previous
                 and translation._localization_hash == previous._localization_hash
             ):
+                entries.pop(id(translation), None)
                 return
             if translation.ids == previous.ids:
                 self._hash[translation_id] = [
@@ -1644,39 +1635,23 @@ class TranslationFile(AbstractFileReadOnly[None]):
             warnings.warn(f'Duplicate id "{translation_id}"', DuplicateIdentifierWarning)
         self._hash[translation_id] = [*existing, translation]
 
-    def merge(self, other: "TranslationFile"):
-        """
-        Merges the current translation file with another translation file.
-
-        Parameters
-        ----------
-        other : TranslationFile
-            other TranslationFile object to merge with
-
-
-        Returns
-        -------
-        None
-        """
-
+    def merge(self, other: "TranslationFile") -> None:
+        """Append descriptions in source order without changing the source file."""
         if not isinstance(other, TranslationFile):
-            TypeError("Wrong type: %s" % type(other))
-        entries = _TranslationEntries()
-        for trans in self.translations:
-            entries.append(trans)
+            raise TypeError("Expected a TranslationFile")
+        entries = {id(t): t for t in self.translations}
         self._merge(other, entries)
-        self.translations[:] = entries.ordered.values()
+        self._translations[:] = entries.values()
 
     def _merge(self, other: "TranslationFile", entries: _TranslationEntries) -> None:
-        translation_count = len(entries.ordered)
-        for trans in other.translations:
-            entries.append(trans)
-        for trans_id, values in other.translations_hash.items():
-            if len(values) == 0:
-                self._remove_translation_hashed(trans_id, entries)
-            for trans in values:
-                trans.tf_index += translation_count
-                self._add_translation_hashed(trans_id, trans, entries)
+        # A description can cover several stat IDs. Offset it once, counting
+        # even the slots of hidden or overridden descriptions in both files.
+        for entry in other.translations:
+            if self._next_index:
+                entry = copy(entry)
+                entry.tf_index += self._next_index
+            self._add(entry, entries)
+        self._next_index += other._next_index
 
     @overload
     def get_translation(

@@ -581,6 +581,50 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(capsys
     assert capsys.readouterr().out == ""
 
 
+def test_merge_offsets_each_description_once_and_keeps_cached_order():
+    source = translations.TranslationFile()
+    source.read(
+        (
+            'description\n 2 str dex\n 1\n # # "Both {0} {1}"\n'
+            'description\n 1 int\n 1\n # "Int {0}"\n'
+        ).encode("utf-16")
+    )
+    for _ in range(2):
+        target = translations.TranslationFile()
+        target.read('description\n 1 life\n 1\n # "Life {0}"\n'.encode("utf-16"))
+        target.merge(source)
+        result = target.get_translation(
+            ["life", "str", "dex", "int"], [1, 2, 3, 4], full_result=True
+        )
+        assert result.lines == ["Life 1", "Both 2 3", "Int 4"]
+        assert result.tf_indices == [0, 1, 2]
+        assert [entry.tf_index for entry in source.translations] == [0, 1]
+
+
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_merged_stat_order_accounts_for_removed_entries(tmp_path, share_includes):
+    root = tmp_path / "Data" / "StatDescriptions"
+    root.mkdir(parents=True)
+    (root / "base.csd").write_text(
+        'description\n 2 old companion\n 1\n # # "Old {0} {1}"\n'
+        'description\n 1 life\n 1\n # "Life {0}"\n'
+        "no_description old\n",
+        encoding="utf-16",
+    )
+    (root / "child.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\ndescription\n 1 mana\n 1\n # "Mana {0}"\n',
+        encoding="utf-16",
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
+    )
+    child = cache["child.csd"]
+    result = child.get_translation(["life", "mana"], [5, 6], full_result=True)
+    assert result.tf_indices == [1, 2]
+    assert child.get_translation(["companion"], [1]) == []
+    assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
+
+
 def test_custom_hidden_is_a_marker_not_text(tmp_path):
     source = tmp_path / "custom.csd"
     source.write_text(

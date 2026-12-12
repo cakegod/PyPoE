@@ -273,9 +273,19 @@ code change: −813 lines. The 1.0 record is `cbe41316...` from
 `page-hash-baseline.md`; the stale `b1fc5ddb...` in `page_hash.py` was
 corrected in this pass.
 
-The 1.0.0.2.5 gate now runs: 30,968 pages, 0 failures, 23,438,688 bytes and
-`9a76ab00...`, with a CPU minimum of 26.900 s. The 0.5.5.10 gate is retired
-because its data is off the CDN. See `docs/history/page-hash-baseline.md`.
+The live gate is PoE 2 1.0.0.2.6: 30,968 pages, 0 failures, 23,438,688 bytes
+and `9a76ab00...`. It is identical to the kept 1.0.0.2.5 record. The CPU
+baseline is 34.695 s, the minimum of three runs at `7950efb2`; the limit is
+38.165 s. The 0.5.5.10 gate is retired because its data is off the CDN. See
+`docs/history/page-hash-baseline.md`.
+
+## Gate schedule
+
+From 2026-12-12, a commit runs the suite, `ruff check`, `ruff format --check`,
+`ty check` and the CPU benchmark. The PoE 2 page hash runs at least every
+third commit. The full PoE 1 page gate runs once at the end of each turn and
+before a release, not on every commit. Each turn's report says when every gate
+last ran.
 
 ## PoE 1 wiki layer work
 

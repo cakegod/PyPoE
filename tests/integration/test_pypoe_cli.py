@@ -240,6 +240,6 @@ def test_typo_suggestions_are_local_to_the_task(pypoe, words, hint):
 def test_gem_help_needs_no_client_or_config(pypoe, tmp_path):
     result = pypoe("gem")
     assert result.returncode == 0
-    assert "1.0.0.2.5" in result.stdout
+    assert "1.0.0.2.6" in result.stdout
     assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
     assert not list((tmp_path / "home").iterdir())

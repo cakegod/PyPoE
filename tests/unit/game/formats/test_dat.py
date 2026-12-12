@@ -368,8 +368,9 @@ def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_di
 
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
-def test_relations_and_enums(rr_temp_dir, wrapped, deferred):
-    rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred)
+@pytest.mark.parametrize("defer_cells", [False, True])
+def test_relations_and_enums(rr_temp_dir, wrapped, deferred, defer_cells):
+    rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred, defer_cells=defer_cells)
     main = rr["Main.dat"]
     assert main is rr.get_file("Data/Main.dat").reader
     for i, row in enumerate(main):

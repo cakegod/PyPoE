@@ -13,12 +13,14 @@ from enum import Enum, auto
 from functools import partial
 from io import BytesIO
 from typing import (
+    Generic,
     Literal,
     NamedTuple,
     NewType,
     Protocol,
     TypeAlias,
     TypedDict,
+    TypeVar,
     Union,
     cast,
 )
@@ -302,12 +304,15 @@ class DatRecordParent(Protocol):
     def specification(self) -> TableSpec: ...
 
 
-class DatRecord(list):
+_Parent = TypeVar("_Parent", bound=DatRecordParent)
+
+
+class DatRecord(list, Generic[_Parent]):
     """Table row with positional, named and virtual column lookups."""
 
     __slots__ = ("parent", "rowid")
 
-    def __init__(self, parent: DatRecordParent, rowid: int) -> None:
+    def __init__(self, parent: _Parent, rowid: int) -> None:
         super().__init__()
         self.parent = parent
         self.rowid = RowId(rowid)
@@ -362,7 +367,7 @@ class DatRecord(list):
 _UNREAD = object()
 
 
-class _DeferredDatRecord(DatRecord):
+class _DeferredDatRecord(DatRecord["Table"]):
     """Decode and resolve only the cells an exporter needs."""
 
     __slots__ = ["_resolved"]
@@ -374,7 +379,7 @@ class _DeferredDatRecord(DatRecord):
         self._resolved = 0
 
     def _cell(self, index: int):
-        table = cast("Table", self.parent)
+        table = self.parent
         value = list.__getitem__(self, index)
         if value is _UNREAD:
             value = self[index] = table.raw_cell(self.rowid, index)
@@ -389,7 +394,8 @@ class _DeferredDatRecord(DatRecord):
         if isinstance(item, str):
             column = self.parent.table_columns.get(item)
             if column is not None:
-                return _unwrap(self._cell(column["index"]))
+                value = self._cell(column["index"])
+                return _unwrap(value) if self.parent.use_dat_value else value
         elif isinstance(item, slice):
             return [self._cell(i) for i in range(*item.indices(len(self)))]
         elif isinstance(item, int) and -len(self) <= item < len(self):
@@ -594,20 +600,23 @@ class Table(ReprMixin):
         data: tuple[int, ...] | None = None,
     ) -> CastResult:
         """Read one cell, retaining offsets and parent links only in DatValue mode."""
+        if cell.kind is CastType.VALUE:
+            value = (
+                data[0] if data is not None else cell.layout.unpack_from(self._file_raw, offset)[0]
+            )
+            if value in _NULL_VALUES:
+                value = None
+            return (
+                DatValue(value, offset, cell.layout.size, parent, spec)
+                if self.use_dat_value
+                else value
+            )
         if cell.kind is CastType.STRING:
             text, size = self._read_string(offset)
             return DatValue(text, offset, size, parent, spec) if self.use_dat_value else text
 
         if data is None:
             data = cell.layout.unpack_from(self._file_raw, offset)
-        if cell.kind is CastType.VALUE:
-            value = None if data[0] in _NULL_VALUES else data[0]
-            return (
-                DatValue(value, offset, cell.layout.size, parent, spec)
-                if self.use_dat_value
-                else value
-            )
-
         if not self.use_dat_value and cell.kind is CastType.LIST and not data[0]:
             return []
         target = cell.target

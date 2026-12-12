@@ -10,7 +10,6 @@ from pathlib import Path
 
 from PyPoE.cli import console as core
 from PyPoE.cli.gem_audit import GemBuild, project_gems
-from PyPoE.wiki.poe2.batch import release_memory
 from PyPoE.wiki.poe2.builders import release_jobs
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.page import PageResult
@@ -86,7 +85,7 @@ def _build_job(
             "fetched_at": source.fetched_at,
             "reference_only": True,
         }
-    for number, (args.start, args.end) in enumerate(job.windows(source), 1):
+    for args.start, args.end in job.windows(source):
         try:
             pages = job.command.build(source, args)
         except Exception as exc:
@@ -101,8 +100,6 @@ def _build_job(
                 inventory.failures.append(
                     (topic, page.out_file or job.name, f"{type(exc).__name__}: {exc}")
                 )
-        if number % 8 == 0:
-            release_memory()
 
 
 def build_inventory(
@@ -140,7 +137,6 @@ def build_inventory(
             )
             inventory.add_gems(gems)
             del gems, audit
-            release_memory()
         for job in release_jobs():
             topic = (
                 "modules" if job.name.startswith("lua ") else _JOB_TOPICS.get(job.name, job.name)
@@ -155,6 +151,4 @@ def build_inventory(
                 if debug:
                     raise
                 inventory.failures.append((topic, job.name, f"{type(exc).__name__}: {exc}"))
-            finally:
-                release_memory()
     return inventory

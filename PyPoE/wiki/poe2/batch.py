@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import ctypes
 import gc
 import json
 import os
@@ -127,18 +126,6 @@ class MemorySampler:
         self._thread.join(timeout=1)
 
 
-def release_memory(level: int = 2, trim: bool = True) -> None:
-    """Drop cyclic result objects and return freed heap pages to the OS."""
-    gc.collect(level)
-    if not trim:
-        return
-    try:
-        libc = ctypes.CDLL("libc.so.6")
-        libc.malloc_trim(0)
-    except (AttributeError, OSError):
-        pass
-
-
 def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
@@ -249,16 +236,12 @@ class AllCommandHandler:
             if job.optional_table:
                 return f"optional table {job.table} missing"
             raise
-        for number, (args.start, args.end) in enumerate(windows, 1):
+        for args.start, args.end in windows:
             counts.add(
                 self._render_result(job.command.build(source, args), titles, fail_fast, files)
             )
             if counts.failures and fail_fast:
                 break
-            if number % 8 == 0:
-                release_memory()
-            elif number % 4 == 0:
-                release_memory(level=0, trim=False)
         return None
 
     def run(self, args: argparse.Namespace) -> int:
@@ -318,8 +301,6 @@ class AllCommandHandler:
                         f"Builder {job.name} failed: {type(exc).__name__}: {exc} (data root: {base_path})",
                         msg=Msg.error,
                     )
-                finally:
-                    release_memory()
 
                 elapsed = time.perf_counter() - start
                 results.append(BuilderReport(job.name, counts, elapsed, reason))
@@ -339,6 +320,10 @@ class AllCommandHandler:
                 if counts.failures and args.fail_fast:
                     break
 
+        # Rows refer back to their tables. Release those cycles once the shared
+        # context is no longer needed, before another export can start.
+        del data
+        gc.collect()
         total_time = time.perf_counter() - started
         if resource is not None:
             peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0

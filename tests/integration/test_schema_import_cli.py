@@ -3,10 +3,13 @@ import json
 import struct
 import subprocess
 import sys
+from argparse import Namespace
 
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
+from PyPoE.game.schemas import load
+from PyPoE.game.schemas.generator.import_schema import generate
 
 
 def _column(name, type_, **changes):
@@ -92,3 +95,31 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     assert row["Area1"]["Value"] == 42
     assert row["WorldAreasKey"] is row["Area1"]
     assert row["WeightMin"] == 2 and row["WeightMax"] == 8
+
+
+def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_table(tmp_path):
+    source, output = tmp_path / "schema.json", tmp_path / "schema.py"
+    description = 'A "quoted" path\nData\\New'
+    columns = [
+        _column('Display"Name', "string", description=description),
+        _column(None, "i32", interval=True),
+        _column(None, "bool"),
+        _column(None, "i32"),
+        _column(None, "bool"),
+    ]
+    tables = [{"name": name, "validFor": 3, "columns": columns} for name in ("Z", "A")]
+    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    generate(Namespace(source=str(source), output=output, game=1, adapt_version=[]))
+
+    spec = load(path=output)
+    assert list(spec) == ["A.dat", "Z.dat"]
+    for table in spec.values():
+        assert list(table.fields) == [
+            'Display"Name',
+            "Unknown0Min",
+            "Unknown0Max",
+            "Flag0",
+            "Unknown1",
+            "Flag1",
+        ]
+        assert table.fields['Display"Name'].description == description

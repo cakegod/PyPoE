@@ -77,8 +77,9 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
 def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, fail_fast):
     calls = []
 
-    def broken_page():
-        raise ValueError("bad page")
+    class BrokenPage(PageResult):
+        def render(self):
+            raise ValueError("bad page")
 
     class Broken:
         def __init__(self, **kwargs):
@@ -86,7 +87,7 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
 
         def by_rowid(self, args):
             calls.append((args.start, args.end))
-            return [PageResult(broken_page if args.start == 0 else "OK")]
+            return [BrokenPage("") if args.start == 0 else PageResult("OK")]
 
     class Next:
         def __init__(self, **kwargs):

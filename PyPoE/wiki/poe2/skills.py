@@ -473,7 +473,6 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                     WikiCondition(data, parsed_args),
                     title="Skill:" + self._format_wiki_title(data["skill_id"]),
                     out_file=f"skill_{data['skill_id']}.txt",
-                    message="Skill updater",
                 )
 
         return pages

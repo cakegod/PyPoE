@@ -52,7 +52,6 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
                 MonsterWikiCondition(infobox, parsed_args),
                 title="Monster:" + self._format_wiki_title(metadata_id),
                 out_file=f"monster_{metadata_id.replace('/', '_')}.txt",
-                message="Monster updater",
             )
 
         return pages

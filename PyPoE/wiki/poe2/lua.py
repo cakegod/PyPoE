@@ -13,8 +13,8 @@ from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 
 class LuaFormatter:
     @classmethod
-    def format_module(cls, data, indent=0, br=True):
-        return f"local data = {cls.format_value(data, indent + 1, br)}\nreturn data"
+    def format_module(cls, data, br=True):
+        return f"local data = {cls.format_value(data, 1, br)}\nreturn data"
 
     @classmethod
     def format_module_group(cls, data, parts):
@@ -29,7 +29,7 @@ class LuaFormatter:
         return key if key.isidentifier() else f"['{key}']"
 
     @classmethod
-    def format_value(cls, value, indent=2, br=True, prev=None):
+    def format_value(cls, value, indent, br=True, prev=None):
         """Keep list items indented and dictionary values on the same line as their key."""
         pad = "\t" * (indent - 1)
         prefix = pad if prev == "list" else ""
@@ -58,9 +58,7 @@ class LuaFormatter:
 
 
 def _module(name: str, title: str, text: str) -> PageResult:
-    return PageResult(
-        text, f"lua_module_{name}.lua", (PageCandidate(f"Module:{title}"),), "Lua module updater"
-    )
+    return PageResult(text, f"lua_module_{name}.lua", (PageCandidate(f"Module:{title}"),))
 
 
 def _modules(section: str, tables: Mapping[str, object]) -> ExporterResult:

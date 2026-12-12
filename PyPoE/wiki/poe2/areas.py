@@ -110,7 +110,6 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 WikiCondition(infobox, parsed_args),
                 title="Area:" + self._format_wiki_title(game_id(area)),
                 out_file=f"area_{infobox['id']}.txt",
-                message="Area updater",
             )
 
         return pages

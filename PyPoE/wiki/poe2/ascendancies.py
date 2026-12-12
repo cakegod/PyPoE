@@ -58,7 +58,6 @@ class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
                 condition,
                 title=row["Name"],
                 out_file=f"ascendancy_{internal_name}.txt",
-                message="Ascendancy updater",
             )
 
         return pages

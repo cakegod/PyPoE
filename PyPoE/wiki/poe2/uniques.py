@@ -86,6 +86,5 @@ class UniquesParser:
                 ItemWikiCondition(self._infobox(row), parsed_args),
                 title=row["name"],
                 out_file=f"unique_{row['name'].replace('/', '_')}.txt",
-                message="Unique item exporter",
             )
         return result

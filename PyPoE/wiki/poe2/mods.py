@@ -83,7 +83,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 ModWikiCondition(infobox, parsed_args),
                 title="Modifier:" + self._format_wiki_title(game_id(mod)),
                 out_file=f"mod_{infobox['id']}.txt",
-                message="Mod updater",
             )
 
         return pages

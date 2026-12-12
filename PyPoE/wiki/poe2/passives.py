@@ -23,7 +23,6 @@ class WikiCondition(parser.WikiCondition):
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
-    _MESSAGE: ClassVar[str]
     _POE1_PREFIXES: ClassVar[tuple[str, ...]] = ()
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
@@ -52,7 +51,6 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
                 WikiCondition(self._infobox(row), parsed_args),
                 title="Passive Skill:" + self._format_wiki_title(passive_id),
                 out_file=f"passive_skill_{passive_id}.txt",
-                message=self._MESSAGE,
             )
         return pages
 
@@ -94,7 +92,6 @@ _FLAVOUR = Column(
 
 class PassiveSkillParser(BasePassiveSkillParser):
     _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
-    _MESSAGE = "Passive skill updater"
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
@@ -234,7 +231,6 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _PASSIVES_FILE_NAME = "AlternatePassiveSkills.datc64"
-    _MESSAGE = "Alternate passive skill updater"
     _POE1_PREFIXES = ("vaal_", "karui_", "maraketh_", "templar_", "eternal_")
 
     _COPY_KEYS: ColumnMap = (

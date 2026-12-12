@@ -1,4 +1,4 @@
-"""PoE 2 exceptions for item selection and wiki titles."""
+"""PoE 2 item data: selection exceptions, titles, levels and language strings."""
 
 from PyPoE.wiki.items import ItemTitles, numbered_items
 from PyPoE.wiki.selection import ItemExclusions

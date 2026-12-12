@@ -51,8 +51,6 @@ class ItemWikiCondition(WikiCondition):
     def _get_text(self, data: Mapping[str, object]) -> str:
         if self.cmdargs.format == "template":
             return format_item_infobox(data)
-        if "gem_format" in data:
-            raise ValueError("PoE 2 gems export only as compact Item wikitext; omit --format lua")
         return super()._get_text(data)
 
 
@@ -814,7 +812,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     ItemWikiCondition(fields, parsed_args),
                     title=None if gem else page,
                     out_file=f"item_{page}.txt",
-                    message="Item exporter",
                 )
 
                 if parsed_args.store_images:

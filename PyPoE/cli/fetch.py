@@ -25,6 +25,7 @@ from pathlib import Path
 
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import (
+    DEFAULT_BUILD,
     DEFAULT_CACHE_POE1,
     DEFAULT_CACHE_POE2,
     PatchVersion,
@@ -42,6 +43,7 @@ DEFAULT_TABLES_POE1 = (
 )
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
+CURRENT_URL = "https://data.exiledata.dev/current.json"
 
 
 class FetchGame(Enum):
@@ -59,6 +61,16 @@ class FetchGame(Enum):
     def cdn_url(self, patch: PatchVersion) -> str:
         base_url = BASE_URL_POE2 if self is FetchGame.POE2 else BASE_URL_POE1
         return base_url.format(patch=patch.value)
+
+
+def latest_build(game: FetchGame) -> PatchVersion:
+    """Return the live build for ``game``, or the pinned default when offline."""
+    try:
+        with urllib.request.urlopen(CURRENT_URL, timeout=5) as response:
+            games = json.load(response)["games"]
+        return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return DEFAULT_BUILD
 
 
 class FetchMode(Enum):

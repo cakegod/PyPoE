@@ -34,9 +34,12 @@ def _download(args: argparse.Namespace) -> int:
         if args.force
         else fetch.FetchMode.REUSE
     )
+    patch = args.patch
+    if patch is None:
+        patch = DEFAULT_BUILD if args.check else fetch.latest_build(game)
     request = fetch.FetchRequest(
         game,
-        args.patch or DEFAULT_BUILD,
+        patch,
         (args.cache or game.cache_root).expanduser().absolute(),
         tuple(args.table) if args.table else None,
         mode,
@@ -55,7 +58,7 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
         nargs="?",
         metavar="BUILD",
         type=PatchVersion.parse,
-        help=f"Exact build (PoE 2 default: {DEFAULT_BUILD.value}; required for PoE 1)",
+        help="Exact build (PoE 2 default: current live build; required for PoE 1)",
     )
     add_game(download)
     download.add_argument(

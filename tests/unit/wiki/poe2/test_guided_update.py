@@ -146,3 +146,23 @@ def test_wiki_edit_pins_page_account_and_revision(monkeypatch):
     assert args["assertuser"] == "Wiki Bot"
     assert args["assert"] == "user" and args["nocreate"] == 1 and args["maxlag"] > 0
     assert "basetimestamp" not in args
+
+
+def test_empty_or_malformed_plan_never_contacts_the_wiki(monkeypatch, tmp_path, capsys):
+    api = Mock()
+    monkeypatch.setattr(wiki_update, "WikiAPI", api)
+    path = tmp_path / "nested" / "edits.json"
+    Plan(PATCH, ()).write(path)
+    args = Namespace(plan=path, no_input=True)
+    assert wiki_update.update(args) == 0
+    assert "No changes to publish" in capsys.readouterr().out
+
+    data = json.loads(path.read_text())
+    data["edits"] = [{"title": "Incomplete edit"}]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="edit 1"):
+        wiki_update.update(args)
+    path.write_text("{")
+    with pytest.raises(ValueError, match="invalid plan JSON"):
+        wiki_update.update(args)
+    api.assert_not_called()

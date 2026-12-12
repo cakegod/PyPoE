@@ -208,3 +208,20 @@ def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source():
     assert check_stats(fields, owner, {1: level}, []) == [
         {"severity": "review", "check": "repeated_implicit_flags", "stats": ["never_freeze"]}
     ]
+
+
+def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, capsys):
+    import json
+    from collections import Counter
+
+    from PyPoE.cli.frontend import main_cli
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gem_audit, "pinned_index_sha256", lambda *_: "a" * 64)
+    build = gem_audit.GemBuild([], {}, Counter(error=1), 0)
+    monkeypatch.setattr(gem_audit, "project_gems", lambda *_: build)
+    assert main_cli(["gem", "check", "--data-dir", ".", "-o", "-"]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out)["counts"] == {"error": 1}
+    assert "Checking PoE 2 gems" in err
+    assert not (tmp_path / "-").exists()

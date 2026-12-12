@@ -5,6 +5,7 @@ import sys
 from itertools import chain
 from pathlib import Path
 
+from PyPoE.cli.arguments import output_directory
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion, resolve_data_root
 from PyPoE.wiki.poe2.release import TOPICS
@@ -50,7 +51,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-o",
         "--output",
-        type=Path,
+        type=output_directory,
         default=DEFAULT_CACHE_POE2 / "releases",
         metavar="DIR",
         help="Reports, plans and logs (default: %(default)s)",

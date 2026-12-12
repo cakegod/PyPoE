@@ -10,7 +10,7 @@ from pathlib import Path
 from colorama import colorama_text
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import CommandParser, Completion
+from PyPoE.cli.arguments import CommandParser, Completion, output_directory
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
@@ -196,7 +196,7 @@ def _updates(update: CommandParser) -> None:
         "--output",
         type=Path,
         metavar="FILE",
-        help="Save a plan for review and later publication",
+        help="Save a plan to a new file for review and publication",
     )
     preview.set_defaults(func=_update, plan=None)
     publish = actions.add_parser(
@@ -221,7 +221,7 @@ def _updates(update: CommandParser) -> None:
     audit.add_argument(
         "-o",
         "--output",
-        type=Path,
+        type=output_directory,
         default=Path("poe2wiki-audit"),
         metavar="DIR",
         help="Empty report directory (default: %(default)s)",
@@ -256,7 +256,7 @@ def _updates(update: CommandParser) -> None:
     site.add_argument(
         "-o",
         "--output",
-        type=Path,
+        type=output_directory,
         default=Path("poe2wiki-site"),
         metavar="DIR",
         help="Empty destination directory (default: %(default)s)",

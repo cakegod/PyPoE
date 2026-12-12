@@ -106,7 +106,9 @@ def _error_message(exc: Exception) -> str:
         return "Out of memory. Select fewer records or increase the memory limit."
     if isinstance(exc, OSError) and exc.filename and exc.strerror:
         return f"{exc.strerror}: {exc.filename}"
-    if isinstance(exc, (ValueError, OSError, RuntimeError)) and str(exc):
+    if isinstance(exc, (ValueError, OSError, RuntimeError, argparse.ArgumentTypeError)) and str(
+        exc
+    ):
         return str(exc)
     return f"{type(exc).__name__}: {exc}\nRun with --debug for a traceback."
 

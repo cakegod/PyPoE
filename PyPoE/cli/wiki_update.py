@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PyPoE.cli import fetch
+from PyPoE.cli.arguments import file_or_stdout
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import PatchVersion
 from PyPoE.game.formats.identity import Language
@@ -185,10 +186,21 @@ def _apply(api: WikiAPI, plan: Plan, interactive: bool) -> None:
 def update(args: argparse.Namespace) -> int:
     if args.plan is not None:
         interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
-        plan = Plan.read(args.plan)
+        plan = Plan.read(args.plan.expanduser())
+        if not plan.edits:
+            print("No changes to publish.")
+            return 0
         _apply(WikiAPI(), plan, interactive)
         return 0
 
+    if args.output is not None:
+        args.output = file_or_stdout(args.output)
+        if not args.output:
+            raise ValueError(
+                "Save the plan to a new file with -o FILE, or omit -o to preview only."
+            )
+        if args.output.exists() or args.output.is_symlink():
+            raise ValueError(f"Plan already exists: {args.output}. Choose a new file.")
     patch, pages = args.patch, args.pages
     api = WikiAPI()
     snapshots = [api.snapshot(title) for title in pages]

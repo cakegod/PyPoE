@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
+from PyPoE.cli.arguments import file_or_stdout
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.support.atomic import atomic_output
@@ -60,11 +61,10 @@ def review(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.parser import DataContext
     from PyPoE.wiki.poe2.runner import BuilderCommand
 
-    if args.output == Path("-"):
-        args.output = None
-    if args.output is not None:
-        args.output = args.output.expanduser()
-        if args.article and args.article.resolve() == args.output.resolve():
+    args.output = file_or_stdout(args.output)
+    if args.article:
+        args.article = args.article.expanduser()
+        if args.output and args.article.resolve() == args.output.resolve():
             raise ValueError("The report output must be separate from the article")
     if args.base_revision is not None:
         if not args.article:

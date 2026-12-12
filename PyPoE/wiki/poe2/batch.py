@@ -24,6 +24,7 @@ except ImportError:  # Windows
     resource = None
 
 from PyPoE.cli import console as core
+from PyPoE.cli.arguments import output_directory
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
@@ -150,7 +151,7 @@ def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
         "--output",
         dest="output_dir",
         metavar="DIR",
-        type=Path,
+        type=output_directory,
         help="Write pages and a manifest here (default: summary only)",
     )
     parser.set_defaults(func=run_batch, needs_config=True)

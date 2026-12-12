@@ -288,3 +288,37 @@ def test_table_search_suggests_a_real_name(pypoe):
     assert result.returncode == 1 and not result.stdout
     assert "Did you mean ItemClasses.dat?" in result.stderr
     assert "DatExportError" not in result.stderr
+
+
+def test_output_paths_checked_before_loading_or_fetching_data(pypoe, tmp_path):
+    existing = tmp_path / "existing"
+    existing.write_text("unchanged", encoding="utf-8")
+    for args, target, reason in (
+        (["export", "table", "ItemClasses"], tmp_path, "output file"),
+        (["export", "unique", "--all", "--split"], existing, "directory"),
+        (["gem", "export", "Ice Nova"], existing, "already exists"),
+        (["update", "preview", "Short Bow"], existing, "already exists"),
+        (["update", "site"], "-", "directory"),
+        (["export", "all"], "-", "directory"),
+    ):
+        result = pypoe(*args, "-o", target)
+        assert result.returncode in (1, 2) and not result.stdout
+        assert reason in result.stderr
+        assert "Traceback" not in result.stderr
+    assert existing.read_text() == "unchanged"
+    assert not (tmp_path / "-").exists()
+
+
+def test_schema_stdout_and_nested_file_match_and_protect_source(pypoe, tmp_path):
+    source = tmp_path / "schema.json"
+    original = '{"tables":[]}'
+    source.write_text(original, encoding="utf-8")
+    args = ["data", "schema", source, "-o"]
+    piped = pypoe(*args, "-")
+    assert piped.returncode == 0 and "Specification(" in piped.stdout
+    assert not (tmp_path / "-").exists()
+    output = tmp_path / "nested" / "schema.py"
+    assert pypoe(*args, output).returncode == 0
+    assert output.read_text(encoding="utf-8") == piped.stdout
+    assert pypoe(*args, source).returncode == 1
+    assert source.read_text() == original

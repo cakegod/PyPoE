@@ -85,8 +85,10 @@ indent-style = "space"
 [tool.pytest.ini_options]
 markers = [
     "slow: full-table specification checks; run with -m slow",
+    "live: tests that contact the game patch server; run with -m live",
+    "dependency: optional pytest-dependency metadata for live tests",
 ]
-addopts = "-m 'not slow'"
+addopts = "-m 'not slow and not live'"
 
 [tool.ty.environment]
 python-version = "3.11"

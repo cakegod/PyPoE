@@ -65,7 +65,8 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
     `uv run --locked pytest -q` runs the fast, offline suite in CI. Use
     `uv run --locked pytest -q -m slow` for the full-table specification checks
-    and set `PYPOE_DATA_DIR` to a game data cache.
+    and set `PYPOE_DATA_DIR` to a game data cache. Use
+    `uv run --locked pytest -q -m live` to opt in to patch-server tests.
 
     Parser property tests use Hypothesis and are part of the offline suite.
     `uv run --locked --extra parquet ty check` checks the entire repository,

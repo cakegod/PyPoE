@@ -22,6 +22,8 @@ gate covers the PoE 2 export.
 | Failures | **0** |
 | Stream bytes | **23,438,688** |
 | SHA-256 | `9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e` |
+| Page list | `.cache/pypoe2/1.0.0.2.5/pages.jsonl` |
+| Page list SHA-256 | `fc5f2c0168c34f978dff87ad5ed15427e9b62028bdf6bb91fb5fa99bfa05c241` |
 | CPU minimum | **26.900 s** |
 | CPU median | **27.060 s** |
 | CPU limit (+10%) | **29.590 s** |
@@ -68,15 +70,39 @@ The 1.0.0.2.5 run has **92 more pages** and **626,017 fewer bytes**.
   comes from the wiki refactors in the 49 commits before this pass, not from
   the hotfix.
 
-The old 1.0.0.1 run's per-builder counts were not recorded, and its cache is
-gone. The exact split of the 92 new pages is therefore **inferred**, not
-proven: it is consistent with the full mod table and the item pages above. A
-future comparison needs the old page list saved next to the hash.
+The old 1.0.0.1 run's per-builder counts were not recorded, and its cache and
+page list are gone. The exact split of the 92 new pages is therefore
+**inferred**, not proven: it is consistent with the full mod table and the item
+pages above. This inference is accepted. From now on a split is recorded only
+when the saved page list proves it. Without a page list, accept it only when
+every page can be named from builder evidence, and say so here.
 
 The hotfix itself changed no exported text. ExileData's 1.0.0.2.4 and
 1.0.0.2.5 archives differ only in `trade_stats` metadata and build stamps.
 Hotfix 3 fixed server and client behaviour (Earthquake aftershocks, Ravenous
 Swarm, instance and client crashes); it did not change a page value.
+
+## PoE 1 3.30.0.9 baseline
+
+The PoE 1 gate runs ten page builders and thirteen Lua modules with a saved
+page list. It never writes images or wiki pages.
+
+| Item | Value |
+| --- | --- |
+| Game | PoE 1 |
+| Patch | **3.30.0.9** |
+| Cache | `.cache/pypoe/3.30.0.9` |
+| Command | `.venv/bin/python tools/release/poe1_hash.py --patch 3.30.0.9` |
+| Pages | **78,218** |
+| Failures | **0** |
+| Stream bytes | **123,741,174** |
+| SHA-256 | `4cf20ab2628d702e5d4aaf77b5c60e67c1ea5d8be2cead8352fd15e6ca70fa79` |
+| Page list | `.cache/pypoe/3.30.0.9/pages.jsonl` |
+| Page list SHA-256 | `8dc692549cec000100e6ba0f32a91b4b49eb0339baae5caf021c3fabd8b22419` |
+
+The full download is 983 DAT tables plus the translation, item and passive
+graph files the builders read. A plain `pypoe data download 3.30.0.9 --game 1`
+fetches that set. The gate takes about four minutes on this host.
 
 ## Retired 0.5.5.10 baseline
 
@@ -153,6 +179,11 @@ Measured at `665b488e` on 2026-12-12 with three runs in one process on the
 
 **CPU median: 27.060 s. CPU minimum: 26.900 s. CPU limit (+10%): 29.590 s.**
 Use the first run for a clean RSS. Compare CPU seconds from now on.
+
+On 2026-12-12 at 08:45 the same run measured 34.7–37.3 s on both this tree and
+the old code at `d7bf4f43` (35.0 s). The host is slower than when 26.9 s was
+recorded. The limit stays at 29.590 s; the paired run shows no code regression.
+Re-measure when the host matches the recorded baseline.
 
 ```bash
 .venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.5

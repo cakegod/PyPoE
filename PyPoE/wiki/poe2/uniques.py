@@ -6,12 +6,10 @@ the game data. It never contacts the wiki.
 """
 
 import json
-import os
 from pathlib import Path
 
 from PyPoE import DATA_DIR
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
 from PyPoE.wiki.poe2.items import ItemWikiCondition
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.runner import BuilderCommand, output_pages
@@ -120,30 +118,8 @@ class UniquesHandler(ExporterHandler):
             default=[],
             help="Render only this unique name. Can be repeated.",
         )
-        self.parser.add_argument(
-            "-p",
-            "--print",
-            action="store_true",
-            help="Print the rendered pages.",
-        )
-        self.parser.add_argument(
-            "-wr",
-            "--write",
-            action="store_true",
-            help="Write rendered pages to the outdir.",
-        )
-        self.parser.add_argument(
-            "-d",
-            "--outdir",
-            default=None,
-            help="Destination directory for --write.",
-        )
-        self.parser.add_argument(
-            "--format",
-            choices=["template", "module"],
-            default="template",
-            help="Output format.",
-        )
+        self.add_output_arguments(self.parser)
+        self.add_format_argument(self.parser)
 
     def run(self, parsed_args):
         try:
@@ -154,10 +130,7 @@ class UniquesHandler(ExporterHandler):
             console(str(exc), msg=Msg.error)
             return 1
 
-        out_dir = parsed_args.outdir or config.option.get("out_dir") or os.getcwd()
-        if parsed_args.write:
-            os.makedirs(out_dir, exist_ok=True)
-        output_pages(result, parsed_args, out_dir)
+        output_pages(result, parsed_args, self.output_directory(parsed_args))
         console(
             "Rendered %s unique pages from %s (source %s, fetched %s)"
             % (len(result), parser.path, parser.source, parser.fetched_at)

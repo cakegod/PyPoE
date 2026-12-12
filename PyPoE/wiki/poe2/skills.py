@@ -14,7 +14,7 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
     legacy_level_keys,
@@ -35,92 +35,28 @@ class UntranslatedSkillStatWarning(MissingIdentifierWarning):
     """The stat has no display string; the wiki output retains its ID and value."""
 
 
-class SkillHandler(ExporterHandler):
+class SkillHandler(TemplateHandler):
+    images = True
+
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("skill", help="Skill data Exporter")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        skill_sub = self.parser.add_subparsers()
-
-        s_id = skill_sub.add_parser(
-            "by_id",
-            help="Extract skill information by id.",
+        commands = self.commands(sub_parser, "skill", "Export skill data")
+        self.add_id_subparser_filters(commands, SkillParser, command="by_id")
+        self.add_rowid_subparser_filters(commands, SkillParser, command="by_row")
+        by_name = self.add_command(
+            commands, "by_name", "Select by active skill name.", SkillParser, SkillParser.by_name
         )
-        self.add_default_parsers(
-            parser=s_id,
-            cls=SkillParser,
-            func=SkillParser.by_id,
+        by_name.add_argument("name", nargs="*", help="Visible names. Omit for all named skills.")
+        by_gem = self.add_command(
+            commands, "by_gem", "Select by gem name.", SkillParser, SkillParser.by_gem
         )
-        s_id.add_argument(
-            "skill_id",
-            help="Id of the area, can be specified multiple times.",
-            nargs="+",
-        )
-
-        # by row ID
-        s_rid = skill_sub.add_parser("by_row", help="Extract skills by rowid.")
-        self.add_default_parsers(
-            parser=s_rid,
-            cls=SkillParser,
-            func=SkillParser.by_rowid,
-        )
-        s_rid.add_argument(
-            "start",
-            help="Starting index",
-            nargs="?",
-            type=int,
-            default=0,
-        )
-        s_rid.add_argument(
-            "end",
-            nargs="?",
-            help="Ending index",
-            type=int,
-        )
-
-        # by skill name
-        s_name = skill_sub.add_parser("by_name", help="Extract skills by active skill name.")
-        self.add_default_parsers(
-            parser=s_name,
-            cls=SkillParser,
-            func=SkillParser.by_name,
-        )
-        s_name.add_argument(
-            "name",
-            help=(
-                "Visible name (i.e. the name you see in game). Can be "
-                "specified multiple times. If not specified all named "
-                "skills will be exported"
-            ),
-            nargs="*",
-            type=str,
-        )
-
-        # by gem name
-        s_gem = skill_sub.add_parser("by_gem", help="Extract skills by gem name.")
-        self.add_default_parsers(
-            parser=s_gem,
-            cls=SkillParser,
-            func=SkillParser.by_gem,
-        )
-        s_gem.add_argument(
-            "name",
-            help=(
-                "Gem name as displayed in game, or internal gem effect ID. "
-                "Quote names containing spaces. Omit names to export all gem effects."
-            ),
-            nargs="*",
-            type=str,
+        by_gem.add_argument(
+            "name", nargs="*", help="Gem names or effect IDs. Omit for all gem effects."
         )
 
     def add_default_parsers(self, *args, **kwargs):
         super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
         kwargs["parser"].add_argument(
-            "--allow-skill-gems",
-            action="store_true",
-            help="Disable the check that prevents skill gems skill from being exported.",
-            dest="allow_skill_gems",
+            "--allow-skill-gems", action="store_true", help="Include skills granted by skill gems."
         )
 
 

@@ -1,14 +1,17 @@
 import os
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 import pytest
 
+from PyPoE.cli.fetch import poe2_build
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
+from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.installation import PoEPath
-from PyPoE.game.schemas import load
+from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
 
@@ -20,41 +23,39 @@ _argparse_versions = {
     "generated": VERSION.GENERATED,
     "poe2": VERSION.POE2,
 }
-_detected_version = None
 
 
+@cache
 def get_version(config):
-    global _detected_version
     option = config.getoption("--poe-version")
     if option != "auto":
         return _argparse_versions[option]
-    if _detected_version is not None:
-        return _detected_version
-
-    data_dir = os.environ.get("PYPOE_DATA_DIR")
-    _detected_version = VERSION.GENERATED
-    if data_dir:
-        index_path = os.path.join(data_dir, "Bundles2", "_.index.bin")
-        if os.path.isfile(index_path):
-            index = Index()
-            index.read(index_path)
-            try:
-                index.get_file_record("Data/Balance/BaseItemTypes.datc64")
-            except FileNotFoundError:
-                pass
-            else:
-                _detected_version = VERSION.POE2
-    return _detected_version
+    root = os.environ.get("PYPOE_DATA_DIR")
+    if root and (index_path := Path(root) / Index.PATH).is_file():
+        index = Index(sparse_lookup=True)
+        index.read_local(str(index_path))
+        try:
+            index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+        except FileNotFoundError:
+            pass
+        else:
+            return VERSION.POE2
+    return VERSION.GENERATED
 
 
-# pytest generators
+@cache
+def get_specification(config):
+    version = get_version(config)
+    if version == VERSION.POE2 and (root := os.environ.get("PYPOE_DATA_DIR")):
+        return load_for_poe2_patch(poe2_build(Path(root)))
+    return load(version=version)
 
 
 def pytest_addoption(parser):
     parser.addoption(
         "--poe-version",
         action="store",
-        choices=[*list(_argparse_versions), "auto"],
+        choices=[*_argparse_versions, "auto"],
         default="auto",
         help=(
             "Target version of path of exile; auto detects PoE 2 from a "
@@ -65,30 +66,48 @@ def pytest_addoption(parser):
 
 def pytest_generate_tests(metafunc):
     if "dat_file_name" in metafunc.fixturenames:
-        file_names = list(load(version=get_version(metafunc.config)))
-
-        metafunc.parametrize("dat_file_name", file_names)
-    elif (
-        "unique_dat_file_name" in metafunc.fixturenames
-        and "unique_dat_field_name" in metafunc.fixturenames
-    ):
-        tests = []
-        for file_name, file_section in load(version=get_version(metafunc.config)).items():
-            for field_name, field_section in file_section.fields.items():
-                if not field_section.unique:
-                    continue
-                tests.append((file_name, field_name))
-
+        metafunc.parametrize("dat_file_name", list(get_specification(metafunc.config)))
+    if "unique_field" in metafunc.fixturenames:
         metafunc.parametrize(
-            ("unique_dat_file_name", "unique_dat_field_name"),
-            tests,
+            "unique_field",
+            [
+                (table, name)
+                for table, spec in get_specification(metafunc.config).items()
+                for name, field in spec.fields.items()
+                if field.unique
+            ],
+            ids=lambda pair: ".".join(pair),
         )
 
 
 @pytest.fixture(scope="session")
 def poe_version(request) -> VERSION:
-    v = get_version(request.config)
-    return v
+    return get_version(request.config)
+
+
+@pytest.fixture(scope="session")
+def game_specification(request):
+    return get_specification(request.config)
+
+
+@pytest.fixture(scope="session")
+def game_build(poe_path):
+    build = poe2_build(Path(poe_path))
+    return build.value if build else None
+
+
+@pytest.fixture(scope="session")
+def read_table(file_system, game_specification):
+    def read(name):
+        try:
+            path, raw = find_table(name, file_system.get_file, sequel=game_specification.sequel)
+        except FileNotFoundError as e:
+            pytest.skip(f"{e} (data root: {file_system.root_path})")
+        table = dat.DatFile(name, specification=game_specification)
+        table.read(file_path_or_raw=raw, use_dat_value=False, x64=table_is_64bit(path))
+        return table.reader
+
+    return read
 
 
 @pytest.fixture(scope="session")
@@ -112,7 +131,7 @@ def poe_path(poe_version: VERSION) -> str:
 
     pytest.skip(
         "Game data not found. Set PYPOE_DATA_DIR to a directory containing "
-        "Bundles2/_.index.bin (for example .cache/pypoe2/0.5.5.10), or install "
+        "Bundles2/_.index.bin (for example .cache/pypoe2/1.0.0.2.8), or install "
         "Path of Exile."
     )
 
@@ -123,14 +142,13 @@ def file_system(poe_path) -> FileSystem:
 
 
 @pytest.fixture(scope="session")
-def rr(file_system: FileSystem, poe_version: VERSION) -> dat.RelationalReader:
+def rr(file_system: FileSystem, game_specification) -> dat.RelationalReader:
     return dat.RelationalReader(
         path_or_file_system=file_system,
-        specification=load(version=poe_version),
+        specification=game_specification,
         read_options={
-            # When we use this, speed > dat value features
             "use_dat_value": False,
-            "x64": poe_version == VERSION.POE2,
+            "x64": game_specification.sequel == 2,
         },
         raise_error_on_missing_relation=False,
     )

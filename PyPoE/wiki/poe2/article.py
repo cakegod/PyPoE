@@ -36,7 +36,7 @@ class ArticleTemplate:
     def fields(self) -> dict[str, str]:
         return {key: str(param.value).strip() for key, param in self.params.items()}
 
-    def merge(self, source: "ArticleTemplate", owned: set[str]) -> str:
+    def merge(self, source: "ArticleTemplate", owned: set[str], *, regroup: bool = False) -> str:
         """Replace one complete group, including stale keys, in generated order."""
         before, after = self.fields, source.fields
         changed = {key for key in owned if before.get(key) != after.get(key)}
@@ -45,6 +45,15 @@ class ArticleTemplate:
         for key in changed & self.params.keys():
             if self.params[key].value.filter_comments():
                 raise ValueError(f"Field {key} contains an editor comment")
+        if not regroup:
+            for key in changed & self.params.keys() & source.params.keys():
+                replace_value(self.params[key], after[key])
+            self.template.params[:] = [
+                param for key, param in self.params.items() if key not in owned or key in after
+            ] + [
+                param for key, param in source.params.items() if key in owned and key not in before
+            ]
+            return str(self.code)
         group = [param for key, param in source.params.items() if key in owned]
         kept = []
         for key, param in self.params.items():
@@ -55,3 +64,10 @@ class ArticleTemplate:
                 group = []
         self.template.params[:] = kept + group
         return str(self.code)
+
+
+def replace_value(param: Parameter, value: str) -> None:
+    original = str(param.value)
+    leading = original[: len(original) - len(original.lstrip())]
+    trailing = original[len(original.rstrip()) :] if original.strip() else ""
+    param.value = leading + value + trailing

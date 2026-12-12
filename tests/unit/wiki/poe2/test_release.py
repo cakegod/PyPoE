@@ -1,0 +1,133 @@
+from dataclasses import replace
+
+import pytest
+
+from PyPoE.cli.data_paths import DEFAULT_BUILD
+from PyPoE.cli.release_build import build_inventory
+from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.poe2.parser import DataContext
+from PyPoE.wiki.poe2.release import ItemIndex, ItemKey, Projection
+from PyPoE.wiki.poe2.update_api import Snapshot
+
+
+@pytest.mark.parametrize(
+    ("topic", "namespace", "template", "identity", "old", "new", "manual"),
+    [
+        (
+            "items",
+            0,
+            "Item",
+            "metadata_id=Metadata/Items/Bow|class_id=Bow",
+            "physical_damage_max=3",
+            "physical_damage_max=17",
+            "inventory_icon=Custom",
+        ),
+        (
+            "mods",
+            10004,
+            "Mod",
+            "id=Mod",
+            "stat1_id=old|stat2_id=removed|stat2_min=50|spawn_weight1_tag=x|spawn_weight1_value=3",
+            "stat1_id=new",
+            "tier_text=Editor",
+        ),
+        (
+            "passives",
+            10002,
+            "Passive skill",
+            "id=Node",
+            "stat1_id=old|tree1_id=old|tree1_connections=A,B|is_keystone=True",
+            "stat1_id=new",
+            "is_in_game=True",
+        ),
+        (
+            "areas",
+            10012,
+            "Area",
+            "id=T1",
+            "area_level=3|has_waypoint=True",
+            "area_level=0",
+            "screenshot=Old",
+        ),
+        (
+            "ascendancies",
+            0,
+            "Ascendancy class",
+            "name=Deadeye",
+            "flavour_text=old",
+            "flavour_text=new",
+            "custom=Other",
+        ),
+    ],
+)
+def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
+    topic, namespace, template, identity, old, new, manual
+):
+    prefix = "Lead\n{{" + template + "|" + identity + "|"
+    suffix = "|" + manual + "|release_version=Early|custom2={{Link|a|b}}}}\n{{Todo|review}}\n"
+    base = Snapshot("Page", 5, 6, prefix + old + suffix, "now", namespace)
+    source = "{{" + template + "|" + identity + "|" + new + "}}"
+    page = Projection(topic, base.title, source)
+    result = page.merge(base)
+    assert result == prefix + new + suffix
+    assert page.merge(replace(base, text=result)) == result
+    assert page.merge(replace(base, text="", page_id=0, revision=0)) == source
+    with pytest.raises(ValueError, match="namespace"):
+        page.merge(replace(base, namespace=123))
+    with pytest.raises(ValueError, match="bot restrictions"):
+        page.merge(replace(base, text="{{Nobots}}" + base.text))
+
+
+def test_legacy_ascendancy_id_changes_only_for_the_matching_class():
+    base = Snapshot("Deadeye", 3, 5, "{{Ascendancy class|name=Ranger1}}", "time")
+    source = Projection(
+        "ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye}}", internal_name="Ranger1"
+    )
+    assert source.merge(base) == source.text
+    with pytest.raises(ValueError, match="identity"):
+        replace(source, internal_name="Ranger2").merge(base)
+
+
+def test_discovery_uses_game_ids_and_refuses_alias_collisions():
+    source = Projection("gems", "Old", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    current = Snapshot(
+        "Renamed", 10, 123, "{{Item|metadata_id=Metadata/Gem|skill_id=Effect}}", "now"
+    )
+    other = Snapshot("Old", 0, 0, "", "now")
+    index = ItemIndex()
+    index.add(current)
+    [match] = index.resolve([source], {source.title: other})
+    assert match.page == current
+    second = replace(source, title="Another", key=ItemKey("Metadata/Gem", "Effect", "B"))
+    matches = list(index.resolve([source, second], {}))
+    assert all(m.reason == "Ambiguous wiki identity" for m in matches)
+    aliases = [Projection("areas", name, "") for name in ("X", "Y")]
+    assert all(m.reason for m in index.resolve(aliases, {"X": current, "Y": current}))
+
+
+def test_current_variant_id_disambiguates_shared_effects():
+    a = Projection("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))
+    index = ItemIndex()
+    for i, variant in enumerate(("B", "A"), 1):
+        index.add(
+            Snapshot(
+                "Renamed " + variant,
+                i,
+                123,
+                "{{Item|metadata_id=Metadata/Gem|skill_id=Effect|gem_effect_id=" + variant + "}}",
+                "now",
+            )
+        )
+    assert [m.page.title for m in index.resolve([a, b], {}) if m.page] == ["Renamed A", "Renamed B"]
+
+
+def test_bundled_unique_inventory_is_comparison_only(tmp_path):
+    inventory = build_inventory(
+        DataContext(str(tmp_path), Language("English"), DEFAULT_BUILD), {"uniques"}, tmp_path, ""
+    )
+    assert inventory.failures == []
+    assert inventory.sources["uniques"]["reference_only"]
+    page = next(p for p in inventory.pages["uniques"] if p.title == "Widowhail")
+    with pytest.raises(ValueError, match="no verified client build"):
+        page.merge(Snapshot(page.title, 12, 45, page.text, "now"))

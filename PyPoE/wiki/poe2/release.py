@@ -1,0 +1,210 @@
+"""The contract between the client builders and the pages PoE2Wiki maintains."""
+
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass
+
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.gem_review import item_identity, merge_gem
+from PyPoE.wiki.poe2.update_api import Snapshot
+
+
+@dataclass(frozen=True, slots=True)
+class Family:
+    template: str
+    namespace: int
+    # Fields whose absence is meaningful. Never delete an arbitrary old argument.
+    optional: str = ""
+    series: str = ""
+
+    def owned(self, before: dict[str, str], after: dict[str, str]) -> set[str]:
+        keys = set(after).union(self.optional.split())
+        if self.series:
+            keys.update(key for key in before if re.fullmatch(self.series, key))
+        keys.difference_update(
+            {
+                "id",
+                "release_version",
+                "removal_version",
+                "is_in_game",
+                "icon",
+                "screenshot",
+                "tier_text",
+                "entry_text",
+            }
+        )
+        if self.template == "Item":
+            keys.difference_update(_ITEM_EDITOR_FIELDS)
+            keys = {
+                key
+                for key in keys
+                if not re.fullmatch(r"inherent_skill\d+_(?:min|max)_level", key)
+                or key not in before
+            }
+        if "tags" in after and set(after["tags"].split(", ")) == set(
+            before.get("tags", "").split(", ")
+        ):
+            keys.discard("tags")
+        return keys
+
+
+_ITEM_EDITOR_FIELDS = frozenset(
+    """name name_list metadata_id base_item_id class_id rarity_id inventory_icon skill_icon
+    skill_card_cover drop_enabled drop_rarities_ids drop_text quality frame_type""".split()
+)
+_STATS = r"stat[1-9]\d*_(?:id|min|max|value)"
+FAMILIES = {
+    "gems": Family("Item", 0),
+    "items": Family("Item", 0, series=r"implicit[1-9]\d*"),
+    "mods": Family(
+        "Mod",
+        10004,
+        "mod_groups mod_type required_level granted_buff_id granted_buff_value granted_skill tags",
+        _STATS + r"|spawn_weight[1-9]\d*_(?:tag|value)",
+    ),
+    "passives": Family(
+        "Passive skill",
+        10002,
+        """is_keystone is_notable is_multiple_choice is_multiple_choice_option is_jewel_socket
+        is_ascendancy_starting_node is_atlas_starting_node is_icon_only is_attribute is_free
+        is_atlas_passive skill_points weapon_points_granted buff_id granted_skill ascendancy_class
+        atlas_sub_tree connections stat_text""",
+        _STATS + r"|tree[1-9]\d*_(?:connections|id)",
+    ),
+    "areas": Family(
+        "Area",
+        10012,
+        """connection_ids modifier_ids boss_monster_ids has_waypoint is_map_area is_unique_map_area
+        is_town_area is_hideout_area parent_area_id level_restriction_max""",
+    ),
+    "ascendancies": Family("Ascendancy class", 0),
+    "uniques": Family("Item", 0),
+    "modules": Family("", 828),
+}
+TOPICS = (*FAMILIES, "todos")
+
+
+@dataclass(frozen=True, slots=True)
+class ItemKey:
+    metadata: str
+    skill: str = ""
+    variant: str = ""
+
+    @classmethod
+    def from_fields(cls, fields: dict[str, str]) -> "ItemKey":
+        return cls(
+            item_identity(fields), fields.get("skill_id", ""), fields.get("gem_effect_id", "")
+        )
+
+    @property
+    def legacy(self) -> tuple[str, str]:
+        return self.metadata, self.skill
+
+
+@dataclass(frozen=True, slots=True)
+class Projection:
+    topic: str
+    title: str
+    text: str
+    key: ItemKey | None = None
+    internal_name: str | None = None
+    hold: str = ""
+
+    def merge(self, base: Snapshot) -> str:
+        """Update only a positively identified template in its real namespace."""
+        family = FAMILIES[self.topic]
+        if self.hold:
+            raise ValueError(self.hold)
+        if base.namespace != family.namespace or base.model != "wikitext" or not family.template:
+            raise ValueError("Unexpected target namespace or content model")
+        if self.topic == "uniques":
+            raise ValueError("Reference snapshot has no verified client build")
+        if re.search(r"\{\{\s*(?:template:)?(?:nobots|bots)\s*[|}]", base.text, re.I):
+            raise ValueError("Article has bot restrictions")
+        if base.missing:
+            source = ArticleTemplate.read(self.text, family.template)
+            if str(source.template) != self.text.strip():
+                raise ValueError("Generated page is not a single infobox")
+            return self.text.strip()
+        if self.topic == "gems":
+            return merge_gem(base.text, self.text)
+        target = ArticleTemplate.read(base.text, family.template)
+        source = ArticleTemplate.read(self.text, family.template)
+        before, after = target.fields, source.fields
+        if self.topic == "items":
+            if (
+                item_identity(before) != item_identity(after)
+                or before.get("class_id") != after.get("class_id")
+                or before.get("class_id") in GEM_ITEM_CLASSES
+                or before.get("rarity_id", "normal") != "normal"
+                or before.get("skill_id") != after.get("skill_id")
+            ):
+                raise ValueError("Item identity, class or rarity mismatch")
+        elif self.topic == "ascendancies":
+            if not before.get("name") or before["name"] not in (self.internal_name, after["name"]):
+                raise ValueError("Ascendancy identity mismatch")
+        elif not after.get("id") or before.get("id") != after["id"]:
+            raise ValueError(f"{family.template} game ID mismatch")
+        if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
+            "false",
+            "no",
+            "0",
+        }:
+            raise ValueError("Article is marked as historical")
+        return target.merge(source, family.owned(before, after))
+
+
+@dataclass(frozen=True, slots=True)
+class Match:
+    projection: Projection
+    page: Snapshot | None
+    reason: str = ""
+
+
+class ItemIndex:
+    """Find renamed articles by game ID, including old pages without GemEffects.Id."""
+
+    def __init__(self) -> None:
+        self.exact: dict[ItemKey, list[Snapshot]] = defaultdict(list)
+
+    def add(self, page: Snapshot) -> ItemKey | None:
+        if page.namespace != 0 or page.model != "wikitext" or page.missing:
+            return None
+        try:
+            fields = ArticleTemplate.read(page.text).fields
+            if fields.get("rarity_id", "normal") != "normal":
+                return None
+            key = ItemKey.from_fields(fields)
+        except ValueError:
+            return None
+        self.exact[key].append(page)
+        return key
+
+    def resolve(
+        self, sources: list[Projection], pages: dict[str, Snapshot | None]
+    ) -> Iterator[Match]:
+        counts = Counter(src.key.legacy for src in sources if src.key)
+        matches = []
+        for source in sources:
+            page = pages.get(source.title)
+            if source.key:
+                key = source.key
+                named = self.exact.get(key, [])
+                legacy = self.exact.get(ItemKey(*key.legacy), []) if key.variant else []
+                if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
+                    matches.append(Match(source, None, "Ambiguous wiki identity"))
+                    continue
+                if named or legacy:
+                    page = (named or legacy)[0]
+            matches.append(Match(source, page))
+        # Account for aliases and title collisions before the first edit in a group.
+        targets = Counter(m.page.title for m in matches if m.page)
+        for match in matches:
+            if match.page and targets[match.page.title] > 1:
+                yield Match(
+                    match.projection, match.page, "Multiple client records target this title"
+                )
+            else:
+                yield match

@@ -40,6 +40,13 @@ class BatchJob:
         if self.chunk and not self.table:
             raise ValueError(f"Chunked builder {self.name!r} requires a table name")
 
+    def windows(self, source):
+        """Yield the builder's row windows without retaining its rendered pages."""
+        if not self.chunk:
+            return ((0, None),)
+        total = len(source.rr[self.table].table_data)
+        return ((start, min(start + self.chunk, total)) for start in range(0, total, self.chunk))
+
 
 def output_pages(pages, args, out_dir):
     for page in pages:

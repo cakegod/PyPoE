@@ -6,29 +6,17 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.release import FAMILIES, ItemIndex, Match, Projection
+from PyPoE.wiki.poe2.audit import DATA_NAMESPACES, discover, tasks
+from PyPoE.wiki.poe2.release import ItemIndex, Match, Projection
 from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
 from PyPoE.wiki.poe2.update_api import Snapshot, WikiAPI
-
-_TASK = re.compile(
-    r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
-    r"verify|fact|citation needed|incomplete|cleanup|missing (?:information|data))(?=[\s|}])"
-    r"[^}]*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->",
-    re.IGNORECASE | re.DOTALL,
-)
-_DATA = {
-    rule.namespace: topic for topic, rule in FAMILIES.items() if rule.namespace not in (0, 828)
-}
+from PyPoE.wiki.poe2.wiki_snapshot import NAMESPACES
 
 
 def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
     if "todos" in topics:
         # Scan main-space too: not all TODOs are transclusions or category members.
-        for namespace in (0, *_DATA):
-            for page in api.listings(
-                "allpages", apnamespace=namespace, apfilterredir="nonredirects", aplimit=500
-            ):
-                yield page["title"]
+        yield from discover(api, NAMESPACES)
     elif topics.intersection({"gems", "items"}):
         for page in api.listings(
             "embeddedin",
@@ -170,15 +158,15 @@ def compare_wiki(
     for page in unique.values():
         if page.namespace == 0 and "{{" in page.text:
             index.add(page)
-        if page.model == "wikitext":
-            for task in _TASK.finditer(page.text):
+        if page.model in {"wikitext", "Scribunto"}:
+            for line, task in tasks(page.text):
                 log.note(
                     "todos",
                     "todo",
                     page.title,
-                    " ".join(task[0].split())[:500],
+                    task,
                     revision=page.revision,
-                    line=page.text.count("\n", 0, task.start()) + 1,
+                    line=line,
                 )
     changes: dict[str, list[Change]] = defaultdict(list)
     matched = set()
@@ -190,7 +178,7 @@ def compare_wiki(
     if "todos" in topics:
         for page_id in unique.keys() - matched:
             page = unique[page_id]
-            topic = _DATA.get(page.namespace)
+            topic = DATA_NAMESPACES.get(page.namespace)
             if page.namespace == 0:
                 if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.I):
                     topic = "items"

@@ -13,7 +13,7 @@ from colorama import colorama_text
 
 from PyPoE import __version__
 from PyPoE.cli.console import run
-from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion
+from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
 
 class CommandParser(argparse.ArgumentParser):
@@ -129,6 +129,7 @@ def _parser() -> CommandParser:
     from PyPoE.cli.data_commands import add_data_commands
     from PyPoE.cli.export import add_exports
     from PyPoE.cli.export_config import OPTIONS, config
+    from PyPoE.wiki.poe2.audit import audit_command
 
     parser = CommandParser(
         prog="pypoe",
@@ -185,6 +186,33 @@ def _parser() -> CommandParser:
         epilog='Examples:\n  pypoe update run --only gems\n  pypoe update run --publish --create\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update publish edits.json',
     )
     actions = update.commands()
+    audit = actions.add_parser(
+        "audit",
+        help="Inventory missing wiki fields, requested pages and editor TODOs",
+        description="Read live wiki content or a saved snapshot without a login or game installation.",
+    )
+    audit.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("poe2wiki-audit"),
+        metavar="DIR",
+        help="Empty report directory",
+    )
+    audit.add_argument(
+        "--snapshot",
+        type=Path,
+        metavar="FILE",
+        help="Read pages.jsonl.gz from an earlier audit offline",
+    )
+    audit.add_argument(
+        "--cache",
+        type=Path,
+        default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
+        metavar="FILE",
+        help="Keep fetched revisions for incremental refreshes and interrupted imports",
+    )
+    audit.set_defaults(func=audit_command)
     wiki_release.add_arguments(
         actions.add_parser(
             "run",

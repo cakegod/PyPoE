@@ -107,6 +107,18 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
     if topic == "modules":
         _module(page, source, log)
         return None
+    previous = log.baseline.records.get(source.identity)
+    if previous and previous.current(source, page):
+        log.note(topic, "current", page.title, revision=page.revision)
+        return None
+    if previous and previous.page_id != page.page_id:
+        log.note(
+            topic,
+            "conflict",
+            page.title,
+            f"Previously matched {previous.title} (page {previous.page_id}). Confirm the new target.",
+        )
+        return None
     if page.missing and not create:
         log.note(topic, "missing", page.title, "No article. Allow creation with --create.")
         return None
@@ -116,9 +128,10 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
         log.note(topic, "review", page.title, str(exc), revision=page.revision)
         return None
     if proposed == page.text:
+        log.baseline.confirm(source, page)
         log.note(topic, "current", page.title, revision=page.revision)
         return None
-    change = Change(topic, page, proposed)
+    change = Change(topic, page, proposed, source)
     return change if log.propose(change) else None
 
 
@@ -138,6 +151,17 @@ def compare_wiki(
             )
         else:
             ready.append(source)
+    delta, absent = log.baseline.compare(ready)
+    log.metadata["client_delta"] = delta
+    for topic, record in absent:
+        if not log.counts[topic]["error"]:
+            log.note(
+                topic,
+                "unmatched",
+                record.title,
+                f"Last confirmed in {record.build}. Check removal or a changed game ID.",
+                revision=record.revision,
+            )
     titles = dict.fromkeys(_discover(api, topics))
     titles.update(dict.fromkeys(source.title for source in ready))
     pages = api.snapshots(titles)
@@ -185,4 +209,5 @@ def compare_wiki(
         "pages_read": len(unique),
         "pages_matched": len(matched),
     }
+    log.baseline.commit()
     return dict(changes)

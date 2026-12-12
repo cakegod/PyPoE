@@ -98,5 +98,6 @@ class ReleaseWriter:
                 failed.append(change.title)
             else:
                 self.log.checkpoint(change, page)
+        self.log.baseline.commit()
         if failed:
             raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")

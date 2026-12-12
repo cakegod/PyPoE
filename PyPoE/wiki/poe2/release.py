@@ -112,6 +112,15 @@ class Projection:
     internal_name: str | None = None
     hold: str = ""
 
+    @property
+    def identity(self) -> tuple[str, str]:
+        """Stable across display-name changes and DAT row reordering."""
+        if self.key:
+            return self.topic, self.key.metadata + (
+                "#" + self.key.variant if self.key.variant else ""
+            )
+        return self.topic, self.internal_name or self.title
+
     def merge(self, base: Snapshot) -> str:
         """Update only a positively identified template in its real namespace."""
         family = FAMILIES[self.topic]
@@ -186,8 +195,12 @@ class ItemIndex:
         self, sources: list[Projection], pages: dict[str, Snapshot | None]
     ) -> Iterator[Match]:
         counts = Counter(src.key.legacy for src in sources if src.key)
+        identities = Counter(src.identity for src in sources)
         matches = []
         for source in sources:
+            if identities[source.identity] > 1:
+                matches.append(Match(source, None, "Duplicate game identity in export"))
+                continue
             page = pages.get(source.title)
             if source.key:
                 key = source.key

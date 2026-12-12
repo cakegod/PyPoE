@@ -167,6 +167,9 @@ _replace(
 columns = _fields("MicrotransactionPortalVariations.dat")
 _replace("MicrotransactionPortalVariations.dat", *columns[:13], Field("int", name="Unknown5"))
 
+columns = _fields("Mods.dat")
+_replace("Mods.dat", *columns[:8], Field("int", name="Domain", enum="MOD_DOMAIN"), *columns[9:])
+
 columns = _fields("MysteryBoxes.dat")
 _replace(
     "MysteryBoxes.dat",

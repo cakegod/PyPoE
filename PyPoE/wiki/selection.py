@@ -222,6 +222,23 @@ class ItemSelection(TableSelection[_Result]):
 class ModSelection(TableSelection[_Result]):
     table_name = "Mods.datc64"
 
+    def by_filter(self, parsed_args: Namespace) -> _Result:
+        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        domain, generation, mode = (
+            parsed_args.domain,
+            parsed_args.generation_type,
+            parsed_args.game_mode,
+        )
+        mods = [
+            mod
+            for mod in self.rr[self.table_name]
+            if (pattern is None or pattern.matches(mod))
+            and (not domain or getattr(mod["Domain"], "name", None) == domain)
+            and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
+            and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
+        ]
+        return self.export(parsed_args, mods)
+
 
 class SkillSelection(TableSelection[_Result]):
     table_name = "GrantedEffects.dat64"

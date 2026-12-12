@@ -1,12 +1,11 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
-import re
 from collections import OrderedDict, defaultdict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
-from PyPoE.wiki.game_id import game_id, game_id_matches
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ModSelection
@@ -36,48 +35,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         # 0 for all modes, 1 for normal, 2 for Ruthless.
         Column("GameMode", "game_mode"),
     )
-
-    def by_filter(self, parsed_args):
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-
-        filters = []
-        if parsed_args.domain:
-            filters.append(
-                {
-                    "column": "Domain",
-                    "comp": getattr(constants.MOD_DOMAIN, parsed_args.domain),
-                    "func": lambda m, c: m == c,
-                }
-            )
-        if parsed_args.generation_type:
-            filters.append(
-                {
-                    "column": "GenerationType",
-                    "comp": getattr(constants.MOD_GENERATION_TYPE, parsed_args.generation_type),
-                    "func": lambda m, c: m == c,
-                }
-            )
-        if parsed_args.game_mode:
-            filters.append(
-                {
-                    "column": "GameMode",
-                    "comp": getattr(constants.GAME_MODES, parsed_args.game_mode),
-                    "func": lambda m, c: c == 0 or m in (c, 0),
-                }
-            )
-
-        mods = []
-        for mod in self.rr[self.table_name]:
-            if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mod):
-                continue
-            for f in filters:
-                if not f["func"](mod[f["column"]], f["comp"]):
-                    break
-            else:
-                mods.append(mod)
-
-        return self.export(parsed_args, mods)
 
     def export(self, parsed_args, mods):
         r = ExporterResult()

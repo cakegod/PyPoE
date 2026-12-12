@@ -10654,7 +10654,7 @@ specification = Specification(
                 Field(name="Stat2", type="ref|out", key="Stats.dat"),
                 Field(name="Stat3", type="ref|out", key="Stats.dat"),
                 Field(name="Stat4", type="ref|out", key="Stats.dat"),
-                Field(name="Domain", type="int", enum="MOD_DOMAIN"),
+                Field(name="Domain", type="int", enum="MOD_DOMAIN_0_5"),
                 Field(name="Name", type="ref|string"),
                 Field(name="GenerationType", type="int", enum="MOD_GENERATION_TYPE"),
                 Field(name="Families", type="ref|list|ref|out", key="ModFamily.dat"),

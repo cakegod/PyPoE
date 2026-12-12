@@ -1,12 +1,11 @@
 """PoE 2 modifier infoboxes."""
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.game.constants import poe2 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import ExporterResult
-from PyPoE.wiki.selection import ColumnPattern, ModSelection
+from PyPoE.wiki.selection import ModSelection
 
 
 class ModWikiCondition(parser.WikiCondition):
@@ -26,23 +25,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         Column("ModType", "mod_type", name_of, when=bool),
         Column("ImplicitTags", "tags", joined_ids, when=bool),
     )
-
-    def by_filter(self, parsed_args):
-        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
-        domain = constants.MOD_DOMAIN[parsed_args.domain] if parsed_args.domain else None
-        generation = (
-            constants.MOD_GENERATION_TYPE[parsed_args.generation_type]
-            if parsed_args.generation_type
-            else None
-        )
-        mods = [
-            mod
-            for mod in self.rr[self.table_name]
-            if (pattern is None or pattern.matches(mod))
-            and (domain is None or mod["Domain"] == domain)
-            and (generation is None or mod["GenerationType"] == generation)
-        ]
-        return self.export(parsed_args, mods)
 
     def export(self, parsed_args, mods):
         pages = ExporterResult()

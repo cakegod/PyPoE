@@ -4,27 +4,11 @@ __all__ = ["get_mod_translation_file"]
 
 
 def get_mod_translation_file(mod, constants) -> str:
-    """
-    Returns the likely stat translation file for a given mod using
-    mapped domains and generation types.
-
-    Parameters
-    ----------
-    mod : DatRecord
-
-    constants : poe1constants | poe2constants
-
-    Returns
-    -------
-    str
-        name of the stat translation file
-    """
-    domain = mod["Domain"]
-    generation_type = mod["GenerationType"]
-    mtmap = constants.MOD_TRANSLATION_MAP
-    if domain in mtmap:
-        if generation_type in mtmap[domain]:
-            return mtmap[domain][generation_type]
-        if "default" in mtmap[domain]:
-            return mtmap[domain]["default"]
-    return "stat_descriptions.csd"
+    """Match names because client builds assign different numbers to the same domain."""
+    domain = getattr(mod["Domain"], "name", None)
+    if (
+        domain == "DEEPWATER_CHART"
+        and mod["GenerationType"] == constants.MOD_GENERATION_TYPE.DEEPWATER_VOYAGE_PLANNER
+    ):
+        return "deepwater_implicit_stat_descriptions.csd"
+    return constants.MOD_TRANSLATION_MAP.get(domain, "stat_descriptions.csd")

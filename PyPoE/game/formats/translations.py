@@ -264,19 +264,11 @@ class Translation(TranslationReprMixin["TranslationFile"]):
         self.parent = parent
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, Translation):
-            return False
-
-        if self.ids != other.ids:
-            return False
-
-        if self.languages != other.languages:
-            return False
-
-        if self.identifier != other.identifier:
-            return False
-
-        return True
+        return isinstance(other, Translation) and (
+            self.ids,
+            self.languages,
+            self.identifier,
+        ) == (other.ids, other.languages, other.identifier)
 
     def __hash__(self) -> int:
         return hash((tuple(self.languages), tuple(self.ids)))
@@ -385,16 +377,10 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
         self.strings: list[TranslationString] = []
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, TranslationLanguage):
-            return False
-
-        if self.language != other.language:
-            return False
-
-        if self.strings != other.strings:
-            return False
-
-        return True
+        return isinstance(other, TranslationLanguage) and (self.language, self.strings) == (
+            other.language,
+            other.strings,
+        )
 
     def __hash__(self) -> int:
         return hash((self.language, tuple(self.strings)))
@@ -589,19 +575,11 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
         self.restrictions: list[str] = []
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, TranslationString):
-            return False
-
-        if self.quantifier != other.quantifier:
-            return False
-
-        if self.range != other.range:
-            return False
-
-        if self.string != other.string:
-            return False
-
-        return True
+        return isinstance(other, TranslationString) and (
+            self.quantifier,
+            self.range,
+            self.string,
+        ) == (other.quantifier, other.range, other.string)
 
     def __hash__(self) -> int:
         return hash((self.string, tuple(self.range), self.quantifier))
@@ -905,19 +883,11 @@ class TranslationRange(TranslationReprMixin[TranslationString]):
         self.negated: bool = negated
 
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, TranslationRange):
-            return False
-
-        if self.min != other.min:
-            return False
-
-        if self.max != other.max:
-            return False
-
-        if self.negated != other.negated:
-            return False
-
-        return True
+        return isinstance(other, TranslationRange) and (self.min, self.max, self.negated) == (
+            other.min,
+            other.max,
+            other.negated,
+        )
 
     def __hash__(self) -> int:
         return hash((self.min, self.max))

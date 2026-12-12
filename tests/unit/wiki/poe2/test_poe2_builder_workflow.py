@@ -27,6 +27,7 @@ class ItemRow(dict):
 class Table(list):
     def __init__(self, rows=(), **indexes):
         super().__init__(rows)
+        self.specification = TableSpec()
         self.table_data = self
         self._index = indexes
 
@@ -212,3 +213,25 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
 
     args.exclude_gems = True
     assert not source._export(args, [base])
+
+
+def test_find_and_export_an_item_without_exact_case_or_quotes(
+    item_data, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    options = ["--data-dir", str(tmp_path), "--quiet"]
+    assert main_cli(["data", "items", "FIXTURE", "scep", *options]) == 0
+    assert capsys.readouterr().out == "Fixture Sceptre\n"
+    assert main_cli(["export", "item", "fixture", "SCEPTRE", *options]) == 0
+    assert "Fixture Sceptre" in capsys.readouterr().out
+
+    target = tmp_path / "existing.wiki"
+    target.write_text("unchanged", encoding="utf-8")
+    assert (
+        main_cli(
+            ["export", "item", "Fixture Sceptre", "Fixtur Sceptre", "-o", str(target), *options]
+        )
+        == 1
+    )
+    assert "Did you mean Fixture Sceptre?" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == "unchanged"

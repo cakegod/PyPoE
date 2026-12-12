@@ -1,6 +1,7 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
-from collections import Counter
+import re
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
@@ -80,10 +81,7 @@ def gem_variants(rr: RelationalReader, base: DatRecord) -> tuple[DatRecord, ...]
     )
 
 
-def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[DatRecord, bool]:
-    by_id = query.casefold().startswith("metadata/")
-    matches = []
-    names = set()
+def _gem_bases(rr: RelationalReader) -> Iterable[DatRecord]:
     rr["SkillGems.dat64"].ensure_index("BaseItemType")
     for base in rr["BaseItemTypes.dat64"]:
         if game_id(base["ItemClass"]) not in GEM_ITEM_CLASSES:
@@ -91,30 +89,79 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
         name = base["Name"]
         if not name or "[DNT" in name or "[UNUSED" in name:
             continue
-        display = gem_name(name)
-        names.add(display)
-        match_base = (
-            game_id(base) == query
-            if by_id
-            else query.casefold() in (name.casefold(), display.casefold())
-        )
-        variants = gem_variants(rr, base) if not by_id or (effect and match_base) else ()
-        names.update(gem_name(v["Name"]) for v in variants if v["Name"])
+        yield base
+
+
+def _qualified(name: str, base: DatRecord) -> str:
+    """Distinguish identical game names using the readable part of the client ID."""
+    stem = game_id(base).rsplit("/", 1)[-1]
+    words = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", stem).replace("_", " ")
+    if words.casefold().endswith(" " + name.casefold()):
+        words = words[: -len(name) - 1]
+    return f"{name} ({words.removeprefix('Skill Gem ')})"
+
+
+def gem_name_matches(query: str, name: str, base: DatRecord) -> bool:
+    folded = name.casefold()
+    return query == folded or (
+        query.startswith(folded + " (") and query == _qualified(name, base).casefold()
+    )
+
+
+def gem_names(rr: RelationalReader) -> set[str]:
+    groups = defaultdict(list)
+    for base in _gem_bases(rr):
+        names = {gem_name(base["Name"])}
+        names.update(gem_name(v["Name"]) for v in gem_variants(rr, base) if v["Name"])
+        for name in names:
+            groups[name.casefold()].append((name, base))
+    return {
+        name if len(group) == 1 else _qualified(name, base)
+        for group in groups.values()
+        for name, base in group
+    }
+
+
+def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[DatRecord, bool]:
+    folded = query.casefold()
+    by_id = folded.startswith("metadata/")
+    matches = []
+    names = set()
+    for base in _gem_bases(rr):
+        if by_id and game_id(base) != query:
+            continue
+        if by_id and not effect:
+            matches.append((base, True))
+            continue
+        variants = gem_variants(rr, base)
         if effect:
             variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
             if not variants:
                 continue
-        match_variant = not by_id and any(
-            gem_name(v["Name"]).casefold() == query.casefold() for v in variants
+        display = gem_name(base["Name"])
+        aliases = [gem_name(v["Name"]) for v in variants if v["Name"]]
+        names.add(display)
+        names.update(aliases)
+        primary = (
+            by_id or folded == base["Name"].casefold() or gem_name_matches(folded, display, base)
         )
-        if match_base or match_variant:
-            matches.append((base, match_base))
+        if primary or any(gem_name_matches(folded, alias, base) for alias in aliases):
+            matches.append((base, primary))
     if not matches:
         hint = suggestion(query, names) if not by_id and not effect else ""
-        raise ValueError(f"No matching PoE 2 gem: {query!r}.{hint}")
+        raise ValueError(
+            f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe data gems TEXT."
+        )
+    if len(matches) > 6:
+        raise ValueError(
+            f"{len(matches)} gems match {query!r}. Choose a full name from pypoe data gems."
+        )
     if len(matches) > 1:
+        choices = ", ".join(_qualified(query, base) for base, _ in matches)
         ids = ", ".join(game_id(base) for base, _ in matches)
-        raise ValueError(f"Ambiguous gem name {query!r}; use an exact metadata ID: {ids}")
+        raise ValueError(
+            f"Ambiguous gem name {query!r}. Choose {choices} or use an exact metadata ID: {ids}"
+        )
     return matches[0]
 
 

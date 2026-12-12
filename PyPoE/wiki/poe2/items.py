@@ -43,6 +43,31 @@ from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 
 
+def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = False):
+    for item in items:
+        name = item["Name"]
+        if "[DNT" in name or "[UNUSED" in name:
+            continue
+        class_id = game_id(item["ItemClass"])
+        if exclude_gems and class_id in GEM_ITEM_CLASSES:
+            continue
+        if not inventory and exclusions.matches(game_id(item), class_id):
+            continue
+        if (
+            class_id not in GEM_CLASSES
+            and not inventory
+            and name.startswith(("Runemastered", "Runeforged"))
+        ):
+            continue
+        yield item
+
+
+def item_names(rr: RelationalReader) -> set[str]:
+    """Offer the same base items as the local wiki exporter."""
+    items = _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True)
+    return {row["Name"] for row in items if row["Name"]}
+
+
 class WikiCondition(parser.WikiCondition):
     NAME = "Item"
     INDENT = 0
@@ -722,26 +747,25 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     def _export(self, parsed_args, items):
         self._parsed_args = parsed_args
         gem_inventory = getattr(parsed_args, "gem_inventory", False)
-        if not gem_inventory:
-            items = [item for item in items if not self._in_skip_list(item)]
+        items = list(
+            _visible_items(
+                items,
+                self._exclusions,
+                exclude_gems=getattr(parsed_args, "exclude_gems", False),
+                inventory=gem_inventory,
+            )
+        )
         self._image_init(parsed_args)
 
         pages = ExporterResult()
         self.num_processed = 0
 
         for base_item_type in items:
-            if "[DNT" in base_item_type["Name"] or "[UNUSED" in base_item_type["Name"]:
-                continue
-
             name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClass"])
-            if cls_id in GEM_ITEM_CLASSES and getattr(parsed_args, "exclude_gems", False):
-                continue
             # The gem inventory includes every uncut level, even without a SkillGems row.
             # Local bulk item exports keep their ordinary, consolidated uncut pages.
             gem = cls_id in GEM_CLASSES or (gem_inventory and cls_id in UNCUT_GEM_CLASSES)
-            if not gem and name.startswith(("Runemastered", "Runeforged")):
-                continue
             if gem and parsed_args.format != "template":
                 raise ValueError(
                     "PoE 2 gems export only as compact Item wikitext; omit --format lua"

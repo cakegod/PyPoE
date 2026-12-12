@@ -288,6 +288,9 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(pypoe, tmp_pa
     assert result.stdout == "Custom Bow\n"
     export = pypoe("export", "unique", result.stdout.strip(), *options)
     assert export.returncode == 0 and "Custom Bow" in export.stdout
+    unquoted = pypoe("export", "unique", "custom", "BOW", *options)
+    assert unquoted.stdout == export.stdout
+    assert pypoe("data", "uniques", "Custom", "b", *options).stdout == result.stdout
     snapshot.write_text("[]", encoding="utf-8")
     invalid = pypoe("data", "uniques", *options)
     assert invalid.returncode == 1 and not invalid.stdout

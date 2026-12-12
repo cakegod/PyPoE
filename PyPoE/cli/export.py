@@ -161,7 +161,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
             help=help_text,
             description=f"{help_text}. Choose names or one selection method.",
             epilog=(
-                'Examples:\n  pypoe export item "Short Bow"\n  pypoe export item --filter-name ".*Bow$" --split -o bows'
+                'Examples:\n  pypoe export item "Crude Bow"\n  pypoe export item --filter-name ".*Bow$" --split -o bows'
                 if kind == "item"
                 else f"Example:\n  pypoe export {kind} --rows 0 5"
             ),
@@ -500,6 +500,15 @@ def _pages(args: argparse.Namespace) -> int:
             )
         )
     source = command.open(workspace, args)
+    if args.exclude_gems and args.name:
+        from PyPoE.support.names import exact_names
+        from PyPoE.wiki.poe2.items import item_names
+
+        args.name = exact_names(
+            args.name,
+            item_names(source.rr),
+            "Find base items with pypoe data items TEXT. For gems use pypoe gem export NAME.",
+        )
     pages = list(_render(command.build(source, args)))
     if not pages:
         if args.exclude_gems:

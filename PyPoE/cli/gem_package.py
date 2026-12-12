@@ -15,7 +15,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds, get_language
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
-from PyPoE.wiki.poe2.gem_source import gem_variants, select_gem
+from PyPoE.wiki.poe2.gem_source import gem_name_matches, gem_variants, select_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.runner import BuilderCommand
@@ -82,7 +82,9 @@ def export_gem_package(args: argparse.Namespace) -> int:
             data = dict(page.text.data)
             if args.effect and data.get("skill_id") != args.effect:
                 continue
-            if not match_base and str(data["name"]).casefold() != args.gem.casefold():
+            if not match_base and not gem_name_matches(
+                args.gem.casefold(), str(data["name"]), base
+            ):
                 continue
             selected.append(data)
         if not selected:

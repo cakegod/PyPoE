@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PyPoE import DATA_DIR
 from PyPoE.cli.console import Msg, console
-from PyPoE.support.names import suggestion
+from PyPoE.support.names import exact_names
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
@@ -54,20 +54,11 @@ class UniquesParser:
         return {row["name"] for row in self.uniques}
 
     def _rows(self, parsed_args):
-        names = getattr(parsed_args, "name", []) or []
-        rows = self.uniques
-        if names:
-            available = self.names
-            missing = [name for name in names if name not in available]
-            if missing:
-                hint = suggestion(" ".join(missing), available)
-                raise ValueError(
-                    f"No matching export for {', '.join(missing)}.{hint}\n"
-                    "Run pypoe data uniques to list exact names. Quote names containing spaces."
-                )
-            requested = set(names)
-            rows = [row for row in rows if row["name"] in requested]
-        return rows
+        names = getattr(parsed_args, "name", None)
+        if not names:
+            return self.uniques
+        requested = set(exact_names(names, self.names, "Find names with pypoe data uniques TEXT."))
+        return [row for row in self.uniques if row["name"] in requested]
 
     @staticmethod
     def _infobox(row):

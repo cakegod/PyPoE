@@ -19,9 +19,6 @@ from PyPoE.wiki.poe1.publisher import ExporterResult
 
 
 class LuaFormatter:
-    def __init__(self):
-        pass
-
     @classmethod
     def format_module(self, data, indent=0, newline=True, br=True):
         out = []

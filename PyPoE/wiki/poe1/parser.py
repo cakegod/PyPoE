@@ -1269,10 +1269,6 @@ _inter_wiki_map: dict[str, tuple[tuple[str, Mapping[str, str]], ...]] = {
     ),
 }
 
-"""_inter_wiki_re = re.compile(
-    r'(?: |^)(?P<text>%s))' % '|'.join([item[0] for item in _inter_wiki_map]),
-    re.UNICODE | re.IGNORECASE
-)"""
 
 _MAX_RE = 97
 
@@ -1463,9 +1459,6 @@ class TagHandler:
     def _default_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
         return self._C_FORMAT % (tid, self._check_link(hstr))
 
-    def _link_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
-        return self._C_FORMAT % (tid, "[[%s]]" % hstr)
-
     def _unique_handler(self, hstr: str, parameter: str | None) -> str:
         words = self.rr["Words.dat64"].index["Text"][hstr]
         if words and words[0]["WordlistsKey"] == constants.WORDLISTS.UNIQUE_ITEM:
@@ -1630,9 +1623,7 @@ def make_inter_wiki_links(string: str) -> str:
     if _inter_wiki is None:
         return string
 
-    mapping = _inter_wiki_map.get(language)
-    if mapping is None:
-        return string
+    mapping = _inter_wiki_map[language]
 
     for i, regex in enumerate(_inter_wiki):
         out = []

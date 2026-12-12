@@ -22,7 +22,7 @@ from PyPoE.wiki.items import poe1_component
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.selection import Row
+from PyPoE.wiki.selection import ItemExclusions, Row
 
 
 class MapItemLegacyWikiCondition(WikiCondition):
@@ -133,14 +133,14 @@ class MapsParser(ItemsParser):
         },
     }
 
-    _SKIP_ITEMS_BY_ID = {
-        "Metadata/Items/Maps/MapAtlasShapersRealm",
-        "Metadata/Items/Maps/MapWorldsShapersRealm",
-    }
-
-    _EXCLUDE_CLASSES = {}
-
-    _ITEM_SKIP_PATTERNS = {}
+    _exclusions = ItemExclusions(
+        frozenset(
+            {
+                "Metadata/Items/Maps/MapAtlasShapersRealm",
+                "Metadata/Items/Maps/MapWorldsShapersRealm",
+            }
+        )
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

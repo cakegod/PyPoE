@@ -9,6 +9,7 @@ from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.wiki.poe2.release import TOPICS
 from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
 from PyPoE.wiki.poe2.release_writer import ReleaseWriter
+from PyPoE.wiki.poe2.site import GEM_ASSETS, Asset, inspect_site
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -69,12 +70,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(func=run, needs_config=True)
 
 
-def _site(writer: ReleaseWriter, install: bool) -> bool:
-    from PyPoE.wiki.poe2.site import inspect_site
-
+def _site(writer: ReleaseWriter, install: bool, assets: tuple[Asset, ...] = GEM_ASSETS) -> bool:
     log = writer.log
     ready = True
-    for asset, page, status in inspect_site(writer.api):
+    for asset, page, status in inspect_site(writer.api, assets):
         if status in {"current", "keep wrapper"}:
             log.note("site", "current", asset.title, status)
             continue
@@ -86,7 +85,11 @@ def _site(writer: ReleaseWriter, install: bool) -> bool:
                 "Site-specific edits retained. Compare with 'pypoe update site --check'.",
             )
             # Customized modules can support the contract. The live render probe decides.
-            if asset.model == "Scribunto" and "decorate_gem" not in page.text:
+            if (
+                asset in GEM_ASSETS
+                and asset.model == "Scribunto"
+                and "decorate_gem" not in page.text
+            ):
                 ready = False
             continue
         if page is not None and status in {"create", "upgrade"} and install and ready:

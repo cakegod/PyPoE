@@ -21,6 +21,8 @@ def main():
         "resources/poe2/custom_descriptions.txt",
         "wiki/poe2/site/Item.lua",
         "wiki/poe2/site/Skill.lua",
+        "wiki/poe2/site/PyPoE.lua",
+        "wiki/poe2/site/Game-data.wiki",
         "wiki/poe2/site/gem-sections.css",
         "game/schemas/generator/template.py",
     ):

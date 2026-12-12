@@ -45,7 +45,8 @@ class PatchVersion:
             raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
-DEFAULT_BUILD = PatchVersion("1.0.0.1")
+# The live PoE 2 build on 2026-12-12. Pass --patch for another build.
+DEFAULT_BUILD = PatchVersion("1.0.0.2.5")
 
 
 def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = False) -> None:

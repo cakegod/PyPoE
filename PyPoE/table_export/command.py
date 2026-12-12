@@ -130,7 +130,6 @@ class DatExportHandler:
                 base_path=legacy_path if isinstance(legacy_path, str) else None,
                 data_dir=args.data_dir,
                 patch=args.patch,
-                version=version,
             )
         except FileNotFoundError:
             # Give a spelling correction before asking for a potentially large download.

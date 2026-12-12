@@ -70,9 +70,7 @@ class BaseParser(ParserPrimitives):
         version = getattr(parsed_args, "dat_version", None) or get_game_version()
         self.specification = load(version=version)
         self.base_path = Path(base_path)
-        root = getattr(parsed_args, "data_root", None) or resolve_data_root(
-            poe2=False, version=version
-        )
+        root = getattr(parsed_args, "data_root", None) or resolve_data_root(poe2=False)
         self.file_system = FileSystem(root_path=str(root), sparse_lookup=True)
         self.lang = get_language()
         self.rr = wiki_reader(self.file_system, self.specification, self.lang)

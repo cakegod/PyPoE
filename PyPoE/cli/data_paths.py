@@ -9,8 +9,8 @@ from enum import IntEnum
 from pathlib import Path
 
 from PyPoE.cli.settings import config
-from PyPoE.game.constants import DISTRIBUTOR, VERSION
-from PyPoE.game.installation import PoEPath
+from PyPoE.game.constants import DISTRIBUTOR
+from PyPoE.game.installation import poe1_installation
 
 DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
 DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
@@ -116,7 +116,6 @@ def resolve_data_root(
     data_dir: str | None = None,
     patch: PatchVersion | None = None,
     base_path: str | None = None,
-    version: VERSION = VERSION.DEFAULT,
 ) -> Path:
     from PyPoE.game.storage.bundle import Index
 
@@ -164,11 +163,11 @@ def resolve_data_root(
             return _local_path(fallback)
     else:
         distributor = DISTRIBUTOR[config.get("distributor")]
-        if paths := PoEPath(version, distributor).get_installation_paths():
-            return Path(paths[0])
+        if folder := poe1_installation(distributor):
+            return folder
 
     game = "PoE 2" if poe2 else "PoE 1"
-    build = DEFAULT_BUILD.value if poe2 else "BUILD"
+    build = DEFAULT_BUILD.value if poe2 else DEFAULT_BUILD_POE1.value
     raise FileNotFoundError(
         f"No local {game} data found. Run: pypoe data download {build}{game_flag}\n"
         "Or use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."

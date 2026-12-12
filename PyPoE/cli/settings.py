@@ -43,7 +43,7 @@ SETTINGS = {
         ("STABLE", "GENERATED", "ALPHA", "BETA", "POE2"),
     ),
     "distributor": Setting(
-        "PoE 1 installation to look for on Windows",
+        "Where to look for an installed PoE 1 client",
         DISTRIBUTOR.DEFAULT.name,
         tuple(d.name for d in DISTRIBUTOR),
     ),

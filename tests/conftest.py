@@ -10,7 +10,7 @@ from PyPoE.cli.fetch import poe2_build
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
-from PyPoE.game.installation import PoEPath
+from PyPoE.game.installation import poe1_installation
 from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
@@ -122,12 +122,8 @@ def poe_path(poe_version: VERSION) -> str:
             )
         return data_dir
 
-    paths = PoEPath(
-        version=poe_version, distributor=DISTRIBUTOR.INTERNATIONAL
-    ).get_installation_paths(only_existing=True)
-
-    if paths:
-        return paths[0]
+    if poe_version != VERSION.POE2 and (path := poe1_installation(DISTRIBUTOR.INTERNATIONAL)):
+        return str(path)
 
     pytest.skip(
         "Game data not found. Set PYPOE_DATA_DIR to a directory containing "

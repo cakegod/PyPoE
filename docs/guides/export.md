@@ -83,7 +83,9 @@ Then run `pypoe export table ItemClasses --format parquet -o tables`.
   add `--data-dir` to the relevant search and export commands. Select the folder
   containing `Bundles2`. Give `--patch` for an unversioned folder. Gem exports
   require its index. For loose files and older layouts see `pypoe help export table`.
-- **PoE 1** · Use `--game 1` and the build you downloaded. For example, run
+- **PoE 1** · Use `--game 1`. Without a saved folder or download, PyPoE looks
+  for a local Steam installation or a registered Windows client. To choose
+  a specific build, run
   `pypoe data download 3.30.0.9 --game 1` and then
   `pypoe export table ItemClasses --game 1 --patch 3.30.0.9 -o classes.json`.
 

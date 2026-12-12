@@ -18,7 +18,7 @@ from PyPoE.wiki.poe2.runner import BuilderCommand
 # The positional terms are always exact in-game names. Other selectors get
 # explicit flags, so a name that happens to look like a row number isn't ambiguous.
 _SELECTORS = {
-    "item": "Base items (for PoE 2 gems use pypoe gem)",
+    "item": "Base items",
     "skill": "Skills and granted effects",
     "mod": "Modifiers",
     "passive": "Passive skills",
@@ -46,27 +46,27 @@ LUA_POE1 = {
 
 
 def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool = False) -> None:
-    group = parser.add_argument_group("output")
+    group = parser.add_argument_group("Output")
     group.add_argument(
         "-o",
         "--output",
         type=Path,
         metavar="PATH",
-        help="Write a file instead of stdout, or a directory with --split",
+        help="Save to a file (default: stdout)",
     )
-    group.add_argument(
-        "--split", action="store_true", help="Write one file per page (requires -o DIR)"
-    )
+    group.add_argument("--split", action="store_true", help="Write one file per page with -o DIR")
 
     if not lua:
-        group.add_argument("--format", choices=("wikitext", "lua"), help="Default: wikitext")
+        group.add_argument(
+            "--format", choices=("wikitext", "lua"), help="Output format (default: wikitext)"
+        )
     if not images:
         return
     group.add_argument("--images", type=Path, metavar="DIR", help="Extract images under DIR/img")
     group.add_argument(
         "--image-format",
         metavar="FORMAT",
-        help="Convert extracted images (e.g. png or md5sum; default: dds)",
+        help="Image type or md5sum (default: dds)",
     )
 
 
@@ -74,7 +74,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     parser.add_argument(
         "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
     )
-    selectors = parser.add_argument_group("selection")
+    selectors = parser.add_argument_group("Selection")
     selection = selectors.add_mutually_exclusive_group()
     selection.add_argument("--id", action="append", metavar="ID", help="Exact game ID (repeatable)")
     selection.add_argument(
@@ -108,10 +108,18 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
         classes = selectors.add_mutually_exclusive_group()
         classes.add_argument(
-            "--class", dest="item_class", action="append", help="Filter by item class name"
+            "--class",
+            dest="item_class",
+            metavar="NAME",
+            action="append",
+            help="Filter by item class name",
         )
         classes.add_argument(
-            "--class-id", dest="item_class_id", action="append", help="Filter by item class ID"
+            "--class-id",
+            dest="item_class_id",
+            metavar="ID",
+            action="append",
+            help="Filter by item class ID",
         )
         selectors.add_argument(
             "--no-english-file-links",
@@ -134,7 +142,8 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
 
     export = commands.add_parser(
         "export",
-        help="Export locally without editing the wiki",
+        help="Export tables, wiki pages or Lua modules locally",
+        description="Write to stdout or save with -o. No wiki edits. For PoE 2 gems, use pypoe gem export.",
         epilog=(
             'Examples:\n  pypoe export item "Short Bow"\n'
             "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
@@ -146,8 +155,12 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         command = kinds.add_parser(
             kind,
             help=help_text,
-            description=help_text,
-            epilog=f"Example:\n  pypoe export {kind} --rows 0 5",
+            description=f"{help_text}. Choose names or one selection method.",
+            epilog=(
+                'Examples:\n  pypoe export item "Short Bow"\n  pypoe export item --filter-name "Bow$" --split -o bows'
+                if kind == "item"
+                else f"Example:\n  pypoe export {kind} --rows 0 5"
+            ),
         )
         _add_selection(command, kind)
         if kind in {"mastery", "incursion", "ascendancy"}:
@@ -182,32 +195,50 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
 
     maps = kinds.add_parser(
         "map",
-        help="Maps, map series, and atlas data (PoE 1)",
+        help="Maps, map series and atlas data (PoE 1)",
+        description="Export PoE 1 maps by name or with --all. For series or atlas data, use --kind alone.",
         epilog="Example:\n  pypoe export map --kind atlas",
     )
     maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
     maps.add_argument("--all", action="store_true", help="Export every map item")
     maps.add_argument(
-        "--kind", dest="map_kind", choices=("item", "series", "atlas"), default="item"
+        "--kind",
+        dest="map_kind",
+        choices=("item", "series", "atlas"),
+        default="item",
+        help="What to export (default: item)",
     )
     series = maps.add_mutually_exclusive_group()
-    series.add_argument("--series", dest="map_series", help="Select a map series by name")
-    series.add_argument("--series-id", dest="map_series_id", help="Select a map series by ID")
-    maps.add_argument("--no-english-file-links", dest="english_file_link", action="store_false")
+    series.add_argument(
+        "--series", dest="map_series", metavar="NAME", help="Select a map series by name"
+    )
+    series.add_argument(
+        "--series-id", dest="map_series_id", metavar="ID", help="Select a map series by ID"
+    )
+    maps.add_argument(
+        "--no-english-file-links",
+        dest="english_file_link",
+        action="store_false",
+        help="Omit English image links in localized output",
+    )
     _output(maps)
     add_data_arguments(maps)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
     unique = kinds.add_parser(
         "unique",
-        help="Unique items from the bundled snapshot (no game data needed)",
-        description="Read the bundled snapshot, not live game data.",
+        help="Unique items from the bundled PoE 2 snapshot",
+        description="Export PoE 2 uniques from a snapshot. No game installation or download needed.",
         epilog="Example:\n  pypoe export unique Widowhail",
     )
     unique.add_argument("name", nargs="*", metavar="NAME", help="Exact unique names")
     unique.add_argument("--all", action="store_true", help="Export every unique in the snapshot")
     unique.add_argument(
-        "--snapshot", dest="unique_file", type=Path, help="Read a different unique snapshot"
+        "--snapshot",
+        dest="unique_file",
+        metavar="FILE",
+        type=Path,
+        help="Read a custom JSON snapshot",
     )
     _output(unique, images=False)
     unique.set_defaults(func=_pages, kind="unique", game=2)
@@ -215,14 +246,18 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     table = kinds.add_parser(
         "table",
         help="One or more DAT tables as JSON or Parquet",
-        epilog="Example:\n  pypoe export table ItemClasses -o items.json",
+        description="Give one or more table names or use --all. Find names with pypoe data tables.",
+        epilog="Examples:\n  pypoe export table ItemClasses -o items.json\n  pypoe export table ItemClasses --format parquet -o tables",
     )
     table.add_argument("files", nargs="*", metavar="TABLE", help="Table names or client paths")
     table.add_argument(
         "--all", action="store_true", help="Export every schema table present locally"
     )
     table.add_argument(
-        "--format", choices=("json", "parquet"), default="json", help="Default: JSON"
+        "--format",
+        choices=("json", "parquet"),
+        default="json",
+        help="Output format (default: JSON)",
     )
     table.add_argument(
         "-o",
@@ -231,7 +266,7 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         metavar="PATH",
         help="JSON file (default: stdout) or Parquet directory (required)",
     )
-    table.add_argument("--language", help="Override the saved language")
+    table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
     json_options.add_argument(
         "--objects",

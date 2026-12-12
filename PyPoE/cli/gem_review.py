@@ -12,9 +12,15 @@ from PyPoE.support.atomic import atomic_output
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("gem", metavar="NAME_OR_ID", help="Exact name or base metadata ID")
-    command.add_argument("-o", "--output", type=Path, help="Write the JSON report to a file")
-    command.add_argument("--article", type=Path, help="Unmodified UTF-8 article wikitext")
-    command.add_argument("--base-revision", type=int, help="Wiki revision of the article snapshot")
+    command.add_argument(
+        "-o", "--output", type=Path, metavar="FILE", help="Write the JSON report to a file"
+    )
+    command.add_argument(
+        "--article", type=Path, metavar="FILE", help="Unmodified UTF-8 article wikitext"
+    )
+    command.add_argument(
+        "--base-revision", type=int, metavar="ID", help="Wiki revision of the article snapshot"
+    )
     command.set_defaults(
         func=review,
         needs_config=True,

@@ -37,9 +37,6 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Limit the run to " + ", ".join(TOPICS),
     )
     parser.add_argument(
-        "--publish", action="store_true", help="Write eligible changes as the configured bot"
-    )
-    parser.add_argument(
         "--create",
         action="store_true",
         help="Include new articles and data pages, using create-only edits",
@@ -50,27 +47,31 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Include missing readers and known upstream upgrades for the selected topics",
     )
     parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=DEFAULT_CACHE_POE2 / "releases",
+        metavar="DIR",
+        help="Reports, plans and logs (default: %(default)s)",
+    )
+    publishing = parser.add_argument_group("Publishing")
+    publishing.add_argument(
+        "--publish", action="store_true", help="Apply eligible changes to the live wiki as a bot"
+    )
+    publishing.add_argument(
         "--limit",
         type=int,
         metavar="N",
         help="Cap the number of submitted edits, including site changes",
     )
-    parser.add_argument(
+    publishing.add_argument(
         "--batch-size",
         type=int,
         default=25,
         metavar="N",
         help="Verify every N saves (1-50, default: 25)",
     )
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=DEFAULT_CACHE_POE2 / "releases",
-        metavar="DIR",
-        help="Root for build-specific reports, plans and recovery logs",
-    )
-    parser.add_argument(
+    publishing.add_argument(
         "--no-input", action="store_true", help="Require bot credentials from the environment"
     )
     parser.set_defaults(func=run, needs_config=True)

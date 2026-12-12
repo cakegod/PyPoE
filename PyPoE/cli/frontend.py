@@ -1,113 +1,17 @@
 """The PyPoE command line: one parser, organized by task."""
 
 import argparse
-import re
 import sys
 import warnings
 from collections.abc import Sequence
-from difflib import get_close_matches
 from pathlib import Path
-from typing import NoReturn
 
 from colorama import colorama_text
 
 from PyPoE import __version__
+from PyPoE.cli.arguments import CommandParser
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
-
-
-class CommandParser(argparse.ArgumentParser):
-    def __init__(
-        self,
-        *,
-        prog: str | None = None,
-        description: str | None = None,
-        epilog: str | None = None,
-        color: bool = True,
-    ) -> None:
-        super().__init__(
-            prog=prog,
-            description=description,
-            epilog=epilog,
-            allow_abbrev=False,
-            formatter_class=argparse.RawDescriptionHelpFormatter,
-        )
-        # Python 3.14+ propagates this option to each subparser.
-        if sys.version_info >= (3, 14):
-            self.color = color
-            self.suggest_on_error = False
-
-        self.set_defaults(command_parser=self)
-
-        # Global flags work anywhere, but only the home screen lists them.
-        def general(text: str) -> str:
-            return text if self.prog == "pypoe" else argparse.SUPPRESS
-
-        options = self.add_argument_group("general options")
-        options.add_argument(
-            "--config",
-            default=argparse.SUPPRESS,
-            type=Path,
-            help=general("Use a different settings file"),
-        )
-        options.add_argument(
-            "--debug",
-            default=argparse.SUPPRESS,
-            action="store_true",
-            help=general("Show detailed data diagnostics and tracebacks"),
-        )
-        options.add_argument(
-            "-q",
-            "--quiet",
-            default=argparse.SUPPRESS,
-            action="store_true",
-            help=general("Hide progress messages"),
-        )
-        options.add_argument(
-            "--mem",
-            default=argparse.SUPPRESS,
-            type=int,
-            metavar="MIB",
-            help=general("Memory limit (Linux only)"),
-        )
-
-    def error(self, message: str) -> NoReturn:
-        hint = f"Try: {self.prog} --help"
-        if match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
-            value = match[1]
-            moved = {"gem": "export", "gem-audit": "check", "source": "inspect"}
-            choices = next(
-                a.choices for a in self._actions if isinstance(a, argparse._SubParsersAction)
-            )
-            message = f"invalid choice: {value!r}"
-            if self.prog == "pypoe export" and value in moved:
-                hint = f"Use: pypoe gem {moved[value]}"
-            elif self.prog == "pypoe update" and not get_close_matches(value, choices, n=1):
-                hint = 'Use: pypoe update preview "PAGE" -o edits.json'
-            elif near := get_close_matches(value, choices, n=1):
-                hint = f"Did you mean '{self.prog} {near[0]}'?"
-        elif match := re.search(r"argument [^:]+: invalid choice: '([^']+)'", message):
-            value = match[1]
-            for action in self._actions:
-                label = (
-                    action.option_strings[-1]
-                    if action.option_strings
-                    else action.metavar or action.dest
-                )
-                if action.choices and message.startswith(f"argument {label}:"):
-                    if near := get_close_matches(value, [str(c) for c in action.choices], n=1):
-                        message = f"invalid {label}: {value!r}"
-                        hint = f"Did you mean '{near[0]}'?"
-                    break
-        elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
-            if near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
-                hint = f"Did you mean '{near[0]}'?"
-        self.exit(2, f"{self.prog}: {message}\n{hint}\n")
-
-    def commands(self) -> argparse._SubParsersAction:
-        tasks = self.add_subparsers(title="commands", metavar="COMMAND")
-        self._action_groups.insert(0, self._action_groups.pop())
-        return tasks
 
 
 def _update(args: argparse.Namespace) -> int:
@@ -131,25 +35,38 @@ def _parser() -> CommandParser:
 
     parser = CommandParser(
         prog="pypoe",
-        description="PyPoE  ·  Read game data, build wiki pages and review edits.",
+        description="Read Path of Exile game data and prepare wiki edits.",
         epilog=(
-            "Start here\n"
-            "  pypoe export unique Widowhail     Try it offline, no setup\n"
-            f"  pypoe data download               Cache PoE 2 build {DEFAULT_BUILD.value}\n"
-            "  pypoe export table ItemClasses    Read client data as JSON\n"
-            '  pypoe gem export "Ice Nova"       Print an infobox\n'
-            "  pypoe update run                 Preview the full wiki release\n"
-            '  pypoe update preview "Short Bow"  Review an article without editing\n'
-            "  pypoe settings                    See active settings\n\n"
-            "Run pypoe COMMAND --help for examples and options."
+            "Try it offline:\n"
+            "  pypoe export unique Widowhail\n"
+            "  pypoe data tables Item\n\n"
+            "Run pypoe help COMMAND or pypoe COMMAND --help for examples."
         ),
     )
-    parser.add_argument("--version", action="version", version=f"PyPoE {__version__}")
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"PyPoE {__version__}",
+        help="Show the installed version",
+    )
     commands = parser.commands()
+    add_exports(commands)
+    data = commands.add_parser(
+        "data",
+        help="Find tables, download game data or generate a schema",
+        description="Search the bundled schemas offline or download a client build.",
+        epilog=(
+            "Examples:\n  pypoe data tables Item\n"
+            f"  pypoe data download {DEFAULT_BUILD.value} --table ItemClasses\n"
+            "  pypoe export table ItemClasses"
+        ),
+    )
+    add_data_commands(data.commands())
     gem = commands.add_parser(
         "gem",
-        help="Check, inspect or export PoE 2 gems",
-        description=f"PoE 2 gems  ·  Client build {DEFAULT_BUILD.value} by default. No wiki edits.",
+        help="Export, inspect or check PoE 2 gems",
+        description=f"Use a local PoE 2 build. Download the default build with\n  pypoe data download {DEFAULT_BUILD.value}",
         epilog='Examples:\n  pypoe gem check -o audit.json\n  pypoe gem inspect "Ice Nova"\n  pypoe gem export "Ice Nova" -o ice-nova',
     )
     tasks = gem.commands()
@@ -175,73 +92,19 @@ def _parser() -> CommandParser:
             help=f"Exact client build (default: {DEFAULT_BUILD.value})",
         )
         task.add_argument(
-            "--data-dir", metavar="DIR", help="Read a local client instead of the build cache"
+            "--data-dir", metavar="DIR", help="Read this build from a local game folder"
         )
     update = commands.add_parser(
         "update",
-        help="Plan and publish PoE2Wiki updates",
-        description="Run a full release or review individual edits. Writes require run --publish or publish FILE.",
-        epilog='Examples:\n  pypoe update run --only gems\n  pypoe update run --publish --create\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update publish edits.json',
+        help="Preview changes to PoE2Wiki or publish edits",
+        description="Preview changes without signing in. Only publish FILE and run --publish write to PoE2Wiki.",
+        epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
     )
     actions = update.commands()
-    audit = actions.add_parser(
-        "audit",
-        help="Inventory missing wiki fields, requested pages and editor TODOs",
-        description="Read live wiki content or a saved snapshot without a login or game installation.",
-        epilog="Example:\n  pypoe update audit -o audit",
-    )
-    audit.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("poe2wiki-audit"),
-        metavar="DIR",
-        help="Empty report directory",
-    )
-    audit.add_argument(
-        "--snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Read pages.jsonl.gz from an earlier audit offline",
-    )
-    audit.add_argument(
-        "--cache",
-        type=Path,
-        default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
-        metavar="FILE",
-        help="Keep fetched revisions for incremental refreshes and interrupted imports",
-    )
-    audit.set_defaults(func=audit_command)
-    wiki_release.add_arguments(
-        actions.add_parser(
-            "run",
-            help="Compare a build with the wiki and prepare or apply a release",
-            description="Download game data, reconcile wiki pages, and report missing content. Preview by default.",
-            epilog="Examples:\n  pypoe update run --only gems\n  pypoe update run --publish --limit 5\n  pypoe update run --publish --create",
-        )
-    )
-    site = actions.add_parser(
-        "site",
-        help="Extract the wiki modules, template wrappers and CSS",
-        description="Write the PoE2Wiki reader kit in install order. Never publishes.",
-        epilog="Example:\n  pypoe update site -o site",
-    )
-    site.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("poe2wiki-site"),
-        metavar="DIR",
-        help="Empty destination directory (default: poe2wiki-site)",
-    )
-    site.add_argument(
-        "--check", action="store_true", help="Include diffs against live wiki revisions"
-    )
-    site.set_defaults(func=_site)
     preview = actions.add_parser(
         "preview",
-        help="Show a diff without logging in",
-        description="Compare existing articles with the client. Never publishes.",
+        help="Preview changes to existing articles",
+        description="Compare existing Item articles with game data. Downloads missing data and shows a diff without signing in.",
         epilog='Example:\n  pypoe update preview "Short Bow" -o edits.json',
     )
     preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
@@ -269,7 +132,7 @@ def _parser() -> CommandParser:
     publish = actions.add_parser(
         "publish",
         help="Publish a reviewed plan",
-        description="Writes to PoE2Wiki. Checks original revisions before login.",
+        description="Apply a reviewed plan to PoE2Wiki. Checks the original revisions before signing in.",
         epilog="Example:\n  pypoe update publish edits.json",
     )
     publish.add_argument(
@@ -279,19 +142,71 @@ def _parser() -> CommandParser:
         "--no-input", action="store_true", help="Require credentials from the environment"
     )
     publish.set_defaults(func=_update)
-    add_exports(commands)
-    data = commands.add_parser(
-        "data",
-        help="Download game data, find tables, or generate schemas",
-        epilog="Examples:\n  pypoe data download\n  pypoe data tables Item\n  pypoe data schema schema.json -o generated.py",
+    audit = actions.add_parser(
+        "audit",
+        help="Find missing fields, requested pages and editor notes",
+        description="Read live wiki content or a saved snapshot without a login or game installation.",
+        epilog="Example:\n  pypoe update audit -o audit",
     )
-    add_data_commands(data.commands())
+    audit.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("poe2wiki-audit"),
+        metavar="DIR",
+        help="Empty report directory (default: %(default)s)",
+    )
+    audit.add_argument(
+        "--snapshot",
+        type=Path,
+        metavar="FILE",
+        help="Read pages.jsonl.gz from an earlier audit offline",
+    )
+    audit.add_argument(
+        "--cache",
+        type=Path,
+        default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
+        metavar="FILE",
+        help="Keep fetched revisions for incremental refreshes and interrupted imports",
+    )
+    audit.set_defaults(func=audit_command)
+    wiki_release.add_arguments(
+        actions.add_parser(
+            "run",
+            help="Compare a build with the wiki and prepare or apply a release",
+            description="Compare game data with PoE2Wiki. Downloads missing data and previews changes by default.",
+            epilog="Preview examples:\n  pypoe update run --only gems\n  pypoe update run --only items mods --create",
+        )
+    )
+    site = actions.add_parser(
+        "site",
+        help="Extract the wiki modules, template wrappers and CSS",
+        description="Write the PoE2Wiki reader kit in install order. Never publishes.",
+        epilog="Example:\n  pypoe update site -o site",
+    )
+    site.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("poe2wiki-site"),
+        metavar="DIR",
+        help="Empty destination directory (default: %(default)s)",
+    )
+    site.add_argument(
+        "--check", action="store_true", help="Include diffs against live wiki revisions"
+    )
+    site.set_defaults(func=_site)
     add_settings(commands)
     return parser
 
 
 def main_cli(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == "help":
+        parser.show_help(argv[1:])
+        return 0
     args, unknown = parser.parse_known_args(
         argv, argparse.Namespace(config=None, debug=False, quiet=False, mem=None)
     )

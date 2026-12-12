@@ -132,7 +132,8 @@ config = Settings()
 def add_settings(commands: argparse._SubParsersAction) -> None:
     settings = commands.add_parser(
         "settings",
-        help="See or change saved preferences",
+        help="View or change preferences",
+        usage="pypoe settings [OPTIONS] [COMMAND ...]",
         description="Show your preferences and where they are saved. No setup is required.",
         epilog="Examples:\n  pypoe settings\n  pypoe settings set language French\n  pypoe settings unset language",
     )

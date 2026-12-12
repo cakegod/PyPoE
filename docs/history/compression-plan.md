@@ -277,6 +277,36 @@ The 1.0.0.2.5 gate now runs: 30,968 pages, 0 failures, 23,438,688 bytes and
 `9a76ab00...`, with a CPU minimum of 26.900 s. The 0.5.5.10 gate is retired
 because its data is off the CDN. See `docs/history/page-hash-baseline.md`.
 
+## PoE 1 wiki layer work
+
+Date: 2026-12-12. The PoE 1 layer is the largest hand-written target left.
+Work started only after a full page gate existed: ten builders and thirteen Lua
+modules, 78,218 pages, `4cf20ab2...`, 0 failures. The cache and page list are
+kept. The gate takes about four minutes, so it runs after each PoE 1 commit.
+
+| Commit | Change | Code lines |
+| --- | --- | ---: |
+| `c543fedb` | Save a sorted page list with each gate; share page framing | +81 / −28 |
+| `e52661dc` | Full PoE 1 download and the PoE 1 page gate | +201 / −12 |
+| `d1912e20` | Share `_index_for`; Harvest emitter; delete dead defaults | +27 / −85 |
+
+| Module | Before | After |
+| --- | ---: | ---: |
+| `poe1/items.py` | 1,498 | 1,471 |
+| `poe1/lua.py` | 1,110 | 1,093 |
+| `poe1/maps.py` | 792 | 784 |
+| **PoE 1 layer total** | **7,622** | **7,564** |
+
+Deleted: the unused `_type_incubator` component; a commented-out purchase-cost
+block; seven repeated `ADD_INCLUDE = False` defaults already set by the base
+class. Replaced: eighteen hand-written "build index if missing" blocks now use
+the existing `_index_for`; the last Lua envelope copy (Harvest) uses
+`_add_modules`.
+
+The gate added code rather than removing it: 178 lines for `poe1_hash.py` and
+29 lines for the shared page stream. Those are gate infrastructure, not a
+compression win, and are counted separately in the report.
+
 Deleted: four unused modules (371 lines); two unused enum tables (176 lines);
 `OutOfBoundsWarning`, `get_endgame_map_biomes`, `_skip`,
 `_simple_conflict_factory` (20 lines); eight identical conflict handlers;

@@ -6257,7 +6257,7 @@ specification = Specification(
                 Field(name="Unknown34", type="int"),
                 Field(name="Unknown35", type="int"),
                 Field(name="Unknown36", type="int"),
-                Field(name="ScourgeVariant", type="ref|list|string"),
+                Field(name="ScourgeVariant", type="ref|list|ref|string"),
                 Field(name="Unknown37", type="int"),
                 Field(name="Unknown38", type="int"),
                 Field(name="Unknown39", type="int"),

@@ -5,7 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
-from PyPoE.game.schemas.fields import Field, Specification, TableSpec
+from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
 
 _TABLE = "PropertyTest.dat"
 _SPEC = Specification(
@@ -54,3 +54,60 @@ def test_dat_rejects_out_of_range_numeric_pointer(x64, offset, tail_size):
 def test_dat_rejects_truncated_empty_table(cutoff):
     with pytest.raises((struct.error, ValueError)):
         _reader().read(_table([], x64=False)[:cutoff])
+
+
+@pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.parametrize("use_dat_value", [False, True])
+def test_string_list_uses_offsets_and_aligned_terminators(x64, use_dat_value):
+    width, pointer = (8, "Q") if x64 else (4, "I")
+    spec = Specification(1, {_TABLE: TableSpec([Field("ref|list|ref|string", name="Words")])})
+    words = ["", "café", "日本語", "a"]
+    strings = bytearray()
+    offsets = []
+    for word in words:
+        offsets.append(len(DAT_FILE_MAGIC_NUMBER) + len(words) * width + len(strings))
+        strings.extend(word.encode("utf-16le") + b"\0" * 4)
+    raw = (
+        struct.pack("<I" + pointer * 2, 1, len(words), 8)
+        + DAT_FILE_MAGIC_NUMBER
+        + struct.pack("<" + pointer * len(words), *offsets)
+        + strings
+    )
+    table = Table(_TABLE, specification=spec, x64=x64, use_dat_value=use_dat_value)
+    (row,) = table.read(raw)
+    assert row["Words"] == words
+    if use_dat_value:
+        (cell,) = row
+        assert cell.data_size == len(words) * width
+        assert [child.data_start_offset for child in cell.children] == offsets
+
+
+def test_unterminated_string_fails_and_releases_raw_bytes():
+    spec = Specification(1, {_TABLE: TableSpec([Field("ref|string", name="Description")])})
+    reader = Table(_TABLE, specification=spec)
+    raw = struct.pack("<II", 1, 8) + DAT_FILE_MAGIC_NUMBER + b"a\0\0\0\0"
+    with (
+        pytest.warns(UserWarning, match="Description"),
+        pytest.raises(ValueError, match="Unterminated"),
+    ):
+        reader.read(raw)
+    assert reader._file_raw == b""
+
+
+def test_invalid_cast_names_the_table_and_column():
+    spec = Specification(1, {_TABLE: TableSpec([Field("invalid", name="Level")])})
+    with pytest.raises(ValueError, match=r"PropertyTest\.dat\.Level.*invalid"):
+        Table(_TABLE, specification=spec)
+
+
+def test_alias_and_field_share_an_index_until_the_next_read():
+    fields = [Field("int", name="Value")]
+    spec = Specification(1, {_TABLE: TableSpec(fields, [Alias("Score", "Value")])})
+    table = Table(_TABLE, specification=spec, use_dat_value=False)
+    table.read(struct.pack("<Iii", 2, 5, 5) + DAT_FILE_MAGIC_NUMBER)
+    table.build_index("Score")
+    assert table.index["Score"] is table.index["Value"]
+    assert table.index["Score"][5] == table.table_data
+    table.read(struct.pack("<Ii", 1, 7) + DAT_FILE_MAGIC_NUMBER)
+    table.ensure_index("Value")
+    assert set(table.index["Score"]) == {7}

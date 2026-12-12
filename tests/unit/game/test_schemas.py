@@ -1,12 +1,15 @@
 import pytest
 
 from PyPoE.game.constants import VERSION
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
 
 
 @pytest.mark.parametrize("version", [VERSION.STABLE, VERSION.GENERATED, VERSION.POE2])
-def test_bundled_schema_references_resolve(version):
-    load(version=version, validate=True)
+def test_bundled_schema_references_and_binary_layouts(version):
+    spec = load(version=version, validate=True)
+    for name in spec:
+        Table(name, specification=spec, x64=version == VERSION.POE2)
 
 
 def test_poe2_patch_references_resolve():

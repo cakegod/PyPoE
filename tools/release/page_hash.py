@@ -11,15 +11,15 @@ stream is:
 The SHA-256 digest of that stream is the page hash. It does not cover timing,
 memory, console output, or wiki metadata.
 
-The baseline for patch 0.5.5.10 is 27,927 pages, 22,484,886 bytes and
-``39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c``.
-The baseline for patch 1.0.0.1 is 30,876 pages, 24,064,705 bytes and
-``cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e``.
-See ``docs/history/page-hash-baseline.md``.
+The baseline for the live patch 1.0.0.2.5 is 30,968 pages, 23,438,688
+bytes and
+``9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e``.
+The patch CDN keeps only the live build, so a baseline is reproducible only
+while its patch is live. See ``docs/history/page-hash-baseline.md``.
 
 Usage (accepts options for ``pypoe export all``)::
 
-    python tools/release/page_hash.py --patch 0.5.5.10
+    python tools/release/page_hash.py --patch 1.0.0.2.5
 
 The command is always the full ``pypoe export all`` run.
 """

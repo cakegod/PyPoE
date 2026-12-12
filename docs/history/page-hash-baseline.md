@@ -1,102 +1,118 @@
 # PoE 2 wiki page hash baseline
 
-This is the checkable output baseline for the 0.5.5.10 and 1.0.0.1 caches.
-Use it to tell whether a run changed rendered output or only changed speed.
+This is the checkable output baseline for the live PoE 2 build. Use it to tell
+whether a run changed rendered output or only changed speed.
+
+The patch CDN keeps only the build the game is on right now. A baseline is
+reproducible only while its patch is live. Save the cache when you measure it.
+
+The gate pair is the newest live build of each game from
+`https://data.exiledata.dev/current.json`. On 2026-12-12 that is PoE 2
+`1.0.0.2.5` and PoE 1 `3.30.0.9`. There is no PoE 1 page gate today; the page
+gate covers the PoE 2 export.
 
 | Item | Value |
 | --- | --- |
-| Cache | `.cache/pypoe2/0.5.5.10` |
-| Command | `pypoe export all --patch 0.5.5.10` |
-| Pages | **27,927** |
+| Game | PoE 2 |
+| Patch | **1.0.0.2.5** |
+| Cache | `.cache/pypoe2/1.0.0.2.5` |
+| Cache size | 212 files, 709.5 MB |
+| Command | `pypoe data download 1.0.0.2.5` |
+| Pages | **30,968** |
 | Failures | **0** |
-| Stream bytes | **22,484,886** |
-| SHA-256 | `39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c` |
-| CPU minimum | **156.187 s** |
-| CPU limit (+10%) | **171.806 s** |
-
-## 1.0.0.1 baseline
-
-This is the first baseline for the 1.0.0.1 cache. It is new game data, so the
-page count, byte count and hash differ from 0.5.5.10 by design. The check is
-zero failures and a repeatable hash, not equality with the old record.
-
-| Item | Value |
-| --- | --- |
-| Cache | `.cache/pypoe2/1.0.0.1` |
-| Command | `pypoe export all --patch 1.0.0.1` |
-| Pages | **30,876** |
-| Failures | **0** |
-| Stream bytes | **24,064,705** |
-| SHA-256 | `cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e` |
-| Wall time | 147.8 s |
-| Peak RSS | 2,227.5 MB |
+| Stream bytes | **23,438,688** |
+| SHA-256 | `9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e` |
+| CPU minimum | **26.900 s** |
+| CPU median | **27.060 s** |
+| CPU limit (+10%) | **29.590 s** |
+| Wall time | 26.798 s (run 1) |
+| Peak RSS | 660.0 MB (run 1) |
 
 Reproduce the hash with:
 
 ```bash
-.venv/bin/python tools/release/page_hash.py --patch 1.0.0.1
+.venv/bin/python tools/release/page_hash.py --patch 1.0.0.2.5
 ```
 
 The command prints the normal builder summary and then:
 
 ```text
-PAGE_HASH cbe41316... BYTES 24064705 PAGES 30876
+PAGE_HASH 9a76ab00... BYTES 23438688 PAGES 30968
 ```
 
 For wall, CPU and RSS, run one benchmark:
 
 ```bash
-.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.1
+.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.2.5
 ```
 
-It prints a `BENCH` line. Its final guard still uses the 0.5.5.10 CPU limit, so
-it can exit 1 for 1.0.0.1 even when all pages build. The 0.5.5.10 CPU guard is
-not a limit for 1.0.0.1; the data and page count differ.
+It prints a `BENCH` line and enforces the 29.590 s CPU limit.
 
-This record is one run on 2026-12-11. The hash was taken after the editorial
-review fixes below. The earlier 1.0 record (`814eb32f...`, 24,596,849 bytes) was
-taken before those fixes; its larger byte count included raw IDs and raw table
-fields that no longer appear in user text.
+## Difference from 1.0.0.1
 
-### Resolved 1.0.0.1 input gaps
+The 1.0.0.1 build is gone from the CDN. Its last record was 30,876 pages,
+24,064,705 bytes and
+`cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e`.
 
-The 403 responses were temporary. The CDN now serves every named bundle, so the
-fetch includes all `Metadata/Items/**/*.it` files and the Chayula league graph.
-The named `SanctumKey.it` and `AbstractCurrency.it` files are cached.
+The 1.0.0.2.5 run has **92 more pages** and **626,017 fewer bytes**. The causes
+are known:
 
-* `PassiveSkills` has no reminder text column in 1.0. The old
-  `ReminderStrings` path is 0.5.5.10 only; the 1.0 overlay drops the field and
-  its `ReminderTextKeys` alias. No 1.0 page has passive reminder text because
-  the game no longer ships it.
-* `IncursionRooms.dat` is absent and was not renamed. `Incursion2Rooms.dat` is
-  the different Incursion 2 mechanic and cannot fill the old room pages. The
-  old builder and its registry entry are deleted.
-* The five quantifiers now use 1.0 tables. `IndexableMonsterMods.Index` maps to
-  a 0-based `Mods` row for the Headhunter and affinity names;
-  `ConquerorsCurrencyTypes` supplies the reforge currency name. A stat range
-  that covers several monster mods renders one `<Monster Mod>` placeholder
-  instead of the old fake `(<unknown>-<unknown>)` range.
-* `GrantedEffectStatSetsPerLevel.dat64` is 180 bytes per row in 1.0, not 185.
-  The 1.0 overlay removes `Flag0` and `Unknown0`; without that, every skill and
-  support gem failed to render. Gem pages are now produced with `pypoe item`
-  because the bulk `all` run intentionally excludes the `Skill:` namespace.
-* Ascendancy pages use the 1.0 `Name` column. The old `game_id` fallback wrote
-  raw IDs such as `Duelist1` into the `name` parameter.
-* Soul Core pages use `Rune` or `Soul Core` for `augment_type`, not the raw
-  `augment_type_id`. This affected 315 pages.
-* Wand, Staff and Sceptre base pages now read `AttributeRequirements.dat64`.
-  The old class map skipped it, so e.g. `Searing Wand` showed no 80 Intelligence
-  requirement.
+* **+88 Modifier pages.** The full 1.0 mod table has 18,697 rows and the run
+  writes 18,697 `Modifier:` pages. The old 1.0.0.1 cache held 18,609 mod pages;
+  it missed one mods bundle. ExileData's 1.0.0.2.5 `mods.json` also has 18,697
+  records. This is data coverage, not a hotfix.
+* **+4 item pages.** `Uncut Skill Gem`, `Uncut Skill Gem (quest item)`,
+  `Uncut Spirit Gem` and `Uncut Support Gem`. The item selector now keeps
+  uncut gems when bulk runs exclude skill gems (`7c0a12f9`).
+* **2,226 pages changed text layout only.** Their template fields use the
+  current order and 4-space indent instead of padded columns. A normalized
+  line-by-line comparison of all 2,226 pages found **0 value changes**. This
+  comes from the wiki refactors in the 49 commits before this pass, not from
+  the hotfix.
+
+The hotfix itself changed no exported text. ExileData's 1.0.0.2.4 and
+1.0.0.2.5 archives differ only in `trade_stats` metadata and build stamps.
+Hotfix 3 fixed server and client behaviour (Earthquake aftershocks, Ravenous
+Swarm, instance and client crashes); it did not change a page value.
+
+## Retired 0.5.5.10 baseline
+
+The 0.5.5.10 gate is **retired**. The game data is no longer on the CDN, so the
+baseline cannot be reproduced. No new 0.5.5.10 number is recorded.
+
+The last measured record is kept for history:
+
+| Item | Value |
+| --- | --- |
+| Patch | 0.5.5.10 |
+| Pages | 27,927 |
+| Failures | 0 |
+| Stream bytes | 22,484,886 |
+| SHA-256 | `39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c` |
+| CPU minimum | 156.187 s |
+
+## Superseded 1.0.0.1 record
+
+This record was measured before the current builder refactors. It is kept for
+history and for the difference table above.
+
+| Item | Value |
+| --- | --- |
+| Patch | 1.0.0.1 |
+| Pages | 30,876 |
+| Failures | 0 |
+| Stream bytes | 24,064,705 |
+| SHA-256 | `cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e` |
 
 ## Writing pages
 
-`--wiki-output DIR` writes each rendered page to `DIR` as a `.wiki` file and
-writes `pages.jsonl` and the length-prefixed `pages.stream`. The stream is the
-same record format as the dry-run hash, so the printed `WROTE ... SHA256 ...`
-value must equal the `PAGE_HASH` value for the same patch. `DIR` must be empty
-or absent; the command refuses a non-empty folder so stale pages cannot mix
-with a new export. A run with failures prints `INCOMPLETE` instead of `WROTE`.
-The option never contacts the wiki.
+`pypoe export all --patch 1.0.0.2.5 -o DIR` writes each rendered page to `DIR`
+as a `.wiki` file and writes `pages.jsonl` and the length-prefixed
+`pages.stream`. The stream is the same record format as the dry-run hash, so
+the printed `WROTE ... SHA256 ...` value must equal the `PAGE_HASH` value for
+the same patch. `DIR` must be empty or absent; the command refuses a non-empty
+folder so stale pages cannot mix with a new export. A run with failures prints
+`INCOMPLETE` instead of `WROTE`. The option never contacts the wiki.
 
 ## What the hash covers
 
@@ -110,83 +126,34 @@ The stream has one record per page candidate, in builder order:
 The SHA-256 of all records is the page hash. Timing, peak memory, console
 messages and wiki metadata are not in the stream.
 
-Reproduce with:
-
-```bash
-PYPOE_ALL_MEMORY=1 PYPOE_ALL_DEBUG=1 \
-.venv/bin/python tools/release/page_hash.py --patch 0.5.5.10
-```
-
-The command prints the normal builder summary, then:
-
-```text
-PAGE_HASH 39dfd498... BYTES 22484886 PAGES 27927
-```
+The command is always the full `pypoe export all` run.
 
 ## How to read it
 
-A run with 27,927 pages and this hash has the same rendered output. A different
+A run with 30,968 pages and this hash has the same rendered output. A different
 hash means the output changed; find the cause before you keep the change. A
 different time or peak memory with the same hash is a speed change only.
 
-The older recorded hashes (`5f190743...` and `fdabc609...`) came from harnesses
-that are not in the repository or from a different stream. Do not compare them
-with this baseline. This baseline was measured on 2026-12-11 from the tree after
-the marker fix (`c6bb4490`).
+Older recorded hashes came from other trees or other stream formats. Do not
+compare them with this baseline.
 
 ## CPU baseline
 
-Measured at `e2ea4c16` with the benchmark below, immediately before the typed
-model commits. All three runs are in one process; the page hash held in each.
+Measured at `665b488e` on 2026-12-12 with three runs in one process on the
+1.0.0.2.5 cache:
 
 | Run | Wall s | CPU s | Peak RSS MB |
 | --- | ---: | ---: | ---: |
-| 1 | 163.165 | 164.021 | 1,859.7 |
-| 2 | 176.332 | 177.243 | 2,506.9 |
-| 3 | 155.686 | 156.187 | 2,508.6 |
+| 1 | 26.798 | 26.900 | 660.0 |
+| 2 | 26.986 | 27.079 | 1,008.8 |
+| 3 | 26.969 | 27.060 | 1,007.9 |
 
-**CPU median: 164.021 s. CPU minimum: 156.187 s. CPU limit (+10%): 171.806 s.**
-Peak RSS grows after the first run because the process keeps caches; use the
-first run for a clean RSS. Wall time is context only. Compare CPU seconds from
-now on. Reject a commit whose three-run CPU minimum is above 171.806 s.
-The benchmark prints `BENCH_GUARD ... passed=...` and exits nonzero above the
-limit, so the guard is enforced by the command.
+**CPU median: 27.060 s. CPU minimum: 26.900 s. CPU limit (+10%): 29.590 s.**
+Use the first run for a clean RSS. Compare CPU seconds from now on.
 
 ```bash
-.venv/bin/python tools/release/bench_wiki.py --patch 0.5.5.10
+.venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.5
 ```
 
-The earlier 153.734 s baseline at `1557ad8d` used a different saved state and is
-kept only as history. Do not compare it with this one.
-
-## Refactor checkpoints
-
-All rows are full `all --wiki-dry-run` runs. Pages (27,927), failures (0) and the
-hash held in every row; the table records speed only.
-
-| Commit | Change | Builder s | Peak MB | Wall s |
-| --- | --- | ---: | ---: | ---: |
-| `28192cdc` | baseline and hash tool | 144.1 | 1,861.6 | 149.6 |
-| `a95d09f6` | read each base `.it` once | 145.6 | 1,861.3 | 151.6 |
-| `d46a42ab` | `ensure_index` for repeated lookups | 174.8 | 1,861.7 | 180.8 |
-| `6ce627fc` | cache names for conflict checks | 146.5 | 1,861.5 | 151.9 |
-
-The `d46a42ab` run was on a slower shared VM: `items` took 72.1 s against
-57.4 s at baseline, and every builder was slower. It did not add work; the
-output hash stayed the same. The base `.it` and name-map changes remove real repeated work; the index and
-tag paths were already mostly guarded before this work. The time differences
-are within run-to-run noise, so this table does not claim a speed gain.
-
-An instrumented HEAD run counted the work directly:
-
-| Work | Lookups | Actual work |
-| --- | ---: | ---: |
-| Base `.it` files | 1,686 | 44 parses |
-| Base item name filters | 1,654 | 1 map build |
-| `BaseItemTypes.Name` builds | 1 | 1 (already guarded) |
-| Tag handler builds | 1 per reader | 1 per reader (already guarded) |
-
-The tag-handler setup was already cached once per reader; `67c22935` adds a
-test for it and no production change. The `ensure_index` commit keeps the
-repeated index calls honest; most of those call sites already checked the
-index first, so it adds no measurable time.
+The benchmark prints `BENCH_GUARD ... passed=...` and exits nonzero above the
+limit, so the guard is enforced by the command.

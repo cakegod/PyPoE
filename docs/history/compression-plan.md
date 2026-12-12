@@ -231,11 +231,11 @@ All return 404. The index `Last-Modified` is 2026-11-16, so the index outlived
 the bundles it points to. A fresh clone has no cache, and the previous cache
 is not in git (the repository is 8 MB).
 
-Consequence: the 1.0.0.1 dry run, the 0.5.5.10 exact run and the CPU benchmark
-cannot be produced here. The recorded targets stay
-`cbe41316...` / 24,064,705 bytes / 30,876 pages and
-`39dfd498...` / 22,484,886 bytes / 27,927 pages. Any commit in this pass is
-checked by the suite and static checks only. The output hash is not verified.
+Consequence at the time: the 1.0.0.1 dry run, the 0.5.5.10 exact run and the
+CPU benchmark could not be produced. This section is history. On 2026-12-12
+the live 1.0.0.2.5 build was fetched and the gate now runs; see
+`docs/history/page-hash-baseline.md`. The 0.5.5.10 gate is retired because its
+data is off the CDN.
 
 ## Result
 
@@ -273,8 +273,9 @@ code change: −813 lines. The 1.0 record is `cbe41316...` from
 `page-hash-baseline.md`; the stale `b1fc5ddb...` in `page_hash.py` was
 corrected in this pass.
 
-The 1.0.0.1 dry run, the 0.5.5.10 exact run and the CPU benchmark did not run
-(CDN evidence above). No page hash or CPU number is claimed for this pass.
+The 1.0.0.2.5 gate now runs: 30,968 pages, 0 failures, 23,438,688 bytes and
+`9a76ab00...`, with a CPU minimum of 26.900 s. The 0.5.5.10 gate is retired
+because its data is off the CDN. See `docs/history/page-hash-baseline.md`.
 
 Deleted: four unused modules (371 lines); two unused enum tables (176 lines);
 `OutOfBoundsWarning`, `get_endgame_map_biomes`, `_skip`,

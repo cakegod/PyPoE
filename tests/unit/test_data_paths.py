@@ -18,6 +18,15 @@ def test_latest_build_reads_current_json(monkeypatch):
     assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
 
 
+def test_latest_build_falls_back_to_the_same_game(monkeypatch):
+    def offline(*args, **kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", offline)
+    assert fetch.latest_build(fetch.FetchGame.POE2) == data_paths.DEFAULT_BUILD
+    assert fetch.latest_build(fetch.FetchGame.POE1) == data_paths.DEFAULT_BUILD_POE1
+
+
 def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)

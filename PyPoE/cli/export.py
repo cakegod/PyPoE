@@ -28,7 +28,7 @@ _SELECTORS = {
     "mastery": "Passive masteries (PoE 1)",
     "incursion": "Incursion rooms (PoE 1)",
 }
-_LUA_POE1 = {
+LUA_POE1 = {
     "ot": "OTStatsParser",
     "minimap": "MinimapIconsParser",
     "monster": "MonsterParser",
@@ -164,15 +164,15 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     lua.add_argument(
         "module",
         metavar="MODULE",
-        choices=sorted(_LUA_POE1.keys() | _LUA_POE2.keys()),
+        choices=sorted(LUA_POE1.keys() | _LUA_POE2.keys()),
         help="Wiki module to render",
     )
     lua.description = "\n".join(
         f"{label}: {', '.join(sorted(modules))}"
         for label, modules in (
-            ("Both games", _LUA_POE1.keys() & _LUA_POE2.keys()),
-            ("PoE 2", _LUA_POE2.keys() - _LUA_POE1.keys()),
-            ("PoE 1", _LUA_POE1.keys() - _LUA_POE2.keys()),
+            ("Both games", LUA_POE1.keys() & _LUA_POE2.keys()),
+            ("PoE 2", _LUA_POE2.keys() - LUA_POE1.keys()),
+            ("PoE 1", LUA_POE1.keys() - _LUA_POE2.keys()),
         )
     )
     _output(lua, lua=True)
@@ -338,13 +338,13 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     if game == 2 and kind == "skill" and args.gem:
         raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
-        modules = _LUA_POE1 if game == 1 else _LUA_POE2
+        modules = LUA_POE1 if game == 1 else _LUA_POE2
         if args.module not in modules:
             raise ValueError(f"Lua module {args.module!r} is not available for PoE {game}")
         if game == 2:
             builder = _LUA_POE2[args.module]
             return BuilderCommand(builder, builder.main)
-        module, cls, action = "lua", _LUA_POE1[args.module], "main"
+        module, cls, action = "lua", LUA_POE1[args.module], "main"
     elif kind == "map":
         if args.map_kind != "item" and args.format:
             raise ValueError("--format only applies to map items")

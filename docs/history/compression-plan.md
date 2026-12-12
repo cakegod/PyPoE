@@ -256,7 +256,7 @@ All items below were done on `fix/survey` after this plan was written.
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| Lines in `PyPoE/`, `tools/`, `scripts/` | 84,344 | 83,531 |
+| Lines in `PyPoE/`, `tools/`, `scripts/` | 84,344 | 83,611 |
 | Hand-written lines | 36,602 | 35,789 |
 | `ty` diagnostics | 0 | 0 |
 | Tests | 745 passed | 745 passed |
@@ -280,9 +280,10 @@ because its data is off the CDN. See `docs/history/page-hash-baseline.md`.
 ## PoE 1 wiki layer work
 
 Date: 2026-12-12. The PoE 1 layer is the largest hand-written target left.
-Work started only after a full page gate existed: ten builders and thirteen Lua
-modules, 78,218 pages, `4cf20ab2...`, 0 failures. The cache and page list are
-kept. The gate takes about four minutes, so it runs after each PoE 1 commit.
+Work started only after a full page gate existed: twelve page outputs and
+thirteen Lua modules, 78,220 pages, `cdbbde8e...`, 0 failures. The cache and
+title-sorted page list are kept. The gate pins the `generated` schema and takes
+about five minutes, so it runs after each PoE 1 commit.
 
 | Commit | Change | Code lines |
 | --- | --- | ---: |

@@ -2,6 +2,7 @@
 
 import pytest
 
+from PyPoE.wiki.page_stream import write_page_list
 from PyPoE.wiki.poe2 import batch
 from PyPoE.wiki.poe2.page import PageCandidate, PageResult
 from tools.release import page_hash
@@ -53,6 +54,23 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys
     output = capsys.readouterr().out
     assert output.count("PAGES 1") == 2
     assert batch.AllCommandHandler._render_result is original
+
+
+def test_write_page_list_sorts_titles(tmp_path):
+    summary = write_page_list(tmp_path, [("b", "Zebra"), ("a", "Alpha")])
+
+    assert summary is not None and "PAGES 2" in summary
+    assert (tmp_path / "pages.jsonl").read_text().splitlines() == ["a\tAlpha", "b\tZebra"]
+
+
+def test_main_skips_the_page_list_on_failure(monkeypatch, tmp_path):
+    cache = tmp_path / "cache" / "test"
+    cache.mkdir(parents=True)
+    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+    monkeypatch.setattr(page_hash, "main_cli", lambda argv: 1)
+
+    assert page_hash.main(["--patch", "test"]) == 1
+    assert not (cache / "pages.jsonl").exists()
 
 
 def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):

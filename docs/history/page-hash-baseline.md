@@ -6,10 +6,10 @@ whether a run changed rendered output or only changed speed.
 The patch CDN keeps only the build the game is on right now. A baseline is
 reproducible only while its patch is live. Save the cache when you measure it.
 
-The gate pair is the newest live build of each game from
-`https://data.exiledata.dev/current.json`. On 2026-12-12 that is PoE 2
-`1.0.0.2.5` and PoE 1 `3.30.0.9`. There is no PoE 1 page gate today; the page
-gate covers the PoE 2 export.
+The gate pair was the newest live build of each game from
+`https://data.exiledata.dev/current.json` when it was recorded: PoE 2
+`1.0.0.2.5` and PoE 1 `3.30.0.9`. Both games now have a page gate.
+`current.json` later reported PoE 2 `1.0.0.2.6`; that gate is not recorded yet.
 
 | Item | Value |
 | --- | --- |
@@ -84,7 +84,7 @@ Swarm, instance and client crashes); it did not change a page value.
 
 ## PoE 1 3.30.0.9 baseline
 
-The PoE 1 gate runs ten page builders and thirteen Lua modules with a saved
+The PoE 1 gate runs twelve page outputs and thirteen Lua modules with a saved
 page list. It never writes images or wiki pages.
 
 | Item | Value |
@@ -93,16 +93,18 @@ page list. It never writes images or wiki pages.
 | Patch | **3.30.0.9** |
 | Cache | `.cache/pypoe/3.30.0.9` |
 | Command | `.venv/bin/python tools/release/poe1_hash.py --patch 3.30.0.9` |
-| Pages | **78,218** |
+| Pages | **78,220** |
 | Failures | **0** |
-| Stream bytes | **123,741,174** |
-| SHA-256 | `4cf20ab2628d702e5d4aaf77b5c60e67c1ea5d8be2cead8352fd15e6ca70fa79` |
+| Stream bytes | **123,818,163** |
+| SHA-256 | `cdbbde8ece971c5c6be1d4a331c22c515eba29d86b1474b26cf08de963eed0e7` |
 | Page list | `.cache/pypoe/3.30.0.9/pages.jsonl` |
-| Page list SHA-256 | `8dc692549cec000100e6ba0f32a91b4b49eb0339baae5caf021c3fabd8b22419` |
+| Page list SHA-256 | `aa21c1cfc20cee810367e315facd056b170cb13a702c34396c832921e3f36bcc` |
+| Schema | `generated` |
 
 The full download is 983 DAT tables plus the translation, item and passive
 graph files the builders read. A plain `pypoe data download 3.30.0.9 --game 1`
-fetches that set. The gate takes about four minutes on this host.
+fetches that set. The gate takes about five minutes on this host. It pins the
+`generated` schema; use `--schema stable` for the bundled stable schema.
 
 ## Retired 0.5.5.10 baseline
 

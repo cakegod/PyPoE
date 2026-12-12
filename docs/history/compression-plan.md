@@ -332,31 +332,36 @@ Merged: `format_result_rows` and `DEFAULT_INDENT` now live in
 ## Second whole-tree pass
 
 Date: 2026-12-12, after `7950efb2`. Dead code first, then share the index rule,
-then remove defaults and no-op scaffolding. The 1.0.0.2.6 gate is identical to
-2.5, so the page hash also checks these edits.
+then retire unused features. The 1.0.0.2.6 gate is identical to 2.5, so the
+page hash also checks these edits.
 
 | Commit | Change |
 | --- | --- |
 | `1a2405bf` | Record the live 1.0.0.2.6 gate; CPU policy |
 | `b99d69ef` | Use `ensure_index` at 15 sites instead of rebuilding |
-| `e221c896` | Delete four no-op constructors, five redundant defaults, three unraised warnings, a one-call regex helper and two private re-exports |
+| `e221c896` | Delete no-op constructors, redundant defaults and unraised warnings |
 | `36b43be7` | Delete the unused `_regex_format` in both item builders |
 | `6039b65f` | Name the no-conflict rule; inline the one-call PSG wrapper |
-| `b0c4168c` | Restore the public parsers and patch client after audit |
+| `a51e721a` | Retire `IDTFile` |
+| `6587f091` | Retire `ItemParser` |
+| `0f537b3a` | Retire the patch-server client |
+| `d90d1dd5` | Delete `murmur2_32` and `_colorize_rgba` |
+| `d370e51c` | Move the inter-wiki rules out of `poe1/parser.py` |
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| `PyPoE/` | 82,434 | 82,377 |
-| `tools/` | 1,177 | 1,177 |
-| **Total** | **83,611** | **83,554** |
-| PoE 1 layer | 7,564 | 7,545 |
-| Suite | 751 passed, 59 skipped | 750 passed, 59 skipped |
+| `PyPoE/` | 82,434 | 80,214 |
+| `tools/` | 1,177 | 1,178 |
+| **Total** | **83,611** | **81,392** |
+| PoE 1 layer | 7,564 | 7,548 |
+| Suite | 751 passed, 59 skipped | 723 passed, 59 skipped |
 
 | Module | Before | After |
 | --- | ---: | ---: |
 | `wiki/poe1/items.py` | 1,471 | 1,460 |
+| `wiki/poe1/parser.py` | 1,675 | 482 |
+| `wiki/poe1/inter_wiki.py` | — | 1,192 |
 | `wiki/poe1/maps.py` | 784 | 781 |
-| `wiki/poe1/parser.py` | 1,675 | 1,671 |
 | `wiki/poe1/passives.py` | 392 | 391 |
 | `wiki/poe2/items.py` | 976 | 972 |
 
@@ -365,33 +370,38 @@ defaults already set by the base class, `DuplicateKeyWarning`,
 `OverriddenKeyWarning`, `UnknownIdentifierWarning`, a one-call regex helper,
 two private image re-exports, and two unused item regex constants. The PoE 1
 layer also lost three no-op conflict methods (one named `_conflict_none` rule
-keeps the warning suppression) and one one-call PSG wrapper.
+keeps the warning suppression) and one one-call PSG wrapper. The retired
+`murmur2_32` lost its only caller with the patch client; private
+`_colorize_rgba` had only a test caller.
 
 ### Retired product features
 
-| Feature | Why |
-| --- | --- |
-| `IDTFile` | No production importer; its tests and `__all__` were its only users. |
-| `ItemParser` | No production importer; its tests and `__all__` were its only users. |
-| Patch-server client | No production importer; its live and unit tests were its only users. |
+| Feature | Commit | Why |
+| --- | --- | --- |
+| `IDTFile` | `a51e721a` | No production importer; its tests and `__all__` were its only users. |
+| `ItemParser` | `6587f091` | No production importer; its tests and `__all__` were its only users. |
+| Patch-server client | `0f537b3a` | No production importer; its live and unit tests were its only users. |
 
 A first pass removed all three, then `b0c4168c` restored them because their
 tests counted as users. Fábio retired them on 2026-12-12: a test is not a
-reason to keep code. They stay in git history.
+reason to keep code. They stay in git history. The live marker and active docs
+references are gone with the patch client.
 
 Replaced: 15 more `build_index` calls now use `ensure_index`; the two
 conditional builds in `poe2/parser.py` became one call each. This keeps indexes
 built by another builder or tag handler instead of walking the table again.
-Three test fakes now implement `ensure_index`, and all tests pass. The shared
-colorize test now runs once, not twice under two module copies, so the count is
-750.
+Three test fakes now implement `ensure_index`, and all tests pass.
 
 `wiki/poe1/items.py` was not split. Its 1,460 lines are one `ItemsParser` class:
 the `_type_*` tables, their `_extra` hooks and the page assembly all share the
-same parser state. The 120-line icon section is separate only by topic; a new
-file plus mixin would add a one-user abstraction and not make the tree smaller.
-The useful work in this file was deletion: the re-export, the unused regex, two
-duplicate index builds and three no-op conflict methods.
+same parser state. The icon section is a smaller concern but still needs that
+state. The useful work in this file was deletion: the re-export, the unused
+regex, two duplicate index builds and three no-op conflict methods.
+
+`wiki/poe1/parser.py` was split. Its 1,180-line inter-wiki table shares no
+parser state, so it moved to `poe1/inter_wiki.py` and the parser fell from
+1,671 to 482 lines. The new file adds three lines overall, but the logic is
+readable without scrolling through data.
 
 ## Out of scope
 

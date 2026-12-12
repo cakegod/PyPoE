@@ -69,7 +69,7 @@ specification = Specification(
                 Field(name="Message", type="ref|string"),
                 Field(name="NotificationIcon", type="ref|string", file_path=True, file_ext=".dds"),
                 Field(name="HideoutName", type="ref|string"),
-                Field(name="Id", type="ref|string", unique=True),
+                Field(name="Id", type="ref|string"),
             ),
         ),
         "AchievementSetsDisplay.dat": TableSpec(
@@ -1653,7 +1653,7 @@ specification = Specification(
         ),
         "BetrayalDialogue.dat": TableSpec(
             fields=(
-                Field(name="Id", type="ref|out", key="BetrayalTargets.dat", unique=True),
+                Field(name="Id", type="ref|out", key="BetrayalTargets.dat"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
                 Field(name="Data0", type="ref|list|int"),
@@ -1822,7 +1822,7 @@ specification = Specification(
             fields=(
                 Field(name="KeyCode", type="int"),
                 Field(name="Name", type="ref|string"),
-                Field(name="Id", type="ref|string", unique=True),
+                Field(name="Id", type="ref|string"),
             ),
         ),
         "BlightBalancePerLevel.dat": TableSpec(
@@ -3821,7 +3821,6 @@ specification = Specification(
                     name="MonsterVarietiesKey",
                     type="ref|out",
                     key="MonsterVarieties.dat",
-                    unique=True,
                 ),
             ),
         ),
@@ -4330,7 +4329,7 @@ specification = Specification(
         "ExpeditionDeals.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Function", type="ref|string", unique=True),
+                Field(name="Function", type="ref|string"),
                 Field(name="Arguments", type="ref|string"),
                 Field(name="TextAudio", type="ref|out", key="NPCTextAudio.dat"),
                 Field(name="Description", type="ref|string"),
@@ -4759,9 +4758,7 @@ specification = Specification(
         "GeometryAttack.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(
-                    name="Animation", type="ref|list|ref|out", key="MiscAnimated.dat", unique=True
-                ),
+                Field(name="Animation", type="ref|list|ref|out", key="MiscAnimated.dat"),
                 Field(name="HitEffect", type="ref|list|ref|out", key="MiscAnimated.dat"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
@@ -4839,7 +4836,7 @@ specification = Specification(
         "GeometryProjectiles.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Projectile", type="ref|out", key="Projectiles.dat", unique=True),
+                Field(name="Projectile", type="ref|out", key="Projectiles.dat"),
                 Field(name="Flag0", type="bool"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Flag1", type="bool"),
@@ -4867,7 +4864,7 @@ specification = Specification(
         "GeometryTrigger.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="GrantedEffect", type="ref|out", key="GrantedEffects.dat", unique=True),
+                Field(name="GrantedEffect", type="ref|out", key="GrantedEffects.dat"),
                 Field(name="Animation", type="ref|out", key="MiscAnimated.dat"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
@@ -6638,7 +6635,7 @@ specification = Specification(
         ),
         "ItemVisualReplacement.dat": TableSpec(
             fields=(
-                Field(name="Id", type="ref|out", key="BaseItemTypes.dat", unique=True),
+                Field(name="Id", type="ref|out", key="BaseItemTypes.dat"),
                 Field(name="Stat", type="ref|out", key="Stats.dat"),
                 Field(name="ItemVisualIdentity", type="ref|out", key="ItemVisualIdentity.dat"),
                 Field(name="Flag0", type="bool"),
@@ -7497,7 +7494,7 @@ specification = Specification(
                 Field(name="XOffset", type="int"),
                 Field(name="YOffset", type="int"),
                 Field(name="UnlockQuest", type="int"),
-                Field(name="UnlockText", type="ref|string", unique=True),
+                Field(name="UnlockText", type="ref|string"),
             ),
         ),
         "MapSeries.dat": TableSpec(
@@ -7989,7 +7986,6 @@ specification = Specification(
                     name="Apparition",
                     type="ref|out",
                     key="MicrotransactionConditionalApparitions.dat",
-                    unique=True,
                 ),
                 Field(name="Unknown0", type="float"),
                 Field(name="Key0", type="ref|out", key="NPCTextAudio.dat"),
@@ -8211,7 +8207,7 @@ specification = Specification(
         "MicrotransactionRandomDisguises.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Disguise", type="ref|string", unique=True),
+                Field(name="Disguise", type="ref|string"),
                 Field(name="WorldArea", type="ref|out", key="WorldAreas.dat"),
             ),
         ),
@@ -8259,7 +8255,7 @@ specification = Specification(
             fields=(
                 Field(name="Id", type="int"),
                 Field(name="ShopTag", type="ref|out", key="ShopTag.dat"),
-                Field(name="Name", type="ref|string", unique=True),
+                Field(name="Name", type="ref|string"),
                 Field(name="InventorySlot", type="ref|out", key="Inventories.dat"),
                 Field(name="FlaskSlot", type="int"),
                 Field(name="Flag0", type="bool"),
@@ -8378,7 +8374,7 @@ specification = Specification(
         ),
         "MiscBeamsArtVariations.dat": TableSpec(
             fields=(
-                Field(name="Id", type="ref|string", unique=True),
+                Field(name="Id", type="ref|string"),
                 Field(name="Beam", type="ref|list|ref|out", key="MiscBeams.dat"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
@@ -8996,7 +8992,7 @@ specification = Specification(
         "MonsterMortar.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Projectile", type="ref|out", key="Projectiles.dat", unique=True),
+                Field(name="Projectile", type="ref|out", key="Projectiles.dat"),
                 Field(name="Animation", type="ref|out", key="Animation.dat"),
                 Field(name="ImpactAnimation", type="ref|out", key="MiscAnimated.dat"),
                 Field(name="Unknown0", type="int"),
@@ -9078,7 +9074,7 @@ specification = Specification(
         "MonsterProjectileAttack.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Projectile", type="ref|out", key="Projectiles.dat", unique=True),
+                Field(name="Projectile", type="ref|out", key="Projectiles.dat"),
                 Field(name="Flag0", type="bool"),
                 Field(name="Flag1", type="bool"),
                 Field(name="Flag2", type="bool"),
@@ -9088,7 +9084,7 @@ specification = Specification(
         "MonsterProjectileSpell.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(name="Projectile", type="ref|out", key="Projectiles.dat", unique=True),
+                Field(name="Projectile", type="ref|out", key="Projectiles.dat"),
                 Field(name="Animation", type="ref|out", key="Animation.dat"),
                 Field(name="Flag0", type="bool"),
                 Field(name="Unknown0", type="int"),
@@ -10903,7 +10899,7 @@ specification = Specification(
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
                 Field(name="Unknown2", type="int"),
-                Field(name="Requirement", type="ref|string", unique=True),
+                Field(name="Requirement", type="ref|string"),
             ),
         ),
         "RelicItemEffectVariations.dat": TableSpec(
@@ -11636,9 +11632,7 @@ specification = Specification(
         "SpawnObject.dat": TableSpec(
             fields=(
                 Field(name="Id", type="int"),
-                Field(
-                    name="MiscObjects", type="ref|list|ref|out", key="MiscObjects.dat", unique=True
-                ),
+                Field(name="MiscObjects", type="ref|list|ref|out", key="MiscObjects.dat"),
                 Field(name="Data0", type="ref|list|byte"),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
@@ -11844,7 +11838,6 @@ specification = Specification(
                     name="Id",
                     type="ref|out",
                     key="StatisticTrackingMicrotransactions.dat",
-                    unique=True,
                 ),
                 Field(name="Unknown0", type="int"),
                 Field(name="Unknown1", type="int"),
@@ -11964,7 +11957,6 @@ specification = Specification(
                     name="MonsterVarietiesKey",
                     type="ref|out",
                     key="MonsterVarieties.dat",
-                    unique=True,
                 ),
                 Field(
                     name="GameObjectRegisterKey",
@@ -12233,7 +12225,7 @@ specification = Specification(
         ),
         "TalkingPetNPCAudio.dat": TableSpec(
             fields=(
-                Field(name="Id", type="ref|out", key="TalkingPetAudioEvents.dat", unique=True),
+                Field(name="Id", type="ref|out", key="TalkingPetAudioEvents.dat"),
                 Field(name="NPC", type="ref|out", key="TalkingPets.dat"),
                 Field(name="NPCAudio", type="ref|list|ref|out", key="NPCTextAudio.dat"),
                 Field(name="Animation", type="ref|string"),
@@ -13078,7 +13070,7 @@ specification = Specification(
         "Words.dat": TableSpec(
             fields=(
                 Field(name="Wordlist", type="int", enum="WORDLISTS"),
-                Field(name="Text", type="ref|string", unique=True),
+                Field(name="Text", type="ref|string"),
                 Field(name="SpawnWeight_Tags", type="ref|list|ref|out", key="Tags.dat"),
                 Field(name="SpawnWeight_Values", type="ref|list|int"),
                 Field(name="HASH32", type="uint"),

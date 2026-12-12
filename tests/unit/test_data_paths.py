@@ -1,5 +1,21 @@
-from PyPoE.cli import data_paths
+from PyPoE.cli import data_paths, fetch
 from PyPoE.game.storage.bundle import Index
+
+
+def test_latest_build_reads_current_json(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return b'{"games": {"poe1": "3.30.0.9", "poe2": "1.0.0.2.5"}}'
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: Response())
+    assert fetch.latest_build(fetch.FetchGame.POE2).value == "1.0.0.2.5"
+    assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
 
 
 def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch):

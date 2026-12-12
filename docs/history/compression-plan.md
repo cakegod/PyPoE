@@ -1,0 +1,245 @@
+# Whole-tree compression plan
+
+Date: 2026-12-12  
+Base commit: `18e1f374` (`fix/survey`)  
+Mode: inventory and delete-first plan; no behaviour change.
+
+## Method
+
+Measurements come from a Python AST pass over every `.py` file in `PyPoE/`,
+`tools/` and `scripts/`, plus a name and import scan of the whole repository
+(`tests/`, `tools/`, `docs/`, `pyproject.toml`). No editor or generated file
+was excluded. A name counts as unused only when the whole tree never reads it
+as a `Name`, `Attribute` or string.
+
+The export gates could not run on this VM. The download evidence is in
+"Gate status" below. The suite, `ruff check`, `ruff format --check` and
+`ty check` did run and pass.
+
+## Size
+
+| Scope | Files | Lines | Functions |
+| --- | ---: | ---: | ---: |
+| `PyPoE/` | 146 | 83,377 | 1,172 |
+| `tools/` | 7 | 958 | 36 |
+| `scripts/` | 1 | 11 | 0 |
+| **Total** | **154** | **84,346** | **1,208** |
+
+Generated schema data is 47,742 lines (57%). Hand-written code is 36,604 lines.
+
+### Modules over 150 lines
+
+| Module | Lines | Functions |
+| --- | ---: | ---: |
+| `PyPoE/game/schemas/poe2.py` | 16,734 | 0 |
+| `PyPoE/game/schemas/poe1/generated.py` | 13,292 | 0 |
+| `PyPoE/game/schemas/poe1/stable.py` | 8,533 | 0 |
+| `PyPoE/game/schemas/poe1/_preview.py` | 8,220 | 1 |
+| `PyPoE/game/formats/translations.py` | 3,253 | 100 |
+| `PyPoE/wiki/poe1/parser.py` | 1,715 | 28 |
+| `PyPoE/wiki/poe1/items.py` | 1,559 | 47 |
+| `PyPoE/wiki/poe1/lua.py` | 1,215 | 18 |
+| `PyPoE/game/storage/patch_server.py` | 1,089 | 24 |
+| `PyPoE/wiki/poe2/items.py` | 984 | 23 |
+| `PyPoE/game/constants/poe1.py` | 956 | 5 |
+| `PyPoE/wiki/poe1/item_constants.py` | 947 | 0 |
+| `PyPoE/game/formats/dat.py` | 940 | 68 |
+| `PyPoE/game/storage/ggpk.py` | 909 | 44 |
+| `PyPoE/game/constants/poe2.py` | 800 | 2 |
+| `PyPoE/wiki/poe1/maps.py` | 799 | 22 |
+| `PyPoE/wiki/poe2/item_constants.py` | 771 | 0 |
+| `PyPoE/game/simulation/item.py` | 691 | 21 |
+| `PyPoE/game/storage/bundle.py` | 678 | 46 |
+| `PyPoE/cli/gem_audit.py` | 664 | 17 |
+| `PyPoE/game/formats/common/__init__.py` | 599 | 26 |
+| `PyPoE/wiki/poe2/parser.py` | 576 | 45 |
+| `PyPoE/wiki/poe2/skills.py` | 485 | 14 |
+| `tools/release/fetch_unique_snapshot.py` | 477 | 24 |
+| `PyPoE/cli/export.py` | 473 | 9 |
+| `PyPoE/wiki/poe2/batch.py` | 415 | 24 |
+| `PyPoE/cli/fetch.py` | 410 | 21 |
+| `PyPoE/game/formats/common/keyvalues.py` | 395 | 15 |
+| `PyPoE/wiki/poe1/passives.py` | 393 | 5 |
+| `PyPoE/wiki/poe1/skills.py` | 369 | 8 |
+| `PyPoE/game/formats/_passive_graph.py` | 365 | 10 |
+| `PyPoE/game/simulation/mods.py` | 362 | 10 |
+| `PyPoE/cli/frontend.py` | 328 | 9 |
+| `PyPoE/wiki/selection.py` | 321 | 37 |
+| `PyPoE/game/formats/idt.py` | 311 | 9 |
+| `PyPoE/wiki/poe2/gem_infobox.py` | 306 | 9 |
+| `PyPoE/wiki/poe2/keyword_links.py` | 292 | 0 |
+| `PyPoE/wiki/poe2/lua.py` | 289 | 15 |
+| `PyPoE/game/storage/filesystem.py` | 282 | 9 |
+| `PyPoE/wiki/poe2/passives.py` | 279 | 13 |
+| `PyPoE/game/text.py` | 273 | 7 |
+| `PyPoE/game/schemas/fields.py` | 269 | 12 |
+| `PyPoE/wiki/parser_base.py` | 262 | 15 |
+| `PyPoE/wiki/poe2/gem_source.py` | 259 | 10 |
+| `PyPoE/wiki/poe2/update_api.py` | 255 | 11 |
+| `PyPoE/wiki/poe2/gem_review.py` | 235 | 9 |
+| `PyPoE/cli/wiki_release.py` | 234 | 4 |
+| `PyPoE/cli/console.py` | 228 | 8 |
+| `PyPoE/cli/wiki_update.py` | 228 | 8 |
+| `PyPoE/wiki/poe2/release.py` | 227 | 8 |
+| `PyPoE/game/schemas/generator/import_schema.py` | 219 | 8 |
+| `PyPoE/wiki/poe1/mods.py` | 206 | 2 |
+| `PyPoE/game/schemas/generator/virtual_fields.py` | 204 | 0 |
+| `PyPoE/wiki/skill_progression.py` | 204 | 4 |
+| `PyPoE/wiki/poe2/release_compare.py` | 201 | 5 |
+| `PyPoE/wiki/poe2/audit.py` | 198 | 5 |
+| `PyPoE/game/installation.py` | 195 | 6 |
+| `PyPoE/wiki/poe2/site/__init__.py` | 191 | 7 |
+| `PyPoE/cli/settings.py` | 190 | 13 |
+| `PyPoE/cli/gem_package.py` | 189 | 3 |
+| `PyPoE/wiki/images.py` | 188 | 12 |
+| `PyPoE/game/simulation/poe1_formulas.py` | 185 | 4 |
+| `PyPoE/wiki/poe2/wiki_snapshot.py` | 179 | 8 |
+| `PyPoE/table_export/command.py` | 178 | 7 |
+| `PyPoE/game/simulation/monster.py` | 177 | 6 |
+| `PyPoE/wiki/poe1/areas.py` | 177 | 1 |
+| `PyPoE/wiki/poe1/incursion.py` | 177 | 4 |
+| `PyPoE/wiki/poe2/catalog.py` | 176 | 7 |
+| `PyPoE/wiki/poe1/masteries.py` | 172 | 6 |
+| `PyPoE/wiki/poe2/release_log.py` | 172 | 8 |
+| `PyPoE/cli/data_paths.py` | 163 | 8 |
+| `PyPoE/game/formats/idl.py` | 162 | 8 |
+| `PyPoE/wiki/items.py` | 158 | 6 |
+| `PyPoE/cli/release_build.py` | 157 | 4 |
+| `PyPoE/support/containers.py` | 155 | 19 |
+
+The four schema modules are generated data. They are measured, not edited:
+compressing them would change data, not ideas. `poe1/item_constants.py` and
+`poe2/item_constants.py` are declarative tables for the same reason.
+
+## Dead code found
+
+### Modules nothing imports
+
+| Module | Lines | Evidence |
+| --- | ---: | --- |
+| `PyPoE/game/formats/dgr.py` | 119 | `DGRFile` is never imported. The name appears only as a schema column name in generated specs. |
+| `PyPoE/game/formats/file_set.py` | 48 | `FileSet` and `FileSetEntry` appear only in `docs/history/concepts.md`. No code imports them. |
+| `PyPoE/game/formats/tsi.py` | 27 | `TSIFile` is never imported. The name appears only as a schema column name in generated specs. |
+| `PyPoE/game/simulation/monster.py` | 177 | `MonsterFactory` and `Monster` have no caller. `simulation/__init__.py` is empty. |
+
+### Public names nothing reads
+
+| Name | Lines | Module |
+| --- | ---: | --- |
+| `ACTIVE_SKILL_TYPES` | 88 | `PyPoE/game/constants/poe1.py` |
+| `ACTIVE_SKILL_TYPES` | 88 | `PyPoE/game/constants/poe2.py` |
+| `OutOfBoundsWarning` | 2 | `PyPoE/wiki/poe1/mods.py` |
+| `get_endgame_map_biomes` | 10 | `PyPoE/wiki/poe2/areas.py` |
+| `_skip` | 2 | `PyPoE/wiki/poe2/items.py` |
+| `_simple_conflict_factory` | 6 | `PyPoE/wiki/selection.py` |
+
+The two `ACTIVE_SKILL_TYPES` enums are identical copies of a table no reader
+uses. The other four are one-off helpers with no call and no export.
+
+### Modules that look unused but are not
+
+`PyPoE/wiki/poe1/{areas,incursion,items,lua,maps,masteries,mods,monsters,passives,skills}.py`
+and `PyPoE/wiki/poe2/{areas,ascendancies,items,lua,mods,monsters,passives,skills}.py`
+are imported by name from `PyPoE/cli/export.py` with `import_module`. The
+generated schemas are loaded through `importlib` and `schemas.load()`. The
+`tools/` and `scripts/` files run as programs. None of these are dead.
+
+## Duplication found
+
+An exact-body scan (8 lines or more) found one real duplicate:
+
+| Function | Lines each | Copies |
+| --- | ---: | --- |
+| `format_result_rows` | 30 | `PyPoE/wiki/poe1/parser.py`, `PyPoE/wiki/poe2/parser.py` |
+
+`DEFAULT_INDENT = 32` is also defined in both parser modules. Both copies
+represent one rule: a rendered template row uses the requested format and the
+shared indent. They should live in `PyPoE/wiki/parser_base.py`.
+
+The three `get_translation` definitions in `translations.py` are overloads,
+not copies. No other function body repeats.
+
+## Config and dependencies
+
+Every declared dependency is read:
+
+| Dependency | Import root | Uses |
+| --- | --- | ---: |
+| `brotli` | `brotli` | 3 |
+| `colorama` | `colorama` | 2 |
+| `configobj` | `configobj` | 1 |
+| `mwparserfromhell` | `mwparserfromhell` | 12 |
+| `numpy` | `numpy` | 3 |
+| `pillow` | `PIL` | 9 |
+| `pyooz` | `ooz` | 2 |
+| `requests` | `requests` | 2 |
+| `tqdm` | `tqdm` | 1 |
+| `pyarrow` (extra) | `pyarrow` | 5 |
+
+One config entry points at a file that no longer exists:
+`PyPoE/game/formats/common/cache.py` is in the `ruff` per-file-ignores list, but
+the module was removed. The `pytest` marker `dependency` describes an optional
+plugin that is not installed; the live tests use it as metadata only, so it is
+not dead.
+
+## Ordered plan
+
+1. **Delete the four unused modules.** No caller, no export, no test. Largest
+   evidence: 371 lines. `DGRFile` and `TSIFile` also have parser bugs that no
+   test protects.
+2. **Delete the six unused names.** 196 lines, mostly two duplicated enum
+   tables. No reader.
+3. **Merge `format_result_rows` and `DEFAULT_INDENT`** into
+   `PyPoE/wiki/parser_base.py`. One rule, one name, one place. Keep the
+   `poe1.parser` and `poe2.parser` names as imports so existing import paths
+   still work.
+4. **Compress `translations.py`** (3,253 lines, biggest hand-written module).
+   Target repeated read/lookup paths and dead compatibility branches. It has
+   100 functions and the translation tests cover it.
+5. **Compress `poe1/parser.py`** (1,715 lines, second biggest hand-written
+   module). It is the shared base for every PoE 1 page builder and carries old
+   branches. The `format_result_rows` merge is step 3 of this work.
+
+Each step is one commit. After each commit: `pytest -q`, `ruff check`,
+`ruff format --check`, `ty check`. The two page-hash gates are listed below but
+are blocked on data, not on code.
+
+## Gate status
+
+The suite and static checks pass on `18e1f374`:
+
+```text
+745 passed, 59 skipped, 1489 deselected
+ruff check: All checks passed
+ruff format --check: All files already formatted
+ty check: All checks passed
+```
+
+The export gates cannot run on this VM because the patch CDN no longer serves
+the two builds:
+
+| Build | Index | Bundle |
+| --- | --- | --- |
+| `1.0.0.1` | HTTP 404 | not reachable |
+| `0.5.5.10` | HTTP 200, 116,446,613 bytes | every tested bundle HTTP 404 |
+
+Tested bundle paths for `0.5.5.10` include
+`Bundles2/Folders/data/00/balance.datc64.bundle.bin`,
+`Bundles2/Tiny.VB.1.bundle.bin` and
+`Bundles2/Content/art/models/charactersfour/animations/additivemovement/onerig.ast.bundle.bin`.
+All return 404. The index `Last-Modified` is 2026-11-16, so the index outlived
+the bundles it points to. A fresh clone has no cache, and the previous cache
+is not in git (the repository is 8 MB).
+
+Consequence: the 1.0.0.1 dry run, the 0.5.5.10 exact run and the CPU benchmark
+cannot be produced here. The recorded targets stay
+`cbe41316...` / 24,064,705 bytes / 30,876 pages and
+`39dfd498...` / 22,484,886 bytes / 27,927 pages. Any commit in this pass is
+checked by the suite and static checks only. The output hash is not verified.
+
+## Out of scope
+
+- The Qt UI and `legacy_ui`: already removed by `5ba1c154`.
+- The 1.0 export artifacts: not in the repository.
+- Gem data shape and assets: parked.
+- The four generated schema modules: data, not logic.

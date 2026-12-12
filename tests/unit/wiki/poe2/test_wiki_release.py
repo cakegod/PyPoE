@@ -134,7 +134,7 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp
 def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(wiki, tmp_path):
     del wiki.pages[ASSETS[0].title]
     assert run(tmp_path, "--publish", "--install-site", "--create") == 0
-    assert wiki.writes == [(title, "1.0.0.1") for title in [ASSETS[0].title, "Old Spark", "Bow"]]
+    assert wiki.writes == [(title, "1.0.0.2.5") for title in [ASSETS[0].title, "Old Spark", "Bow"]]
     result = wiki.pages["Old Spark"].text
     fields = article_fields(result)
     assert fields["release_version"] == "Early" and "level1" not in fields
@@ -147,7 +147,7 @@ def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(
 def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path):
     wiki.renders = False
     assert run(tmp_path, "--publish", "--create") == 1
-    assert wiki.writes == [("Bow", "1.0.0.1")]
+    assert wiki.writes == [("Bow", "1.0.0.2.5")]
     assert wiki.pages["Old Spark"].text == OLD
     assert reports(tmp_path)[0]["counts"]["gems"]["blocked"] == 1
 
@@ -160,9 +160,9 @@ def test_site_fork_is_not_overwritten(wiki, tmp_path):
 
 def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
     assert run(tmp_path, "--publish", "--limit", "1", "--create") == 0
-    assert wiki.writes == [("Old Spark", "1.0.0.1")]
+    assert wiki.writes == [("Old Spark", "1.0.0.2.5")]
     assert run(tmp_path, "--publish", "--create") == 0
-    assert wiki.writes[-1] == ("Bow", "1.0.0.1")
+    assert wiki.writes[-1] == ("Bow", "1.0.0.2.5")
 
 
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
@@ -182,7 +182,7 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     report = reports(tmp_path)[-1]
     assert report["client_delta"] == {"gems": {"changed": 1}, "items": {"changed": 1}}
     [todo] = tmp_path.glob("1.1.0.7/*/todos.jsonl")
-    assert "Edited since 1.0.0.1: attack_speed" in todo.read_text()
+    assert "Edited since 1.0.0.2.5: attack_speed" in todo.read_text()
     assert run(tmp_path, "--patch", "1.1.0.8") == 1
     assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
 
@@ -197,7 +197,7 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
             ItemKey("Metadata/New"),
         )
     ]
-    for patch in ("1.0.0.2", "1.2.0.1"):
+    for patch in ("1.0.0.3", "1.2.0.1"):
         assert run(tmp_path, "--patch", patch, "--create") == 0
         assert reports(tmp_path)[-1]["client_delta"]["items"] == {"new": 1, "unmatched": 1}
     assert "Bow" in wiki.pages and "New" not in wiki.pages
@@ -212,7 +212,7 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert len(wiki.writes) == 2
 
 
-def make_catalog(wiki, root, build="1.0.0.1"):
+def make_catalog(wiki, root, build="1.0.0.2.5"):
     catalog = Catalog(root / "datasets", build)
     for name in ("One", "Two"):
         digest = catalog.store('{"' + name + '"}')
@@ -246,7 +246,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     next_version.failures.add("Two")
     assert run(tmp_path, "--only", "data", "--publish", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
-    assert active["Two"].build == "1.0.0.1" and active["One"].build == "1.2.0.1"
+    assert active["Two"].build == "1.0.0.2.5" and active["One"].build == "1.2.0.1"
     assert len(wiki.writes) == 4 and wiki.writes[-1][0] == CATALOG
 
 

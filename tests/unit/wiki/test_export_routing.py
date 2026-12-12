@@ -82,7 +82,7 @@ def test_poe2_gems_use_the_compact_item_export(selection):
 def test_gem_tasks_pin_the_same_build_without_requiring_output(words):
     parser = _parser()
     args = parser.parse_args(["gem", *words])
-    assert args.patch.value == "1.0.0.1"
+    assert args.patch.value == "1.0.0.2.5"
     assert args.output is None
     args = parser.parse_args(["gem", *words, "--patch", "2.0.0.1", "-o", "target"])
     assert args.patch.value == "2.0.0.1"
@@ -131,6 +131,6 @@ def test_default_download_matches_preview(monkeypatch):
     assert main_cli(["data", "download", "--check"]) == 0
     preview = _parser().parse_args(["update", "preview", "Short Bow"])
     assert requests[0].patch == preview.patch
-    assert preview.patch.value == "1.0.0.1"
+    assert preview.patch.value == "1.0.0.2.5"
     assert main_cli(["data", "download", "--game", "1"]) == 1
     assert len(requests) == 1

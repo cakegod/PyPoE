@@ -9,16 +9,6 @@ __all__ = []
 
 
 class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "is_underground",
-        "entry_text",  # temp
-        "screenshot",
-        "screenshot_ext",
-        "main_page",
-        "release_version",
-        "removal_version",
-    )
-
     NAME = "Area"
 
 

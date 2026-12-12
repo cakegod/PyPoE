@@ -5,7 +5,6 @@ https://poe2wiki.net
 
 import math
 import os
-import re
 import warnings
 from collections import OrderedDict
 from collections.abc import Mapping
@@ -29,73 +28,15 @@ from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
-from PyPoE.wiki.wikitext import TemplateMatch
 
 
 class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        # for skills
-        "radius",
-        "radius_description",
-        "radius_secondary",
-        "radius_secondary_description",
-        "radius_tertiary",
-        "radius_tertiary_description",
-        # all items
-        "name_list",
-        "quality",
-        # Icons & Visuals
-        "inventory_icon",
-        "alternate_art_inventory_icons",
-        "frame_type",
-        "influences",
-        "card_background",
-        "skill_icon",
-        # Drop restrictions
-        "drop_enabled",
-        "acquisition_tags",
-        "drop_areas",
-        "drop_text",
-        "drop_monsters",
-        "is_drop_restricted",
-        "drop_level_maximum",
-        "drop_rarities_ids",
-        # Item flags
-        "is_corrupted",
-        "is_mirrored",
-        "is_fractured",
-        "is_synthesised",
-        "is_searing_exarch_item",
-        "is_eater_of_worlds_item",
-        "is_veiled",
-        "is_replica",
-        "can_not_be_traded_or_modified",
-        "is_sellable",
-        "is_in_game",
-        "is_unmodifiable",
-        "is_account_bound",
-        "suppress_improper_modifiers_category",
-        "disable_automatic_recipes",
-        # Version information
-        "release_version",
-        "removal_version",
-    )
-    COPY_MATCH = re.compile(
-        r"^(recipe|sell_price|inherent_skill[0-9]+_(?:min|max)_level|implicit[0-9]+_(?:text|random_list)).*",
-        re.UNICODE,
-    )
-
     NAME = "Item"
     INDENT = 0
 
 
 class ItemWikiCondition(WikiCondition):
     NAME = "Item"
-
-    def match(self, existing_text: str) -> TemplateMatch | None:
-        match = super().match(existing_text)
-        # The legacy bulk writer would erase the compact blocks and art fields.
-        return match if match is not None and "gem_format" not in match["kwargs"] else None
 
     def _get_text(self, data: Mapping[str, object]) -> str:
         if self.cmdargs.format == "template":

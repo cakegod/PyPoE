@@ -18,8 +18,6 @@ __all__ = []
 
 
 class WikiCondition(parser.WikiCondition):
-    COPY_KEYS: ClassVar[tuple[str, ...]] = ("is_in_game",)
-
     NAME = "Passive skill"
     INDENT = 36
 

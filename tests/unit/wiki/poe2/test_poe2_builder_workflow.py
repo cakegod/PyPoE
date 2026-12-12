@@ -14,7 +14,7 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.builders import release_jobs
-from PyPoE.wiki.poe2.page import PageCandidate, PageResult
+from PyPoE.wiki.poe2.page import PageResult
 
 
 class ItemRow(dict):
@@ -136,28 +136,6 @@ def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, mo
     assert "|inherent_skill1_id = FixtureSpellPlayer" in normalized
     assert "|inherent_skill1_max_level = 20" in normalized
     assert "inherent_skill1_min_level" not in normalized
-
-
-def test_candidates_do_not_share_existing_template_fields():
-    class Condition(parser.WikiCondition):
-        NAME = "Item"
-        COPY_KEYS = ("release_version",)
-
-    cond = Condition({"name": "New"}, Namespace(format="template"))
-    first = PageCandidate("First", cond)
-    second = PageCandidate("Second", cond)
-    result = PageResult(cond, candidates=(first, second))
-    page_a = "A header\n{{Item\n|release_version = 1.0\n}}\nA footer"
-    page_b = "B header\n{{Item\n|release_version = 2.0\n}}\nB footer"
-    match_a = first.match(page_a)
-    match_b = second.match(page_b)
-    assert first.match("no template") is None
-    rendered_a = result.render(match_a)
-    rendered_b = result.render(match_b)
-    assert rendered_a.startswith("A header") and rendered_a.endswith("A footer")
-    assert "1.0" in rendered_a and "2.0" not in rendered_a
-    assert "2.0" in rendered_b and "1.0" not in rendered_b
-    assert "release_version" not in result.render()
 
 
 def test_standalone_uniques_needs_no_game_data(exporter_cli):

@@ -14,8 +14,6 @@ Classes
 Functions
 -------------------------------------------------------------------------------
 
-.. autofunction:: find_template
-
 .. autofunction:: format_result_rows
 
 .. autofunction:: make_inter_wiki_links
@@ -25,7 +23,6 @@ Functions
 
 import os
 import re
-from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -58,7 +55,6 @@ from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
-from PyPoE.wiki.wikitext import TemplateMatch, find_template
 
 _ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
 
@@ -66,7 +62,6 @@ __all__ = [
     "BaseParser",
     "TagHandler",
     "WikiCondition",
-    "find_template",
     "format_result_rows",
     "make_inter_wiki_links",
     "parse_and_handle_description_tags",
@@ -333,14 +328,8 @@ class TagHandler:
 
 
 class WikiCondition:
-    COPY_KEYS: ClassVar[tuple[str, ...]] = ()
-    COPY_MATCH: ClassVar[re.Pattern[str] | None] = None
-    COPY_CONDITIONS: ClassVar[dict[str, Callable[..., bool]]] = {}
-
     NAME: ClassVar[str | NotImplementedType] = NotImplemented
-    MATCH: ClassVar[str | None] = None
     INDENT: ClassVar[int] = 33
-    ADD_INCLUDE: ClassVar[bool] = False
 
     data: Mapping[str, object]
     cmdargs: BuilderOptions
@@ -359,38 +348,12 @@ class WikiCondition:
     @property
     def template_name(self) -> str:
         """Name of the template this condition maintains; subclasses set ``NAME``."""
-        name = self.MATCH or self.NAME
-        if not isinstance(name, str):
+        if not isinstance(self.NAME, str):
             raise NotImplementedError(f"{type(self).__name__} does not name a template")
-        return name
+        return self.NAME
 
-    def match(self, existing_text: str) -> TemplateMatch | None:
-        """Return the matched template without storing state on the renderer."""
-        template = find_template(existing_text, self.template_name)
-        return template if len(template["texts"]) > 1 else None
-
-    def render(self, template: TemplateMatch | None = None, existing_text: str = "") -> str:
-        if template is None:
-            return self.handler(self._get_text(self.data))
-
-        data: OrderedDict[str, object] = OrderedDict(self.data)
-        previous = template["kwargs"]
-        for key in self.COPY_KEYS:
-            if key in previous:
-                data[key] = previous[key]
-        if self.COPY_MATCH:
-            for key, value in previous.items():
-                if self.COPY_MATCH.match(key):
-                    data[key] = value
-        for key, condition in self.COPY_CONDITIONS.items():
-            if key in previous and condition(previous[key], data.get(key)):
-                data[key] = previous[key]
-
-        prefix = ""
-        if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in existing_text:
-            prefix = "<onlyinclude></onlyinclude>"
-        before, *after = template["texts"]
-        return self.handler(prefix + before + self._get_text(data) + "".join(after))
+    def render(self) -> str:
+        return self.handler(self._get_text(self.data))
 
     def _handler(self, text: str) -> str:
         return text
@@ -402,9 +365,6 @@ class WikiCondition:
             indent=self.INDENT,
             ordered_dict=data,
         )
-
-    def tagsets_equal(page_value: str, new_value: str):
-        return new_value and set(page_value.split(", ")) == set(new_value.split(", "))
 
 
 def make_inter_wiki_links(string):

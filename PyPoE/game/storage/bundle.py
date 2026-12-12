@@ -1,42 +1,18 @@
-"""Enums
--------------------------------------------------------------------------------
-
-.. autoclass: ENCODE_TYPES
-
-.. authclass: ENCODE_TYPES_HEX
-
-.. autoclass: PATH_TYPES
-
-Classes
--------------------------------------------------------------------------------
-
-.. autoclass: Bundle
-
-.. autoclass: Index
-
-Index Records
--------------------------------------------------------------------------------
-
-.. autoclass: IndexRecord
-
-.. autoclass: BundleRecord
-
-.. autoclass: FileRecord
-
-.. autoclass: DirectoryRecord
-"""
+"""Read the game's chunked bundles and look up files in their packed index."""
 
 from __future__ import annotations
 
 import os
 import struct
-from array import array
-from bisect import bisect_right
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import cached_property
+from io import BytesIO
 
+import numpy as np
 import ooz
+from numpy.typing import NDArray
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
 from PyPoE.support.mixins import ReprMixin
@@ -123,56 +99,60 @@ class Bundle(AbstractFileReadOnly[None]):
         if self.is_decompressed:
             raise ValueError("Bundle has been decompressed already")
 
-        raw = buffer.read()
-        self._read_header(raw, len(raw))
         self._source = None
-        self.data = {
-            i: raw[start : self._offsets[i + 1]] for i, start in enumerate(self._offsets[:-1])
-        }
+        self.data = dict(enumerate(self._chunks(buffer)))
+
+    def _chunks(self, buffer: ReadBuffer, length: int | None = None) -> Iterator[bytes]:
+        self._read_header(buffer, length)
+        for size in self.chunks or ():
+            chunk = buffer.read(size)
+            if len(chunk) != size:
+                raise struct.error("Truncated bundle chunk data")
+            yield chunk
 
     def _open_local(self, path: str) -> None:
-        # Keep only the chunk table. A patch can reference hundreds of bundles
-        # while needing just one or two chunks from each.
+        # Keep only the chunk table until the first file is requested.
         with open(path, "rb") as stream:
-            length = os.fstat(stream.fileno()).st_size
-            header = stream.read(60)
-            (count,) = struct.unpack_from("<I", header, 36)
-            if 60 + count * 4 > length:
-                raise struct.error("Truncated bundle chunk table")
-            self._read_header(header + stream.read(count * 4), length)
+            self._read_header(stream, os.fstat(stream.fileno()).st_size)
         self._source = os.path.abspath(path)
         self.data = {}
 
-    def _read_header(self, raw: bytes, length: int) -> None:
-        self.uncompressed_size, self.data_size, self.head_size = struct.unpack_from(
-            "<III", raw, offset=0
-        )
-        offset = 12
-
-        data = struct.unpack_from("<IIQQIIIIII", raw, offset=offset)
-        offset += 48
-
-        self.encoder = ENCODE_TYPES(data[0])
-        self.unknown = data[1]
-        self.size_decompressed = data[2]
-        self.size_compressed = data[3]
-        self.entry_count = data[4]
-        self.chunk_size = data[5]
-        self.unknown3 = data[6]
-        self.unknown4 = data[7]
-        self.unknown5 = data[8]
-        self.unknown6 = data[9]
-
-        self.chunks = struct.unpack_from("<%sI" % self.entry_count, raw, offset=offset)
-        offset += self.entry_count * 4
-
+    def _read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
+        (
+            self.uncompressed_size,
+            self.data_size,
+            self.head_size,
+            encoder,
+            self.unknown,
+            self.size_decompressed,
+            self.size_compressed,
+            self.entry_count,
+            self.chunk_size,
+            self.unknown3,
+            self.unknown4,
+            self.unknown5,
+            self.unknown6,
+        ) = struct.unpack("<IIIIIQQIIIIII", buffer.read(60))
+        self.encoder = ENCODE_TYPES(encoder)
+        size = 4 * self.entry_count
+        offset = 60 + size
+        if length is not None and offset > length:
+            raise struct.error("Truncated bundle chunk table")
+        self.chunks = struct.unpack(f"<{self.entry_count}I", buffer.read(size))
         self._offsets = [offset]
         for size in self.chunks:
             offset += size
             self._offsets.append(offset)
-        if offset > length:
+        if length is not None and offset > length:
             raise struct.error("Truncated bundle chunk data")
         self._decoded_chunks.clear()
+
+    def _unpack(self, index: int, raw: bytes) -> bytes:
+        chunk = self.chunk_size or 0
+        size = min(chunk, (self.size_decompressed or 0) - index * chunk)
+        if size <= 0:
+            raise ValueError(f"Invalid decoded size for bundle chunk {index}")
+        return bytes(ooz.decompress(raw, size))
 
     def _compressed_chunk(self, index: int) -> bytes:
         if self._source is None:
@@ -185,16 +165,13 @@ class Bundle(AbstractFileReadOnly[None]):
             raise struct.error("Truncated bundle chunk data")
         return data
 
-    def _decode_chunk(self, index: int, chunk_size: int, decoded_size: int) -> bytes:
+    def _decode_chunk(self, index: int) -> bytes:
         chunks = self.data
         if isinstance(chunks, bytes):
             raise ValueError("Bundle has been decompressed already")
         if index not in self._decoded_chunks:
-            size = min(chunk_size, decoded_size - index * chunk_size)
-            if size <= 0:
-                raise ValueError(f"Invalid decoded size for bundle chunk {index}")
             raw = self._compressed_chunk(index) if self._source else chunks[index]
-            chunks[index] = bytes(ooz.decompress(raw, size))
+            chunks[index] = self._unpack(index, raw)
             self._decoded_chunks.add(index)
         return chunks[index]
 
@@ -212,9 +189,7 @@ class Bundle(AbstractFileReadOnly[None]):
             return b""
         first, offset = divmod(span.offset, chunk_size)
         last = (span.end - 1) // chunk_size
-        chunks = b"".join(
-            self._decode_chunk(i, chunk_size, decoded_size) for i in range(first, last + 1)
-        )
+        chunks = b"".join(self._decode_chunk(i) for i in range(first, last + 1))
         return BundleSpan(offset, span.size).extract(chunks)
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
@@ -230,7 +205,7 @@ class Bundle(AbstractFileReadOnly[None]):
         if end is None:
             end = count
         for i in range(start, end):
-            self._decode_chunk(i, chunk_size, decoded_size)
+            self._decode_chunk(i)
         payload = b"".join(
             chunks[i] if i in chunks else self._compressed_chunk(i) for i in range(count)
         )
@@ -256,50 +231,19 @@ class IndexRecord(ReprMixin):
     SIZE = None
 
 
+@dataclass(slots=True, eq=False)
 class BundleRecord(IndexRecord):
-    """
-    Attributes
-    ----------
-    parent : Index
-    name : str
-    size : int
-    contents : Bundle
-    BYTES : int
-    """
-
-    __slots__ = ["parent", "name", "size", "contents", "BYTES"]
-
-    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
-
-    def __init__(self, raw: bytes, parent: Index, offset: int):
-        self.parent: Index = parent
-
-        name_length = struct.unpack_from("<I", raw, offset=offset)[0]
-
-        self.name: str = struct.unpack_from("%ss" % name_length, raw, offset=offset + 4)[0].decode()
-
-        self.size: int = struct.unpack_from("<I", raw, offset=offset + 4 + name_length)[0]
-
-        self.BYTES: int = name_length + 8
-
-        self.contents: Bundle | None = None
+    parent: Index
+    name: str
+    size: int
+    contents: Bundle | None = None
 
     @property
     def file_name(self) -> str:
-        """
-        Returns
-        -------
-        The full filename of this bundle file
-        """
         return self.name + ".bundle.bin"
 
     @property
     def ggpk_path(self) -> str:
-        """
-        Returns
-        -------
-        The path relative to the content.ggpk
-        """
         return "Bundles2/" + self.file_name
 
     def read(self, file_path_or_raw: FileSource, *, decompress: bool = True) -> None:
@@ -358,7 +302,7 @@ class FileRecord(IndexRecord):
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
-    def __init__(self, raw: bytes, parent: Index, offset: int):
+    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
         data = struct.unpack_from("<QIII", raw, offset=offset)
 
         self.parent: Index = parent
@@ -366,24 +310,6 @@ class FileRecord(IndexRecord):
         self.bundle: BundleRecord = parent.bundles[data[1]]
         self.file_offset: int = data[2]
         self.file_size: int = data[3]
-
-    @classmethod
-    def from_parts(
-        cls,
-        parent: Index,
-        file_hash: int,
-        bundle: BundleRecord,
-        file_offset: int,
-        file_size: int,
-    ) -> FileRecord:
-        """Build a record from the compact index arrays."""
-        record = cls.__new__(cls)
-        record.parent = parent
-        record.hash = file_hash
-        record.bundle = bundle
-        record.file_offset = file_offset
-        record.file_size = file_size
-        return record
 
     @property
     def span(self) -> BundleSpan:
@@ -420,7 +346,7 @@ class DirectoryRecord(IndexRecord):
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
 
-    def __init__(self, raw: bytes, parent: Index, offset: int):
+    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
         self.parent: Index = parent
         data = struct.unpack_from("<QIII", raw, offset=offset)
 
@@ -501,7 +427,7 @@ class FileRecordMap(Mapping[int, FileRecord]):
         return self.parent._file_record(row)
 
     def __iter__(self) -> Iterator[int]:
-        return iter(self.parent._file_hashes)
+        return map(int, self.parent._file_hashes)
 
     def __len__(self) -> int:
         return len(self.parent._file_hashes)
@@ -509,8 +435,24 @@ class FileRecordMap(Mapping[int, FileRecord]):
 
 @dataclass(frozen=True, slots=True)
 class _FileLookup:
-    hashes: array[int]
-    rows: array[int]
+    """Group rows by the low 16 hash bits, keeping duplicate hashes in file order."""
+
+    rows: NDArray[np.uint32]
+    bounds: NDArray[np.int64]
+
+    @classmethod
+    def build(cls, hashes: NDArray[np.uint64]) -> _FileLookup:
+        # Sorting short keys is much cheaper than sorting millions of 64-bit hashes.
+        keys = hashes.astype(np.uint16)
+        rows = keys.argsort(kind="stable").astype(np.uint32)
+        bounds = np.empty(65537, dtype=np.int64)
+        bounds[0] = 0
+        np.cumsum(np.bincount(keys, minlength=65536), out=bounds[1:])
+        return cls(rows, bounds)
+
+    def candidates(self, key: int) -> NDArray[np.uint32]:
+        bucket = key & 0xFFFF
+        return self.rows[self.bounds[bucket] : self.bounds[bucket + 1]]
 
 
 class Index(Bundle):
@@ -522,134 +464,72 @@ class Index(Bundle):
         self._sparse_rows: dict[int, int | None] = {}
         self.bundles: dict[int, BundleRecord] = {}
         self.files: FileRecordMap = FileRecordMap(self)
-        self.directories: dict[int, DirectoryRecord] = {}
-        self._directory_bundle: Bundle | None = None
+        self._raw = bytearray()
+        self._file_offset = 0
+        self._directory_offset = 0
+        self._paths_offset = 0
         self._directory_data: bytes | None = None
-        self._file_hashes = array("Q")
-        self._file_bundles = array("I")
-        self._file_offsets = array("I")
-        self._file_sizes = array("I")
+        self._file_hashes: NDArray[np.uint64] = np.empty(0, dtype=np.uint64)
         self._file_lookup: _FileLookup | None = None
         self.hash_algorithm: HASH_ALGORITHM | None = None
         self.hash_seed = 0
 
+    @cached_property
+    def directories(self) -> dict[int, DirectoryRecord]:
+        """Only directory walks need the directory records and the packed paths."""
+        if not self._raw:
+            return {}
+        records = {}
+        for offset in range(self._directory_offset, self._paths_offset, DirectoryRecord.SIZE):
+            directory = DirectoryRecord(self._raw, self, offset)
+            records[directory.hash] = directory
+        return records
+
     def get_dir_record(self, path: str | bytes) -> DirectoryRecord:
-        """
-        Returns the directory record for the given directory path
-
-        Parameters
-        ----------
-        path
-            Directory path
-
-        Returns
-        -------
-        DirectoryRecord
-            The directory record for the given directory path
-
-        Raises
-        ------
-        FileNotFoundError
-            if the path is not valid
-        """
         try:
             return self.directories[self.get_hash(path, type=PATH_TYPES.DIR)]
         except KeyError:
-            raise FileNotFoundError() from None
+            raise FileNotFoundError(path) from None
 
     def get_file_record(self, path: str | bytes) -> FileRecord:
-        """
-        Returns the file record for the given file path
-
-        Parameters
-        ----------
-        path
-            File path
-
-        Returns
-        -------
-        FileRecord
-            The file record for the given file path
-
-        Raises
-        ------
-        FileNotFoundError
-            if the path is not valid
-        """
         row = self._find_file_row(self.get_hash(path, type=PATH_TYPES.FILE))
         if row is None:
-            raise FileNotFoundError()
+            raise FileNotFoundError(path)
         return self._file_record(row)
 
     def _get_directory_data(self) -> bytes:
-        data = self._directory_data
-        if data is None and self._directory_bundle is not None:
-            data = self._directory_bundle.decompress()
-            self._directory_data = data
-            self._directory_bundle = None
-        return data if data is not None else b""
-
-    def _read_file_entries(self, raw: bytes, offset: int, count: int) -> None:
-        import numpy as np
-
-        dtype = np.dtype([("hash", "<u8"), ("bundle", "<u4"), ("offset", "<u4"), ("size", "<u4")])
-        entries = np.frombuffer(raw, dtype, count, offset)
-        # Copy into native-endian compact arrays so the input index can be released.
-        for field, column in (
-            ("hash", self._file_hashes),
-            ("bundle", self._file_bundles),
-            ("offset", self._file_offsets),
-            ("size", self._file_sizes),
-        ):
-            native = entries[field].astype(entries.dtype[field].newbyteorder("="), copy=False)
-            column.frombytes(native.tobytes())
-
-    def _build_file_lookup(self) -> None:
-        import numpy as np
-
-        # A dense sorted index avoids a second, mostly empty hash table. Stable
-        # ordering lets bisect_right select the last record for duplicate hashes.
-        hashes = np.frombuffer(self._file_hashes, dtype=np.uint64)
-        order = hashes.argsort(kind="stable")
-        rows = array("I")
-        rows.frombytes(order.astype(np.uint32).tobytes())
-        keys = array("Q")
-        keys.frombytes(hashes[order].tobytes())
-        self._file_lookup = _FileLookup(keys, rows)
+        if self._directory_data is None:
+            bundle = Bundle()
+            if self._source:
+                # The path dictionary is itself a bundle at the end of the index.
+                packed = Bundle()
+                packed._open_local(self._source)
+                size = (packed.size_decompressed or 0) - self._paths_offset
+                bundle.read(packed.extract(BundleSpan(self._paths_offset, size)))
+            else:
+                bundle.read(bytes(memoryview(self._raw)[self._paths_offset :]))
+            self._directory_data = bundle.decompress()
+        return self._directory_data
 
     def _find_file_row(self, file_hash: int) -> int | None:
-        lookup = self._file_lookup
-        if lookup is None:
-            if not self._sparse_lookup:
-                return None
+        # Scan the contiguous hashes for small exports. A larger run amortizes
+        # grouping them into buckets. Both paths use the last duplicate.
+        if self._file_lookup is None:
             if file_hash in self._sparse_rows:
                 return self._sparse_rows[file_hash]
-            # For a few lookups, scanning native arrays is cheaper than
-            # building the full hash table. Switch if the caller needs many.
-            if len(self._sparse_rows) >= 128:
-                self._build_file_lookup()
-                self._sparse_rows.clear()
-                return self._find_file_row(file_hash)
-            import numpy as np
-
-            matches = np.flatnonzero(np.frombuffer(self._file_hashes, dtype=np.uint64) == file_hash)
-            row = int(matches[-1]) if matches.size else None  # Last entry wins, as above.
-            self._sparse_rows[file_hash] = row
-            return row
-
-        slot = bisect_right(lookup.hashes, file_hash) - 1
-        if slot >= 0 and lookup.hashes[slot] == file_hash:
-            return lookup.rows[slot]
-        return None
+            if len(self._sparse_rows) < 64:
+                matches = np.flatnonzero(self._file_hashes == file_hash)
+                row = int(matches[-1]) if matches.size else None
+                self._sparse_rows[file_hash] = row
+                return row
+            self._file_lookup = _FileLookup.build(self._file_hashes)
+            self._sparse_rows.clear()
+        rows = self._file_lookup.candidates(file_hash)
+        matches = np.flatnonzero(self._file_hashes[rows] == file_hash)
+        return int(rows[matches[-1]]) if matches.size else None
 
     def _file_record(self, row: int) -> FileRecord:
-        return FileRecord.from_parts(
-            self,
-            self._file_hashes[row],
-            self.bundles[self._file_bundles[row]],
-            self._file_offsets[row],
-            self._file_sizes[row],
-        )
+        return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
 
     def get_hash(self, path: str | bytes, type: PATH_TYPES | None = None) -> int:
         """
@@ -687,73 +567,84 @@ class Index(Bundle):
             return _hash_path_3_21_2(path, self.hash_seed)
         raise ValueError("Bundle index does not identify a path hash algorithm")
 
-    def _read(self, buffer: ReadBuffer) -> None:
-        if self.bundles:
+    def read_local(self, path: str) -> None:
+        """For exports, leave the packed path dictionary on disk until a directory walk."""
+        if self._raw:
             raise ValueError("Index bundle has been read already.")
-        super()._read(buffer)
-        raw = self.decompress()
+        with open(path, "rb") as stream:
+            self._source = os.path.abspath(path)
+            self._read(stream, os.fstat(stream.fileno()).st_size)
 
-        bundle_count = struct.unpack_from("<I", raw)[0]
+    def _read(self, buffer: ReadBuffer, length: int | None = None) -> None:
+        if self._raw:
+            raise ValueError("Index bundle has been read already.")
+        raw = self._raw
+        chunks = enumerate(self._chunks(buffer, length))
+
+        def require(end: int) -> None:
+            # Records can span chunks. Keep a single buffer for the decoded prefix.
+            while len(raw) < end:
+                try:
+                    i, chunk = next(chunks)
+                except StopIteration:
+                    raise struct.error("Truncated bundle index") from None
+                raw.extend(self._unpack(i, chunk))
+
+        def count_at(offset: int) -> int:
+            require(offset + 4)
+            return struct.unpack_from("<I", raw, offset)[0]
+
         offset = 4
+        for i in range(count_at(0)):
+            name_size = count_at(offset)
+            start = offset + 4
+            size = count_at(start + name_size)
+            name = raw[start : start + name_size].decode()
+            self.bundles[i] = BundleRecord(self, name, size)
+            offset = start + name_size + 4
 
-        for i in range(0, bundle_count):
-            br = BundleRecord(raw, self, offset)
-
-            self.bundles[i] = br
-            offset += br.BYTES
-
-        file_count = struct.unpack_from("<I", raw, offset=offset)[0]
+        file_count = count_at(offset)
         offset += 4
+        self._file_offset = offset
         file_end = offset + file_count * FileRecord.SIZE
-        if file_end + 4 > len(raw):
-            raise struct.error("Truncated bundle index file entries")
-        self._read_file_entries(raw, offset, file_count)
-        offset = file_end
+        count = count_at(file_end)
+        self._directory_offset = file_end + 4
+        self._paths_offset = self._directory_offset + count * DirectoryRecord.SIZE
+        # The nested header must fit, even when the file names are never requested.
+        path_chunks = count_at(self._paths_offset + 36)
+        header_end = self._paths_offset + 60 + path_chunks * 4
+        require(header_end)
+        if self._source is None:
+            for i, chunk in chunks:
+                raw.extend(self._unpack(i, chunk))
+        size = (self.size_decompressed or 0) if self._source else len(raw)
+        header = BytesIO(raw[self._paths_offset : header_end])
+        Bundle()._read_header(header, size - self._paths_offset)
 
-        count = struct.unpack_from("<I", raw, offset=offset)[0]
-        offset += 4
-        for _ in range(count):
-            dr = DirectoryRecord(raw, self, offset)
-            self.directories[dr.hash] = dr
-            offset += dr.SIZE
-
-        directory_bundle = Bundle()
-        directory_bundle.read(raw[offset:])
-        self._directory_bundle = directory_bundle
-        self.data = b""
-        del raw
-
-        self.hash_algorithm = None
-        if len(dirs := self.directories) > 0:
-            dir_iter = iter(dirs.values())
-            root_entry = next(dir_iter)
-            if root_entry.hash == 0x07E47507B4A92E53:
+        # Retain one contiguous column for scans. Unpack a row's other fields
+        # straight from the original bytes only when a file is actually read.
+        hashes = np.ndarray(
+            file_count, dtype="<u8", buffer=raw, offset=offset, strides=(FileRecord.SIZE,)
+        )
+        self._file_hashes = hashes.astype(np.uint64)
+        self.__dict__.pop("directories", None)
+        if count:
+            root = struct.unpack_from("<Q", raw, self._directory_offset)[0]
+            if root == 0x07E47507B4A92E53:
                 self.hash_algorithm = HASH_ALGORITHM.FNV1A64
             else:
-                h = root_entry.hash
-                # Find seed from root directory hash via inverses
-                h ^= h >> 47
-                h = (h * 0x5F7A0EA7E59B19BD) % 2**64
-                h ^= h >> 47
+                # Recover the MurmurHash seed by inverting the root hash.
+                root ^= root >> 47
+                root = (root * 0x5F7A0EA7E59B19BD) % 2**64
                 self.hash_algorithm = HASH_ALGORITHM.MURMURHASH64A
-                self.hash_seed = h
-
+                self.hash_seed = root ^ (root >> 47)
         self._sparse_rows.clear()
         if not self._sparse_lookup:
-            self._build_file_lookup()
+            self._file_lookup = _FileLookup.build(self._file_hashes)
 
-    def _make_paths(self, raw: bytes) -> list[bytes]:
-        """
-
-        Parameters
-        ----------
-        raw
-            packed paths
-
-        Returns
-        -------
-        A list of unpacked paths
-        """
+    @staticmethod
+    def _make_paths(raw: bytes) -> list[bytes]:
+        """Resolve the directory's packed prefix references."""
         temp = []
         paths = []
         base = False
@@ -768,18 +659,16 @@ class Index(Bundle):
                 if base:
                     temp = []
                 continue
-            else:
-                index -= 1
+            index -= 1
 
             end_offset = raw.find(b"\x00", offset)
+            if end_offset < 0:
+                raise ValueError("Unterminated path in bundle index")
             string = raw[offset:end_offset]
             offset = end_offset + 1
 
-            try:
+            if index < len(temp):
                 string = temp[index] + string
-            except IndexError:
-                pass  # this is a new string
-                pass  # this is a new string
 
             if base:
                 temp.append(string)

@@ -94,7 +94,7 @@ class FileSystem:
             if self.ggpk:
                 self.index.read(_ggpk_file(self.ggpk, self.index.PATH).extract())
             else:
-                self.index.read(os.path.join(root_path, self.index.PATH))
+                self.index.read_local(os.path.join(root_path, self.index.PATH))
         except FileNotFoundError:
             self.index = None
 

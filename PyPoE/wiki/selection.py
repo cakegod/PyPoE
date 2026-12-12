@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from argparse import Namespace
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Generic, NewType, TypeVar
 
 from PyPoE.cli.console import Msg, console
@@ -211,13 +211,44 @@ class _InternalExportSelection(_Selection, Generic[_Result]):
         raise NotImplementedError
 
 
+@dataclass(frozen=True, slots=True)
+class ItemExclusions:
+    """Match exact IDs and class-specific patterns without loading unrelated rows."""
+
+    ids: frozenset[str]
+    classes: frozenset[str] = frozenset()
+    patterns: Mapping[str, re.Pattern[str]] = field(default_factory=dict)
+
+    @classmethod
+    def compile(
+        cls, ids: frozenset[str], classes: Collection[str], patterns: Mapping[str, Collection[str]]
+    ) -> ItemExclusions:
+        return cls(
+            ids,
+            frozenset(classes),
+            {
+                key: re.compile("|".join(sorted(parts)), re.IGNORECASE)
+                for key, parts in patterns.items()
+            },
+        )
+
+    def allowing(self, classes: Collection[str]) -> ItemExclusions:
+        return replace(self, classes=self.classes.difference(classes))
+
+    def matches(self, metadata_id: str, class_id: str) -> bool:
+        pattern = self.patterns.get(class_id)
+        return (
+            metadata_id in self.ids
+            or class_id in self.classes
+            or (pattern is not None and pattern.search(metadata_id) is not None)
+        )
+
+
 class ItemSelection(_InternalExportSelection[_Result]):
     num_processed: int
     _ITEMS = "BaseItemTypes.dat64"
     _CLASS_KEY = "ItemClassesKey"
-    _EXCLUDE_CLASSES: Collection[str]
-    _SKIP_ITEMS_BY_ID: Collection[str]
-    _ITEM_SKIP_PATTERNS: Mapping[str, Collection[str]]
+    _exclusions: ItemExclusions
     _ITEM_NOT_FOUND = "Several arguments have not been found:\n%s"
 
     def by_id(self, parsed_args: Namespace) -> _Result:
@@ -229,15 +260,8 @@ class ItemSelection(_InternalExportSelection[_Result]):
         return self._export(parsed_args, rows)
 
     def _in_skip_list(self, item: Row) -> bool:
-        if not item:
-            return False
-        metadata_id = game_id(item)
-        if metadata_id in self._SKIP_ITEMS_BY_ID:
-            return True
-        class_id = game_id(item[self._CLASS_KEY])
-        return class_id in self._EXCLUDE_CLASSES or any(
-            re.search(pattern, metadata_id, flags=re.IGNORECASE)
-            for pattern in self._ITEM_SKIP_PATTERNS.get(class_id, ())
+        return bool(item) and self._exclusions.matches(
+            game_id(item), game_id(item[self._CLASS_KEY])
         )
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:

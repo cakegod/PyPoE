@@ -1,7 +1,7 @@
 """Shared joins, item variants and page naming for both wiki builders."""
 
 import warnings
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal, TypeVar
 
@@ -12,6 +12,11 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.selection import ItemSelection
 
 _Result = TypeVar("_Result", covariant=True)
+
+
+def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
+    """Expand only the listed members of a numbered client item family."""
+    return (f"Metadata/Items/{prefix}{number}" for number in numbers)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,8 +69,8 @@ poe2_component = ItemTables("BaseItemType", single=True).component
 class ItemTitles:
     """Explicit page, display name and icon choices are independent."""
 
-    pages: Mapping[str, Mapping[str, str]]
     suffixes: Mapping[str, Mapping[str, str]]
+    pages: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     names: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     icons: Mapping[str, str] = field(default_factory=dict)
     empty_suffix_sets_icon: bool = False

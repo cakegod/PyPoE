@@ -119,6 +119,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
+        self._base_it_by_inherits: dict[str, ITFile | None] = {}
         self._language = self.lang
         if self._language != "English":
             self.rr2 = RelationalReader(
@@ -433,13 +434,9 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     )
 
     def _type_map_extra(self, infobox, base_item_type, waystone):
-        self.rr["MapTiers.dat64"].ensure_index("Tier")
-
-        for map_tier in self.rr["MapTiers.dat64"]:
-            if map_tier["Tier"] == waystone["Tier"]:
-                infobox["map_area_level"] = map_tier["Level"]
-                break
-
+        map_tier = self._index_for("MapTiers.dat64", "Tier").get(waystone["Tier"])
+        if map_tier:
+            infobox["map_area_level"] = map_tier.only()["Level"]
         return True
 
     _type_map = poe2_component(
@@ -713,9 +710,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     def _load_base_it(self, inherits: str):
         """Read one base .it file per run and reuse it for later items."""
-        cache = getattr(self, "_base_it_by_inherits", None)
-        if cache is None:
-            cache = self._base_it_by_inherits = {}
+        cache = self._base_it_by_inherits
         if inherits in cache:
             return cache[inherits]
 
@@ -785,14 +780,13 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 )
             )
 
-        # Prepend charm slots implicit for belts
+        # Prepend charm slots implicit for belts without changing the data row.
+        implicit_mods = list(base_item_type["Implicit_Mods"])
         if class_id == "Belt":
             self.rr["Mods.dat64"].ensure_index("Id")
-            base_item_type["Implicit_Mods"].insert(
-                0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"]
-            )
+            implicit_mods.insert(0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"])
 
-        for i, mod in enumerate(base_item_type["Implicit_Mods"]):
+        for i, mod in enumerate(implicit_mods):
             infobox["implicit%s" % (i + 1)] = game_id(mod)
 
     def _export(self, parsed_args, items):

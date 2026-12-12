@@ -24,7 +24,6 @@ class MonsterWikiCondition(parser.WikiCondition):
     }
 
     NAME = "Monster"
-    ADD_INCLUDE = False
     INDENT = 33
 
 

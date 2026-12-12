@@ -19,7 +19,6 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon
@@ -88,7 +87,6 @@ class WikiCondition(parser.WikiCondition):
 
     NAME = "Item"
     INDENT = 0
-    ADD_INCLUDE = False
 
 
 class ItemWikiCondition(WikiCondition):

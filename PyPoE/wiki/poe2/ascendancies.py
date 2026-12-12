@@ -18,7 +18,6 @@ class AscendancyWikiCondition(parser.WikiCondition):
     # is still preserved by WikiCondition.
     COPY_KEYS = ()
     NAME = "Ascendancy class"
-    ADD_INCLUDE = False
     INDENT = 0
     internal_name: str | None = None
 

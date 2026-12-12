@@ -73,8 +73,6 @@ Warning Classes
 
 .. autoclass:: MissingIdentifierWarning
 
-.. autoclass:: UnknownIdentifierWarning
-
 .. autoclass:: DuplicateIdentifierWarning
 """
 
@@ -203,10 +201,6 @@ class PartialTagMatchWarning(TranslationWarning):
 
 
 class MissingIdentifierWarning(TranslationWarning):
-    pass
-
-
-class UnknownIdentifierWarning(TranslationWarning):
     pass
 
 

@@ -1273,11 +1273,7 @@ _inter_wiki_map: dict[str, tuple[tuple[str, Mapping[str, str]], ...]] = {
 _MAX_RE = 97
 
 
-def _make_inter_wiki_re() -> dict[str, list[re.Pattern[str]]]:
-    return compile_inter_wiki_rules(_inter_wiki_map, _MAX_RE)
-
-
-_inter_wiki_re = _make_inter_wiki_re()
+_inter_wiki_re = compile_inter_wiki_rules(_inter_wiki_map, _MAX_RE)
 
 
 class BaseParser(ParserPrimitives):

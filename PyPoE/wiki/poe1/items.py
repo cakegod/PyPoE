@@ -26,7 +26,6 @@ from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
-from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
 from PyPoE.wiki.parser_base import get_language

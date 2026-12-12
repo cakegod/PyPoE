@@ -46,9 +46,7 @@ Abstract Classes
 Exceptions & Warnings
 -------------------------------------------------------------------------------
 
-.. autoclass:: DuplicateKeyWarning
 
-.. autoclass:: OverriddenKeyWarning
 """
 
 import re
@@ -62,18 +60,6 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.decorators import doc
 
 __all__ = ["AbstractKeyValueFile", "AbstractKeyValueFileCache", "AbstractKeyValueSection"]
-
-
-class DuplicateKeyWarning(ParserWarning):
-    """
-    Warning for keys that are not explicitly specified to be overridden.
-    """
-
-
-class OverriddenKeyWarning(ParserWarning):
-    """
-    Warning for keys that are overridden during a merge.
-    """
 
 
 class AbstractKeyValueSection(dict):

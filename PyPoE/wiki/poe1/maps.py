@@ -70,9 +70,6 @@ class MapsParser(ItemsParser):
         )
     )
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
     _MAP_COLORS = {
         "low tier": (248, 248, 248),
         "mid tier": (252, 159, 14),

@@ -1,15 +1,9 @@
-"""Tests for PyPoE.game.formats.dat
+"""DAT decoding, indexing and relation resolution."""
 
-Tests for dat.py
-
-TODO
-===============================================================================
-
-- more/better tests for DatFile
-"""
-
+import operator
 import os
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -17,9 +11,9 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
 
-spec_dir = os.path.join(os.path.split(os.path.realpath(__file__))[0], "fixtures", "specifications")
+spec_dir = Path(__file__).parent / "fixtures" / "specifications"
 
-test_data = data = [
+test_data = [
     ("bool", "?", 1),
     ("byte", "b", -(2**7) + 1),
     ("ubyte", "B", 2**8 - 2),
@@ -38,80 +32,36 @@ test_list = [17418241, 777123, 0xFEFEFEFE]
 
 @pytest.fixture(scope="module")
 def testspec_dat_file():
-    # One row
-    temp_file = []
-    baseptr = 8
-    # One row
-    temp_file.append(struct.pack("<I", 1))
-    for item in test_data:
-        temp_file.append(struct.pack("<" + item[1], item[2]))
-    # ref|string -> int pointer
-    temp_file.append(struct.pack("<i", baseptr))
-    baseptr += len(test_str_enc)
-    # ref|list -> int size, int pointer
-    temp_file.append(struct.pack("<i", 3))
-    temp_file.append(struct.pack("<i", baseptr))
-    baseptr += 3 * 4
-    # ref|ref|ref|int
-    # The first reference in the data list
-    temp_file.append(struct.pack("<i", baseptr))
-    baseptr += 4
-
-    # Magic number
-    temp_file.append(dat.DAT_FILE_MAGIC_NUMBER)
-    # Data
-    temp_file.append(test_str_enc)
-    for item in test_list:
-        temp_file.append(struct.pack("<I", item))
-
-    # ref|ref|ref|int
-    # the two extra refs, and integer value
-    for _i in range(0, 2):
-        temp_file.append(struct.pack("<i", baseptr))
-        baseptr += 4
-    temp_file.append(struct.pack("<i", 0x1337))
-    baseptr += 4
-
-    return b"".join(temp_file)
+    scalars = b"".join(struct.pack("<" + code, value) for _, code, value in test_data)
+    numbers = struct.pack("<3I", *test_list)
+    string_offset = len(dat.DAT_FILE_MAGIC_NUMBER)
+    list_offset = string_offset + len(test_str_enc)
+    chain_offset = list_offset + len(numbers)
+    return (
+        struct.pack("<I", 1)
+        + scalars
+        + struct.pack("<4I", string_offset, len(test_list), list_offset, chain_offset)
+        + dat.DAT_FILE_MAGIC_NUMBER
+        + test_str_enc
+        + numbers
+        + struct.pack("<3I", chain_offset + 4, chain_offset + 8, 0x1337)
+    )
 
 
 @pytest.fixture(scope="module")
-def rr_temp_dir(tmpdir_factory):
-    file_datas = (
-        {
-            "file_name": "Main.dat",
-            "data": (
-                (0, 1, 0, 0, 10, 1),
-                (1, 2, 1, 1, 20, 2),
-                (2, 3, 3, 0xFEFEFEFE, 30, 3),
-            ),
-        },
-        {
-            "file_name": "Other.dat",
-            "data": (
-                (10,),
-                (20,),
-                (30,),
-            ),
-        },
-    )
-
-    temp_dir = str(tmpdir_factory.mktemp("rrtest"))
-    os.mkdir(os.path.join(temp_dir, "Data"))
-
-    for file_data in file_datas:
-        file_name = file_data["file_name"]
-        rows = file_data["data"]
-        assert isinstance(file_name, str)
-        assert isinstance(rows, tuple)
-        with open(os.path.join(temp_dir, "Data", file_name), "wb") as temp_file:
-            temp_file.write(struct.pack("<I", len(rows)))
-            for row in rows:
-                for value in row:
-                    temp_file.write(struct.pack("<I", value))
-            temp_file.write(dat.DAT_FILE_MAGIC_NUMBER)
-
-    return temp_dir
+def rr_temp_dir(tmp_path_factory):
+    directory = tmp_path_factory.mktemp("rrtest") / "Data"
+    directory.mkdir()
+    tables = {
+        "Main.dat": [(0, 1, 0, 0, 10, 1), (1, 2, 1, 1, 20, 2), (2, 3, 3, 0xFEFEFEFE, 30, 3)],
+        "Other.dat": [(10,), (20,), (30,)],
+    }
+    for name, rows in tables.items():
+        data = b"".join(struct.pack(f"<{len(row)}I", *row) for row in rows)
+        (directory / name).write_bytes(
+            struct.pack("<I", len(rows)) + data + dat.DAT_FILE_MAGIC_NUMBER
+        )
+    return str(directory.parent)
 
 
 @pytest.fixture(scope="module")
@@ -128,220 +78,88 @@ def dat_specification():
     return load(os.path.join(spec_dir, "dat_testspec.py"))
 
 
-#
-# DatValue
-#
-# DatValue instances are created by the script, so they don't contain any
-# error checking upon creation themselves.
-# Hence we just test for them working correctly with correct information.
+def _pointer(value, size=4):
+    cell = dat.DatValue(8, offset=0, size=4)
+    cell.child = dat.DatValue(value, offset=8, size=size, parent=cell)
+    return cell
 
 
-class TestDatValue:
-    # Basic Data
-    dv_basic = dat.DatValue(value=5, offset=0, size=4, parent=None, specification=None)
-    dv_basic_int_negative = dat.DatValue(
-        value=-42, offset=0, size=4, parent=None, specification=None
-    )
-    dv_basic_int_positive = dat.DatValue(
-        value=1337, offset=0, size=4, parent=None, specification=None
-    )
-    dv_basic_str_test = dat.DatValue(
-        value="test", offset=0, size=4 * 2 + 4, parent=None, specification=None
-    )
-    dv_basic_str_a = dat.DatValue(
-        value="a", offset=0, size=1 * 2 + 4, parent=None, specification=None
-    )
-    dv_basic_str_z = dat.DatValue(
-        value="z", offset=0, size=1 * 2 + 4, parent=None, specification=None
-    )
-
-    # Raw
-    dv_raw = dat.DatValue(value=b"\x00\x00", offset=0, size=2, parent=None, specification=None)
-
-    # Pointers
-    dv_pointer = dat.DatValue(value=8, offset=0, size=4, parent=None, specification=None)
-    dv_pointer.child = dat.DatValue(
-        value="test", offset=8, size=4 * 2 + 4, parent=dv_pointer, specification=None
-    )
-
-    dv_pointer_int_negative = dat.DatValue(
-        value=8, offset=0, size=4, parent=None, specification=None
-    )
-    dv_pointer_int_negative.child = dat.DatValue(
-        value=-42, offset=8, size=4, parent=dv_pointer_int_negative, specification=None
-    )
-
-    dv_pointer_int_positive = dat.DatValue(
-        value=8, offset=0, size=4, parent=None, specification=None
-    )
-    dv_pointer_int_positive.child = dat.DatValue(
-        value=1337, offset=8, size=4, parent=dv_pointer_int_positive, specification=None
-    )
-
-    # Lists
-    dv_list = dat.DatValue(value=(3, 8), offset=0, size=8, parent=None, specification=None)
-    dv_list.children = [
-        dat.DatValue(value=1, offset=8, size=4, parent=dv_list, specification=None),
-        dat.DatValue(value=2, offset=12, size=4, parent=dv_list, specification=None),
-        dat.DatValue(value=3, offset=16, size=4, parent=dv_list, specification=None),
+def _list(*values):
+    cell = dat.DatValue((len(values), 8), offset=0, size=8)
+    cell.children = [
+        dat.DatValue(value, offset=8 + 4 * i, size=4, parent=cell) for i, value in enumerate(values)
     ]
-
-    dv_list_reversed = dat.DatValue(value=(3, 8), offset=0, size=8, parent=None, specification=None)
-    dv_list_reversed.children = [
-        dat.DatValue(value=3, offset=8, size=4, parent=dv_list_reversed, specification=None),
-        dat.DatValue(value=2, offset=12, size=4, parent=dv_list_reversed, specification=None),
-        dat.DatValue(value=1, offset=16, size=4, parent=dv_list_reversed, specification=None),
-    ]
-
-    def test_instance_basic(self):
-        """
-        Test for a basic DatValue instance.
-        """
-        # Function tests
-        assert self.dv_basic.get_value() == 5, "Value should be identical"
-
-        # Property Tests
-        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
-            with pytest.raises(TypeError):
-                getattr(self.dv_basic, attribute)
-        assert self.dv_basic.is_data is False, "Should not be data"
-        assert self.dv_basic.has_data is False, "Should not have any data"
-        assert self.dv_basic.is_pointer is False, "Should not be a pointer"
-        assert self.dv_basic.is_list is False, "Should not be a list"
-        assert self.dv_basic.is_parsed is True, "Should count as parsed value"
-
-    def test_instance_raw(self):
-        """
-        Test for a basic DatValue instance with raw data.
-        """
-        # Function tests
-        assert self.dv_raw.get_value() == b"\x00\x00", "Value should be identical"
-
-        # Property Tests
-        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
-            with pytest.raises(TypeError):
-                getattr(self.dv_raw, attribute)
-        assert self.dv_raw.is_data is False, "Should not be data"
-        assert self.dv_raw.has_data is False, "Should not have any data"
-        assert self.dv_raw.is_pointer is False, "Should not be a pointer"
-        assert self.dv_raw.is_list is False, "Should not be a list"
-        assert self.dv_raw.is_parsed is False, "Should count as unparsed/binary value"
-
-    def test_instance_pointer(self):
-        """
-        Test for a pointer DatValue instance.
-        """
-        # Function tests
-        assert self.dv_pointer.get_value() == "test", "Value should be identical"
-        child = self.dv_pointer.child
-        assert child is not None
-
-        # Property Tests
-        assert self.dv_pointer.data_size == child.size, "Should return the size of the child"
-        assert self.dv_pointer.data_start_offset == self.dv_pointer.value, (
-            "Should return the self.dv_pointer.value, i.e. the pointer"
-        )
-        assert (
-            self.dv_pointer.data_end_offset == self.dv_pointer.value + self.dv_pointer.data_size
-        ), "Should be the pointer + sizeof(child)"
-        assert self.dv_pointer.is_data is False, "Should not be data"
-        assert self.dv_pointer.has_data is True, "Should have data"
-        assert self.dv_pointer.is_pointer is True, "Should be a pointer"
-        assert self.dv_pointer.is_list is False, "Should not be a list"
-        assert self.dv_pointer.is_parsed is True, "Should count as parsed value"
-
-        # Child Property tests
-        for attribute in ("data_size", "data_start_offset", "data_end_offset"):
-            with pytest.raises(TypeError):
-                getattr(child, attribute)
-        assert child.is_data is True, "Should be data"
-        assert child.has_data is False, "Should not have any data"
-        assert child.is_pointer is False, "Should not be a pointer"
-        assert child.is_list is False, "Should not be a list"
-        assert child.is_parsed is True, "Should count as parsed value"
-
-    def test_instance_list(self):
-        """
-        Test for a list DatValue instance.
-        """
-        # Function tests
-        assert self.dv_list.get_value() == [1, 2, 3], "Value should be identical"
-        value = self.dv_list.value
-        children = self.dv_list.children
-        assert isinstance(value, tuple)
-        assert children is not None
-        count = value[0]
-        offset = value[1]
-        assert isinstance(count, int)
-        assert isinstance(offset, int)
-        first_child = children[0]
-        assert first_child is not None
-        assert first_child.size is not None
-
-        # Property Tests
-        assert self.dv_list.data_size == count * first_child.size, (
-            "Should return sizeof(self) + sizeof(child)"
-        )
-        assert self.dv_list.data_start_offset == offset, (
-            "Should return the self.dv_list.value, i.e. the pointer"
-        )
-        assert self.dv_list.data_end_offset == offset + self.dv_list.data_size, (
-            "Should be the pointer + sizeof(child)"
-        )
-        assert self.dv_list.is_data is False, "Should not be data"
-        assert self.dv_list.has_data is True, "Should have data"
-        assert self.dv_list.is_pointer is False, "Should not be a pointer"
-        assert self.dv_list.is_list is True, "Should be a list"
-        assert self.dv_list.is_parsed is True, "Should count as parsed value"
-
-        # Child property tests
-        for i in range(0, len(children)):
-            child = children[i]
-            assert child is not None
-            for attribute in ("data_size", "data_start_offset", "data_end_offset"):
-                with pytest.raises(TypeError):
-                    getattr(child, attribute)
-            assert child.is_data is True, "Should be data"
-            assert child.has_data is False, "Should not have any data"
-            assert child.is_pointer is False, "Should not be a pointer"
-            assert child.is_list is False, "Should not be a list"
-            assert child.is_parsed is True, "Should count as parsed value"
-
-    # comprehensions are performed on the values, not the datvalues themselves
-
-    types = ["__lt__", "__le__", "__eq__", "__ne__", "__gt__", "__ge__"]
-    cmp_tests = []
-
-    # Basic Tests
-    basic_tests = [
-        [dv_basic_int_negative, dv_basic],
-        [dv_basic, dv_basic_int_positive],
-        [dv_basic_int_negative, 0],
-        [dv_basic_int_negative, dv_pointer_int_positive],
-        [dv_basic_str_a, dv_basic_str_z],
-        [dv_basic_str_a, "test"],
-        [dv_basic_str_a, dv_pointer],
-        [dv_list, dv_list_reversed],
-        [dv_list, [8]],
-    ]
-    for item in zip(types, [True, True, False, True, False, False], strict=False):
-        item = list(item)
-        for vars in basic_tests:
-            cmp_tests.append(item + vars)
-
-    @pytest.mark.parametrize(("cmp_type", "result", "a", "b"), cmp_tests)
-    def test_cmp(self, cmp_type, result, a, b):
-        assert getattr(a, cmp_type)(b) == result, "%s for %s and %s should return %s" % (
-            cmp_type,
-            a,
-            b,
-            result,
-        )
+    return cell
 
 
-#
-# DatFile tests
-#
+def _assert_scalar(cell, *, nested=False):
+    for attribute in ("data_size", "data_start_offset", "data_end_offset"):
+        with pytest.raises(TypeError):
+            getattr(cell, attribute)
+    assert cell.is_data is nested
+    assert not cell.has_data
+    assert not cell.is_list
+    assert not cell.is_pointer
+    assert cell.is_parsed is not isinstance(cell.value, bytes)
+
+
+@pytest.mark.parametrize("value", [5, b"\x00\x00"])
+def test_scalar(value):
+    cell = dat.DatValue(value)
+    assert cell.get_value() == value
+    _assert_scalar(cell)
+
+
+@pytest.mark.parametrize(
+    ("cell", "value", "size"),
+    [
+        (_pointer("test", 12), "test", 12),
+        (_list(1, 2, 3), [1, 2, 3], 12),
+        (_list(), [], 0),
+    ],
+)
+def test_pointer_metadata(cell, value, size):
+    assert cell.get_value() == value
+    assert cell.data_size == size
+    assert cell.data_start_offset == 8
+    assert cell.data_end_offset == 8 + size
+    assert not cell.is_data
+    assert cell.has_data
+    assert cell.is_parsed
+    assert cell.is_pointer is not isinstance(value, list)
+    assert cell.is_list is isinstance(value, list)
+    for child in cell.children if cell.is_list else [cell.child]:
+        assert child.parent is cell
+        _assert_scalar(child, nested=True)
+
+
+@pytest.mark.parametrize(
+    ("compare", "expected"),
+    [
+        (operator.lt, True),
+        (operator.le, True),
+        (operator.eq, False),
+        (operator.ne, True),
+        (operator.gt, False),
+        (operator.ge, False),
+    ],
+)
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        (dat.DatValue(-42), dat.DatValue(5)),
+        (dat.DatValue(5), dat.DatValue(1337)),
+        (dat.DatValue(-42), 0),
+        (dat.DatValue(-42), _pointer(1337)),
+        (dat.DatValue("a"), dat.DatValue("z")),
+        (dat.DatValue("a"), "test"),
+        (dat.DatValue("a"), _pointer("test", 12)),
+        (_list(1, 2, 3), _list(3, 2, 1)),
+        (_list(1, 2, 3), [8]),
+    ],
+)
+def test_comparison_dereferences_values(left, right, compare, expected):
+    assert compare(left, right) is expected
 
 
 def test_ensure_index_does_not_rebuild_an_existing_index(rr_instance):
@@ -364,9 +182,10 @@ def test_build_index_can_still_rebuild(rr_instance):
     assert table.index["Value"] is not first
 
 
-def test_dat_file(testspec_dat_file, dat_specification):
+@pytest.mark.parametrize("use_dat_value", [False, True])
+def test_dat_file(testspec_dat_file, dat_specification, use_dat_value):
     df = dat.DatFile("TestSpec.dat", specification=dat_specification)
-    dr = df.read(testspec_dat_file)
+    dr = df.read(testspec_dat_file, use_dat_value=use_dat_value)
 
     # Rows own their cast values; the raw file bytes are not needed after read.
     assert df.reader is not None
@@ -379,7 +198,6 @@ def test_dat_file(testspec_dat_file, dat_specification):
         listref = row["ref|list|int"]
         assert listref[0] == test_list[0], "Value mismatch - list"
         assert listref[1] == test_list[1], "Value mismatch - list"
-        # 0xFEFEFEFE is a magic key, so return -1
         assert listref[2] is None, "Value mismatch - list, special value"
         assert row["ref|ref|ref|int"] == 0x1337, "Value mismatch - nested pointers"
 

@@ -1,43 +1,20 @@
-"""Support for .dat file format.
+"""Read fixed-width DAT rows and resolve pointers, enums and cross-table keys.
 
-.dat files can be found in Data/ and are read by :class:`DatFile`.
-Unfortunately, there is no magic keyword for identifying the GGG .dat format,
-so advise caution when trying to read dat files.
-
-The GGG .dat format uses a fixed-width table and a variable-length data section.
-In the fixed-width table, the number of rows is defined, however, the data
-format stored has to be reverse-engineered and is currently not stored in the
-file itself.
-The data is a continuous amount of binary data; reading values form there is
-generally done by pointers (int) or list pointers (size, int) from the
-table-data.
-
-.. todo::
-
-    * DatValue.get_value might hit the python recursion limit, but it is not a
-      problem for any of the actual dat files.
-    * Update RR with the new indexing
-
-Public API
--------------------------------------------------------------------------------
+Use DatFile for a single table. RelationalReader manages references among
+tables and can defer lookups until a record is accessed.
 
 .. autoclass:: DatFile
-
 .. autoclass:: RelationalReader
-
-Internal API
--------------------------------------------------------------------------------
-
 .. autoclass:: Table
-
 .. autoclass:: DatValue
 """
 
 import struct
 import warnings
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping
-from enum import Enum, IntEnum
+from dataclasses import dataclass, field
+from enum import Enum, auto
 from functools import partial
 from io import BytesIO
 from typing import (
@@ -61,6 +38,7 @@ from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,
     TableSpec,
+    is_list_field_type,
 )
 from PyPoE.game.schemas.poe1 import stable as stable
 from PyPoE.support.decorators import doc
@@ -134,31 +112,57 @@ substitutes for foreign keys and enum columns.
 """
 
 
-class CastType(IntEnum):
-    """How the cell of a column is stored in the fixed width table."""
-
-    VALUE = 1
-    STRING = 2
-    POINTER_LIST = 3
-    POINTER = 4
-    POINTER_SELF = 5
-    POINTER_OUT = 6
+class CastType(Enum):
+    VALUE = auto()
+    STRING = auto()
+    LIST = auto()
+    POINTER = auto()
 
 
 class Cast(NamedTuple):
-    """One struct cast of a column cell.
-
-    ``STRING`` casts are read from the data section and have no fixed width
-    representation, so they carry an empty layout (``0`` and ``""``). They are
-    never used to unpack table data.
-    """
+    """Fixed-width layout and, for pointers, the layout at the destination."""
 
     kind: CastType
-    """Kind of value the cast produces."""
-    size: DataSize
-    """Size of the cast in bytes."""
-    code: str
-    """Struct format code of the cast."""
+    layout: struct.Struct
+    target: "Cast | None" = None
+
+
+_SCALARS = {
+    "bool": "?",
+    "byte": "b",
+    "ubyte": "B",
+    "short": "h",
+    "ushort": "H",
+    "int": "i",
+    "uint": "I",
+    "long": "q",
+    "ulong": "Q",
+    "float": "f",
+    "double": "d",
+}
+_NULL_VALUES = (-0x1010102, 0xFEFEFEFE, -0x101010101010102, 0xFEFEFEFEFEFEFEFE, 0xFFFFFFFF)
+
+
+def _column_cast(kind: str, pointer: str) -> Cast:
+    """Compile the field once. Foreign row IDs have a second, unused word."""
+    if kind in _SCALARS:
+        return Cast(CastType.VALUE, struct.Struct("<" + _SCALARS[kind]))
+    if kind == "string":
+        return Cast(CastType.STRING, struct.Struct("<"))
+    if kind in ("ref|generic", "ref|self"):
+        return Cast(CastType.VALUE, struct.Struct("<" + pointer))
+    if kind == "ref|out":
+        padding = "8x" if pointer == "Q" else "4x"
+        return Cast(CastType.VALUE, struct.Struct("<" + pointer + padding))
+    if kind.startswith("ref|list|"):
+        target = _column_cast(kind.removeprefix("ref|list|"), pointer)
+        if not target.layout.size:
+            raise ValueError("A list of strings requires ref|list|ref|string")
+        return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target)
+    if kind.startswith("ref|"):
+        target = _column_cast(kind.removeprefix("ref|"), pointer)
+        return Cast(CastType.POINTER, struct.Struct("<" + pointer), target)
+    raise ValueError(f"Unknown DAT field type {kind!r}")
 
 
 class ColumnInfo(TypedDict):
@@ -170,72 +174,21 @@ class ColumnInfo(TypedDict):
     """Specification field the column was read with."""
 
 
+@dataclass(slots=True, eq=False, repr=False)
 class DatValue:
-    """
-    Representation of a value found in a dat file.
+    """A stored value and its location. Comparisons use the dereferenced value.
 
-    DatValue instances are created by reading or writing a DatValue and should
-    not be directly be created. The purpose of DatValues is to keep information
-    regarding the placement of the value in the respective DatFile intact.
-
-
-
-    Support for built-ins:
-
-    DatValue do support comparison, however is it performed on the dereferenced
-    value it holds, not the equality of the dat value itself.
-
-    This means generally DatValues can be compared to anything, the actual
-    comparison is however performed depending on the data type.
-
-    Example 1: dat_value < 0
-
-    * works if the dat_value holds an integer
-    * raises TypeError if it holds a list
-
-    Example 2: dat_value1 < dat_value2
-
-    * works if both dat values have the same or comparable types
-    * raises TypeError if one holds a list, and the other an integer
-
-
-    Dev notes:
-    Must keep the init
+    A pointer holds a byte offset. A list holds a count and an offset. In both
+    cases the target lives in the variable data section and can itself contain
+    pointers. Retain the target tree only for readers requesting this metadata.
     """
 
-    # Very important to cut down the cost of class creation
-    # In some dat files we may be creating millions of instances, simply using
-    # slots can make a significant difference (~35% speedup)
-    __slots__ = [
-        "value",
-        "size",
-        "offset",
-        "parent",
-        "specification",
-        "_target",
-    ]
-
-    value: DatCell | DataPointer | None
-    size: DataSize | None
-    offset: DataOffset | None
-    parent: Union["DatValue", "Table", None]
-    specification: SpecField | None
-    _target: Union["DatValue", list["DatValue"], None]
-
-    def __init__(
-        self,
-        value: DatCell | DataPointer | None = None,
-        offset: DataOffset | None = None,
-        size: DataSize | None = None,
-        parent: Union["DatValue", "Table", None] = None,
-        specification: SpecField | None = None,
-    ) -> None:
-        self.value = value
-        self.size = size
-        self.offset = offset
-        self.parent = parent
-        self.specification = specification
-        self._target = None
+    value: DatCell | DataPointer = None
+    offset: DataOffset | None = None
+    size: DataSize | None = None
+    parent: Union["DatValue", "Table", None] = None
+    specification: SpecField | None = None
+    _target: Union["DatValue", list["DatValue"], None] = field(init=False, default=None)
 
     @property
     def child(self) -> "DatValue | None":
@@ -263,220 +216,81 @@ class DatValue:
             raise TypeError("A pointer value cannot also be a list")
         self._target = value
 
-    def __repr__(self):
-        # TODO: iterative vs recursive?
-        if self.is_pointer:
-            return repr(self.child)
-        elif self.is_list:
-            children = self.children
-            if children is None:
-                return "DatValue([])"
-            return repr([repr(dv) for dv in children])
-        else:
-            return "DatValue(" + repr(self.value) + ")"
+    def __repr__(self) -> str:
+        return f"DatValue({self.get_value()!r})"
 
     def __lt__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() < other
-
-        return self.get_value() < other.get_value()
+        return self.get_value() < _unwrap(other)
 
     def __le__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() <= other
-
-        return self.get_value() <= other.get_value()
+        return self.get_value() <= _unwrap(other)
 
     def __eq__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() == other
-
-        return self.get_value() == other.get_value()
-
-    def __ne__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() != other
-
-        return self.get_value() != other.get_value()
+        return self.get_value() == _unwrap(other)
 
     def __gt__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() > other
-
-        return self.get_value() > other.get_value()
+        return self.get_value() > _unwrap(other)
 
     def __ge__(self, other):
-        if not isinstance(other, DatValue):
-            return self.get_value() >= other
+        return self.get_value() >= _unwrap(other)
 
-        return self.get_value() >= other.get_value()
+    @property
+    def data_size(self) -> int:
+        """Byte length of the immediate target, excluding nested targets."""
+        target = self._target
+        if isinstance(target, list):
+            if not target or not isinstance(self.value, tuple):
+                return 0
+            return (target[0].size or 0) * self.value[0]
+        if target is None:
+            raise TypeError("Only lists and pointers have data")
+        if target.size is None:
+            raise TypeError("Pointer value has no target size")
+        return target.size
 
-    # Properties
+    @property
+    def data_start_offset(self) -> int:
+        if self.is_list and isinstance(self.value, tuple):
+            return self.value[1]
+        if self.is_pointer and isinstance(self.value, int):
+            return self.value
+        raise TypeError("Expected a list or pointer with a data offset")
 
-    def _get_data_size(self):
-        """
-        Retrieves size of the data held by the current instance in the data
-        section.
+    @property
+    def data_end_offset(self) -> int:
+        return self.data_start_offset + self.data_size
 
-        Returns
-        -------
-        int
-            size of data
-
-
-        Raises
-        ------
-        TypeError
-            If performed on DatValue instances without data
-        """
-        if self.is_list:
-            value = self.value
-            children = self.children
-            child_size = children[0].size if children else None
-            if isinstance(value, tuple) and child_size is not None:
-                size = child_size * value[0]
-            else:
-                size = 0
-        elif self.is_pointer:
-            child = self.child
-            if child is None or child.size is None:
-                raise TypeError("Pointer value has no target size")
-            size = child.size
-        else:
-            raise TypeError("Only supported on DatValue instances with data (lists, pointers)")
-        return size
-
-    def _get_data_start_offset(self):
-        """
-        Retrieves the start offset of the data held by the current instance in
-        the data section.
-
-        Returns
-        -------
-        int
-            start offset of data
-
-
-        Raises
-        ------
-        TypeError
-            If performed on DatValue instances without data
-        """
-        value = self.value
-        if self.is_list:
-            if not isinstance(value, tuple):
-                raise TypeError("List value has no data pointer")
-            return value[1]
-        elif self.is_pointer:
-            if not isinstance(value, int):
-                raise TypeError("Pointer value has no offset")
-            return value
-        else:
-            raise TypeError("Only supported on DatValue instances with data (lists, pointers)")
-
-    def _get_data_end_offset(self):
-        """
-        Retrieves the end offset of the data held by the current instance in the
-        data section.
-
-        Returns
-        -------
-        int
-            end offset of data
-
-
-        Raises
-        ------
-        TypeError
-            If performed on DatValue instances without data
-        """
-        return self._get_data_start_offset() + self._get_data_size()
-
-    def _is_data(self):
-        """
-        Whether this DatValue instance is data or not.
-
-        Returns
-        -------
-        bool
-        """
+    @property
+    def is_data(self) -> bool:
         return self.parent is not None
 
-    def _has_data(self):
-        """
-        Whether this DatValue instance has data or not; this applies to types
-        that hold a pointer.
+    @property
+    def has_data(self) -> bool:
+        return self._target is not None
 
-        Returns
-        -------
-        bool
-        """
-        return self.is_list or self.is_pointer
-
-    def _is_list(self):
-        """Whether this DatValue instance is a list."""
+    @property
+    def is_list(self) -> bool:
         return isinstance(self._target, list)
 
-    def _is_pointer(self):
-        """Whether this DatValue instance is a pointer."""
+    @property
+    def is_pointer(self) -> bool:
         return isinstance(self._target, DatValue)
 
-    def _is_parsed(self):
-        """
-        Whether this DatValue instance is parsed (i.e. non bytes).
-
-        Returns
-        -------
-        bool
-        """
+    @property
+    def is_parsed(self) -> bool:
         return not isinstance(self.value, bytes)
 
-    data_size = property(fget=_get_data_size)
-    data_start_offset = property(fget=_get_data_start_offset)
-    data_end_offset = property(fget=_get_data_end_offset)
-    is_data = property(fget=_is_data)
-    has_data = property(fget=_has_data)
-    is_list = property(fget=_is_list)
-    is_pointer = property(fget=_is_pointer)
-    is_parsed = property(fget=_is_parsed)
-
-    # Public
-
     def get_value(self):
-        """
-        Returns the value that is held by the DatValue instance. This is done
-        recursively, i.e. pointers will be dereferenced accordingly.
+        """Recursively resolve pointers and lists, preserving empty lists."""
+        if isinstance(self._target, DatValue):
+            return self._target.get_value()
+        if isinstance(self._target, list):
+            return [child.get_value() for child in self._target]
+        return self.value
 
-        This means if you want the actual value of the DatValue, you should
-        probably access the value attribute instead.
 
-
-        If this DatValue instance is a list, this means a python list of items
-        will be returned.
-        If this DatValue instance is a pointer, this means whatever value the
-        child of this instance holds will be returned.
-        Otherwise the value of the DatValue instance itself will be returned.
-
-        Note, that values may be nested i.e. if a list contains a list, a
-        nested list will be returned accordingly.
-
-        Returns
-        -------
-        object
-            the dereferenced value
-        """
-        if self.is_pointer:
-            child = self.child
-            if child is None:
-                raise TypeError("Pointer value has no target")
-            return child.get_value()
-        elif self.is_list:
-            children = self.children
-            if children is None:
-                raise TypeError("List value has no children")
-            return [dv.get_value() for dv in children]
-        else:
-            return self.value
+def _unwrap(value):
+    return value.get_value() if isinstance(value, DatValue) else value
 
 
 class ColumnInfoAccessor(Protocol):
@@ -499,65 +313,42 @@ class DatRecordParent(Protocol):
 
 
 class DatRecord(list):
-    """
-    Attributes
-    ----------
-    parent :  Table
-        The parent Table instance this DatRecord instance belongs to
-    rowid :  RowId
-        The rowid of this DatRecord instance
-    """
+    """Table row with positional, named and virtual column lookups."""
 
-    __slots__ = ["parent", "rowid"]
+    __slots__ = ("parent", "rowid")
 
-    parent: DatRecordParent
-    rowid: RowId
-
-    def __init__(self, parent: DatRecordParent, rowid: int):
-        """
-        Parameters
-        ----------
-        parent :  Table
-            The parent Table instance this DatRecord instance belongs to
-        rowid :  int
-            The rowid of this DatRecord instance
-        """
-        list.__init__(self)
+    def __init__(self, parent: DatRecordParent, rowid: int) -> None:
+        super().__init__()
         self.parent = parent
         self.rowid = RowId(rowid)
 
     def __getitem__(self, item):
-        if isinstance(item, str):
-            if item in self.parent.table_columns:
-                value = list.__getitem__(self, self.parent.table_columns[item]["index"])
-                if isinstance(value, DatValue):
-                    value = value.get_value()
-                return value
-            field = self.parent.specification.virtual_fields.get(item)
-            if field is None:
-                raise KeyError(
-                    f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
-                )
-            values = [self[key] for key in field.fields]
-            if field.zip:
-                values = zip(*values, strict=False)
-            if field.alias:
-                return next((value for value in values if value is not None), None)
-            return values
+        if not isinstance(item, str):
+            return super().__getitem__(item)
+        column = self.parent.table_columns.get(item)
+        if column is not None:
+            return _unwrap(list.__getitem__(self, column["index"]))
 
-        if item == 0:
-            # rr.index has a different shape depending on if a column is marked as unique in the schema.
-            # this is a common source of bugs (changes in the upstream schema require exporter code changes)
-            warnings.warn(
-                "Cell 0 of a DatRecord row has been requested - may need to remove "
-                "the `[0]` from a `rr[<table>].index[<col>][<val>][0]` access",
-                SpecificationWarning,
+        field = self.parent.specification.virtual_fields.get(item)
+        if field is None:
+            raise KeyError(
+                f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
             )
-        return list.__getitem__(self, item)
+        values = [self[key] for key in field.fields]
+        if field.zip:
+            values = zip(*values, strict=False)
+        if field.alias:
+            return next((value for value in values if value is not None), None)
+        return values
 
     def __repr__(self):
-        stuff = ["{%s: %s}" % (k, self[i]) for i, k in enumerate(self.parent.table_columns)]
-        return "[%s]" % ", ".join(stuff)
+        return (
+            "["
+            + ", ".join(
+                f"{{{key}: {value}}}" for key, value in zip(self.keys(), self, strict=False)
+            )
+            + "]"
+        )
 
     def __hash__(self):
         return hash((self.parent.file_name, self.rowid))
@@ -570,28 +361,11 @@ class DatRecord(list):
         return False
 
     def iter(self):
-        """
-        Iterates over the DatRecord and returns key, value and index
-
-        Yields
-        ------
-        str
-            key
-        object
-            the value
-        int
-            index
-        """
-        for index, key in enumerate(self.parent.table_columns):
+        """Yield column name, dereferenced value and positional index."""
+        for index, key in enumerate(self.keys()):
             yield key, self[key], index
 
     def keys(self):
-        """
-
-        Returns
-        -------
-
-        """
         return self.parent.table_columns.keys()
 
 
@@ -629,22 +403,10 @@ class _DeferredDatRecord(DatRecord):
 
 
 class IndexResult(list[DatRecord]):
-    """
-    Wrapper class for results of looking up values via Table.index
+    """All rows matching an index key.
 
-    The wrapper behaves as a single record when accessed by column name (string
-    key) or via record-like attributes (.rowid, .parent, .iter(), .keys()).
-    If the wrapper holds more than one record, this access will raise a
-    KeyError.
-
-    The wrapper behaves as a list of records when iterated or accessed by
-    integer index.
-
-    The intent of this class is to make adding @unique to a
-    column a non-breaking change. Previously, Table.index[column][key] returned a single row if
-    the column was marked as unique, and a list otherwise. This meant that marking a column as
-    unique in the schema broke any code indexing on that column, as it would have expected to
-    receive a list but instead received a single row.
+    Iteration and integer indexes operate on the list. Column names and row
+    attributes require exactly one result, independent of schema uniqueness.
     """
 
     __slots__ = ["_reader", "_column"]
@@ -655,15 +417,7 @@ class IndexResult(list[DatRecord]):
         self._column = column
 
     def only(self) -> DatRecord:
-        """
-        Returns the sole DatRecord or raises KeyError if there is not
-        exactly one record.
-
-        Returns
-        -------
-        DatRecord
-            the sole record
-        """
+        """Require one row when using an index result as a record."""
         if len(self) != 1:
             raise KeyError(
                 f"Code accessing `{self._reader.file_name}.index['{self._column}']` assumed unique results, "
@@ -705,102 +459,26 @@ IndexMap: TypeAlias = defaultdict[IndexKey, IndexResult]
 
 
 class Table(ReprMixin):
-    """
-    Attributes
-    ----------
-    _table_offset :  int
-        Starting offset of table data in bytes
-    _cast_table : dict[str, list[str, int]]
-        Mapping of cast type to the corresponding struct
-    type and the size
-        of the cast in bytes
-    auto_build_index : bool
-        Whether the index is automatically build after reading
-    x64 : bool
-        Whether this the reader is running in 64 bit mode
-    file_name :  str
-        File name
-    file_length :  int
-        File length in bytes
-    table_data : list[DatRecord[object]]
-        List of rows containing DatRecord entries.
-    table_length :  int
-        Length of table in bytes
-    table_record_length :  int
-        Length of each record in bytes
-    table_rows :  int
-        Number of rows in table
-    data_offset :  int
-        Data section offset
-    columns :  OrderedDict
-        Shortened list of columns excluding intermediate columns
-    columns_zip :  OrderedDict
-        Shortened list of columns excluding zipped columns
-    columns_all :  OrderedDict
-        Complete list of columns, including all intermediate and virtual columns
-    columns_data :  OrderedDict
-        List of all columns directly derived from the data
-    columns_unique:  OrderedDict
-        List of all unique columns (which are also considered indexable)
-    table_columns :  OrderedDict
-        Used for mapping columns to indexes
-    """
+    """Decode rows with a compiled binary layout and index them by column."""
 
     _table_offset = 4
-    _cast_table = {
-        "bool": ["?", 1],
-        "byte": ["b", 1],
-        "ubyte": ["B", 1],
-        "short": ["h", 2],
-        "ushort": ["H", 2],
-        "int": ["i", 4],
-        "uint": ["I", 4],
-        "long": ["q", 8],
-        "ulong": ["Q", 8],
-        "float": ["f", 4],
-        "double": ["d", 8],
-    }
-
-    columns_unique: Mapping[str, SpecField]
-
-    CastTypes = CastType
 
     def __init__(
         self,
-        file_name,
-        *args,
-        use_dat_value=True,
+        file_name: str,
+        *,
+        use_dat_value: bool = True,
         specification: Specification | None,
-        auto_build_index=False,
-        x64=False,
-        defer_relations=False,
-    ):
-        """
-        Parameters
-        ----------
-        file_name : str
-            Name of the dat file
-        use_dat_value : bool
-            Whether to use :class:`DatValue` instances or values
-        specification : Specification
-            Specification to use
-        auto_build_index : bool
-            Whether to automatically build the index for unique columns after
-            reading.
-        x64 : bool
-            Whether the reader should run in 64 bit mode for datc64 files.
-
-        Raises
-        ------
-        errors.SpecificationError
-            if the dat file is not in the specification
-        """
+        auto_build_index: bool = False,
+        x64: bool = False,
+        defer_relations: bool = False,
+    ) -> None:
         self.auto_build_index = auto_build_index
         self._row_type = _DeferredDatRecord if defer_relations else DatRecord
         self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
         self.index: dict[ColumnName, IndexMap] = {}
-        self.data_parsed = []
+        self.data_parsed: list[DatValue] = []
         self.data_offset = 0
         self.file_length = 0
         self._file_raw = b""
@@ -823,32 +501,28 @@ class Table(ReprMixin):
         self.constants = specification.constants
         self.specification: TableSpec = specification[table_key(file_name)]
 
-        # Prepare the casts
-        self.table_columns: dict[ColumnName, ColumnInfo] = OrderedDict()
-        self.cast_size: DataSize = 0
-        self.cast_spec: list[tuple[SpecField, list[Cast]]] = []
-        cast_row: list[str] = []
-        for i, key in enumerate(self.specification.columns_data):
-            k = self.specification.fields[key]
-            self.table_columns[key] = {"index": ColumnIndex(i), "section": k}
-            casts = []
-            remainder = k.type
-            while remainder:
-                try:
-                    remainder, cast_type = self._get_cast_type(remainder)
-                except UnboundLocalError as e:
-                    warnings.warn(f"{file_name}, field {k.name} has unknown cast type.")
-                    raise e
-                casts.append(cast_type)
-            self.cast_size += casts[0][1]
+        self.table_columns: dict[ColumnName, ColumnInfo] = {}
+        self.cast_spec: list[tuple[SpecField, Cast]] = []
+        pointer = "Q" if x64 else "I"
+        for index, (name, spec) in enumerate(self.specification.fields.items()):
+            self.table_columns[name] = {"index": ColumnIndex(index), "section": spec}
+            try:
+                cell = _column_cast(spec.type, pointer)
+            except ValueError as exc:
+                raise ValueError(f"{self.file_name}.{name}: {exc}") from exc
+            if not cell.layout.size:
+                raise ValueError(f"{self.file_name}.{name}: string columns require a reference")
+            self.cast_spec.append((spec, cell))
 
-            self.cast_spec.append((k, casts))
-            cast_row.append(casts[0][2])
-
-        self.cast_row: str = "<" + "".join(cast_row)
-
-        for var in ("columns", "columns_all", "columns_zip", "columns_data", "columns_unique"):
-            setattr(self, var, getattr(self.specification, var))
+        # Unpack the whole fixed-width row at once. Each layout starts with '<'.
+        self.cast_row = "<" + "".join(cell.layout.format[1:] for _, cell in self.cast_spec)
+        self._row = struct.Struct(self.cast_row)
+        self.cast_size = self._row.size
+        self.columns = self.specification.columns
+        self.columns_all = self.specification.columns_all
+        self.columns_zip = self.specification.columns_zip
+        self.columns_data = self.specification.columns_data
+        self.columns_unique = self.specification.columns_unique
 
     def __iter__(self):
         return iter(self.table_data)
@@ -856,351 +530,166 @@ class Table(ReprMixin):
     def __getitem__(self, item):
         return self.table_data[item]
 
-    def build_index(self, column=None):
-        """
-        Builds or rebuilds the index for the specified column.
-
-        Indexed columns can be accessed though the instance variable index and
-        will return a :class:`DatRecordIndex` instance which behaves as a single
-        value for unique columns and a list for non-unique columns.
-
-        For example:
-        self.index[column_name][indexed_value]
-
-        .. warning::
-            This method only works for columns that are marked as unique in the
-            specification.
-
-        Parameters
-        ----------
-        column : str or Iterable or None
-            if specified the index will the built for the specified column
-            or iterable of columns
-            if not specified, the index will be build for any 'unique' columns
-            by default
-        """
-        aliases = {
-            virtual.name: virtual.fields[0]
-            for virtual in self.specification.virtual_fields.values()
-            if virtual.alias and len(virtual.fields) == 1
-        }
-        inv_alias = defaultdict(list)
-        for alias, field in aliases.items():
-            inv_alias[field].append(alias)
-
-        columns = set()
+    def _index_columns(self, column: str | Iterable[str] | None) -> Iterable[str]:
         if column is None:
-            for column in self.columns_unique:
-                columns.add(column)
-        elif isinstance(column, str):
-            columns.add(aliases.get(column, column))
-        elif isinstance(column, Iterable):
-            for c in column:
-                columns.add(aliases.get(c, c))
-
-        for column in columns:
-            lookup: IndexMap = defaultdict(lambda column=column: IndexResult(self, column))
-            self.index[column] = lookup
-            for alias in inv_alias[column]:
-                self.index[alias] = lookup
-
-        for row in self:
-            for column in columns:
-                lookup = self.index[column]
-                if self.specification.fields[column].type.startswith("ref|list"):
-                    for key in row[column]:
-                        lookup[key].append(row)
-                else:
-                    lookup[row[column]].append(row)
-
-    def ensure_index(self, column=None):
-        """Build the requested indexes only if they are not built yet."""
-        if column is None:
-            missing = [name for name in self.columns_unique if name not in self.index]
-        elif isinstance(column, str):
-            missing = [] if column in self.index else [column]
-        elif isinstance(column, Iterable):
-            missing = [name for name in column if name not in self.index]
-        else:
+            return self.columns_unique
+        if isinstance(column, str):
+            return (column,)
+        if not isinstance(column, Iterable):
             raise TypeError("column must be a string, an iterable of strings, or None")
+        return column
+
+    def build_index(self, column: str | Iterable[str] | None = None) -> None:
+        """Rebuild the specified indexes or all unique indexes, including aliases."""
+        aliases = {
+            v.name: v.fields[0]
+            for v in self.specification.virtual_fields.values()
+            if v.alias and len(v.fields) == 1
+        }
+        columns = {aliases.get(name, name) for name in self._index_columns(column)}
+        for name in columns:
+            lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
+            if is_list_field_type(self.specification.fields[name].type):
+                for row in self:
+                    for key in row[name]:
+                        lookup[key].append(row)
+            else:
+                for row in self:
+                    lookup[row[name]].append(row)
+            self.index[name] = lookup
+        for alias, target in aliases.items():
+            if target in columns:
+                self.index[alias] = self.index[target]
+
+    def ensure_index(self, column: str | Iterable[str] | None = None) -> None:
+        """Build only missing indexes, preserving cached lookups."""
+        missing = [name for name in self._index_columns(column) if name not in self.index]
         if missing:
             self.build_index(missing)
 
     def row_iter(self):
-        """
-        Returns
-        -------
-        iter
-            Iterator over the rows
-        """
-        return iter(self.table_data)
+        return iter(self)
 
     def column_iter(self):
-        """
-        Iterators over the columns
+        for index in range(len(self.table_columns)):
+            yield [row[index] for row in self]
 
-        Yields
-        ------
-        list
-            Values per column
-        """
-        for ci, _column in enumerate(self.table_columns):
-            yield [item[ci] for item in self]
-
-    def _get_cast_type(self, caststr):
-        size = None
-        cast = None
-        remainder = ""
-        if caststr in self._cast_table:
-            cast_type = self.CastTypes.VALUE
-            size = self._cast_table[caststr][1]
-            cast = self._cast_table[caststr][0]
-        elif caststr == "string":
-            cast_type = self.CastTypes.STRING
-        elif caststr.startswith("ref|list|"):
-            cast_type = self.CastTypes.POINTER_LIST
-            if self.x64:
-                size = 16
-                cast = "QQ"
-            else:
-                size = 8
-                cast = "II"
-            remainder = caststr[9:]
-        elif caststr.startswith("ref|"):
-            if self.x64:
-                size = 8
-                cast = "Q"
-            else:
-                size = 4
-                cast = "I"
-            if caststr.startswith("ref|out"):
-                cast_type = self.CastTypes.POINTER_OUT
-                # Double the extracted size and duplicate the cast letter to extract two
-                # bit-dependent values for size and pointer. The pointer is always zero
-                # and will be discarded when reading.
-                size *= 2
-                cast *= 2
-            elif caststr.startswith("ref|generic") or caststr.startswith("ref|self"):
-                cast_type = self.CastTypes.POINTER_SELF
-            else:
-                cast_type = self.CastTypes.POINTER
-                remainder = caststr[4:]
-        return remainder, (cast_type, size, cast)
+    def _read_string(self, offset: int) -> tuple[str, int]:
+        # A terminator can overlap the last UTF-16 code unit by one byte.
+        end = self._file_raw.find(b"\0\0\0\0", offset)
+        while end >= 0 and (end - offset) % 2:
+            end = self._file_raw.find(b"\0\0\0\0", end + 1)
+        if end < 0:
+            raise ValueError(f"Unterminated string at offset {offset} in {self.file_name}")
+        return self._file_raw[offset:end].decode("utf-16"), end - offset + 4
 
     def _cast_from_spec(
         self,
-        specification: SpecField,
-        casts: list[Cast],
-        parent: "DatValue | None" = None,
-        offset: DataOffset | None = None,
+        spec: SpecField,
+        cell: Cast,
+        offset: int,
+        parent: DatValue | None = None,
         data: tuple[int, ...] | None = None,
-    ) -> "CastResult":
-        if offset is None:
-            offset = 0
-        try:
-            if casts[0][0] in (
-                self.CastTypes.VALUE,
-                self.CastTypes.POINTER_SELF,
-                self.CastTypes.POINTER_OUT,
-            ):
-                ivalue = (
-                    data[0]
-                    if data
-                    else struct.unpack(
-                        "<" + casts[0][2], self._file_raw[offset : offset + casts[0][1]]
-                    )[0]
-                )
+    ) -> CastResult:
+        """Read one cell, retaining offsets and parent links only in DatValue mode."""
+        if cell.kind is CastType.STRING:
+            text, size = self._read_string(offset)
+            return DatValue(text, offset, size, parent, spec) if self.use_dat_value else text
 
-                if ivalue in (
-                    -0x1010102,
-                    0xFEFEFEFE,
-                    -0x101010101010102,
-                    0xFEFEFEFEFEFEFEFE,
-                    0xFFFFFFFF,
-                ):
-                    ivalue = None
-
-                if self.use_dat_value:
-                    value = DatValue(ivalue, offset, casts[0][1], parent, specification)
-                else:
-                    value = ivalue
-            elif casts[0][0] == self.CastTypes.STRING:
-                # Beginning of the sequence, +1 to adjust for it
-                offset_new = self._file_raw.find(b"\x00\x00\x00\x00", offset)
-                # Account for 0 size strings
-                if offset == offset_new:
-                    string = ""
-                else:
-                    # It's possible that a string ends in \x00 and the next starts
-                    # with \x00
-                    # UTF-16 must be at least a multiple of 2
-                    while (offset_new - offset) % 2:
-                        offset_new = self._file_raw.find(b"\x00\x00\x00\x00", offset_new + 1)
-                    string = self._file_raw[offset:offset_new].decode("utf-16")
-                # Store the offset including the null terminator
-                if self.use_dat_value:
-                    value = DatValue(string, offset, offset_new - offset + 4, parent, specification)
-                else:
-                    value = string
-
-            elif casts[0][0] in (self.CastTypes.POINTER_LIST, self.CastTypes.POINTER):
-                data = (
-                    data
-                    if data
-                    else struct.unpack(
-                        "<" + casts[0][2], self._file_raw[offset : offset + casts[0][1]]
-                    )
-                )
-                data_offset = data[-1] + self.data_offset
-
-                # Instance..
-                if self.use_dat_value:
-                    dat_value: DatValue = DatValue(
-                        data[0] if casts[0][0] == 4 else data,
-                        offset,
-                        casts[0][1],
-                        parent,
-                        specification,
-                    )
-                    value = dat_value
-                    if casts[0][0] == self.CastTypes.POINTER_LIST:
-                        children: list[DatValue] = []
-                        dat_value.children = children
-                        for i in range(0, data[0]):
-                            child_value = self._cast_from_spec(
-                                specification,
-                                casts[1:],
-                                dat_value,
-                                data_offset + i * casts[1:][0][1],
-                            )
-                            if not isinstance(child_value, DatValue):
-                                raise TypeError("List column produced a non-value cell")
-                            children.append(child_value)
-                    elif casts[0][0] == self.CastTypes.POINTER:
-                        child_value = self._cast_from_spec(
-                            specification, casts[1:], dat_value, data_offset
-                        )
-                        if not isinstance(child_value, DatValue):
-                            raise TypeError("Pointer column produced a non-value cell")
-                        dat_value.child = child_value
-                    self.data_parsed.append(value)
-                else:
-                    if casts[0][0] == self.CastTypes.POINTER_LIST:
-                        value = []
-                        for i in range(0, data[0]):
-                            if casts[1:][0][1] is None:
-                                return None
-                            else:
-                                value.append(
-                                    self._cast_from_spec(
-                                        specification,
-                                        casts[1:],
-                                        None,
-                                        data_offset + i * casts[1:][0][1],
-                                    )
-                                )
-                    elif casts[0][0] == self.CastTypes.POINTER:
-                        value = self._cast_from_spec(specification, casts[1:], None, data_offset)
-            # TODO:
-            # if parent:
-            #    self._data_offset_current = offset
-            #    self.data_parsed.append(value)
-
-            return value
-        except Exception:
-            warnings.warn(f"Failed to cast {casts[0]} at offset {offset} in {self.file_name}")
-            raise
-
-    def _process_row(self, rowid):
-        offset = 4 + rowid * self.table_record_length
-        row_data = self._row_type(self, rowid)
-        data_raw = self._file_raw[offset : offset + self.table_record_length]
-
-        # We don't have any data, return early
-        if len(data_raw) == 0:
-            return row_data
-
-        # Unpacking the entire row in one go will help breaking down the
-        # function calls significantly
-        row_unpacked = struct.unpack(self.cast_row, data_raw[: self.cast_size])
-        i = 0
-        for spec, casts in self.cast_spec:
-            if casts[0][0] in [3, 6]:
-                cell_data = row_unpacked[i : i + 2]
-                i += 1
-            else:
-                cell_data = (row_unpacked[i],)
-            row_data.append(self._cast_from_spec(spec, casts, data=cell_data, offset=offset))
-            offset += casts[0][1]
-            i += 1
-
-        return row_data
-
-    def read(self, raw):
-        # TODO: consider memory issues for saving raw contents
-        if isinstance(raw, bytes):
-            self._file_raw = raw
-        elif isinstance(raw, BytesIO):
-            self._file_raw = raw.read()
-        else:
-            raise TypeError("Raw must be bytes or BytesIO instance, got %s" % type)
-
-        # First 4 bytes hold the row count
-        self.table_rows = struct.unpack("<I", self._file_raw[0 : self._table_offset])[0]
-        # Jump to last byte to get length
-        self.file_length = len(self._file_raw)
-        separator_offset = DatSeparatorOffset(self._table_offset)
-        if self.table_rows:
-            while True:
-                found = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, separator_offset)
-                if found == -1:
-                    raise ValueError(f'Did not find data magic number in "{self.file_name}"')
-                separator_offset = DatSeparatorOffset(found)
-                if (separator_offset - self._table_offset) % self.table_rows == 0:
-                    break
-                separator_offset = DatSeparatorOffset(separator_offset + 1)
-        elif not self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, separator_offset):
-            raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
-
-        self.data_offset = separator_offset
-        self.table_length = separator_offset - self._table_offset
-        self.table_record_length = self.table_length // self.table_rows if self.table_rows else 0
-
-        if self.specification is None:
-            self.cast_size = self.table_record_length
-
-        if self.table_rows and self.cast_size > self.table_record_length:
-            raise SpecificationError(
-                SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
-                f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
+        if data is None:
+            data = cell.layout.unpack_from(self._file_raw, offset)
+        if cell.kind is CastType.VALUE:
+            value = None if data[0] in _NULL_VALUES else data[0]
+            return (
+                DatValue(value, offset, cell.layout.size, parent, spec)
+                if self.use_dat_value
+                else value
             )
 
-        self.table_data = []
+        target = cell.target
+        if target is None:
+            raise ValueError(f"Missing pointer target for {spec.name}")
+        start = self.data_offset + data[-1]
+        node = None
+        if self.use_dat_value:
+            pointer = data if cell.kind is CastType.LIST else data[0]
+            node = DatValue(pointer, offset, cell.layout.size, parent, spec)
 
-        # Prepare data section
-        self.data_parsed = []
+        # The same mode applies to every descendant of the pointer.
+        if cell.kind is CastType.LIST:
+            values = [
+                self._cast_from_spec(spec, target, start + i * target.layout.size, node)
+                for i in range(data[0])
+            ]
+            if node is None:
+                return values
+            node.children = cast(list[DatValue], values)
+        else:
+            child = self._cast_from_spec(spec, target, start, node)
+            if node is None:
+                return child
+            node.child = cast(DatValue, child)
+        self.data_parsed.append(node)
+        return node
 
-        for i in range(0, self.table_rows):
-            self.table_data.append(self._process_row(i))
+    def _process_row(self, rowid: int) -> DatRecord:
+        offset = self._table_offset + rowid * self.table_record_length
+        row = self._row_type(self, rowid)
+        values = self._row.unpack_from(self._file_raw, offset)
+        index = 0
+        for spec, cell in self.cast_spec:
+            end = index + (2 if cell.kind is CastType.LIST else 1)
+            try:
+                row.append(self._cast_from_spec(spec, cell, offset, data=values[index:end]))
+            except Exception:
+                warnings.warn(f"Failed to cast {spec.name} at offset {offset} in {self.file_name}")
+                raise
+            index = end
+            offset += cell.layout.size
+        return row
 
+    def _data_start(self) -> DatSeparatorOffset:
+        """Find the first separator aligned to a whole number of rows."""
+        start = self._table_offset
+        if not self.table_rows:
+            if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, start):
+                return DatSeparatorOffset(start)
+            raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
+        offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, start)
+        while offset >= 0:
+            if (offset - start) % self.table_rows == 0:
+                return DatSeparatorOffset(offset)
+            offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, offset + 1)
+        raise ValueError(f'Did not find data magic number in "{self.file_name}"')
+
+    def read(self, raw: bytes | BytesIO) -> list[DatRecord]:
+        if isinstance(raw, BytesIO):
+            raw = raw.read()
+        if not isinstance(raw, bytes):
+            raise TypeError(f"Expected bytes or BytesIO, got {type(raw).__name__}")
+        self._file_raw = raw
+        try:
+            self.table_rows = struct.unpack_from("<I", raw)[0]
+            self.file_length = len(raw)
+            self.data_offset = self._data_start()
+            self.table_length = self.data_offset - self._table_offset
+            self.table_record_length = (
+                self.table_length // self.table_rows if self.table_rows else 0
+            )
+            if self.table_rows and self.cast_size > self.table_record_length:
+                raise SpecificationError(
+                    SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
+                    f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
+                )
+            self.index.clear()
+            self.data_parsed.clear()
+            self.table_data = [self._process_row(i) for i in range(self.table_rows)]
+        finally:
+            # Rows own their values. Release the raw bundle even on a failed read.
+            self._file_raw = b""
         if self.auto_build_index:
             self.build_index()
-
-        # The raw file is only needed while rows are parsed. Keeping a
-        # second reference to every bundle costs hundreds of MB.
-        self._file_raw = b""
-
         return self.table_data
-
-    def print_data(self):
-        """
-        For debugging. Prints out data.
-        """
-        for row in self.table_data:
-            print("Row: %s" % row.rowid)
-            for k in row.keys():  # noqa: SIM118 - DatRecord iterates values, not keys.
-                v = row[k]
-                print("|- %s: %s" % (k, v))
 
 
 class DatFile(AbstractFileReadOnly[Table]):

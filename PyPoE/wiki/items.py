@@ -87,7 +87,7 @@ class ItemBuilder(ItemSelection[_Result]):
 
     def _process_name_conflicts(self, infobox, base_item_type, language):
         reader = self.rr if language == self._language else self._english_reader()
-        item = reader[self._ITEMS][base_item_type.rowid]
+        item = reader[self.table_name][base_item_type.rowid]
         metadata_id = game_id(item)
         titles = self._titles
         name = infobox.get("name", item["Name"])

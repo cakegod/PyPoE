@@ -20,8 +20,6 @@ class WikiCondition(parser.WikiCondition):
     )
 
     NAME = "Area"
-    ADD_INCLUDE = False
-    INDENT = 33
 
 
 class AreaCommandHandler(ExporterHandler):
@@ -60,6 +58,11 @@ class AreaCommandHandler(ExporterHandler):
         self.add_format_argument(kwargs["parser"])
 
 
+def _connection_ids(areas):
+    ids = dict.fromkeys(map(game_id, areas))
+    return ", ".join(key for key in ids if key not in AreaParser._SKIP_AREAS_BY_ID)
+
+
 class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
@@ -71,7 +74,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     ]
 
     # Unreleased or disabled areas to avoid exporting to the wiki
-    _SKIP_AREAS_BY_ID = [
+    _SKIP_AREAS_BY_ID = {
         "NULL",  # 0.1.0
         "TN_WorldMap",
         "CharacterSelect",
@@ -97,7 +100,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         "G4_12",  # 0.3.0
         "G4_14",  # 0.3.0
         "CurrentTown",  # 0.4.0
-    ]
+    }
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
@@ -109,27 +112,10 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         Column(
             "LoadingScreens",
             "loading_screen",
-            lambda v: (
-                v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
-                if v
-                else ""
-            ),
+            lambda v: v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", ""),
             when=bool,
         ),
-        Column(
-            "Connections",
-            "connection_ids",
-            lambda v: ", ".join(
-                dict.fromkeys(
-                    [
-                        game_id(area)
-                        for area in v
-                        if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
-                    ]
-                ).keys()
-            ),
-            when=bool,
-        ),
+        Column("Connections", "connection_ids", _connection_ids, when=bool),
         Column("ParentTown", "parent_area_id", game_id, when=bool),
         Column("AreaMods", "modifier_ids", joined_ids, when=bool),
         Column("Bosses", "boss_monster_ids", joined_ids, when=bool),
@@ -144,17 +130,11 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     def export(self, parsed_args, areas):
         pages = ExporterResult()
 
-        console("Removing disabled areas...")
-        areas = [a for a in areas if game_id(a) not in self._SKIP_AREAS_BY_ID]
         areas = [
-            a
-            for a in areas
-            if a["Name"]
-            and not a["Name"].startswith("[DNT")
-            and not a["Name"].startswith("[UNUSED")
+            area
+            for area in areas
+            if game_id(area) not in self._SKIP_AREAS_BY_ID and parser.visible_name(area["Name"])
         ]
-        console("%s areas left for processing." % len(areas))
-
         if not areas:
             console(
                 "No areas found for the specified parameters. Quitting.",
@@ -162,24 +142,16 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             )
             return pages
 
-        console("Accessing additional data...")
-        self.rr[self._MAPPINS_FILE_NAME].build_index("WorldAreasKeys")
-        self.rr[self._ENDGAMEMAPS_FILE_NAME].build_index("WorldArea")
-        console("Found %s areas, processing..." % len(areas))
-
+        pins = self._index_for(self._MAPPINS_FILE_NAME, "WorldAreasKeys")
+        maps = self._index_for(self._ENDGAMEMAPS_FILE_NAME, "WorldArea")
+        console(f"Found {len(areas)} areas, processing...")
         for area in areas:
             infobox = project(area, self._COPY_KEYS)
-            flavour_text = None
-            map_pins = self.rr[self._MAPPINS_FILE_NAME].index["WorldAreasKeys"].get(area)
-            if map_pins:
-                flavour_text = map_pins[0]["FlavourText"]
-            endgame_map = self.rr[self._ENDGAMEMAPS_FILE_NAME].index["WorldArea"].get(area)
-            if endgame_map:
-                flavour_text = endgame_map["FlavourText"]
-                # TODO: 0.5.0 changed biomes data, fix?
-                # get_endgame_map_biomes(infobox, endgame_map)
-            if flavour_text:
-                infobox["flavour_text"] = flavour_text.replace("\n", "<br>").replace("\r", "")
+            source = maps.get(area)
+            if not source and (locations := pins.get(area)):
+                source = locations[0]
+            if source and source["FlavourText"]:
+                infobox["flavour_text"] = self._format_lines([source["FlavourText"]])
 
             pages.add_template(
                 WikiCondition(infobox, parsed_args),
@@ -192,21 +164,12 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
 
 
 def get_endgame_map_biomes(infobox, endgame_map):
-    seen = set()
-    biomes = []
-    adjacent_biomes = []
-
-    for ml in endgame_map["MapLocations"]:
-        # Skip duplicate map locations
-        if game_id(ml) in seen:
-            continue
-        seen.add(game_id(ml))
-
-        biomes.extend(b["Name"] for b in ml["Biomes"])
-        adjacent_biomes.extend(b["Name"] for b in ml["AdjacentBiomes"])
-
-    # Remove duplicate biomes
-    if biomes:
-        infobox["biomes"] = ", ".join(dict.fromkeys(biomes))
-    if adjacent_biomes:
-        infobox["adjacent_biomes"] = ", ".join(dict.fromkeys(adjacent_biomes))
+    locations = {}
+    for location in endgame_map["MapLocations"]:
+        key = game_id(location)
+        if key not in locations:
+            locations[key] = location
+    for column, key in (("Biomes", "biomes"), ("AdjacentBiomes", "adjacent_biomes")):
+        names = dict.fromkeys(biome["Name"] for row in locations.values() for biome in row[column])
+        if names:
+            infobox[key] = ", ".join(names)

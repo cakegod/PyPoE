@@ -792,6 +792,11 @@ def process_keywords(text: str) -> str:
     return re.sub(r"(?<!\[)\[([^\[\]]+)\](?!\])", _keyword_markup, text)
 
 
+def visible_name(name: str | None) -> bool:
+    """Skip unnamed and disabled rows when selecting named wiki pages."""
+    return bool(name and not name.startswith(("[DNT", "[UNUSED")))
+
+
 def strip_keywords(text: str) -> str:
     return re.sub(r"\[(.+?)\]", lambda match: match[1].split("|", 1)[-1], text)
 

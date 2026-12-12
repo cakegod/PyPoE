@@ -88,68 +88,60 @@ def _text(row: Row, column: str) -> str:
     return value
 
 
-class _Selection:
+class TableSelection(Generic[_Result]):
+    """Select rows from one DAT table, preserving the caller's order."""
+
     rr: RelationalReader
+    _NOT_FOUND = "Several arguments have not been found:\n%s"
+    _ID_ARG = "id"
+    _NAME_ARG = "name"
 
-    def _index(
-        self, table: str, column: str, terms: Iterable[str], error_message: str
-    ) -> list[Row]:
-        return select_indexed_rows(self.rr[table], column, terms, error_message)
-
-    def _index_ids(self, table: str, terms: Iterable[str], error_message: str) -> list[Row]:
-        return select_indexed_ids(self.rr[table], (GameId(term) for term in terms), error_message)
-
-    def _window(self, table: str, args: Namespace) -> list[DatRecord]:
-        return RowWindow.from_args(args).select(self.rr[table])
+    @property
+    def table_name(self) -> str:
+        raise NotImplementedError
 
     def _filter_ids(self, table: str, expression: str | None) -> list[DatRecord]:
         pattern = ColumnPattern.compile("Id", expression)
         return [row for row in self.rr[table].table_data if pattern is None or pattern.matches(row)]
 
-
-class _ExporterSelection(_Selection, Generic[_Result]):
     def export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
         raise NotImplementedError
 
-
-class AreaSelection(_ExporterSelection[_Result]):
-    _WORLDAREAS_FILE_NAME: str
-    _AREA_NOT_FOUND = "Several areas have not been found:\n%s"
-
     def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self.export(parsed_args, self._window(self._WORLDAREAS_FILE_NAME, parsed_args))
+        rows = RowWindow.from_args(parsed_args).select(self.rr[self.table_name])
+        return self.export(parsed_args, rows)
 
     def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._WORLDAREAS_FILE_NAME, parsed_args.id, self._AREA_NOT_FOUND)
+        ids = (GameId(term) for term in getattr(parsed_args, self._ID_ARG))
+        rows = select_indexed_ids(self.rr[self.table_name], ids, self._NOT_FOUND)
         return self.export(parsed_args, rows)
 
     def by_name(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(
-            self._WORLDAREAS_FILE_NAME, "Name", parsed_args.name, self._AREA_NOT_FOUND
-        )
+        names = getattr(parsed_args, self._NAME_ARG)
+        rows = select_indexed_rows(self.rr[self.table_name], "Name", names, self._NOT_FOUND)
         return self.export(parsed_args, rows)
+
+
+class AreaSelection(TableSelection[_Result]):
+    _WORLDAREAS_FILE_NAME: str
+    _NOT_FOUND = "Several areas have not been found:\n%s"
+
+    @property
+    def table_name(self) -> str:
+        return self._WORLDAREAS_FILE_NAME
 
     def by_filter(self, parsed_args: Namespace) -> _Result:
-        return self.export(
-            parsed_args, self._filter_ids(self._WORLDAREAS_FILE_NAME, parsed_args.re_id)
-        )
+        return self.export(parsed_args, self._filter_ids(self.table_name, parsed_args.re_id))
 
 
-class MonsterSelection(_ExporterSelection[_Result]):
-    _MONSTERS = "MonsterVarieties.datc64"
-    _MONSTER_NOT_FOUND = "Several monsters have not been found:\n%s"
+class MonsterSelection(TableSelection[_Result]):
+    table_name = "MonsterVarieties.datc64"
+    _NOT_FOUND = "Several monsters have not been found:\n%s"
+    _ID_ARG = "monster_id"
+    _NAME_ARG = "monster_name"
 
     def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self.export(parsed_args, self._window("MonsterVarieties.dat64", parsed_args))
-
-    def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._MONSTERS, parsed_args.monster_id, self._MONSTER_NOT_FOUND)
-        return self.export(parsed_args, rows)
-
-    def by_name(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(
-            self._MONSTERS, "Name", parsed_args.monster_name, self._MONSTER_NOT_FOUND
-        )
+        rows = RowWindow.from_args(parsed_args).select(self.rr["MonsterVarieties.dat64"])
         return self.export(parsed_args, rows)
 
     def by_filter(self, parsed_args: Namespace) -> _Result:
@@ -184,29 +176,23 @@ def index_passive_graph(
     return nodes
 
 
-class PassiveSelection(_ExporterSelection[_Result]):
+class PassiveSelection(TableSelection[_Result]):
     _PASSIVES_FILE_NAME: str
-    _PASSIVE_NOT_FOUND = "Several passives have not been found:\n%s"
+    _NOT_FOUND = "Several passives have not been found:\n%s"
+
+    @property
+    def table_name(self) -> str:
+        return self._PASSIVES_FILE_NAME
 
     def _apply_filter(self, parsed_args: Namespace, passives: Sequence[Row]) -> Sequence[Row]:
         pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         return passives if pattern is None else [row for row in passives if pattern.matches(row)]
 
-    def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self.export(parsed_args, self._window(self._PASSIVES_FILE_NAME, parsed_args))
 
-    def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._PASSIVES_FILE_NAME, parsed_args.id, self._PASSIVE_NOT_FOUND)
-        return self.export(parsed_args, rows)
+class _InternalExportSelection(TableSelection[_Result]):
+    def export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
+        return self._export(parsed_args, rows)
 
-    def by_name(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(
-            self._PASSIVES_FILE_NAME, "Name", parsed_args.name, self._PASSIVE_NOT_FOUND
-        )
-        return self.export(parsed_args, rows)
-
-
-class _InternalExportSelection(_Selection, Generic[_Result]):
     def _export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
         raise NotImplementedError
 
@@ -246,18 +232,9 @@ class ItemExclusions:
 
 class ItemSelection(_InternalExportSelection[_Result]):
     num_processed: int
-    _ITEMS = "BaseItemTypes.dat64"
+    table_name = "BaseItemTypes.dat64"
     _CLASS_KEY = "ItemClassesKey"
     _exclusions: ItemExclusions
-    _ITEM_NOT_FOUND = "Several arguments have not been found:\n%s"
-
-    def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._ITEMS, parsed_args.id, self._ITEM_NOT_FOUND)
-        return self._export(parsed_args, rows)
-
-    def by_name(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._ITEMS, "Name", parsed_args.name, self._ITEM_NOT_FOUND)
-        return self._export(parsed_args, rows)
 
     def _in_skip_list(self, item: Row) -> bool:
         return bool(item) and self._exclusions.matches(
@@ -265,19 +242,16 @@ class ItemSelection(_InternalExportSelection[_Result]):
         )
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
-        table = reader[self._ITEMS]
+        table = reader[self.table_name]
         table.ensure_index("Name")
         return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
-
-    def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self._export(parsed_args, self._window(self._ITEMS, parsed_args))
 
     def by_filter(self, parsed_args: Namespace) -> _Result:
         name = ColumnPattern.compile("Name", parsed_args.re_name)
         id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         items = [
             row
-            for row in self.rr[self._ITEMS].table_data
+            for row in self.rr[self.table_name].table_data
             if (name is None or name.matches(row))
             and (id_pattern is None or id_pattern.matches(row))
         ]
@@ -321,39 +295,25 @@ def _simple_conflict_factory(data: Mapping[GameId, str]) -> Callable[[object, ob
 
 class ModSelection(_InternalExportSelection[_Result]):
     _MODS_FILE_NAME: str
-    _MOD_NOT_FOUND = "Several modifiers have not been found:\n%s"
+    _NOT_FOUND = "Several modifiers have not been found:\n%s"
 
-    def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self._export(parsed_args, self._window(self._MODS_FILE_NAME, parsed_args))
-
-    def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._MODS_FILE_NAME, parsed_args.id, self._MOD_NOT_FOUND)
-        return self._export(parsed_args, rows)
-
-    def by_name(self, parsed_args: Namespace) -> _Result:
-        rows = self._index(self._MODS_FILE_NAME, "Name", parsed_args.name, self._MOD_NOT_FOUND)
-        return self._export(parsed_args, rows)
+    @property
+    def table_name(self) -> str:
+        return self._MODS_FILE_NAME
 
 
-class SkillSelection(_ExporterSelection[_Result]):
-    _SKILLS = "GrantedEffects.dat64"
+class SkillSelection(TableSelection[_Result]):
+    table_name = "GrantedEffects.dat64"
     _ACTIVE_SKILLS = "ActiveSkills.dat64"
-    _SKILL_NOT_FOUND = "Several arguments have not been found:\n%s"
+    _ID_ARG = "skill_id"
 
     def _effects_from_named_skills(self, active_skills: Iterable[Row]) -> Sequence[Row]:
         raise NotImplementedError
 
-    def by_id(self, parsed_args: Namespace) -> _Result:
-        rows = self._index_ids(self._SKILLS, parsed_args.skill_id, self._SKILL_NOT_FOUND)
-        return self.export(parsed_args, rows)
-
-    def by_rowid(self, parsed_args: Namespace) -> _Result:
-        return self.export(parsed_args, self._window(self._SKILLS, parsed_args))
-
     def by_name(self, parsed_args: Namespace) -> _Result:
         rows = (
-            self._index(
-                self._ACTIVE_SKILLS, "DisplayedName", parsed_args.name, self._SKILL_NOT_FOUND
+            select_indexed_rows(
+                self.rr[self._ACTIVE_SKILLS], "DisplayedName", parsed_args.name, self._NOT_FOUND
             )
             if parsed_args.name
             else self.rr[self._ACTIVE_SKILLS].table_data

@@ -70,7 +70,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
         rows = [
             row
             for row in self._apply_filter(parsed_args, passives)
-            if row["Name"] and not row["Name"].startswith(("[DNT", "[UNUSED"))
+            if parser.visible_name(row["Name"])
         ]
         if self._POE1_PREFIXES:
             rows = [

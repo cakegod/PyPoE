@@ -12,8 +12,8 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     output_directory,
     page_filename,
+    text_output,
     write_output,
-    write_text,
 )
 from PyPoE.cli.console import console
 from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
@@ -495,7 +495,7 @@ def _pages(args: argparse.Namespace) -> int:
             item_names(source.rr),
             "Find base items with pypoe data items TEXT. For gems use pypoe gem export NAME.",
         )
-    pages = list(_render(command.build(source, args)))
+    pages = command.build(source, args)
     if not pages:
         if args.exclude_gems:
             raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
@@ -506,7 +506,7 @@ def _pages(args: argparse.Namespace) -> int:
         raise ValueError("Export multiple Lua records with --split -o DIR (one module per file)")
     if args.split:
         files = {}
-        for index, (filename, text) in enumerate(pages, 1):
+        for index, (filename, text) in enumerate(_render(pages), 1):
             name = page_filename(filename, f"page-{index}.wiki")
             if lua_records:
                 name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
@@ -514,8 +514,9 @@ def _pages(args: argparse.Namespace) -> int:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
             files[name.casefold()] = (name, text)
         for name, text in files.values():
-            write_text(args.output / name, text)
+            with text_output(args.output / name) as stream:
+                stream.write(text)
         console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
     else:
-        write_output("\n\n".join(text.rstrip("\n") for _, text in pages), args.output)
+        write_output((text.rstrip("\n") for _, text in _render(pages)), args.output)
     return 0

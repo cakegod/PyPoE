@@ -11,5 +11,5 @@ The installed package is ``PyPoE``; its source is in ``PyPoE/`` at the repositor
 * ``support`` provides general utilities.
 
 Outside the package, tests are split into ``tests/unit``, ``tests/integration``,
-and opt-in ``tests/live``. Maintenance and release scripts are in ``tools``;
+and integration workflows. Maintenance and release scripts are in ``tools``;
 active guides and historical reports are in ``docs/guides`` and ``docs/history``.

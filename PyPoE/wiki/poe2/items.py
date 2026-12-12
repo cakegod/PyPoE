@@ -200,6 +200,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 read_options={
                     "use_dat_value": False,
                     "auto_build_index": True,
+                    "defer_cells": True,
                 },
                 specification=self.specification,
                 raise_error_on_missing_relation=False,

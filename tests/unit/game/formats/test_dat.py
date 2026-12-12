@@ -63,7 +63,7 @@ def rr_temp_dir(tmp_path_factory):
     return str(directory.parent)
 
 
-def _reader(root, *, wrapped=False, auto_index=False, **options):
+def _reader(root, *, wrapped=False, auto_index=False, defer_cells=False, **options):
     main = TableSpec(
         [
             Field("int", name="ForeignKey", key="Other.dat"),
@@ -78,7 +78,11 @@ def _reader(root, *, wrapped=False, auto_index=False, **options):
     return dat.RelationalReader(
         path_or_file_system=root,
         specification=Specification(1, {"Main.dat": main, "Other.dat": other}),
-        read_options={"use_dat_value": wrapped, "auto_build_index": auto_index},
+        read_options={
+            "use_dat_value": wrapped,
+            "auto_build_index": auto_index,
+            "defer_cells": defer_cells,
+        },
         **options,
     )
 
@@ -100,7 +104,8 @@ def test_repeated_table_reads_skip_unavailable_localized_paths(rr_temp_dir, monk
 
 
 @pytest.mark.parametrize("wrapped", [False, True])
-def test_lists_keep_later_fields_aligned_and_empty_values_independent(wrapped):
+@pytest.mark.parametrize("deferred", [False, True])
+def test_lists_keep_later_fields_aligned_and_empty_values_independent(wrapped, deferred):
     spec = TableSpec(
         [
             Field("ref|list|int", name="Empty"),
@@ -115,7 +120,7 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(wrapped):
     label = "Test".encode("utf-16-le") + bytes(4)
     raw = struct.pack("<I", 2) + row * 2 + dat.DAT_FILE_MAGIC_NUMBER + values + label
     reader = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
-        raw, use_dat_value=wrapped
+        raw, use_dat_value=wrapped, defer_cells=deferred
     )
     first, second = reader.table_data
     assert [first[key] for key in spec.fields] == [[], 17, [37, None], None, "Test"]
@@ -368,6 +373,38 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
     row = projected["Main.dat"][1]
     assert row["ForeignKey"] is projected["Other.dat"][1]
     assert row["ForeignKeyOffset"] == 2
+
+
+def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir):
+    rr = _reader(rr_temp_dir, defer_cells=True, auto_index=True, defer_relations=True)
+    spec = rr.specification["Main.dat"]
+    rr.specification["Main.dat"] = TableSpec(
+        [
+            Field("int", name="ForeignKey", key="Other.dat", unique=True),
+            *list(spec.fields.values())[1:],
+        ],
+        [Alias("Target", "ForeignKey")],
+    )
+    table = rr["Main.dat"]
+    row = table.index["Target"][1].only()
+    assert "Data/Other.dat" not in rr.open_files
+    assert row["Target"] is row[0] is rr["Other.dat"][1]
+    assert table.raw_cell(row.rowid, 0) == 1
+    assert row[-1] is constants.MOD_DOMAIN(2)
+    assert row[1:4] == [row[0], 1, row[0]]
+    assert list(row) == [row[key] for key in table.columns_data]
+    assert table.index["ForeignKey"][1].only() is row
+
+
+def test_deferred_cells_do_not_decode_unused_columns():
+    spec = TableSpec([Field("int", name="Level"), Field("ref|string", name="Unused")])
+    raw = struct.pack("<III", 1, 42, 8) + dat.DAT_FILE_MAGIC_NUMBER
+    (row,) = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
+        raw, use_dat_value=False, defer_cells=True
+    )
+    assert row["Level"] == 42
+    with pytest.raises(ValueError, match="Unterminated string"):
+        _ = row["Unused"]
 
 
 @pytest.mark.parametrize("use_dat_value", [True, False])

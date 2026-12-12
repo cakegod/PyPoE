@@ -3,11 +3,27 @@
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from urllib.parse import quote_plus
 
 import requests
 
 API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
+
+
+def _batches(names: list[str]) -> Iterator[str]:
+    # Some front ends discard POST bodies on anonymous queries. Keep GET URLs short.
+    group = []
+    length = 0
+    for name in names:
+        size = len(quote_plus(name)) + 3
+        if group and (len(group) == MAX_TITLES or length + size > 6000):
+            yield "|".join(group)
+            group, length = [], 0
+        group.append(name)
+        length += size
+    if group:
+        yield "|".join(group)
 
 
 class WikiRefusal(ValueError):
@@ -25,6 +41,8 @@ class Snapshot:
     server_time: str
     namespace: int = 0
     model: str = "wikitext"
+    redirect: bool = False
+    modified: str = ""
 
     @property
     def missing(self) -> bool:
@@ -50,6 +68,8 @@ class Snapshot:
             timestamp,
             page["ns"],
             slot["contentmodel"],
+            bool(page.get("redirect")),
+            revision.get("timestamp", ""),
         )
 
 
@@ -59,12 +79,17 @@ class WikiAPI:
         self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
         self.account = ""
         self.csrf = ""
+        self.next_query = 0.0
 
     def _request(self, method: str, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
         for attempt in range(4):
             delay = 5 * 2**attempt
+            if reading and method == "GET":
+                if (pause := self.next_query - time.monotonic()) > 0:
+                    time.sleep(pause)
+                self.next_query = time.monotonic() + 2.25
             try:
                 response = self.session.request(
                     method,
@@ -86,6 +111,8 @@ class WikiAPI:
                 delay = max(delay, int(retry))
             if response.status_code != 200:
                 if reading and attempt < 3 and response.status_code in {429, 502, 503, 504}:
+                    if response.status_code == 429:
+                        delay = max(delay, 60 * (attempt + 1))
                     time.sleep(delay)
                     continue
                 raise ValueError(f"PoE2Wiki returned HTTP {response.status_code}")
@@ -113,15 +140,14 @@ class WikiAPI:
         if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
             raise ValueError("Enter one wiki page title per argument")
         found = {}
-        for start in range(0, len(names), MAX_TITLES):
-            group = names[start : start + MAX_TITLES]
+        for titles_encoded in _batches(names):
             result = self._request(
-                "GET" if len(group) == 1 else "POST",
+                "GET",
                 action="query",
-                titles="|".join(group),
+                titles=titles_encoded,
                 redirects=1,
                 prop="revisions",
-                rvprop="ids|content|contentmodel",
+                rvprop="ids|content|contentmodel|timestamp",
                 rvslots="main",
                 curtimestamp=1,
             )
@@ -133,13 +159,21 @@ class WikiAPI:
             }
             normal = {p["from"]: p["to"] for p in query.get("normalized", [])}
             redirects = {p["from"]: p["to"] for p in query.get("redirects", [])}
-            for name in group:
+            for name in titles_encoded.split("|"):
                 title = normal.get(name, name)
                 seen = set()
                 while title in redirects and title not in seen:
                     seen.add(title)
                     title = redirects[title]
                 page = pages.get(title)
+                if (
+                    page is None
+                    and title not in seen
+                    and not any(
+                        p.get("invalid") and p["title"] == title for p in query.get("pages", [])
+                    )
+                ):
+                    raise ValueError(f"Incomplete wiki response for {name!r}")
                 found[name] = None if title in seen or (seen and page and page.missing) else page
         return found
 
@@ -156,7 +190,8 @@ class WikiAPI:
         more: dict = {}
         while True:
             result = self._request("GET", action="query", list=kind, **values, **more)
-            yield from result["query"][kind]
+            listing = result["query"][kind]
+            yield from listing["results"] if kind == "querypage" else listing
             more = result.get("continue", {})
             if not more:
                 return

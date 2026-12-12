@@ -88,13 +88,16 @@ class LuaFormatter:
             return '"%s"' % value
 
 
-def _add_modules(result, data, page, message):
+def _add_modules(result, data, page, message, *, file_prefix="", extra_pages=()):
     """Add one formatted Lua module for each key in ``data``."""
     for key, module_data in data.items():
+        wiki_page = {"page": f"Module:{page}/{key}", "condition": None}
+        if extra_pages:
+            wiki_page["data_pages"] = [item % key for item in extra_pages]
         result.add_result(
             text=LuaFormatter.format_module(module_data),
-            out_file=f"{key}.lua",
-            wiki_page=[{"page": f"Module:{page}/{key}", "condition": None}],
+            out_file=f"{file_prefix}{key}.lua",
+            wiki_page=[wiki_page],
             wiki_message=message,
         )
 
@@ -246,19 +249,7 @@ class BestiaryParser(parser.BaseParser):
                 )
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="bestiary_%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Bestiary/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Bestiary data exporter",
-            )
-
+        _add_modules(r, data, "Bestiary", "Bestiary data exporter", file_prefix="bestiary_")
         return r
 
 
@@ -1108,20 +1099,12 @@ class MercenariesParser(parser.BaseParser):
                     )
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="mercenaries_%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Mercenaries/%s" % key,
-                        "condition": None,
-                        "data_pages": [
-                            "Template:Mercenaries/cargo/%s/store_data_1" % key,
-                        ],
-                    }
-                ],
-                wiki_message="Mercenaries data exporter",
-            )
-
+        _add_modules(
+            r,
+            data,
+            "Mercenaries",
+            "Mercenaries data exporter",
+            file_prefix="mercenaries_",
+            extra_pages=("Template:Mercenaries/cargo/%s/store_data_1",),
+        )
         return r

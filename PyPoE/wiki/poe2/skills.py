@@ -14,7 +14,9 @@ from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gem_infobox import gem_name
+from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.page import ExporterResult
+from PyPoE.wiki.poe2.skill_properties import effect_properties
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
     legacy_level_keys,
@@ -146,36 +148,39 @@ class SkillParserShared(parser.BaseParser):
         # Output handling for gem infobox
         #
 
-        # From ActiveSkills.dat64
-        if act_skill:
-            if act_skill["Description"]:
+        commands = {}
+        if gem_item:
+            for granted in (gra_eff, *gem_effect["AdditionalGrantedEffects"]):
+                if granted and is_command(granted) and (action := command_target(self.rr, granted)):
+                    commands[granted] = action
+
+        # The command is the player skill. Only its text comes from the minion.
+        display = commands[gra_eff]["ActiveSkill"] if gra_eff in commands else act_skill
+        if display:
+            if display["Description"]:
                 infobox["gem_description"] = parser.process_keywords(
-                    "<br>".join(act_skill["Description"].splitlines())
+                    "<br>".join(display["Description"].splitlines())
                 )
-            if act_skill["DisplayedName"]:
+            if display["DisplayedName"]:
                 infobox["active_skill_name"] = (
-                    gem_name(act_skill["DisplayedName"]) if gem_item else act_skill["DisplayedName"]
+                    gem_name(display["DisplayedName"]) if gem_item else display["DisplayedName"]
                 )
-            if act_skill["WeaponRequirements"]:
-                wieldable_classes = act_skill["WeaponRequirements"]["WieldableClasses"]
-                infobox["item_class_id_restriction"] = ", ".join(
-                    [game_id(wc["ItemClass"]) for wc in wieldable_classes]
-                )
-
-                # Text displayed in gem
-                reqiured_eq = ""
-                if act_skill["WeaponRequirements"]["String"]:
-                    reqiured_eq = act_skill["WeaponRequirements"]["String"]["Text"]
-                else:
-                    wieldable = []
-                    for wc in wieldable_classes:
-                        if wc["ItemClass"]["ItemClassCategory"]:
-                            wieldable.append(wc["ItemClass"]["ItemClassCategory"]["Text"])
-                        else:
-                            break
-                    reqiured_eq = ", ".join(wieldable)
-
-                infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
+        if act_skill and (requirements := act_skill["WeaponRequirements"]):
+            classes = requirements["WieldableClasses"]
+            infobox["item_class_id_restriction"] = ", ".join(
+                game_id(wc["ItemClass"]) for wc in classes
+            )
+            if requirements["String"]:
+                equipment = requirements["String"]["Text"]
+            else:
+                categories = []
+                for wc in classes:
+                    category = wc["ItemClass"]["ItemClassCategory"]
+                    if not category:
+                        break
+                    categories.append(category["Text"])
+                equipment = ", ".join(categories)
+            infobox["equipment_requirement"] = parser.process_keywords(equipment)
 
         # From GrantedEffects.dat64
         infobox["skill_id"] = game_id(gra_eff)
@@ -234,6 +239,7 @@ class SkillParserShared(parser.BaseParser):
             [row.stats for row in levels[first:max_level]],
             primary_text,
             meta_tooltip=meta_tooltip,
+            commands=commands,
             translation_path=act_skill["StatDescription"] if act_skill else None,
         )
         if gem_item:
@@ -353,10 +359,11 @@ class SkillParserShared(parser.BaseParser):
         primary_text,
         *,
         meta_tooltip=False,
+        commands=None,
         translation_path=None,
     ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
-        if not effect["AdditionalStatSets"] and not additional_effects:
+        if not effect["AdditionalStatSets"] and not additional_effects and not commands:
             return [("", primary_text, False)] if primary_text else []
 
         def label_for(stat_set, default):
@@ -375,7 +382,7 @@ class SkillParserShared(parser.BaseParser):
         def inherited_rows(stat_set, rows):
             return [stat_values(stat_set, row) for row in rows]
 
-        def section(stat_set, rows, inherited, tf, default_label):
+        def section(stat_set, rows, inherited, tf, default_label, lead=()):
             tags, values = section_values(stat_set, rows, inherited)
             translated = tf.get_translation(tags, values, full_result=True, lang=self.lang)
             lines = [
@@ -385,6 +392,7 @@ class SkillParserShared(parser.BaseParser):
                 )
                 if line
             ]
+            lines = [*lead, *lines]
             if not lines:
                 return None
             return label_for(stat_set, default_label), parser.process_keywords(
@@ -426,6 +434,58 @@ class SkillParserShared(parser.BaseParser):
                 local_tf = self._section_translation(path, index_number, tf)
                 if result := section(stat_set, local_rows(stat_set), base, local_tf, default_label):
                     sections.append((*result, is_support))
+
+        if commands:
+            strings = self._index_for("ClientStrings.dat64", "Id")
+            timing = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+            for command, action in commands.items():
+                standalone = command == effect
+                if not standalone:
+                    owner = command["StatSet"]
+                    command_rows = [row for row in local_rows(owner) if row is not None]
+                    cost = effect_properties(
+                        command, timing.get(command, ()), command_rows, strings, command=True
+                    )
+                    if cost:
+                        label = label_for(owner, "")
+                        text = parser.process_keywords(self._format_lines(cost))
+                        if sections and label and sections[-1][0] == label:
+                            sections[-1] = (label, text + "<br>" + sections[-1][1], False)
+                        else:
+                            sections.append((label, text, False))
+
+                active = action["ActiveSkill"]
+                path = active["StatDescription"]
+                tf = self.tc[path]
+                parent = action["StatSet"]
+                parent_axis = level_axis(index.get(parent, ()), "GemLevel")
+                for number, owner in enumerate((parent, *action["AdditionalStatSets"])):
+                    if owner is None or hidden_stat_set(owner):
+                        continue
+                    axis = level_axis(index.get(owner, ()), "GemLevel")
+                    keys = sorted(key for key in axis if 1 <= key <= 20)
+                    if not keys:
+                        continue
+                    if gem_levels[0] in keys:
+                        keys = [key for key in keys if key >= gem_levels[0]]
+                    rows = [axis[key] for key in keys]
+                    lead = []
+                    if not number:
+                        if not standalone and active["Description"]:
+                            lead.append(active["Description"])
+                        lead.extend(
+                            effect_properties(action, timing.get(action, ()), rows, strings)
+                        )
+                    base = (
+                        [stat_values(parent, parent_axis.get(key)) for key in keys]
+                        if number
+                        else [{} for _ in keys]
+                    )
+                    local_tf = self._section_translation(path, number, tf)
+                    if result := section(
+                        owner, rows, base, local_tf, active["DisplayedName"], lead
+                    ):
+                        sections.append((*result, False))
 
         if len(sections) == 1 and sections[0][1] == primary_text:
             return [("", primary_text, False)]

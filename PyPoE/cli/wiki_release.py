@@ -24,6 +24,12 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--data-dir", metavar="DIR", help="Use an existing client cache instead of downloading"
     )
     parser.add_argument(
+        "--snapshot",
+        type=Path,
+        metavar="FILE",
+        help="Preview against pages.jsonl.gz from update audit without contacting the wiki",
+    )
+    parser.add_argument(
         "--only",
         nargs="+",
         choices=TOPICS,
@@ -157,7 +163,10 @@ def run(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.parser import DataContext
     from PyPoE.wiki.poe2.release_compare import compare_wiki
     from PyPoE.wiki.poe2.update_api import WikiAPI
+    from PyPoE.wiki.poe2.wiki_snapshot import NAMESPACES, SnapshotWiki, import_wiki, read_snapshot
 
+    if args.snapshot and args.publish:
+        raise ValueError("--snapshot is for previews. Publishing requires fresh wiki revisions.")
     if args.limit is not None and args.limit < 1:
         raise ValueError("--limit must be a positive number of edits")
     if not 1 <= args.batch_size <= 50:
@@ -170,6 +179,15 @@ def run(args: argparse.Namespace) -> int:
             print(
                 f"PoE 2 {args.patch.value} · {log.metadata['mode']} · {log.directory}", flush=True
             )
+            if args.snapshot:
+                reader = api = SnapshotWiki(read_snapshot(args.snapshot))
+                log.metadata["snapshot"] = str(args.snapshot)
+            else:
+                reader = api = WikiAPI()
+                if "todos" in topics:
+                    reader = SnapshotWiki(
+                        import_wiki(api, DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3", NAMESPACES)
+                    )
             root, digest = Path("."), ""
             if topics - {"uniques", "todos"}:
                 root = (
@@ -186,10 +204,13 @@ def run(args: argparse.Namespace) -> int:
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
             for group, title, reason in inventory.failures:
                 log.note(group, "error", title, reason)
-            api = WikiAPI()
-            print("Reading wiki revisions and matching game identities…", flush=True)
+            print("Matching wiki revisions to game identities…", flush=True)
             changes = compare_wiki(
-                api, log, chain.from_iterable(inventory.pages.values()), topics, create=args.create
+                reader,
+                log,
+                chain.from_iterable(inventory.pages.values()),
+                topics,
+                create=args.create,
             )
             writer = ReleaseWriter(
                 api,

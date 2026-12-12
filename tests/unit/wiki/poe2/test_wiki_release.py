@@ -8,7 +8,7 @@ import pytest
 
 from PyPoE.cli import fetch, release_build, wiki_update
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki.poe2 import update_api
+from PyPoE.wiki.poe2 import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.release import ItemKey, Projection
 from PyPoE.wiki.poe2.release_writer import ReleaseWriter
@@ -88,6 +88,7 @@ class Wiki:
 def wiki(monkeypatch, tmp_path):
     api = Wiki()
     monkeypatch.setattr(update_api, "WikiAPI", lambda: api)
+    monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *args: api.pages.values())
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda patch: tmp_path)
     monkeypatch.setattr(fetch, "pinned_index_sha256", lambda root, patch: "a" * 64)
     monkeypatch.setattr(release_build, "build_inventory", lambda *a: api.inventory)
@@ -111,7 +112,12 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp
     [report] = reports(tmp_path)
     assert report["counts"]["gems"]["update"] == 1
     assert report["counts"]["items"]["missing"] == 1
-    assert report["counts"]["todos"]["todo"] == 2
+    [tasks] = tmp_path.glob("*/*/todos.jsonl")
+    marked = [json.loads(line) for line in tasks.read_text().splitlines()]
+    assert {t["title"] for t in marked if t["status"] == "todo" and ":" not in t["title"]} == {
+        "Old Spark",
+        "History",
+    }
     [path] = tmp_path.glob("*/*/plan.jsonl")
     proposed = json.loads(path.read_text())
     assert proposed["title"] == "Old Spark" and proposed["before"] == OLD

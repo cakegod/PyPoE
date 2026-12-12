@@ -10,6 +10,8 @@ from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.gem_review import item_identity, merge_gem
 from PyPoE.wiki.poe2.update_api import Snapshot
 
+HISTORICAL = re.compile(r"\{\{\s*(?:Template:)?(?:Historical content|Unreleased)\s*[|}]", re.I)
+
 
 @dataclass(frozen=True, slots=True)
 class Family:
@@ -132,6 +134,8 @@ class Projection:
             raise ValueError("Reference snapshot has no verified client build")
         if re.search(r"\{\{\s*(?:template:)?(?:nobots|bots)\s*[|}]", base.text, re.I):
             raise ValueError("Article has bot restrictions")
+        if HISTORICAL.search(base.text):
+            raise ValueError("Article is marked as historical or unreleased")
         if base.missing:
             source = ArticleTemplate.read(self.text, family.template)
             if str(source.template) != self.text.strip():

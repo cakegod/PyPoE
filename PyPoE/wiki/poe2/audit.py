@@ -1,0 +1,198 @@
+"""Read-only inventory of article shapes, missing fields and editor requests."""
+
+import gzip
+import json
+import re
+from collections import Counter
+from collections.abc import Iterable, Iterator
+from dataclasses import asdict, dataclass
+from urllib.parse import quote
+
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.release import FAMILIES, HISTORICAL
+from PyPoE.wiki.poe2.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.wiki_snapshot import NAMESPACES, import_wiki, read_snapshot
+
+DATA_NAMESPACES = {
+    rule.namespace: topic for topic, rule in FAMILIES.items() if rule.namespace not in (0, 828)
+}
+MAIN_TEMPLATES = {
+    "Item": "items",
+    "MonsterBox": "monsters",
+    "Ascendancy class": "ascendancies",
+    "Buff": "buffs",
+    "BuffBox": "buffs",
+    "Map": "maps",
+}
+_TASK = re.compile(
+    r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
+    r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
+    r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
+    r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
+    re.IGNORECASE | re.DOTALL | re.MULTILINE,
+)
+_MAIN = re.compile(r"\{\{\s*(?:Template:)?(" + "|".join(MAIN_TEMPLATES) + r")\s*[|}]", re.I)
+_NAMES = {name.casefold(): name for name in MAIN_TEMPLATES}
+
+
+def tasks(text: str) -> Iterator[tuple[int, str]]:
+    for match in _TASK.finditer(text):
+        yield text.count("\n", 0, match.start()) + 1, " ".join(match[0].split())[:500]
+
+
+def discover(api: WikiAPI, namespaces: Iterable[int]) -> Iterator[str]:
+    for namespace in namespaces:
+        for page in api.listings(
+            "allpages", apnamespace=namespace, apfilterredir="nonredirects", aplimit=500
+        ):
+            yield page["title"]
+
+
+@dataclass(frozen=True, slots=True)
+class Review:
+    topic: str
+    missing: tuple[str, ...] = ()
+    reason: str = ""
+
+
+def review(page: Snapshot) -> Review:
+    if page.model != "wikitext":
+        return Review(page.model)
+    if page.redirect:
+        return Review("redirects")
+    if HISTORICAL.search(page.text):
+        return Review("historical")
+    if page.namespace in DATA_NAMESPACES:
+        topic = DATA_NAMESPACES[page.namespace]
+        name = FAMILIES[topic].template
+    elif page.namespace == 0 and (m := _MAIN.search(page.text)):
+        name = _NAMES[m[1].casefold()]
+        topic = MAIN_TEMPLATES[name]
+    else:
+        return Review(
+            {0: "editorial", 10: "templates"}.get(
+                page.namespace, NAMESPACES.get(page.namespace, "other")
+            )
+        )
+    try:
+        fields = ArticleTemplate.read(page.text, name).fields
+    except ValueError as exc:
+        return Review(topic, reason=str(exc))
+    if fields.get("removal_version") or fields.get("is_in_game", "").casefold() in {
+        "false",
+        "0",
+        "no",
+    }:
+        return Review("historical")
+    required = []
+    reason = ""
+    if name == "Item":
+        required.extend(("class_id", "release_version"))
+        if fields.get("rarity_id") == "unique":
+            topic = "uniques"
+            required.append("base_item")
+        else:
+            if not fields.get("base_item_id"):
+                required.append("metadata_id")
+            if fields.get("class_id") in GEM_ITEM_CLASSES:
+                topic = "gems"
+                if fields.get("gem_format") != str(GEM_FORMAT):
+                    reason = f"Older gem reader format. Current format is {GEM_FORMAT}."
+                if fields.get("class_id") in GEM_CLASSES:
+                    required.extend(("skill_id", "gem_effect_id", "gem_description"))
+    elif topic in DATA_NAMESPACES.values():
+        required.append("id")
+    elif topic == "monsters" and not fields.get("metadata_id"):
+        reason = "No explicit monster metadata ID. Resolve the name against client variants."
+    elif topic == "ascendancies":
+        required.append("name")
+    return Review(topic, tuple(key for key in required if not fields.get(key)), reason)
+
+
+def audit_command(args) -> int:
+    output = args.output.expanduser()
+    output.mkdir(parents=True, exist_ok=True)
+    if any(output.iterdir()):
+        raise ValueError(f"Use an empty output directory: {output}")
+    api = WikiAPI() if not args.snapshot else None
+    pages = list(import_wiki(api, args.cache, NAMESPACES)) if api else read_snapshot(args.snapshot)
+    topics: Counter[str] = Counter()
+    namespaces: Counter[str] = Counter()
+    issues: Counter[str] = Counter()
+    missing: Counter[str] = Counter()
+    unavailable = []
+    stamps = set()
+    with (
+        (output / "issues.jsonl").open("x", encoding="utf-8") as out,
+        gzip.open(output / "pages.jsonl.gz", "xt", encoding="utf-8") as archive,
+    ):
+
+        def issue(kind: str, title: str, **details):
+            issues[kind] += 1
+            url = "https://www.poe2wiki.net/wiki/" + quote(title.replace(" ", "_"), safe="/:")
+            out.write(
+                json.dumps(
+                    {"issue": kind, "title": title, "url": url, **details}, ensure_ascii=False
+                )
+                + "\n"
+            )
+
+        for page in pages:
+            archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
+            result = review(page)
+            namespaces[NAMESPACES.get(page.namespace) or "Main"] += 1
+            stamps.add(page.server_time)
+            topics[result.topic] += 1
+            for line, task in tasks(page.text):
+                issue(
+                    "todo",
+                    page.title,
+                    topic=result.topic,
+                    revision=page.revision,
+                    line=line,
+                    reason=task,
+                )
+            if result.missing:
+                missing.update(result.missing)
+                issue(
+                    "missing_fields",
+                    page.title,
+                    topic=result.topic,
+                    revision=page.revision,
+                    fields=result.missing,
+                )
+            if result.reason:
+                issue(
+                    "review",
+                    page.title,
+                    topic=result.topic,
+                    revision=page.revision,
+                    reason=result.reason,
+                )
+        if api:
+            for report in ("Wantedpages", "Wantedtemplates", "Wantedfiles"):
+                try:
+                    for wanted in api.listings("querypage", qppage=report, qplimit=500):
+                        issue(report, wanted["title"], links=wanted.get("value"))
+                except ValueError as exc:
+                    unavailable.append(str(exc))
+    summary = {
+        "wiki": API_URL,
+        "source": str(args.snapshot or "live"),
+        "pages": topics.total(),
+        "namespaces": namespaces,
+        "first_read": min(stamps, default=None),
+        "last_read": max(stamps, default=None),
+        "topics": topics,
+        "issues": issues,
+        "missing_fields": missing,
+        "unavailable": unavailable,
+    }
+    (output / "report.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        f"{topics.total():,} pages · {issues['missing_fields']:,} with field gaps · {issues['todo']:,} TODOs · {output}"
+    )
+    return 0

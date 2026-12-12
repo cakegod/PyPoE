@@ -25,11 +25,7 @@ from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.gem_infobox import (
-    GEM_CLASSES,
-    GEM_ITEM_CLASSES,
-    compact_gem,
-)
+from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, compact_gem
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page import ExporterResult
@@ -878,7 +874,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
             name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClass"])
-            gem = cls_id in GEM_ITEM_CLASSES
+            gem = cls_id in GEM_CLASSES
             if gem and getattr(parsed_args, "exclude_gems", False):
                 continue
             if not gem and name.startswith(("Runemastered", "Runeforged")):

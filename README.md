@@ -26,7 +26,8 @@ from the folder containing `pyproject.toml`.
 | **2** | Base item, such as Crude Bow | Local PoE 2 game data |
 | **3** | Gem, such as Ice Nova | Local PoE 2 game data |
 
-Type part of a name and pick a numbered match. Press **Enter** to accept
+Type part of a name and pick a numbered match. Try `two stone` to choose
+a ring by its resistances. Press **Enter** to accept
 the suggested file, type `-` to print the text, or type `q` to quit. For choices
 2 and 3, PyPoE asks before downloading the game data if you need it
 (about 710 MiB for the default build). Keep the folder to reuse the download.

@@ -36,7 +36,10 @@ class Table(list):
         return self._index
 
     def build_index(self, column):
-        self._index[column] = {row[column]: [row] for row in self}
+        groups = {}
+        for row in self:
+            groups.setdefault(row[column], []).append(row)
+        self._index[column] = groups
 
     def ensure_index(self, column):
         if column not in self._index:
@@ -235,3 +238,33 @@ def test_find_and_export_an_item_without_exact_case_or_quotes(
     )
     assert "Did you mean Fixture Sceptre?" in capsys.readouterr().err
     assert target.read_text(encoding="utf-8") == "unchanged"
+
+
+def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
+    item_data, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    items = item_data.rr["BaseItemTypes.dat64"]
+    items[0].update(Name="Two-Stone Ring", ItemClass={"Id": "Ring"}, DropLevel=35)
+    items.extend(
+        [ItemRow(items[0]), ItemRow(items[0], Name="Lost Key", ItemClass={"Id": "QuestItem"})]
+    )
+    item_data.rr["QuestItems.dat64"] = Table()
+    for i, item in enumerate(items):
+        item.rowid = i
+        item["Id"] = "Metadata/Items/Rings/FourRing13" + "abc"[i]
+        item_data.it[item["Id"] + ".it"] = {}
+    options = ["--data-dir", str(tmp_path), "--quiet"]
+    assert main_cli(["data", "items", *options]) == 0
+    names = ["Two-Stone Ring (Fire and Cold)", "Two-Stone Ring (Fire and Lightning)"]
+    assert capsys.readouterr().out.splitlines() == names
+    assert main_cli(["export", "item", "Two-Stone Ring", *options]) == 1
+    message = capsys.readouterr().err
+    assert all(name in message for name in names)
+    assert main_cli(["export", "item", names[1], *options]) == 0
+    draft = capsys.readouterr().out
+    assert "|name = Two-Stone Ring\n" in draft
+    assert "FourRing13b" in draft and "FourRing13a" not in draft
+    # A local choice must never become an automatic wiki page title.
+    assert main_cli(["export", "item", "--all", *options]) == 1
+    assert not capsys.readouterr().out

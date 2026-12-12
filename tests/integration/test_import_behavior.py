@@ -10,9 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("invalid_config", [False, True])
-def test_library_and_exporter_import_do_not_touch_config_or_warning_policy(
-    tmp_path, invalid_config
-):
+def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_path, invalid_config):
     home = tmp_path / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), APPDATA=str(home))
@@ -38,12 +36,12 @@ def test_library_and_exporter_import_do_not_touch_config_or_warning_policy(
                 assert warnings.filters == filters
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
 
-                from PyPoE.cli import exporter
+                from PyPoE.cli import export_config
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
-                assert exporter.config.filename is None
-                assert not exporter.config.option
+                assert export_config.config.filename is None
+                assert not export_config.config.option
                 from pathlib import Path
-                assert Path(exporter.CONFIG_PATH).parent == Path(PyPoE.APP_DIR)
+                assert Path(export_config.CONFIG_PATH).parent == Path(PyPoE.APP_DIR)
                 """),
         ],
         cwd=ROOT,

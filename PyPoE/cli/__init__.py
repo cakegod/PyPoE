@@ -1,4 +1,1 @@
-"""CLI Package Init
-
-CLI Package init
-"""
+"""Commands for the pypoe executable."""

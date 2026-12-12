@@ -9,7 +9,6 @@ using pip and Git:
     python -m pip install "git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git"
 
 This installs the ``pypoe`` command.
-The archived desktop UI is not part of the supported installation workflow.
 
 Working from a checkout
 ------------------------------------------------------------------------------

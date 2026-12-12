@@ -47,7 +47,7 @@ module-name = "PyPoE"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["PyPoE/legacy_ui", "*.md"]
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = [
@@ -96,12 +96,6 @@ addopts = "-m 'not slow and not live'"
 python-version = "3.11"
 # Hand-written stubs for optional compiled extensions that ship without types.
 extra-paths = ["typings"]
-
-# The Qt 5 desktop tooling is unmaintained here: it wildcard-imports PySide2,
-# which has no installable stubs for the supported Python versions, so its
-# imports resolve to unknown names and no real type can be recovered.
-[tool.ty.src]
-exclude = ["PyPoE/legacy_ui"]
 
 [tool.ty]
 baseline = ".quality/ty-baseline.json"

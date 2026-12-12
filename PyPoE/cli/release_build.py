@@ -76,17 +76,7 @@ def _projection(topic: str, page: PageResult) -> Projection:
 def _build_job(
     job: BatchJob, context: DataContext, topic: str, inventory: Inventory
 ) -> Iterator[Projection]:
-    args = argparse.Namespace(
-        quiet=True,
-        format="template",
-        store_images=False,
-        english_file_link=False,
-        include_gems=False,
-        exclude_gems=True,
-        re_id=None,
-        patch=context.patch,
-    )
-    source = job.command.open(context.base_path, args, data_context=context)
+    source, args = job.open(context, english_file_link=False, exclude_gems=True)
     if topic == "uniques":
         inventory.sources[topic] = {
             "url": source.source,
@@ -116,9 +106,7 @@ def build_inventory(
     context: DataContext, topics: set[str], output: Path, digest: str, debug: bool = False
 ) -> Inventory:
     inventory = Inventory()
-    quiet = core.quiet
-    core.quiet = not debug
-    try:
+    with core.quiet_mode(not debug) as quiet:
         if "data" in topics:
             from PyPoE.cli.catalog import build_catalog
 
@@ -166,6 +154,4 @@ def build_inventory(
                 inventory.failures.append((topic, job.name, f"{type(exc).__name__}: {exc}"))
             finally:
                 release_memory()
-    finally:
-        core.quiet = quiet
     return inventory

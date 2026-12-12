@@ -26,17 +26,12 @@ The command is always the full ``pypoe export all`` run.
 
 from __future__ import annotations
 
-import hashlib
-import struct
 import sys
-from collections.abc import Iterable, Sequence, Set
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki.poe2 import batch
-from PyPoE.wiki.poe2.page import PageResult
+from PyPoE.wiki.poe2.batch import PageDigest, capture_pages, encode_page
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,84 +43,22 @@ class PageHash:
 
 def encode_pages(pages: Iterable[tuple[str, str]]) -> bytes:
     """Encode page title/text pairs with the length-prefixed stream above."""
-    chunks: list[bytes] = []
-    for title, text in pages:
-        title_bytes = title.encode("utf-8")
-        text_bytes = text.encode("utf-8")
-        chunks.append(struct.pack("<I", len(title_bytes)))
-        chunks.append(title_bytes)
-        chunks.append(struct.pack("<I", len(text_bytes)))
-        chunks.append(text_bytes)
-    return b"".join(chunks)
+    return b"".join(encode_page(title, text.encode()) for title, text in pages)
 
 
 def hash_pages(pages: Iterable[tuple[str, str]]) -> PageHash:
     """Return the SHA-256, byte count and page count for title/text pairs."""
-    page_list = list(pages)
-    stream = encode_pages(page_list)
-    return PageHash(hashlib.sha256(stream).hexdigest(), len(stream), len(page_list))
-
-
-class _RenderHook(Protocol):
-    def __call__(
-        self,
-        handler: batch.AllCommandHandler,
-        result: Iterable[PageResult],
-        titles: Set[str] | None,
-        fail_fast: bool = False,
-        **kwargs: object,
-    ) -> batch.PageCounts: ...
-
-
-def _make_renderer(
-    pages: list[tuple[str, str]],
-) -> _RenderHook:
-    """Make the render hook that collects text and copies the batch counts."""
-
-    def render(
-        handler: batch.AllCommandHandler,
-        result: Iterable[PageResult],
-        titles: Set[str] | None,
-        fail_fast: bool = False,
-        **kwargs: object,
-    ) -> batch.PageCounts:
-        counts = batch.PageCounts()
-        for row in result:
-            try:
-                text = row.render()
-            except Exception as exc:
-                counts.failures += 1
-                console(f"Failed to render a page: {exc}", msg=Msg.error)
-                if fail_fast:
-                    break
-                continue
-            for candidate in row.candidates:
-                pages.append((candidate.title, text))
-                counts.pages += 1
-                if candidate.blocked:
-                    counts.blocked += 1
-                elif titles is not None:
-                    if handler._title_key(candidate.title) in titles:
-                        counts.updated += 1
-                    else:
-                        counts.created += 1
-        return counts
-
-    return render
+    digest = PageDigest()
+    for title, text in pages:
+        digest.update(encode_page(title, text.encode()))
+    return PageHash(digest.sha256, digest.byte_count, digest.pages)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one full exporter pass and print ``PAGE_HASH`` for its output."""
-    pages: list[tuple[str, str]] = []
-    original = batch.AllCommandHandler._render_result
-    # Swap the class method for this run only; restore it even on failure.
-    type.__setattr__(batch.AllCommandHandler, "_render_result", _make_renderer(pages))
-    args = list(sys.argv[1:] if argv is None else argv)
-    try:
+    """Run one full exporter pass and print PAGE_HASH for its output."""
+    args = sys.argv[1:] if argv is None else argv
+    with capture_pages() as result:
         rc = main_cli(["export", "all", *args])
-    finally:
-        type.__setattr__(batch.AllCommandHandler, "_render_result", original)
-    result = hash_pages(pages)
     print(
         f"PAGE_HASH {result.sha256} BYTES {result.byte_count} PAGES {result.pages}",
         flush=True,

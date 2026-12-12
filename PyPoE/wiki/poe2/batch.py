@@ -13,10 +13,11 @@ import struct
 import threading
 import time
 import traceback
-from collections.abc import Iterable, Sequence, Set
+from collections.abc import Generator, Iterable, Sequence, Set
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, TextIO
 
 try:
     import resource
@@ -30,7 +31,63 @@ from PyPoE.wiki.poe2 import parser as wiki_parser
 from PyPoE.wiki.poe2.page import PageResult
 from PyPoE.wiki.poe2.runner import BatchJob
 
-__all__ = ["AllCommandHandler"]
+__all__ = ["AllCommandHandler", "PageDigest", "capture_pages", "encode_page"]
+
+
+def encode_page(title: str, body: bytes) -> bytes:
+    """Frame the UTF-8 title and text with little-endian byte lengths."""
+    name = title.encode()
+    return struct.pack("<I", len(name)) + name + struct.pack("<I", len(body)) + body
+
+
+class PageDigest:
+    """Hash pages in builder order without retaining rendered text."""
+
+    def __init__(self) -> None:
+        self._hash = hashlib.sha256()
+        self.pages = self.byte_count = self.failures = 0
+
+    @property
+    def sha256(self) -> str:
+        return self._hash.hexdigest()
+
+    def update(self, frame: bytes) -> None:
+        self._hash.update(frame)
+        self.pages += 1
+        self.byte_count += len(frame)
+
+
+_capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
+
+
+@contextmanager
+def capture_pages() -> Generator[PageDigest, None, None]:
+    """Measure a CLI run in this context, including summary-only exports."""
+    digest = PageDigest()
+    token = _capture.set(digest)
+    try:
+        yield digest
+    finally:
+        _capture.reset(token)
+
+
+class PageFiles:
+    def __init__(self, directory: Path, stack: ExitStack) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        self.directory = directory
+        self.stream = stack.enter_context((directory / "pages.stream").open("wb"))
+        self.manifest = stack.enter_context((directory / "pages.jsonl").open("w", encoding="utf-8"))
+        self.digest = _capture.get() or PageDigest()
+
+    def write(self, title: str, body: bytes) -> None:
+        frame = encode_page(title, body)
+        safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title).strip(" .")
+        name = f"{self.digest.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
+        (self.directory / name).write_bytes(body)
+        entry = {"title": title, "file": name, "text_bytes": len(body)}
+        self.manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        self.stream.write(frame)
+        self.digest.update(frame)
 
 
 @dataclass(slots=True)
@@ -133,7 +190,6 @@ def run_batch(args: argparse.Namespace) -> int:
 class AllCommandHandler:
     def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
-        self._page_number = 0
 
     def _existing_titles(self, path: Path | None) -> set[str] | None:
         if not path:
@@ -143,40 +199,35 @@ class AllCommandHandler:
                 data: object = json.load(handle)
         except (OSError, ValueError) as exc:
             raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc
-        titles = set()
-        if isinstance(data, dict):
-            for values in data.values():
-                if isinstance(values, list):
-                    titles.update(self._title_key(str(value)) for value in values)
-                elif isinstance(values, str):
-                    titles.add(self._title_key(values))
-        elif isinstance(data, list):
-            titles.update(self._title_key(str(value)) for value in data)
-        else:
+        if isinstance(data, list):
+            return {self._title_key(str(title)) for title in data}
+        if not isinstance(data, dict):
             raise ValueError("--wiki-titles must contain a JSON object or list")
+        titles = set()
+        for values in data.values():
+            if isinstance(values, str):
+                titles.add(self._title_key(values))
+            elif isinstance(values, list):
+                titles.update(self._title_key(str(title)) for title in values)
         return titles
 
     @staticmethod
     def _title_key(title: str) -> str:
-        """Match MediaWiki's first-letter case rules for a title."""
-        if ":" in title:
-            prefix, name = title.split(":", 1)
-            if name:
-                name = name[0].upper() + name[1:]
-            return prefix + ":" + name
-        return title[:1].upper() + title[1:] if title else title
+        """Capitalize the first letter after an optional MediaWiki namespace."""
+        prefix, separator, name = title.partition(":")
+        if not separator:
+            prefix, name = "", title
+        return prefix + separator + name[:1].upper() + name[1:]
 
     def _render_result(
         self,
         result: Iterable[PageResult],
         titles: Set[str] | None,
         fail_fast: bool = False,
-        out_dir: Path | None = None,
-        stream: BinaryIO | None = None,
-        digest: hashlib._Hash | None = None,
-        manifest: TextIO | None = None,
+        files: PageFiles | None = None,
     ) -> PageCounts:
         counts = PageCounts()
+        capture = _capture.get()
         for row in result:
             try:
                 text = row.render()
@@ -187,34 +238,10 @@ class AllCommandHandler:
                     break
                 continue
             for candidate in row.candidates:
-                if out_dir is not None and stream is not None:
-                    self._page_number += 1
-                    title_bytes = candidate.title.encode("utf-8")
-                    text_bytes = text.encode("utf-8")
-                    safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", candidate.title).strip(" .")
-                    name = f"{self._page_number:05d}_{(safe or 'page')[:150]}.wiki"
-                    (out_dir / name).write_bytes(text_bytes)
-                    if manifest is None or digest is None:
-                        raise RuntimeError("page output is not initialized")
-                    manifest.write(
-                        json.dumps(
-                            {
-                                "title": candidate.title,
-                                "file": name,
-                                "text_bytes": len(text_bytes),
-                            },
-                            ensure_ascii=False,
-                        )
-                        + "\n"
-                    )
-                    stream.write(struct.pack("<I", len(title_bytes)))
-                    stream.write(title_bytes)
-                    stream.write(struct.pack("<I", len(text_bytes)))
-                    stream.write(text_bytes)
-                    digest.update(struct.pack("<I", len(title_bytes)))
-                    digest.update(title_bytes)
-                    digest.update(struct.pack("<I", len(text_bytes)))
-                    digest.update(text_bytes)
+                if files:
+                    files.write(candidate.title, text.encode())
+                elif capture:
+                    capture.update(encode_page(candidate.title, text.encode()))
                 counts.pages += 1
                 if candidate.blocked:
                     counts.blocked += 1
@@ -223,158 +250,113 @@ class AllCommandHandler:
                         counts.updated += 1
                     else:
                         counts.created += 1
+        if capture:
+            capture.failures += counts.failures
         return counts
+
+    def _build(
+        self,
+        job: BatchJob,
+        data: wiki_parser.DataContext,
+        counts: PageCounts,
+        titles: Set[str] | None,
+        fail_fast: bool,
+        files: PageFiles | None,
+        sampler: MemorySampler | None,
+    ) -> str | None:
+        source, args = job.open(data)
+        if sampler:
+            print(f"INIT {job.name} {sampler.current:.1f} MB", flush=True)
+        try:
+            windows = job.windows(source)
+        except FileNotFoundError:
+            if job.optional_table:
+                return f"optional table {job.table} missing"
+            raise
+        for number, (args.start, args.end) in enumerate(windows, 1):
+            counts.add(
+                self._render_result(job.command.build(source, args), titles, fail_fast, files)
+            )
+            if counts.failures and fail_fast:
+                break
+            if number % 8 == 0:
+                release_memory()
+            elif number % 4 == 0:
+                release_memory(level=0, trim=False)
+        return None
 
     def run(self, args: argparse.Namespace) -> int:
         titles = self._existing_titles(args.wiki_titles)
         base_path = wiki_parser._get_poe2_data_path(None, args)
-
-        console("PoE 2 data: %s" % base_path)
-        data_context = wiki_parser.DataContext(
-            base_path, get_language(), getattr(args, "patch", None)
-        )
+        console(f"PoE 2 data: {base_path}")
+        data = wiki_parser.DataContext(base_path, get_language(), getattr(args, "patch", None))
+        directory = getattr(args, "output_dir", None)
+        if directory is not None and directory.exists() and any(directory.iterdir()):
+            console(f"Output directory is not empty: {directory}", msg=Msg.error)
+            return 1
 
         results: list[BuilderReport] = []
-        old_quiet = core.quiet
-        core.quiet = True
-        sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
-        trace_memory = bool(os.environ.get("PYPOE_ALL_TRACEMALLOC"))
-        if trace_memory:
-            import tracemalloc
-
-            tracemalloc.start()
+        debug = os.environ.get("PYPOE_ALL_DEBUG")
+        trace = os.environ.get("PYPOE_ALL_TRACEMALLOC")
         started = time.perf_counter()
-        self._page_number = 0
-        output_dir = getattr(args, "output_dir", None)
-        output_stream = output_manifest = output_digest = None
-        if output_dir is not None:
-            if output_dir.exists() and any(output_dir.iterdir()):
-                console(
-                    f"Output directory is not empty: {output_dir}",
-                    msg=Msg.error,
-                )
-                return 1
-            output_dir.mkdir(parents=True, exist_ok=True)
-            output_stream = open(output_dir / "pages.stream", "wb")
-            output_manifest = open(output_dir / "pages.jsonl", "w", encoding="utf-8")
-            output_digest = hashlib.sha256()
-        try:
-            for index, builder in enumerate(self.jobs, 1):
-                if not old_quiet:
-                    print(f"[{index}/{len(self.jobs)}] Building {builder.name}…", flush=True)
-                if os.environ.get("PYPOE_ALL_DEBUG"):
-                    print("START %s" % builder.name, flush=True)
+        with core.quiet_mode() as quiet, ExitStack() as stack:
+            files = PageFiles(directory, stack) if directory is not None else None
+            sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
+            if sampler:
+                stack.callback(sampler.stop)
+            if trace:
+                import tracemalloc
+
+                if not tracemalloc.is_tracing():
+                    tracemalloc.start()
+                    stack.callback(tracemalloc.stop)
+
+            for index, job in enumerate(self.jobs, 1):
+                if not quiet:
+                    print(f"[{index}/{len(self.jobs)}] Building {job.name}…", flush=True)
+                if debug:
+                    print(f"START {job.name}", flush=True)
                 if sampler:
                     sampler.reset()
-                builder_started = time.perf_counter()
+                start = time.perf_counter()
                 counts = PageCounts()
-                error: str | None = None
-                not_run: str | None = None
-                if builder.optional_file and not os.path.isfile(builder.optional_file):
-                    elapsed = time.perf_counter() - builder_started
-                    not_run = "missing data file %s" % builder.optional_file
-                else:
-                    try:
-                        parsed_args = argparse.Namespace(
-                            quiet=True,
-                            format="template",
-                            start=0,
-                            end=None,
-                            store_images=False,
-                            english_file_link=True,
-                            include_gems=False,
-                            re_id=None,
-                        )
-                        command = builder.command
-                        source = command.open(base_path, parsed_args, data_context=data_context)
-                        if sampler:
-                            print(
-                                "INIT %s %.1f MB" % (builder.name, sampler.current),
-                                flush=True,
-                            )
-                        try:
-                            windows = builder.windows(source)
-                        except FileNotFoundError:
-                            if not builder.optional_table:
-                                raise
-                            windows = ()
-                            not_run = f"optional table {builder.table} missing"
-                        for chunk_number, (parsed_args.start, parsed_args.end) in enumerate(
-                            windows, 1
-                        ):
-                            result = command.build(source, parsed_args)
-                            try:
-                                counts.add(
-                                    self._render_result(
-                                        result,
-                                        titles,
-                                        fail_fast=args.fail_fast,
-                                        out_dir=output_dir,
-                                        stream=output_stream,
-                                        digest=output_digest,
-                                        manifest=output_manifest,
-                                    )
-                                )
-                            finally:
-                                del result
-                            if counts.failures and args.fail_fast:
-                                break
-                            if chunk_number % 8 == 0:
-                                release_memory()
-                            elif chunk_number % 4 == 0:
-                                release_memory(level=0, trim=False)
-                    except Exception as exc:
-                        counts.failures += 1
-                        error = "%s: %s (data root: %s)" % (
-                            type(exc).__name__,
-                            exc,
-                            base_path,
-                        )
-                        if getattr(args, "debug", False):
-                            core.quiet = old_quiet
-                            console(traceback.format_exc(), msg=Msg.error)
-                            core.quiet = True
-                    finally:
-                        # Release the builder and its pages before the next job;
-                        # the per-run context retains only the shared data caches.
-                        source = None
-                        release_memory()
+                if job.optional_file and not job.optional_file.is_file():
+                    reason = f"missing data file {job.optional_file}"
+                    results.append(
+                        BuilderReport(job.name, counts, time.perf_counter() - start, reason)
+                    )
+                    continue
 
-                    elapsed = time.perf_counter() - builder_started
-                    if os.environ.get("PYPOE_ALL_DEBUG"):
-                        print("TIME %s %.1fs" % (builder.name, elapsed), flush=True)
-                    if sampler:
-                        print(
-                            "PEAK %s %.1f MB" % (builder.name, sampler.peak),
-                            flush=True,
-                        )
-                    if trace_memory:
-                        current, peak = tracemalloc.get_traced_memory()
-                        snapshot = tracemalloc.take_snapshot()
-                        print(
-                            "TRACE %s current=%.1f peak=%.1f MB"
-                            % (builder.name, current / 1048576.0, peak / 1048576.0),
-                            flush=True,
-                        )
-                        for stat in snapshot.statistics("lineno")[:10]:
-                            print("TRACE %s" % stat, flush=True)
-                results.append(BuilderReport(builder.name, counts, elapsed, not_run))
-                if error:
-                    core.quiet = old_quiet
-                    console("Builder %s failed: %s" % (builder.name, error), msg=Msg.error)
-                    core.quiet = True
+                reason = None
+                try:
+                    reason = self._build(job, data, counts, titles, args.fail_fast, files, sampler)
+                except Exception as exc:
+                    counts.failures += 1
+                    if getattr(args, "debug", False):
+                        console(traceback.format_exc(), msg=Msg.error)
+                    console(
+                        f"Builder {job.name} failed: {type(exc).__name__}: {exc} (data root: {base_path})",
+                        msg=Msg.error,
+                    )
+                finally:
+                    release_memory()
+
+                elapsed = time.perf_counter() - start
+                results.append(BuilderReport(job.name, counts, elapsed, reason))
+                if debug:
+                    print(f"TIME {job.name} {elapsed:.1f}s", flush=True)
+                if sampler:
+                    print(f"PEAK {job.name} {sampler.peak:.1f} MB", flush=True)
+                if trace:
+                    current, peak = tracemalloc.get_traced_memory()
+                    print(
+                        f"TRACE {job.name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB",
+                        flush=True,
+                    )
+                    for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
+                        print(f"TRACE {stat}", flush=True)
                 if counts.failures and args.fail_fast:
                     break
-        finally:
-            core.quiet = old_quiet
-            if sampler:
-                sampler.stop()
-            if trace_memory:
-                tracemalloc.stop()
-            if output_stream is not None:
-                output_stream.close()
-            if output_manifest is not None:
-                output_manifest.close()
 
         total_time = time.perf_counter() - started
         if resource is not None:
@@ -383,18 +365,14 @@ class AllCommandHandler:
             peak = 0.0
         failed = any(row.counts.failures for row in results)
         self._print_summary(results, total_time, peak, titles is not None)
-        if output_dir is not None and output_digest is not None:
+        if files:
+            status = "INCOMPLETE" if failed else "WROTE"
+            digest = files.digest
             print(
-                "%s %d pages STREAM_BYTES %d SHA256 %s in %s"
-                % (
-                    "INCOMPLETE" if failed else "WROTE",
-                    sum(row.counts.pages for row in results),
-                    (output_dir / "pages.stream").stat().st_size,
-                    output_digest.hexdigest(),
-                    output_dir,
-                )
+                f"{status} {digest.pages} pages STREAM_BYTES {digest.byte_count} "
+                f"SHA256 {digest.sha256} in {directory}"
             )
-        return 1 if failed else 0
+        return int(failed)
 
     @staticmethod
     def _print_summary(
@@ -406,36 +384,21 @@ class AllCommandHandler:
             % ("Builder", "Pages", "New", "Update", "Blocked", "Failures", "Time")
         )
         print("-" * 79)
+
+        def print_row(name: str, counts: PageCounts, elapsed: float) -> None:
+            new = counts.created if titles_supplied else "-"
+            updated = counts.updated if titles_supplied else "-"
+            print(
+                f"{name:<22} {counts.pages:8} {new:>7} {updated:>7} {counts.blocked:8} "
+                f"{counts.failures:8} {elapsed:8.1f}s"
+            )
+
         totals = PageCounts()
         for row in results:
-            new = str(row.counts.created) if titles_supplied else "-"
-            updated = str(row.counts.updated) if titles_supplied else "-"
-            print(
-                "%-22s %8d %7s %7s %8d %8d %8.1fs"
-                % (
-                    row.name,
-                    row.counts.pages,
-                    new,
-                    updated,
-                    row.counts.blocked,
-                    row.counts.failures,
-                    row.elapsed,
-                )
-            )
+            print_row(row.name, row.counts, row.elapsed)
             totals.add(row.counts)
         print("-" * 79)
-        print(
-            "%-22s %8d %7s %7s %8d %8d %8.1fs"
-            % (
-                "TOTAL",
-                totals.pages,
-                totals.created if titles_supplied else "-",
-                totals.updated if titles_supplied else "-",
-                totals.blocked,
-                totals.failures,
-                total_time,
-            )
-        )
+        print_row("TOTAL", totals, total_time)
         if peak_mb:
             print("Peak memory: %.1f MB" % peak_mb)
         else:

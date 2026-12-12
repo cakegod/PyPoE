@@ -27,7 +27,8 @@ import argparse
 import sys
 import traceback
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from enum import Enum
 from time import strftime
 from typing import Literal, TextIO, overload
@@ -115,6 +116,17 @@ class OutputHook:
 
 quiet: bool = False
 _progress_to_stderr: bool = False
+
+
+@contextmanager
+def quiet_mode(enabled: bool = True) -> Generator[bool, None, None]:
+    """Temporarily silence progress messages and yield the previous setting."""
+    global quiet
+    previous, quiet = quiet, enabled
+    try:
+        yield previous
+    finally:
+        quiet = previous
 
 
 def run(

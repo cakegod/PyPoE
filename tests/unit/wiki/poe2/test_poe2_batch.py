@@ -1,10 +1,12 @@
+import hashlib
+import json
 from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.wiki.poe2 import batch as batch
-from PyPoE.wiki.poe2.page import PageResult
+from PyPoE.wiki.poe2.page import PageCandidate, PageResult
 from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
 
 
@@ -118,3 +120,40 @@ def test_missing_optional_table_is_not_a_failure(run_batch, capsys):
     )
     assert run_batch(job) == 0
     assert "Not run: optional (optional table Table.dat missing)" in capsys.readouterr().out
+
+
+def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, capsys):
+    class Source:
+        def __init__(self, **kwargs):
+            pass
+
+        def build(self, args):
+            yield PageResult("ü", candidates=(PageCandidate("é"), PageCandidate("Skill:Test")))
+
+    job = BatchJob("unicode", BuilderCommand(Source, Source.build))
+    output = tmp_path / "output"
+    args = Namespace(wiki_titles=None, output_dir=output, fail_fast=True)
+    with batch.capture_pages() as digest:
+        assert batch.AllCommandHandler([job]).run(args) == 0
+    stream = (output / "pages.stream").read_bytes()
+    assert digest.pages == 2
+    assert digest.byte_count == len(stream)
+    assert digest.sha256 == hashlib.sha256(stream).hexdigest()
+    assert (
+        f"WROTE 2 pages STREAM_BYTES {len(stream)} SHA256 {digest.sha256}"
+        in capsys.readouterr().out
+    )
+    rows = (output / "pages.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(row) for row in rows] == [
+        {"title": "é", "file": "00001__.wiki", "text_bytes": 2},
+        {"title": "Skill:Test", "file": "00002_Skill_Test.wiki", "text_bytes": 2},
+    ]
+    assert (output / "00001__.wiki").read_bytes() == "ü".encode()
+
+
+def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, monkeypatch):
+    monkeypatch.setattr(batch.core, "quiet", False)
+    (tmp_path / "existing").touch()
+    args = Namespace(wiki_titles=None, output_dir=tmp_path, fail_fast=True)
+    assert batch.AllCommandHandler([]).run(args) == 1
+    assert not batch.core.quiet

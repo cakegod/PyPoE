@@ -18,47 +18,16 @@ from __future__ import annotations
 import io
 import statistics
 import sys
-import threading
 import time
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import batch
-from tools.release.page_hash import _make_renderer, hash_pages
 
 # The three-run minimum at e2ea4c16. Reject a change above the 10% guard.
 BASELINE_CPU = 156.187
 CPU_LIMIT = BASELINE_CPU * 1.10
-
-
-class _PeakRss:
-    """Sample process RSS while one run is active."""
-
-    def __init__(self) -> None:
-        self.peak = 0.0
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._run, daemon=True)
-        self._thread.start()
-
-    @staticmethod
-    def _rss_mb() -> float:
-        try:
-            with open("/proc/self/statm", encoding="ascii") as handle:
-                pages = int(handle.read().split()[1])
-            return pages * 4096 / 1024.0 / 1024.0
-        except OSError:
-            return 0.0
-
-    def _run(self) -> None:
-        while not self._stop.is_set():
-            self.peak = max(self.peak, self._rss_mb())
-            self._stop.wait(0.05)
-
-    def stop(self) -> float:
-        self._stop.set()
-        self._thread.join(timeout=2)
-        return self.peak
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,36 +43,27 @@ class _Run:
 
 
 def _run_once(args: list[str]) -> _Run:
-    pages: list[tuple[str, str]] = []
-    counts: list[batch.PageCounts] = []
-    renderer = _make_renderer(pages)
-    original = batch.AllCommandHandler._render_result
-
-    def hook(handler, result, titles, fail_fast=False, **kwargs):
-        page_counts = renderer(handler, result, titles, fail_fast)
-        counts.append(page_counts)
-        return page_counts
-
-    rss = _PeakRss()
-    type.__setattr__(batch.AllCommandHandler, "_render_result", hook)
+    rss = batch.MemorySampler()
     cpu_start = time.process_time()
     wall_start = time.perf_counter()
     try:
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        with (
+            batch.capture_pages() as result,
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()),
+        ):
             rc = main_cli(["export", "all", *args])
     finally:
         wall = time.perf_counter() - wall_start
         cpu = time.process_time() - cpu_start
-        peak = rss.stop()
-        type.__setattr__(batch.AllCommandHandler, "_render_result", original)
+        rss.stop()
 
-    result = hash_pages(pages)
     return _Run(
         wall=wall,
         cpu=cpu,
-        rss_mb=peak,
+        rss_mb=rss.peak,
         pages=result.pages,
-        failures=sum(count.failures for count in counts),
+        failures=result.failures,
         sha256=result.sha256,
         bytes=result.byte_count,
         rc=rc,

@@ -1,5 +1,6 @@
 """Shared builder execution and local page output for wiki commands."""
 
+import argparse
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -39,6 +40,22 @@ class BatchJob:
     def __post_init__(self):
         if self.chunk and not self.table:
             raise ValueError(f"Chunked builder {self.name!r} requires a table name")
+
+    def open(self, context, *, english_file_link: bool = True, exclude_gems: bool = False):
+        """Open one builder and its row selection for a batch or inventory run."""
+        args = argparse.Namespace(
+            quiet=True,
+            format="template",
+            start=0,
+            end=None,
+            store_images=False,
+            english_file_link=english_file_link,
+            include_gems=False,
+            exclude_gems=exclude_gems,
+            re_id=None,
+            patch=context.patch,
+        )
+        return self.command.open(context.base_path, args, data_context=context), args
 
     def windows(self, source):
         """Yield the builder's row windows without retaining its rendered pages."""

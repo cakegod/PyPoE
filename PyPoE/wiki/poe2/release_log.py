@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter, defaultdict
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,7 +10,10 @@ from typing import TextIO
 
 from PyPoE import __version__
 from PyPoE.support.atomic import atomic_output
+from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.poe2.release import Projection
+from PyPoE.wiki.poe2.release_state import Baseline
 from PyPoE.wiki.poe2.update_api import API_URL, Snapshot
 
 
@@ -19,6 +22,7 @@ class Change:
     topic: str
     base: Snapshot
     text: str
+    source: Projection | None = None
 
     @property
     def title(self) -> str:
@@ -27,7 +31,7 @@ class Change:
     @property
     def summary(self) -> str:
         if self.topic == "site":
-            return "install format-3 gem readers"
+            return f"install format-{GEM_FORMAT} gem readers"
         return ("create " if self.base.missing else "update ") + self.topic + " from client data"
 
 
@@ -44,6 +48,7 @@ class ReleaseLog(ExitStack):
         self.publish = publish
         self.directory = root / build / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         self.directory.mkdir(parents=True)
+        self.baseline = self.enter_context(closing(Baseline(root, build, publish)))
         self.counts: dict[str, Counter[str]] = defaultdict(Counter)
         self.metadata: dict[str, object] = {
             "wiki": API_URL,
@@ -79,6 +84,12 @@ class ReleaseLog(ExitStack):
     def propose(self, change: Change) -> bool:
         base = change.base
         previous = self.last.get(change.title)
+        if change.source and change.source.identity in self.baseline.records:
+            if reason := self.baseline.conflict(change.source, base, change.text):
+                self.note(change.topic, "conflict", base.title, reason, revision=base.revision)
+                return False
+            if previous and previous.get("saved"):
+                previous = None
         if (
             previous
             and previous["after"] != content_digest(base.text)
@@ -126,6 +137,8 @@ class ReleaseLog(ExitStack):
         self.journal.flush()
         self.last[base.title] = entry
         if saved:
+            if change.source:
+                self.baseline.confirm(change.source, saved)
             self.note(
                 change.topic,
                 "saved",

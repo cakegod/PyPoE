@@ -150,3 +150,50 @@ def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
     assert wiki.writes == [("Old Spark", "1.0.0.1")]
     assert run(tmp_path, "--publish", "--create") == 0
     assert wiki.writes[-1] == ("Bow", "1.0.0.1")
+
+
+def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
+    assert run(tmp_path, "--publish", "--create") == 0
+    gem = wiki.pages["Old Spark"]
+    bow = wiki.pages["Bow"]
+    wiki.pages["Old Spark"] = replace(gem, text=gem.text + "Editor guide", revision=55)
+    wiki.pages["Bow"] = replace(bow, text=bow.text.replace("1.2", "1.35"), revision=58)
+    updated_gem = replace(GEM, text=GEM.text.replace("; 12", "; 17"))
+    updated_bow = replace(BOW, text=BOW.text.replace("1.2", "1.4"))
+    wiki.inventory.pages = {"gems": [updated_gem], "items": [updated_bow]}
+    assert run(tmp_path, "--publish", "--patch", "1.1.0.7") == 1
+    assert wiki.writes[2:] == [("Old Spark", "1.1.0.7")]
+    assert "Editor guide" in wiki.pages["Old Spark"].text
+    assert "; 17" in wiki.pages["Old Spark"].text
+    assert "1.35" in wiki.pages["Bow"].text
+    report = reports(tmp_path)[-1]
+    assert report["client_delta"] == {"gems": {"changed": 1}, "items": {"changed": 1}}
+    [todo] = tmp_path.glob("1.1.0.7/*/todos.jsonl")
+    assert "Edited since 1.0.0.1: attack_speed" in todo.read_text()
+    assert run(tmp_path, "--patch", "1.1.0.8") == 1
+    assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
+
+
+def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_path):
+    assert run(tmp_path, "--publish", "--create") == 0
+    wiki.inventory.pages["items"] = [
+        Projection(
+            "items",
+            "New",
+            "{{Item|metadata_id=Metadata/New|class_id=Bow}}",
+            ItemKey("Metadata/New"),
+        )
+    ]
+    for patch in ("1.0.0.2", "1.2.0.1"):
+        assert run(tmp_path, "--patch", patch, "--create") == 0
+        assert reports(tmp_path)[-1]["client_delta"]["items"] == {"new": 1, "unmatched": 1}
+    assert "Bow" in wiki.pages and "New" not in wiki.pages
+    assert len(wiki.writes) == 2
+
+
+def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
+    assert run(tmp_path, "--publish", "--create") == 0
+    del wiki.pages["Bow"]
+    assert run(tmp_path, "--patch", "2.0.0.7", "--publish", "--create") == 1
+    assert "Bow" not in wiki.pages
+    assert len(wiki.writes) == 2

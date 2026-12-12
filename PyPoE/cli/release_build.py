@@ -65,7 +65,10 @@ def _projection(topic: str, page: PageResult) -> Projection:
         if not isinstance(page.text, WikiCondition):
             raise ValueError("Expected an Item condition")
         key = ItemKey.from_fields({k: str(v) for k, v in page.text.data.items() if v is not None})
-    return Projection(topic, title, text, key, getattr(page.text, "internal_name", None))
+    identity = getattr(page.text, "internal_name", None)
+    if isinstance(page.text, WikiCondition) and page.text.data.get("id"):
+        identity = str(page.text.data["id"])
+    return Projection(topic, title, text, key, identity)
 
 
 def _build_job(

@@ -1,0 +1,123 @@
+"""Cross-build baselines keyed by game identities, independent of wiki titles."""
+
+import json
+import sqlite3
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.gem_comparison import projection_fields
+from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.poe2.release import FAMILIES, Projection
+from PyPoE.wiki.poe2.update_api import Snapshot
+
+
+def _fields(topic: str, text: str) -> dict[str, str]:
+    fields = ArticleTemplate.read(text, FAMILIES[topic].template).fields
+    return projection_fields(fields) if topic == "gems" else fields
+
+
+@dataclass(frozen=True, slots=True)
+class Confirmed:
+    build: str
+    fingerprint: str
+    title: str
+    page_id: int
+    revision: int
+
+    def current(self, source: Projection, page: Snapshot) -> bool:
+        return (page.page_id, page.revision) == (
+            self.page_id,
+            self.revision,
+        ) and self.fingerprint == content_digest(source.text)
+
+
+class Baseline:
+    """Only matching live revisions and verified saves advance this record."""
+
+    def __init__(self, root: Path, build: str, publish: bool) -> None:
+        self.build = build
+        self.publish = publish
+        path = root / "poe2wiki.sqlite3"
+        self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS confirmed (
+                topic TEXT, game_id TEXT, build TEXT, fingerprint TEXT,
+                title TEXT, page_id INTEGER, revision INTEGER, fields TEXT,
+                PRIMARY KEY(topic, game_id)
+            )
+        """)
+        self.records = {
+            (topic, game_id): Confirmed(*data)
+            for topic, game_id, *data in self.db.execute(
+                "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
+            )
+        }
+
+    def close(self) -> None:
+        self.db.close()
+
+    def commit(self) -> None:
+        self.db.commit()
+
+    def compare(self, sources: Iterable[Projection]) -> tuple[dict, list[tuple[str, Confirmed]]]:
+        counts: dict[str, Counter[str]] = defaultdict(Counter)
+        present = set()
+        for source in sources:
+            if source.topic in {"modules", "uniques"}:
+                continue
+            present.add(source.identity)
+            previous = self.records.get(source.identity)
+            if previous is None:
+                status = "new"
+            else:
+                status = (
+                    "same" if previous.fingerprint == content_digest(source.text) else "changed"
+                )
+            counts[source.topic][status] += 1
+        absent = []
+        for (topic, key), record in self.records.items():
+            if topic in counts and (topic, key) not in present:
+                counts[topic]["unmatched"] += 1
+                absent.append((topic, record))
+        return counts, absent
+
+    def conflict(self, source: Projection, page: Snapshot, proposed: str) -> str:
+        """A third version of an owned field is an editor decision, not a stale value."""
+        previous = self.records.get(source.identity)
+        if previous is None:
+            return ""
+        if previous.revision == page.revision:
+            return ""
+        live, expected = _fields(source.topic, page.text), _fields(source.topic, proposed)
+        row = self.db.execute(
+            "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
+        ).fetchone()
+        old = json.loads(row[0])
+        overlap = sorted(
+            key
+            for key in live.keys() | expected.keys()
+            if old.get(key) != live.get(key) and live.get(key) != expected.get(key)
+        )
+        return f"Edited since {previous.build}: {', '.join(overlap[:8])}" if overlap else ""
+
+    def confirm(self, source: Projection, page: Snapshot) -> None:
+        if not self.publish:
+            return
+        previous = self.records.get(source.identity)
+        if previous and previous.current(source, page) and previous.title == page.title:
+            return
+        self.db.execute(
+            "INSERT OR REPLACE INTO confirmed VALUES (?,?,?,?,?,?,?,?)",
+            (
+                *source.identity,
+                self.build,
+                content_digest(source.text),
+                page.title,
+                page.page_id,
+                page.revision,
+                json.dumps(_fields(source.topic, page.text), ensure_ascii=False),
+            ),
+        )

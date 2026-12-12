@@ -39,9 +39,8 @@ _RELATIONS = _RENDER_RELATIONS | {
 
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
     rr = context.relational_reader(relation_columns=_RELATIONS)
-    raw = context.relational_reader(relation_columns={})
     item, _ = select_gem(rr, item_id, None)
-    return gem_source(rr, raw, item)
+    return gem_source(rr, item)
 
 
 def _reference(row: DatRecord) -> dict[str, object]:
@@ -112,7 +111,7 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
     return matches[0]
 
 
-def gem_source(rr: RelationalReader, raw: RelationalReader, item: DatRecord) -> dict[str, object]:
+def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
     """Use resolved edges for traversal and the original rows for source values.
 
     This is a local audit artifact, not a serialization contract for the wiki.
@@ -126,9 +125,13 @@ def gem_source(rr: RelationalReader, raw: RelationalReader, item: DatRecord) -> 
         bucket = records.setdefault(table, {})
         if row.rowid in bucket:
             return row
-        fields = {key: value for key, value, _ in raw[table][row.rowid].iter()}
+        reader = rr[table]
+        fields = {}
         links = {}
-        for key, value, _ in row.iter():
+        for key, value, index in row.iter():
+            fields[key] = (
+                reader.raw_cell(row.rowid, index) if reader.specification.fields[key].key else value
+            )
             resolved = _resolved(value)
             if fields[key] != resolved:
                 links[key] = resolved

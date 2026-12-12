@@ -372,37 +372,45 @@ class DatRecord(list):
         return self.parent.table_columns.keys()
 
 
+_UNREAD = object()
+
+
 class _DeferredDatRecord(DatRecord):
-    """Resolve and memoize foreign keys and enums for cells a consumer reads."""
+    """Decode and resolve only the cells an exporter needs."""
 
     __slots__ = ["_resolved"]
 
     def __init__(self, parent: "Table", rowid: int) -> None:
         super().__init__(parent, rowid)
+        if parent._defer_cells:
+            self.extend(parent._blank_row)
         self._resolved = 0
 
-    def _resolve(self, index: int) -> None:
-        resolve = cast("Table", self.parent).deferred_relations.get(index)
+    def _cell(self, index: int):
+        table = cast("Table", self.parent)
+        value = list.__getitem__(self, index)
+        if value is _UNREAD:
+            value = self[index] = table.raw_cell(self.rowid, index)
+        # Unique indexes are built before relations are registered, using raw keys.
+        resolve = table.deferred_relations.get(index)
         if resolve is not None and not (self._resolved & (1 << index)):
-            self[index] = resolve(list.__getitem__(self, index))
+            value = self[index] = resolve(value)
             self._resolved |= 1 << index
+        return value
 
     def __getitem__(self, item):
         if isinstance(item, str):
             column = self.parent.table_columns.get(item)
             if column is not None:
-                self._resolve(column["index"])
+                return _unwrap(self._cell(column["index"]))
         elif isinstance(item, slice):
-            for index in range(*item.indices(len(self))):
-                self._resolve(index)
+            return [self._cell(i) for i in range(*item.indices(len(self)))]
         elif isinstance(item, int) and -len(self) <= item < len(self):
-            self._resolve(item % len(self))
+            return self._cell(item % len(self))
         return super().__getitem__(item)
 
     def __iter__(self):
-        for index in range(len(self)):
-            self._resolve(index)
-            yield list.__getitem__(self, index)
+        return (self._cell(i) for i in range(len(self)))
 
 
 class IndexResult(list[DatRecord]):
@@ -475,9 +483,11 @@ class Table(ReprMixin):
         auto_build_index: bool = False,
         x64: bool = False,
         defer_relations: bool = False,
+        defer_cells: bool = False,
     ) -> None:
         self.auto_build_index = auto_build_index
-        self._row_type = _DeferredDatRecord if defer_relations else DatRecord
+        self._row_type = _DeferredDatRecord if defer_relations or defer_cells else DatRecord
+        self._defer_cells = defer_cells
         self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
         self.index: dict[ColumnName, IndexMap] = {}
@@ -519,7 +529,7 @@ class Table(ReprMixin):
                 raise ValueError(f"{self.file_name}.{name}: string columns require a reference")
             formats.append(cell.layout.format[1:])
             end = position + (2 if cell.kind is CastType.LIST else 1)
-            if use_dat_value or cell.kind is not CastType.VALUE:
+            if defer_cells or use_dat_value or cell.kind is not CastType.VALUE:
                 self._casts.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
             position = end
             offset += cell.layout.size
@@ -527,6 +537,7 @@ class Table(ReprMixin):
         # Unpack the whole fixed-width row at once. Each layout starts with '<'.
         self._row = struct.Struct("<" + "".join(formats))
         self.cast_size = self._row.size
+        self._blank_row = [_UNREAD] * len(self._casts) if defer_cells else []
         self.columns = self.specification.columns
         self.columns_all = self.specification.columns_all
         self.columns_zip = self.specification.columns_zip
@@ -645,6 +656,16 @@ class Table(ReprMixin):
         self.data_parsed.append(node)
         return node
 
+    def raw_cell(self, rowid: int, column: int) -> CastResult:
+        """Read the original value of a deferred cell, even after resolving its key."""
+        if not self._defer_cells:
+            raise ValueError("Access to original cells requires defer_cells=True")
+        if not 0 <= rowid < self.table_rows:
+            raise IndexError(rowid)
+        slot = self._casts[column]
+        offset = self._table_offset + rowid * self.table_record_length + slot.offset
+        return self._cast_from_spec(slot.field, slot.cast, offset)
+
     def _process_row(self, rowid: int) -> DatRecord:
         offset = self._table_offset + rowid * self.table_record_length
         row = self._row_type(self, rowid)
@@ -704,10 +725,14 @@ class Table(ReprMixin):
                 )
             self.index.clear()
             self.data_parsed.clear()
-            self.table_data = [self._process_row(i) for i in range(self.table_rows)]
+            if self._defer_cells:
+                self.table_data = [_DeferredDatRecord(self, i) for i in range(self.table_rows)]
+            else:
+                self.table_data = [self._process_row(i) for i in range(self.table_rows)]
         finally:
-            # Rows own their values. Release the raw bundle even on a failed read.
             self._file_raw = b""
+        if self._defer_cells:
+            self._file_raw = raw
         if self.auto_build_index:
             self.build_index()
         return self.table_data
@@ -747,6 +772,7 @@ class DatFile(AbstractFileReadOnly[Table]):
         auto_build_index: bool = False,
         x64: bool = False,
         defer_relations: bool = False,
+        defer_cells: bool = False,
     ) -> Table:
         reader = Table(
             self._file_name,
@@ -755,6 +781,7 @@ class DatFile(AbstractFileReadOnly[Table]):
             auto_build_index=auto_build_index,
             x64=x64,
             defer_relations=defer_relations,
+            defer_cells=defer_cells,
         )
         self.reader = reader
         reader.read(buffer.read())

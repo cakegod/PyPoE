@@ -119,22 +119,26 @@ class DataContext:
 
     @cached_property
     def rr(self):
-        return self.relational_reader(defer_relations=True)
+        return self.relational_reader()
 
     def relational_reader(
         self,
         *,
         relation_columns: RelationColumns | None = None,
-        defer_relations: bool = False,
     ) -> RelationalReader:
         return RelationalReader(
             path_or_file_system=self.file_system,
-            read_options={"use_dat_value": False, "auto_build_index": True, "x64": True},
+            read_options={
+                "use_dat_value": False,
+                "auto_build_index": True,
+                "x64": True,
+                "defer_cells": True,
+            },
             specification=self.specification,
             raise_error_on_missing_relation=False,
             language=self.language,
             relation_columns=relation_columns,
-            defer_relations=defer_relations,
+            defer_relations=True,
         )
 
     @cached_property
@@ -459,7 +463,7 @@ def _read_keywords(file_system: FileSystem, specification) -> Table:
     # The keyword renderer only needs one table, not a full relational read.
     path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
     dat_file = DatFile("KeywordPopups.dat", specification)
-    dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path))
+    dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
     reader = dat_file.reader
     if reader is None:
         raise ValueError("KeywordPopups.dat has no parsed reader")

@@ -1,25 +1,15 @@
-"""Wiki lua exporter
-
-This small script reads the data from quest rewards and exports it to a lua
-table for use on the unofficial Path of Exile wiki located at:
-https://poe2wiki.net
-"""
+"""Render PoE 2 skills from the client effect and stat-set tables."""
 
 import os
 import posixpath
 import re
 import traceback
-import warnings
 from collections import OrderedDict, defaultdict
-from typing import cast
+from functools import cached_property
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.game.formats.stat_filters import StatFilterFile
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
-    StatRange,
-    StatValue,
-    TranslationFile,
 )
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
@@ -34,7 +24,9 @@ from PyPoE.wiki.poe2.skill_stats import (
     stat_values,
 )
 from PyPoE.wiki.selection import SkillSelection
-from PyPoE.wiki.skill_effects import unique_effects
+from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
+from PyPoE.wiki.skill_fields import POE2_FIELDS
+from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
 
 __all__ = ["SkillHandler"]
 
@@ -155,178 +147,14 @@ class SkillParserShared(parser.BaseParser):
         "GrantedEffectStatSets.datc64",
     ]
 
-    # Fields to copy from GrantedEffectsPerLevel.dat64
-    _GEPL_COPY = (
-        "CostMultiplier",
-        "CostAmounts",
-        "VaalSouls",
-        "VaalStoredUses",
-        "SoulGainPreventionDuration",
-        "Cooldown",
-        "StoredUses",
-        "AttackSpeedMultiplier",
-        "Reservation",
-        "AttackTime",
-    )
-
-    # Fields to copy from GrantedEffectStatSetsPerLevel.dat64
-    _GESSPL_COPY = (
-        "SpellCritChance",
-        "AttackCritChance",
-        "BaseMultiplier",
-    )
-
-    _SKILL_COLUMN_MAP = (
-        (
-            "CostAmounts",
-            {
-                "template": "cost_amounts",
-                "default": [],
-                "condition": lambda v: v and v[0] is not None,
-                "format": lambda v: ",".join(map(str, v)),
-            },
-        ),
-        (
-            "CostMultiplier",
-            {
-                "template": "cost_multiplier",
-                "format": lambda v: "{0:n}".format(v),
-                "skip_active": True,
-            },
-        ),
-        (
-            "StoredUses",
-            {
-                "template": "stored_uses",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "Cooldown",
-            {
-                "template": "cooldown",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-        (
-            "VaalSouls",
-            {
-                "template": "vaal_souls_requirement",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "VaalStoredUses",
-            {
-                "template": "vaal_stored_uses",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "SoulGainPreventionDuration",
-            {
-                "template": "vaal_soul_gain_prevention_time",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-        (
-            "SpellCritChance",
-            {
-                "template": "critical_strike_chance",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 100),
-            },
-        ),
-        (
-            "AttackCritChance",
-            {
-                "template": "critical_strike_chance",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 100),
-            },
-        ),
-        (
-            "BaseMultiplier",
-            {
-                "template": "damage_multiplier",
-                "format": lambda v: "{0:n}".format(v / 100 + 100),
-            },
-        ),
-        (
-            "AttackSpeedMultiplier",
-            {
-                "template": "attack_speed_multiplier",
-                "format": lambda v: "{0:n}".format(v + 100),
-            },
-        ),
-        (
-            "BaseDuration",
-            {
-                "template": "duration",
-                "default": 0,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-        (
-            "Reservation",
-            {
-                "template": "spirit_reservation_flat",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "AttackTime",
-            {
-                "template": "attack_time",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-    )
+    _GEPL_COPY = POE2_FIELDS.effect_fields
+    _GESSPL_COPY = POE2_FIELDS.stat_fields
 
     _GEM_EFFECT_COLUMNS = [
         "GrantedEffect",
     ]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._skill_stat_filters = None
-
-    def _index_for(self, table_name, column):
-        table = self.rr[table_name]
-        table.ensure_index(column)
-        return table.index[column]
-
-    @property
-    def skill_stat_filter(self):
-        """
-
-        Returns
-        -------
-        StatFilterFile
-        """
-        if self._skill_stat_filters is None:
-            self._skill_stat_filters = StatFilterFile()
-            self._skill_stat_filters.read(
-                self.file_system.get_file("Metadata/StatDescriptions/skillpopup_stat_filters.txt")
-            )
-
-        return self._skill_stat_filters
+    skill_stat_filter = cached_property(load_skill_filters)
 
     def _write_stats(self, infobox, stats_and_values, global_prefix):
         # Multiple translation lines can consume the same numeric companion.
@@ -341,81 +169,6 @@ class SkillParserShared(parser.BaseParser):
             prefix = f"{global_prefix}stat{len(seen)}_"
             infobox[prefix + "id"] = stat
             infobox[prefix + "value"] = value
-
-    def _translate_stats(
-        self,
-        stats,
-        values: list[StatValue] | dict[str, StatValue],
-        trans_file: TranslationFile,
-        data: defaultdict,
-        stat_order: defaultdict,
-    ) -> OrderedDict:
-        stats_output: OrderedDict[str, None] = OrderedDict()
-
-        trans_rslt = trans_file.get_translation(
-            tags=stats,
-            values=values,
-            full_result=True,
-            lang=self.lang,
-        )
-        data["_tr"] = trans_rslt
-
-        data["stats"] = {}
-
-        for j, stats in enumerate(trans_rslt.found_ids):
-            values = list(trans_rslt.values[j])
-            stats = list(stats)
-            values_parsed = list(trans_rslt.values_parsed[j])
-            # Skip zero stats again, since some translations might
-            # provide them
-            while True:
-                try:
-                    index = values.index(0)
-                except ValueError:
-                    break
-
-                try:
-                    del values[index]
-                except IndexError:
-                    pass
-
-                try:
-                    del values_parsed[index]
-                except IndexError:
-                    pass
-
-                try:
-                    del stats[index]
-                except IndexError:
-                    pass
-            if trans_rslt.values[j] == 0:
-                continue
-            k = "__".join(stats)
-            stats_output[k] = None
-            data["stats"]["__".join(stats)] = {
-                "line": trans_rslt.found_lines[j],
-                "stats": stats,
-                "values": values,
-                "values_parsed": values_parsed,
-            }
-            stat_order[k] = trans_rslt.tf_indices[j]
-        for stat, value in trans_rslt.missing:
-            warnings.warn(f"Missing translation for {stat}", UntranslatedSkillStatWarning)
-            stats_output[stat] = None
-            data["stats"][stat] = {
-                "line": "",
-                "stats": [
-                    stat,
-                ],
-                "values": [
-                    value,
-                ],
-                "values_parsed": [
-                    value,
-                ],
-            }
-            stat_order[stat] = -1
-        return stats_output
 
     def _skill(
         self,
@@ -528,9 +281,103 @@ class SkillParserShared(parser.BaseParser):
         # Module:Skill derives max_level from the emitted progression. An explicit
         # wikitext value is a string and cannot index its numeric level rows.
 
+        self._write_quality(infobox, gra_eff, tf, act_skill)
+
+        if not display_levels:
+            warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
+            return
+        levels = [
+            SkillLevel(number, effect_levels.get(number), set_levels[number])
+            for number in display_levels
+        ]
+        max_level = min(20, len(levels), max_level if max_level is not None else 20)
+        first = 0
+        if gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
+            tier = skill_gem["CraftingLevel"]
+            if 1 < tier <= max_level:
+                infobox["gem_min_level"] = tier
+                first = tier - 1
+
+        progression = skill_progression(
+            levels,
+            stat_set,
+            tf,
+            self.lang,
+            effect_fields=self._GEPL_COPY,
+            stat_fields=self._GESSPL_COPY,
+            first=first,
+            last=max_level - 1,
+            missing=UntranslatedSkillStatWarning,
+            warn_missing_range=lambda key: warn(
+                f'{msg_name}: no minimum or maximum level value for "{key}".'
+            ),
+        )
+        summary = progression.summary
+        POE2_FIELDS.write(infobox, summary.fields, support=gra_eff["IsSupport"])
+        self._write_stats(infobox, summary.values, "static_")
+        primary_text = parser.process_keywords(self._format_lines(summary.lines))
+        meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
+        sections = self._stat_sections(
+            gra_eff,
+            gem_effect,
+            tf,
+            [row.stats for row in levels[first:max_level]],
+            primary_text,
+            meta_tooltip=meta_tooltip,
+            translation_path=act_skill["StatDescription"] if act_skill else None,
+        )
+        if gem_item:
+            for i, (label, text, is_support) in enumerate(sections, 1):
+                if label:
+                    infobox[f"skill_section{i}_name"] = self._section_label(label)
+                if is_support:
+                    infobox[f"skill_section{i}_kind"] = "support"
+                infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
+        else:
+            infobox["stat_text"] = self._format_lines(
+                f"'''{label}'''<br>{text}" if label else text for label, text, _ in sections
+            )
+
         #
-        # Quality stats
+        # Output handling for progression
         #
+
+        req_levels = {}
+        if skill_gem and not gra_eff["IsSupport"]:
+            req_levels = level_axis(
+                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
+                    skill_gem["ItemExperienceType"], ()
+                ),
+                "ItemCurrentLevel",
+            )
+
+        for source, block in progression.levels[:20]:
+            level = source.number
+            prefix = f"level{level}"
+            infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
+            prefix += "_"
+
+            if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
+                infobox[prefix + "level_requirement"] = requirement["Level"]
+
+                for attr, field in (
+                    ("Str", "strength_requirement"),
+                    ("Dex", "dexterity_requirement"),
+                    ("Int", "intelligence_requirement"),
+                ):
+                    if skill_gem[attr]:
+                        infobox[prefix + field] = gem_stat_requirement(
+                            requirement["Level"], skill_gem[attr]
+                        )
+
+            POE2_FIELDS.write(infobox, block.fields, prefix)
+            if block.lines:
+                infobox[prefix + "stat_text"] = parser.strip_keywords(
+                    self._format_lines(block.lines)
+                )
+            self._write_stats(infobox, block.values, prefix)
+
+    def _write_quality(self, infobox, gra_eff, tf, act_skill):
         qual_stats = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
             gra_eff, ()
         )
@@ -574,331 +421,6 @@ class SkillParserShared(parser.BaseParser):
             if breakpoints:
                 infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
             self._write_stats(infobox, quality_values.items(), prefix)
-
-        if not display_levels:
-            warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
-            return
-        gra_eff_stats_pl = [set_levels[level] for level in display_levels]
-
-        # reformat the datas we need
-        level_data = []
-        stat_key_order = {
-            "stats": OrderedDict(),
-        }
-
-        stat_order = defaultdict()
-
-        # GrantedEffectStatSets.dat64
-        const_stats = [game_id(untr_stat) for untr_stat in stat_set["ConstantStats"]]
-        impl_stats = [game_id(untr_stat) for untr_stat in stat_set["ImplicitStats"]]
-
-        # Copy per-level stats into level_data
-        for level, lvl_stats in zip(display_levels, gra_eff_stats_pl, strict=True):
-            data = defaultdict(lambda: None)
-            lvl_effects = effect_levels.get(level)
-
-            stats = [
-                game_id(stat)
-                for stats_key, values_key in (
-                    ("FloatStats", "BaseResolvedValues"),
-                    ("AdditionalStats", "AdditionalStatsValues"),
-                )
-                for stat, _ in zip(lvl_stats[stats_key], lvl_stats[values_key], strict=False)
-                if stat is not None
-            ]
-            values = stat_values(stat_set, lvl_stats)
-
-            # Remove 0 (unused) stats
-            # This will remove all +0 gem level entries.
-            stats = [stat for stat in stats if values[stat]]
-
-            translated_stats = self._translate_stats(
-                stats,
-                values,
-                tf,
-                data,
-                stat_order,
-            )
-            for tr_stat in translated_stats:
-                stat_key_order["stats"][tr_stat] = translated_stats[tr_stat]
-
-            if lvl_effects is not None:
-                for column in self._GEPL_COPY:
-                    data[column] = lvl_effects[column]
-
-            for column in self._GESSPL_COPY:
-                data[column] = lvl_stats[column]
-
-            level_data.append(data)
-
-        max_level = min(20, len(level_data), max_level if max_level is not None else 20)
-        first = 0
-        if gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
-            tier = skill_gem["CraftingLevel"]
-            if 1 < tier <= max_level:
-                infobox["gem_min_level"] = tier
-                first = tier - 1
-
-        # Find static & dynamic stats..
-
-        static = {
-            # columns are standard attributes that every skill has
-            "columns": set(self._GEPL_COPY + self._GESSPL_COPY),
-            # stats are specific to this skill
-            "stats": OrderedDict(stat_key_order["stats"]),
-            "stat_keys": set(),
-        }
-        dynamic = {
-            "columns": set(),
-            "stats": OrderedDict(),
-            "stat_keys": set(),
-        }
-
-        # Grab the data from the first row of per-level gem data.
-        last = level_data[0]
-
-        for data in level_data[1:]:
-            for key in list(static["columns"]):
-                in_last = key in last
-                in_data = key in data
-                if not in_last and not in_data:
-                    continue
-                if in_last != in_data or last[key] != data[key]:
-                    static["columns"].remove(key)
-                    dynamic["columns"].add(key)
-            for key in list(static["stats"]):
-                in_last = key in last["stats"]
-                in_data = key in data["stats"]
-                if not in_last and not in_data:
-                    continue
-
-                # Consider a stat dynamic if it changes presence
-                # or value between levels.
-                if in_last != in_data or (
-                    last["stats"][key]["values"] != data["stats"][key]["values"]
-                ):
-                    del static["stats"][key]
-                    dynamic["stats"][key] = None
-                    dynamic["stat_keys"].update(
-                        last["stats"].get(key, data["stats"].get(key))["stats"]
-                    )
-            last = data
-
-        # GrantedEffectStatSets.dat64
-        const_data = defaultdict()
-        const_tr_stats = self._translate_stats(
-            [
-                stat
-                for stat in dict.fromkeys(const_stats + impl_stats)
-                if stat not in dynamic["stat_keys"]
-            ],
-            dict(stat_values(stat_set)),
-            tf,
-            const_data,
-            stat_order,
-        )
-
-        # Later code that generates the infobox expects static stats to be in static,
-        # and to have values in level 0 of the gem.
-        # It also expects them to be in the master list in stat_key_order
-        for tr_stat in const_tr_stats:
-            static["stats"][tr_stat] = const_tr_stats[tr_stat]
-            static["stat_keys"].update(const_data["stats"][tr_stat]["stats"])
-            level_data[0]["stats"][tr_stat] = const_data["stats"][tr_stat]
-            stat_key_order["stats"][tr_stat] = const_tr_stats[tr_stat]
-
-        stat_key_order["stats"] = OrderedDict(
-            sorted(
-                sorted(stat_key_order["stats"].items(), key=lambda item: item[0]),
-                key=lambda item: stat_order[item[0]],
-            )
-        )
-
-        # Copy BaseDuration Data to skill_level's 'BaseDuration' node where the infobox expects it
-        # Add 'BaseDuration' to the list of dynamic columns.
-        if "base_skill_effect_duration" in dynamic["stats"]:
-            dynamic["columns"].add("BaseDuration")
-            for row in level_data:
-                if "base_skill_effect_duration" in row["stats"]:
-                    row["BaseDuration"] = row["stats"]["base_skill_effect_duration"]["values"][0]
-        elif "base_skill_effect_duration" in static["stats"]:
-            static["columns"].add("BaseDuration")
-            level_data[0]["BaseDuration"] = level_data[0]["stats"]["base_skill_effect_duration"][
-                "values"
-            ][0]
-
-        #
-        # Special Static Stats like Costs or Duration
-        #
-
-        # Don't add columns that are zero/default
-        for column, column_data in self._SKILL_COLUMN_MAP:
-            if column not in static["columns"]:
-                continue
-
-            default = column_data.get("default")
-            raw_value = level_data[0].get(column)
-            if raw_value is None or raw_value == default:
-                continue
-
-            df = column_data.get("skip_active")
-            if df is not None and not gra_eff["IsSupport"]:
-                continue
-            infobox["static_" + column_data["template"]] = column_data["format"](raw_value)
-
-        # Normal stats
-        # TODO: Loop properly - some stats not available at level 0
-        stats = []
-        values = []
-        lines = []
-        for key in stat_key_order["stats"]:
-            if key in static["stats"]:
-                try:
-                    sdict = level_data[0]["stats"][key]
-                except KeyError:
-                    sdict = level_data[-1]["stats"][key]
-                line = (
-                    None
-                    if any(stat_key in dynamic["stat_keys"] for stat_key in sdict["stats"])
-                    else sdict["line"]
-                )
-                stats.extend(sdict["stats"])
-                values.extend(sdict["values"])
-            elif key in dynamic["stats"]:
-                try:
-                    stat_dict_max = level_data[max_level - 1]["stats"][key]
-                except (KeyError, IndexError):
-                    maxerr = True
-                else:
-                    maxerr = False
-
-                # Stat was 0
-                try:
-                    stat_dict = (level_data[first]["stats"] or {})[key]
-                except (KeyError, IndexError):
-                    minerr = True
-                else:
-                    minerr = False
-
-                range_stat_ids: list[str]
-                if not maxerr and not minerr:
-                    range_stat_ids = cast(list[str], stat_dict["stats"])
-                elif maxerr and not minerr:
-                    range_stat_ids = cast(list[str], stat_dict["stats"])
-                    stat_dict_max = {"values": [0] * len(range_stat_ids)}
-                elif not maxerr and minerr:
-                    range_stat_ids = cast(list[str], stat_dict_max["stats"])
-                    stat_dict = {"values": [0] * len(range_stat_ids)}
-                elif maxerr and minerr:
-                    warn(f'{msg_name}: no minimum or maximum level value for "{key}".')
-                    continue
-
-                tr_values: list[StatValue] = []
-                for j, value in enumerate(stat_dict["values"]):
-                    tr_values.append(StatRange(value, stat_dict_max["values"][j]))
-
-                # Should only be one
-                line = tf.get_translation(range_stat_ids, tr_values, lang=self.lang)
-                line = line[0] if line else ""
-
-            if line:
-                lines.append(line)
-
-        self._write_stats(infobox, zip(stats, values, strict=False), "static_")
-
-        primary_text = parser.process_keywords(self._format_lines(lines))
-        meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
-        sections = self._stat_sections(
-            gra_eff,
-            gem_effect,
-            tf,
-            gra_eff_stats_pl[first:max_level],
-            primary_text,
-            meta_tooltip=meta_tooltip,
-            translation_path=act_skill["StatDescription"] if act_skill else None,
-        )
-        if gem_item:
-            for i, (label, text, is_support) in enumerate(sections, 1):
-                if label:
-                    infobox[f"skill_section{i}_name"] = self._section_label(label)
-                if is_support:
-                    infobox[f"skill_section{i}_kind"] = "support"
-                infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
-        else:
-            infobox["stat_text"] = self._format_lines(
-                f"'''{label}'''<br>{text}" if label else text for label, text, _ in sections
-            )
-
-        #
-        # Output handling for progression
-        #
-
-        req_levels = {}
-        if skill_gem and not gra_eff["IsSupport"]:
-            req_levels = level_axis(
-                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
-                    skill_gem["ItemExperienceType"], ()
-                ),
-                "ItemCurrentLevel",
-            )
-
-        for level, row in zip(display_levels[:20], level_data[:20], strict=True):
-            prefix = f"level{level}"
-            infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
-            prefix += "_"
-
-            if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
-                infobox[prefix + "level_requirement"] = requirement["Level"]
-
-                for attr, field in (
-                    ("Str", "strength_requirement"),
-                    ("Dex", "dexterity_requirement"),
-                    ("Int", "intelligence_requirement"),
-                ):
-                    if skill_gem[attr]:
-                        infobox[prefix + field] = gem_stat_requirement(
-                            requirement["Level"], skill_gem[attr]
-                        )
-
-            # Column handling
-            for column, column_data in self._SKILL_COLUMN_MAP:
-                if column not in dynamic["columns"] or row[column] is None:
-                    continue
-                if "condition" in column_data and not column_data["condition"](row[column]):
-                    continue
-                # Removed the check of defaults on purpose, makes sense
-                # to add the info since it is dynamically changed
-                infobox[prefix + column_data["template"]] = column_data["format"](row[column])
-
-            # Stat handling
-            lines = []
-            values = []
-            stats = []
-            for key in stat_key_order["stats"]:
-                if key not in dynamic["stats"]:
-                    continue
-
-                try:
-                    stat_dict = row["stats"][key]
-                # No need to add stat that don't exist at specific levels
-                except KeyError:
-                    continue
-                # Don't add empty lines
-                if stat_dict["line"]:
-                    lines.append(stat_dict["line"])
-                stats.extend(stat_dict["stats"])
-                values.extend(stat_dict["values"])
-            if lines:
-                infobox[prefix + "stat_text"] = parser.strip_keywords(self._format_lines(lines))
-            self._write_stats(
-                infobox,
-                [
-                    (s, v)
-                    for s, v in zip(stats, values, strict=False)
-                    if s not in static["stat_keys"]
-                ],
-                prefix,
-            )
 
     def _section_label(self, label: str) -> str:
         # Conditional supports can grant both an attack and a spell of the same name.

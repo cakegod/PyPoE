@@ -51,6 +51,11 @@ class ParserPrimitives:
     _ICON_MAX_DIMENSION: ClassVar[int]
     _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]]
 
+    def _index_for(self, table_name: str, column: str):
+        table = self.rr[table_name]
+        table.ensure_index(column)
+        return table.index[column]
+
     def _column_index_filter(
         self,
         dat_file_name: str,

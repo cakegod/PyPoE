@@ -47,8 +47,8 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def parserobj(poe1_data, poe_version):
-    args = Namespace(data_root=poe1_data, dat_version=poe_version, store_images=False)
+def parserobj(poe1_data):
+    args = Namespace(data_root=poe1_data, store_images=False)
     return parser.BaseParser(base_path=poe1_data, parsed_args=args)
 
 

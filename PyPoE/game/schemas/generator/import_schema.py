@@ -73,13 +73,6 @@ def add_arguments(parser: ArgumentParser) -> None:
         required=True,
         help="Output Python module or - for stdout",
     )
-    parser.add_argument(
-        "--adapt-version",
-        nargs="+",
-        choices=[k.name.lower() for k in VIRTUAL_FIELDS],
-        default=[],
-        help="Adapt the input schema to be compatible with another spec",
-    )
 
 
 def generate(args: Namespace) -> None:
@@ -97,8 +90,8 @@ def generate(args: Namespace) -> None:
     if not isinstance(getattr(data, "tables", None), list):
         raise ValueError(f"{origin}: expected a JSON object with a tables list.")
     tables = sorted((t for t in data.tables if t.validFor & args.game), key=lambda t: t.name)
-    versions = (VERSION[name.upper()] for name in args.adapt_version)
-    adapters = {version: schemas.load(version=version) for version in versions}
+    version = VERSION.POE2 if args.game == 2 else VERSION.GENERATED
+    schema = schemas.load(version=version)
     lines = [
         '"""Generated from poe-tool-dev/dat-schema with pypoe data schema."""',
         "",
@@ -120,7 +113,7 @@ def generate(args: Namespace) -> None:
                 source.add(field)
                 lines.append(f"                {_field(name, field, column)},")
         lines.append("            ),")
-        virtual = _virtual_fields(table.name, source, adapters)
+        virtual = _virtual_fields(table.name, source, schema)
         if virtual:
             lines.append("            virtual_fields=(")
             for alias in virtual.values():
@@ -203,16 +196,10 @@ def _common_aliases(name: str) -> Iterator[str]:
             yield base.removesuffix(suffix) + number
 
 
-def _virtual_fields(
-    table: str, source: set[str], adapters: dict[VERSION, Specification]
-) -> dict[str, VirtualField]:
-    virtual = {}
-    for version, schema in adapters.items():
-        for field in VIRTUAL_FIELDS[version].get(table, ()):
-            virtual[field.name] = field
-        spec = schema.get(f"{table}.dat")
-        if spec is None:
-            continue
+def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict[str, VirtualField]:
+    """Carry the selected game's aliases forward when their columns still exist."""
+    virtual = {field.name: field for field in VIRTUAL_FIELDS[schema.sequel].get(table, ())}
+    if spec := schema.get(f"{table}.dat"):
         for name in spec.fields:
             if name in source or name in virtual:
                 continue

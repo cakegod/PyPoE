@@ -16,14 +16,6 @@ def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
     )
 
 
-def add_schema(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--schema",
-        choices=("stable", "generated", "alpha", "beta", "poe2"),
-        help="Override the DAT schema for the selected game",
-    )
-
-
 def _download(args: argparse.Namespace) -> int:
     from PyPoE.cli import fetch
 
@@ -139,8 +131,7 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
         help=f"Use the bundled layout for this PoE 2 build (default: {DEFAULT_BUILD.value})",
     )
     add_game(tables)
-    add_schema(tables)
-    tables.set_defaults(func=list_tables, needs_config=True)
+    tables.set_defaults(func=list_tables)
 
     for kind, label, export, example in (
         ("uniques", "unique item", "export unique", "hail"),

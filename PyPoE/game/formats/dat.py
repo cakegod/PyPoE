@@ -29,6 +29,7 @@ from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.identity import Language, RowId, TableName
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
+from PyPoE.game.schemas import load
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Field as SpecField
 from PyPoE.game.schemas.fields import (
@@ -37,7 +38,6 @@ from PyPoE.game.schemas.fields import (
     TableSpec,
     is_list_field_type,
 )
-from PyPoE.game.schemas.poe1 import stable as stable
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
@@ -801,7 +801,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
     def __init__(
         self,
         raise_error_on_missing_relation: bool = False,
-        specification: Specification = stable.specification,
+        specification: Specification | None = None,
         language: Language | None = None,
         *args,
         relation_columns: RelationColumns | None = None,
@@ -812,6 +812,8 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         self._relation_columns: RelationColumns | None = relation_columns
         self._defer_relations = defer_relations
         self._tables: dict[str, Table | None] = {}
+        if specification is None:
+            specification = load()
         self.specification = specification
         self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)

@@ -1,8 +1,7 @@
-from PyPoE.game import constants
 from PyPoE.game.schemas.fields import Alias, VirtualField, Zip
 
-VIRTUAL_FIELDS: dict[constants.VERSION, dict[str, list[VirtualField]]] = {
-    constants.VERSION.STABLE: {
+VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
+    1: {
         "AfflictionStartDialogue": [Alias("Achievements", "NecropolisAchievements")],
         "AlternatePassiveSkills": [Alias("Icon_DDSFile", "DDSIcon")],
         "AncestralTrialTribes": [Alias("NPC", "NPCHub")],
@@ -174,7 +173,7 @@ VIRTUAL_FIELDS: dict[constants.VERSION, dict[str, list[VirtualField]]] = {
             Alias("GemEffects", "GemVariants"),
         ],
     },
-    constants.VERSION.POE2: {
+    2: {
         # when a column is renamed in the schema add it here with Alias(<old name>, <new name>)
         "AddBuffToTargetVarieties": [Alias("StatsKeys", "Stats1Keys")],
         "BuffDefinitions": [Alias("BinaryStats", "GrantedFlags")],

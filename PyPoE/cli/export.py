@@ -16,9 +16,8 @@ from PyPoE.cli.arguments import (
     write_output,
 )
 from PyPoE.cli.console import console
-from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
+from PyPoE.cli.data_commands import add_game, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
-from PyPoE.table_export.command import schema_version
 
 if TYPE_CHECKING:
     from PyPoE.wiki.poe2.page import PageResult
@@ -271,7 +270,6 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     ):
         json_options.add_argument(flag, action="store_true", help=help_text)
     add_game(table)
-    add_schema(table)
     add_data_arguments(table)
     table.set_defaults(func=_tables, needs_config=True)
 
@@ -485,7 +483,6 @@ def _pages(args: argparse.Namespace) -> int:
     args.english_file_link = getattr(args, "english_file_link", True)
     workspace = str(image_dir.expanduser()) if image_dir is not None else "."
     if args.game == 1:
-        args.dat_version = schema_version(args.game, None)
         args.data_root = str(
             resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch)
         )

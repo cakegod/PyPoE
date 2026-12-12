@@ -40,17 +40,9 @@ def load(
     if validate is None:
         validate = path is not None
     if path is None:
-        if version not in (
-            constants.VERSION.STABLE,
-            constants.VERSION.BETA,
-            constants.VERSION.ALPHA,
-            constants.VERSION.GENERATED,
-            constants.VERSION.POE2,
-        ):
-            raise ValueError(f"Unknown version or version currently not supported: {version}")
-        schema_name = (
-            "poe2" if version == constants.VERSION.POE2 else f"poe1.{version.name.lower()}"
-        )
+        if version not in (constants.VERSION.GENERATED, constants.VERSION.POE2):
+            raise ValueError(f"Unknown schema version: {version}")
+        schema_name = "poe2" if version == constants.VERSION.POE2 else "poe1"
         module = importlib.import_module(f"{__package__}.{schema_name}")
         if reload:
             module = importlib.reload(module)

@@ -1,11 +1,11 @@
 import pytest
 
 from PyPoE.game.constants import VERSION
-from PyPoE.game.formats.dat import Table
+from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
 
 
-@pytest.mark.parametrize("version", [VERSION.STABLE, VERSION.GENERATED, VERSION.POE2])
+@pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
 def test_bundled_schema_references_and_binary_layouts(version):
     spec = load(version=version, validate=True)
     for name in spec:
@@ -33,12 +33,11 @@ def test_poe2_client_layouts(build, reward_size, passive_size):
     assert "VeiledModArt.dat" not in load_for_poe2_patch("0.5.5.10")
 
 
-def test_preview_schemas_are_independent():
-    alpha = load(version=VERSION.ALPHA, validate=True)
-    beta = load(version=VERSION.BETA, validate=True)
-    assert alpha.as_dict() == beta.as_dict()
-    table = "BestiaryFamilies.dat"
-    assert len(alpha[table].fields) == 13
-    assert alpha[table].fields["Id"] is not beta[table].fields["Id"]
-    assert load(version=VERSION.BETA, reload=True) is not beta
-    assert load(version=VERSION.ALPHA) is alpha
+def test_default_schema_is_the_current_poe1_client(tmp_path):
+    current = load(version=VERSION.GENERATED)
+    assert load() is current
+    assert RelationalReader(path_or_file_system=str(tmp_path)).specification is current
+    assert current.sequel == 1
+    assert "Stats" in current["ModType.dat"].fields
+    assert current["Mods.dat"].fields["HASH16"].type == "ushort"
+    assert load(reload=True) is not current

@@ -431,12 +431,13 @@ pass looked at the PoE 2 layer and the shared package.
 | --- | ---: | ---: |
 | `game/simulation/mods.py` | 362 | 40 |
 | `wiki/wikitext.py` | 136 | 97 |
-| `game/formats/dat.py` | 940 | 936 |
+| `game/formats/dat.py` | 940 | 925 |
 | `game/formats/_passive_graph.py` | 365 | 353 |
 | `game/formats/translations.py` | 3,118 | 2,127 |
 | `game/formats/translation_quantifiers.py` | — | 748 |
 | `wiki/poe1/parser.py` | 482 | 477 |
 | `wiki/poe1/lua.py` | 1,093 | 1,092 |
+| `wiki/lua_tokens.py` | 46 | 38 |
 
 Deleted: the spawn chance calculator, mod lookup, translation helper, spawn
 weight and spawnable mod list (322 production lines and 245 test lines); the

@@ -9,6 +9,16 @@ from difflib import get_close_matches
 from pathlib import Path
 from typing import NoReturn
 
+from PyPoE.cli.console import console
+from PyPoE.support.atomic import atomic_output
+
+
+class Words(argparse.Action):
+    """Accept a single name or phrase with or without shell quotes."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, " ".join(values))
+
 
 def output_directory(value: str | Path) -> Path:
     path = Path(value).expanduser()
@@ -28,6 +38,21 @@ def file_or_stdout(path: Path | None) -> Path | None:
     return path
 
 
+def write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_output(path) as temporary:
+        temporary.write_text(text, encoding="utf-8")
+
+
+def write_output(text: str, path: Path | None) -> None:
+    """Print or save the same newline-terminated text."""
+    if path is None:
+        print(text)
+    else:
+        write_text(path, text + "\n")
+        console(f"Saved to {path}")
+
+
 class HelpFormatter(argparse.HelpFormatter):
     """Keep usage short, with full flag details in the sections below it."""
 
@@ -39,6 +64,8 @@ class HelpFormatter(argparse.HelpFormatter):
             for action in actions:
                 if isinstance(action, argparse._SubParsersAction):
                     parts.append("COMMAND ...")
+                elif isinstance(action, Words):
+                    parts.append(f"[{action.metavar}]" if action.nargs == "*" else action.metavar)
                 elif not action.option_strings:
                     parts.append(self._format_args(action, action.dest))
                 elif action.required:
@@ -194,11 +221,6 @@ class CommandParser(argparse.ArgumentParser):
         elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
             if near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
                 hint = f"Did you mean '{near[0]}'?"
-        elif message.startswith("unrecognized arguments: ") and self.prog in {
-            "pypoe gem export",
-            "pypoe gem inspect",
-        }:
-            hint = f'Quote gem names with spaces. Example: {self.prog} "Ice Nova"'
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 
     def _load(self) -> None:

@@ -173,7 +173,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
         Index within the translation file
     """
 
-    __slots__ = ["languages", "ids", "identifier", "tf_index", "quality_only"]
+    __slots__ = ["languages", "ids", "identifier", "tf_index", "quality_only", "_localization_hash"]
 
     _REPR_EXTRA_ATTRIBUTES = OrderedDict((("ids", None),))
 
@@ -185,6 +185,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
         self.identifier: str | None = identifier
         self.tf_index: int = tf_index
         self.quality_only = False
+        self._localization_hash: int | None = None
         self.parent = parent
 
     def __eq__(self, other: object) -> bool:
@@ -1484,6 +1485,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
         offset = ids.end()
         while True:
             following = regex_lang.search(data, offset, end)
+            # A change in another language makes this an override, even if the
+            # selected text is identical. Its position determines skill stat order.
+            if selected and language == "English" and following:
+                translation._localization_hash = hash(data[following.start() : end].strip())
             if selected is None or language in ("English", selected):
                 group = TranslationLanguage(language, parent=translation)
                 self._read_strings(data, offset, following.start() if following else end, group)
@@ -1625,7 +1630,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
         for previous in existing:
             if previous.quality_only != translation.quality_only:
                 continue
-            if translation == previous:
+            if (
+                translation == previous
+                and translation._localization_hash == previous._localization_hash
+            ):
                 return
             if translation.ids == previous.ids:
                 self._hash[translation_id] = [

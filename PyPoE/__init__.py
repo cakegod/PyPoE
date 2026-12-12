@@ -1,7 +1,4 @@
-"""Library init
-
-Library Init
-"""
+"""Path of Exile game data and wiki tools."""
 
 import os
 from importlib.metadata import PackageNotFoundError, version

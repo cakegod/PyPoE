@@ -20,16 +20,13 @@ The installed package remains `PyPoE`. New code should use the current names:
 | `PyPoE/game/schemas/` | Schema definitions, PoE 1 versions under `poe1/`, the PoE 2 schema, and the generator |
 | `PyPoE/game/constants/` and `simulation/` | Game enums and simulation helpers |
 | `PyPoE/resources/` | Bundled wiki data, organized by game |
-| `PyPoE/support/` and `legacy_ui/` | General utilities and the optional legacy desktop UI |
+| `PyPoE/support/` | General utilities |
 | `tests/unit/`, `tests/integration/`, `tests/live/` | Unit tests, workflows, and opt-in network tests |
 | `tools/`, `docs/guides/`, `docs/history/` | Operational scripts, current guides, and historical reports |
 
-Use `uv sync --locked` from the checkout before running tools or tests. The
-published CLI names have not changed. Former Python import paths still resolve
-through a compatibility bridge, but use the feature-based paths above in new
-code. For example, `PyPoE.poe.file.dat` becomes `PyPoE.game.formats.dat`, and
-`PyPoE.cli.exporter.poe2wiki.parsers.item` becomes
-`PyPoE.wiki.poe2.items`.
+Use the package names above when migrating older clients. For example,
+import DAT readers from `PyPoE.game.formats.dat` and PoE 2 item builders
+from `PyPoE.wiki.poe2.items`.
 
 ## How does this work?
 
@@ -39,12 +36,6 @@ These tools rely on specification files which are able to parse and read the `*.
 
 More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE/)
 
-
-## Overview
-
-* Library toolkit for programmers (PyPoE/poe)
-* UI based on Qt for browsing the game files (currently not working) -- marked for deprecation
-* CLI interface for extracting/exporting data (for the wiki, more TBD)
 
 ## Getting Started
 
@@ -79,7 +70,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
     Parser property tests use Hypothesis and are part of the offline suite.
     `uv run --locked --extra parquet ty check` checks the entire repository,
-    including tests, tools, generated schemas, and archived UI. PyArrow is
+    including tests, tools, and generated schemas. PyArrow is
     installed for type checking, not required for normal use. The tracked
     `.quality/ty-baseline.json` allows known diagnostics only; new errors and
     warnings fail CI and the pre-push hook. To shrink the baseline after fixing
@@ -88,8 +79,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
     `uv run --locked ruff check .` runs linting. Use `ruff check --fix .`
     for safe auto-fixes and `ruff format .` for formatting. CI and commit hooks
-    check rather than rewriting files. Archived Qt UI remains excluded from
-    Ruff, but not from type checking.
+    report issues without rewriting files.
 
     Do not use `typing.Any` to silence an error. Give internal data a concrete
     type (for example a `TypedDict` for builder inputs or a `Protocol` for a
@@ -167,8 +157,6 @@ VSCode has some great integrations with all this tooling. In order for you to be
 
 ## Common problems & advisory
 --------
-* **GUI code**: UI will be reworked for bundle support and is not functional at the moment
-
 * **Running on Windows**: On Windows 10 machines there seems to a be bug in the Python installation that prevents arguments being passed to the command line interface; you can identify this issue if you get a "help" listing if you supplied more then 1 argument. See [this on stack overflow](https://stackoverflow.com/questions/2640971/windows-is-not-passing-command-line-arguments-to-python-programs-executed-from-t) for possible solutions
 
 * **Merging older branches**: merging branches created before the repository was formatted will result in a lot of merge conflicts. The following process can help to reduce conflicts:
@@ -205,7 +193,6 @@ git merge dev
 
 ## Credits - Libraries
 -------
-* [pyside2](https://wiki.qt.io/Qt_for_Python) ([pypi](https://pypi.org/project/PySide2/))
 * [configobj](https://configobj.readthedocs.io/) ([pypi](https://pypi.org/project/configobj/))
 * colorama ([pypi](https://pypi.org/project/colorama/))
 * sphinx ([pypi](https://pypi.org/project/sphinx/))

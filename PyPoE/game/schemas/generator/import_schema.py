@@ -102,11 +102,13 @@ def generate(args: Namespace) -> None:
         name = f"{table.name}.dat"
         lines.extend([f"        {name!r}: TableSpec(", "            fields=("])
         counts: Counter[str] = Counter()
+        source = set()
         for column in table.columns:
             for field in _column_names(column, counts):
+                source.add(field)
                 lines.append(f"                {_field(name, field, column)},")
         lines.append("            ),")
-        virtual = _virtual_fields(table, adapters)
+        virtual = _virtual_fields(table.name, source, adapters)
         if virtual:
             lines.append("            virtual_fields=(")
             for alias in virtual.values():
@@ -184,14 +186,13 @@ def _common_aliases(name: str) -> Iterator[str]:
 
 
 def _virtual_fields(
-    table: SimpleNamespace, adapters: dict[VERSION, Specification]
+    table: str, source: set[str], adapters: dict[VERSION, Specification]
 ) -> dict[str, VirtualField]:
-    source = {column.name for column in table.columns if column.name}
     virtual = {}
     for version, schema in adapters.items():
-        for field in VIRTUAL_FIELDS[version].get(table.name, ()):
+        for field in VIRTUAL_FIELDS[version].get(table, ()):
             virtual[field.name] = field
-        spec = schema.get(f"{table.name}.dat")
+        spec = schema.get(f"{table}.dat")
         if spec is None:
             continue
         for name in spec.fields:
@@ -203,4 +204,16 @@ def _virtual_fields(
         for name, field in spec.virtual_fields.items():
             if name not in source:
                 virtual.setdefault(name, field)
-    return virtual
+
+    # Each virtual column must ultimately resolve to physical columns. A schema
+    # can omit whole groups, or supply a real column with a former alias's name.
+    available = source.copy()
+    while ready := {
+        name
+        for name, field in virtual.items()
+        if name not in available and all(key in available for key in field.fields)
+    }:
+        available.update(ready)
+    return {
+        name: field for name, field in virtual.items() if name in available and name not in source
+    }

@@ -176,13 +176,6 @@ class MapsParser(ItemsParser):
         else:
             infobox["map_area_level"] = map_data["Regular_WorldAreasKey"]["AreaLevel"]
 
-        """# Regular items are handled in the main function
-        if map_data['Tier'] < 17:
-            self._process_purchase_costs(
-                self.rr['MapPurchaseCosts.dat64'].index['Tier'][map_data['Tier']],
-                infobox
-            )"""
-
     _type_map = poe1_component(
         "Maps.dat64",
         columns=(

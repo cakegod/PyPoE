@@ -132,8 +132,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         "InstanceLocalItem",
     )
 
-    _DROP_DISABLED_ITEMS_BY_ID = set()  # Leave empty
-
     _titles = TITLES
     _exclusions = EXCLUSIONS
 
@@ -1186,6 +1184,9 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
         return
 
+    def _conflict_name(self, infobox, base_item_type, rr, language):
+        return base_item_type["Name"]
+
     def _conflict_quest_items(self, infobox, base_item_type, rr, language):
         qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/", "")
         match = re.match(r"(?:SkillBooks|Act[0-9]+)/Book-(?P<id>.*)", qid)
@@ -1230,61 +1231,11 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
         return
 
-    def _conflict_hideout_doodad(self, infobox, base_item_type, rr, language):
-        try:
-            ho = rr["HideoutDoodads.dat64"].index["BaseItemTypesKey"][base_item_type.rowid]
-        except KeyError:
-            return
-
-        # This is not perfect, but works currently.
-        if ho["HideoutNPCsKey"]:
-            if game_id(base_item_type).startswith("Metadata/Items/Hideout/HideoutWounded"):
-                name_fmt = self._LANG[self._language]["decoration_wounded"]
-            else:
-                name_fmt = self._LANG[self._language]["decoration"]
-            name = name_fmt % (
-                base_item_type["Name"],
-                ho["HideoutNPCsKey"]["Hideout_NPCsKey"]["ShortName"],
-                ho["MasterLevel"],
-            )
-            infobox["inventory_icon"] = name
-            return name
-        elif game_id(base_item_type).startswith("Metadata/Items/Hideout/HideoutTotemPole"):
-            # Ingore the test doodads on purpose
-            if game_id(base_item_type).endswith("Test"):
-                return
-
-            return base_item_type["Name"]
-
-    def _conflict_map_fragments(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_divination_card(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_labyrinth_map_item(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_misc_map_item(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
     def _conflict_delve_socketable_currency(self, infobox, base_item_type, rr, language):
         return
 
-    def _conflict_delve_stackable_socketable_currency(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_atlas_region_upgrade(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
     def _conflict_incubator(self, infobox, base_item_type, rr, language):
         return
-
-    def _conflict_incubator_stackable(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_breachstone(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
 
     def _conflict_tincture(self, infobox, base_item_type, rr, language):
         if base_item_type.rowid in rr["Tinctures.dat64"].index["BaseItem"]:
@@ -1293,31 +1244,25 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     _conflict_resolver_map = {
         "Active Skill Gem": _conflict_active_skill_gems,
         "QuestItem": _conflict_quest_items,
-        # TODO: Make a new doodad resolver that doesn't rely on 'HideoutNPCsKey'
-        # 'HideoutDoodad': _conflict_hideout_doodad,
-        "MapFragment": _conflict_map_fragments,
-        "DivinationCard": _conflict_divination_card,
-        "LabyrinthMapItem": _conflict_labyrinth_map_item,
-        "MiscMapItem": _conflict_misc_map_item,
+        "MapFragment": _conflict_name,
+        "DivinationCard": _conflict_name,
+        "LabyrinthMapItem": _conflict_name,
+        "MiscMapItem": _conflict_name,
         "DelveSocketableCurrency": _conflict_delve_socketable_currency,
-        "DelveStackableSocketableCurrency": _conflict_delve_stackable_socketable_currency,
-        "AtlasRegionUpgradeItem": _conflict_atlas_region_upgrade,
+        "DelveStackableSocketableCurrency": _conflict_name,
+        "AtlasRegionUpgradeItem": _conflict_name,
         "Incubator": _conflict_incubator,
-        "IncubatorStackable": _conflict_incubator_stackable,
-        "Breachstone": _conflict_breachstone,
+        "IncubatorStackable": _conflict_name,
+        "Breachstone": _conflict_name,
         "Tincture": _conflict_tincture,
     }
 
-    def _process_purchase_costs(self, source, infobox):
-        for rarity in constants.RARITY:
-            if rarity.id >= 5:
-                break
-            # for i, (item, cost) in enumerate(
-            #         source[rarity.name_lower.title() + 'Purchase'],
-            #         start=1):
-            #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
-            #     infobox[prefix + '_name'] = item['Name']
-            #     infobox[prefix + '_amount'] = cost
+    # for i, (item, cost) in enumerate(
+    #         source[rarity.name_lower.title() + 'Purchase'],
+    #         start=1):
+    #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
+    #     infobox[prefix + '_name'] = item['Name']
+    #     infobox[prefix + '_amount'] = cost
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = game_id(base_item_type)
@@ -1397,13 +1342,11 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
         for base_item_type in items:
             cls_id = game_id(base_item_type["ItemClassesKey"])
-            m_id = game_id(base_item_type)
 
             self._print_item_rowid(len(items), base_item_type)
 
             base_fields = OrderedDict()
             self._process_base_item_type(base_item_type, base_fields)
-            self._process_purchase_costs(base_item_type, base_fields)
 
             components = self._cls_map.get(cls_id, ())
             for infobox in self._item_variants(base_fields, base_item_type, components):
@@ -1424,10 +1367,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                         infobox[key] = self._english_reader()["BaseItemTypes.dat64"][
                             base_item_type.rowid
                         ]["Name"]
-
-                # putting this last since it's usually manually added
-                if m_id in self._DROP_DISABLED_ITEMS_BY_ID:
-                    infobox["drop_enabled"] = False
 
                 inventory_icon = infobox.get("inventory_icon") or page
                 if ":" in inventory_icon:

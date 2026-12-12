@@ -81,7 +81,9 @@ class _Translation:
 def _translate(
     tf: TranslationFile, language: str, stats: StatValues, missing: type[Warning]
 ) -> dict[StatIds, _Translation]:
-    result = tf.get_translation(stats.tags, dict(stats.values), full_result=True, lang=language)
+    if not stats.tags:
+        return {}
+    result = tf.get_translation(stats.tags, stats.values, full_result=True, lang=language)
     groups: dict[StatIds, _Translation] = {}
     for ids, values, text, order in zip(
         result.found_ids, result.values, result.found_lines, result.tf_indices, strict=True
@@ -123,8 +125,10 @@ def skill_progression(
     for level in levels:
         attributes: dict[str, object] = {}
         if level.effect is not None:
-            attributes.update((key, level.effect[key]) for key in effect_fields)
-        attributes.update((key, level.stats[key]) for key in stat_fields)
+            for key in effect_fields:
+                attributes[key] = level.effect[key]
+        for key in stat_fields:
+            attributes[key] = level.stats[key]
         fields.append(attributes)
         groups = _translate(tf, language, base.at_level(level.stats), missing)
         order.update((ids, group.order) for ids, group in groups.items())

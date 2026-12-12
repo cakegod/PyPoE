@@ -81,7 +81,7 @@ def article_fields(text: str) -> dict[str, str]:
 
 def require_guided_item(fields: Mapping[str, str]) -> None:
     if "gem_format" in fields or fields.get("class_id") in GEM_ITEM_CLASSES:
-        raise ValueError("Gem infobox: regenerate with 'pypoe export gem' and merge manually")
+        raise ValueError("Gem infobox: regenerate with 'pypoe gem export' and merge manually")
 
 
 def item_identity(fields: Mapping[str, str]) -> str:
@@ -122,7 +122,7 @@ def review_article(
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}
     if fields and ("gem_format" in before or "gem_format" in after):
         raise ValueError(
-            "Compact gem infobox: regenerate with 'pypoe export gem' and merge manually"
+            "Compact gem infobox: regenerate with 'pypoe gem export' and merge manually"
         )
     _check_identity(before, item_id, gem_only=gem_only)
     _check_identity(after, item_id, gem_only=gem_only)

@@ -106,7 +106,7 @@ def release_memory(level: int = 2, trim: bool = True) -> None:
 
 def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     parser.description = "Render the PoE 2 release export suite offline; never edits the wiki."
-    parser.epilog = "Example:\n  pypoe export all --patch BUILD --output-dir out"
+    parser.epilog = "Example:\n  pypoe export all -o out"
     parser.add_argument(
         "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
     )
@@ -114,7 +114,12 @@ def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
         "--fail-fast", action="store_true", help="Stop at the first builder or render failure"
     )
     parser.add_argument(
-        "--output-dir", type=Path, help="Write pages and a manifest here (default: summary only)"
+        "-o",
+        "--output",
+        dest="output_dir",
+        metavar="DIR",
+        type=Path,
+        help="Write pages and a manifest here (default: summary only)",
     )
     parser.set_defaults(func=run_batch, needs_config=True)
 

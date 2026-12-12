@@ -7,13 +7,13 @@ from tempfile import TemporaryDirectory
 
 from PyPoE.cli.card_art import CdnFileSystem
 from PyPoE.cli.console import console
-from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.fetch import FetchGame, pinned_index_sha256
-from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds, get_language
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
-from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, GEM_ITEM_CLASSES, format_gem_infobox
+from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, format_gem_infobox
+from PyPoE.wiki.poe2.gem_source import gem_variants, select_gem
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.runner import BuilderCommand
@@ -22,64 +22,31 @@ from PyPoE.wiki.poe2.runner import BuilderCommand
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("gem", metavar="NAME_OR_ID", help="Exact name or base metadata ID")
     parser.add_argument("--effect", metavar="ID", help="Select a granted-effect variant by ID")
-    parser.add_argument("--patch", required=True, type=PatchVersion.parse, metavar="BUILD")
     parser.add_argument(
-        "--data-dir", metavar="DIR", help="Use a local client of the specified build"
+        "-o",
+        "--output",
+        type=Path,
+        metavar="DIR",
+        help="Save wikitext and art in a new directory (may fetch official art); omit to print wikitext offline",
     )
-    parser.add_argument("-o", "--output-dir", required=True, type=Path, metavar="DIR")
     parser.set_defaults(func=export_gem_package, needs_config=True)
-
-
-def _variants(source: ItemsParser, base: DatRecord) -> tuple[DatRecord, ...]:
-    found = source.rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
-    return tuple(
-        v
-        for entry in found
-        for v in entry["GemEffects"]
-        if v is not None and v["GrantedEffect"] is not None and "[DNT" not in v["Name"]
-    )
-
-
-def select_gem(source: ItemsParser, query: str, effect: str | None) -> tuple[DatRecord, bool]:
-    by_id = query.casefold().startswith("metadata/")
-    matches = []
-    for base in source.rr["BaseItemTypes.dat64"]:
-        if game_id(base["ItemClass"]) not in GEM_ITEM_CLASSES:
-            continue
-        name = base["Name"]
-        if not name or "[DNT" in name or "[UNUSED" in name:
-            continue
-        match_base = game_id(base) == query if by_id else name.casefold() == query.casefold()
-        variants = _variants(source, base) if not by_id or (effect and match_base) else ()
-        if effect:
-            variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
-            if not variants:
-                continue
-        match_variant = not by_id and any(
-            v["Name"].casefold() == query.casefold() for v in variants
-        )
-        if match_base or match_variant:
-            matches.append((base, match_base))
-    if not matches:
-        raise ValueError(f"No matching PoE 2 gem: {query!r}")
-    if len(matches) > 1:
-        ids = ", ".join(game_id(base) for base, _ in matches)
-        raise ValueError(f"Ambiguous gem name {query!r}; use an exact metadata ID: {ids}")
-    return matches[0]
 
 
 def export_gem_package(args: argparse.Namespace) -> int:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     digest = pinned_index_sha256(root, args.patch)
-    output = args.output_dir.expanduser()
-    if output.exists() or output.is_symlink():
+    output = args.output.expanduser() if args.output else None
+    if output and (output.exists() or output.is_symlink()):
         raise ValueError(f"Gem package output already exists: {output}")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent) as temp:
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent if output else None) as temp:
         temp = Path(temp)
         context = DataContext(str(root), get_language(), args.patch)
-        fs = CdnFileSystem(root, temp / "bundles", FetchGame.POE2.cdn_url(args.patch))
-        context.file_system = fs
+        if output:
+            context.file_system = CdnFileSystem(
+                root, temp / "bundles", FetchGame.POE2.cdn_url(args.patch)
+            )
         args.gem_inventory = True
         args.include_gems = True
         args.store_images = False
@@ -87,13 +54,29 @@ def export_gem_package(args: argparse.Namespace) -> int:
         args.format = "template"
         command = BuilderCommand(ItemsParser, ItemsParser._export)
         source = command.open(".", args, context)
-        base, match_base = select_gem(source, args.gem, args.effect)
+        base, match_base = select_gem(source.rr, args.gem, args.effect)
         pages = command.build(source, args, [base])
+        selected = []
+        for page in pages:
+            if not isinstance(page.text, WikiCondition):
+                raise ValueError("Gem builder did not produce Item arguments")
+            data = dict(page.text.data)
+            if args.effect and data.get("skill_id") != args.effect:
+                continue
+            if not match_base and str(data["name"]).casefold() != args.gem.casefold():
+                continue
+            selected.append(data)
+        if not selected:
+            raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+        if not output:
+            print("\n\n".join(format_gem_infobox(data).rstrip() for data in selected))
+            return 0
+        fs = context.file_system
         package = temp / "package"
         package.mkdir()
         image_dir = package / "images"
         image_dir.mkdir()
-        variants = _variants(source, base)
+        variants = gem_variants(source.rr, base)
         index = fs.index
         if index is None:
             raise ValueError("Gem packages need the pinned build's Bundles2 index")
@@ -115,14 +98,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
                 "effect": owner,
             }
 
-        for page in pages:
-            if not isinstance(page.text, WikiCondition):
-                raise ValueError("Gem builder did not produce Item arguments")
-            data = dict(page.text.data)
-            if args.effect and data.get("skill_id") != args.effect:
-                continue
-            if not match_base and str(data["name"]).casefold() != args.gem.casefold():
-                continue
+        for data in selected:
             skill_id = data.get("skill_id")
             variant = next(
                 (
@@ -178,8 +154,6 @@ def export_gem_package(args: argparse.Namespace) -> int:
                             data["skill_icon"] = stem
             (package / filename).write_text(format_gem_infobox(data), encoding="utf-8")
             manifest.append({"infobox": filename, "effect": skill_id, "images": images})
-        if not manifest:
-            raise ValueError(f"No exportable gem infobox for {args.gem!r}")
         (package / "manifest.json").write_text(
             json.dumps(
                 {

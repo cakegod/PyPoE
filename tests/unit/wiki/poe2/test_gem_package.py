@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from PyPoE.cli.gem_package import select_gem
+from PyPoE.wiki.poe2.gem_source import select_gem
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 
 
@@ -27,17 +27,19 @@ def test_selects_distinct_gem_ids_and_named_variants():
     source = SimpleNamespace(
         rr={
             "BaseItemTypes.dat64": [first, second],
-            "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": variant_index}),
+            "SkillGems.dat64": SimpleNamespace(
+                index={"BaseItemType": variant_index}, ensure_index=lambda _: None
+            ),
         }
     )
     source = cast(ItemsParser, source)
     with pytest.raises(ValueError, match=r"Ambiguous gem name.*Metadata/Gem1, Metadata/Gem2"):
-        select_gem(source, "gem", None)
-    assert select_gem(source, "Metadata/Gem2", None) == (second, True)
-    assert select_gem(source, "named variant", None) == (first, False)
-    assert select_gem(source, "Gem", "VariantPlayer") == (first, True)
+        select_gem(source.rr, "gem", None)
+    assert select_gem(source.rr, "Metadata/Gem2", None) == (second, True)
+    assert select_gem(source.rr, "named variant", None) == (first, False)
+    assert select_gem(source.rr, "Gem", "VariantPlayer") == (first, True)
     with pytest.raises(ValueError, match="No matching"):
-        select_gem(source, "Named Variant", "BasePlayer")
+        select_gem(source.rr, "Named Variant", "BasePlayer")
 
 
 def test_legacy_bulk_writer_cannot_match_opted_in_article():

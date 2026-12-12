@@ -16,20 +16,19 @@ that checkout you can run `uv run pypoe` instead.
 ## Update a page
 
 ```bash
-pypoe update
+pypoe update preview "Crude Bow" -o edits.json
 ```
 
-Enter the exact PoE 2 game build and an existing wiki article title. PyPoE
-checks or downloads the data, identifies the item from the article's metadata
-and shows the proposed changes. Nothing is published unless you choose **yes**.
-The default is **No**. If you already know the build and title:
+Preview uses PoE 2 build `1.0.0.1` unless you pass `--patch BUILD`. It checks or
+downloads the data, identifies the item from the article metadata and shows the
+diff without logging in. Omit `-o edits.json` for a read-only diff with no plan.
+After reviewing the saved changes, explicitly publish them:
 
 ```bash
-pypoe update "Crude Bow" --patch X.Y.Z.BUILD
+pypoe update publish edits.json
 ```
 
-For your first run, start with one article. Use `--preview` to review without
-being asked to publish. The guided updater handles already-existing base-item
+The guided updater handles already-existing base-item
 articles that have a single identifiable `{{Item}}` block. It updates
 reviewable mechanical fields, not every field in the export. It does not
 create pages, replace article prose, delete old fields, rebuild Cargo tables
@@ -49,11 +48,11 @@ rather than overwriting the intervening edit.
 
 ## Update a gem
 
-Run `pypoe export gem NAME --patch BUILD -o DIR` to generate the compact
+Run `pypoe gem export NAME --patch BUILD -o DIR` to generate the compact
 infobox and art. Use the [gem audit](poe2-skill-rendering.md#verify-a-build-before-updating-articles)
 before updating articles, then merge the verified infobox in the wiki editor.
 For each patch, compare against the previous reviewed report with
-`pypoe export gem-audit --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json`.
+`pypoe gem check --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json`.
 Investigate differences before replacing the baseline. `pypoe update` does not write gem articles.
 
 ## Multiple pages or automation
@@ -62,8 +61,8 @@ Pass explicit titles. A saved plan contains only the reviewed edits, not your
 credentials. Use files you created and reviewed yourself:
 
 ```bash
-pypoe update "First page" "Second page" --patch X.Y.Z.BUILD --save-plan patch.json
-pypoe update --apply-plan patch.json
+pypoe update preview "First page" "Second page" -o patch.json
+pypoe update publish patch.json
 ```
 
 Applying a plan checks the original revisions and verifies the saved text.
@@ -73,17 +72,16 @@ edits are not rolled back. Inspect the error and the wiki. Reapplying the same
 plan recognizes already-applied text and refuses unexpected revisions. For
 noninteractive application, provide `PYPOE_BOT_USER` and `PYPOE_BOT_PASSWORD`
 through your secret manager or environment; no password command-line flag is
-needed. Outside a terminal, ordinary `update` only previews unless an approved
-plan is explicitly applied.
+needed. Use `update publish PLAN --no-input` to disable credential prompts.
 
 ## Other tasks
 
-- `pypoe export item "Falling Thunder"` prints the same compact gem infobox
-  without the art package. Add `-o FILE` to save it. It never writes to the wiki.
+- `pypoe gem export "Falling Thunder"` prints the same compact gem infobox
+  without the art package. Redirect stdout to save just the wikitext. It never writes to the wiki.
 - `pypoe data download X.Y.Z.BUILD` downloads and verifies a build for offline work.
 - `pypoe settings` shows your local settings.
 - `pypoe export all --patch BUILD` runs the release export suite offline. Add
-  `--output-dir DIR` to save the generated files for review.
+  `-o DIR` to save the generated files for review.
 - `pypoe export --help` lists the local builders. `pypoe data --help` shows
   how to download data, find table names and generate schemas.
 

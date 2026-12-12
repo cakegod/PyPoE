@@ -87,17 +87,16 @@ def test_noninteractive_preview_never_needs_credentials(monkeypatch, tmp_path, c
     monkeypatch.setattr(wiki_update, "_projection", lambda *a: ITEM_CANDIDATE)
     args = Namespace(
         no_input=True,
-        apply_plan=None,
+        plan=None,
         pages=[ITEM.title],
         patch=PATCH,
         field=None,
-        save_plan=tmp_path / "plan.json",
+        output=tmp_path / "plan.json",
         config=None,
-        preview=False,
     )
     assert wiki_update.update(args) == 0
     assert "physical_damage_min = 11" in capsys.readouterr().out
-    assert Plan.read(args.save_plan).edits[0].fields == {"physical_damage_min": "11"}
+    assert Plan.read(args.output).edits[0].fields == {"physical_damage_min": "11"}
     api.login.assert_not_called()
     api.save.assert_not_called()
 
@@ -127,7 +126,7 @@ def test_old_gem_plan_cannot_publish_flat_fields():
     assert edit is not None
     api = Mock()
     api.snapshot.return_value = BASE
-    with pytest.raises(ValueError, match="regenerate with 'pypoe export gem'"):
+    with pytest.raises(ValueError, match="regenerate with 'pypoe gem export'"):
         wiki_update._apply(api, Plan(PATCH, (edit,)), False)
     api.login.assert_not_called()
     api.save.assert_not_called()

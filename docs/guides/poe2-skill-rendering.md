@@ -1,12 +1,12 @@
 # PoE 2 gem exports and progression rendering
 
-Keep three things separate:
+Gem commands default to the exact client build `1.0.0.1`.
 
 | View | What it is for |
 | --- | --- |
-| `pypoe export source` | Reviewing the game record: item XP, effect timing, stat-set identities and level axes, quality and raw values. These aren't interchangeable or all suitable for the wiki. |
-| `pypoe export gem` | The compact `{{Item}}` infobox and its art. |
-| `pypoe export item` | The same compact `{{Item}}` wikitext for PoE 2 gems, without the package. Ordinary items keep their existing format. |
+| `pypoe gem inspect` | Reviewing the game record: item XP, effect timing, stat-set identities and level axes, quality and raw values. These aren't interchangeable or all suitable for the wiki. |
+| `pypoe gem export` | Compact `{{Item}}` wikitext on stdout, or an art package with `-o DIR`. |
+| `pypoe gem check` | Check all named gems; add `-o FILE` for JSON findings. |
 | `Module:Item` and `Module:Skill` | Formatting the article and storing/querying the existing Cargo rows. The article remains the owner of the rows. |
 
 `Module:Item` calls `Module:Skill.process_skill_data` for gems. The call
@@ -20,7 +20,7 @@ other.
 ## Compact gem infobox and art package
 
 ```sh
-pypoe export gem "Falling Thunder" --patch 1.0.0.1 -o falling-thunder
+pypoe gem export "Falling Thunder" --patch 1.0.0.1 -o falling-thunder
 ```
 
 This produces one `{{Item}}` source file per selected variant, an `images/`
@@ -82,7 +82,7 @@ formatting and indexing. `Module:Item` expands the sections to the original
 `stat_text`, using the existing infobox markup and styles. The old format and its readers remain supported;
 no new table, reindex, data namespace, or server change is needed. The compact
 format preserves the normal wiki projection, not every raw mechanic in the
-client. Use `pypoe export source` without `--article` to audit raw records.
+client. Use `pypoe gem inspect` without `--article` to audit raw records.
 The readers also accept version 1 and existing flat articles, but no export generates
 flat gem wikitext. Gem updates are reviewed and merged in the wiki editor;
 `pypoe update` does not write gem articles.
@@ -95,14 +95,14 @@ Keep the first reviewed report as your baseline:
 
 ```sh
 pypoe data download BUILD
-pypoe export gem-audit --patch BUILD -o reviewed.json
+pypoe gem check --patch BUILD -o reviewed.json
 ```
 
 On every new patch, substitute its exact dotted build number for `NEXT`:
 
 ```sh
 pypoe data download NEXT
-pypoe export gem-audit --patch NEXT --baseline reviewed.json --fail-on-change -o candidate.json
+pypoe gem check --patch NEXT --baseline reviewed.json --fail-on-change -o candidate.json
 ```
 
 For an existing cache, `pypoe data download NEXT --check` verifies it without
@@ -154,15 +154,15 @@ changes and outstanding reviews before promoting the candidate as the next
 baseline. Never overwrite the previous report during the check.
 
 1. Reconcile errors first. Open flagged gems with
-   `pypoe export source METADATA_ID --patch NEXT` (add the same `--data-dir` if used) and
+   `pypoe gem inspect METADATA_ID --patch NEXT` (add the same `--data-dir` if used) and
    compare the exact gem/effect records, not just names, against same-build
    client tooltips. A comparison site helps find discrepancies but is not the
    source of truth. Keep the report and the verified build with the review.
 2. Compare existing wiki articles by saved revision, including curated fields.
-   `export source --article` reports differences against the compact export
+   `gem inspect --article` reports differences against the compact export
    without editing. Compare `gem_levels`, `gem_stats`, and the section blocks
    in the wiki editor. Existing articles are **not** scanned by
-   `gem-audit`.
+   `pypoe gem check`.
 3. Preview representative active, support, meta, and multi-effect cards in
    Scribunto. Include high-tier leveling (Cast on Critical), inherited stat
    sets (Falling Thunder), a secondary support or minion, and a sparse record.

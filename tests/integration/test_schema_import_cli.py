@@ -56,7 +56,6 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
             "PyPoE",
             "data",
             "schema",
-            "--schema-file",
             str(source),
             "--output",
             str(output),

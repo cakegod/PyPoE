@@ -114,8 +114,8 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 6. Running the local builders:
 
     - Verify a pinned PoE 2 build: `pypoe data download BUILD --check`.
-    - Run the release export suite: `pypoe export all --patch BUILD --output-dir out`.
-    - Inspect a single result: `pypoe export item "Falling Thunder" --patch BUILD`.
+    - Run the release export suite: `pypoe export all --patch BUILD -o out`.
+    - Inspect a single result: `pypoe gem export "Falling Thunder" --patch BUILD`.
     - To review or publish an existing PoE 2 Item article, use `pypoe update`.
       See the [patch-day runbook](release.md) for credentials and safeguards.
 

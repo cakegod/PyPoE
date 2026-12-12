@@ -24,26 +24,23 @@ SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/lates
 
 def add_arguments(parser: ArgumentParser) -> None:
     parser.formatter_class = RawDescriptionHelpFormatter
-    parser.epilog = f"Example:\n  {parser.prog} --schema-file schema.json --output poe2.py"
+    parser.epilog = f"Example:\n  {parser.prog} schema.json -o poe2.py"
     parser.add_argument(
-        "--schema-file", "-f", help="Read a local JSON schema instead of downloading it"
+        "source",
+        nargs="?",
+        metavar="SOURCE",
+        help="JSON file or HTTP(S) URL (default: latest upstream schema)",
     )
     parser.add_argument(
-        "--schema-url",
-        "-u",
-        default=SCHEMA_URL,
-        help="Defaults to the latest schema from poe-tool-dev/dat-schema",
-    )
-    parser.add_argument(
-        "--output",
         "-o",
+        "--output",
+        metavar="FILE",
         required=True,
         help="Output Python module",
     )
     parser.add_argument(
         "--adapt-version",
-        "-a",
-        nargs="*",
+        nargs="+",
         choices=[k.name.lower() for k in virtual_fields_mappings],
         default=[],
         help="Adapt the input schema to be compatible with another spec",
@@ -52,10 +49,11 @@ def add_arguments(parser: ArgumentParser) -> None:
 
 def generate(args: Namespace) -> None:
     sequel = args.game
-    if args.schema_file:
-        schema_json = _read_dat_schema_local(args.schema_file)
+    source = args.source or SCHEMA_URL
+    if "://" in source:
+        schema_json = _read_latest_dat_schema_release(source)
     else:
-        schema_json = _read_latest_dat_schema_release(args.schema_url)
+        schema_json = _read_dat_schema_local(source)
     input_spec = _load_dat_schema_tables(schema_json, sequel)
 
     virtual_fields: defaultdict[str, dict[str, VirtualField]] = defaultdict(dict)
@@ -69,7 +67,7 @@ def generate(args: Namespace) -> None:
 
 def _read_latest_dat_schema_release(url: str) -> str:
     if urlsplit(url).scheme not in {"http", "https"}:
-        raise ValueError("Schema URL must use HTTP or HTTPS; use --schema-file for local files")
+        raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
     with urllib.request.urlopen(url) as response:  # noqa: S310 - Scheme validated above.
         return response.read().decode()
 

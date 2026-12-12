@@ -154,7 +154,7 @@ def run(
         else:
             detail = (
                 str(exc)
-                if isinstance(exc, (ConfigError, SetupError))
+                if isinstance(exc, (ConfigError, SetupError, ValueError, FileNotFoundError))
                 else f"{type(exc).__name__}: {exc}"
             )
             console(f"Error: {detail}", msg=Msg.error, raw=True)

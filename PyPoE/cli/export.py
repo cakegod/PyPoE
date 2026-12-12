@@ -17,7 +17,7 @@ from PyPoE.wiki.poe2.runner import BuilderCommand
 # The positional terms are always exact in-game names. Other selectors get
 # explicit flags, so a name that happens to look like a row number isn't ambiguous.
 _SELECTORS = {
-    "item": "Items and gems",
+    "item": "Base items (for PoE 2 gems use pypoe gem)",
     "skill": "Skills and granted effects",
     "mod": "Modifiers",
     "passive": "Passive skills",
@@ -47,29 +47,25 @@ _LUA_POE1 = {
 }
 
 
-def _output(parser: argparse.ArgumentParser, *, pages: bool = False) -> None:
-    group = parser.add_mutually_exclusive_group() if pages else parser
+def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool = False) -> None:
+    group = parser.add_argument_group("output")
     group.add_argument(
-        "-o", "--output", type=Path, metavar="PATH", help="Write to a file instead of stdout"
+        "-o",
+        "--output",
+        type=Path,
+        metavar="PATH",
+        help="Write a file instead of stdout, or a directory with --split",
     )
-    if pages:
-        group.add_argument(
-            "--output-dir",
-            type=Path,
-            metavar="DIR",
-            help="Write separate files into this directory",
-        )
-
-
-def _format(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--format", choices=("wikitext", "lua"), help="Output format (default: wikitext)"
+    group.add_argument(
+        "--split", action="store_true", help="Write one file per page (requires -o DIR)"
     )
 
-
-def _images(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--images", type=Path, metavar="DIR", help="Extract images under DIR/img")
-    parser.add_argument(
+    if not lua:
+        group.add_argument("--format", choices=("wikitext", "lua"), help="Default: wikitext")
+    if not images:
+        return
+    group.add_argument("--images", type=Path, metavar="DIR", help="Extract images under DIR/img")
+    group.add_argument(
         "--image-format",
         metavar="FORMAT",
         help="Convert extracted images (e.g. png or md5sum; default: dds)",
@@ -80,7 +76,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     parser.add_argument(
         "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
     )
-    selection = parser.add_mutually_exclusive_group()
+    selectors = parser.add_argument_group("selection")
+    selection = selectors.add_mutually_exclusive_group()
     selection.add_argument("--id", action="append", metavar="ID", help="Exact game ID (repeatable)")
     selection.add_argument(
         "--rows",
@@ -95,86 +92,103 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             "--gem",
             action="append",
             metavar="NAME",
-            help="Select a PoE 1 gem by name (repeatable); for PoE 2 use export gem",
-        )
-        parser.add_argument(
-            "--include-gems",
-            dest="allow_skill_gems",
-            action="store_true",
-            help=argparse.SUPPRESS,
+            help="Select a PoE 1 gem by name (repeatable); for PoE 2 use gem export",
         )
     if kind in {"item", "mod", "area", "monster", "passive", "mastery"}:
-        parser.add_argument(
+        selectors.add_argument(
             "--filter-id",
             dest="re_id",
             metavar="REGEX",
             help="Filter by game ID (regular expression)",
         )
     if kind == "item":
-        parser.add_argument(
+        selectors.add_argument(
             "--filter-name",
             dest="re_name",
             metavar="REGEX",
             help="Filter by name (regular expression)",
         )
-        classes = parser.add_mutually_exclusive_group()
+        classes = selectors.add_mutually_exclusive_group()
         classes.add_argument(
             "--class", dest="item_class", action="append", help="Filter by item class name"
         )
         classes.add_argument(
             "--class-id", dest="item_class_id", action="append", help="Filter by item class ID"
         )
-        parser.add_argument(
+        selectors.add_argument(
             "--no-english-file-links",
             dest="english_file_link",
             action="store_false",
             help="Omit English image links in localized output",
         )
     elif kind == "passive":
-        parser.add_argument(
+        selectors.add_argument(
             "--alternate", action="store_true", help="Export alternate passive skills"
         )
     elif kind == "mod":
-        parser.add_argument("--domain", help="Filter by mod domain")
-        parser.add_argument("--generation-type", help="Filter by mod generation type")
-        parser.add_argument("--game-mode", help="Filter by game mode (PoE 1 only)")
+        selectors.add_argument("--domain", help="Filter by mod domain")
+        selectors.add_argument("--generation-type", help="Filter by mod generation type")
+        selectors.add_argument("--game-mode", help="Filter by game mode (PoE 1 only)")
 
 
 def add_exports(commands: argparse._SubParsersAction) -> None:
-    from PyPoE.cli import gem_review
     from PyPoE.wiki.poe2.batch import add_batch_arguments
 
     export = commands.add_parser(
         "export",
         help="Export locally without editing the wiki",
         epilog=(
-            'Examples:\n  pypoe export gem "Falling Thunder" --patch BUILD -o falling-thunder\n'
+            'Examples:\n  pypoe export item "Short Bow"\n'
             "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
             "  pypoe export unique Widowhail"
         ),
     )
     kinds = export.commands()
     for kind, help_text in _SELECTORS.items():
-        command = kinds.add_parser(kind, help=help_text)
-        _output(command, pages=True)
-        _format(command)
-        if kind not in {"mod", "area", "monster"}:
-            _images(command)
-        add_game(command, default=1 if kind in {"mastery", "incursion"} else 2)
-        add_data_arguments(command, pin_local=kind == "item")
+        command = kinds.add_parser(
+            kind,
+            help=help_text,
+            description=help_text,
+            epilog=f"Example:\n  pypoe export {kind} --rows 0 5",
+        )
         _add_selection(command, kind)
+        if kind in {"mastery", "incursion", "ascendancy"}:
+            command.set_defaults(game=2 if kind == "ascendancy" else 1)
+        else:
+            add_game(command)
+        add_data_arguments(command, pin_local=kind == "item")
+        _output(command, images=kind not in {"mod", "area", "monster"})
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
 
-    lua = kinds.add_parser("lua", help="Wiki Lua modules")
-    lua.add_argument("module", choices=sorted(_LUA_COMMON | _LUA_POE1 | _LUA_POE2))
-    _output(lua, pages=True)
-    _images(lua)
+    lua = kinds.add_parser(
+        "lua", help="Wiki Lua modules", epilog="Example:\n  pypoe export lua tags -o tags.lua"
+    )
+    lua.add_argument(
+        "module",
+        metavar="MODULE",
+        choices=sorted(_LUA_COMMON | _LUA_POE1 | _LUA_POE2),
+        help="Wiki module to render",
+    )
+    lua.description = "\n".join(
+        f"{label}: {', '.join(sorted(modules))}"
+        for label, modules in (
+            ("Both games", _LUA_COMMON),
+            ("PoE 2", _LUA_POE2),
+            ("PoE 1", _LUA_POE1),
+        )
+    )
+    _output(lua, lua=True)
     add_game(lua)
     add_data_arguments(lua)
     lua.set_defaults(func=_pages, needs_config=True, kind="lua")
 
-    maps = kinds.add_parser("map", help="Maps, map series, and atlas data (PoE 1)")
-    maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names; omit for all")
+    maps = kinds.add_parser(
+        "map",
+        help="Maps, map series, and atlas data (PoE 1)",
+        epilog="Example:\n  pypoe export map --kind atlas",
+    )
+    maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
+    maps.add_argument("--all", action="store_true", help="Export every map item")
     maps.add_argument(
         "--kind", dest="map_kind", choices=("item", "series", "atlas"), default="item"
     )
@@ -182,38 +196,29 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     series.add_argument("--series", dest="map_series", help="Select a map series by name")
     series.add_argument("--series-id", dest="map_series_id", help="Select a map series by ID")
     maps.add_argument("--no-english-file-links", dest="english_file_link", action="store_false")
-    _output(maps, pages=True)
-    _format(maps)
-    _images(maps)
+    _output(maps)
     add_data_arguments(maps)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
     unique = kinds.add_parser(
-        "unique", help="Unique items from the bundled snapshot (no game data needed)"
+        "unique",
+        help="Unique items from the bundled snapshot (no game data needed)",
+        description="Read the bundled snapshot, not live game data.",
+        epilog="Example:\n  pypoe export unique Widowhail",
     )
-    unique.add_argument(
-        "name", nargs="*", metavar="NAME", help="Exact unique names; omit to export all"
-    )
+    unique.add_argument("name", nargs="*", metavar="NAME", help="Exact unique names")
+    unique.add_argument("--all", action="store_true", help="Export every unique in the snapshot")
     unique.add_argument(
         "--snapshot", dest="unique_file", type=Path, help="Read a different unique snapshot"
     )
-    _format(unique)
-    _output(unique, pages=True)
+    _output(unique, images=False)
     unique.set_defaults(func=_pages, kind="unique", game=2)
 
-    from PyPoE.cli import gem_audit, gem_package
-
-    gem = kinds.add_parser("gem", help="PoE 2 compact gem infobox and official artwork")
-    gem_package.add_arguments(gem)
-    audit = kinds.add_parser("gem-audit", help="Check PoE 2 gem exports against one client build")
-    gem_audit.add_arguments(audit)
-
-    source = kinds.add_parser(
-        "source", help="Raw PoE 2 gem data and optional offline article review"
+    table = kinds.add_parser(
+        "table",
+        help="One or more DAT tables as JSON or Parquet",
+        epilog="Example:\n  pypoe export table ItemClasses -o items.json",
     )
-    gem_review.add_arguments(source)
-
-    table = kinds.add_parser("table", help="One or more DAT tables as JSON or Parquet")
     table.add_argument("files", nargs="*", metavar="TABLE", help="Table names or client paths")
     table.add_argument(
         "--all", action="store_true", help="Export every schema table present locally"
@@ -229,18 +234,28 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         help="JSON file (default: stdout) or Parquet directory (required)",
     )
     table.add_argument("--language", help="Override the saved language")
-    table.add_argument(
-        "--use-object-format", action="store_true", help="JSON rows keyed by column name"
+    json_options = table.add_argument_group("JSON only")
+    json_options.add_argument(
+        "--objects",
+        dest="use_object_format",
+        action="store_true",
+        help="JSON rows keyed by column name",
     )
-    table.add_argument(
-        "--include-virtual-fields",
+    json_options.add_argument(
+        "--virtual-fields",
+        dest="include_virtual_fields",
         action="store_true",
         help="Include virtual field headers in JSON",
     )
-    table.add_argument(
-        "--include-record-length", action="store_true", help="Include DAT record lengths in JSON"
+    json_options.add_argument(
+        "--record-length",
+        dest="include_record_length",
+        action="store_true",
+        help="Include DAT record lengths in JSON",
     )
-    table.add_argument("--ascii", action="store_true", help="Escape non-ASCII characters in JSON")
+    json_options.add_argument(
+        "--ascii", action="store_true", help="Escape non-ASCII characters in JSON"
+    )
     add_game(table)
     add_schema(table)
     add_data_arguments(table)
@@ -276,7 +291,7 @@ def _tables(args: argparse.Namespace) -> int:
 def _selection(args: argparse.Namespace) -> str:
     gem = getattr(args, "gem", None)
     if args.name and (args.id or args.rows or args.all or gem):
-        raise ValueError("Choose one of names, --id, --rows, --all or --gem")
+        raise ValueError("Use names or a selection flag, not both")
     args.start, args.end = args.rows or (0, None)
     if args.rows and not 0 <= args.start < args.end:
         raise ValueError("--rows needs 0 <= START < STOP")
@@ -291,6 +306,8 @@ def _selection(args: argparse.Namespace) -> str:
             "game_mode",
         )
     ) or (getattr(args, "re_id", None) and args.kind not in {"passive", "mastery"})
+    if args.all and (by_filter or getattr(args, "re_id", None)):
+        raise ValueError("Filters select matching records directly; remove --all")
     if by_filter and (args.name or args.id or args.rows):
         raise ValueError("These filters cannot be combined with names, --id or --rows")
     if by_filter:
@@ -313,23 +330,25 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     from importlib import import_module
 
     kind, game = args.kind, args.game
+    if kind == "unique" or (kind == "map" and args.map_kind == "item"):
+        if bool(args.name) == args.all:
+            raise ValueError(f"Give one or more {kind} names, or use --all")
     if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
         return BuilderCommand(UniquesParser, UniquesParser.all)
-    if game == 2 and kind == "skill" and (args.gem or args.allow_skill_gems):
-        raise ValueError("For PoE 2 gems, use 'pypoe export gem NAME' instead")
-    required_game = {"ascendancy": 2, "mastery": 1, "incursion": 1}.get(kind)
-    if required_game and game != required_game:
-        raise ValueError(f"{kind} requires --game {required_game}")
+    if game == 2 and kind == "skill" and args.gem:
+        raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
         modules = _LUA_COMMON | (_LUA_POE1 if game == 1 else _LUA_POE2)
         if args.module not in modules:
             raise ValueError(f"Lua module {args.module!r} is not available for PoE {game}")
         module, cls, action = "lua", modules[args.module], "main"
     elif kind == "map":
-        if args.map_kind != "item" and args.name:
-            raise ValueError("Map names are only accepted when exporting map items")
+        if args.map_kind != "item" and args.format:
+            raise ValueError("--format only applies to map items")
+        if args.map_kind != "item" and (args.name or args.all):
+            raise ValueError("Map names and --all are only accepted when exporting map items")
         module, cls = "maps", "MapsParser"
         action = {
             "item": "export_maps",
@@ -390,6 +409,8 @@ def _write(path: Path, text: str) -> None:
 
 
 def _pages(args: argparse.Namespace) -> int:
+    if args.split and args.output in (None, Path("-")):
+        raise ValueError("--split needs a directory: -o DIR")
     command = _command(args)
     image_dir = getattr(args, "images", None)
     image_format = getattr(args, "image_format", None)
@@ -407,7 +428,8 @@ def _pages(args: argparse.Namespace) -> int:
         args.kind == "map" and args.map_kind != "item"
     )
     args.format = "module" if lua_records else "template"
-    args.include_gems = True
+    args.include_gems = args.game == 1
+    args.exclude_gems = args.kind == "item" and args.game == 2
     args.english_file_link = getattr(args, "english_file_link", True)
     workspace = str(image_dir.expanduser()) if image_dir is not None else "."
     if args.game == 1:
@@ -420,12 +442,14 @@ def _pages(args: argparse.Namespace) -> int:
     source = command.open(workspace, args)
     pages = list(_render(command.build(source, args)))
     if not pages:
+        if args.exclude_gems:
+            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
         raise ValueError(
             "No matching export. Check the in-game or snapshot spelling and your filters."
         )
-    if lua_records and len(pages) > 1 and args.output_dir is None:
-        raise ValueError("Export multiple Lua records with --output-dir (one module per file)")
-    if args.output_dir is not None:
+    if lua_records and len(pages) > 1 and not args.split:
+        raise ValueError("Export multiple Lua records with --split -o DIR (one module per file)")
+    if args.split:
         files = {}
         for index, (filename, text) in enumerate(pages, 1):
             fallback = f"page-{index}.wiki"
@@ -438,7 +462,7 @@ def _pages(args: argparse.Namespace) -> int:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
             files[name.casefold()] = (name, text)
         for name, text in files.values():
-            _write(args.output_dir / name, text)
+            _write(args.output / name, text)
     else:
         text = "\n\n".join(text.rstrip("\n") for _, text in pages) + "\n"
         if args.output is None or args.output == Path("-"):

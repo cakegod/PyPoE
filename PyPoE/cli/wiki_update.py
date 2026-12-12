@@ -183,22 +183,13 @@ def _apply(api: WikiAPI, plan: Plan, interactive: bool) -> None:
 
 
 def update(args: argparse.Namespace) -> int:
-    interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
-    if args.apply_plan is not None:
-        if args.pages or args.patch or args.field:
-            raise ValueError("--apply-plan uses the pages, patch and fields already in the plan")
-        _apply(WikiAPI(), Plan.read(args.apply_plan), interactive)
+    if args.plan is not None:
+        interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
+        plan = Plan.read(args.plan)
+        _apply(WikiAPI(), plan, interactive)
         return 0
 
-    if not interactive and (not args.patch or not args.pages):
-        raise ValueError(
-            'Specify a wiki page and --patch BUILD, or run "pypoe update" in a terminal'
-        )
-    try:
-        patch = args.patch or PatchVersion(input("PoE 2 game build: ").strip())
-        pages = args.pages or [input("Wiki page title: ").strip()]
-    except EOFError:
-        return 1
+    patch, pages = args.patch, args.pages
     api = WikiAPI()
     snapshots = [api.snapshot(title) for title in pages]
     if len({base.page_id for base in snapshots}) != len(snapshots):
@@ -229,17 +220,9 @@ def update(args: argparse.Namespace) -> int:
     print(
         f"\nPoE 2 build {patch.value}: {len(edits)} existing page(s) to update; no pages created."
     )
-    if args.save_plan is not None:
-        plan.write(args.save_plan)
-        print(f"Plan saved to {args.save_plan}; nothing published.")
-    elif interactive and edits and not args.preview:
-        if input("Publish exactly these changes to PoE2Wiki? [y/N] ").strip().casefold() in {
-            "y",
-            "yes",
-        }:
-            _apply(api, plan, interactive)
-        else:
-            print("Nothing published.")
+    if args.output is not None:
+        plan.write(args.output)
+        print(f"Plan saved to {args.output}; nothing published.")
     else:
-        print("Nothing published.")
+        print("Nothing published." + (" Add -o edits.json to save a plan." if edits else ""))
     return 0

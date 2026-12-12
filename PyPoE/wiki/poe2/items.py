@@ -2220,6 +2220,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
             name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClass"])
             gem = cls_id in GEM_ITEM_CLASSES
+            if gem and getattr(parsed_args, "exclude_gems", False):
+                continue
             if not gem and name.startswith(("Runemastered", "Runeforged")):
                 continue
             if gem and parsed_args.format != "template":
@@ -2234,7 +2236,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
                 )
                 continue
 
-            self._print_item_rowid(len(items), base_item_type)
+            if not gem_inventory or getattr(parsed_args, "debug", False):
+                self._print_item_rowid(len(items), base_item_type)
 
             infobox = OrderedDict()
             self._process_base_item_type(base_item_type, infobox)

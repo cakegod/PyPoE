@@ -4,13 +4,14 @@ import argparse
 import json
 import math
 import re
+import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PyPoE import __version__
 from PyPoE.cli.console import console
-from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
+from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.fetch import pinned_index_sha256
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord
@@ -42,9 +43,13 @@ _SECTIONS = re.compile(r"skill_section[1-9]\d*_text\Z")
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--patch", type=PatchVersion.parse, required=True, metavar="BUILD")
-    parser.add_argument("--data-dir", metavar="DIR", help="Use a complete local client of BUILD")
-    parser.add_argument("-o", "--output", type=Path, required=True, metavar="REPORT.json")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="FILE",
+        help="Save the full JSON report (default: summary only)",
+    )
     parser.add_argument(
         "--baseline",
         type=Path,
@@ -430,23 +435,26 @@ def _variant_findings(source, arguments, gem, variant):
 
 
 def audit(args: argparse.Namespace) -> int:
-    path = args.output.expanduser()
+    path = args.output.expanduser() if args.output else None
     language = get_language()
     baseline = None
     if args.baseline is not None:
         previous = args.baseline.expanduser()
-        if previous.resolve() == path.resolve():
+        if path and previous.resolve() == path.resolve():
             raise ValueError("The audit output must be separate from --baseline")
         baseline = json.loads(previous.read_text(encoding="utf-8"))
         validate_baseline(baseline, language)
     elif args.fail_on_change:
         raise ValueError("--fail-on-change requires --baseline")
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    console(f"Checking PoE 2 gems · {args.patch.value} · {language}", raw=True)
     digest = pinned_index_sha256(root, args.patch)
     context = DataContext(str(root), language, args.patch)
     command = BuilderCommand(ItemsParser, ItemsParser._export)
     source = command.open(".", args, context)
+    args.skill_diagnostics = Counter()
     records: list[Record] = []
+    next_progress = 250
     skipped = 0
     gem_index = source.rr["SkillGems.dat64"].index["BaseItemType"]
     for base in source.rr["BaseItemTypes.dat64"]:
@@ -457,6 +465,9 @@ def audit(args: argparse.Namespace) -> int:
         if not name or "[DNT" in name or "[UNUSED" in name:
             skipped += 1
             continue
+        if len(records) >= next_progress and sys.stderr.isatty():
+            console(f"  {len(records):,} records processed", raw=True)
+            next_progress += 250
         metadata = game_id(base)
         try:
             if gems and cls not in GEM_CLASSES:
@@ -563,10 +574,43 @@ def audit(args: argparse.Namespace) -> int:
         console(
             f"Since {diff['build']}: {len(diff['added'])} added, {len(diff['removed'])} removed, {len(diff['changed'])} changed."
         )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_output(path) as output:
-        output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    console(
-        f"Gem audit: {counts['checked']} checked, {counts['review']} to review, {counts['error']} errors. {path}"
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with atomic_output(path) as output:
+            output.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+    print(
+        f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['review']} to review · {counts['error']} errors"
     )
+    reasons = Counter(
+        str(finding["check"])
+        for item in records
+        for finding in item["findings"]
+        if finding["severity"] == "review"
+    )
+    labels = {
+        "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
+        "no_description": "Missing description",
+        "repeated_section_lines": "Repeated lines across sections",
+    }
+    if reasons:
+        print("Most common findings (may overlap):")
+        for reason, count in reasons.most_common(3):
+            print(f"  {count:>4}  {labels.get(reason, reason.replace('_', ' ').capitalize())}")
+    if args.skill_diagnostics and not args.debug:
+        console(
+            f"{args.skill_diagnostics.total()} rendering warnings. Use --debug for details.",
+            raw=True,
+        )
+    for item in records:
+        for finding in item["findings"]:
+            if finding["severity"] == "error":
+                print(
+                    f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
+                )
+    if path:
+        print(f"Report: {path}")
+    elif counts["review"]:
+        print("Add -o audit.json to save all findings.")
     return int(bool(counts["error"]) or (args.fail_on_change and changed))

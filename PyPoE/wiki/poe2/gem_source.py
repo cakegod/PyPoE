@@ -2,10 +2,11 @@
 
 from collections import Counter
 from collections.abc import Iterable
+from difflib import get_close_matches
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES
+from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
@@ -39,7 +40,8 @@ _RELATIONS = _RENDER_RELATIONS | {
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
     rr = context.relational_reader(relation_columns=_RELATIONS)
     raw = context.relational_reader(relation_columns={})
-    return gem_source(rr, raw, find_gem(rr, item_id))
+    item, _ = select_gem(rr, item_id, None)
+    return gem_source(rr, raw, item)
 
 
 def _reference(row: DatRecord) -> dict[str, object]:
@@ -67,11 +69,47 @@ def _indexed(rr: RelationalReader, table: str, column: str, value: object) -> tu
     return tuple(reader.index[column].get(value, ()))
 
 
-def find_gem(rr: RelationalReader, item_id: str) -> DatRecord:
-    rows = _indexed(rr, "BaseItemTypes", "Id", item_id)
-    if len(rows) != 1 or game_id(rows[0]["ItemClass"]) not in GEM_CLASSES:
-        raise ValueError(f"Expected one base gem for {item_id!r}")
-    return rows[0]
+def gem_variants(rr: RelationalReader, base: DatRecord) -> tuple[DatRecord, ...]:
+    found = rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
+    return tuple(
+        v
+        for entry in found
+        for v in entry["GemEffects"]
+        if v is not None and v["GrantedEffect"] is not None and "[DNT" not in v["Name"]
+    )
+
+
+def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[DatRecord, bool]:
+    by_id = query.casefold().startswith("metadata/")
+    matches = []
+    names = set()
+    rr["SkillGems.dat64"].ensure_index("BaseItemType")
+    for base in rr["BaseItemTypes.dat64"]:
+        if game_id(base["ItemClass"]) not in GEM_ITEM_CLASSES:
+            continue
+        name = base["Name"]
+        if not name or "[DNT" in name or "[UNUSED" in name:
+            continue
+        names.add(name)
+        match_base = game_id(base) == query if by_id else name.casefold() == query.casefold()
+        variants = gem_variants(rr, base) if not by_id or (effect and match_base) else ()
+        if effect:
+            variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
+            if not variants:
+                continue
+        match_variant = not by_id and any(
+            v["Name"].casefold() == query.casefold() for v in variants
+        )
+        if match_base or match_variant:
+            matches.append((base, match_base))
+    if not matches:
+        suggestions = get_close_matches(query, sorted(names), n=3) if not by_id else []
+        hint = f" Did you mean: {', '.join(suggestions)}?" if suggestions and not effect else ""
+        raise ValueError(f"No matching PoE 2 gem: {query!r}.{hint}")
+    if len(matches) > 1:
+        ids = ", ".join(game_id(base) for base, _ in matches)
+        raise ValueError(f"Ambiguous gem name {query!r}; use an exact metadata ID: {ids}")
+    return matches[0]
 
 
 def gem_source(rr: RelationalReader, raw: RelationalReader, item: DatRecord) -> dict[str, object]:

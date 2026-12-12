@@ -53,10 +53,7 @@ class JSONExportHandler(DatExportHandler):
             spec = reader.specification
             data: Sequence[DatRecord | dict[str, object]]
             if by_name:
-                data = [
-                    {name: row[index] for index, name in enumerate(spec.columns_data)}
-                    for row in reader.table_data
-                ]
+                data = [dict(zip(spec.columns_data, row, strict=True)) for row in reader.table_data]
             else:
                 data = reader.table_data
 

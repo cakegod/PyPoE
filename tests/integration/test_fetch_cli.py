@@ -248,3 +248,50 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
     (root / Index.PATH).write_bytes(b"not the pinned index")
     with pytest.raises(ValueError, match="does not match"):
         fetch.pinned_index_sha256(root, patch)
+
+
+def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_path):
+    run, root, calls, _ = fetch_fixture
+    assert run() == 0
+    calls.clear()
+    saved = tmp_path / "saved.jsonl"
+    saved.write_text(
+        json.dumps(
+            {"title": "Other", "page_id": 1, "revision": 1, "text": "Text", "server_time": "now"}
+        )
+    )
+    output = tmp_path / "release"
+    assert (
+        main_cli(
+            [
+                "update",
+                "run",
+                "--patch",
+                "0.0.0",
+                "--data-dir",
+                str(root),
+                "--snapshot",
+                str(saved),
+                "--only",
+                "data",
+                "--create",
+                "--install-site",
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    [report] = output.glob("0.0.0/*/report.json")
+    tables = json.loads((report.parent / "tables.json").read_text())
+    assert tables["ItemClasses"]["count"] == 0
+    assert tables["ItemClasses"]["status"] == "ready"
+    assert tables["BaseItemTypes"]["status"] == "absent"
+    [path] = (report.parent / "data").glob("*.lua")
+    plan = [json.loads(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]
+    assert [r["title"] for r in plan][-2:] == [
+        "Module:PyPoE/data/" + path.stem,
+        "Module:PyPoE/catalog",
+    ]
+    assert json.loads(report.read_text())["sources"]["data"]["tables"] == 1
+    assert calls == []

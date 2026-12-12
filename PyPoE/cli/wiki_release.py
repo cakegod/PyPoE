@@ -9,7 +9,7 @@ from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.wiki.poe2.release import TOPICS
 from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
 from PyPoE.wiki.poe2.release_writer import ReleaseWriter
-from PyPoE.wiki.poe2.site import GEM_ASSETS, Asset, inspect_site
+from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -47,7 +47,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--install-site",
         action="store_true",
-        help="Include missing readers and known upstream upgrades before gem edits",
+        help="Include missing readers and known upstream upgrades for the selected topics",
     )
     parser.add_argument(
         "--limit",
@@ -219,7 +219,12 @@ def run(args: argparse.Namespace) -> int:
                 batch_size=args.batch_size,
                 limit=args.limit,
             )
-            _apply(writer, changes, args.install_site)
+            _apply(writer, changes, args.install_site and "gems" in topics)
+            if inventory.catalog:
+                from PyPoE.wiki.poe2.catalog_release import publish_catalog
+
+                ready = _site(writer, args.install_site, DATA_ASSETS)
+                publish_catalog(writer, inventory.catalog, create=args.create, ready=ready)
             complete = True
         except Exception as exc:
             log.note("run", "error", "Release interrupted", str(exc))

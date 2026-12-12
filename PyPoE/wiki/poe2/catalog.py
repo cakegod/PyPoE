@@ -119,9 +119,11 @@ class Catalog:
                 value = str(values[col])
                 # Ambiguous identifiers remain queryable by exact, build-scoped row.
                 ids[value] = 0 if value in ids else number
-        header = literal(directory)[:-1]
-        inline = header + ',["rows"]={' + ",\n".join(rows) + '},["ids"]=' + literal(ids) + "}"
-        if len(inline.encode()) + 7 <= self.page_bytes:
+        inline = ""
+        if sum(map(len, rows)) < self.page_bytes:
+            header = literal(directory)[:-1]
+            inline = header + ',["rows"]={' + ",\n".join(rows) + '},["ids"]=' + literal(ids) + "}"
+        if inline and len(inline.encode()) + 7 <= self.page_bytes:
             digest = self.store(inline)
         else:
             directory["parts"] = list(self._parts(rows, range(1, len(rows) + 1)))

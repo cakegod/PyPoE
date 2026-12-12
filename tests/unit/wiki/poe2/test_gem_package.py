@@ -51,7 +51,24 @@ def test_legacy_bulk_writer_cannot_match_opted_in_article():
 def test_gem_item_condition_has_no_alternate_serialization():
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
     card = ItemWikiCondition(fields, Namespace(format="template"))
-    assert card.render().startswith("{{Item\n    |name = Gem\n    |gem_format = 1\n")
-    assert "        1 ; 0" in card.render()
+    assert card.render().startswith("{{Item\n    |gem_format = 1\n    |name = Gem\n")
+    assert "        1     ; 0" in card.render()
     with pytest.raises(ValueError, match="only as compact Item wikitext"):
         ItemWikiCondition(fields, Namespace(format="module")).render()
+
+
+def test_item_layout_is_shared_across_base_items_uniques_and_gems():
+    fields = {"name": "Example", "rarity_id": "normal", "class_id": "Bow", "required_level": 0}
+    for extra in (
+        {},
+        {"rarity_id": "unique", "explicit10_text": "Ten", "explicit2_text": "Two"},
+        {"gem_format": 2, "class_id": "Active Skill Gem"},
+    ):
+        data = fields | extra
+        result = ItemWikiCondition(data, Namespace(format="template")).render()
+        assert (
+            f"    |name = Example\n    |class_id = {data['class_id']}\n    |rarity_id = {data['rarity_id']}\n\n    |required_level = 0\n"
+            in result
+        )
+        if "explicit10_text" in data:
+            assert result.index("explicit2_text") < result.index("explicit10_text")

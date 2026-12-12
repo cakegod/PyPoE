@@ -257,7 +257,7 @@ end
 -- Keep a flat projection for hover cards and Cargo.
 function h.expand_gem_sections(tpl_args)
     if tpl_args.gem_format == nil then return end
-    if tpl_args.gem_format ~= '1' and tpl_args.gem_format ~= '2' then
+    if tpl_args.gem_format ~= '1' and tpl_args.gem_format ~= '2' and tpl_args.gem_format ~= '3' then
         error('Unsupported gem_format: ' .. tpl_args.gem_format)
     end
     local indexes = {}
@@ -3445,6 +3445,11 @@ local function _main(tpl_args)
     tpl_args._store_data = {}
     tpl_args._errors = {}
 
+    -- Without the marker the normal Item path silently ignores these tables.
+    if not tpl_args.gem_format and (tpl_args.gem_level_count or tpl_args.gem_levels or
+       tpl_args.gem_static or tpl_args.gem_stats or tpl_args.gem_quality_stats or tpl_args.gem_level_text) then
+        error('Missing gem_format for gem tables')
+    end
     -- Early consumers (including gem acquisition) also read the skill fields.
     if tpl_args.gem_format ~= nil then
         h.skill_module().expand_compact_gem(tpl_args)

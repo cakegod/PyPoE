@@ -33,6 +33,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
     GEM_FORMAT,
     GEM_ITEM_CLASSES,
     GEM_TABLES,
+    decode_gem,
     gem_table_rows,
 )
 from PyPoE.wiki.poe2.gem_review import article_fields
@@ -77,7 +78,8 @@ def _canonical(value: str, key: str) -> object:
     # MediaWiki expands this escape back to a literal pipe after separating arguments.
     value = value.replace("{{!}}", "|")
     if key in GEM_TABLES:
-        return gem_table_rows(key, value)
+        rows = gem_table_rows(key, value)
+        return sorted(rows) if key == "gem_stats" else rows
     if _SECTIONS.fullmatch(key):
         return [line.strip() for line in value.strip().splitlines()]
     return normalize_stat_text(key, value.strip())
@@ -526,7 +528,7 @@ def audit(args: argparse.Namespace) -> int:
                     if key in seen:
                         raise ValueError(f"Duplicate export {key}")
                     seen.add(key)
-                    findings.extend(_variant_findings(source, arguments, gem, variant))
+                    findings.extend(_variant_findings(source, decode_gem(arguments), gem, variant))
                 records.append(
                     {
                         "name": arguments["name"],

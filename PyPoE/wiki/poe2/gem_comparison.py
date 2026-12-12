@@ -4,7 +4,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import NotRequired, TypedDict
 
-from PyPoE.wiki.poe2.gem_infobox import GEM_TABLES, gem_table_rows
+from PyPoE.wiki.poe2.gem_infobox import GEM_TABLES, decode_gem, gem_table_rows
 
 AUDIT_VERSION = 2
 
@@ -29,7 +29,7 @@ def normalize_stat_text(key: str, value: str) -> str:
 def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
     """Use cell addresses for diffs so alignment and stat slot shifts don't cause churn."""
     fields: dict[str, str] = {}
-    for key, value in arguments.items():
+    for key, value in decode_gem(arguments).items():
         value = value.strip().replace("{{!}}", "|")
         if key not in GEM_TABLES:
             if re.fullmatch(r"skill_section[1-9]\d*_text", key):

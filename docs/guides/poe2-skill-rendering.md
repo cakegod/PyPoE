@@ -52,35 +52,76 @@ package assets; the existing infobox does not display them. The build in the exa
 
 ### Edit the article, not a second data page
 
-The only generated gem format is marked `gem_format = 2`. Identity, prose, translated
+The only generated gem format is marked `gem_format = 3`. Identity, prose, translated
 quality, and curated fields stay as named `Item` arguments. A compact table
 replaces the repetitive level flags and numeric fields:
 
 ```wikitext
 {{Item
-    |gem_format = 2
+    |gem_format = 3
     |name = Falling Thunder
+    |gem_level_count = 2
     |gem_levels =
-        level; level_requirement; cost_amounts; damage_multiplier
-        1 ; 0 ; 11 ; 140
-        2 ; 3 ; 13 ; 154
+        level ; field             ; value
+        1     ; level_requirement ; 0
+        1     ; cost_amounts      ; 11
+        1     ; damage_multiplier ; 140
+        2     ; level_requirement ; 3
+        2     ; cost_amounts      ; 13
+        2     ; damage_multiplier ; 154
 }}
 ```
 
-The header is a legend; number columns line up with one another, not the
-longest label. In named stat fields a `<br>` can be followed by a newline and
+The exporter separates identity, requirements, mechanics and effects, quality,
+and progression with blank lines. Section numbers sort numerically, with each
+heading next to its effect. Named stat lines use an explicit `<br>` where the
+reader expects one. Do not remove zero values or abbreviate field names.
+
+Base items, uniques and gems use the same `Item` layout. Keep applicable
+fields explicit, even when `rarity_id` is `normal` or `active_skill_name`
+matches `name`. Omit fields only when they do not apply. Translated level
+text stays in `gem_level_text` whether or not its numbers match raw stats.
+Editors never need to infer a default or decode a stat substitution pattern.
+
+Each column is left-aligned under its header. The widest cell, including
+the header, sets the column width. In named stat fields a `<br>` can be followed by a newline and
 indentation. Keep `gem_level_text` to one physical row per level, including
 any `<br>` inside its text. Do not wrap ordinary prose with leading spaces.
 
-A blank cell means not specified; `0` is an actual zero. A comma-separated
-list within `cost_amounts` is one cell. The other optional tables are:
+`gem_level_count` declares the progression records from 1 through the count
+(1–200), **not** the maximum obtainable level. Omit it for no progression.
+A level still exists when it has no rows. Omit absent fields and empty tables;
+never add empty cells or placeholder rows. Preserve explicit zeroes. A comma-separated
+list within `cost_amounts` or `cost_types` is one cell.
 
-| Argument | Columns | Contents |
+| Argument | Required header | One row per |
 | --- | --- | --- |
-| `gem_stats` | `level ; slot ; stat ; value` | Raw numeric stat pairs; level `0` means static. |
-| `gem_static` | `field ; value` | Fixed mechanics such as reservation or cost types, without the `static_` prefix. |
-| `gem_quality_stats` | `type ; slot ; stat ; value` | Numeric quality stat pairs, preserving the existing quality type and stat slot. |
-| `gem_level_text` | `level ; text` | Single-line translated stat text per level. Further semicolons are part of the text. |
+| `gem_static` | `field ; value` | Fixed property, without the `static_` prefix. |
+| `gem_levels` | `level ; field ; value` | Property at a particular level. |
+| `gem_stats` | `level ; slot ; value ; stat_id` | Numeric stat at a level or `static`. |
+| `gem_quality_stats` | `quality_type ; slot ; value ; stat_id` | Numeric quality stat, even without translated quality text. |
+| `gem_level_text` | `level ; text` | Complete translated description. Further semicolons are literal text. |
+
+```wikitext
+    |gem_stats =
+        level  ; slot ; value ; stat_id
+        static ; 1    ; 1     ; is_area_damage
+        1      ; 1    ; 6     ; spell_minimum_base_cold_damage
+        1      ; 2    ; 8     ; spell_maximum_base_cold_damage
+        2      ; 1    ; 7     ; spell_minimum_base_cold_damage
+        2      ; 2    ; 10    ; spell_maximum_base_cold_damage
+```
+
+Rows may be reordered. Export order is static first, then ascending levels
+or quality types, with slots in game order. Slots start at 1 independently
+in each group. Quality types and slots are consecutive positive integers
+up to 999. Do not duplicate a slot, stat ID or property within a group.
+Keep level text intact, including spaces after `<br>` and trailing breaks.
+The reader checks the full set of tables before storage. Row numbers in errors
+start at 1 after the header, ignoring blank lines. Fix the source rather than
+filling missing values with zero. Structural checks cannot determine if a
+translated sentence still matches an edited numeric stat; compare both to
+the same client build.
 
 Descriptions, quality tooltip text, and multi-line prose remain named wikitext
 arguments. Separate `skill_sectionN_name` and `skill_sectionN_text` arguments
@@ -100,8 +141,7 @@ formatting and indexing. `Module:Item` expands the sections to the original
 no new table, reindex, data namespace, or server change is needed. The compact
 format preserves the normal wiki projection, not every raw mechanic in the
 client. Use `pypoe gem inspect` without `--article` to audit raw records.
-The readers also accept version 1 and existing flat articles, but no export generates
-flat gem wikitext. Gem updates are reviewed and merged in the wiki editor;
+The readers also accept formats 1 and 2 and unversioned named arguments. Gem updates are reviewed and merged in the wiki editor;
 `pypoe update` does not write gem articles.
 
 ### Verify a build before updating articles
@@ -201,7 +241,7 @@ baseline. Never overwrite the previous report during the check.
    prose. The generated wikitext is an infobox, not a whole-article replacement.
 3. If approved, deploy both backward-compatible readers and the stylesheet
    before converting articles. Roll back articles to their original `Item`
-   syntax **before** reverting the readers. There is no flat gem export mode.
+   syntax **before** reverting the readers. Only format 3 is exported.
 
 ### Bulk migration plan (not a command)
 

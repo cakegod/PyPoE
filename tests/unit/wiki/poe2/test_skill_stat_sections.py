@@ -260,3 +260,49 @@ def test_blade_orbit_interval():
         'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'
     )
     assert tf.get_translation(["speed"], [540]) == ["Every 0.67 seconds"]
+
+
+@pytest.mark.parametrize(
+    ("effect", "stat", "amount", "expected"),
+    [
+        (
+            "RaiseHuskPlayer",
+            "base_number_of_husks_allowed",
+            100,
+            "+(0-2) to maximum number of Husks",
+        ),
+        (
+            "ChayulaCloneBodySwapPlayer",
+            "active_skill_base_area_of_effect_radius",
+            200,
+            "+(0-0.4) metres to Explosion radius",
+        ),
+        (
+            "TriggeredSandDiskBloodGroundPlayer",
+            "base_skill_effect_duration",
+            100000,
+            "+(0-2) seconds to Blood Ground duration",
+        ),
+    ],
+)
+def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
+    effect, stat, amount, expected, monkeypatch
+):
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    skill = Row(Id=effect, AdditionalStatSets=[])
+    quality = Row(
+        Stats=[Row(Id=stat)], StatsValuesPermille=[amount], AltStats=[], AltStatValuesPermille=[]
+    )
+    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
+    fields = {}
+    source._write_quality(fields, skill, translations(""), None)
+    assert fields["quality_type1_stat_text"] == expected
+    assert fields["quality_type1_stat1_value"] == amount
+    assert fields["quality_type1_stat1_id"] == stat
+    assert skills.quality_fallback("Other", {stat: amount}, "English") == []
+    assert skills.quality_fallback(effect, {stat: amount}, "French") == []
+    assert skills.quality_fallback(effect, {stat: amount, "other": 1}, "English") == []
+    own = translations(f'description\n 1 {stat}\n 1\n # gem_quality "Official bonus"\n')
+    source._write_quality(fields, skill, own, None)
+    assert fields["quality_type1_stat_text"] == "Official bonus"

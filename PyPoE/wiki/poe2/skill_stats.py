@@ -119,3 +119,32 @@ def quality_lines(
     if remaining:
         lines += tf.get_translation(remaining, ranges, lang=language)
     return list(dict.fromkeys(lines))
+
+
+# English descriptions for effects whose quality stats lack client text.
+# Scope by effect as well as stat: duration and radius describe different things
+# on different skills. Values are per 1% quality in thousandths of the raw unit.
+_QUALITY_UNITS = {
+    ("RaiseHuskPlayer", "base_number_of_husks_allowed"): (1, "to maximum number of Husks"),
+    ("ChayulaCloneBodySwapPlayer", "active_skill_base_area_of_effect_radius"): (
+        10,
+        "metres to Explosion radius",
+    ),
+    ("TriggeredSandDiskBloodGroundPlayer", "base_skill_effect_duration"): (
+        1000,
+        "seconds to Blood Ground duration",
+    ),
+}
+
+
+def quality_fallback(effect: str, values: Mapping[str, int], language: str) -> list[str]:
+    """Explain a known bonus only when the entire untranslated vector matches."""
+    if language != "English" or len(values) != 1:
+        return []
+    stat, amount = next(iter(values.items()))
+    unit = _QUALITY_UNITS.get((effect, stat))
+    if not unit or amount <= 0:
+        return []
+    scale, label = unit
+    maximum = amount * 20 / (1000 * scale)
+    return [f"+(0-{maximum:g}) {label}"]

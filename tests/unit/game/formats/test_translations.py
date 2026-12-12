@@ -637,3 +637,33 @@ def test_include_overrides_and_removes_translations_without_reordering(tmp_path,
         "Life 5",
     ]
     assert cache["base.csd"].get_translation(["damage"], [10]) == ["Old damage 10"]
+
+
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_quality_only_description_preserves_shared_normal_text(tmp_path, share_includes):
+    directory = tmp_path / "Data" / "StatDescriptions"
+    directory.mkdir(parents=True)
+    (directory / "base.csd").write_text(
+        'description\n 1 radius\n 1\n # "Radius {0}"\n', encoding="utf-16"
+    )
+    (directory / "child.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\n'
+        'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n'
+        'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
+        encoding="utf-16",
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
+    )
+    child = cache["child.csd"]
+    for _ in range(2):
+        tags = ["radius", "charge"]
+        assert child.get_translation(tags, [2, 3]) == ["Radius 2", "Charges 3"]
+        assert child.get_translation(tags, [2, 3], restriction="gem_quality") == [
+            "Extra 2",
+            "More 3",
+        ]
+        assert cache["base.csd"].get_translation(["radius"], [2], restriction="gem_quality") == [
+            "Radius 2"
+        ]
+        assert len(child.translations) == 3  # Materialize the include before looking up again.

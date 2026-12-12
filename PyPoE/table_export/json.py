@@ -1,4 +1,4 @@
-"""Write the original indented JSON layout without retaining every table at once."""
+"""Stream indented or compact JSON in batches of rows."""
 
 from __future__ import annotations
 
@@ -30,9 +30,6 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object
 
 def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
     rows = reader.table_data
-    if not rows:
-        write("[]")
-        return
     write("[")
     for start in range(0, len(rows), _BATCH_ROWS):
         batch = rows[start : start + _BATCH_ROWS]
@@ -43,38 +40,45 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
             data = batch
         if start:
             write(",")
-        # Join the interiors of the encoded arrays at the table's indentation.
-        body = encoder.encode(data).removeprefix("[").removesuffix("\n]")
-        write(body.replace("\n", "\n        "))
-    write("\n        ]")
+        # Strip the outer brackets so batches form a single array.
+        body = encoder.encode(data)[1:-1]
+        if encoder.indent:
+            body = body.removesuffix("\n").replace("\n", "\n        ")
+        write(body)
+    write("\n        ]" if rows and encoder.indent else "]")
 
 
 def _write_tables(write: Write, tables: Iterable[LoadedTable], args: argparse.Namespace) -> int:
-    encoder = JSONEncoder(ensure_ascii=args.ascii, indent=4)
-    by_name = args.use_object_format
+    line = "" if args.compact else "\n    "
+    indent = "" if args.compact else "\n        "
+    colon = ":" if args.compact else ": "
+    encoder = JSONEncoder(
+        ensure_ascii=args.ascii, indent=None if args.compact else 4, separators=(",", colon)
+    )
 
-    def field(name: str, value: object) -> None:
-        text = encoder.encode(value).replace("\n", "\n        ")
-        write(f',\n        "{name}": {text}')
+    def field(name: str, value: object, prefix: str = ",") -> None:
+        write(f'{prefix}{indent}"{name}"{colon}')
+        write(encoder.encode(value).replace("\n", indent))
 
     count = 0
     for table in tables:
         reader = table.reader
         spec = reader.specification
         write("[" if not count else ",")
-        write('\n    {\n        "filename": ' + encoder.encode(table.request.key))
-        field("header", _header(spec.fields, by_name))
-        write(',\n        "data": ')
-        _write_rows(write, encoder, reader, by_name)
-        if args.include_virtual_fields:
-            field("virtual_header", _header(spec.virtual_fields, by_name))
-        if args.include_record_length:
+        field("filename", table.request.key, line + "{")
+        field("header", _header(spec.fields, args.objects))
+        write(f',{indent}"data"{colon}')
+        _write_rows(write, encoder, reader, args.objects)
+        if args.virtual_fields:
+            field("virtual_header", _header(spec.virtual_fields, args.objects))
+        if args.record_length:
             field("record_length", reader.table_record_length)
-        write("\n    }")
+        write(line + "}")
         count += 1
         # Drop the row -> table -> rows cycle before reading the next table.
         reader.table_data.clear()
-    write("\n]" if count else "[]")
+    end = "]" if args.compact else "\n]"
+    write(end if count else "[]")
     return count
 
 

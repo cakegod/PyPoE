@@ -835,7 +835,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
     def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
         if not self.rr["HarvestSeedTypes.dat64"].index.get("HarvestObjectsKey"):
-            self.rr["HarvestSeedTypes.dat64"].build_index("HarvestObjectsKey")
+            self.rr["HarvestSeedTypes.dat64"].ensure_index("HarvestObjectsKey")
 
         harvest_seed = self.rr["HarvestSeedTypes.dat64"].index["HarvestObjectsKey"][
             harvest_object.rowid
@@ -891,7 +891,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
     def _harvest_plant_booster_extra(self, infobox, base_item_type, harvest_object):
         if not self.rr["HarvestSeedTypes.dat64"].index.get("HarvestObjectsKey"):
-            self.rr["HarvestSeedTypes.dat64"].build_index("HarvestObjectsKey")
+            self.rr["HarvestSeedTypes.dat64"].ensure_index("HarvestObjectsKey")
 
         harvest_plant_booster = self.rr["HarvestPlantBoosters.dat64"].index["HarvestObjectsKey"][
             harvest_object.rowid

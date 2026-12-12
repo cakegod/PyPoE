@@ -44,7 +44,7 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
 
 
 def test_harvest_tags_are_bound_and_regular_tags_still_work(monkeypatch, tmp_path):
-    table = SimpleNamespace(build_index=lambda column: None)
+    table = SimpleNamespace(ensure_index=lambda column: None)
     monkeypatch.setattr(RelationalReader, "__getitem__", lambda reader, name: table)
     tags = HarvestTagHandler(RelationalReader(path_or_file_system=str(tmp_path)))
     text = parse_description_tags("<size:30>{<craftingfire>{Fire}}")

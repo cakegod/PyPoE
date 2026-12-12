@@ -65,9 +65,14 @@ def test_psg_decodes_local_graph(module):
 def test_psg_relational_reader_preserves_lookup_and_record_identity(module, method, table):
     calls = []
     root, connection = object(), object()
+
+    def ensure_index(column):
+        if column not in reader.index:
+            calls.append(("index", column))
+
     reader = SimpleNamespace(
         index={"PassiveSkillGraphId": {12: root, 34: connection}},
-        build_index=lambda column: calls.append(("index", column)),
+        ensure_index=ensure_index,
     )
 
     class FixtureReader(RelationalReader):
@@ -84,7 +89,7 @@ def test_psg_relational_reader_preserves_lookup_and_record_identity(module, meth
 
     graph = module.PSGFile(FixtureReader())
     graph.read(passive_graph())
-    assert calls == [(method, table), ("index", "PassiveSkillGraphId")]
+    assert calls == [(method, table)]
     assert graph.passive_skills_dat_file is reader
     assert graph.root_passives[0] is root
     assert graph.groups[0].nodes[0].passive_skill is root

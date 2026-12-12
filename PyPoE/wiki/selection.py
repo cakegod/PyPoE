@@ -274,7 +274,7 @@ class ItemSelection(_InternalExportSelection[_Result]):
             return {game_id(table.index["Id"][cls]) for cls in parsed_args.item_class_id}
         if parsed_args.item_class:
             table = self.rr["ItemClasses.dat64"]
-            table.build_index("Name")
+            table.ensure_index("Name")
             return {game_id(table.index["Name"][cls][0]) for cls in parsed_args.item_class}
         return set()
 

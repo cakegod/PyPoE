@@ -307,9 +307,9 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
         for key in self._GEM_EFFECT_COLUMNS:
-            self.rr["GemEffects.dat64"].build_index(key)
-        self.rr["SkillGems.dat64"].build_index("GemEffects")
-        self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
+            self.rr["GemEffects.dat64"].ensure_index(key)
+        self.rr["SkillGems.dat64"].ensure_index("GemEffects")
+        self.rr["ItemExperiencePerLevel.dat64"].ensure_index("ItemExperienceType")
         r = ExporterResult()
         for skill in skills:
             data = OrderedDict()

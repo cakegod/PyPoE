@@ -259,12 +259,8 @@ class TagHandler:
             'real' for linking purposes
         """
         self.rr = rr
-        base_items = self.rr["BaseItemTypes.dat64"]
-        if "Name" not in base_items.index:
-            base_items.build_index("Name")
-        words = self.rr["Words.dat64"]
-        if "Text" not in words.index:
-            words.build_index("Text")
+        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
+        self.rr["Words.dat64"].ensure_index("Text")
 
         self.tag_handlers = {}
         for key, func in self.TAG_HANDLERS.items():
@@ -429,7 +425,7 @@ def _read_keywords(file_system: FileSystem, specification) -> Table:
     reader = dat_file.reader
     if reader is None:
         raise ValueError("KeywordPopups.dat has no parsed reader")
-    reader.build_index("Id")
+    reader.ensure_index("Id")
     return reader
 
 

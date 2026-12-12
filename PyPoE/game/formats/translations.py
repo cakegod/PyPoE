@@ -1383,8 +1383,8 @@ class TQRelationalData(TranslationQuantifier):
     def table(self) -> Table:
         # Installing a quantifier need not load its table unless it is used.
         table = self._reader[self._table_name]
-        if self.index_column and self.index_column not in table.index:
-            table.build_index(self.index_column)
+        if self.index_column:
+            table.ensure_index(self.index_column)
         return table
 
     def range_format(
@@ -1418,8 +1418,7 @@ class TQRelationalData(TranslationQuantifier):
 
     def reverse(self, v):
         reader = self.table
-        if self.value_column not in reader.index:
-            reader.build_index(self.value_column)
+        reader.ensure_index(self.value_column)
         result = reader.index[self.value_column][v]
         return self.get_value(result, self.index_column, self.convert_type)
 
@@ -1461,8 +1460,7 @@ class TQClientString(TranslationQuantifier):
     @cached_property
     def table(self) -> Table:
         table = self._reader["ClientStrings.dat64"]
-        if "Id" not in table.index:
-            table.build_index("Id")
+        table.ensure_index("Id")
         return table
 
     def handle(self, cs_id):

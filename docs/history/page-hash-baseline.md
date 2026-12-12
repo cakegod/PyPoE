@@ -6,7 +6,7 @@ Use it to tell whether a run changed rendered output or only changed speed.
 | Item | Value |
 | --- | --- |
 | Cache | `.cache/pypoe2/0.5.5.10` |
-| Command | `poe2wiki --patch 0.5.5.10 all --wiki-dry-run` |
+| Command | `pypoe export all --patch 0.5.5.10` |
 | Pages | **27,927** |
 | Failures | **0** |
 | Stream bytes | **22,484,886** |
@@ -23,7 +23,7 @@ zero failures and a repeatable hash, not equality with the old record.
 | Item | Value |
 | --- | --- |
 | Cache | `.cache/pypoe2/1.0.0.1` |
-| Command | `poe2wiki --patch 1.0.0.1 all --wiki-dry-run` |
+| Command | `pypoe export all --patch 1.0.0.1` |
 | Pages | **30,876** |
 | Failures | **0** |
 | Stream bytes | **24,064,705** |

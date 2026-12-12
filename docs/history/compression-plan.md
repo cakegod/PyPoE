@@ -20,12 +20,12 @@ The export gates could not run on this VM. The download evidence is in
 
 | Scope | Files | Lines | Functions |
 | --- | ---: | ---: | ---: |
-| `PyPoE/` | 146 | 83,377 | 1,172 |
+| `PyPoE/` | 146 | 83,375 | 1,172 |
 | `tools/` | 7 | 958 | 36 |
 | `scripts/` | 1 | 11 | 0 |
-| **Total** | **154** | **84,346** | **1,208** |
+| **Total** | **154** | **84,344** | **1,208** |
 
-Generated schema data is 47,742 lines (57%). Hand-written code is 36,604 lines.
+Generated schema data is 47,742 lines (57%). Hand-written code is 36,602 lines.
 
 ### Modules over 150 lines
 
@@ -113,7 +113,7 @@ compressing them would change data, not ideas. `poe1/item_constants.py` and
 
 ## Dead code found
 
-### Modules nothing imports
+### Modules nothing imports (removed in `caf613b6`)
 
 | Module | Lines | Evidence |
 | --- | ---: | --- |
@@ -122,7 +122,7 @@ compressing them would change data, not ideas. `poe1/item_constants.py` and
 | `PyPoE/game/formats/tsi.py` | 27 | `TSIFile` is never imported. The name appears only as a schema column name in generated specs. |
 | `PyPoE/game/simulation/monster.py` | 177 | `MonsterFactory` and `Monster` have no caller. `simulation/__init__.py` is empty. |
 
-### Public names nothing reads
+### Public names nothing reads (removed in `eec82449`)
 
 | Name | Lines | Module |
 | --- | ---: | --- |
@@ -144,7 +144,7 @@ are imported by name from `PyPoE/cli/export.py` with `import_module`. The
 generated schemas are loaded through `importlib` and `schemas.load()`. The
 `tools/` and `scripts/` files run as programs. None of these are dead.
 
-## Duplication found
+## Duplication found (merged in `ce040566`)
 
 An exact-body scan (8 lines or more) found one real duplicate:
 
@@ -256,8 +256,8 @@ All items below were done on `fix/survey` after this plan was written.
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| Lines in `PyPoE/`, `tools/`, `scripts/` | 84,346 | 83,531 |
-| Hand-written lines | 36,604 | 35,789 |
+| Lines in `PyPoE/`, `tools/`, `scripts/` | 84,344 | 83,531 |
+| Hand-written lines | 36,602 | 35,789 |
 | `ty` diagnostics | 0 | 0 |
 | Tests | 745 passed | 745 passed |
 | `ruff check`, `ruff format --check` | pass | pass |
@@ -267,6 +267,11 @@ Module changes: `translations.py` 3,253 → 3,156; `poe1/parser.py`
 `poe1/lua.py` 1,215 → 1,212; `constants/poe1.py` 956 → 866;
 `constants/poe2.py` 800 → 710; `parser_base.py` 262 → 280 (the shared
 function moved in).
+
+The "before" column is `18e1f374`; the after count includes the fetch fix. Net
+code change: −813 lines. The 1.0 record is `cbe41316...` from
+`page-hash-baseline.md`; the stale `b1fc5ddb...` in `page_hash.py` was
+corrected in this pass.
 
 The 1.0.0.1 dry run, the 0.5.5.10 exact run and the CPU benchmark did not run
 (CDN evidence above). No page hash or CPU number is claimed for this pass.

@@ -384,11 +384,6 @@ class TestTranslationResults:
     def functionality(self, tf, tags, values, result, message, kwargs, rkwargs):
         assert tf.get_translation(tags, values, **kwargs) == result, "%s: 'normal failed" % message
 
-        if rkwargs is not None:
-            trr = tf.reverse_translation(result[0], **rkwargs)
-            assert trr.translations[0].ids == tags, "%s: reverse failed incorrect tags" % message
-            assert trr.values[0] == values, "%s: failed reverse incorrect values" % message
-
     #
     # Actual tests
     #
@@ -402,14 +397,6 @@ class TestTranslationResults:
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
     def test_get_translation_simple(self, dbase, tags, values, result):
         assert dbase.get_translation(tags, list(values))[0] == result
-
-    @pytest.mark.parametrize(("tags", "values", "string"), test_data)
-    def test_reverse_translation_simple(self, dbase, string, values, tags):
-        trr = dbase.reverse_translation(string)
-        # Returns a list of matching translations/values, but our test data
-        # should be unique
-        assert trr.values[0] == list(values)
-        assert trr.translations[0].ids == tags
 
     @pytest.mark.parametrize(
         ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
@@ -438,10 +425,6 @@ class TestTranslationResults:
 
         assert tf_data.get_translation(tags, values) == result, "normal failed"
 
-        trr = tf_data.reverse_translation(result[0])
-        assert trr.translations[0].ids == tags, "reverse failed incorrect tags"
-        assert trr.values[0] == values, "failed reverse incorrect values"
-
     def test_quantifier_tempest_mod_text(self, tf_data, rr):
         rr["Mods.dat"].build_index("Id")
         row = rr["Mods.dat"].index["Id"]["MapEclipseItemsDropCorrupted"]
@@ -456,10 +439,6 @@ class TestTranslationResults:
         ]
 
         assert tf_data.get_translation(tags, values) == result, "normal failed"
-
-        trr = tf_data.reverse_translation(result[0])
-        assert trr.translations[0].ids == tags, "reverse failed incorrect tags"
-        assert trr.values[0] == values, "failed reverse incorrect values"
 
     def test_reminderstring(self, tf_data, rr):
         table = rr["ClientStrings.dat"]
@@ -498,9 +477,6 @@ class TestTranslationLanguage:
 class TestTranslationString:
     def test_original_string(self, ts):
         assert ts.string == "Multiple: {0} {1} {0} {1}"
-
-    def test_as_format_string(self, ts):
-        assert ts.as_format_string == "Multiple: {0} {1} {0} {1}"
 
     def test_formats_range_and_custom_placeholders(self, ts):
         formatted = ts.format_string([(1, 3), 5], [True, False])
@@ -625,7 +601,6 @@ def test_marker_and_text_quantifiers_are_handled_differently():
     finally:
         for name in (marker.id, text.id, bad.id):
             translations.TranslationQuantifierHandler.handlers.pop(name, None)
-            translations.TranslationQuantifierHandler.reverse_handlers.pop(name, None)
 
 
 @pytest.mark.parametrize("share_includes", [False, True])

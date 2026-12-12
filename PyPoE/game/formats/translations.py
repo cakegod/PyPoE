@@ -21,12 +21,10 @@ API for common and every day use.
 
 Most of the time you'll just want to import the :class:`TranslationFile` or
 :class:`TranslationFileCache` classes and work with the instantiated
-:meth:`TranslationFile.get_translation` and
-:meth:`TranslationFile.reverse_translation` methods.
+:meth:`TranslationFile.get_translation` method.
 
-The result formats :class:`TranslationResult` and
-:class:`TranslationReverseResult` provide optional wrappers around the function
-results that contain extra information and utility methods.
+:class:`TranslationResult` provides an optional wrapper around the function
+result that contains extra information and utility methods.
 
 
 .. autoclass:: TranslationFile
@@ -37,8 +35,6 @@ results that contain extra information and utility methods.
     :special-members: __getitem__
 
 .. autoclass:: TranslationResult
-
-.. autoclass:: TranslationReverseResult
 
 .. autofunction:: get_custom_translation_file
 
@@ -491,32 +487,6 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
             return None
         return match.string.format_string(match.values, match.is_range, use_placeholder)
 
-    def reverse_string(self, string: str) -> list[int] | None:
-        """
-        Attempts to find a match for the given string and returns a list of
-        reversed values if a match is found for this language.
-
-        Parameters
-        ----------
-        string : str
-            String to match against
-
-
-        Returns
-        -------
-        None or list
-            handled list of values or None if not found
-        """
-        # TODO: Should only match one at a time. But may be not?
-        for ts in self.strings:
-            result = ts.reverse_string(string)
-            if result is None:
-                continue
-
-            return result
-
-        return None
-
 
 class TranslationString(TranslationReprMixin[TranslationLanguage]):
     """
@@ -614,23 +584,6 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
                 s.append("{%s:%s}" % (tag, self.tags_types[i]))
             else:
                 s.append("{%s}" % tag)
-        s.append(self.strings[-1])
-        return "".join(s)
-
-    @property
-    def as_format_string(self) -> str:
-        """
-        The translation string as python str.format string
-
-        Returns
-        -------
-        str
-            str.format string
-        """
-        s = []
-        for i, tag in enumerate(self.tags):
-            s.append(self.strings[i])
-            s.append("{%s}" % tag)
         s.append(self.strings[-1])
         return "".join(s)
 
@@ -744,94 +697,6 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
         for i, value in enumerate(values):
             rating += self.range[i].in_range(value)
         return rating
-
-    def reverse_string(self, string: str) -> list[int] | None:
-        """
-        Attempts to match this :class:`TranslationString` against the given
-        string.
-
-        If a match is found, it will attempt to cast and reverse all values
-        found in the string itself.
-
-        For missing values, it will try to insert the range maximum/minimum
-        values if set, otherwise None.
-
-        Parameters
-        ----------
-        string
-            string to match against
-
-
-        Returns
-        -------
-            handled list of values or None if no match
-        """
-        index = 0
-        values_indexes = []
-        for i, partial in enumerate(self.strings):
-            match = string.find(partial, index)
-            if match == -1:
-                return None
-            # Matched at the start of string, no preceeding value
-
-            # Fix for TR strings starting with value
-            if i == 1 and self.strings[0] == "":
-                values_indexes.append(match)
-            index = match + len(partial)
-            values_indexes.append(index)
-
-        # Fix for TR strings ending with value
-        if self.strings[-1] == "":
-            values_indexes[-1] = None
-
-        matched_values = []
-        for i in range(0, len(values_indexes) - 1):
-            j = i + 1
-            matched_values.append(string[values_indexes[i] : values_indexes[j]])
-
-        # tags may appear multiple times, reduce to one tag per value
-        tags: dict[int, str] = {}
-        for i, tag in enumerate(self.tags):
-            tags[tag] = matched_values[i]
-
-        values: list[StatNumber | str] = []
-        values.extend(range(0, len(self.range)))
-        for i in range(0, len(self.range)):
-            if i in tags:
-                # Fix for %1$+d
-                values[i] = tags[i].strip("%")
-            else:
-                # The only definitive case
-                r = self.range[i]
-                warn = True
-                min_value = r.min
-                max_value = r.max
-                if r.negated:
-                    if max_value is not None:
-                        val = max_value + 1
-                    elif min_value is not None:
-                        val = min_value - 1
-                    else:
-                        val = 1
-                elif max_value is not None:
-                    val = max_value
-                    if min_value is not None and min_value == max_value:
-                        val = min_value
-                        warn = False
-                elif min_value is not None:
-                    val = min_value
-                else:
-                    val = 0
-
-                if warn:
-                    warnings.warn(
-                        'Can not safely find a value at index "%s", using range value "%s" instead'
-                        % (i, val),
-                        TranslationWarning,
-                    )
-
-                values[i] = val
-        return self.quantifier.handle_reverse(values)
 
 
 class TranslationRange(TranslationReprMixin[TranslationString]):
@@ -963,9 +828,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     handlers : dict[str, TranslationQuantifier]
         Class variable. Installed handlers
-
-    reverse_handlers : dict[str, TranslationQuantifier]
-        Class variable. Installed reverse handlers.
     """
 
     _REPR_EXTRA_ATTRIBUTES = OrderedDict(
@@ -977,8 +839,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
     )
 
     handlers: dict[str, "TranslationQuantifier"] = {}
-
-    reverse_handlers: dict[str, "TranslationQuantifier"] = {}
 
     regex: re.Pattern[str] | None = None
 
@@ -1035,7 +895,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
             overrides[quantifier.id] = quantifier
         else:
             cls.handlers[quantifier.id] = quantifier
-            cls.reverse_handlers[quantifier.id] = quantifier
 
     @classmethod
     def init(cls):
@@ -1045,11 +904,11 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
             names.update(overrides)
         cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(names), re.UNICODE)
 
-    def _lookup_quantifier(self, name: str, reverse: bool = False) -> "TranslationQuantifier":
+    def _lookup_quantifier(self, name: str) -> "TranslationQuantifier":
         overrides = _QUANTIFIER_OVERRIDES.get()
         if overrides is not None and name in overrides:
             return overrides[name]
-        return (self.reverse_handlers if reverse else self.handlers)[name]
+        return self.handlers[name]
 
     def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier | None":
         try:
@@ -1178,40 +1037,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
         return quantified, strings, frozenset(self.marker_handlers), formats
 
-    def handle_reverse(self, values: list[StatNumber | str]) -> list[int]:
-        """
-        Reverses the quantifier for the given values.
-
-        Parameters
-        ----------
-        values
-            list of values
-
-        Returns
-        -------
-            handled list of values
-        """
-        indexes = set(range(0, len(values)))
-        for handler_name in self.index_handlers:
-            try:
-                f = self._lookup_quantifier(handler_name, reverse=True).reverse_handler
-            except KeyError:
-                self._warn_uncaptured(handler_name)
-                break
-            if f is None:
-                self._warn_uncaptured(handler_name)
-                continue
-            for index in self.index_handlers[handler_name]:
-                index -= 1
-                indexes.remove(index)
-                # TODO: handle string values
-                values[index] = f(values[index])
-
-        for index in indexes:
-            values[index] = int(values[index])
-
-        return [int(value) for value in values]
-
 
 class TranslationQuantifier(TranslationReprMixin[object]):
     """
@@ -1225,8 +1050,6 @@ class TranslationQuantifier(TranslationReprMixin[object]):
         type of the quantifier
     handler
         function that handles the values, if any
-    reverse_handler
-        function that reverses handles the values, if any
     """
 
     class QuantifierTypes(IntEnum):
@@ -1239,7 +1062,6 @@ class TranslationQuantifier(TranslationReprMixin[object]):
         "arg_size",
         "type",
         "handler",
-        "reverse_handler",
     ]
 
     def __init__(
@@ -1248,7 +1070,6 @@ class TranslationQuantifier(TranslationReprMixin[object]):
         arg_size: int = 1,
         type: QuantifierTypes = QuantifierTypes.INT,
         handler: Callable[..., QuantifiedScalar] | None = None,
-        reverse_handler: Callable | None = None,
         format: Callable[[QuantifiedScalar], str] = str,
     ):
         """
@@ -1262,8 +1083,6 @@ class TranslationQuantifier(TranslationReprMixin[object]):
             type of the quantifier
         handler
             function that handles the values, if any
-        reverse_handler
-            function that reverses handles the values, if any
         format
             function that converts the value to a string
         range_format
@@ -1275,7 +1094,6 @@ class TranslationQuantifier(TranslationReprMixin[object]):
             raise ValueError("Type must be a QuantifierTypes instance")
         self.type: TranslationQuantifier.QuantifierTypes = type
         self.handler = handler
-        self.reverse_handler: Callable | None = reverse_handler
         self.format = format
         TranslationQuantifierHandler.install_quantifier(self)
 
@@ -1301,7 +1119,6 @@ class TQReminderString(TranslationQuantifier):
             id="reminderstring",
             type=self.QuantifierTypes.STRING,
             handler=self.handle,
-            reverse_handler=None,
         )
 
     def handle(self, *args):
@@ -1320,14 +1137,10 @@ class TQNumberFormat(TranslationQuantifier):
             id=id,
             format=self.format,
             handler=self.handle,
-            reverse_handler=self.reverse,
         )
 
     def handle(self, v):
         return v**self.exponent * self.multiplier / self.divisor + self.addend
-
-    def reverse(self, v):
-        return ((float(v) - self.addend) * self.divisor / self.multiplier) ** (1 / self.exponent)
 
     def format(self, v):
         if self.dp is None:
@@ -1369,7 +1182,6 @@ class TQRelationalData(TranslationQuantifier):
         super().__init__(
             id=id,
             handler=self.handle,
-            reverse_handler=None if format_value else self.reverse,
             arg_size=arg_size,
         )
 
@@ -1410,12 +1222,6 @@ class TQRelationalData(TranslationQuantifier):
         except KeyError:
             return self.placeholder
 
-    def reverse(self, v):
-        reader = self.table
-        reader.ensure_index(self.value_column)
-        result = reader.index[self.value_column][v]
-        return self.get_value(result, self.index_column, self.convert_type)
-
     def get_value(
         self,
         result: DatRecord | list[DatRecord],
@@ -1448,7 +1254,6 @@ class TQClientString(TranslationQuantifier):
             id=id,
             type=self.QuantifierTypes.STRING,
             handler=self.handle,
-            reverse_handler=None,
         )
 
     @cached_property
@@ -1587,28 +1392,6 @@ class TranslationResult(TranslationReprMixin[object]):
         zip
         """
         return zip(self.missing_ids, self.missing_values, strict=False)
-
-
-class TranslationReverseResult(TranslationReprMixin[object]):
-    """
-    Result of :meth:`TranslationFile.reverse_translation`
-
-    Attributes
-    ----------
-    translations
-        List of :class:`Translation` instances
-    values
-        List of values
-    """
-
-    __slots__ = [
-        "translations",
-        "values",
-    ]
-
-    def __init__(self, translations: list[Translation], values: list[list[int]]):
-        self.translations: list[Translation] = translations
-        self.values: list[list[int]] = values
 
 
 class _TranslationEntries:
@@ -2184,47 +1967,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
             return formatted_values
         return trans_lines
 
-    def reverse_translation(self, string: str, lang: str = "English") -> TranslationReverseResult:
-        """
-        Attempt to reverse a translation string and return probable candidates
-        as well as probable values the translation string was used with.
-
-        .. warning::
-            During translation there is a loss of information incurred and
-            there are cases where it might be impossible reconstruct the string.
-
-        .. warning::
-            The method can only work of **exact** translation strings, so
-            minor differences already might result in failure detection. As
-            such strings from previous versions of Path of Exile may not work.
-
-        Parameters
-        ----------
-        string
-            The translation string to reverse
-        lang
-            The language the string is in
-
-        Returns
-        -------
-        TranslationReverseResult
-            :class:`TranslationReverseResult` instance containing any found
-            translation instances as well as the values.
-        """
-        translations_found = []
-        values_found = []
-
-        for tr in self.translations:
-            tl = tr.get_language(lang)
-            if tl is None:
-                continue
-            values = tl.reverse_string(string)
-            if values is not None:
-                translations_found.append(tr)
-                values_found.append(values)
-
-        return TranslationReverseResult(translations_found, values_found)
-
 
 class TranslationOptions(TypedDict, total=False):
     """Options that select which translations a wiki builder needs."""
@@ -2657,7 +2399,6 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
 TranslationQuantifier(
     id='',
     handler=lambda v: ,
-    reverse_handler=lambda v: ,
 )
 """
 

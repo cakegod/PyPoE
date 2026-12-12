@@ -7,6 +7,7 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from PyPoE import __version__
@@ -63,15 +64,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Exit nonzero on any difference from --baseline",
     )
-    parser.set_defaults(
-        func=audit,
-        needs_config=True,
-        gem_inventory=True,
-        include_gems=True,
-        store_images=False,
-        english_file_link=False,
-        format="template",
-    )
+    parser.set_defaults(func=audit, needs_config=True)
 
 
 def _canonical(value: str, key: str) -> object:
@@ -437,27 +430,38 @@ def _variant_findings(source, arguments, gem, variant):
     return findings
 
 
-def audit(args: argparse.Namespace) -> int:
-    path = args.output.expanduser() if args.output else None
+@dataclass(slots=True)
+class GemBuild:
+    records: list[Record]
+    text: dict[tuple[str, str | None], str]
+    counts: Counter[str]
+    skipped: int
+
+    def report(self, patch: str, language: str, digest: str) -> dict[str, object]:
+        return {
+            "audit_version": AUDIT_VERSION,
+            "build": patch,
+            "bundle_index_sha256": digest,
+            "pypoe_version": __version__,
+            "language": language,
+            "excluded_internal_or_unnamed": self.skipped,
+            "counts": dict(self.counts),
+            "records": self.records,
+        }
+
+
+def project_gems(
+    context: DataContext, args: argparse.Namespace, version: str | None = None
+) -> GemBuild:
+    """One client pass for the audit, command cache and release planner."""
     from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 
-    language = get_language()
-    baseline = None
-    if args.baseline is not None:
-        previous = args.baseline.expanduser()
-        if path and previous.resolve() == path.resolve():
-            raise ValueError("The audit output must be separate from --baseline")
-        baseline = json.loads(previous.read_text(encoding="utf-8"))
-        validate_baseline(baseline, language)
-    elif args.fail_on_change:
-        raise ValueError("--fail-on-change requires --baseline")
-    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    console(f"Checking PoE 2 gems · {args.patch.value} · {language}", raw=True)
-    digest = pinned_index_sha256(root, args.patch)
-    version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
+    args.gem_inventory = args.include_gems = True
+    args.store_images = args.english_file_link = False
+    args.format = "template"
     exports: dict[str, str] = {}
     aliases: Counter[str] = Counter()
-    context = DataContext(str(root), language, args.patch)
+    text_by_variant: dict[tuple[str, str | None], str] = {}
     command = BuilderCommand(ItemsParser, ItemsParser._export)
     source = command.open(".", args, context)
     args.skill_diagnostics = Counter()
@@ -480,7 +484,7 @@ def audit(args: argparse.Namespace) -> int:
         try:
             if gems and cls not in GEM_CLASSES:
                 raise ValueError(f"Unsupported SkillGems item class {cls!r}")
-            variants: dict[tuple[str, str], tuple[DatRecord, DatRecord]] = {}
+            variants: dict[str, tuple[DatRecord, DatRecord]] = {}
             for gem in gems:
                 for variant in gem["GemEffects"]:
                     if variant is None or variant["GrantedEffect"] is None:
@@ -489,7 +493,7 @@ def audit(args: argparse.Namespace) -> int:
                         continue
                     if gem["IsVaalVariant"] and variant["ItemColor"] != GEM_STYLES.DEFAULT:
                         continue
-                    key = (variant["Name"] or name, game_id(variant["GrantedEffect"]))
+                    key = game_id(variant)
                     if key in variants:
                         raise ValueError(f"Ambiguous source variant {key}")
                     variants[key] = (gem, variant)
@@ -522,13 +526,18 @@ def audit(args: argparse.Namespace) -> int:
                 if cls in GEM_CLASSES:
                     if effect is None:
                         raise ValueError("Missing skill_id")
-                    key = (arguments["name"], effect)
-                    gem, variant = variants[key]
-                    variant_id = game_id(variant)
-                    if key in seen:
-                        raise ValueError(f"Duplicate export {key}")
-                    seen.add(key)
+                    variant_id = arguments["gem_effect_id"]
+                    gem, variant = variants[variant_id]
+                    if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != (
+                        variant["Name"] or name
+                    ):
+                        raise ValueError(f"Wrong granted effect or name for {variant_id}")
+                    seen.add(variant_id)
                     findings.extend(_variant_findings(source, decode_gem(arguments), gem, variant))
+                identity_key = (metadata, variant_id)
+                if identity_key in text_by_variant:
+                    raise ValueError(f"Duplicate export {identity_key}")
+                text_by_variant[identity_key] = text.rstrip()
                 records.append(
                     {
                         "name": arguments["name"],
@@ -578,18 +587,33 @@ def audit(args: argparse.Namespace) -> int:
         counts[status] += 1
     if version and not counts["error"]:
         gem_cache.store(
-            root, version, {key: text for key, text in exports.items() if aliases[key] < 2}
+            Path(context.base_path),
+            version,
+            {key: text for key, text in exports.items() if aliases[key] < 2},
         )
-    report: dict[str, object] = {
-        "audit_version": AUDIT_VERSION,
-        "build": args.patch.value,
-        "bundle_index_sha256": digest,
-        "pypoe_version": __version__,
-        "language": context.language,
-        "excluded_internal_or_unnamed": skipped,
-        "counts": dict(counts),
-        "records": records,
-    }
+    return GemBuild(records, text_by_variant, counts, skipped)
+
+
+def audit(args: argparse.Namespace) -> int:
+    path = args.output.expanduser() if args.output else None
+    language = get_language()
+    baseline = None
+    if args.baseline is not None:
+        previous = args.baseline.expanduser()
+        if path and previous.resolve() == path.resolve():
+            raise ValueError("The audit output must be separate from --baseline")
+        baseline = json.loads(previous.read_text(encoding="utf-8"))
+        validate_baseline(baseline, language)
+    elif args.fail_on_change:
+        raise ValueError("--fail-on-change requires --baseline")
+    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    console(f"Checking PoE 2 gems · {args.patch.value} · {language}", raw=True)
+    digest = pinned_index_sha256(root, args.patch)
+    version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
+    context = DataContext(str(root), language, args.patch)
+    build = project_gems(context, args, version)
+    records, counts = build.records, build.counts
+    report = build.report(args.patch.value, context.language, digest)
     changed = False
     if baseline is not None:
         diff = compare_audits(baseline, records)

@@ -1,13 +1,63 @@
+from argparse import Namespace
+from types import SimpleNamespace
 from typing import cast
+from unittest.mock import Mock
 
+from PyPoE.cli import gem_audit
 from PyPoE.cli.gem_audit import _missing_fields, check_progression, check_stats
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.items import ItemWikiCondition
+from PyPoE.wiki.poe2.page import PageResult
 
 
 def row(**fields: object) -> DatRecord:
     return cast(DatRecord, fields)
+
+
+def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
+    class Base(dict):
+        rowid = 12
+
+    cls = "Active Skill Gem"
+    base = Base(Id="Metadata/Items/Gems/Shared", Name="Shared", ItemClass={"Id": cls})
+    variants = [
+        {"Id": key, "Name": "Shared", "GrantedEffect": {"Id": "SharedPlayer"}} for key in ("A", "B")
+    ]
+    gems = [{"GemEffects": variants, "IsVaalVariant": False}]
+    builder = Mock()
+    builder.open.return_value.rr = {
+        "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": {12: gems}}),
+        "BaseItemTypes.dat64": [base],
+    }
+    args = Namespace()
+    builder.build.return_value = [
+        PageResult(
+            ItemWikiCondition(
+                {
+                    "metadata_id": base["Id"],
+                    "name": "Shared",
+                    "class_id": cls,
+                    "skill_id": "SharedPlayer",
+                    "gem_format": 3,
+                    "gem_effect_id": key,
+                },
+                args,
+            )
+        )
+        for key in ("A", "B")
+    ]
+    monkeypatch.setattr(gem_audit, "BuilderCommand", lambda *a: builder)
+    monkeypatch.setattr(gem_audit, "_variant_findings", lambda *a: [])
+    build = gem_audit.project_gems(Mock(), args)
+    builder.open.assert_called_once()
+    builder.build.assert_called_once()
+    assert build.counts == {"checked": 2}
+    for data in build.records:
+        assert data["variant"] in {"A", "B"}
+        text = build.text[data["id"], data["variant"]]
+        assert article_fields(text)["gem_effect_id"] == data["variant"]
 
 
 def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference():

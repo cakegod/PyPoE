@@ -98,7 +98,6 @@ class WikiCondition(parser.WikiCondition):
 
     NAME = "Item"
     INDENT = 40
-    ADD_INCLUDE = False
 
 
 class ItemWikiCondition(WikiCondition):
@@ -172,10 +171,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             self.rr2 = None
 
     def _tattoo(self, infobox: OrderedDict, base_item_type):
-        if "BaseItemTypesKey" not in self.rr["PassiveSkillTattoos.dat64"].index:
-            self.rr["PassiveSkillTattoos.dat64"].build_index("BaseItemTypesKey")
         data = next(
-            iter(self.rr["PassiveSkillTattoos.dat64"].index["BaseItemTypesKey"][base_item_type]),
+            iter(self._index_for("PassiveSkillTattoos.dat64", "BaseItemTypesKey")[base_item_type]),
             None,
         )
         if not data:
@@ -216,12 +213,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         return True
 
     def _allflame_ember(self, infobox: OrderedDict, base_item_type):
-        if "Item" not in self.rr["ItemisedNecropolisPacks.dat64"].index:
-            self.rr["ItemisedNecropolisPacks.dat64"].build_index("Item")
-        if "NecropolisPack" not in self.rr["MonsterPacks.dat64"].index:
-            self.rr["MonsterPacks.dat64"].build_index("NecropolisPack")
-        data = self.rr["ItemisedNecropolisPacks.dat64"].index["Item"][base_item_type.rowid]
-        monster_packs = self.rr["MonsterPacks.dat64"].index["NecropolisPack"][data["Pack"]]
+        data = self._index_for("ItemisedNecropolisPacks.dat64", "Item")[base_item_type.rowid]
+        monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack")[data["Pack"]]
         if not data:
             return True
         try:
@@ -308,9 +301,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             infobox["ruthless_secondary_skill_id"] = game_id(gem_effect["GrantedEffect2Hardmode"])
 
         # Level requirements
-        if "GrantedEffect" not in self.rr["GrantedEffectsPerLevel.dat64"].index:
-            self.rr["GrantedEffectsPerLevel.dat64"].build_index("GrantedEffect")
-        ge_per_lvl = self.rr["GrantedEffectsPerLevel.dat64"].index["GrantedEffect"][primary_ge]
+        ge_per_lvl = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")[primary_ge]
         # The level requirement is a float, so we need to cast it to int
         infobox["required_level"] = int(ge_per_lvl[0]["PlayerLevelReq"])
         for i, row in enumerate(ge_per_lvl):
@@ -325,9 +316,9 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
         # Experience
         exp_type = skill_gem["ItemExperienceType"]
-        if "ItemExperienceType" not in self.rr["ItemExperiencePerLevel.dat64"].index:
-            self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
-        exp_per_lvl = self.rr["ItemExperiencePerLevel.dat64"].index["ItemExperienceType"][exp_type]
+        exp_per_lvl = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")[
+            exp_type
+        ]
         max_level = 1
         if len(exp_per_lvl) > 0:
             for i, row in enumerate(exp_per_lvl):
@@ -643,9 +634,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             infobox.update(self._COSMETIC_TYPE_MAP[self._language][cosmetic_type])
             return
 
-        if "Name" not in self.rr["MicrotransactionCategory.dat64"].index:
-            self.rr["MicrotransactionCategory.dat64"].build_index("Name")
-        categories = self.rr["MicrotransactionCategory.dat64"].index["Name"]
+        categories = self._index_for("MicrotransactionCategory.dat64", "Name")
 
         if cosmetic_type not in categories:
             for unique in self.rr["UniqueStashLayout.dat64"]:
@@ -669,9 +658,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
             target = cosmetic_type.replace(" Skin", "").replace(" Effect", "")
             suffix = cosmetic_type.replace(target, "")
-            if "Name" not in self.rr["BaseItemTypes.dat64"].index:
-                self.rr["BaseItemTypes.dat64"].ensure_index("Name")
-            item_index = self.rr["BaseItemTypes.dat64"].index["Name"]
+            item_index = self._index_for("BaseItemTypes.dat64", "Name")
             item_type = next(
                 (
                     self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
@@ -844,11 +831,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     _type_labyrinth_trinket = poe1_component(
         "LabyrinthTrinkets.dat64",
         columns=(Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),),
-    )
-
-    _type_incubator = poe1_component(
-        "Incubators.dat64",
-        columns=(Column("Description", "incubator_effect", lambda v: v),),
     )
 
     def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
@@ -1047,9 +1029,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     )
 
     def _type_graft(self, infobox, base_item_type):
-        if "BaseItemType" not in self.rr["BrequelGraftTypes.dat64"].index:
-            self.rr["BrequelGraftTypes.dat64"].build_index("BaseItemType")
-        graft = self.rr["BrequelGraftTypes.dat64"].index["BaseItemType"][base_item_type.rowid]
+        graft = self._index_for("BrequelGraftTypes.dat64", "BaseItemType")[base_item_type.rowid]
         if graft["SkillGem"]:
             for gem_effect in graft["SkillGem"]["GemEffects"]:
                 infobox["graft_skill_id"] = game_id(gem_effect["GrantedEffect"])
@@ -1256,13 +1236,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         "Breachstone": _conflict_name,
         "Tincture": _conflict_tincture,
     }
-
-    # for i, (item, cost) in enumerate(
-    #         source[rarity.name_lower.title() + 'Purchase'],
-    #         start=1):
-    #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
-    #     infobox[prefix + '_name'] = item['Name']
-    #     infobox[prefix + '_amount'] = cost
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = game_id(base_item_type)

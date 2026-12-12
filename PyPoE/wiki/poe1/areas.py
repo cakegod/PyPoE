@@ -17,7 +17,6 @@ class WikiCondition(parser.WikiCondition):
     )
 
     NAME = "Area"
-    ADD_INCLUDE = False
     INDENT = 33
 
 

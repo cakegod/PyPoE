@@ -19,7 +19,6 @@ class WikiCondition(parser.WikiCondition):
     COPY_KEYS = ()
 
     NAME = "Mastery"
-    ADD_INCLUDE = False
     INDENT = 24
 
 

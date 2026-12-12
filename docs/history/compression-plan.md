@@ -467,6 +467,48 @@ quantifier data lives in the data module and the parser state stays in
 | Legacy column-map helper | `72d849f6` | No caller; the tuple form existed only for tests. |
 | Test-only table and Lua helpers | `c725fef2` | No production reader; only tests called them. |
 
+## Fourth whole-tree pass: PoE 2 and exporters
+
+Date: 2026-12-12, after `f7cd17e2`. This pass looked at the PoE 2 layer and the
+local exporters.
+
+| Commit | Change |
+| --- | --- |
+| `8a95fdab` | Retire the unused page merge path |
+| `302c90f0` | Remove repeated PoE 2 table walks |
+| `79fc5e3e` | Move PoE 2 item tables into `item_constants.py` |
+| `8d1e67ac` | Delete the PoE 2 no-op interwiki helper |
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `PyPoE/` | 79,495 | 79,333 |
+| `tools/` | 1,178 | 1,178 |
+| **Total** | **80,673** | **80,511** |
+| PoE 1 layer | 7,542 | 7,542 |
+| PoE 2 layer | 7,931 | 7,578 |
+| Suite | 703 passed, 59 skipped | 695 passed, 59 skipped |
+
+| Module | Before | After |
+| --- | ---: | ---: |
+| `wiki/poe2/items.py` | 972 | 854 |
+| `wiki/poe2/item_constants.py` | 771 | 832 |
+| `wiki/poe2/parser.py` | 532 | 484 |
+| `wiki/poe2/page.py` | 93 | 75 |
+
+Deleted: `PageMatch`, `PageCandidate.match`, `WikiCondition.match`, the whole
+`COPY_KEYS` / `COPY_MATCH` / `COPY_CONDITIONS` merge block and every subclass
+merge table (211 net lines and 8 tests); the repeated `MapTiers` and
+`GrantedEffectsPerLevel` walks; the mutable belt implicit list; the lazy base
+`.it` cache; and the two unused `format_module_group` options. The PoE 2
+`make_inter_wiki_links` no-op is gone. Moved: 61 lines of item drop-level,
+required-level, inherent-skill and language tables to `item_constants.py`.
+
+### Retired product feature, fourth pass
+
+| Feature | Commit | Why |
+| --- | --- | --- |
+| Page merge path | `8a95fdab` | No production caller matched an existing page. `PageResult` always rendered fresh, so the merge rules were test-only. |
+
 ## Out of scope
 
 - The Qt UI and `legacy_ui`: already removed by `5ba1c154`.

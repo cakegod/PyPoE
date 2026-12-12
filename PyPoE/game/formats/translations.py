@@ -2144,7 +2144,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 continue
 
             for tr in matches:
-                tr.ids.index(tag)
                 if tr not in trans_found:
                     trans_found.append(tr)
                     v = [values.get(id) for id in tr.ids]

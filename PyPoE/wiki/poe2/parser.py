@@ -6,12 +6,13 @@ from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
+from pathlib import Path
 from types import NotImplementedType
 from typing import ClassVar, Unpack
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.data_paths import resolve_data_root
-from PyPoE.game import constants as gameconstants
+from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
+from PyPoE.cli.fetch import poe2_build
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
 from PyPoE.game.formats.identity import Language
@@ -26,7 +27,7 @@ from PyPoE.game.formats.translations import (
     get_custom_translation_file,
     use_translation_quantifiers,
 )
-from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
@@ -68,15 +69,17 @@ def _get_poe2_data_path(
 class DataContext:
     """Game data owned by one export invocation, loaded only when needed."""
 
-    def __init__(self, base_path: str, language: Language, patch: object = None) -> None:
+    def __init__(
+        self, base_path: str, language: Language, patch: PatchVersion | str | None = None
+    ) -> None:
         self.base_path = base_path
         self.language = language
-        self.patch = patch or os.path.basename(os.path.normpath(base_path))
+        self.patch = PatchVersion(patch) if isinstance(patch, str) else patch
         self._translations = {}
 
     @cached_property
     def specification(self):
-        return load_for_poe2_patch(self.patch)
+        return load_for_poe2_patch(poe2_build(Path(self.base_path), self.patch))
 
     @cached_property
     def file_system(self):
@@ -359,7 +362,7 @@ def _read_keywords(file_system: FileSystem, specification) -> Table:
 
 @lru_cache(maxsize=1)
 def _keywords_for_root(root: str) -> Table:
-    return _read_keywords(FileSystem(root), load(version=gameconstants.VERSION.POE2))
+    return DataContext(root, Language("English")).keywords
 
 
 def get_keywords_rr() -> Table:

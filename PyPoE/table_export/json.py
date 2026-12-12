@@ -80,8 +80,8 @@ def _write_tables(write: Write, tables: Iterable[LoadedTable], args: argparse.Na
 
 class JSONExportHandler(DatExportHandler):
     def handle(self, args: argparse.Namespace) -> int:
-        plan = self._plan(args)
-        tables = self._iter_dat_files(plan, self._data_root(args, plan))
+        plan, root = self._plan(args)
+        tables = self._iter_dat_files(plan, root)
         if args.target is None:
             # A missing later table must not leave a partial document on stdout.
             if len(plan.tables) == 1:

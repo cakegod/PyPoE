@@ -81,10 +81,10 @@ class ParquetExportHandler(DatExportHandler):
                 "(from a checkout: uv sync --locked --extra parquet)."
             ) from exc
 
-        plan = self._plan(args)
+        plan, root = self._plan(args)
         target_dir: Path = args.target.expanduser()
         count = 0
-        for table in self._iter_dat_files(plan, self._data_root(args, plan)):
+        for table in self._iter_dat_files(plan, root):
             target_dir.mkdir(parents=True, exist_ok=True)
             target = target_dir / Path(table.request.key).with_suffix(".parquet").name
             _write_table(target, table.reader)

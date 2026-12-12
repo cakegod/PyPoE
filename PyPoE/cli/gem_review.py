@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
+from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 
@@ -24,7 +25,6 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
     command.set_defaults(
         func=review,
         needs_config=True,
-        output_only=True,
         store_images=False,
         english_file_link=False,
         include_gems=True,
@@ -48,6 +48,7 @@ def _write_report(text: str, output: Path | None) -> None:
         output.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(output) as temporary:
             temporary.write_text(text + "\n", encoding="utf-8")
+        console(f"Saved report to {output}")
 
 
 def review(args: argparse.Namespace) -> int:

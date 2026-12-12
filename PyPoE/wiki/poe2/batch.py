@@ -8,6 +8,7 @@ import gc
 import json
 import os
 import re
+import sys
 import threading
 import time
 import traceback
@@ -240,7 +241,7 @@ class AllCommandHandler:
     ) -> str | None:
         source, args = job.open(data)
         if sampler:
-            print(f"INIT {job.name} {sampler.current:.1f} MB", flush=True)
+            print(f"INIT {job.name} {sampler.current:.1f} MB", file=sys.stderr, flush=True)
         try:
             windows = job.windows(source)
         except FileNotFoundError:
@@ -287,9 +288,13 @@ class AllCommandHandler:
 
             for index, job in enumerate(self.jobs, 1):
                 if not quiet:
-                    print(f"[{index}/{len(self.jobs)}] Building {job.name}…", flush=True)
+                    print(
+                        f"[{index}/{len(self.jobs)}] Building {job.name}…",
+                        file=sys.stderr,
+                        flush=True,
+                    )
                 if debug:
-                    print(f"START {job.name}", flush=True)
+                    print(f"START {job.name}", file=sys.stderr, flush=True)
                 if sampler:
                     sampler.reset()
                 start = time.perf_counter()
@@ -318,17 +323,18 @@ class AllCommandHandler:
                 elapsed = time.perf_counter() - start
                 results.append(BuilderReport(job.name, counts, elapsed, reason))
                 if debug:
-                    print(f"TIME {job.name} {elapsed:.1f}s", flush=True)
+                    print(f"TIME {job.name} {elapsed:.1f}s", file=sys.stderr, flush=True)
                 if sampler:
-                    print(f"PEAK {job.name} {sampler.peak:.1f} MB", flush=True)
+                    print(f"PEAK {job.name} {sampler.peak:.1f} MB", file=sys.stderr, flush=True)
                 if trace:
                     current, peak = tracemalloc.get_traced_memory()
                     print(
                         f"TRACE {job.name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB",
+                        file=sys.stderr,
                         flush=True,
                     )
                     for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
-                        print(f"TRACE {stat}", flush=True)
+                        print(f"TRACE {stat}", file=sys.stderr, flush=True)
                 if counts.failures and args.fail_fast:
                     break
 

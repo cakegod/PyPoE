@@ -1,36 +1,13 @@
-"""CLI Core
-
-CLI core utility classes and functions.
-
-TODO-List
-===============================================================================
-
-- Virtual Terminal?
-- console output formatting/linebreaks
-
-Classes
--------------------------------------------------------------------------------
-
-.. autoclass:: Msg
-
-.. autoclass:: OutputHook
-
-Functions
--------------------------------------------------------------------------------
-
-.. autofunction:: run
-
-.. autofunction:: console
-"""
+"""Keep progress and diagnostics separate from command results."""
 
 import argparse
+import os
 import sys
 import traceback
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from enum import Enum
-from time import strftime
 from typing import Literal, TextIO, overload
 
 from colorama import Fore, Style
@@ -41,19 +18,6 @@ __all__ = ["Msg", "OutputHook", "console", "run"]
 
 
 class Msg(Enum):
-    """
-    Used for :py:func`console` function.
-
-    Parameters
-    ----------
-    default
-        default
-    warning
-        yellow warning message
-    error
-        red error message
-    """
-
     default = Style.RESET_ALL
     error = Style.BRIGHT + Fore.RED
     warning = Style.BRIGHT + Fore.YELLOW
@@ -67,9 +31,7 @@ FormatWarning = Callable[[Warning | str, type[Warning], str, int, str | None], s
 
 
 class OutputHook:
-    """
-    Warning hook to reformat / restyle warning messages properly.
-    """
+    """Format Python warnings for callers that opt into a console hook."""
 
     def __init__(self, show_warning: ShowWarning) -> None:
         self._orig_show_warning = show_warning
@@ -90,17 +52,9 @@ class OutputHook:
         lineno: int,
         line: str | None = None,
     ) -> str:
-        kwargs = {
-            "message": message,
-            "category": category.__name__,
-            "filename": filename,
-            "lineno": lineno,
-            "line": line,
-        }
-        f = "%(filename)s:%(lineno)s:\n%(category)s: %(message)s\n" % kwargs
-        return console(f, msg=Msg.warning, rtr=True)
+        detail = f"{filename}:{lineno}: {category.__name__}: {message}\n"
+        return console(detail, msg=Msg.warning, rtr=True)
 
-    #
     def show_warning(
         self: "OutputHook",
         message: Warning | str,
@@ -114,7 +68,6 @@ class OutputHook:
 
 
 quiet: bool = False
-_progress_to_stderr: bool = False
 
 
 @contextmanager
@@ -128,60 +81,60 @@ def quiet_mode(enabled: bool = True) -> Generator[bool, None, None]:
         quiet = previous
 
 
+@contextmanager
+def _memory_limit(parser: argparse.ArgumentParser, mib: int | None) -> Generator[None]:
+    if mib is None:
+        yield
+        return
+    if mib <= 0 or sys.platform != "linux":
+        parser.error("--mem expects a positive limit in MiB and is Linux-only")
+    import resource
+
+    previous = resource.getrlimit(resource.RLIMIT_AS)
+    limit = mib * 1024 * 1024
+    if previous[1] != resource.RLIM_INFINITY and limit > previous[1]:
+        parser.error("--mem exceeds the system memory limit")
+    resource.setrlimit(resource.RLIMIT_AS, (limit, previous[1]))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_AS, previous)
+
+
+def _error_message(exc: Exception) -> str:
+    if isinstance(exc, MemoryError):
+        return "Out of memory. Select fewer records or increase the memory limit."
+    if isinstance(exc, OSError) and exc.filename and exc.strerror:
+        return f"{exc.strerror}: {exc.filename}"
+    if isinstance(exc, (ValueError, OSError, RuntimeError)) and str(exc):
+        return str(exc)
+    return f"{type(exc).__name__}: {exc}\nRun with --debug for a traceback."
+
+
 def run(
     parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]
 ) -> int:
     """Run a parsed command with predictable exit status and diagnostics."""
-    global quiet, _progress_to_stderr
-    previous_quiet = quiet
-    previous_progress = _progress_to_stderr
-    quiet = args.quiet
-    _progress_to_stderr = getattr(args, "output_only", False)
-    if quiet:
-        warnings.simplefilter("ignore")
-
     try:
-        if args.mem is not None:
-            if args.mem <= 0 or sys.platform != "linux":
-                parser.error("--mem expects a positive limit in MiB and is Linux-only")
-            import resource
-
-            limit = args.mem * 1024 * 1024
-            resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-        if not hasattr(args, "func"):
-            parser.print_help()
-            return ExitCode.SUCCESS
-        prepare()
-        code = args.func(args)
-        if code is None:
-            return ExitCode.SUCCESS
-        return ExitCode.FAILURE if code < 0 else code
+        with quiet_mode(args.quiet), _memory_limit(parser, args.mem):
+            if quiet:
+                warnings.simplefilter("ignore")
+            prepare()
+            code = args.func(args)
+            if code is None:
+                return ExitCode.SUCCESS
+            return ExitCode.FAILURE if code < 0 else code
     except KeyboardInterrupt:
         console("Interrupted.", msg=Msg.error, raw=True)
         return ExitCode.INTERRUPTED
+    except BrokenPipeError:
+        raise
     except Exception as exc:
         if args.debug:
             traceback.print_exc()
         else:
-            detail = (
-                str(exc)
-                if isinstance(exc, (ValueError, FileNotFoundError))
-                else f"{type(exc).__name__}: {exc}"
-            )
-            console(f"Error: {detail}", msg=Msg.error, raw=True)
+            console(_error_message(exc), msg=Msg.error)
         return ExitCode.FAILURE
-    finally:
-        quiet = previous_quiet
-        _progress_to_stderr = previous_progress
-
-
-@overload
-def console(
-    message: object,
-    msg: Msg = Msg.default,
-    rtr: Literal[True] = True,
-    raw: bool = False,
-) -> str: ...
 
 
 @overload
@@ -193,36 +146,27 @@ def console(
 ) -> None: ...
 
 
+@overload
+def console(
+    message: object,
+    msg: Msg = Msg.default,
+    rtr: Literal[True] = True,
+    raw: bool = False,
+) -> str: ...
+
+
 def console(
     message: object, msg: Msg = Msg.default, rtr: bool = False, raw: bool = False
 ) -> str | None:
-    """
-    Send a status message to stdout or a warning/error to stderr.
-
-    Parameters
-    ----------
-    message : object
-        Message to send
-    msg : Msg
-        Message type
-    rtr : bool
-        Return message instead of printing
-    raw : bool
-        Skip timestamp/colour formatting
-
-    Returns
-    -------
-    None or str
-        if rtr is specified returns formatted message, None otherwise
-    """
-    stream = sys.stdout if msg == Msg.default and not _progress_to_stderr else sys.stderr
-    if raw:
-        formatted = str(message)
-    else:
-        text = strftime("%X ") + str(message)
-        formatted = f"{msg.value}{text}{Style.RESET_ALL}" if stream.isatty() else text
+    """Write diagnostics to stderr, or return the formatted text with rtr=True."""
+    formatted = str(message)
+    if not raw and msg != Msg.default:
+        label = "Warning:" if msg == Msg.warning else "Error:"
+        if sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb":
+            label = f"{msg.value}{label}{Style.RESET_ALL}"
+        formatted = f"{label} {formatted}"
     if rtr:
         return formatted
     if not quiet or msg == Msg.error:
-        print(formatted, file=stream)
+        print(formatted, file=sys.stderr, flush=True)
     return None

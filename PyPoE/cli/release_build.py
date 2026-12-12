@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -106,12 +107,12 @@ def build_inventory(
     context: DataContext, topics: set[str], output: Path, digest: str, debug: bool = False
 ) -> Inventory:
     inventory = Inventory()
-    with core.quiet_mode(not debug) as quiet:
+    with core.quiet_mode(core.quiet or not debug) as quiet:
         if "data" in topics:
             from PyPoE.cli.catalog import build_catalog
 
             if not quiet:
-                print("Indexing client tables…", flush=True)
+                print("Indexing client tables…", file=sys.stderr, flush=True)
             catalog, tables = build_catalog(context, output)
             inventory.catalog = catalog
             inventory.sources["data"] = {
@@ -125,7 +126,7 @@ def build_inventory(
                 inventory.failures.append(("data", name, tables[name]["reason"]))
         if "gems" in topics:
             if not quiet:
-                print("Building gems and checking client values…", flush=True)
+                print("Building gems and checking client values…", file=sys.stderr, flush=True)
             gems = project_gems(
                 context, argparse.Namespace(debug=debug, quiet=True, patch=context.patch)
             )
@@ -145,7 +146,7 @@ def build_inventory(
             if topic not in topics:
                 continue
             if not quiet:
-                print(f"Building {job.name}…", flush=True)
+                print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:
                 inventory.pages[topic].extend(_build_job(job, context, topic, inventory))
             except Exception as exc:

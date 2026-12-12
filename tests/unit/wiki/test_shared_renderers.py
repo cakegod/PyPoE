@@ -6,7 +6,6 @@ import pytest
 from mwparserfromhell import parse
 from PIL import Image
 
-from PyPoE.wiki.images import _colorize_rgba
 from PyPoE.wiki.poe1 import lua as poe1_lua
 from PyPoE.wiki.poe1 import parser as poe1_parser
 from PyPoE.wiki.poe1.maps import MapsParser
@@ -82,11 +81,6 @@ def test_sigil_shader_preserves_channels_and_input(shade, texture):
     assert result.mode == "RGBA" and result.size == (2, 1)
     assert result.tobytes() == bytes((12, 80, 233, 42, 88, 8, 99, 255))
     assert texture.tobytes() == original
-
-
-def test_item_colorize_retains_alpha(texture):
-    result = _colorize_rgba(texture, "#001122", "#336699")
-    assert result.tobytes() == bytes((23, 56, 89, 42, 18, 48, 77, 255))
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])

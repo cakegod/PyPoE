@@ -54,12 +54,14 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 pypoe data tables Item
 pypoe export table ItemClasses --objects -o items.json
 pypoe export table BaseItemTypes ItemClasses -o tables.json
+pypoe export table --all --compact -o all-tables.json
 ```
 
 `data tables` searches the built-in layouts offline. A specific game build
 can omit some of those tables. Use `--objects` for a field name on every
 value, or omit it for smaller rows with a separate header. `--all` exports
-all known tables present locally.
+all known tables present locally. Add `--compact` to save disk space by
+removing indentation and line breaks. It keeps all the same values.
 
 For Parquet, run `uv tool install --force ".[parquet]"` from the project
 folder, or `python -m pip install ".[parquet]"` in your virtual environment.

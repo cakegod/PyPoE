@@ -14,7 +14,8 @@ from PyPoE.table_export.json import _BATCH_ROWS, _write_tables
 
 @pytest.mark.parametrize("by_name", [False, True])
 @pytest.mark.parametrize("ascii_only", [False, True])
-def test_json_matches_standard_encoder_across_batches(by_name, ascii_only):
+@pytest.mark.parametrize("compact", [False, True])
+def test_json_matches_standard_encoder_across_batches(by_name, ascii_only, compact):
     field = Field("ref|string", name="Name")
     alias = Alias("Title", "Name")
     layout = TableSpec([field], [alias])
@@ -45,9 +46,15 @@ def test_json_matches_standard_encoder_across_batches(by_name, ascii_only):
         )
     args = Namespace(
         ascii=ascii_only,
-        use_object_format=by_name,
-        include_virtual_fields=True,
-        include_record_length=True,
+        objects=by_name,
+        compact=compact,
+        virtual_fields=True,
+        record_length=True,
     )
     assert _write_tables(output.write, tables, args) == len(tables)
-    assert output.getvalue() == json.dumps(expected, ensure_ascii=ascii_only, indent=4)
+    assert output.getvalue() == json.dumps(
+        expected,
+        ensure_ascii=ascii_only,
+        indent=None if compact else 4,
+        separators=(",", ":") if compact else None,
+    )

@@ -42,6 +42,21 @@ def test_json_export_path(tmp_path, exporter_cli):
     assert len(output[0]["data"]) == 105
 
 
+def test_compact_json_keeps_values_and_rejects_parquet(tmp_path, exporter_cli):
+    args = ("export", "table", TABLE, "--game", "1", "--data-dir", ROOT)
+    normal = exporter_cli(*args, "--objects")
+    compact = exporter_cli(*args, "--objects", "--compact")
+    assert compact.returncode == normal.returncode == 0
+    assert compact.stdout.count("\n") == 1
+    assert json.loads(compact.stdout) == json.loads(normal.stdout)
+
+    folder = tmp_path / "tables"
+    result = exporter_cli(*args, "--format", "parquet", "--compact", "-o", folder)
+    assert result.returncode == 1
+    assert "JSON output options" in result.stderr
+    assert not folder.exists()
+
+
 def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli):
     root = tmp_path / "poe2"
     client_path = "Data/Balance/ItemClasses.datc64"

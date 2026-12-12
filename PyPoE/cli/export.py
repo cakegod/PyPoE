@@ -256,27 +256,14 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     )
     table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
-    json_options.add_argument(
-        "--objects",
-        dest="use_object_format",
-        action="store_true",
-        help="JSON rows keyed by column name",
-    )
-    json_options.add_argument(
-        "--virtual-fields",
-        dest="include_virtual_fields",
-        action="store_true",
-        help="Include virtual field headers in JSON",
-    )
-    json_options.add_argument(
-        "--record-length",
-        dest="include_record_length",
-        action="store_true",
-        help="Include DAT record lengths in JSON",
-    )
-    json_options.add_argument(
-        "--ascii", action="store_true", help="Escape non-ASCII characters in JSON"
-    )
+    for flag, help_text in (
+        ("--objects", "Label each value with its column name"),
+        ("--compact", "Save space by removing indentation and line breaks"),
+        ("--virtual-fields", "Include virtual field headers"),
+        ("--record-length", "Include DAT record lengths"),
+        ("--ascii", "Escape non-ASCII characters"),
+    ):
+        json_options.add_argument(flag, action="store_true", help=help_text)
     add_game(table)
     add_schema(table)
     add_data_arguments(table)
@@ -332,12 +319,7 @@ def _tables(args: argparse.Namespace) -> int:
         if args.output in (None, Path("-")):
             raise ValueError("Parquet needs an output directory: -o DIR")
         args.target = output_directory(args.output)
-        if (
-            args.ascii
-            or args.use_object_format
-            or args.include_virtual_fields
-            or args.include_record_length
-        ):
+        if args.ascii or args.objects or args.compact or args.virtual_fields or args.record_length:
             raise ValueError("JSON output options cannot be used with Parquet")
         return ParquetExportHandler().handle(args)
     args.target = file_or_stdout(args.output)

@@ -39,15 +39,7 @@ def release_jobs() -> tuple[BatchJob, ...]:
         BatchJob("area", BuilderCommand(AreaParser, AreaParser.by_rowid), 50, "WorldAreas.dat"),
         *(
             BatchJob(f"lua {name}", BuilderCommand(cls, cls.main))
-            for name, cls in (
-                ("ot", lua.OTStatsParser),
-                ("minimap", lua.MinimapIconsParser),
-                ("monster", lua.MonsterParser),
-                ("packs", lua.MonsterPackParser),
-                ("keywords", lua.KeywordParser),
-                ("tags", lua.TagsParser),
-                ("gemtags", lua.GemTagsParser),
-            )
+            for name, cls in lua.MODULES.items()
         ),
         BatchJob(
             "ascendancy",

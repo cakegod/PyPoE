@@ -47,16 +47,16 @@ DEFAULT_BUILD = PatchVersion("1.0.0.2.6")
 DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
 
 
-def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = False) -> None:
-    sources = parser if pin_local else parser.add_mutually_exclusive_group()
+def add_data_arguments(parser: argparse.ArgumentParser, *, poe1_only: bool = False) -> None:
+    sources = parser.add_mutually_exclusive_group() if poe1_only else parser
     sources.add_argument("--data-dir", metavar="DIR", help="Read a game folder or downloaded build")
     sources.add_argument(
         "--patch",
         type=PatchVersion.parse,
         metavar="BUILD",
-        help="Select the build for the cache or local data"
-        if pin_local
-        else "Use this patch in the default cache",
+        help="Select a cached build"
+        if poe1_only
+        else "Select a cached build or specify the layout of local PoE 2 files",
     )
 
 
@@ -121,13 +121,23 @@ def resolve_data_root(
     from PyPoE.game.storage.bundle import Index
 
     if data_dir is not None:
+        if not poe2 and patch:
+            raise ValueError(
+                "For PoE 1, use --patch for a cached build or --data-dir for local files."
+            )
         return _local_path(data_dir)
 
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
     game_flag = "" if poe2 else " --game 1"
+
+    def has_data(path: Path) -> bool:
+        return (path / Index.PATH).is_file() or (
+            path / ("Data/Balance" if poe2 else "Data")
+        ).is_dir()
+
     if patch is not None:
         for path in _cached_roots(cache, patch):
-            if (path / Index.PATH).is_file():
+            if has_data(path):
                 return path
         raise FileNotFoundError(
             f"Patch {patch.value} not found in {cache}. Run: pypoe data download {patch.value}{game_flag}"
@@ -145,7 +155,7 @@ def resolve_data_root(
         return _local_path(ggpk_path)
 
     for path in _cached_roots(cache, DEFAULT_BUILD if poe2 else None):
-        if (path / Index.PATH).is_file() or (path / ("Data/Balance" if poe2 else "Data")).is_dir():
+        if has_data(path):
             return path
 
     if poe2:

@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli import fetch, release_build, wiki_update
+from PyPoE.cli.data_paths import DEFAULT_BUILD
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_manifest
@@ -134,7 +135,9 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp
 def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(wiki, tmp_path):
     del wiki.pages[ASSETS[0].title]
     assert run(tmp_path, "--publish", "--install-site", "--create") == 0
-    assert wiki.writes == [(title, "1.0.0.2.6") for title in [ASSETS[0].title, "Old Spark", "Bow"]]
+    assert wiki.writes == [
+        (title, DEFAULT_BUILD.value) for title in [ASSETS[0].title, "Old Spark", "Bow"]
+    ]
     result = wiki.pages["Old Spark"].text
     fields = article_fields(result)
     assert fields["release_version"] == "Early" and "level1" not in fields
@@ -147,7 +150,7 @@ def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(
 def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path):
     wiki.renders = False
     assert run(tmp_path, "--publish", "--create") == 1
-    assert wiki.writes == [("Bow", "1.0.0.2.6")]
+    assert wiki.writes == [("Bow", DEFAULT_BUILD.value)]
     assert wiki.pages["Old Spark"].text == OLD
     assert reports(tmp_path)[0]["counts"]["gems"]["blocked"] == 1
 
@@ -160,9 +163,9 @@ def test_site_fork_is_not_overwritten(wiki, tmp_path):
 
 def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
     assert run(tmp_path, "--publish", "--limit", "1", "--create") == 0
-    assert wiki.writes == [("Old Spark", "1.0.0.2.6")]
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
     assert run(tmp_path, "--publish", "--create") == 0
-    assert wiki.writes[-1] == ("Bow", "1.0.0.2.6")
+    assert wiki.writes[-1] == ("Bow", DEFAULT_BUILD.value)
 
 
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
@@ -182,7 +185,7 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     report = reports(tmp_path)[-1]
     assert report["client_delta"] == {"gems": {"changed": 1}, "items": {"changed": 1}}
     [todo] = tmp_path.glob("1.1.0.7/*/todos.jsonl")
-    assert "Edited since 1.0.0.2.6: attack_speed" in todo.read_text()
+    assert f"Edited since {DEFAULT_BUILD.value}: attack_speed" in todo.read_text()
     assert run(tmp_path, "--patch", "1.1.0.8") == 1
     assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
 

@@ -108,6 +108,12 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
     tables.add_argument(
         "query", metavar="TEXT", nargs="?", help="Filter by a case-insensitive substring"
     )
+    tables.add_argument(
+        "--patch",
+        type=PatchVersion.parse,
+        metavar="BUILD",
+        help=f"Use the bundled layout for this PoE 2 build (default: {DEFAULT_BUILD.value})",
+    )
     add_game(tables)
     add_schema(tables)
     tables.set_defaults(func=list_tables, needs_config=True)

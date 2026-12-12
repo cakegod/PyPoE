@@ -2,6 +2,7 @@
 
 import json
 import os
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE import __version__
+from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.storage.bundle import Index
 
@@ -243,7 +245,7 @@ def test_typo_suggestions_are_local_to_the_task(pypoe, words, hint):
 def test_gem_help_needs_no_client_or_config(pypoe, tmp_path):
     result = pypoe("gem")
     assert result.returncode == 0
-    assert "1.0.0.2.6" in result.stdout
+    assert DEFAULT_BUILD.value in result.stdout
     assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
     assert not list((tmp_path / "home").iterdir())
 
@@ -288,6 +290,8 @@ def test_table_search_suggests_a_real_name(pypoe):
     assert result.returncode == 1 and not result.stdout
     assert "Did you mean ItemClasses.dat?" in result.stderr
     assert "DatExportError" not in result.stderr
+    export = pypoe("export", "table", "ItemClases", "--data-dir", "missing")
+    assert export.returncode == 1 and "Did you mean ItemClasses.dat?" in export.stderr
 
 
 def test_output_paths_checked_before_loading_or_fetching_data(pypoe, tmp_path):
@@ -322,3 +326,48 @@ def test_schema_stdout_and_nested_file_match_and_protect_source(pypoe, tmp_path)
     assert output.read_text(encoding="utf-8") == piped.stdout
     assert pypoe(*args, source).returncode == 1
     assert source.read_text() == original
+
+
+def test_table_discovery_and_export_use_the_same_build(pypoe, tmp_path):
+    root = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
+    table = root / "Data/Balance/IndexableMonsterMods.datc64"
+    table.parent.mkdir(parents=True)
+    table.write_bytes(struct.pack("<6i", 1, 5, 8, 2, 12, 15) + DAT_FILE_MAGIC_NUMBER)
+    name = "IndexableMonsterMods"
+    found = pypoe("data", "tables", name)
+    assert found.returncode == 0 and found.stdout.strip() == f"{name}.dat"
+    for extra in ((), ("--patch", DEFAULT_BUILD.value), ("--data-dir", root)):
+        result = pypoe("export", "table", name, "--objects", *extra)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)[0]["data"] == [
+            {"Index": 5, "ModsRow": 8, "Unknown0": 2, "Unknown1": 12, "Unknown2": 15}
+        ]
+
+    old = "0.5.5.10"
+    assert pypoe("data", "tables", name, "--patch", old).returncode == 1
+    args = ("export", "table", name, "--data-dir", root)
+    for extra in (("--patch", old), ("--schema", "poe2")):
+        result = pypoe(*args, *extra)
+        assert result.returncode == 1 and "not in the specification" in result.stderr
+
+
+def test_table_export_checks_a_renamed_cache_manifest_before_writing(pypoe, tmp_path):
+    root = tmp_path / "local-client"
+    table = root / "Data/Balance/GrantedEffects.datc64"
+    table.parent.mkdir(parents=True)
+    table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    manifest = root / "manifest.json"
+    manifest.write_text(json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}}))
+
+    args = ("export", "table", "GrantedEffects", "--data-dir", root, "--objects")
+    result = pypoe(*args)
+    assert result.returncode == 0, result.stderr
+    assert "Unknown7" not in json.loads(result.stdout)[0]["header"]
+    target = tmp_path / "keep.json"
+    target.write_text("previous export")
+    conflict = pypoe(*args, "--patch", "1.0.0.1", "-o", target)
+    assert conflict.returncode == 1 and "cache contains 0.5.5.10" in conflict.stderr
+    assert target.read_text() == "previous export"
+    manifest.write_text("[]")
+    invalid = pypoe(*args)
+    assert invalid.returncode == 1 and "Invalid patch manifest" in invalid.stderr

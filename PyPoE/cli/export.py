@@ -172,7 +172,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
             command.set_defaults(game=2 if kind == "ascendancy" else 1)
         else:
             add_game(command)
-        add_data_arguments(command, pin_local=kind == "item")
+        add_data_arguments(command, poe1_only=kind in {"mastery", "incursion"})
         _output(command, images=kind not in {"mod", "area", "monster"})
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
 
@@ -211,7 +211,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         help="Omit English image links in localized output",
     )
     _output(maps)
-    add_data_arguments(maps)
+    add_data_arguments(maps, poe1_only=True)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
     unique = kinds.add_parser(

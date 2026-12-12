@@ -191,18 +191,38 @@ def load_manifest(path: Path) -> CacheManifest | None:
     return CacheManifest(version, valid_files, valid_tables)
 
 
+def _local_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
+    path = root / "manifest.json"
+    if not path.is_file():
+        return None
+    manifest = load_manifest(path)
+    if manifest is None:
+        raise ValueError(f"Invalid patch manifest: {path}")
+    if requested is not None and manifest.patch != requested:
+        raise ValueError(
+            f"Requested build {requested.value}, cache contains {manifest.patch.value}"
+        )
+    return manifest
+
+
+def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
+    """Choose a layout from the cache manifest, explicit build or versioned folder."""
+    if manifest := _local_manifest(root, requested):
+        return manifest.patch
+    if requested is not None:
+        return requested
+    try:
+        return PatchVersion(root.name)
+    except ValueError:
+        # Unversioned loose files historically use the base layout.
+        return None
+
+
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
-    path = root / "manifest.json"
+    manifest = _local_manifest(root, patch)
     digest = sha256(root / Index.PATH)
-    if path.is_file():
-        manifest = load_manifest(path)
-        if manifest is None:
-            raise ValueError(f"Invalid patch manifest: {path}")
-        if manifest.patch != patch:
-            raise ValueError(
-                f"Requested build {patch.value}, cache contains {manifest.patch.value}"
-            )
+    if manifest is not None:
         index = manifest.files.get(Index.PATH)
         if index is None or index.sha256 != digest:
             raise ValueError(f"Bundle index does not match the manifest for {patch.value}")

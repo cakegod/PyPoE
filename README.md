@@ -24,11 +24,11 @@ The snapshot may lag behind the game.
 
 Run `pypoe gem` to see the default PoE 2 build and the exact download command.
 Replace `BUILD` below with a dotted build number. For PoE 1, add `--game 1`
-to the download and table commands.
+to the download and table commands and omit `--patch` from `data tables`.
 
 ```sh
 pypoe data download BUILD
-pypoe data tables Item
+pypoe data tables Item --patch BUILD
 pypoe export table ItemClasses --patch BUILD --objects -o items.json
 pypoe gem export "Ice Nova" --patch BUILD
 ```
@@ -37,7 +37,10 @@ pypoe gem export "Ice Nova" --patch BUILD
   explicit build throughout to reproduce an export. Verify a local copy with
   `pypoe data download BUILD --check`.
 - Already have the files? Use `--data-dir DIR` to read a local game folder or
-  cache. Run `pypoe settings` to see your saved paths and language.
+  cache. For PoE 2, table exports read the build from the cache manifest or
+  versioned folder. Supply `--patch BUILD` with `--data-dir` for unversioned
+  files, which otherwise use the base layout.
+  Run `pypoe settings` to see your saved paths and language.
 - For Parquet, install with `python -m pip install ".[parquet]"` and use
   `--format parquet -o DIR` with `export table`.
 

@@ -31,13 +31,15 @@ def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
     monkeypatch.setattr(data_paths, "DEFAULT_CACHE_POE2", tmp_path / "patches")
+    pinned = data_paths.PatchVersion("1.0.1")
+    monkeypatch.setattr(data_paths, "DEFAULT_BUILD", pinned)
     root = tmp_path / "patches"
-    for name in ("0.9.9", "0.10.0", "here-be-dragons", "0.11.0", "1.0.0.2.6", "2.0.0.1"):
+    for name in ("0.9.9", "0.10.0", "here-be-dragons", "0.11.0", pinned.value, "2.0.0.1"):
         index = root / name / Index.PATH
         index.parent.mkdir(parents=True)
         if name != "0.11.0":
             index.touch()
-    assert data_paths.resolve_data_root(poe2=True) == root / "1.0.0.2.6"
+    assert data_paths.resolve_data_root(poe2=True) == root / pinned.value
     assert next(data_paths._cached_roots(root, None)) == root / "2.0.0.1"
     assert (
         data_paths.resolve_data_root(poe2=True, patch=data_paths.PatchVersion("0.9.9"))

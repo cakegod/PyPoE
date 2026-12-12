@@ -160,3 +160,20 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
             assert handler._get_handler_func(name) is second_quantifier
         assert handler._get_handler_func(name) is first_quantifier
     assert handler.handlers[name] is global_quantifier
+
+
+def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
+    import json
+
+    root = tmp_path / "1.0.0.1"
+    root.mkdir()
+
+    def fields():
+        context = parser.DataContext(str(root), Language("English"))
+        return context.specification["GrantedEffects.dat"].fields
+
+    assert "Unknown7" in fields()
+    (root / "manifest.json").write_text(
+        json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}})
+    )
+    assert "Unknown7" not in fields()

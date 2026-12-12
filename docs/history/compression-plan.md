@@ -293,7 +293,7 @@ Date: 2026-12-12. The PoE 1 layer is the largest hand-written target left.
 Work started only after a full page gate existed: twelve page outputs and
 thirteen Lua modules, 78,220 pages, `cdbbde8e...`, 0 failures. The cache and
 title-sorted page list are kept. The gate pins the `generated` schema and takes
-about five minutes, so it runs after each PoE 1 commit.
+about five minutes, so it runs once at the end of each turn and before a release.
 
 | Commit | Change | Code lines |
 | --- | --- | ---: |
@@ -331,54 +331,58 @@ Merged: `format_result_rows` and `DEFAULT_INDENT` now live in
 
 ## Second whole-tree pass
 
-Date: 2026-12-12, after `7950efb2`. Dead code first: delete whole readers, then
-share the index rule, then remove defaults and no-op scaffolding. The 1.0.0.2.6
-gate is identical to 2.5, so the page hash also checks these edits.
+Date: 2026-12-12, after `7950efb2`. Dead code first, then share the index rule,
+then remove defaults and no-op scaffolding. The 1.0.0.2.6 gate is identical to
+2.5, so the page hash also checks these edits.
 
-| Commit | Change | Code lines |
-| --- | --- | ---: |
-| `1a2405bf` | Record the live 1.0.0.2.6 gate; CPU guard from three runs | +1 |
-| `1ab109e3` | Delete `idt.py` and `simulation/item.py` and their tests | −1,002 (−718 tests) |
-| `b99d69ef` | Use `ensure_index` at 15 sites instead of rebuilding | −6 |
-| `6e86f2e8` | Delete the unused patch-server client and its tests | −1,089 (−310 tests) |
-| `e221c896` | Delete four no-op constructors, six redundant defaults, three unused warnings, one-call regex helper and two re-exports | −40 |
-| `36b43be7` | Delete the unused `_regex_format` in both item builders | −6 |
+| Commit | Change |
+| --- | --- |
+| `1a2405bf` | Record the live 1.0.0.2.6 gate; CPU policy |
+| `b99d69ef` | Use `ensure_index` at 15 sites instead of rebuilding |
+| `e221c896` | Delete four no-op constructors, five redundant defaults, three unraised warnings, a one-call regex helper and two private re-exports |
+| `36b43be7` | Delete the unused `_regex_format` in both item builders |
+| `6039b65f` | Name the no-conflict rule; inline the one-call PSG wrapper |
+| `b0c4168c` | Restore the public parsers and patch client after audit |
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| `PyPoE/` | 82,434 | 80,292 |
+| `PyPoE/` | 82,434 | 82,377 |
 | `tools/` | 1,177 | 1,177 |
-| **Total** | **83,611** | **81,469** |
-| PoE 1 layer | 7,564 | 7,552 |
-| Suite | 751 passed, 59 skipped | 726 passed, 59 skipped |
+| **Total** | **83,611** | **83,554** |
+| PoE 1 layer | 7,564 | 7,545 |
+| Suite | 751 passed, 59 skipped | 751 passed, 59 skipped |
 
 | Module | Before | After |
 | --- | ---: | ---: |
-| `wiki/poe1/items.py` | 1,471 | 1,466 |
+| `wiki/poe1/items.py` | 1,471 | 1,460 |
 | `wiki/poe1/maps.py` | 784 | 781 |
 | `wiki/poe1/parser.py` | 1,675 | 1,671 |
+| `wiki/poe1/passives.py` | 392 | 391 |
 | `wiki/poe2/items.py` | 976 | 972 |
 
-Deleted: `IDTFile` (311 lines), `ItemParser` (691), the patch-server client
-(1,089), and 1,028 lines of tests that only covered them. The 25 fewer passing
-tests are the removed tests (3 IDT, 21 item, 1 patch tree). Three other tests
-were updated: their fakes now implement `ensure_index`, and they still pass. The patch client had no
-production importer; every fetch and export path uses the patch CDN. Also
-deleted: four constructors that only called `super`, five `ADD_INCLUDE = False`
+Deleted: four constructors that only called `super`, five `ADD_INCLUDE = False`
 defaults already set by the base class, `DuplicateKeyWarning`,
 `OverriddenKeyWarning`, `UnknownIdentifierWarning`, a one-call regex helper,
-two private image re-exports, and two unused item regex constants.
+two private image re-exports, and two unused item regex constants. The PoE 1
+layer also lost three no-op conflict methods (one named `_conflict_none` rule
+keeps the warning suppression) and one one-call PSG wrapper.
+
+**Not deleted:** `IDTFile`, `ItemParser` and the patch-server client. A first
+pass removed them because no production path imports them, but their tests and
+`__all__` exports are users. `b0c4168c` restores them. They are public features
+and stay until Fábio retires them.
 
 Replaced: 15 more `build_index` calls now use `ensure_index`; the two
 conditional builds in `poe2/parser.py` became one call each. This keeps indexes
 built by another builder or tag handler instead of walking the table again.
+Three test fakes now implement `ensure_index`, and all tests pass.
 
-`wiki/poe1/items.py` was not split. Its 1,466 lines are one `ItemsParser` class:
+`wiki/poe1/items.py` was not split. Its 1,460 lines are one `ItemsParser` class:
 the `_type_*` tables, their `_extra` hooks and the page assembly all share the
 same parser state. The 120-line icon section is separate only by topic; a new
 file plus mixin would add a one-user abstraction and not make the tree smaller.
-The useful work in this file was deletion: the re-export, the unused regex and
-two duplicate index builds.
+The useful work in this file was deletion: the re-export, the unused regex, two
+duplicate index builds and three no-op conflict methods.
 
 ## Out of scope
 

@@ -3,11 +3,11 @@
 from collections import OrderedDict
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -116,133 +116,20 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
     ]
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "metadata_id",
-            },
-        ),
-        (
-            "MonsterType",
-            {
-                "template": "monster_type_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        # (
-        #    "Mods",
-        #    {
-        #        "template": "mod_ids",
-        #        "format": lambda v: ", ".join([r["Id"] for r in v]),
-        #    },
-        # ),
-        # (
-        #    "Part1_Mods",
-        #    {
-        #        "template": "part1_mod_ids",
-        #        "format": lambda v: ", ".join([r["Id"] for r in v]),
-        #    },
-        # ),
-        # (
-        #    "Part2_Mods",
-        #    {
-        #        "template": "part2_mod_ids",
-        #        "format": lambda v: ", ".join([r["Id"] for r in v]),
-        #    },
-        # ),
-        # (
-        #    "Endgame_Mods",
-        #    {
-        #        "template": "endgame_mod_ids",
-        #        "format": lambda v: ", ".join([r["Id"] for r in v]),
-        #    },
-        # ),
-        (
-            "Tags",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(r) for r in v]),
-            },
-        ),
-        (
-            "GrantedEffects",
-            {
-                "template": "skill_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(r) for r in v]),
-            },
-        ),
-        (
-            "MonsterCategory",
-            {
-                "template": "category",
-                "condition": lambda v: v is not None,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "ObjectSize",
-            {
-                "template": "size",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "MinimumAttackDistance",
-            {
-                "template": "minimum_attack_distance",
-            },
-        ),
-        (
-            "MaximumAttackDistance",
-            {
-                "template": "maximum_attack_distance",
-            },
-        ),
-        (
-            "ModelSizeMultiplier",
-            {
-                "template": "model_size_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "ExperienceMultiplier",
-            {
-                "template": "experience_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "DamageMultiplier",
-            {
-                "template": "damage_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "LifeMultiplier",
-            {
-                "template": "health_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "AttackSpeed",
-            {
-                "template": "attack_speed",
-                "condition": lambda v: v > 0,
-                "format": lambda v: v / 1000,
-            },
-        ),
+        Column("Id", "metadata_id"),
+        Column("MonsterType", "monster_type_id", game_id),
+        Column("Name", "name", when=bool),
+        Column("Tags", "tags", joined_ids, when=bool),
+        Column("GrantedEffects", "skill_ids", joined_ids, when=bool),
+        Column("MonsterCategory", "category", name_of, when=present),
+        Column("ObjectSize", "size", when=positive),
+        Column("MinimumAttackDistance", "minimum_attack_distance"),
+        Column("MaximumAttackDistance", "maximum_attack_distance"),
+        Column("ModelSizeMultiplier", "model_size_multiplier", lambda v: v / 100),
+        Column("ExperienceMultiplier", "experience_multiplier", lambda v: v / 100),
+        Column("DamageMultiplier", "damage_multiplier", lambda v: v / 100),
+        Column("LifeMultiplier", "health_multiplier", lambda v: v / 100),
+        Column("AttackSpeed", "attack_speed", lambda v: v / 1000, when=positive),
     )
 
     def export(self, parsed_args, monsters):
@@ -261,7 +148,7 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             infobox = OrderedDict()
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, monster)
+            infobox.update(project(monster, self._COPY_KEYS))
 
             cond = MonsterWikiCondition(
                 data=infobox,

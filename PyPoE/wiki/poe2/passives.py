@@ -8,13 +8,13 @@ from typing import ClassVar
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
+from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -203,154 +203,48 @@ class PassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 7
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-                "format": lambda v: parser.strip_keywords(v),
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", lambda v: parser.strip_keywords(v), when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
         # 0.5.5.10 only. The 1.0 PassiveSkills table has no reminder column,
         # and the 1.0 schema drops this map key when the column is absent.
-        (
+        Column(
             "ReminderStrings",
-            {
-                "template": "reminder_text",
-                "condition": lambda v: v,
-                "format": lambda v: "<br>".join([x["Text"] for x in v]),
-            },
+            "reminder_text",
+            lambda v: "<br>".join([x["Text"] for x in v]),
+            when=bool,
         ),
-        (
-            "AtlasSubTree",
-            {
-                "template": "atlas_sub_tree",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Ascendancy",
-            {
-                "template": "ascendancy_class",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
+        Column("AtlasSubTree", "atlas_sub_tree", game_id, when=bool),
+        Column("Ascendancy", "ascendancy_class", name_of, when=bool),
+        Column(
             "PassiveSkillBuffs",
-            {
-                "template": "buff_id",
-                "condition": lambda v: v,
-                "format": lambda v: ",".join([game_id(x["BuffDefinitionsKey"]) for x in v]),
-            },
+            "buff_id",
+            lambda v: ",".join([game_id(x["BuffDefinitionsKey"]) for x in v]),
+            when=bool,
         ),
-        (
-            "SkillPointsGranted",
-            {
-                "template": "skill_points",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "WeaponPointsGranted",
-            {
-                "template": "weapon_points_granted",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
+        Column("SkillPointsGranted", "skill_points", when=positive),
+        Column("WeaponPointsGranted", "weapon_points_granted", when=positive),
+        Column(
             "GrantedSkill",
-            {
-                "template": "granted_skill",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v["GemEffects"][0]["GrantedEffect"]),
-            },
+            "granted_skill",
+            lambda v: game_id(v["GemEffects"][0]["GrantedEffect"]),
+            when=bool,
         ),
-        (
-            "IsRootOfAtlasTree",
-            {
-                "template": "is_atlas_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAscendancyStartingNode",
-            {
-                "template": "is_ascendancy_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsKeystone",
-            {
-                "template": "is_keystone",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsNotable",
-            {
-                "template": "is_notable",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAttribute",
-            {
-                "template": "is_attribute",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoice",
-            {
-                "template": "is_multiple_choice",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoiceOption",
-            {
-                "template": "is_multiple_choice_option",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJustIcon",
-            {
-                "template": "is_icon_only",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJewelSocket",
-            {
-                "template": "is_jewel_socket",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsFree",
-            {
-                "template": "is_free",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("IsRootOfAtlasTree", "is_atlas_starting_node", when=bool),
+        Column("IsAscendancyStartingNode", "is_ascendancy_starting_node", when=bool),
+        Column("IsKeystone", "is_keystone", when=bool),
+        Column("IsNotable", "is_notable", when=bool),
+        Column("IsAttribute", "is_attribute", when=bool),
+        Column("IsMultipleChoice", "is_multiple_choice", when=bool),
+        Column("IsMultipleChoiceOption", "is_multiple_choice_option", when=bool),
+        Column("IsJustIcon", "is_icon_only", when=bool),
+        Column("IsJewelSocket", "is_jewel_socket", when=bool),
+        Column("IsFree", "is_free", when=bool),
     )
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
@@ -391,7 +285,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 console(f"Processing passive {game_id(passive)} at {rowid}")
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Flag if it's a special type of passive skill
             skill_type = passive["SkillType"]
@@ -506,49 +400,17 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 4
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
-        (
-            "AlternateTreeVersion",
-            {
-                "template": "alternate_tree",
-                "condition": lambda v: v,
-                "format": lambda v: v["ConquerorType"],
-            },
-        ),
-        (
-            "RandomMin",
-            {
-                "template": "random_stats_min",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "RandomMax",
-            {
-                "template": "random_stats_max",
-                "condition": lambda v: v > 0,
-            },
-        ),
+        Column("AlternateTreeVersion", "alternate_tree", lambda v: v["ConquerorType"], when=bool),
+        Column("RandomMin", "random_stats_min", when=positive),
+        Column("RandomMax", "random_stats_max", when=positive),
     )
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
@@ -583,7 +445,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Set passive type flags
             for i in range(len(passive["PassiveType"])):

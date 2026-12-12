@@ -10,6 +10,7 @@ import posixpath
 from collections import OrderedDict, defaultdict
 from functools import partial
 
+from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
@@ -90,40 +91,6 @@ class LuaFormatter:
             ).replace("\r", "")
         else:
             return '"%s"' % value
-
-
-class GenericLuaParser(parser.BaseParser):
-    def _copy_from_keys(self, row, keys, out_data=None, index=None, rtr=False):
-        copyrow = OrderedDict()
-        for k, copy_data in keys:
-            value = row[k]
-            # print(k)
-            if value is not None and value != "":
-                if "value" in copy_data:
-                    value = copy_data["value"](value)
-
-                if value == copy_data.get("default"):
-                    continue
-
-                copyrow[copy_data["key"]] = value
-
-        if rtr:
-            return copyrow
-        else:
-            if index is not None:
-                try:
-                    out_data[index].update(copyrow)
-                except IndexError:
-                    out_data.append(copyrow)
-            else:
-                out_data.append(copyrow)
-
-    def _apply_column_map(self, row, col_map, append=None):
-        row_data = {}
-        parser.apply_simple_column_map(row_data, col_map, row)
-        if isinstance(append, list):
-            append.append(row_data)
-        return row_data
 
 
 class LuaHandler(ExporterHandler):
@@ -267,19 +234,12 @@ class LuaHandler(ExporterHandler):
         self.add_image_arguments(kwargs["parser"])
 
 
-class MinimapIconsParser(GenericLuaParser):
+class MinimapIconsParser(parser.BaseParser):
     _files = [
         "MinimapIcons.datc64",
     ]
 
-    _MINIMAP_ICONS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-    )
+    _MINIMAP_ICONS_COLUMN_MAP = (Column("Id", "id"),)
 
     def main(self, parsed_args):
         data = {
@@ -288,7 +248,7 @@ class MinimapIconsParser(GenericLuaParser):
         }
 
         for row in self.rr["MinimapIcons.dat64"]:
-            self._apply_column_map(row, self._MINIMAP_ICONS_COLUMN_MAP, data["minimap_icons"])
+            data["minimap_icons"].append(project(row, self._MINIMAP_ICONS_COLUMN_MAP))
 
             # Lua starts offsets at 1
             data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
@@ -310,7 +270,7 @@ class MinimapIconsParser(GenericLuaParser):
         return r
 
 
-class OTStatsParser(GenericLuaParser):
+class OTStatsParser(parser.BaseParser):
     _DATA = (
         {
             "src": "Metadata/Characters/Character.ot",
@@ -377,107 +337,32 @@ class OTStatsParser(GenericLuaParser):
         return r
 
 
-class BestiaryParser(GenericLuaParser):
+class BestiaryParser(parser.BaseParser):
     _files = ["BestiaryRecipes.datc64", "BestiaryRecipeComponent.datc64"]
 
     _BESTIARY_RECIPES_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Category",
-            {
-                "template": "header",
-                "format": lambda v: v["Text"],
-            },
-        ),
-        (
-            "Description",
-            {
-                "template": "subheader",
-                "condition": lambda v: v,
-                "format": lambda v: parser.process_keywords(v),
-            },
-        ),
-        (
-            "Notes",
-            {
-                "template": "notes",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "GameMode",
-            {
-                "template": "game_mode",
-            },
-        ),
+        Column("Id", "id"),
+        Column("Category", "header", text_of),
+        Column("Description", "subheader", lambda v: parser.process_keywords(v), when=bool),
+        Column("Notes", "notes", when=bool),
+        # 0 for all modes, 1 for normal, 2 for Ruthless.
+        Column("GameMode", "game_mode"),
     )
 
     _BESTIARY_COMPONENTS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "MinLevel",
-            {
-                "template": "min_level",
-            },
-        ),
-        (
-            "BestiaryFamiliesKey",
-            {
-                "template": "family",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "BestiaryGroupsKey",
-            {
-                "template": "beast_group",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "BestiaryGenusKey",
-            {
-                "template": "genus",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "ModsKey",
-            {
-                "template": "mod_id",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("MinLevel", "min_level"),
+        Column("BestiaryFamiliesKey", "family", name_of, when=bool),
+        Column("BestiaryGroupsKey", "beast_group", name_of, when=bool),
+        Column("BestiaryGenusKey", "genus", name_of, when=bool),
+        Column("ModsKey", "mod_id", game_id, when=bool),
+        Column(
             "BestiaryCapturableMonstersKey",
-            {
-                "template": "monster",
-                "condition": lambda v: v,
-                "format": lambda v: v["MonsterVarietiesKey"]["Name"],
-            },
+            "monster",
+            lambda v: v["MonsterVarietiesKey"]["Name"],
+            when=bool,
         ),
-        (
-            "BeastRarity",
-            {
-                "template": "rarity",
-                "condition": lambda v: v,
-                "format": lambda v: v["Text"],
-            },
-        ),
+        Column("BeastRarity", "rarity", text_of, when=bool),
     )
 
     def main(self, parsed_args):
@@ -490,12 +375,12 @@ class BestiaryParser(GenericLuaParser):
         recipe_components_temp = defaultdict(lambda: defaultdict(int))
 
         for row in self.rr["BestiaryRecipes.dat64"]:
-            self._apply_column_map(row, self._BESTIARY_RECIPES_COLUMN_MAP, data["recipes"])
+            data["recipes"].append(project(row, self._BESTIARY_RECIPES_COLUMN_MAP))
             for component in row["BestiaryRecipeComponentKeys"]:
                 recipe_components_temp[game_id(row)][game_id(component)] += 1
 
         for row in self.rr["BestiaryRecipeComponent.dat64"]:
-            self._apply_column_map(row, self._BESTIARY_COMPONENTS_COLUMN_MAP, data["components"])
+            data["components"].append(project(row, self._BESTIARY_COMPONENTS_COLUMN_MAP))
 
         for recipe_id, component in recipe_components_temp.items():
             for component_id, amount in component.items():
@@ -524,7 +409,7 @@ class BestiaryParser(GenericLuaParser):
         return r
 
 
-class BlightParser(GenericLuaParser):
+class BlightParser(parser.BaseParser):
     _files = [
         "BlightCraftingRecipes.datc64",
         "BlightTowers.datc64",
@@ -532,79 +417,36 @@ class BlightParser(GenericLuaParser):
     ]
 
     _BLIGHT_CRAFTING_RECIPES_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column(
             "BlightCraftingResultsKey",
-            {
-                "template": "modifier_id",
-                "condition": lambda v: v["Mod"],
-                "format": lambda v: game_id(v["Mod"]),
-            },
+            "modifier_id",
+            lambda v: game_id(v["Mod"]),
+            when=lambda v: v["Mod"],
         ),
-        (
+        Column(
             "BlightCraftingResultsKey",
-            {
-                "template": "passive_id",
-                "condition": lambda v: v["PassiveSkill"],
-                "format": lambda v: game_id(v["PassiveSkill"]),
-            },
+            "passive_id",
+            lambda v: game_id(v["PassiveSkill"]),
+            when=lambda v: v["PassiveSkill"],
         ),
-        (
-            "BlightCraftingTypesKey",
-            {
-                "template": "type",
-                "format": lambda v: game_id(v),
-            },
-        ),
+        Column("BlightCraftingTypesKey", "type", game_id),
     )
 
     _BLIGHT_TOWERS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "Description",
-            {
-                "template": "description",
-            },
-        ),
-        (
-            "Tier",
-            {
-                "template": "tier",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "Radius",
-            {
-                "template": "radius",
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name"),
+        Column("Description", "description"),
+        Column("Tier", "tier", when=bool),
+        Column("Radius", "radius"),
+        Column(
             "Icon",
-            {
-                "template": "icon",
-                "condition": lambda v: v.startswith("Art/2DArt/UIImages/InGame/Blight/Tower Icons"),
-                "format": lambda v: (
-                    "File:%s tower icon.png"
-                    % v.replace("Art/2DArt/UIImages/InGame/Blight/Tower Icons/Icon", "")
-                ),
-            },
+            "icon",
+            lambda v: (
+                "File:%s tower icon.png"
+                % v.replace("Art/2DArt/UIImages/InGame/Blight/Tower Icons/Icon", "")
+            ),
+            when=lambda v: v.startswith("Art/2DArt/UIImages/InGame/Blight/Tower Icons"),
         ),
     )
 
@@ -616,8 +458,8 @@ class BlightParser(GenericLuaParser):
         }
 
         for row in self.rr["BlightCraftingRecipes.dat64"]:
-            self._apply_column_map(
-                row, self._BLIGHT_CRAFTING_RECIPES_COLUMN_MAP, data["blight_crafting_recipes"]
+            data["blight_crafting_recipes"].append(
+                project(row, self._BLIGHT_CRAFTING_RECIPES_COLUMN_MAP)
             )
             for i, oil in enumerate(row["BlightCraftingItemsKeys"], start=1):
                 recipe_items_data = {
@@ -630,9 +472,8 @@ class BlightParser(GenericLuaParser):
         if "BlightTowersKey" not in self.rr["BlightTowersPerLevel.dat64"].index:
             self.rr["BlightTowersPerLevel.dat64"].build_index("BlightTowersKey")
         for row in self.rr["BlightTowers.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._BLIGHT_TOWERS_COLUMN_MAP, data["blight_towers"]
-            )
+            row_data = project(row, self._BLIGHT_TOWERS_COLUMN_MAP)
+            data["blight_towers"].append(row_data)
             per_level = self.rr["BlightTowersPerLevel.dat64"].index["BlightTowersKey"][row]
             row_data["cost"] = per_level[0]["Cost"]
 
@@ -653,7 +494,7 @@ class BlightParser(GenericLuaParser):
         return r
 
 
-class DelveParser(GenericLuaParser):
+class DelveParser(parser.BaseParser):
     _files = [
         "DelveLevelScaling.datc64",
         "DelveResourcePerLevel.datc64",
@@ -662,154 +503,45 @@ class DelveParser(GenericLuaParser):
     ]
 
     _DELVE_LEVEL_SCALING_COLUMN_MAP = (
-        (
-            "Depth",
-            {
-                "template": "depth",
-            },
-        ),
-        (
-            "MonsterLevel",
-            {
-                "template": "monster_level",
-            },
-        ),
-        (
-            "SulphiteCost",
-            {
-                "template": "sulphite_cost",
-            },
-        ),
-        (
-            "DarknessResistance",
-            {
-                "template": "darkness_resistance",
-            },
-        ),
-        (
-            "LightRadius",
-            {
-                "template": "light_radius",
-            },
-        ),
-        (
-            "MoreMonsterLife",
-            {
-                "template": "monster_life",
-            },
-        ),
-        (
-            "MoreMonsterDamage",
-            {
-                "template": "monster_damage",
-            },
-        ),
+        Column("Depth", "depth"),
+        Column("MonsterLevel", "monster_level"),
+        Column("SulphiteCost", "sulphite_cost"),
+        Column("DarknessResistance", "darkness_resistance"),
+        Column("LightRadius", "light_radius"),
+        Column("MoreMonsterLife", "monster_life"),
+        Column("MoreMonsterDamage", "monster_damage"),
     )
 
     _DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP = (
-        (
-            "AreaLevel",
-            {
-                "template": "area_level",
-            },
-        ),
-        (
-            "Sulphite",
-            {
-                "template": "sulphite",
-            },
-        ),
+        Column("AreaLevel", "area_level"),
+        Column("Sulphite", "sulphite"),
     )
 
     _DELVE_UPGRADES_COLUMN_MAP = (
-        (
-            "DelveUpgradeTypeKey",
-            {
-                "template": "type",
-                "format": lambda v: v.name.lower(),
-            },
-        ),
-        (
-            "UpgradeLevel",
-            {
-                "template": "level",
-            },
-        ),
+        Column("DelveUpgradeTypeKey", "type", lambda v: v.name.lower()),
+        Column("UpgradeLevel", "level"),
     )
 
     _DELVE_CRAFTING_MODIFIERS_COLUMN_MAP = (
-        (
-            "BaseItemTypesKey",
-            {
-                "template": "base_item_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "AddedModsKeys",
-            {
-                "template": "added_modifier_ids",
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "ForcedAddModsKeys",
-            {
-                "template": "forced_modifier_ids",
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "SellPrice_ModsKeys",
-            {
-                "template": "sell_price_modifier_ids",
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
+        Column("BaseItemTypesKey", "base_item_id", game_id),
+        Column("AddedModsKeys", "added_modifier_ids", lambda v: [game_id(r) for r in v]),
+        Column("ForcedAddModsKeys", "forced_modifier_ids", lambda v: [game_id(r) for r in v]),
+        Column("SellPrice_ModsKeys", "sell_price_modifier_ids", lambda v: [game_id(r) for r in v]),
+        Column(
             "ForbiddenDelveCraftingTagsKeys",
-            {
-                "template": "forbidden_tags",
-                "format": lambda v: [game_id(r["TagsKey"]) for r in v],
-            },
+            "forbidden_tags",
+            lambda v: [game_id(r["TagsKey"]) for r in v],
         ),
-        (
+        Column(
             "AllowedDelveCraftingTagsKeys",
-            {
-                "template": "allowed_tags",
-                "format": lambda v: [game_id(r["TagsKey"]) for r in v],
-            },
+            "allowed_tags",
+            lambda v: [game_id(r["TagsKey"]) for r in v],
         ),
-        (
-            "CorruptedEssenceChance",
-            {
-                "template": "corrupted_essence_chance",
-            },
-        ),
-        (
-            "CanMirrorItem",
-            {
-                "template": "can_mirror",
-            },
-        ),
-        (
-            "CanImproveQuality",
-            {
-                "template": "can_quality",
-            },
-        ),
-        (
-            "CanRollWhiteSockets",
-            {
-                "template": "can_roll_white_sockets",
-            },
-        ),
-        (
-            "HasLuckyRolls",
-            {
-                "template": "is_lucky",
-            },
-        ),
+        Column("CorruptedEssenceChance", "corrupted_essence_chance"),
+        Column("CanMirrorItem", "can_mirror"),
+        Column("CanImproveQuality", "can_quality"),
+        Column("CanRollWhiteSockets", "can_roll_white_sockets"),
+        Column("HasLuckyRolls", "is_lucky"),
     )
 
     def main(self, parsed_args):
@@ -823,24 +555,20 @@ class DelveParser(GenericLuaParser):
         }
 
         for row in self.rr["DelveLevelScaling.dat64"]:
-            self._apply_column_map(
-                row, self._DELVE_LEVEL_SCALING_COLUMN_MAP, data["delve_level_scaling"]
-            )
+            data["delve_level_scaling"].append(project(row, self._DELVE_LEVEL_SCALING_COLUMN_MAP))
 
         for row in self.rr["DelveResourcePerLevel.dat64"]:
-            self._apply_column_map(
-                row, self._DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP, data["delve_resources_per_level"]
+            data["delve_resources_per_level"].append(
+                project(row, self._DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP)
             )
 
         for row in self.rr["DelveUpgrades.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._DELVE_UPGRADES_COLUMN_MAP, data["delve_upgrades"]
-            )
+            row_data = project(row, self._DELVE_UPGRADES_COLUMN_MAP)
+            data["delve_upgrades"].append(row_data)
             row_data["cost"] = row["Cost"]
             for stat, value in row["Stats"]:
-                row_data = self._apply_column_map(
-                    row, self._DELVE_UPGRADES_COLUMN_MAP, data["delve_upgrade_stats"]
-                )
+                row_data = project(row, self._DELVE_UPGRADES_COLUMN_MAP)
+                data["delve_upgrade_stats"].append(row_data)
                 row_data["id"] = game_id(stat)
                 row_data["value"] = value
 
@@ -848,7 +576,7 @@ class DelveParser(GenericLuaParser):
             # Ignore all the weird RandomFossileOutcome items.
             if "RandomFossilOutcome" in game_id(row["BaseItemTypesKey"]):
                 continue
-            self._apply_column_map(row, self._DELVE_CRAFTING_MODIFIERS_COLUMN_MAP, data["fossils"])
+            data["fossils"].append(project(row, self._DELVE_CRAFTING_MODIFIERS_COLUMN_MAP))
             for data_prefix, data_type in (
                 ("NegativeWeight", "override"),
                 ("Weight", "added"),
@@ -904,55 +632,20 @@ class HarvestTagHandler(parser.TagHandler):
     }
 
 
-class HarvestParser(GenericLuaParser):
+class HarvestParser(parser.BaseParser):
     _files = [
         "HarvestCraftOptions.datc64",
     ]
 
     _HARVEST_CRAFT_OPTIONS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Text",
-            {
-                "template": "effect_html",
-            },
-        ),
-        (
-            "Tier",
-            {
-                "template": "tier",
-                "format": lambda v: v.rowid,
-            },
-        ),
-        (
-            "Description",
-            {
-                "template": "effect",
-            },
-        ),
-        (
-            "IsEnchant",
-            {
-                "template": "is_enchant",
-            },
-        ),
-        (
-            "IsProportionalToStackSize",
-            {
-                "template": "is_proportional_to_stack_size",
-            },
-        ),
-        (
-            "GameMode",
-            {
-                "template": "game_mode",
-            },
-        ),
+        Column("Id", "id"),
+        Column("Text", "effect_html"),
+        Column("Tier", "tier", lambda v: v.rowid),
+        Column("Description", "effect"),
+        Column("IsEnchant", "is_enchant"),
+        Column("IsProportionalToStackSize", "is_proportional_to_stack_size"),
+        # 0 for all modes, 1 for normal, 2 for Ruthless.
+        Column("GameMode", "game_mode"),
     )
 
     def main(self, parsed_args):
@@ -961,12 +654,11 @@ class HarvestParser(GenericLuaParser):
         }
 
         for row in self.rr["HarvestCraftOptions.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._HARVEST_CRAFT_OPTIONS_COLUMN_MAP, data["harvest_crafting_options"]
-            )
+            row_data = project(row, self._HARVEST_CRAFT_OPTIONS_COLUMN_MAP)
+            data["harvest_crafting_options"].append(row_data)
             row_data["ordinal"] = row.rowid
             row_data["effect_html"] = self._format_description_tags(
-                row_data["effect_html"], HarvestTagHandler(self.rr)
+                row["Text"], HarvestTagHandler(self.rr)
             )
             for lf_type, lf_cost in row["Lifeforce"]:
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
@@ -991,7 +683,7 @@ class HarvestParser(GenericLuaParser):
         return r
 
 
-class HeistParser(GenericLuaParser):
+class HeistParser(parser.BaseParser):
     _files = [
         "HeistAreas.datc64",
         "HeistJobs.datc64",
@@ -999,96 +691,24 @@ class HeistParser(GenericLuaParser):
     ]
 
     _HEIST_AREAS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "WorldAreasKeys",
-            {
-                "template": "area_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "HeistJobsKeys",
-            {
-                "template": "job_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "Contract_BaseItemTypesKey",
-            {
-                "template": "contract_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Blueprint_BaseItemTypesKey",
-            {
-                "template": "blueprint_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "ClientStringsKey",
-            {
-                "template": "reward_text",
-                "format": lambda v: v["Text"],
-            },
-        ),
+        Column("Id", "id"),
+        Column("WorldAreasKeys", "area_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("HeistJobsKeys", "job_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("Contract_BaseItemTypesKey", "contract_id", game_id),
+        Column("Blueprint_BaseItemTypesKey", "blueprint_id", game_id),
+        Column("ClientStringsKey", "reward_text", text_of),
     )
 
     _HEIST_JOBS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
+        Column("Id", "id"),
+        Column("Name", "name"),
     )
 
     _HEIST_NPCS_COLUMN_MAP = (
-        (
-            "MonsterVarietiesKey",
-            {
-                "template": "id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "HeistJobsKey",
-            {
-                "template": "job_id",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Inventory",
-            {
-                "template": "can_equip",
-                "condition": lambda v: v,
-                "format": lambda v: bool(v),
-            },
-        ),
+        Column("MonsterVarietiesKey", "id", game_id),
+        Column("Name", "name"),
+        Column("HeistJobsKey", "job_id", game_id, when=bool),
+        Column("Inventory", "can_equip", lambda v: bool(v), when=bool),
     )
 
     def main(self, parsed_args):
@@ -1101,13 +721,14 @@ class HeistParser(GenericLuaParser):
         }
 
         for row in self.rr["HeistAreas.dat64"]:
-            self._apply_column_map(row, self._HEIST_AREAS_COLUMN_MAP, data["heist_areas"])
+            data["heist_areas"].append(project(row, self._HEIST_AREAS_COLUMN_MAP))
 
         for row in self.rr["HeistJobs.dat64"]:
-            self._apply_column_map(row, self._HEIST_JOBS_COLUMN_MAP, data["heist_jobs"])
+            data["heist_jobs"].append(project(row, self._HEIST_JOBS_COLUMN_MAP))
 
         for row in self.rr["HeistNPCs.dat64"]:
-            row_data = self._apply_column_map(row, self._HEIST_NPCS_COLUMN_MAP, data["heist_npcs"])
+            row_data = project(row, self._HEIST_NPCS_COLUMN_MAP)
+            data["heist_npcs"].append(row_data)
             mid = game_id(row["MonsterVarietiesKey"])
 
             skills = [game_id(r) for r in row["SkillLevel_HeistJobsKeys"]]
@@ -1153,49 +774,21 @@ class HeistParser(GenericLuaParser):
         return r
 
 
-class PantheonParser(GenericLuaParser):
+class PantheonParser(parser.BaseParser):
     _files = [
         "PantheonPanelLayout.datc64",
         "PantheonSouls.datc64",
     ]
 
     _PANTHEON_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "IsMajorGod",
-            {
-                "template": "is_major_god",
-            },
-        ),
+        Column("Id", "id"),
+        Column("IsMajorGod", "is_major_god"),
     )
 
     _PANTHEON_SOULS_COLUMN_MAP = (
-        (
-            "WorldArea",
-            {
-                "template": "target_area_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "CapturedMonster",
-            {
-                "template": "target_monster_id",
-                "format": lambda v: game_id(v[0]),
-            },
-        ),
-        (
-            "CapturedVessel",
-            {
-                "template": "item_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
+        Column("WorldArea", "target_area_id", game_id),
+        Column("CapturedMonster", "target_monster_id", lambda v: game_id(v[0])),
+        Column("CapturedVessel", "item_id", game_id),
     )
 
     def main(self, parsed_args):
@@ -1210,7 +803,7 @@ class PantheonParser(GenericLuaParser):
         for row in self.rr["PantheonPanelLayout.dat64"]:
             if row["IsDisabled"]:
                 continue
-            self._apply_column_map(row, self._PANTHEON_COLUMN_MAP, data["pantheon"])
+            data["pantheon"].append(project(row, self._PANTHEON_COLUMN_MAP))
             for i in range(1, 5):
                 stats = [game_id(v) for v in row["Effect%s_StatsKeys" % i]]
                 if not stats:
@@ -1220,7 +813,7 @@ class PantheonParser(GenericLuaParser):
                 # The first entry is the god itself
                 if i > 1:
                     souls = self.rr["PantheonSouls.dat64"].index["PanelLayout"][row][i - 2]
-                    row_data = self._apply_column_map(souls, self._PANTHEON_SOULS_COLUMN_MAP)
+                    row_data = project(souls, self._PANTHEON_SOULS_COLUMN_MAP)
                 row_data["id"] = game_id(row)
                 row_data["ordinal"] = i
                 row_data["name"] = row["GodName%s" % i]
@@ -1258,78 +851,26 @@ class PantheonParser(GenericLuaParser):
         return r
 
 
-class SynthesisParser(GenericLuaParser):
+class SynthesisParser(parser.BaseParser):
     _files = [
         "SynthesisAreas.datc64",
         "SynthesisGlobalMods.datc64",
     ]
 
     _SYNTHESIS_AREAS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "MinLevel",
-            {
-                "template": "min_level",
-            },
-        ),
-        (
-            "MaxLevel",
-            {
-                "template": "max_level",
-            },
-        ),
-        (
-            "Weight",
-            {
-                "template": "weight",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "SynthesisAreaSizeKey",
-            {
-                "template": "size",
-                "format": lambda v: v.rowid,
-            },
-        ),
+        Column("Id", "id"),
+        Column("MinLevel", "min_level"),
+        Column("MaxLevel", "max_level"),
+        Column("Weight", "weight"),
+        Column("Name", "name"),
+        Column("SynthesisAreaSizeKey", "size", lambda v: v.rowid),
     )
 
     _SYNTHESIS_GLOBAL_MODS_COLUMN_MAP = (
-        (
-            "ModsKey",
-            {
-                "template": "mod_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "MinLevel",
-            {
-                "template": "min_level",
-            },
-        ),
-        (
-            "MaxLevel",
-            {
-                "template": "max_level",
-            },
-        ),
-        (
-            "Weight",
-            {
-                "template": "weight",
-            },
-        ),
+        Column("ModsKey", "mod_id", game_id),
+        Column("MinLevel", "min_level"),
+        Column("MaxLevel", "max_level"),
+        Column("Weight", "weight"),
     )
 
     def main(self, parsed_args):
@@ -1339,11 +880,11 @@ class SynthesisParser(GenericLuaParser):
         }
 
         for row in self.rr["SynthesisAreas.dat64"]:
-            self._apply_column_map(row, self._SYNTHESIS_AREAS_COLUMN_MAP, data["synthesis_areas"])
+            data["synthesis_areas"].append(project(row, self._SYNTHESIS_AREAS_COLUMN_MAP))
 
         for row in self.rr["SynthesisGlobalMods.dat64"]:
-            self._apply_column_map(
-                row, self._SYNTHESIS_GLOBAL_MODS_COLUMN_MAP, data["synthesis_global_mods"]
+            data["synthesis_global_mods"].append(
+                project(row, self._SYNTHESIS_GLOBAL_MODS_COLUMN_MAP)
             )
 
         r = ExporterResult()
@@ -1363,7 +904,7 @@ class SynthesisParser(GenericLuaParser):
         return r
 
 
-class MonsterParser(GenericLuaParser):
+class MonsterParser(parser.BaseParser):
     _files = [
         "MonsterTypes.datc64",
         "MonsterResistances.datc64",
@@ -1375,254 +916,66 @@ class MonsterParser(GenericLuaParser):
     ]
 
     _MONSTER_TYPES_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "MonsterResistancesKey",
-            {
-                "template": "monster_resistance_id",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Armour",
-            {
-                "template": "armour_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "Evasion",
-            {
-                "template": "evasion_multiplier",
-                "format": lambda v: v / 100,
-            },
-        ),
-        (
-            "DamageSpread",
-            {
-                "template": "damage_spread",
-                "format": lambda v: v / 100,
-            },
-        ),
+        Column("Id", "id"),
+        Column("MonsterResistancesKey", "monster_resistance_id", game_id, when=bool),
+        Column("Armour", "armour_multiplier", lambda v: v / 100),
+        Column("Evasion", "evasion_multiplier", lambda v: v / 100),
+        Column("DamageSpread", "damage_spread", lambda v: v / 100),
     )
 
     _MONSTER_RESISTANCES_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "FireNormal",
-            {
-                "template": "part1_fire",
-            },
-        ),
-        (
-            "ColdNormal",
-            {
-                "template": "part1_cold",
-            },
-        ),
-        (
-            "LightningNormal",
-            {
-                "template": "part1_lightning",
-            },
-        ),
-        (
-            "ChaosNormal",
-            {
-                "template": "part1_chaos",
-            },
-        ),
-        (
-            "FireCruel",
-            {
-                "template": "part2_fire",
-            },
-        ),
-        (
-            "ColdCruel",
-            {
-                "template": "part2_cold",
-            },
-        ),
-        (
-            "LightningCruel",
-            {
-                "template": "part2_lightning",
-            },
-        ),
-        (
-            "ChaosCruel",
-            {
-                "template": "part2_chaos",
-            },
-        ),
-        (
-            "FireMerciless",
-            {
-                "template": "maps_fire",
-            },
-        ),
-        (
-            "ColdMerciless",
-            {
-                "template": "maps_cold",
-            },
-        ),
-        (
-            "LightningMerciless",
-            {
-                "template": "maps_lightning",
-            },
-        ),
-        (
-            "ChaosMerciless",
-            {
-                "template": "maps_chaos",
-            },
-        ),
+        Column("Id", "id"),
+        Column("FireNormal", "part1_fire"),
+        Column("ColdNormal", "part1_cold"),
+        Column("LightningNormal", "part1_lightning"),
+        Column("ChaosNormal", "part1_chaos"),
+        Column("FireCruel", "part2_fire"),
+        Column("ColdCruel", "part2_cold"),
+        Column("LightningCruel", "part2_lightning"),
+        Column("ChaosCruel", "part2_chaos"),
+        Column("FireMerciless", "maps_fire"),
+        Column("ColdMerciless", "maps_cold"),
+        Column("LightningMerciless", "maps_lightning"),
+        Column("ChaosMerciless", "maps_chaos"),
     )
 
     _MONSTER_BASE_STATS_COLUMN_MAP = (
-        (
-            "DisplayLevel",
-            {
-                "template": "level",
-                "format": lambda v: int(v),
-            },
-        ),
-        (
-            "Damage",
-            {
-                "template": "damage",
-            },
-        ),
-        (
-            "Evasion",
-            {
-                "template": "evasion",
-            },
-        ),
-        (
-            "Armour",
-            {
-                "template": "armour",
-            },
-        ),
-        (
-            "Accuracy",
-            {
-                "template": "accuracy",
-            },
-        ),
-        (
-            "Life",
-            {
-                "template": "life",
-            },
-        ),
-        (
-            "Experience",
-            {
-                "template": "experience",
-            },
-        ),
-        (
-            "AllyLife",
-            {
-                "template": "summon_life",
-            },
-        ),
+        Column("DisplayLevel", "level", int),
+        Column("Damage", "damage"),
+        Column("Evasion", "evasion"),
+        Column("Armour", "armour"),
+        Column("Accuracy", "accuracy"),
+        Column("Life", "life"),
+        Column("Experience", "experience"),
+        Column("AllyLife", "summon_life"),
     )
 
     _ENUM_DATA = {
         "monster_map_multipliers": {
             "MonsterMapDifficulty.dat64": (
-                (
-                    "MapLevel",
-                    {
-                        "key": "level",
-                    },
-                ),
+                lua_column("MapLevel", "level"),
                 # stat1Key -> map_hidden_monster_life_+%_final
-                (
-                    "LifePercentIncrease",
-                    {
-                        "key": "life",
-                    },
-                ),
+                lua_column("LifePercentIncrease", "life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
-                (
-                    "DamagePercentIncrease",
-                    {
-                        "key": "damage",
-                    },
-                ),
+                lua_column("DamagePercentIncrease", "damage"),
             ),
             "MonsterMapBossDifficulty.dat64": (
                 # stat1Key -> map_hidden_monster_life_+%_final
-                (
-                    "BossLifePercentIncrease",
-                    {
-                        "key": "boss_life",
-                    },
-                ),
+                lua_column("BossLifePercentIncrease", "boss_life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
-                (
-                    "BossDamagePercentIncrease",
-                    {
-                        "key": "boss_damage",
-                    },
-                ),
+                lua_column("BossDamagePercentIncrease", "boss_damage"),
                 # stat1Key -> monster_dropped_item_quantity_+%
-                (
-                    "BossIncItemQuantity",
-                    {
-                        "key": "boss_item_quantity",
-                    },
-                ),
+                lua_column("BossIncItemQuantity", "boss_item_quantity"),
                 # stat2key -> monster_dropped_item_rarity_+%
-                (
-                    "BossIncItemRarity",
-                    {
-                        "key": "boss_item_rarity",
-                    },
-                ),
+                lua_column("BossIncItemRarity", "boss_item_rarity"),
             ),
         },
         "monster_life_scaling": {
             "MagicMonsterLifeScalingPerLevel.dat64": (
-                (
-                    "Level",
-                    {
-                        "key": "level",
-                    },
-                ),
-                (
-                    "Life",
-                    {
-                        "key": "magic",
-                    },
-                ),
+                lua_column("Level", "level"),
+                lua_column("Life", "magic"),
             ),
-            "RareMonsterLifeScalingPerLevel.dat64": (
-                (
-                    "Life",
-                    {
-                        "key": "rare",
-                    },
-                ),
-            ),
+            "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
         },
     }
 
@@ -1636,25 +989,16 @@ class MonsterParser(GenericLuaParser):
         }
 
         for row in self.rr["MonsterTypes.dat64"]:
-            self._apply_column_map(row, self._MONSTER_TYPES_COLUMN_MAP, data["monster_types"])
+            data["monster_types"].append(project(row, self._MONSTER_TYPES_COLUMN_MAP))
 
         for row in self.rr["MonsterResistances.dat64"]:
-            self._apply_column_map(
-                row, self._MONSTER_RESISTANCES_COLUMN_MAP, data["monster_resistances"]
-            )
+            data["monster_resistances"].append(project(row, self._MONSTER_RESISTANCES_COLUMN_MAP))
 
         for row in self.rr["DefaultMonsterStats.dat64"]:
-            self._apply_column_map(
-                row, self._MONSTER_BASE_STATS_COLUMN_MAP, data["monster_base_stats"]
-            )
+            data["monster_base_stats"].append(project(row, self._MONSTER_BASE_STATS_COLUMN_MAP))
 
-        for key, data_map in self._ENUM_DATA.items():
-            map_multi = []
-            for file_name, definition in data_map.items():
-                for i, row in enumerate(self.rr[file_name]):
-                    self._copy_from_keys(row, definition, map_multi, i)
-
-            data[key] = map_multi
+        for key, tables in self._ENUM_DATA.items():
+            data[key] = merge_rows(self.rr, tables, required=True)
 
         r = ExporterResult()
         for key, module_data in data.items():
@@ -1673,135 +1017,52 @@ class MonsterParser(GenericLuaParser):
         return r
 
 
-class CraftingBenchParser(GenericLuaParser):
+class CraftingBenchParser(parser.BaseParser):
     _files = [
         "CraftingBenchOptions.datc64",
     ]
 
     _CRAFTING_BENCH_OPTIONS_COLUMN_MAP = (
-        (
+        Column(
             "HideoutNPCsKey",
-            {
-                "template": "npc",
-                # 3.15
-                # This should be accessed by keys not values
-                # TODO: fix this.
-                "format": lambda v: (
-                    game_id(v["Hideout_NPCsKey"]["NPCMasterKey"])
-                    if v["Hideout_NPCsKey"]["NPCMasterKey"]
-                    else None
-                ),
-            },
+            "npc",
+            lambda v: (
+                game_id(v["Hideout_NPCsKey"]["NPCMasterKey"])
+                if v["Hideout_NPCsKey"]["NPCMasterKey"]
+                else None
+            ),
         ),
-        (
-            "Order",
-            {
-                "template": "ordinal",
-            },
-        ),
-        (
-            # This is a virtual field combining AddMod and AddEnchantment.
-            # It always returns a list of length 2, so we need to check for
-            # values that are not None.
+        Column("Order", "ordinal"),
+        # The virtual field always has two slots, even when both are empty.
+        Column(
             "AddModOrEnchantment",
-            {
-                "template": "mod_id",
-                "condition": lambda v: any(v),
-                "format": lambda v: next(game_id(r) for r in v if r is not None),
-            },
+            "mod_id",
+            lambda v: next(game_id(r) for r in v if r is not None),
+            when=any,
         ),
-        (
-            "RequiredLevel",
-            {
-                "template": "required_level",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "ItemClasses",
-            {
-                "template": "item_classes",
-                "condition": lambda v: v,
-                "format": lambda v: [r["Name"] for r in v],
-            },
-        ),
-        (
-            "ItemClasses",
-            {
-                "template": "item_classes_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "Links",
-            {
-                "template": "links",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "SocketColours",
-            {
-                "template": "socket_colours",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "Sockets",
-            {
-                "template": "sockets",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Description",
-            {
-                "template": "description",
-                "condition": lambda v: v,
-            },
-        ),
-        (
+        Column("RequiredLevel", "required_level", when=positive),
+        Column("Name", "name", when=bool),
+        Column("ItemClasses", "item_classes", lambda v: [r["Name"] for r in v], when=bool),
+        Column("ItemClasses", "item_classes_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("Links", "links", when=positive),
+        Column("SocketColours", "socket_colours", when=bool),
+        Column("Sockets", "sockets", when=positive),
+        Column("Description", "description", when=bool),
+        # Fall back to the area name for recipes without an unlock description.
+        Column(
             "RecipeIds",
-            {
-                "template": "recipe_unlock_location",
-                "condition": lambda v: v,
-                # Use the given unlock description or the name of the area.
-                # Recipes should all have a single unlock location, but the data
-                # is formatted as an array, so output a comma-separated string.
-                "format": lambda v: ", ".join(
-                    [r["UnlockDescription"] or r["UnlockArea"]["Name"] for r in v]
-                ),
-            },
+            "recipe_unlock_location",
+            lambda v: ", ".join([r["UnlockDescription"] or r["UnlockArea"]["Name"] for r in v]),
+            when=bool,
         ),
-        (
-            "Tier",
-            {
-                "template": "rank",
-            },
-        ),
-        (
+        Column("Tier", "rank"),
+        Column(
             "CraftingItemClassCategories",
-            {
-                "template": "item_class_categories",
-                "condition": lambda v: v,
-                "format": lambda v: [r["Text"] for r in v],
-            },
+            "item_class_categories",
+            lambda v: [r["Text"] for r in v],
+            when=bool,
         ),
-        (
-            "SortCategory",
-            {
-                "template": "affix_type",
-                "format": lambda v: game_id(v),
-            },
-        ),
+        Column("SortCategory", "affix_type", game_id),
     )
 
     def main(self, parsed_args):
@@ -1811,9 +1072,8 @@ class CraftingBenchParser(GenericLuaParser):
         }
 
         for row in self.rr["CraftingBenchOptions.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._CRAFTING_BENCH_OPTIONS_COLUMN_MAP, data["crafting_bench_options"]
-            )
+            row_data = project(row, self._CRAFTING_BENCH_OPTIONS_COLUMN_MAP)
+            data["crafting_bench_options"].append(row_data)
             row_data["id"] = row.rowid
             for i, base_item in enumerate(row["Cost_BaseItemTypes"]):
                 costs_data = {
@@ -1840,7 +1100,7 @@ class CraftingBenchParser(GenericLuaParser):
         return r
 
 
-class MonsterPackParser(GenericLuaParser):
+class MonsterPackParser(parser.BaseParser):
     _files = [
         "MonsterPacks.datc64",
         "MonsterPackEntries.datc64",
@@ -1849,12 +1109,12 @@ class MonsterPackParser(GenericLuaParser):
     ]
 
     _DATA = (
-        ("Id", {"key": "id"}),
-        ("Unknown1", {"key": "min_count"}),
-        ("Unknown2", {"key": "max_count"}),
-        ("Unknown0", {"key": "additional_count"}),
-        ("BossMonsterCount", {"key": "boss_count"}),
-        ("BossMonsterSpawnChance", {"key": "boss_chance"}),
+        lua_column("Id", "id"),
+        lua_column("Unknown1", "min_count"),
+        lua_column("Unknown2", "max_count"),
+        lua_column("Unknown0", "additional_count"),
+        lua_column("BossMonsterCount", "boss_count"),
+        lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
     def main(self, parsed_args):
@@ -1866,7 +1126,7 @@ class MonsterPackParser(GenericLuaParser):
             return {"monster_id": game_id(m), "name": m["Name"]}
 
         for pack in self.rr["MonsterPacks.dat64"]:
-            data = self._copy_from_keys(pack, self._DATA, rtr=True)
+            data = project(pack, self._DATA, required=True)
             data["areas"] = [
                 {"area_id": game_id(area), "name": area["Name"], "weight": weight}
                 for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
@@ -1948,7 +1208,7 @@ class MonsterPackParser(GenericLuaParser):
         return r
 
 
-class MercenariesParser(GenericLuaParser):
+class MercenariesParser(parser.BaseParser):
     _files = [
         "MercenaryClasses.datc64",
         "MercenaryBuilds.datc64",
@@ -1958,248 +1218,56 @@ class MercenariesParser(GenericLuaParser):
     ]
 
     _MERCENARY_CLASSES_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "HouseName",
-            {
-                "template": "house",
-            },
-        ),
-        (
-            "Attribute",
-            {
-                "template": "attribute",
-                "format": lambda v: game_id(v),
-            },
-        ),
+        Column("Id", "id"),
+        Column("HouseName", "house"),
+        Column("Attribute", "attribute", game_id),
     )
 
     _MERCENARY_BUILDS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Class",
-            {
-                "template": "class_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Skills1",
-            {
-                "template": "primary_skill_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [r.rowid for r in v],
-            },
-        ),
-        (
-            "Skills2Count",
-            {
-                "template": "secondary_skill_count",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Skills2",
-            {
-                "template": "secondary_skill_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [r.rowid for r in v],
-            },
-        ),
-        (
-            "Skills3Count",
-            {
-                "template": "tertiary_skill_count",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Skills3",
-            {
-                "template": "tertiary_skill_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [r.rowid for r in v],
-            },
-        ),
-        (
-            "Tags",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "IsInfamous",
-            {
-                "template": "is_infamous",
-                "condition": lambda v: v,
-                "format": lambda v: v,
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Class", "class_id", game_id),
+        Column("Skills1", "primary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Skills2Count", "secondary_skill_count", when=positive),
+        Column("Skills2", "secondary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Skills3Count", "tertiary_skill_count", when=positive),
+        Column("Skills3", "tertiary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Tags", "tags", lambda v: [game_id(r) for r in v], when=bool),
+        Column("Name", "name"),
+        Column("IsInfamous", "is_infamous", lambda v: v, when=bool),
+        Column(
             "WieldableTypes",
-            {
-                "template": "weapon_class_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r["ItemClass"]) for r in v],
-            },
+            "weapon_class_ids",
+            lambda v: [game_id(r["ItemClass"]) for r in v],
+            when=bool,
         ),
-        (
-            "ExtraStats",
-            {
-                "template": "build_stat_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
+        Column("ExtraStats", "build_stat_ids", lambda v: [game_id(r) for r in v], when=bool),
     )
 
     _MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Stat",
-            {
-                "template": "stat_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "Value1",
-            {
-                "template": "value1",
-            },
-        ),
-        (
-            "Value2",
-            {
-                "template": "value2",
-            },
-        ),
-        (
-            "Value3",
-            {
-                "template": "value3",
-            },
-        ),
-        (
-            "Category",
-            {
-                "template": "category",
-                "format": lambda v: game_id(v),
-            },
-        ),
+        Column("Id", "id"),
+        Column("Stat", "stat_id", game_id),
+        Column("Value1", "value1"),
+        Column("Value2", "value2"),
+        Column("Value3", "value3"),
+        Column("Category", "category", game_id),
     )
 
     _MERCENARY_SKILLS_COLUMN_MAP = (
-        (
-            "GrantedEffect",
-            {
-                "template": "skill_id",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "SupportCount",
-            {
-                "template": "support_count",
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "PossibleSupports",
-            {
-                "template": "support_ids",
-                "condition": lambda v: v,
-                "format": lambda v: [game_id(r) for r in v],
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "Description",
-            {
-                "template": "description",
-            },
-        ),
-        (
-            "SkillFamily",
-            {
-                "template": "family",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "HouseIcon",
-            {
-                "template": "icon",
-                "condition": lambda v: v,
-                "format": lambda v: posixpath.basename(v.replace(".dds", "")),
-            },
-        ),
+        Column("GrantedEffect", "skill_id", game_id),
+        Column("SupportCount", "support_count", game_id),
+        Column("PossibleSupports", "support_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("Name", "name"),
+        Column("Description", "description"),
+        Column("SkillFamily", "family", game_id, when=bool),
+        Column("HouseIcon", "icon", lambda v: posixpath.basename(v.replace(".dds", "")), when=bool),
     )
 
     _MERCENARY_SUPPORTS_COLUMN_MAP = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-            },
-        ),
-        (
-            "SupportFamily",
-            {
-                "template": "family",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "GemIcon",
-            {
-                "template": "icon",
-                "condition": lambda v: v,
-                "format": lambda v: posixpath.basename(v.replace(".dds", "")),
-            },
-        ),
-        (
-            "Tier",
-            {
-                "template": "tier",
-            },
-        ),
+        Column("Id", "id"),
+        Column("Name", "name"),
+        Column("SupportFamily", "family", game_id, when=bool),
+        Column("GemIcon", "icon", lambda v: posixpath.basename(v.replace(".dds", "")), when=bool),
+        Column("Tier", "tier"),
     )
 
     def main(self, parsed_args):
@@ -2215,20 +1283,17 @@ class MercenariesParser(GenericLuaParser):
         }
 
         for row in self.rr["MercenaryClasses.dat64"]:
-            self._apply_column_map(row, self._MERCENARY_CLASSES_COLUMN_MAP, data["classes"])
+            data["classes"].append(project(row, self._MERCENARY_CLASSES_COLUMN_MAP))
 
         for row in self.rr["MercenaryBuilds.dat64"]:
-            self._apply_column_map(row, self._MERCENARY_BUILDS_COLUMN_MAP, data["builds"])
+            data["builds"].append(project(row, self._MERCENARY_BUILDS_COLUMN_MAP))
 
         for row in self.rr["MercenaryBuildExtraStats.dat64"]:
-            self._apply_column_map(
-                row, self._MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP, data["build_stats"]
-            )
+            data["build_stats"].append(project(row, self._MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP))
 
         for row in self.rr["MercenarySkills.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._MERCENARY_SKILLS_COLUMN_MAP, data["skills"]
-            )
+            row_data = project(row, self._MERCENARY_SKILLS_COLUMN_MAP)
+            data["skills"].append(row_data)
             row_data["id"] = row.rowid
 
             if parsed_args.store_images:
@@ -2243,9 +1308,8 @@ class MercenariesParser(GenericLuaParser):
                     )
 
         for row in self.rr["MercenarySupports.dat64"]:
-            row_data = self._apply_column_map(
-                row, self._MERCENARY_SUPPORTS_COLUMN_MAP, data["supports"]
-            )
+            row_data = project(row, self._MERCENARY_SUPPORTS_COLUMN_MAP)
+            data["supports"].append(row_data)
 
             stats = [game_id(r) for r in row["Stats"]]
             for i, stat_id in enumerate(stats):

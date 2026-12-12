@@ -7,10 +7,10 @@ import warnings
 from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -67,14 +67,7 @@ class MasteryParser(parser.BaseParser):
         error_msg="Several masteries have not been found:\n%s",
     )
 
-    _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-    )
+    _COPY_KEYS: ColumnMap = (Column("Id", "id"),)
 
     def _apply_filter(self, parsed_args, masteries):
         if parsed_args.re_id:
@@ -168,7 +161,7 @@ class MasteryParser(parser.BaseParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, mastery)
+            infobox.update(project(mastery, self._COPY_KEYS))
 
             # Name
             passives = self.rr[self._PASSIVES_FILE_NAME].index["MasteryGroup"][mastery]
@@ -211,7 +204,7 @@ class MasteryParser(parser.BaseParser):
                 out_file=f"mastery_{infobox['id']}.txt",
                 wiki_page=[
                     {
-                        "page": "Mastery:" + self._format_wiki_title(infobox["id"]),
+                        "page": "Mastery:" + self._format_wiki_title(game_id(mastery)),
                         "condition": cond,
                     },
                 ],

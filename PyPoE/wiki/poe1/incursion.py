@@ -1,13 +1,13 @@
 """Parsers for incursion related things."""
 
 import os
-from collections import OrderedDict
 from functools import partialmethod
 
 from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.game.formats.idl import IDLFile
+from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.poe1 import parser
@@ -70,78 +70,36 @@ class IncursionRoomParser(parser.BaseParser):
         },
     }
 
-    _COPY_KEYS = OrderedDict(
-        (
-            (
-                "Id",
-                {
-                    "template": "id",
-                },
-            ),
-            (
-                "Name",
-                {
-                    "template": "name",
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "FlavourText",
-                {
-                    "template": "flavour_text",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "Tier",
-                {
-                    "template": "tier",
-                },
-            ),
-            (
-                "RoomUpgrade_IncursionRoomsKey",
-                {
-                    "template": "upgrade_room_id",
-                    "format": lambda value: game_id(value),
-                    "condition": lambda value: value is not None,
-                },
-            ),
-            (
-                "UIIcon",
-                {
-                    "template": "icon",
-                    "format": lambda value: value.replace(
-                        "Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""
-                    ),
-                },
-            ),
-            (
-                "MinLevel",
-                {
-                    "template": "min_level",
-                    "default": 0,
-                },
-            ),
-            (
-                "ModsKey",
-                {
-                    "template": "modifier_ids",
-                    "format": lambda value: ", ".join([game_id(v) for v in value]),
-                    "condition": lambda value: value,
-                },
-            ),
-            # ('IncursionArchitectKey', {
-            #    'template': 'architect_metadata_id',
-            #    'format': lambda value: value['MonsterVarietiesKey']['Id'],
-            #    'condition': lambda value: value is not None,
-            # }),
-        )
+    _COPY_KEYS = (
+        Column("Id", "id", when=present),
+        Column("Name", "name", when=present),
+        Column(
+            "Description",
+            "description",
+            lambda value: value.replace("\n", "<br />"),
+            when=present,
+        ),
+        Column(
+            "FlavourText",
+            "flavour_text",
+            lambda value: value.replace("\n", "<br />"),
+            when=present,
+        ),
+        Column("Tier", "tier", when=present),
+        Column(
+            "RoomUpgrade_IncursionRoomsKey",
+            "upgrade_room_id",
+            game_id,
+            when=present,
+        ),
+        Column(
+            "UIIcon",
+            "icon",
+            lambda value: value.replace("Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""),
+            when=present,
+        ),
+        Column("MinLevel", "min_level", when=lambda value: value != 0),
+        Column("ModsKey", "modifier_ids", joined_ids, when=present),
     )
 
     _incursion_room_page_name = {
@@ -196,23 +154,7 @@ class IncursionRoomParser(parser.BaseParser):
                     msg=Msg.warning,
                 )
                 continue
-            data = OrderedDict()
-
-            for row_key, copy_data in self._COPY_KEYS.items():
-                value = incursion_room[row_key]
-
-                condition = copy_data.get("condition")
-                if callable(condition) and not condition(incursion_room):
-                    continue
-
-                # Skip default values to reduce size of template
-                if value == copy_data.get("default"):
-                    continue
-
-                fmt = copy_data.get("format")
-                if callable(fmt):
-                    value = fmt(value)
-                data[copy_data["template"]] = value
+            data = project(incursion_room, self._COPY_KEYS, required=True)
 
             if incursion_room["IncursionArchitectKey"]:
                 mv = incursion_room["IncursionArchitectKey"]["MonsterVarietiesKey"]
@@ -239,7 +181,7 @@ class IncursionRoomParser(parser.BaseParser):
 
             language = config.get_option(ConfigKey.LANGUAGE)
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
-            page = data["name"]
+            page = incursion_room["Name"]
             if appendix is not None:
                 page += appendix
 
@@ -252,7 +194,7 @@ class IncursionRoomParser(parser.BaseParser):
                         "condition": cond,
                     },
                     {
-                        "page": data["name"]
+                        "page": incursion_room["Name"]
                         + " (%s)"
                         % (self._incursion_room_page_name[config.get_option(ConfigKey.LANGUAGE)]),
                         "condition": cond,

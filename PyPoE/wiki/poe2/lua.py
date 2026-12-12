@@ -6,33 +6,17 @@ https://poe2wiki.net
 """
 
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, MutableSequence, Sequence
-from typing import Literal, TypedDict, overload
+from typing import TypedDict
 
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import lua_format_value as lua_format_value
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.parser import _KEYWORD_LINK_MAP, BaseParser, strip_keywords
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.selection import Row
 
 __all__ = ["LuaHandler"]
-
-
-class LuaFieldMapping(TypedDict, total=False):
-    """How one .dat column is copied into a field of an exported Lua table."""
-
-    # Name of the field in the exported table.
-    key: str
-    # Turns the raw column value into the exported value.
-    value: Callable[..., object]
-    # Value that is left out of the exported table.
-    default: object
-
-
-LuaColumnMap = Sequence[tuple[str, LuaFieldMapping]]
-"""Ordered (dat column, export rule) pairs of one exported Lua table."""
 
 
 class LuaFormatter:
@@ -125,67 +109,6 @@ class LuaFormatter:
             return '"%s"' % value
 
 
-class GenericLuaParser(BaseParser):
-    @overload
-    def _copy_from_keys(
-        self,
-        row: Row,
-        keys: LuaColumnMap,
-        out_data: MutableSequence[OrderedDict[str, object]] | None = None,
-        index: int | None = None,
-        rtr: Literal[False] = False,
-    ) -> None: ...
-
-    @overload
-    def _copy_from_keys(
-        self,
-        row: Row,
-        keys: LuaColumnMap,
-        out_data: None = None,
-        index: None = None,
-        rtr: Literal[True] = True,
-    ) -> OrderedDict[str, object]: ...
-
-    def _copy_from_keys(
-        self,
-        row: Row,
-        keys: LuaColumnMap,
-        out_data: MutableSequence[OrderedDict[str, object]] | None = None,
-        index: int | None = None,
-        rtr: bool = False,
-    ) -> OrderedDict[str, object] | None:
-        copyrow: OrderedDict[str, object] = OrderedDict()
-        for k, copy_data in keys:
-            try:
-                value = row[k]
-            except KeyError:
-                # A table can lose a column between patches. Skip it; the
-                # remaining Lua data is still usable.
-                continue
-            # print(k)
-            if value is not None and value != "":
-                if "value" in copy_data:
-                    value = copy_data["value"](value)
-
-                if value == copy_data.get("default"):
-                    continue
-
-                copyrow[copy_data["key"]] = value
-
-        if rtr:
-            return copyrow
-        if out_data is None:
-            raise ValueError("out_data is required when rtr is not set")
-        if index is not None:
-            try:
-                out_data[index].update(copyrow)
-            except IndexError:
-                out_data.append(copyrow)
-        else:
-            out_data.append(copyrow)
-        return None
-
-
 class LuaHandler(ExporterHandler):
     def __init__(self, sub_parser):
         self.parser = sub_parser.add_parser("lua", help="Export various datas in Lua format")
@@ -263,7 +186,7 @@ class LuaHandler(ExporterHandler):
         )
 
 
-class OTStatsParser(GenericLuaParser):
+class OTStatsParser(BaseParser):
     _DATA = (
         {
             "src": "Metadata/Characters/Character.ot",
@@ -330,26 +253,19 @@ class OTStatsParser(GenericLuaParser):
         return r
 
 
-class MinimapIconsParser(GenericLuaParser):
+class MinimapIconsParser(BaseParser):
     _files = [
         "MinimapIcons.datc64",
     ]
 
-    _COPY_KEYS_MINIMAP_ICONS = (
-        (
-            "Id",
-            {
-                "key": "id",
-            },
-        ),
-    )
+    _COPY_KEYS_MINIMAP_ICONS = (lua_column("Id", "id"),)
 
     def main(self, parsed_args):
-        minimap_icons: list[OrderedDict[str, object]] = []
+        minimap_icons: list[dict[str, object]] = []
         minimap_icons_lookup = OrderedDict()
 
         for row in self.rr["MinimapIcons.dat64"]:
-            self._copy_from_keys(row, self._COPY_KEYS_MINIMAP_ICONS, minimap_icons)
+            minimap_icons.append(project(row, self._COPY_KEYS_MINIMAP_ICONS))
 
             # Lua starts offsets at 1
             minimap_icons_lookup[game_id(row)] = row.rowid + 1
@@ -374,193 +290,58 @@ class MinimapIconsParser(GenericLuaParser):
 class MonsterTableDefinition(TypedDict):
     key: str
     file: str
-    data: tuple[tuple[str, Mapping[str, object]], ...]
+    data: ColumnMap
 
 
-class MonsterParser(GenericLuaParser):
+class MonsterParser(BaseParser):
     _DATA: tuple[MonsterTableDefinition, ...] = (
         {
             "key": "monster_types",
             "file": "MonsterTypes.dat64",
             "data": (
-                (
-                    "Id",
-                    {
-                        "key": "id",
-                    },
-                ),
+                lua_column("Id", "id"),
                 # Deprecated in 3.19
                 # ('TagsKeys', {
                 #     'key': 'tags',
                 #     'value': lambda v: ', '.join([r['Id'] for r in v]),
                 # }),
-                (
-                    "Armour",
-                    {
-                        "key": "armour_multiplier",
-                        "value": lambda v: v / 100,
-                    },
-                ),
-                (
-                    "Evasion",
-                    {
-                        "key": "evasion_multiplier",
-                        "value": lambda v: v / 100,
-                    },
-                ),
-                (
-                    "EnergyShieldFromLife",
-                    {
-                        "key": "energy_shield_multiplier",
-                        "value": lambda v: v / 100,
-                    },
-                ),
-                (
-                    "DamageSpread",
-                    {
-                        "key": "damage_spread",
-                        "value": lambda v: v / 100,
-                    },
-                ),
+                lua_column("Armour", "armour_multiplier", lambda v: v / 100),
+                lua_column("Evasion", "evasion_multiplier", lambda v: v / 100),
+                lua_column("EnergyShieldFromLife", "energy_shield_multiplier", lambda v: v / 100),
+                lua_column("DamageSpread", "damage_spread", lambda v: v / 100),
             ),
         },
         {
             "key": "monster_resistances",
             "file": "MonsterResistances.dat64",
             "data": (
-                (
-                    "Id",
-                    {
-                        "key": "id",
-                    },
-                ),
-                (
-                    "FireNormal",
-                    {
-                        "key": "part1_fire",
-                    },
-                ),
-                (
-                    "ColdNormal",
-                    {
-                        "key": "part1_cold",
-                    },
-                ),
-                (
-                    "LightningNormal",
-                    {
-                        "key": "part1_lightning",
-                    },
-                ),
-                (
-                    "ChaosNormal",
-                    {
-                        "key": "part1_chaos",
-                    },
-                ),
-                (
-                    "FireCruel",
-                    {
-                        "key": "part2_fire",
-                    },
-                ),
-                (
-                    "ColdCruel",
-                    {
-                        "key": "part2_cold",
-                    },
-                ),
-                (
-                    "LightningCruel",
-                    {
-                        "key": "part2_lightning",
-                    },
-                ),
-                (
-                    "ChaosCruel",
-                    {
-                        "key": "part2_chaos",
-                    },
-                ),
-                (
-                    "FireMerciless",
-                    {
-                        "key": "maps_fire",
-                    },
-                ),
-                (
-                    "ColdMerciless",
-                    {
-                        "key": "maps_cold",
-                    },
-                ),
-                (
-                    "LightningMerciless",
-                    {
-                        "key": "maps_lightning",
-                    },
-                ),
-                (
-                    "ChaosMerciless",
-                    {
-                        "key": "maps_chaos",
-                    },
-                ),
+                lua_column("Id", "id"),
+                lua_column("FireNormal", "part1_fire"),
+                lua_column("ColdNormal", "part1_cold"),
+                lua_column("LightningNormal", "part1_lightning"),
+                lua_column("ChaosNormal", "part1_chaos"),
+                lua_column("FireCruel", "part2_fire"),
+                lua_column("ColdCruel", "part2_cold"),
+                lua_column("LightningCruel", "part2_lightning"),
+                lua_column("ChaosCruel", "part2_chaos"),
+                lua_column("FireMerciless", "maps_fire"),
+                lua_column("ColdMerciless", "maps_cold"),
+                lua_column("LightningMerciless", "maps_lightning"),
+                lua_column("ChaosMerciless", "maps_chaos"),
             ),
         },
         {
             "key": "monster_base_stats",
             "file": "DefaultMonsterStats.dat64",
             "data": (
-                (
-                    "DisplayLevel",
-                    {
-                        "key": "level",
-                        "value": lambda v: int(v),
-                    },
-                ),
-                (
-                    "Damage",
-                    {
-                        "key": "damage",
-                    },
-                ),
-                (
-                    "Evasion",
-                    {
-                        "key": "evasion",
-                    },
-                ),
-                (
-                    "Armour",
-                    {
-                        "key": "armour",
-                    },
-                ),
-                (
-                    "Accuracy",
-                    {
-                        "key": "accuracy",
-                    },
-                ),
-                (
-                    "Life",
-                    {
-                        "key": "life",
-                    },
-                ),
-                (
-                    "Experience",
-                    {
-                        "key": "experience",
-                    },
-                ),
-                (
-                    "AllyLife",
-                    {
-                        "key": "summon_life",
-                    },
-                ),
+                lua_column("DisplayLevel", "level", int),
+                lua_column("Damage", "damage"),
+                lua_column("Evasion", "evasion"),
+                lua_column("Armour", "armour"),
+                lua_column("Accuracy", "accuracy"),
+                lua_column("Life", "life"),
+                lua_column("Experience", "experience"),
+                lua_column("AllyLife", "summon_life"),
             ),
         },
     )
@@ -568,56 +349,21 @@ class MonsterParser(GenericLuaParser):
     _ENUM_DATA = {
         "monster_map_multipliers": {
             "MonsterMapDifficulty.dat64": (
-                (
-                    "MapLevel",
-                    {
-                        "key": "level",
-                    },
-                ),
+                lua_column("MapLevel", "level"),
                 # stat1Key -> map_hidden_monster_life_+%_final
-                (
-                    "LifePercentIncrease",
-                    {
-                        "key": "life",
-                    },
-                ),
+                lua_column("LifePercentIncrease", "life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
-                (
-                    "DamagePercentIncrease",
-                    {
-                        "key": "damage",
-                    },
-                ),
+                lua_column("DamagePercentIncrease", "damage"),
             ),
             "MonsterMapBossDifficulty.dat64": (
                 # stat1Key -> map_hidden_monster_life_+%_final
-                (
-                    "BossLifePercentIncrease",
-                    {
-                        "key": "boss_life",
-                    },
-                ),
+                lua_column("BossLifePercentIncrease", "boss_life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
-                (
-                    "BossDamagePercentIncrease",
-                    {
-                        "key": "boss_damage",
-                    },
-                ),
+                lua_column("BossDamagePercentIncrease", "boss_damage"),
                 # stat1Key -> monster_dropped_item_quantity_+%
-                (
-                    "BossIncItemQuantity",
-                    {
-                        "key": "boss_item_quantity",
-                    },
-                ),
+                lua_column("BossIncItemQuantity", "boss_item_quantity"),
                 # stat2key -> monster_dropped_item_rarity_+%
-                (
-                    "BossIncItemRarity",
-                    {
-                        "key": "boss_item_rarity",
-                    },
-                ),
+                lua_column("BossIncItemRarity", "boss_item_rarity"),
             ),
         },
         # Magic/RareMonsterLifeScalingPerLevel are absent in 0.5.5.10.
@@ -626,18 +372,13 @@ class MonsterParser(GenericLuaParser):
     def main(self, parsed_args):
         data: dict[str, object] = {}
         for definition in self._DATA:
-            rows_copy: list[OrderedDict[str, object]] = []
+            rows_copy: list[dict[str, object]] = []
             data[definition["key"]] = rows_copy
             for row in self.rr[definition["file"]]:
-                self._copy_from_keys(row, definition["data"], rows_copy)
+                rows_copy.append(project(row, definition["data"]))
 
-        for key, data_map in self._ENUM_DATA.items():
-            map_multi: list[OrderedDict[str, object]] = []
-            for file_name, definition in data_map.items():
-                for i, row in enumerate(self.rr[file_name]):
-                    self._copy_from_keys(row, definition, map_multi, i)
-
-            data[key] = map_multi
+        for key, tables in self._ENUM_DATA.items():
+            data[key] = merge_rows(self.rr, tables)
 
         r = ExporterResult()
         for key, v in data.items():
@@ -656,19 +397,19 @@ class MonsterParser(GenericLuaParser):
         return r
 
 
-class MonsterPackParser(GenericLuaParser):
+class MonsterPackParser(BaseParser):
     _files = [
         "MonsterPacks.datc64",
         "MonsterPackEntries.datc64",
     ]
 
     _DATA = (
-        ("Id", {"key": "id"}),
-        ("Unknown1", {"key": "min_count"}),
-        ("Unknown2", {"key": "max_count"}),
-        ("Unknown0", {"key": "additional_count"}),
-        ("BossMonsterCount", {"key": "boss_count"}),
-        ("BossMonsterSpawnChance", {"key": "boss_chance"}),
+        lua_column("Id", "id"),
+        lua_column("Unknown1", "min_count"),
+        lua_column("Unknown2", "max_count"),
+        lua_column("Unknown0", "additional_count"),
+        lua_column("BossMonsterCount", "boss_count"),
+        lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
     def main(self, parsed_args):
@@ -680,7 +421,7 @@ class MonsterPackParser(GenericLuaParser):
             return {"monster_id": game_id(m), "name": m["Name"]}
 
         for pack in self.rr["MonsterPacks.dat64"]:
-            data = self._copy_from_keys(pack, self._DATA, rtr=True)
+            data = project(pack, self._DATA)
             columns = pack.parent.table_columns
             data["areas"] = []
             if "WorldAreasKeys" in columns and "Data0" in columns:
@@ -720,38 +461,23 @@ class MonsterPackParser(GenericLuaParser):
         return r
 
 
-class KeywordParser(GenericLuaParser):
+class KeywordParser(BaseParser):
     _files = [
         "KeywordPopups.datc64",
     ]
 
     _COPY_KEYS_KEYWORDS = (
-        (
-            "Id",
-            {
-                "key": "id",
-            },
-        ),
-        (
-            "Term",
-            {
-                "key": "title",
-            },
-        ),
-        (
-            "Definition",
-            {
-                "key": "desc",
-            },
-        ),
+        lua_column("Id", "id"),
+        lua_column("Term", "title"),
+        lua_column("Definition", "desc"),
     )
 
     def main(self, parsed_args):
-        keywords: list[OrderedDict[str, object]] = []
+        keywords: list[dict[str, object]] = []
         keywords_lookup = OrderedDict()
 
         for row in self.rr["KeywordPopups.dat64"]:
-            self._copy_from_keys(row, self._COPY_KEYS_KEYWORDS, keywords)
+            keywords.append(project(row, self._COPY_KEYS_KEYWORDS))
 
             # Lua starts offsets at 1
             keywords_lookup[game_id(row)] = row.rowid + 1
@@ -792,7 +518,7 @@ class KeywordParser(GenericLuaParser):
         return r
 
 
-class TagsParser(GenericLuaParser):
+class TagsParser(BaseParser):
     _files = [
         "Tags.datc64",
     ]
@@ -822,7 +548,7 @@ class TagsParser(GenericLuaParser):
         return r
 
 
-class GemTagsParser(GenericLuaParser):
+class GemTagsParser(BaseParser):
     _files = [
         "GemTags.datc64",
     ]

@@ -6,12 +6,12 @@ import warnings
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph import PSGFile
+from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -97,188 +97,47 @@ class PassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 5
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
-        (
+        Column(
             "ReminderStrings",
-            {
-                "template": "reminder_text",
-                "condition": lambda v: v,
-                "format": lambda v: "<br>".join([x["Text"] for x in v]),
-            },
+            "reminder_text",
+            lambda v: "<br>".join([x["Text"] for x in v]),
+            when=bool,
         ),
-        (
+        Column(
             "PassiveSkillBuffs",
-            {
-                "template": "buff_id",
-                "condition": lambda v: v,
-                "format": lambda v: ",".join([game_id(x["BuffDefinitionsKey"]) for x in v]),
-            },
+            "buff_id",
+            lambda v: ",".join([game_id(x["BuffDefinitionsKey"]) for x in v]),
+            when=bool,
         ),
-        (
-            "SkillPointsGranted",
-            {
-                "template": "skill_points",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "AscendancyKey",
-            {
-                "template": "ascendancy_class",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "IsKeystone",
-            {
-                "template": "is_keystone",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsNotable",
-            {
-                "template": "is_notable",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoiceOption",
-            {
-                "template": "is_multiple_choice_option",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoice",
-            {
-                "template": "is_multiple_choice",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJustIcon",
-            {
-                "template": "is_icon_only",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJewelSocket",
-            {
-                "template": "is_jewel_socket",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAscendancyStartingNode",
-            {
-                "template": "is_ascendancy_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAnointmentOnly",
-            {
-                "template": "is_anointment_only",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("SkillPointsGranted", "skill_points", when=positive),
+        Column("AscendancyKey", "ascendancy_class", name_of, when=bool),
+        Column("IsKeystone", "is_keystone", when=bool),
+        Column("IsNotable", "is_notable", when=bool),
+        Column("IsMultipleChoiceOption", "is_multiple_choice_option", when=bool),
+        Column("IsMultipleChoice", "is_multiple_choice", when=bool),
+        Column("IsJustIcon", "is_icon_only", when=bool),
+        Column("IsJewelSocket", "is_jewel_socket", when=bool),
+        Column("IsAscendancyStartingNode", "is_ascendancy_starting_node", when=bool),
+        Column("IsAnointmentOnly", "is_anointment_only", when=bool),
         # Used for cluster jewel nodes and bloodline ascendancy nodes
-        (
-            "IsExpansion",
-            {
-                "template": "is_expansion",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "MasteryGroup",
-            {
-                "template": "mastery",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "HasHardmodeAlternate",
-            {
-                "template": "has_ruthless_alternate",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "NameHardmode",
-            {
-                "template": "name_ruthless",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "SkillPointsGrantedHardmode",
-            {
-                "template": "skill_points_ruthless",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "IsAtlasWormhole",
-            {
-                "template": "is_atlas_wormhole",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "DescendancyKey",
-            {
-                "template": "descendancy_class",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "BrequelSubTree",
-            {
-                "template": "genesis_branch",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "IsBrequelStartingNode",
-            {
-                "template": "is_genesis_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsBrequelWomb",
-            {
-                "template": "is_genesis_womb",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("IsExpansion", "is_expansion", when=bool),
+        Column("MasteryGroup", "mastery", game_id, when=bool),
+        Column("HasHardmodeAlternate", "has_ruthless_alternate", when=bool),
+        Column("NameHardmode", "name_ruthless", when=bool),
+        Column("SkillPointsGrantedHardmode", "skill_points_ruthless", when=positive),
+        Column("IsAtlasWormhole", "is_atlas_wormhole", when=bool),
+        Column("DescendancyKey", "descendancy_class", name_of, when=bool),
+        Column("BrequelSubTree", "genesis_branch", game_id, when=bool),
+        Column("IsBrequelStartingNode", "is_genesis_starting_node", when=bool),
+        Column("IsBrequelWomb", "is_genesis_womb", when=bool),
     )
 
     def export(self, parsed_args, passives):
@@ -323,7 +182,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 console(f"Processing passive {game_id(passive)} at {rowid}")
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Flag if it's a special type of passive skill
             skill_type = passive["SkillType"]
@@ -410,7 +269,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                         )
 
                     if infobox[keys["text"]]:
-                        infobox[keys["text"]] += "<br>" + text
+                        infobox[keys["text"]] = f"{infobox[keys['text']]}<br>{text}"
                     else:
                         infobox[keys["text"]] = text
 
@@ -447,7 +306,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 out_file="passive_skill_%s.txt" % infobox["id"],
                 wiki_page=[
                     {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                        "page": "Passive Skill:" + self._format_wiki_title(game_id(passive)),
                         "condition": cond,
                     },
                 ],
@@ -466,49 +325,17 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 2
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
-        (
-            "AlternateTreeVersionsKey",
-            {
-                "template": "alternate_tree",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "RandomMin",
-            {
-                "template": "random_stats_min",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "RandomMax",
-            {
-                "template": "random_stats_max",
-                "condition": lambda v: v > 0,
-            },
-        ),
+        Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),
+        Column("RandomMin", "random_stats_min", when=positive),
+        Column("RandomMax", "random_stats_max", when=positive),
     )
 
     def export(self, parsed_args, passives):
@@ -531,7 +358,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Set passive type flags
             for i in range(len(passive["PassiveType"])):
@@ -578,7 +405,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 out_file="passive_skill_%s.txt" % infobox["id"],
                 wiki_page=[
                     {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                        "page": "Passive Skill:" + self._format_wiki_title(game_id(passive)),
                         "condition": cond,
                     },
                 ],

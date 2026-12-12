@@ -5,10 +5,8 @@ from PyPoE.game.constants import poe2 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.selection import ColumnPattern, ModSelection
-
-__all__ = ["ModParser", "ModsHandler"]
 
 
 class ModWikiCondition(parser.WikiCondition):
@@ -18,20 +16,6 @@ class ModWikiCondition(parser.WikiCondition):
     }
 
     NAME = "Mod"
-
-
-class ModsHandler(TemplateHandler):
-    def __init__(self, sub_parser):
-        commands = self.commands(sub_parser, "mods", "Export modifiers")
-        parser = self.add_filtered_commands(commands, ModParser)
-        parser.add_argument(
-            "--domain", choices=[k.name for k in constants.MOD_DOMAIN], help="Mod domain."
-        )
-        parser.add_argument(
-            "--generation-type",
-            choices=[k.name for k in constants.MOD_GENERATION_TYPE],
-            help="Mod generation type.",
-        )
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):

@@ -11,10 +11,7 @@ from pathlib import Path
 from PyPoE import DATA_DIR
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.poe2.items import ItemWikiCondition
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
-from PyPoE.wiki.poe2.runner import BuilderCommand, output_pages
-
-__all__ = ["UniquesHandler", "UniquesParser"]
+from PyPoE.wiki.poe2.page import ExporterResult
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
@@ -92,47 +89,3 @@ class UniquesParser:
                 message="Unique item exporter",
             )
         return result
-
-
-class UniquesHandler(ExporterHandler):
-    def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "uniques",
-            help="Render unique item pages from the committed poe2db snapshot.",
-            description=(
-                "Render one {{Item}} page per unique from the committed poe2db "
-                "data. This command is offline and has no wiki-write option."
-            ),
-        )
-        self.parser.set_defaults(
-            func=self.run, builder_command=BuilderCommand(UniquesParser, UniquesParser.all)
-        )
-        self.parser.add_argument(
-            "--file",
-            dest="unique_file",
-            help="Override the committed unique data file.",
-        )
-        self.parser.add_argument(
-            "--name",
-            action="append",
-            default=[],
-            help="Render only this unique name. Can be repeated.",
-        )
-        self.add_output_arguments(self.parser)
-        self.add_format_argument(self.parser)
-
-    def run(self, parsed_args):
-        try:
-            command = parsed_args.builder_command
-            parser = command.open(None, parsed_args)
-            result = command.build(parser, parsed_args)
-        except (FileNotFoundError, ValueError) as exc:
-            console(str(exc), msg=Msg.error)
-            return 1
-
-        output_pages(result, parsed_args, self.output_directory(parsed_args))
-        console(
-            "Rendered %s unique pages from %s (source %s, fetched %s)"
-            % (len(result), parser.path, parser.source, parser.fetched_at)
-        )
-        return 0

@@ -13,26 +13,6 @@ from PyPoE.cli.configuration import ConfigError, ConfigHelper, ConfigKey
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.exit_codes import ExitCode
 
-__all__ = ["BaseHandler", "ConfigHandler"]
-
-
-class BaseHandler:
-    """Common state of a command group registered on the main parser."""
-
-    parser: argparse.ArgumentParser
-
-    def __init__(
-        self,
-        sub_parser: argparse._SubParsersAction[argparse.ArgumentParser],
-        *args: object,
-        **kwargs: object,
-    ) -> None:
-        pass
-
-    def _help(self, args: argparse.Namespace) -> ExitCode:
-        self.parser.print_help()
-        return ExitCode.SUCCESS
-
 
 def _config_filename(config: ConfigHelper) -> str:
     filename = config.filename
@@ -52,7 +32,7 @@ def _display_value(value: object) -> str:
     return value.name if isinstance(value, Enum) else str(value)
 
 
-class ConfigHandler(BaseHandler):
+class ConfigHandler:
     def __init__(
         self,
         sub_parser: argparse._SubParsersAction[argparse.ArgumentParser],

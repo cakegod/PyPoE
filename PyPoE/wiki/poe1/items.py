@@ -22,7 +22,7 @@ from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
-from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
+from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
@@ -32,7 +32,7 @@ from PyPoE.wiki.items import ItemBuilder, poe1_component
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import Row
 
 
@@ -103,50 +103,6 @@ class WikiCondition(parser.WikiCondition):
 
 class ItemWikiCondition(WikiCondition):
     NAME = "Item"
-
-
-class ItemsHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser("items", help="Export items data")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        core_sub = self.parser.add_subparsers()
-
-        #
-        # Generic base item export
-        #
-        item_parser = core_sub.add_parser("item", help="Regular item export")
-        item_parser.set_defaults(func=lambda args: item_parser.print_help())
-        sub = item_parser.add_subparsers()
-
-        self.add_default_subparser_filters(sub, cls=ItemsParser, type="item")
-
-        item_filter_parser = sub.add_parser(
-            "filter",
-            help="Extracts all items matching various filters",
-        )
-        self.add_default_parsers(
-            parser=item_filter_parser,
-            cls=ItemsParser,
-            func=ItemsParser.by_filter,
-            type="item",
-        )
-        add_item_filter_arguments(item_filter_parser)
-
-    def add_default_parsers(self, *args, type=None, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        parser.add_argument(
-            "--disable-english-file-links",
-            help="Disables putting english file links in inventory icon for non English languages",
-            action="store_false",
-            dest="english_file_link",
-            default=True,
-        )
-
-        if type == "item":
-            self.add_image_arguments(parser)
 
 
 class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):

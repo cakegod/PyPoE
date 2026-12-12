@@ -4,7 +4,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
 
 __all__ = []
@@ -26,12 +26,6 @@ class MonsterWikiCondition(parser.WikiCondition):
     NAME = "Monster"
     ADD_INCLUDE = False
     INDENT = 33
-
-
-class MonsterCommandHandler(TemplateHandler):
-    def __init__(self, sub_parser):
-        commands = self.commands(sub_parser, "monster", "Monster exporter (non-lua)")
-        self.add_filtered_commands(commands, MonsterParser)
 
 
 class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):

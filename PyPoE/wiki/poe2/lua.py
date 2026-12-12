@@ -10,9 +10,6 @@ from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.page import ExporterResult, PageCandidate, PageResult
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
-from PyPoE.wiki.poe2.publisher import ExporterHandler
-
-__all__ = ["LuaHandler"]
 
 
 class LuaFormatter:
@@ -299,10 +296,3 @@ MODULES = {
     "tags": TagsParser,
     "gemtags": GemTagsParser,
 }
-
-
-class LuaHandler(ExporterHandler):
-    def __init__(self, sub_parser):
-        commands = self.commands(sub_parser, "lua", "Export data in Lua format")
-        for name, builder in MODULES.items():
-            self.add_command(commands, name, builder.__doc__, builder, builder.main)

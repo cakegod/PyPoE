@@ -1,20 +1,17 @@
-"""Shared builder execution and local page output for wiki commands."""
+"""Builder execution and row windows for local exports."""
 
 import argparse
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PyPoE.cli.console import console
-from PyPoE.cli.export_paths import fix_path
 from PyPoE.wiki.poe2.parser import use_data_context
 
 
 @dataclass(frozen=True, slots=True)
 class BuilderCommand:
     parser_class: type
-    action: Callable | None
+    action: Callable
 
     def open(self, base_path, args, data_context=None):
         if data_context is not None:
@@ -22,8 +19,6 @@ class BuilderCommand:
         return self.parser_class(base_path=base_path, parsed_args=args)
 
     def build(self, source, args, *extra, **kwargs):
-        if self.action is None:
-            raise RuntimeError("This builder has no action to run")
         with use_data_context(getattr(source, "data_context", None)):
             return self.action(source, args, *extra, **kwargs)
 
@@ -63,15 +58,3 @@ class BatchJob:
             return ((0, None),)
         total = len(source.rr[self.table].table_data)
         return ((start, min(start + self.chunk, total)) for start in range(0, total, self.chunk))
-
-
-def output_pages(pages, args, out_dir):
-    for page in pages:
-        text = page.render()
-        if args.print:
-            print(text)
-        if args.write:
-            path = os.path.join(out_dir, fix_path(page.out_file))
-            console(f'Writing data to "{path}"...')
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(text)

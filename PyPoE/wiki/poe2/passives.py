@@ -8,11 +8,10 @@ from typing import ClassVar
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
-from PyPoE.wiki.arguments import add_id_filter_argument
 from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler, command_group
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph, normalize
 
 __all__ = []
@@ -24,23 +23,6 @@ class WikiCondition(parser.WikiCondition):
     NAME = "Passive skill"
     ADD_INCLUDE = False
     INDENT = 36
-
-
-class PassiveSkillCommandHandler(TemplateHandler):
-    images = True
-
-    def __init__(self, sub_parser, *args, **kwargs):
-        commands = self.commands(sub_parser, "passive", "Passive skill exporter")
-        for name, cls in (
-            ("passive", PassiveSkillParser),
-            ("alternate", AlternatePassiveSkillParser),
-        ):
-            group = command_group(commands, name, f"Export {name} skills")
-            self.add_default_subparser_filters(group.add_subparsers(), cls)
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        add_id_filter_argument(kwargs["parser"])
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):

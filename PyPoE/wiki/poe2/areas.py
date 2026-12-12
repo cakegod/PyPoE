@@ -120,15 +120,3 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             )
 
         return pages
-
-
-def get_endgame_map_biomes(infobox, endgame_map):
-    locations = {}
-    for location in endgame_map["MapLocations"]:
-        key = game_id(location)
-        if key not in locations:
-            locations[key] = location
-    for column, key in (("Biomes", "biomes"), ("AdjacentBiomes", "adjacent_biomes")):
-        names = dict.fromkeys(biome["Name"] for row in locations.values() for biome in row[column])
-        if names:
-            infobox[key] = ", ".join(names)

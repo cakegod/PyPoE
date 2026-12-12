@@ -37,10 +37,6 @@ from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.wikitext import TemplateMatch
 
 
-def _skip(*_):
-    return False
-
-
 class WikiCondition(parser.WikiCondition):
     COPY_KEYS = (
         # for skills

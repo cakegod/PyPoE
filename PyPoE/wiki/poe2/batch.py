@@ -138,8 +138,6 @@ def release_memory(level: int = 2, trim: bool = True) -> None:
 
 
 def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.description = "Render the PoE 2 release export suite offline; never edits the wiki."
-    parser.epilog = "Example:\n  pypoe export all -o out"
     parser.add_argument(
         "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
     )

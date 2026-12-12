@@ -90,17 +90,15 @@ def test_gem_tasks_pin_the_same_build_without_requiring_output(words):
 
 
 def test_every_leaf_has_a_parseable_example():
-    import argparse
     import shlex
 
     root = _parser()
 
     def check(parser):
-        for action in parser._actions:
-            if isinstance(action, argparse._SubParsersAction):
-                for child in action.choices.values():
-                    check(child)
-                return
+        if parser.children:
+            for child in parser.children.values():
+                check(child)
+            return
         assert parser.epilog, parser.prog
         examples = [
             line.strip() for line in parser.epilog.splitlines() if line.strip().startswith("pypoe ")

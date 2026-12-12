@@ -52,3 +52,24 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(monkeypatch, c
             assert not getattr(args, "publish", False)
             if line.startswith("pypoe data download"):
                 assert args.patch == DEFAULT_BUILD
+
+
+def test_discovery_does_not_import_game_or_wiki_backends():
+    import subprocess
+    import sys
+
+    # Start clean. Other tests may already have loaded the game client.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from PyPoE.cli.frontend import main_cli
+for command in ([], ["help", "export", "table"], ["gem"], ["update"], ["settings", "get", "language"]):
+    assert main_cli(command) == 0
+assert not {"numpy", "pyarrow", "requests", "PyPoE.game.storage.bundle"} & sys.modules.keys()
+""",
+        ],
+        check=True,
+    )

@@ -11,8 +11,6 @@ from pathlib import Path
 from PyPoE.cli.settings import config
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.installation import PoEPath
-from PyPoE.game.storage.bundle import Index
-from PyPoE.game.storage.filesystem import FileSystem
 
 DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
 DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
@@ -93,6 +91,9 @@ def _local_path(value: str) -> Path:
 
 def _is_poe2_root(value: object) -> bool:
     """Prevent a legacy PoE 1 ggpk_path from being picked up by PoE 2."""
+    from PyPoE.game.storage.bundle import Index
+    from PyPoE.game.storage.filesystem import FileSystem
+
     if not isinstance(value, str) or not value or "://" in value:
         return False
     path = Path(value).expanduser()
@@ -118,6 +119,8 @@ def resolve_data_root(
     base_path: str | None = None,
     version: VERSION = VERSION.DEFAULT,
 ) -> Path:
+    from PyPoE.game.storage.bundle import Index
+
     if data_dir is not None:
         return _local_path(data_dir)
 

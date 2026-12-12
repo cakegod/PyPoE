@@ -27,11 +27,7 @@ def _site(args: argparse.Namespace) -> int:
 
 
 def _parser() -> CommandParser:
-    from PyPoE.cli import gem_audit, gem_package, gem_review, wiki_release
-    from PyPoE.cli.data_commands import add_data_commands
-    from PyPoE.cli.export import add_exports
     from PyPoE.cli.settings import add_settings
-    from PyPoE.wiki.poe2.audit import audit_command
 
     parser = CommandParser(
         prog="pypoe",
@@ -50,10 +46,21 @@ def _parser() -> CommandParser:
         version=f"PyPoE {__version__}",
         help="Show the installed version",
     )
-    commands = parser.commands()
-    add_exports(commands)
-    data = commands.add_parser(
+    commands = parser.commands("task")
+    commands.add_parser(
+        "export",
+        configure=_exports,
+        help="Export tables, wiki pages or Lua modules locally",
+        description="Write to stdout or save with -o. No wiki edits. For PoE 2 gems, use pypoe gem export.",
+        epilog=(
+            'Examples:\n  pypoe export item "Short Bow"\n'
+            "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
+            "  pypoe export unique Widowhail"
+        ),
+    )
+    commands.add_parser(
         "data",
+        configure=_data,
         help="Find tables, download game data or generate a schema",
         description="Search the bundled schemas offline or download a client build.",
         epilog=(
@@ -62,28 +69,74 @@ def _parser() -> CommandParser:
             "  pypoe export table ItemClasses"
         ),
     )
-    add_data_commands(data.commands())
-    gem = commands.add_parser(
+    commands.add_parser(
         "gem",
+        configure=_gems,
         help="Export, inspect or check PoE 2 gems",
         description=f"Use a local PoE 2 build. Download the default build with\n  pypoe data download {DEFAULT_BUILD.value}",
         epilog='Examples:\n  pypoe gem check -o audit.json\n  pypoe gem inspect "Ice Nova"\n  pypoe gem export "Ice Nova" -o ice-nova',
     )
+    commands.add_parser(
+        "update",
+        configure=_updates,
+        help="Preview changes to PoE2Wiki or publish edits",
+        description="Preview changes without signing in. Only publish FILE and run --publish write to PoE2Wiki.",
+        epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
+    )
+    add_settings(commands)
+    return parser
+
+
+def _exports(export: CommandParser) -> None:
+    from PyPoE.cli.export import add_exports
+
+    add_exports(export.commands())
+
+
+def _data(data: CommandParser) -> None:
+    from PyPoE.cli.data_commands import add_data_commands
+
+    add_data_commands(data.commands())
+
+
+def _gem_check(task: CommandParser) -> None:
+    from PyPoE.cli.gem_audit import add_arguments
+
+    add_arguments(task)
+
+
+def _gem_export(task: CommandParser) -> None:
+    from PyPoE.cli.gem_package import add_arguments
+
+    add_arguments(task)
+
+
+def _gems(gem: CommandParser) -> None:
+    from PyPoE.cli import gem_review
+
     tasks = gem.commands()
-    for name, handler, help_text, example in (
-        ("check", gem_audit, "Check every gem against the game data", "check -o audit.json"),
-        ("inspect", gem_review, "Read raw game records as JSON", 'inspect "Ice Nova"'),
+    for name, configure, help_text, example in (
+        ("check", _gem_check, "Check every gem against the game data", "check -o audit.json"),
+        (
+            "inspect",
+            gem_review.add_arguments,
+            "Read raw game records as JSON",
+            'inspect "Ice Nova"',
+        ),
         (
             "export",
-            gem_package,
+            _gem_export,
             "Print an infobox or save it with artwork",
             'export "Ice Nova" -o ice-nova',
         ),
     ):
         task = tasks.add_parser(
-            name, help=help_text, description=help_text, epilog=f"Example:\n  pypoe gem {example}"
+            name,
+            configure=configure,
+            help=help_text,
+            description=help_text,
+            epilog=f"Example:\n  pypoe gem {example}",
         )
-        handler.add_arguments(task)
         task.add_argument(
             "--patch",
             type=PatchVersion.parse,
@@ -94,12 +147,21 @@ def _parser() -> CommandParser:
         task.add_argument(
             "--data-dir", metavar="DIR", help="Read this build from a local game folder"
         )
-    update = commands.add_parser(
-        "update",
-        help="Preview changes to PoE2Wiki or publish edits",
-        description="Preview changes without signing in. Only publish FILE and run --publish write to PoE2Wiki.",
-        epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
-    )
+
+
+def _audit(args: argparse.Namespace) -> int:
+    from PyPoE.wiki.poe2.audit import audit_command
+
+    return audit_command(args)
+
+
+def _release(task: CommandParser) -> None:
+    from PyPoE.cli.wiki_release import add_arguments
+
+    add_arguments(task)
+
+
+def _updates(update: CommandParser) -> None:
     actions = update.commands()
     preview = actions.add_parser(
         "preview",
@@ -169,14 +231,13 @@ def _parser() -> CommandParser:
         metavar="FILE",
         help="Keep fetched revisions for incremental refreshes and interrupted imports",
     )
-    audit.set_defaults(func=audit_command)
-    wiki_release.add_arguments(
-        actions.add_parser(
-            "run",
-            help="Compare a build with the wiki and prepare or apply a release",
-            description="Compare game data with PoE2Wiki. Downloads missing data and previews changes by default.",
-            epilog="Preview examples:\n  pypoe update run --only gems\n  pypoe update run --only items mods --create",
-        )
+    audit.set_defaults(func=_audit)
+    actions.add_parser(
+        "run",
+        configure=_release,
+        help="Compare a build with the wiki and prepare or apply a release",
+        description="Compare game data with PoE2Wiki. Downloads missing data and previews changes by default.",
+        epilog="Preview examples:\n  pypoe update run --only gems\n  pypoe update run --only items mods --create",
     )
     site = actions.add_parser(
         "site",
@@ -196,8 +257,6 @@ def _parser() -> CommandParser:
         "--check", action="store_true", help="Include diffs against live wiki revisions"
     )
     site.set_defaults(func=_site)
-    add_settings(commands)
-    return parser
 
 
 def main_cli(argv: Sequence[str] | None = None) -> int:
@@ -227,7 +286,7 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
 
     args.output_only = True  # Leave stdout for requested output; send progress to stderr.
     with colorama_text(), warnings.catch_warnings():
-        if not args.debug:
+        if not args.debug and args.task in {"export", "gem", "update"}:
             from PyPoE.game.formats.translations import (
                 DuplicateIdentifierWarning,
                 PartialTagMatchWarning,

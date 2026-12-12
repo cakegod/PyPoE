@@ -3,7 +3,6 @@
 import argparse
 from pathlib import Path
 
-from PyPoE.cli import fetch
 from PyPoE.cli.data_paths import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.table_export.command import list_tables
@@ -24,6 +23,8 @@ def add_schema(parser: argparse.ArgumentParser) -> None:
 
 
 def _download(args: argparse.Namespace) -> int:
+    from PyPoE.cli import fetch
+
     game = fetch.FetchGame(args.game)
     if args.patch is None and args.game == 1:
         raise ValueError("Give the exact PoE 1 build: pypoe data download BUILD --game 1")

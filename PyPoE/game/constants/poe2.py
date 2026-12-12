@@ -500,6 +500,7 @@ MOD_TRANSLATION_MAP = {
     "MAP_DEVICE": "map_stat_descriptions.csd",
     "DELVE_AREA": "map_stat_descriptions.csd",
     "HEIST_NPC": "heist_equipment_stat_descriptions.csd",
+    "EXPEDITION_RELIC": "expedition_relic_special_stat_descriptions.csd",
     "SENTINEL": "sentinel_stat_descriptions.csd",
     "TABLET": "tablet_stat_descriptions.csd",
 }

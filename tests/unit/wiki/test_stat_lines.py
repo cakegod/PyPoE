@@ -21,6 +21,46 @@ def _translations(**entries):
     return file
 
 
+@pytest.mark.parametrize(
+    ("module", "domain", "wording"),
+    [
+        (poe1, "EXPEDITION_RELIC", "expedition_relic"),
+        (poe2, "EXPEDITION_RELIC", "expedition_relic_special"),
+        (poe1, "WATCHSTONE", "atlas"),
+        (poe1, "HARVEST_TREE", "harvest"),
+        (poe1, "LEGION_MONOLITH", "legion"),
+    ],
+)
+def test_mod_uses_its_own_stat_wording(module, domain, wording):
+    parser = object.__new__(module.BaseParser)
+    parser.lang = "English"
+    parser.tc = {f"{wording}_stat_descriptions.csd": _translations(x="Bonus {0}")}
+    mod = {
+        "Id": "Test",
+        "Domain": module.constants.MOD_DOMAIN[domain],
+        "GrantedEffectsPerLevelKeys": [],
+    }
+    assert parser._get_stats(["x"], [5], mod) == ["Bonus 5"]
+
+
+@pytest.mark.parametrize("module", [poe1, poe2])
+def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(module):
+    parser = object.__new__(module.BaseParser)
+    parser.lang = "English"
+    parser.tc = {
+        "example.csd": _translations(
+            x="<enchanted>{{{0}% increased Pack size}}",
+            y="<goldname>{{Bonus {0:+d}}}",
+            z="<nemesismod>{{No change}}",
+        )
+    }
+    assert parser._get_stats(["x", "y", "z"], [(5, 10), 3, 1], translation_file="example.csd") == [
+        "(5-10)% increased Pack size",
+        "Bonus +3",
+        "No change",
+    ]
+
+
 @pytest.mark.parametrize("module", [poe1, poe2])
 def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
     parser = object.__new__(module.BaseParser)

@@ -591,6 +591,8 @@ MOD_TRANSLATION_MAP = {
     "MAP_DEVICE": "map_stat_descriptions.csd",
     "CRAFTED": "map_stat_descriptions.csd",
     "HEIST_NPC": "heist_equipment_stat_descriptions.csd",
+    "WATCHSTONE": "atlas_stat_descriptions.csd",
+    "EXPEDITION_RELIC": "expedition_relic_stat_descriptions.csd",
     "PRIMORDIAL_ALTAR": "primordial_altar_stat_descriptions.csd",
     "SENTINEL": "sentinel_stat_descriptions.csd",
     "TEMPLAR_RELIC": "sanctum_relic_stat_descriptions.csd",
@@ -599,6 +601,8 @@ MOD_TRANSLATION_MAP = {
     "BREQUEL_GRAFT": "graft_stat_descriptions.csd",
     "DEEPWATER_CHART": "map_stat_descriptions.csd",
     "DEEPWATER_BORDER": "deepwater_implicit_stat_descriptions.csd",
+    "HARVEST_TREE": "harvest_stat_descriptions.csd",
+    "LEGION_MONOLITH": "legion_stat_descriptions.csd",
 }
 
 

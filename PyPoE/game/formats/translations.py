@@ -438,8 +438,8 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
 
     _REPR_EXTRA_ATTRIBUTES = OrderedDict((("string", None),))
 
-    # replacement tags used in translations
-    _re_split = re.compile(r"(?<!>|\{)(?:\{(?P<id>[0-9]*)(?:[\:]*)(?P<type>[^\}]*)\})", re.UNICODE)
+    # A numeric slot can start a colour span, e.g. <enchanted>{{{0}% increased Pack size}}.
+    _re_split = re.compile(r"\{(?P<id>[0-9]*)(?P<type>:[^{}]*|[+-]?[d%]?)\}")
 
     parent: TranslationLanguage
     translation: Translation
@@ -475,20 +475,15 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
     def _set_string(self, string: str) -> None:
         string = string.replace("%%", "%").replace("\\n", "\n")
 
-        start = None
+        start = 0
         for match in self._re_split.finditer(string):
             self.strings.append(string[start : match.start()])
-            intid = match.group("id")
-            if intid:
-                self.tags.append(int(intid))
-            # Empty values appear in order
+            number = match["id"]
+            if number:
+                self.tags.append(int(number))
             else:
-                if len(self.tags):
-                    self.tags.append(self.tags[-1] + 1)
-                else:
-                    self.tags.append(0)
-
-            self.tags_types.append(match.group("type"))
+                self.tags.append(self.tags[-1] + 1 if self.tags else 0)
+            self.tags_types.append(match["type"].removeprefix(":"))
             start = match.end()
         self.strings.append(string[start:])
 

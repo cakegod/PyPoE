@@ -1,6 +1,7 @@
 """Table selection and presentation shared by both wiki parser families."""
 
 import os
+import re
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from hashlib import md5
@@ -226,6 +227,10 @@ class ParserPrimitives:
             for index, line in enumerate(result.lines):
                 if not line:
                     continue
+                # The client wraps coloured stat lines in double braces, which
+                # the wiki would read as a template invocation.
+                if line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line)):
+                    line = span[1]
                 if CUSTOM_HIDDEN in result.markers[index]:
                     line += " (Hidden)"
                 veiled = result.extra_strings[index].get("custom_veiled")

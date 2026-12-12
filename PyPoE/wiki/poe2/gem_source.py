@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.support.names import suggestion
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
@@ -169,7 +169,7 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
 
     capture(item)
     gem_rows = _indexed(rr, "SkillGems", "BaseItemType", item.rowid)
-    if not gem_rows:
+    if not gem_rows and game_id(item["ItemClass"]) not in UNCUT_GEM_CLASSES:
         raise ValueError(f"No SkillGems row for {game_id(item)}")
     variants = []
     seen_effects = set()

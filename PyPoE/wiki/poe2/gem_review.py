@@ -146,10 +146,10 @@ def merge_gem(article: str, generated: str) -> str:
 
 
 def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> None:
-    gem = fields.get("class_id") in GEM_CLASSES
-    if item_identity(fields) != item_id or not fields.get("class_id") or (gem_only and not gem):
+    cls = fields.get("class_id")
+    if item_identity(fields) != item_id or not cls or (gem_only and cls not in GEM_ITEM_CLASSES):
         raise ValueError("Item identity or class does not match the requested source record")
-    if gem and not fields.get("skill_id"):
+    if cls in GEM_CLASSES and not fields.get("skill_id"):
         raise ValueError("Gem Item must have an explicit skill_id")
 
 

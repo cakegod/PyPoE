@@ -64,3 +64,29 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
         )
         if "explicit10_text" in data:
             assert result.index("explicit2_text") < result.index("explicit10_text")
+
+
+def test_only_uncut_gems_can_have_no_skill_row():
+    from PyPoE.game.formats.dat import DatRecord, RelationalReader
+    from PyPoE.game.schemas.fields import Field, TableSpec
+    from PyPoE.wiki.poe2.gem_source import gem_source
+
+    base = SimpleNamespace(
+        file_name="BaseItemTypes.dat",
+        table_columns={"Id": {"index": 0}, "ItemClass": {"index": 1}},
+        specification=TableSpec(
+            [Field("ref|string", name="Id"), Field("ref|out", name="ItemClass")]
+        ),
+    )
+    item = DatRecord(base, 0)
+    item.extend(["Metadata/Gem", {"Id": "UncutSupportGemStackable"}])
+    skills = SimpleNamespace(index={"BaseItemType": {}}, ensure_index=lambda _: None)
+    reader = cast(RelationalReader, {base.file_name: base, "SkillGems.dat64": skills})
+    source = gem_source(reader, item)
+    assert source["variants"] == []
+    tables = source["tables"]
+    assert isinstance(tables, dict) and list(tables) == [base.file_name]
+
+    item[1] = {"Id": "Support Skill Gem"}
+    with pytest.raises(ValueError, match="No SkillGems row"):
+        gem_source(reader, item)

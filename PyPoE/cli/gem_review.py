@@ -29,6 +29,7 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
         store_images=False,
         english_file_link=False,
         include_gems=True,
+        gem_inventory=True,
         format="template",
     )
 

@@ -1,10 +1,11 @@
 """Table selection and presentation shared by both wiki parser families."""
 
 import os
+import warnings
 from collections.abc import Callable, Iterable, Mapping
 from hashlib import md5
-from math import copysign
 from pathlib import Path
+from types import ModuleType
 from typing import ClassVar
 
 from PIL.Image import Image
@@ -16,8 +17,18 @@ from PyPoE.cli.export_paths import fix_path
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.translations import (
+    CUSTOM_HIDDEN,
+    MissingIdentifierWarning,
+    StatInput,
+    StatRange,
+    TranslationFileCache,
+    TranslationResult,
+)
+from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.selection import Row, select_indexed_rows
 
@@ -42,14 +53,42 @@ def get_game_version() -> VERSION:
 
 
 class ParserPrimitives:
-    """Table filtering and image output; data and translation policy stay local."""
+    """Shared table selection, stat rendering and image output for wiki builders."""
 
     rr: RelationalReader
     file_system: FileSystem
     base_path: str | os.PathLike[str]
     _img_path: Path
     _ICON_MAX_DIMENSION: ClassVar[int]
-    _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]]
+    _constants: ClassVar[ModuleType]
+    _parsed_args: BuilderOptions | None
+    lang: str
+    tc: TranslationFileCache
+
+    _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
+        "base_maximum_life": -1,
+        "base_maximum_mana": -1,
+        "base_maximum_energy_shield": -1,
+        "base_cold_damage_resistance_%": -1,
+        "base_fire_damage_resistance_%": -1,
+        "base_lightning_damage_resistance_%": -1,
+        "base_mana_cost_+_with_non_channelling_skills": +1,
+        "base_mana_cost_+_with_channelling_skills": +1,
+        "base_minimum_endurance_charges": -1,
+        "base_minimum_frenzy_charges": -1,
+        "base_minimum_power_charges": -1,
+    }
+
+    @property
+    def parsed_args(self) -> BuilderOptions:
+        """The CLI options for this run; accessible once parsing has started."""
+        if self._parsed_args is None:
+            raise RuntimeError("Parser options have not been initialized")
+        return self._parsed_args
+
+    @parsed_args.setter
+    def parsed_args(self, value: BuilderOptions | None) -> None:
+        self._parsed_args = value
 
     def _index_for(self, table_name: str, column: str):
         table = self.rr[table_name]
@@ -76,18 +115,134 @@ class ParserPrimitives:
     def _format_wiki_title(self, title: str) -> str:
         return title.replace("_", "~").replace("~~~", "_~~_~~_")
 
-    def _fix_sign(self, values: StatValues, mod_id: str, stat: str) -> StatValues:
-        if "Inverted" in mod_id and stat in self._INVERTED_STAT_SIGNS:
-            sign = self._INVERTED_STAT_SIGNS[stat]
-            return int(copysign(values[0], sign)), int(copysign(values[1], sign))
+    def _read_mod_stats(
+        self, mod: Row, excluded_stats: Iterable[object] = (), *, include_display: bool = False
+    ) -> tuple[list[str], list[StatValues]]:
+        """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
+        columns = mod.keys()
+        stats, values = [], []
+        for slot in self._constants.MOD_STATS_RANGE:
+            key = f"StatsKey{slot}" if f"StatsKey{slot}" in columns else f"Stat{slot}"
+            if key not in columns or f"Stat{slot}Min" not in columns:
+                continue
+            stat = mod[key]
+            if stat is None or stat in excluded_stats:
+                continue
+            name = game_id(stat)
+            value = (mod[f"Stat{slot}Min"], mod[f"Stat{slot}Max"])
+            if value != (0, 0) or (include_display and name.startswith("local_display_")):
+                stats.append(name)
+                values.append(value)
+        return stats, values
+
+    def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
+        """PoE 2 resolves keywords after combining the stat lines."""
+        return text
+
+    def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
+        """PoE 1 can supply an extra line for a zero-valued display stat."""
+        return None
+
+    def _monster_lines(self, result: TranslationResult) -> tuple[list[str], set[str]]:
+        """Compare game and default wording once, keeping the default stat order."""
+        default = self.tc["stat_descriptions.csd"].get_translation(
+            result.source_ids, result.source_values, full_result=True, lang=self.lang
+        )
+        current = list(zip(result.found_ids, result.found_lines, strict=True))
+        ids, lines = [], []
+        covered = set()
+        for keys, text in zip(default.found_ids, default.found_lines, strict=True):
+            for other_keys, actual in current:
+                if keys != other_keys:
+                    continue
+                ids.append(keys)
+                if text and actual and text != actual:
+                    lines.append(f'<span class="tooltip" title="{text}">{actual}</span>')
+                elif actual:
+                    lines.append(f"{self._stat_markup(actual, hidden=True)} (Hidden)")
+                else:
+                    lines.append("")
+            if any(key in result.missing_ids for key in keys):
+                covered.update(keys)
+                if text:
+                    ids.append(keys)
+                    lines.append(f"{self._stat_markup(text, hidden=True)} (Hidden)")
+
+        # Keep game-only entries next to the last matching line.
+        position = 0
+        for keys, text in current:
+            if keys in ids:
+                position = ids.index(keys)
+            else:
+                ids.insert(position, keys)
+                lines.insert(position, self._stat_markup(text))
+        return [line for line in lines if line], covered
+
+    def _get_stats(
+        self,
+        stats: Iterable[str] | None = None,
+        values: Iterable[int | StatValues] | None = None,
+        mod: Row | None = None,
+        translation_file: str | None = None,
+    ) -> list[str]:
+        if translation_file is None:
+            if mod is None:
+                raise ValueError("A mod or translation file is required")
+            translation_file = get_mod_translation_file(mod, self._constants)
+        if stats is None or values is None:
+            if mod is None:
+                raise ValueError("A mod or explicit stats and values are required")
+            stats, values = self._read_mod_stats(mod)
+
+        mod_id = game_id(mod) if mod is not None else "??"
+        ids = list(stats)
+        inputs: dict[str, StatInput] = {}
+        for name, value in zip(ids, values, strict=False):
+            if isinstance(value, tuple):
+                low, high = value
+                if "Inverted" in mod_id and name in self._INVERTED_STAT_SIGNS:
+                    sign = self._INVERTED_STAT_SIGNS[name]
+                    low, high = sign * abs(low), sign * abs(high)
+                inputs[name] = StatRange(low, high)
+            else:
+                inputs[name] = value
+
+        result = self.tc[translation_file].get_translation(
+            ids, inputs, full_result=True, lang=self.lang
+        )
+        lines = []
+        if mod and (effect := self._granted_effect(mod, result)):
+            lines.append(effect)
+        covered: set[str] = set()
+        if mod and mod["Domain"] == self._constants.MOD_DOMAIN.MONSTER:
+            monster, covered = self._monster_lines(result)
+            lines.extend(monster)
         else:
-            return values
+            for index, line in enumerate(result.lines):
+                if not line:
+                    continue
+                if CUSTOM_HIDDEN in result.markers[index]:
+                    line += " (Hidden)"
+                veiled = result.extra_strings[index].get("custom_veiled")
+                lines.append(self._stat_markup(line, veiled=veiled))
+
+        missing = [
+            (key, value)
+            for key, value in zip(result.missing_ids, result.missing_values, strict=True)
+            if key not in covered
+        ]
+        if missing:
+            warnings.warn(
+                f"Mod {mod_id}: Missing translations for ids {[key for key, _ in missing]}"
+                f" and values {[value for _, value in missing]}",
+                MissingIdentifierWarning,
+            )
+        return [line.replace("\n", "<br>") for line in lines]
 
     def _image_init(self, parsed_args: BuilderOptions) -> None:
         if parsed_args.store_images:
             self._img_path = Path(self.base_path, "img")
-            if not os.path.exists(self._img_path):
-                os.makedirs(self._img_path)
+            self._img_path.mkdir(parents=True, exist_ok=True)
 
     def _write_dds(
         self,

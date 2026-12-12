@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping, Sequence
 from itertools import takewhile
 
 from PyPoE.game.formats.dat import DatRecord
-from PyPoE.game.formats.translations import StatNumber, StatRange, StatValue, TranslationFile
+from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.skill_progression import StatValues
 
@@ -40,12 +40,12 @@ def section_values(
     stat_set: DatRecord,
     levels: Sequence[DatRecord | None],
     inherited: Sequence[Mapping[str, StatNumber]],
-) -> tuple[list[str], dict[str, StatValue]]:
+) -> tuple[list[str], dict[str, StatInput]]:
     """Get locally changed tags and values including any inherited companion stats."""
     local = [stat_values(stat_set, level) for level in levels]
     ignored = {game_id(stat) for stat in stat_set["IgnoredStats"] if stat is not None}
     tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if amount)
-    result: dict[str, StatValue] = {}
+    result: dict[str, StatInput] = {}
     all_stats = dict.fromkeys((*tags, *(stat for row in inherited for stat in row)))
     for stat in all_stats:
         values = [
@@ -68,7 +68,7 @@ def quality_lines(
     if not values:
         return []
     # The table stores the bonus per 1% quality in permille. The tooltip spans 0 to 20%.
-    ranges: dict[str, StatValue] = {
+    ranges: dict[str, StatInput] = {
         stat: StatRange(0, amount / 50) for stat, amount in values.items() if amount
     }
     if not ranges:

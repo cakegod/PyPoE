@@ -10,7 +10,7 @@ import warnings
 from collections import OrderedDict
 from collections.abc import Mapping
 
-from PIL import Image
+from PIL.Image import Image
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
@@ -19,10 +19,10 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
+from PyPoE.wiki.images import flask_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gem_infobox import (
@@ -965,7 +965,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                             (infobox.get("inventory_icon") or page) + " inventory icon.dds",
                         ),
                         parsed_args=parsed_args,
-                        process=self._get_icon_process(infobox, base_item_type),
+                        process=self._get_icon_process(base_item_type),
                     )
 
                 infobox.pop("gem_style", None)
@@ -974,7 +974,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     _resize_icon = _resize_item_icon
 
-    def _get_icon_process(self, infobox: dict[str, str], base_item_type):
+    def _get_icon_process(self, base_item_type):
         comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
         if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
 
@@ -982,35 +982,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 return self._resize_icon(flask_icon(img, 105, 212))
 
             return flask_icon_process
-        # if comp == constants.ITEM_VISUAL_COMPOSITIONS.GEM:
-        #     return self._get_gem_icon_process(infobox)
         return self._resize_icon
-
-    def _get_gem_icon_process(self, infobox: dict[str, str]):
-        if "gem_style" not in infobox:
-            return None
-        style = infobox.pop("gem_style")
-
-        def shade(base, style):
-            attr_map = {
-                "str": "strength",
-                "dex": "dexterity",
-                "int": "intelligence",
-            }
-            attrs = {k.lower(): int(infobox.get(f"{v}_percent", 0)) for k, v in attr_map.items()}
-            attr = max(attrs, key=attrs.get)
-            const = SHADE_LUT[(attr, style)]
-            return _shade_gem(base, const)
-
-        def process(img: Image):
-            adorn = img.crop((0, 0, 78, 78))
-            base = img.crop((2 * 78, 0, 3 * 78, 78))
-            if style in (constants.GEM_STYLES.UNUSED_1, constants.GEM_STYLES.UNUSED_2):
-                base = shade(base, style)
-            ico = Image.alpha_composite(base, adorn)
-            ico = self._resize_icon(ico)
-            return ico
-
-        return process
 
     _shade_sigil = _shade_map_sigil

@@ -25,9 +25,8 @@ Functions
 
 import os
 import re
-import warnings
 from collections import OrderedDict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
@@ -39,33 +38,27 @@ from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
-from PyPoE.game.formats.identity import Language, TranslationId
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.formats.translations import (
-    CUSTOM_HIDDEN,
-    MissingIdentifierWarning,
     TranslationFileCache,
     TranslationOptions,
     TranslationResult,
-    TranslationStringFormatResult,
     get_custom_translation_file,
     install_data_dependant_quantifiers,
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
-from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import format_template_module
 from PyPoE.wiki.parser_base import ParserPrimitives, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
-from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
     TemplateMatch,
     apply_simple_column_map,
@@ -93,12 +86,6 @@ DEFAULT_INDENT = 32
 LanguageKey = str
 """Language name used as the key of per-language lookup tables."""
 
-StatId = str
-"""Identifier of a stat in translation files and .dat stat tables."""
-
-TranslationValue = int | tuple[int, int]
-"""Stat value or (min, max) value pair as interpolated into a stat string."""
-
 
 def _get_poe2_data_path(
     base_path: str | os.PathLike[str] | None, args: BuilderOptions | None = None
@@ -111,13 +98,6 @@ def _get_poe2_data_path(
             patch=getattr(args, "patch", None),
         )
     )
-
-
-_LANG: dict[LanguageKey, dict[str, str]] = {
-    "English": {
-        "Hidden": "Hidden",
-    },
-}
 
 
 class DataContext:
@@ -200,42 +180,12 @@ def use_data_context(context):
 
 
 class BaseParser(ParserPrimitives):
-    """
-    :ivar str base_path:
-
-    :ivar rr:
-    :type rr: RelationalReader
-
-    :ivar tc:
-    :type tc: TranslationFileCache
-
-    :ivar custom:
-    :type custom: TranslationFile
-    """
-
-    _DETAILED_FORMAT = '<span class="tooltip" title="%s">%s</span>'
-
-    _HIDDEN_FORMAT: dict[LanguageKey, str] = {
-        "English": "%s (Hidden)",
-    }
-
+    _constants = constants
     _files: list[str] = []
     _translations: list[str] = []
     _TC_KWARGS: ClassVar[TranslationOptions] = {}
     _LOCALIZED_TRANSLATIONS = False
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
-    _parsed_args: BuilderOptions | None
-
-    @property
-    def parsed_args(self) -> BuilderOptions:
-        """The CLI options for this run; accessible once parsing has started."""
-        if self._parsed_args is None:
-            raise RuntimeError("Parser options have not been initialized")
-        return self._parsed_args
-
-    @parsed_args.setter
-    def parsed_args(self, value: BuilderOptions | None) -> None:
-        self._parsed_args = value
 
     def __init__(
         self,
@@ -280,15 +230,6 @@ class BaseParser(ParserPrimitives):
     def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))
 
-    def _format_hidden(self, custom: str) -> str:
-        return self._HIDDEN_FORMAT[self.lang] % make_inter_wiki_links(custom)
-
-    def _format_detailed(self, custom: str, ingame: str) -> str:
-        return self._DETAILED_FORMAT % (custom, ingame)
-
-    def _format_custom_hidden(self, string: str) -> str:
-        return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
-
     def _format_description_tags(self, text: str, tag_handler: "TagHandler | None" = None) -> str:
 
         tag_handler = tag_handler or _tag_handler_for(self.rr)
@@ -298,196 +239,6 @@ class BaseParser(ParserPrimitives):
             console("An undefined tag was encountered when parsing tags: %s" % e, msg=Msg.error)
             raise
         return text
-
-    def _read_mod_stats(
-        self, mod: Row, excluded_stats: Iterable[object] = ()
-    ) -> tuple[list[StatId], list[tuple[int, int]]]:
-        """Read the populated ``StatN`` pairs of one mod row."""
-        stats: list[StatId] = []
-        values: list[tuple[int, int]] = []
-        columns = mod.parent.table_columns
-        for i in constants.MOD_STATS_RANGE:
-            if "StatsKey%s" % i in columns:
-                k = mod["StatsKey%s" % i]
-            elif "Stat%s" % i in columns:
-                # PoE 2 renamed the stat reference column from StatsKeyN to StatN.
-                k = mod["Stat%s" % i]
-            else:
-                continue
-            if k is None or k in excluded_stats or "Stat%sMin" % i not in columns:
-                continue
-
-            value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
-            if value[0] == 0 and value[1] == 0:
-                continue
-
-            stats.append(game_id(k))
-            values.append(value)
-        return stats, values
-
-    def _get_stats(
-        self,
-        stats: Iterable[StatId] | None = None,
-        values: Iterable[TranslationValue] | None = None,
-        mod: Row | None = None,
-        translation_file: str | None = None,
-    ) -> list[str]:
-        if translation_file is None:
-            if mod is None:
-                raise ValueError(
-                    "Can not automatically determine translation file if mod is not set"
-                )
-            else:
-                translation_file = get_mod_translation_file(mod, constants)
-        stats_list: Sequence[StatId]
-        values_list: Sequence[TranslationValue]
-        if stats is None or values is None:
-            if mod is None:
-                raise ValueError("Mod must be set if any of stats or values aren't set")
-            else:
-                stats_list, values_list = self._read_mod_stats(mod)
-        else:
-            stats_list = list(stats)
-            values_list = list(values)
-
-        if mod is not None:
-            values_by_stat = {
-                stat: self._fix_sign(value, game_id(mod), stat)
-                if isinstance(value, tuple)
-                else value
-                for stat, value in zip(stats_list, values_list, strict=False)
-            }
-        else:
-            values_by_stat = dict(zip(stats_list, values_list, strict=False))
-
-        result = self.tc[translation_file].get_translation(
-            stats_list,
-            values_by_stat,
-            full_result=True,
-            lang=self.lang,
-        )
-        out: list[str] = []
-
-        def _translation_text(value: TranslationStringFormatResult | None) -> str:
-            return value.string if value is not None else ""
-
-        def _values_for(stat_ids: Iterable[StatId]) -> list[TranslationValue]:
-            # A translation covers the ids of one translation entry; values the
-            # caller did not supply default to 0, like the translation itself.
-            return [
-                value if (value := values_by_stat.get(stat_id)) is not None else 0
-                for stat_id in stat_ids
-            ]
-
-        if mod and mod["Domain"] == constants.MOD_DOMAIN.MONSTER:
-            default = self.tc["stat_descriptions.csd"].get_translation(
-                result.source_ids, result.source_values, full_result=True, lang=self.lang
-            )
-            temp_ids: list[list[TranslationId]] = []
-            temp_trans: list[str] = []
-
-            for tr in default.found:
-                for tr2 in result.found:
-                    if tr.ids != tr2.ids:
-                        continue
-
-                    r1 = _translation_text(
-                        tr.get_language(self.lang).format_string(_values_for(tr.ids))
-                    )
-                    r2 = _translation_text(
-                        tr2.get_language(self.lang).format_string(_values_for(tr2.ids))
-                    )
-                    if r1 and r2 and r1 != r2:
-                        temp_trans.append(self._format_detailed(r1, r2))
-                    elif r2:
-                        temp_trans.append(self._format_hidden(r2))
-                    temp_ids.append(tr.ids)
-
-                is_missing = False
-                for tid in tr.ids:
-                    if tid in result.missing_ids:
-                        is_missing = True
-                        break
-
-                if not is_missing:
-                    continue
-
-                r1 = _translation_text(
-                    tr.get_language(self.lang).format_string(_values_for(tr.ids))
-                )
-                if r1:
-                    temp_trans.append(self._format_hidden(r1))
-                    temp_ids.append(tr.ids)
-
-                for tid in tr.ids:
-                    try:
-                        i = result.missing_ids.index(tid)
-                    except ValueError:
-                        continue
-                    del result.missing_ids[i]
-                    del result.missing_values[i]
-
-            index = 0
-            for tr in result.found:
-                try:
-                    index = temp_ids.index(tr.ids)
-                except ValueError:
-                    temp_ids.insert(index, tr.ids)
-                    temp_trans.insert(
-                        index,
-                        make_inter_wiki_links(
-                            _translation_text(
-                                tr.get_language(self.lang).format_string(_values_for(tr.ids))
-                            )
-                        ),
-                    )
-                else:
-                    pass
-
-            for line in temp_trans:
-                if line:
-                    out.append(line)
-        else:
-            for i, line in enumerate(result.lines):
-                if line:
-                    # Append "(Hidden)" to custom hidden stats
-                    if CUSTOM_HIDDEN in result.markers[i]:
-                        line = self._format_custom_hidden(line)
-
-                    out.append(make_inter_wiki_links(line))
-
-        # Warn about missing translations
-        if result.missing_ids:
-            warnings.warn(
-                f"Mod {game_id(mod) if mod is not None else '??'}: Missing translations for ids"
-                f" {result.missing_ids} and values {result.missing_values}",
-                MissingIdentifierWarning,
-            )
-
-        finalout: list[str] = []
-        for line in out:
-            if "\n" in line:
-                # By request differentiate between breaks from the source file
-                # and different stats
-                finalout.append("<br>".join(line.split("\n")))
-            else:
-                finalout.append(line)
-
-        return finalout
-
-    _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
-        "base_maximum_life": -1,
-        "base_maximum_mana": -1,
-        "base_maximum_energy_shield": -1,
-        "base_cold_damage_resistance_%": -1,
-        "base_fire_damage_resistance_%": -1,
-        "base_lightning_damage_resistance_%": -1,
-        "base_mana_cost_+_with_non_channelling_skills": +1,
-        "base_mana_cost_+_with_channelling_skills": +1,
-        "base_minimum_endurance_charges": -1,
-        "base_minimum_frenzy_charges": -1,
-        "base_minimum_power_charges": -1,
-    }
 
 
 class TagHandler:

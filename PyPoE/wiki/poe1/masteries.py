@@ -2,15 +2,15 @@
 
 import os.path
 import posixpath
-import re
 import warnings
 from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
-from PyPoE.wiki.game_id import game_id, game_id_matches
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
+from PyPoE.wiki.selection import ColumnPattern
 
 __all__ = []
 
@@ -40,22 +40,6 @@ class MasteryParser(parser.BaseParser):
     )
 
     _COPY_KEYS: ColumnMap = (Column("Id", "id"),)
-
-    def _apply_filter(self, parsed_args, masteries):
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-        else:
-            return masteries
-
-        new = []
-
-        for mastery in masteries:
-            if parsed_args.re_id and not game_id_matches(parsed_args.re_id, mastery):
-                continue
-
-            new.append(mastery)
-
-        return new
 
     def _handle_icon(self, infobox, mastery):
         file_path = mastery["Art"]["InactiveIcon"]
@@ -115,6 +99,8 @@ class MasteryParser(parser.BaseParser):
 
     def export(self, parsed_args, masteries):
         r = ExporterResult()
+        if pattern := ColumnPattern.compile("Id", parsed_args.re_id):
+            masteries = [row for row in masteries if pattern.matches(row)]
 
         if not masteries:
             console(

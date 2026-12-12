@@ -1,15 +1,12 @@
 """Read and translate the local and inherited stats of a PoE 2 skill section."""
 
-from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from itertools import takewhile
-from typing import TypeAlias
 
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.translations import StatNumber, StatRange, StatValue, TranslationFile
 from PyPoE.wiki.game_id import game_id
-
-StatValues: TypeAlias = dict[str, StatNumber]
+from PyPoE.wiki.skill_progression import StatValues
 
 
 def level_axis(rows: Sequence[DatRecord], column: str) -> dict[int, DatRecord]:
@@ -34,27 +31,9 @@ def hidden_stat_set(stat_set: DatRecord) -> bool:
     return label is not None and game_id(label) == "Hidden"
 
 
-def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValues:
-    """Sum a stat set's implicit, constant and level-specific contributions."""
-    values: defaultdict[str, StatNumber] = defaultdict(int)
-    for stat in stat_set["ImplicitStats"]:
-        if stat is not None:
-            # ImplicitStats is presence-only; some builds repeat the same flag.
-            values[game_id(stat)] = 1
-    sources = [(stat_set["ConstantStats"], stat_set["ConstantStatsValues"])]
-    if level is not None:
-        sources.extend(
-            (
-                (level["FloatStats"], level["BaseResolvedValues"]),
-                (level["AdditionalStats"], level["AdditionalStatsValues"]),
-            )
-        )
-    # Each array is paired separately: not every FloatStats slot has a value.
-    for stats, amounts in sources:
-        for stat, amount in zip(stats, amounts, strict=False):
-            if stat is not None:
-                values[game_id(stat)] += amount
-    return dict(values)
+def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> dict[str, StatNumber]:
+    stats = StatValues.from_set(stat_set)
+    return (stats.at_level(level) if level is not None else stats).values
 
 
 def section_values(

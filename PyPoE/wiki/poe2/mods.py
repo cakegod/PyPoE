@@ -1,7 +1,16 @@
 """PoE 2 modifier infoboxes."""
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
+from PyPoE.wiki.columns import (
+    Column,
+    ColumnMap,
+    add_stat_ranges,
+    add_weights,
+    joined_ids,
+    name_of,
+    positive,
+    project,
+)
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import ExporterResult
@@ -30,14 +39,10 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         pages = ExporterResult()
 
         if not mods:
-            console(
-                "No modifiers found for the specified parameters. Quitting.",
-                msg=Msg.warning,
-            )
+            console("No modifiers found.", msg=Msg.warning)
             return pages
 
-        console("Found %s mods. Processing..." % len(mods))
-
+        console(f"Found {len(mods)} mods. Processing...")
         for mod in mods:
             infobox = project(mod, self._COPY_KEYS)
 
@@ -51,14 +56,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             stats, values = self._read_mod_stats(mod, buff["StatsKey"] if buff else [])
             lines = self._get_stats(stats, values, mod)
             infobox["stat_text"] = parser.process_keywords("<br>".join(lines))
-            for slot, (stat, (low, high)) in enumerate(zip(stats, values, strict=False), 1):
-                infobox[f"stat{slot}_id"] = stat
-                infobox[f"stat{slot}_min"] = low
-                infobox[f"stat{slot}_max"] = high
-
-            for slot, tag in enumerate(mod["SpawnWeight_Tags"], 1):
-                infobox[f"spawn_weight{slot}_tag"] = game_id(tag)
-                infobox[f"spawn_weight{slot}_value"] = mod["SpawnWeight_Values"][slot - 1]
+            add_stat_ranges(infobox, stats, values)
+            add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 
             pages.add_template(
                 ModWikiCondition(infobox, parsed_args),

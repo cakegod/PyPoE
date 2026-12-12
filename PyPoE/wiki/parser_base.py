@@ -14,6 +14,7 @@ from PIL.Image import Image
 from PyPoE.cli.console import console
 from PyPoE.cli.settings import config
 from PyPoE.game.constants import VERSION
+from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import RelationalReader, RelationColumns
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
@@ -38,6 +39,9 @@ from PyPoE.wiki.wikitext import format_template
 StatValues = tuple[int, int]
 
 DEFAULT_INDENT = 32
+_STAT_COLUMNS = tuple(
+    (f"StatsKey{i}", f"Stat{i}", f"Stat{i}Min", f"Stat{i}Max") for i in MOD_STATS_RANGE
+)
 
 
 def get_language() -> Language:
@@ -127,15 +131,15 @@ class ParserPrimitives:
         """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
         columns = mod.keys()
         stats, values = [], []
-        for slot in self._constants.MOD_STATS_RANGE:
-            key = f"StatsKey{slot}" if f"StatsKey{slot}" in columns else f"Stat{slot}"
-            if key not in columns or f"Stat{slot}Min" not in columns:
+        for poe1, poe2, low, high in _STAT_COLUMNS:
+            key = poe1 if poe1 in columns else poe2
+            if key not in columns or low not in columns:
                 continue
             stat = mod[key]
             if stat is None or stat in excluded_stats:
                 continue
             name = game_id(stat)
-            value = (mod[f"Stat{slot}Min"], mod[f"Stat{slot}Max"])
+            value = (mod[low], mod[high])
             if value != (0, 0) or (include_display and name.startswith("local_display_")):
                 stats.append(name)
                 values.append(value)

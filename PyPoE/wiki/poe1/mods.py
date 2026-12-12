@@ -1,10 +1,17 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
-from collections import OrderedDict, defaultdict
-
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
+from PyPoE.wiki.columns import (
+    Column,
+    ColumnMap,
+    add_stat_ranges,
+    add_weights,
+    joined_ids,
+    name_of,
+    positive,
+    project,
+)
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
@@ -36,100 +43,64 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         Column("GameMode", "game_mode"),
     )
 
+    def _sell_price(self, price_id: str) -> dict[str, object]:
+        amounts = constants.MOD_SELL_PRICES.get(price_id)
+        if not amounts:
+            return {}
+        items = self._index_for("BaseItemTypes.dat64", "Id")
+        fields = {}
+        for slot, (item, amount) in enumerate(amounts.items(), 1):
+            fields[f"sell_price{slot}_name"] = items[item]["Name"]
+            fields[f"sell_price{slot}_amount"] = amount
+        return fields
+
     def export(self, parsed_args, mods):
-        r = ExporterResult()
-
+        pages = ExporterResult()
         if not mods:
-            console(
-                "No modifiers found for the specified parameters. Quitting.",
-                msg=Msg.warning,
-            )
-            return r
+            console("No modifiers found.", msg=Msg.warning)
+            return pages
 
-        console("Found %s mods. Processing..." % len(mods))
-
-        # Needed for localizing sell prices
-        self.rr["BaseItemTypes.dat64"].ensure_index("Id")
-
+        console(f"Found {len(mods)} mods. Processing...")
+        prices = {}
         for mod in mods:
-            data = OrderedDict()
+            data = project(mod, self._COPY_KEYS)
+            buff = mod["BuffTemplate"]
+            if buff and buff["BuffDefinitionsKey"]:
+                data["granted_buff_id"] = game_id(buff["BuffDefinitionsKey"])
+                data["granted_buff_value"] = buff["AuraRadius"]
 
-            # Copy over simple fields from the .dat64
-            data.update(project(mod, self._COPY_KEYS))
-
-            if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinitionsKey"]:
-                data["granted_buff_id"] = game_id(mod["BuffTemplate"]["BuffDefinitionsKey"])
-                data["granted_buff_value"] = mod["BuffTemplate"]["AuraRadius"]
-
-            if mod["GrantedEffectsPerLevelKeys"]:
-                data["granted_skill"] = ", ".join(
-                    [game_id(k["GrantedEffect"]) for k in mod["GrantedEffectsPerLevelKeys"]]
-                )
+            effects = mod["GrantedEffectsPerLevelKeys"]
+            if effects:
+                data["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
 
             # A zero local_display_ stat can still grant a skill.
-            buff = mod["BuffTemplate"]
             stats, values = self._read_mod_stats(
                 mod, buff["StatsKey"] if buff else (), include_display=True
             )
             data["stat_text"] = "<br>".join(self._get_stats(stats, values, mod))
+            add_stat_ranges(data, stats, values)
+            for slot, effect in enumerate(effects, 1):
+                data[f"granted_effect{slot}_id"] = game_id(effect["GrantedEffect"])
+                data[f"granted_effect{slot}_level"] = effect["Level"]
 
-            for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values, strict=False), start=1):
-                data["stat%s_id" % i] = sid
-                data["stat%s_min" % i] = vmin
-                data["stat%s_max" % i] = vmax
+            add_weights(data, "spawn", mod["SpawnWeight_TagsKeys"], mod["SpawnWeight_Values"])
+            add_weights(
+                data, "generation", mod["GenerationWeight_TagsKeys"], mod["GenerationWeight_Values"]
+            )
+            mod_type = mod["ModTypeKey"]
+            if mod_type and mod_type["Name"] != "SellPriceIsWisdomFragment":
+                for price in mod_type["ModSellPriceTypesKeys"]:
+                    key = game_id(price)
+                    if key not in prices:
+                        prices[key] = self._sell_price(key)
+                    data.update(prices[key])
 
-            granted_effects = []
-            if mod["GrantedEffectsPerLevelKeys"]:
-                for gepl in mod["GrantedEffectsPerLevelKeys"]:
-                    ge = gepl["GrantedEffect"]
-                    granted_effects.append((game_id(ge), gepl["Level"]))
-            for i, (geid, gelv) in enumerate(granted_effects):
-                j = i + 1
-                data["granted_effect%s_id" % j] = geid
-                data["granted_effect%s_level" % j] = gelv
-
-            for i, tag in enumerate(mod["SpawnWeight_TagsKeys"]):
-                j = i + 1
-                data["spawn_weight%s_tag" % j] = game_id(tag)
-                data["spawn_weight%s_value" % j] = mod["SpawnWeight_Values"][i]
-
-            for i, tag in enumerate(mod["GenerationWeight_TagsKeys"]):
-                j = i + 1
-                data["generation_weight%s_tag" % j] = game_id(tag)
-                data["generation_weight%s_value" % j] = mod["GenerationWeight_Values"][i]
-
-            if mod["ModTypeKey"]:
-                sell_price = defaultdict(int)
-            for msp in mod["ModTypeKey"]["ModSellPriceTypesKeys"]:
-                if mod["ModTypeKey"]["Name"] != "SellPriceIsWisdomFragment":
-                    if game_id(msp) in constants.MOD_SELL_PRICES:
-                        for i, (item_id, amount) in enumerate(
-                            constants.MOD_SELL_PRICES[game_id(msp)].items(), start=1
-                        ):
-                            # print(mod['ModTypeKey']['Name'])
-                            data["sell_price%s_name" % i] = self.rr["BaseItemTypes.dat64"].index[
-                                "Id"
-                            ][item_id]["Name"]
-                            data["sell_price%s_amount" % i] = amount
-
-                # Make sure this is always the same order
-                sell_price = sorted(dict(sell_price).items(), key=lambda x: x[0])
-
-                for i, (item_name, amount) in enumerate(sell_price, start=1):
-                    data["sell_price%s_name" % i] = item_name
-                    data["sell_price%s_amount" % i] = amount
-
-            # 3+ tildes not allowed
-            page_name = "Modifier:" + self._format_wiki_title(game_id(mod))
-            cond = ModWikiCondition(data, parsed_args)
-
-            r.add_result(
-                text=cond,
-                out_file="mod_%s.txt" % data["id"],
-                wiki_page=[
-                    {"page": page_name, "condition": cond},
-                ],
+            title = "Modifier:" + self._format_wiki_title(game_id(mod))
+            condition = ModWikiCondition(data, parsed_args)
+            pages.add_result(
+                text=condition,
+                out_file=f"mod_{data['id']}.txt",
+                wiki_page=[{"page": title, "condition": condition}],
                 wiki_message="Mod updater",
             )
-
-        return r
+        return pages

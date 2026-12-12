@@ -313,12 +313,10 @@ class BlightParser(parser.BaseParser):
                 }
                 data["blight_crafting_recipes_items"].append(recipe_items_data)
 
-        if "BlightTowersKey" not in self.rr["BlightTowersPerLevel.dat64"].index:
-            self.rr["BlightTowersPerLevel.dat64"].build_index("BlightTowersKey")
         for row in self.rr["BlightTowers.dat64"]:
             row_data = project(row, self._BLIGHT_TOWERS_COLUMN_MAP)
             data["blight_towers"].append(row_data)
-            per_level = self.rr["BlightTowersPerLevel.dat64"].index["BlightTowersKey"][row]
+            per_level = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")[row]
             row_data["cost"] = per_level[0]["Cost"]
 
         r = ExporterResult()
@@ -484,22 +482,13 @@ class HarvestParser(parser.BaseParser):
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Harvest/%s" % key,
-                        "condition": None,
-                        "data_pages": [
-                            "Template:Harvest/cargo/%s/store_data_1" % key,
-                        ],
-                    }
-                ],
-                wiki_message="Harvest data exporter",
-            )
-
+        _add_modules(
+            r,
+            data,
+            "Harvest",
+            "Harvest data exporter",
+            extra_pages=("Template:Harvest/cargo/%s/store_data_1",),
+        )
         return r
 
 
@@ -606,8 +595,6 @@ class PantheonParser(parser.BaseParser):
             "pantheon_stats": [],
         }
 
-        if "PanelLayout" not in self.rr["PantheonSouls.dat64"].index:
-            self.rr["PantheonSouls.dat64"].build_index("PanelLayout")
         for row in self.rr["PantheonPanelLayout.dat64"]:
             if row["IsDisabled"]:
                 continue
@@ -620,7 +607,7 @@ class PantheonParser(parser.BaseParser):
                 row_data = {}
                 # The first entry is the god itself
                 if i > 1:
-                    souls = self.rr["PantheonSouls.dat64"].index["PanelLayout"][row][i - 2]
+                    souls = self._index_for("PantheonSouls.dat64", "PanelLayout")[row][i - 2]
                     row_data = project(souls, self._PANTHEON_SOULS_COLUMN_MAP)
                 row_data["id"] = game_id(row)
                 row_data["ordinal"] = i
@@ -878,8 +865,6 @@ class MonsterPackParser(parser.BaseParser):
     )
 
     def main(self, parsed_args):
-        if "MonsterPacksKey" not in self.rr["MonsterPackEntries.dat64"].index:
-            self.rr["MonsterPackEntries.dat64"].build_index("MonsterPacksKey")
         monsterpack_data = {}
 
         def monster(m):
@@ -893,7 +878,7 @@ class MonsterPackParser(parser.BaseParser):
             ]
             data["monsters"] = [
                 monster(entry["MonsterVarietiesKey"])
-                for entry in self.rr["MonsterPackEntries.dat64"].index["MonsterPacksKey"][pack]
+                for entry in self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")[pack]
                 if entry["MonsterVarietiesKey"]
             ]
             data["boss_monsters"] = [
@@ -901,8 +886,6 @@ class MonsterPackParser(parser.BaseParser):
             ]
             monsterpack_data[data["id"]] = data
 
-        if "NecropolisPack" not in self.rr["MonsterPacks.dat64"].index:
-            self.rr["MonsterPacks.dat64"].build_index("NecropolisPack")
         necro_data = {}
         for pack in self.rr["NecropolisPacks.dat64"]:
             data = {"id": game_id(pack), "name": pack["Name"]}
@@ -934,7 +917,7 @@ class MonsterPackParser(parser.BaseParser):
             if pack["Mod"]:
                 data["mod_id"] = game_id(pack["Mod"])
 
-            monster_packs = self.rr["MonsterPacks.dat64"].index["NecropolisPack"][pack]
+            monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack")[pack]
             if monster_packs:
                 data["monster_pack_ids"] = [game_id(m) for m in monster_packs]
 

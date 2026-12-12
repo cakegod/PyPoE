@@ -27,7 +27,6 @@ class WikiCondition(parser.WikiCondition):
 
     NAME = "Skill"
     INDENT = 40
-    ADD_INCLUDE = False
 
 
 class SkillParserShared(parser.BaseParser):

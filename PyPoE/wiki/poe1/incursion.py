@@ -19,7 +19,6 @@ class IncursionRoomWikiCondition(parser.WikiCondition):
     COPY_KEYS = ()
 
     NAME = "Incursion room"
-    ADD_INCLUDE = False
     INDENT = 24
 
 

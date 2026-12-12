@@ -20,7 +20,6 @@ class WikiCondition(parser.WikiCondition):
     COPY_KEYS = ()
 
     NAME = "Passive skill"
-    ADD_INCLUDE = False
     INDENT = 28
 
 

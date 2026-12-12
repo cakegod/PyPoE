@@ -208,10 +208,8 @@ class MapsParser(ItemsParser):
     }
 
     def _map_key_extra(self, infobox, base_item_type, map_key):
-        if "Tier" not in self.rr["MapTiers.dat64"].index:
-            self.rr["MapTiers.dat64"].build_index("Tier")
         tier = map_key["MapTier"]
-        infobox["map_area_level"] = self.rr["MapTiers.dat64"].index["Tier"][tier][0]["Level"]
+        infobox["map_area_level"] = self._index_for("MapTiers.dat64", "Tier")[tier][0]["Level"]
 
     _type_map_key = poe1_component(
         "MapKeys.dat64",
@@ -244,10 +242,8 @@ class MapsParser(ItemsParser):
                 console("Invalid map series ID", msg=Msg.error)
                 return False
         elif parsed_args.map_series is not None:
-            if "Name" not in self.rr[self._MAPSERIES_FILE_NAME].index:
-                self.rr[self._MAPSERIES_FILE_NAME].build_index("Name")
             try:
-                map_series = self.rr[self._MAPSERIES_FILE_NAME].index["Name"][
+                map_series = self._index_for(self._MAPSERIES_FILE_NAME, "Name")[
                     parsed_args.map_series
                 ][0]
             except IndexError:
@@ -318,10 +314,8 @@ class MapsParser(ItemsParser):
         return maps
 
     def _get_map_series_tier(self, map_data: DatRecord, map_series: Row) -> int:
-        if "MapsKey" not in self.rr["MapSeriesTiers.dat64"].index:
-            self.rr["MapSeriesTiers.dat64"].build_index("MapsKey")
         tier = 0
-        if map_data.rowid in self.rr["MapSeriesTiers.dat64"].index["MapsKey"]:
+        if map_data.rowid in self._index_for("MapSeriesTiers.dat64", "MapsKey"):
             if (
                 game_id(map_series) in self._MAP_SERIES_TIERS_OVERRIDE
                 and game_id(map_data["BaseItemTypesKey"])
@@ -331,7 +325,9 @@ class MapsParser(ItemsParser):
                     game_id(map_data["BaseItemTypesKey"])
                 ]
             else:
-                map_series_tiers = self.rr["MapSeriesTiers.dat64"].index["MapsKey"][map_data.rowid]
+                map_series_tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey")[
+                    map_data.rowid
+                ]
                 tier = map_series_tiers["%sTier" % game_id(map_series)]
         return tier
 
@@ -456,8 +452,6 @@ class MapsParser(ItemsParser):
             # Save off the base icons
             tablet_images = self._get_map_tablet_images(map_series) if not legacy else None
 
-        if "Name" not in self.rr[self._BASEITEMTYPES_FILE_NAME].index:
-            self.rr[self._BASEITEMTYPES_FILE_NAME].build_index("Name")
         for map_data in maps:
             base_item_type = map_data["BaseItemTypesKey"]
             name = self._format_map_name(base_item_type)
@@ -682,8 +676,6 @@ class MapsParser(ItemsParser):
         maps = self._get_maps_in_series(map_series)
         console(f"Processing Atlas nodes for {len(maps)} maps in {map_series['Name']} series...")
 
-        if "Area1" not in self.rr["AtlasNode.dat64"].index:
-            self.rr["AtlasNode.dat64"].build_index("Area1")
         atlas_data: list[dict[str, object]] = []
         for map_data in maps:
             for world_area in (

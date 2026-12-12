@@ -487,9 +487,7 @@ def _pages(args: argparse.Namespace) -> int:
     if args.game == 1:
         args.dat_version = schema_version(args.game, None)
         args.data_root = str(
-            resolve_data_root(
-                poe2=False, data_dir=args.data_dir, patch=args.patch, version=args.dat_version
-            )
+            resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch)
         )
     source = command.open(workspace, args)
     pages = command.build(source, args)

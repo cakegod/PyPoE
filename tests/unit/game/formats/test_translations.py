@@ -551,6 +551,29 @@ def test_localized_cache_keeps_english_fallback_through_includes(
     assert [entry.language for entry in block.languages] == parsed
 
 
+@pytest.mark.parametrize("language", [None, "English", "German", "French"])
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_localized_override_keeps_the_same_stat_order(tmp_path, language, share_includes):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    damage = 'description\n 1 damage\n 1\n # "Damage {0}"\nlang "French"\n 1\n # "Dégâts {0}"\n'
+    life = 'description\n 1 life\n 1\n # "Life {0}"\n'
+    (source / "base.csd").write_text(damage + life, encoding="utf-16")
+    (source / "skill.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\n' + damage.replace("Dégâts", "Dommages") + life,
+        encoding="utf-16",
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path),
+        sequel=2,
+        language=language,
+        share_includes=share_includes,
+    )
+    result = cache["skill.csd"].get_translation(["damage", "life"], [1, 2], full_result=True)
+    # Keep the new position of the changed block and the old one for an exact copy.
+    assert result.tf_indices == [2, 1]
+
+
 def test_translation_error_identifies_stat_and_does_not_print_client_text(capsys):
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
     with pytest.raises(translations.ParserError, match="strength"):

@@ -1,49 +1,19 @@
-"""Check that the local data cache parses real PoE tables.
-
-The cache is produced by ``pypoe data download``. This test does not
-download anything; the small no-download fixture lives in
-``tests/fixtures/minimal_data``.
-"""
-
-import os
-from pathlib import Path
+"""Check known row counts without downloading anything."""
 
 import pytest
 
-from PyPoE.game import constants
-from PyPoE.game.schemas import load
-from PyPoE.game.storage.filesystem import FileSystem
-from tests.data_utils import find_table_path, missing_table_reason, read_dat_file
-
-REPO = Path(__file__).resolve().parents[2]
-CACHE = Path(os.environ.get("PYPOE_DATA_DIR", REPO / ".cache" / "pypoe2" / "0.5.5.10"))
-TABLES_POE2 = {
-    "BaseItemTypes.dat": 5496,
-    "ItemClasses.dat": 118,
-    "SkillGems.dat": 1191,
-    "Stats.dat": 27299,
+TABLES = ("BaseItemTypes.dat", "ItemClasses.dat", "SkillGems.dat", "Stats.dat")
+POE2_COUNTS = {
+    "0.5.5.10": (5496, 118, 1191, 27299),
+    "1.0.0.2.8": (5921, 124, 1492, 30149),
 }
-TABLES_POE1 = {
-    "BaseItemTypes.dat": 5670,
-    "ItemClasses.dat": 105,
-    "SkillGems.dat": 860,
-    "Stats.dat": 23651,
-}
+POE1_COUNTS = (5670, 105, 860, 23651)
 
 
-def test_cache_parses_real_tables(poe_version):
-    if not (CACHE / "Bundles2" / "_.index.bin").is_file():
-        pytest.skip("data cache not found at %s; run pypoe data download 0.5.5.10" % CACHE)
-
-    specification = load(version=poe_version)
-    x64 = poe_version == constants.VERSION.POE2
-    file_system = FileSystem(str(CACHE))
-    tables = TABLES_POE2 if x64 else TABLES_POE1
-
-    for name, expected_rows in tables.items():
-        if find_table_path(file_system, name, specification, x64) is None:
-            pytest.skip(
-                missing_table_reason(name, specification, x64, data_root=file_system.root_path)
-            )
-        data_file, _ = read_dat_file(file_system, name, specification, x64)
-        assert data_file.reader.table_rows == expected_rows, name
+@pytest.mark.parametrize("name", TABLES)
+def test_cache_parses_real_tables(name, read_table, game_specification, game_build):
+    reader = read_table(name)
+    assert reader.table_rows == len(reader.table_data) > 0
+    counts = POE2_COUNTS.get(game_build) if game_specification.sequel == 2 else POE1_COUNTS
+    if counts:
+        assert reader.table_rows == counts[TABLES.index(name)]

@@ -12,11 +12,7 @@ __all__ = ["load", "load_for_poe2_patch"]
 
 
 def load_for_poe2_patch(patch: object = None) -> Specification:
-    """Load the PoE 2 schema that matches ``patch``.
-
-    The generated schema describes 0.5.5.10.  Patch 1.0.0.1 changed several table
-    layouts, so it gets a small overlay module.
-    """
+    """Use the newest verified layout for this build, falling back to 0.5.5.10."""
     value = getattr(patch, "value", patch)
     if isinstance(value, str):
         try:
@@ -24,8 +20,9 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
         except ValueError:
             version = ()
         if version >= (1, 0, 0, 1):
-            module = importlib.import_module(f"{__package__}.poe2_1_0")
-            return module.specification
+            from .poe2_1_0 import rewards_update, specification
+
+            return rewards_update if version >= (1, 0, 0, 2, 6) else specification
     return load(version=constants.VERSION.POE2)
 
 

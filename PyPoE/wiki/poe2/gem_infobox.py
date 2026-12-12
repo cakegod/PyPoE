@@ -39,6 +39,27 @@ HEADERS = {
     "gem_level_text": "level; text",
 }
 GEM_TABLES = frozenset(HEADERS)
+
+
+def progression_field(key: str) -> bool:
+    """Fields consumed by the compact reader, including their legacy equivalents."""
+    if key in GEM_TABLES or key in {"gem_format", "gem_level_count", "static_cost_types"}:
+        return True
+    if match := _LEVEL.fullmatch(key):
+        if not match[2]:
+            return True
+        field = match[2]
+    elif key.startswith("static_"):
+        field = key.removeprefix("static_")
+    else:
+        return False
+    return (
+        field in _COLUMNS
+        or field == "stat_text"
+        or bool(re.fullmatch(r"stat[1-9]\d*_(?:id|value)", field))
+    )
+
+
 _FIELD_ORDER: list[str] = [
     "level_requirement",
     "strength_requirement",

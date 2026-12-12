@@ -26,7 +26,7 @@ def _aligned_table(key: str, value: str) -> str:
 
 # Blank lines separate editor tasks. Unrecognized fields remain visible in mechanics.
 _GROUPS = (
-    "gem_format name class_id rarity_id base_item metadata_id base_item_id skill_id active_skill_name additional_skill_ids size_x size_y tags inventory_icon skill_icon",
+    "gem_format name class_id rarity_id base_item metadata_id base_item_id gem_effect_id skill_id active_skill_name additional_skill_ids size_x size_y tags inventory_icon skill_icon",
     "gem_tags gem_tier gem_min_level drop_level required_level required_strength required_dexterity required_intelligence strength_percent dexterity_percent intelligence_percent item_class_id_restriction equipment_requirement",
     "quality is_support support_gem_category cast_time gem_description description help_text stat_text static_stat_text",
     "gem_quality_stats",

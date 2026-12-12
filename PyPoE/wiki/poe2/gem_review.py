@@ -6,16 +6,18 @@ from dataclasses import dataclass
 from difflib import unified_diff
 from hashlib import sha256
 
-from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
 from mwparserfromhell.nodes.extras import Parameter
 
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.gem_comparison import projection_fields
 from PyPoE.wiki.poe2.gem_infobox import (
     GEM_CLASSES,
+    GEM_FORMAT,
     GEM_ITEM_CLASSES,
     GEM_TABLES,
     decode_gem,
     gem_table_rows,
+    progression_field,
 )
 from PyPoE.wiki.wikitext import format_template
 
@@ -63,26 +65,8 @@ class ArticleReview:
     diff: str
 
 
-def _item(text: str) -> tuple[object, Template, dict[str, Parameter]]:
-    code = parse(text)
-    items = [
-        node for node in code.filter_templates() if node.name.matches(("Item", "Template:Item"))
-    ]
-    if len(items) != 1 or not any(node is items[0] for node in code.nodes):
-        raise ValueError("Expected exactly one top-level Item template")
-    item = items[0]
-    params = {}
-    for param in item.params:
-        name = str(param.name).strip()
-        if not param.showkey or not name or name in params:
-            raise ValueError(f"Ambiguous Item parameter {name!r}")
-        params[name] = param
-    return code, item, params
-
-
 def article_fields(text: str) -> dict[str, str]:
-    _, _, params = _item(text)
-    return {key: str(param.value).strip() for key, param in params.items()}
+    return ArticleTemplate.read(text).fields
 
 
 def require_guided_item(fields: Mapping[str, str]) -> None:
@@ -97,6 +81,68 @@ def item_identity(fields: Mapping[str, str]) -> str:
     return identities[0]
 
 
+_GEM_FIELDS = re.compile(
+    r"gem_effect_id|gem_tags|gem_tier|gem_min_level|gem_description|active_skill_name|"
+    r"additional_skill_ids|is_support|is_vaal_skill_gem|vaal_variant_id|support_gem_category|"
+    r"item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|"
+    r"(?:strength|dexterity|intelligence)_percent|skill_section[1-9]\d*_(?:name|kind|text)|"
+    r"quality_type1_(?:stat[1-9]\d*_(?:id|value)|stat_text|breakpoints)"
+)
+
+
+def merge_gem(article: str, generated: str) -> str:
+    """Migrate an entire gem projection atomically, retaining unowned arguments."""
+    target, source = ArticleTemplate.read(article), ArticleTemplate.read(generated)
+    before, after = target.fields, source.fields
+    cls = after.get("class_id")
+    if cls not in GEM_ITEM_CLASSES or after.get("gem_format") != str(GEM_FORMAT):
+        raise ValueError(f"Expected a format {GEM_FORMAT} gem")
+    _check_identity(before, item_identity(after), gem_only=False)
+    if (
+        before["class_id"] != cls
+        or before.get("skill_id") != after.get("skill_id")
+        or ("gem_effect_id" in before and before["gem_effect_id"] != after.get("gem_effect_id"))
+        or before.get("rarity_id", "normal") != "normal"
+    ):
+        raise ValueError("Existing and generated Item identify different skill variants")
+    if "gem_format" not in before and GEM_TABLES.intersection(before):
+        raise ValueError("Missing gem_format for gem tables")
+    if (
+        cls in GEM_CLASSES
+        and not after.get("gem_level_count")
+        and ("gem_level_count" in before or "gem_levels" in before or "level1" in before)
+    ):
+        raise ValueError("Generated gem would erase the entire existing progression")
+    if any(re.match(r"quality_type(?!1_)\d+_stat", k) for k in before) or any(
+        row[0] != "1"
+        for row in gem_table_rows("gem_quality_stats", before.get("gem_quality_stats", ""))[1:]
+    ):
+        raise ValueError("Review alternate quality types before migrating this gem")
+    owned = {
+        key
+        for key in before.keys() | after.keys()
+        if progression_field(key) or _GEM_FIELDS.fullmatch(key)
+    }
+    owned.update(
+        {"required_level", "drop_level"}
+        if cls in GEM_CLASSES
+        else {"description", "help_text", "stack_size"}
+    )
+    # Keep manual alignment, stat order and equivalent link escaping on current pages.
+    expected = {key: value for key, value in before.items() if key not in owned}
+    expected.update((key, value) for key, value in after.items() if key in owned)
+    if before.get("gem_format") not in {None, "1", "2", str(GEM_FORMAT)}:
+        raise ValueError("Unsupported gem_format on article")
+    if projection_fields(expected) == (
+        projection_fields(before) if before.get("gem_format") == str(GEM_FORMAT) else None
+    ):
+        return article
+    proposed = target.merge(source, owned)
+    if article_fields(proposed) != expected:
+        raise ValueError("Gem migration did not preserve the surrounding Item fields")
+    return proposed
+
+
 def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> None:
     gem = fields.get("class_id") in GEM_CLASSES
     if item_identity(fields) != item_id or not fields.get("class_id") or (gem_only and not gem):
@@ -108,10 +154,10 @@ def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) 
 def _value(key: str, generated: str) -> str:
     """Apply legacy escaping, rejecting strings that change the template structure."""
     text = format_template({key: generated}, "Item", 1)
-    code, item, params = _item(text)
-    if str(code) != str(item) or list(params) != [key]:
+    block = ArticleTemplate.read(text)
+    if str(block.code) != str(block.template) or list(block.params) != [key]:
         raise ValueError(f"Generated value for {key} changes Item template structure")
-    return str(params[key].value).strip()
+    return block.fields[key]
 
 
 def review_article(
@@ -123,8 +169,8 @@ def review_article(
     gem_only: bool = True,
 ) -> ArticleReview:
     """Report all differences; replace only explicitly selected mechanical fields."""
-    code, item, params = _item(article)
-    before = {key: str(param.value).strip() for key, param in params.items()}
+    block = ArticleTemplate.read(article)
+    item, params, before = block.template, block.params, block.fields
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}
     if fields and ("gem_format" in before or "gem_format" in after):
         raise ValueError(
@@ -156,11 +202,10 @@ def review_article(
             param.value = leading + value + trailing
         after[key] = value
 
-    proposed = str(code)
+    proposed = str(block.code)
     # Reparse once to confirm additions/replacements did not swallow neighboring parameters.
-    _, _, check = _item(proposed)
     expected = before | {key: after[key] for key in fields}
-    if {key: str(param.value).strip() for key, param in check.items()} != expected:
+    if article_fields(proposed) != expected:
         raise ValueError("Proposed edit does not round-trip as one Item template")
     # Compare normalized cells but report the actual editable source blocks,
     # never the internal wide representation used by the DAT audit.

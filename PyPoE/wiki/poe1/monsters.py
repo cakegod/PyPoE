@@ -1,8 +1,7 @@
 """https://poewiki.net"""
 
-from collections import OrderedDict
-
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.columns import Column, joined_ids, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
@@ -113,123 +112,24 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
         "MonsterVarieties.datc64",
     ]
 
-    _COPY_KEYS = OrderedDict(
-        (
-            (
-                "Id",
-                {
-                    "template": "metadata_id",
-                },
-            ),
-            (
-                "MonsterTypesKey",
-                {
-                    "template": "monster_type_id",
-                    "format": lambda v: game_id(v),
-                },
-            ),
-            (
-                "ModsKeys",
-                {
-                    "template": "mod_ids",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "Part1_ModsKeys",
-                {
-                    "template": "part1_mod_ids",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "Part2_ModsKeys",
-                {
-                    "template": "part2_mod_ids",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "Endgame_ModsKeys",
-                {
-                    "template": "endgame_mod_ids",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "TagsKeys",
-                {
-                    "template": "tags",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "GrantedEffectsKeys",
-                {
-                    "template": "skill_ids",
-                    "format": lambda v: ", ".join([game_id(r) for r in v]),
-                },
-            ),
-            (
-                "Name",
-                {
-                    "template": "name",
-                },
-            ),
-            (
-                "ObjectSize",
-                {
-                    "template": "size",
-                },
-            ),
-            (
-                "MinimumAttackDistance",
-                {
-                    "template": "minimum_attack_distance",
-                },
-            ),
-            (
-                "MaximumAttackDistance",
-                {
-                    "template": "maximum_attack_distance",
-                },
-            ),
-            (
-                "ModelSizeMultiplier",
-                {
-                    "template": "model_size_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "ExperienceMultiplier",
-                {
-                    "template": "experience_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "DamageMultiplier",
-                {
-                    "template": "damage_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "LifeMultiplier",
-                {
-                    "template": "health_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "AttackSpeed",
-                {
-                    "template": "attack_speed",
-                    "format": lambda v: v / 1000,
-                },
-            ),
-        )
+    _COPY_KEYS = (
+        Column("Id", "metadata_id"),
+        Column("MonsterTypesKey", "monster_type_id", game_id),
+        Column("ModsKeys", "mod_ids", joined_ids),
+        Column("Part1_ModsKeys", "part1_mod_ids", joined_ids),
+        Column("Part2_ModsKeys", "part2_mod_ids", joined_ids),
+        Column("Endgame_ModsKeys", "endgame_mod_ids", joined_ids),
+        Column("TagsKeys", "tags", joined_ids),
+        Column("GrantedEffectsKeys", "skill_ids", joined_ids),
+        Column("Name", "name"),
+        Column("ObjectSize", "size"),
+        Column("MinimumAttackDistance", "minimum_attack_distance"),
+        Column("MaximumAttackDistance", "maximum_attack_distance"),
+        Column("ModelSizeMultiplier", "model_size_multiplier", lambda v: v / 100),
+        Column("ExperienceMultiplier", "experience_multiplier", lambda v: v / 100),
+        Column("DamageMultiplier", "damage_multiplier", lambda v: v / 100),
+        Column("LifeMultiplier", "health_multiplier", lambda v: v / 100),
+        Column("AttackSpeed", "attack_speed", lambda v: v / 1000),
     )
 
     def export(self, parsed_args, monsters):
@@ -247,21 +147,8 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
         console("Accessing additional data...")
 
         for monster in monsters:
-            data = OrderedDict()
-
-            for row_key, copy_data in self._COPY_KEYS.items():
-                value = monster[row_key]
-
-                condition = copy_data.get("condition")
-                if callable(condition) and not condition(monster):
-                    continue
-
-                fmt = copy_data.get("format")
-                if callable(fmt):
-                    value = fmt(value)
-
-                if value:
-                    data[copy_data["template"]] = value
+            metadata_id = game_id(monster)
+            data = {k: v for k, v in project(monster, self._COPY_KEYS, required=True).items() if v}
 
             cond = MonsterWikiCondition(
                 data=data,
@@ -270,10 +157,10 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
 
             r.add_result(
                 text=cond,
-                out_file="monster_%s.txt" % data["metadata_id"].replace("/", "_"),
+                out_file="monster_%s.txt" % metadata_id.replace("/", "_"),
                 wiki_page=[
                     {
-                        "page": "Monster:" + self._format_wiki_title(data["metadata_id"]),
+                        "page": "Monster:" + self._format_wiki_title(metadata_id),
                         "condition": cond,
                     },
                 ],

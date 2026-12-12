@@ -13,11 +13,11 @@ from collections import OrderedDict, defaultdict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
+from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
 from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ModSelection
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = ["ModParser", "ModsHandler"]
 
@@ -109,68 +109,16 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     }
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Domain",
-            {
-                "template": "domain",
-            },
-        ),
-        (
-            "GenerationType",
-            {
-                "template": "generation_type",
-            },
-        ),
-        (
-            "Level",
-            {
-                "template": "required_level",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "Families",
-            {
-                "template": "mod_groups",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(m) for m in v]),
-            },
-        ),
-        (
-            "ModTypeKey",
-            {
-                "template": "mod_type",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "ImplicitTagsKeys",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(t) for t in v]),
-            },
-        ),
-        (
-            "GameMode",  # 0: All, 1: Normal, 2: Ruthless
-            {
-                "template": "game_mode",
-            },
-        ),
+        Column("Id", "id"),
+        Column("Domain", "domain"),
+        Column("GenerationType", "generation_type"),
+        Column("Level", "required_level", when=positive),
+        Column("Name", "name", when=bool),
+        Column("Families", "mod_groups", joined_ids, when=bool),
+        Column("ModTypeKey", "mod_type", name_of, when=bool),
+        Column("ImplicitTagsKeys", "tags", joined_ids, when=bool),
+        # 0 for all modes, 1 for normal, 2 for Ruthless.
+        Column("GameMode", "game_mode"),
     )
 
     def by_filter(self, parsed_args):
@@ -234,7 +182,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             data = OrderedDict()
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(data, self._COPY_KEYS, mod)
+            data.update(project(mod, self._COPY_KEYS))
 
             if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinitionsKey"]:
                 data["granted_buff_id"] = game_id(mod["BuffTemplate"]["BuffDefinitionsKey"])

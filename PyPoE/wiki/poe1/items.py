@@ -26,6 +26,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import BuilderOptions, add_item_filter_arguments
+from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
@@ -34,7 +35,6 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import ItemSelection, Row
-from PyPoE.wiki.wikitext import ColumnMap
 
 
 @dataclass
@@ -1866,109 +1866,30 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="ComponentAttributeRequirements.dat64",
         row_index="Id",
         data_mapping=(
-            (
-                "ReqStr",
-                {
-                    "template": "required_strength",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqDex",
-                {
-                    "template": "required_dexterity",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqInt",
-                {
-                    "template": "required_intelligence",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("ReqStr", "required_strength", when=positive),
+            Column("ReqDex", "required_dexterity", when=positive),
+            Column("ReqInt", "required_intelligence", when=positive),
         ),
     )
 
     _type_armour = _type_factory(
         data_file="ArmourTypes.dat64",
         data_mapping=(
-            (
-                "ArmourMin",
-                {
-                    "template": "armour_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ArmourMax",
-                {
-                    "template": "armour_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EvasionMin",
-                {
-                    "template": "evasion_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EvasionMax",
-                {
-                    "template": "evasion_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShieldMin",
-                {
-                    "template": "energy_shield_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShieldMax",
-                {
-                    "template": "energy_shield_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "IncreasedMovementSpeed",
-                {
-                    "template": "movement_speed",
-                    "condition": lambda v: v != 0,
-                },
-            ),
-            (
-                "WardMin",
-                {
-                    "template": "ward_min",
-                    "condition": lambda v: v != 0,
-                },
-            ),
-            (
-                "WardMax",
-                {
-                    "template": "ward_max",
-                    "condition": lambda v: v != 0,
-                },
-            ),
+            Column("ArmourMin", "armour_min", when=positive),
+            Column("ArmourMax", "armour_max", when=positive),
+            Column("EvasionMin", "evasion_min", when=positive),
+            Column("EvasionMax", "evasion_max", when=positive),
+            Column("EnergyShieldMin", "energy_shield_min", when=positive),
+            Column("EnergyShieldMax", "energy_shield_max", when=positive),
+            Column("IncreasedMovementSpeed", "movement_speed", when=lambda v: v != 0),
+            Column("WardMin", "ward_min", when=lambda v: v != 0),
+            Column("WardMax", "ward_max", when=lambda v: v != 0),
         ),
     )
 
     _type_shield = _type_factory(
         data_file="ShieldTypes.dat64",
-        data_mapping=(
-            (
-                "Block",
-                {
-                    "template": "block",
-                },
-            ),
-        ),
+        data_mapping=(Column("Block", "block"),),
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -1995,36 +1916,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_flask = _type_factory(
         data_file="Flasks.dat64",
         data_mapping=(
-            (
-                "LifePerUse",
-                {
-                    "template": "flask_life",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ManaPerUse",
-                {
-                    "template": "flask_mana",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "RecoveryTime",
-                {
-                    "template": "flask_duration",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
-            (
-                "BuffDefinitionsKey",
-                {
-                    "template": "buff_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
+            Column("LifePerUse", "flask_life", when=positive),
+            Column("ManaPerUse", "flask_mana", when=positive),
+            Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
+            Column("BuffDefinitionsKey", "buff_id", game_id, when=bool),
         ),
         function=_apply_flask_buffs,
     )
@@ -2033,57 +1928,19 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="ComponentCharges.dat64",
         row_index="Id",
         data_mapping=(
-            (
-                "MaxCharges",
-                {
-                    "template": "charges_max",
-                },
-            ),
-            (
-                "PerCharge",
-                {
-                    "template": "charges_per_use",
-                },
-            ),
+            Column("MaxCharges", "charges_max"),
+            Column("PerCharge", "charges_per_use"),
         ),
     )
 
     _type_weapon = _type_factory(
         data_file="WeaponTypes.dat64",
         data_mapping=(
-            (
-                "Critical",
-                {
-                    "template": "critical_strike_chance",
-                    "format": lambda v: f"{v / 100:n}",
-                },
-            ),
-            (
-                "Speed",
-                {
-                    "template": "attack_speed",
-                    "format": lambda v: f"{round(1000 / v, 2):n}",
-                },
-            ),
-            (
-                "DamageMin",
-                {
-                    "template": "physical_damage_min",
-                },
-            ),
-            (
-                "DamageMax",
-                {
-                    "template": "physical_damage_max",
-                },
-            ),
-            (
-                "RangeMax",
-                {
-                    "template": "weapon_range",
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
+            Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
+            Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
+            Column("DamageMin", "physical_damage_min"),
+            Column("DamageMax", "physical_damage_max"),
+            Column("RangeMax", "weapon_range", lambda v: f"{v / 10:n}"),
         ),
     )
 
@@ -2091,22 +1948,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="QuestItems.dat64",
         index_column="Item",
         data_mapping=(
-            (
-                "HelpText",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                    "format": lambda v: "<br>".join(v["Text"].splitlines()),
-                },
+            Column(
+                "HelpText", "help_text", lambda v: "<br>".join(v["Text"].splitlines()), when=bool
             ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Text"],
-                },
-            ),
+            Column("Description", "description", text_of, when=bool),
         ),
         fail_condition=True,
         skip_warning=True,
@@ -2125,35 +1970,15 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_currency = _type_factory(
         data_file="CurrencyItems.dat64",
         data_mapping=(
-            (
-                "StackSize",
-                {
-                    "template": "stack_size",
-                    "condition": None,
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
+            Column("StackSize", "stack_size"),
+            Column("Description", "description", when=bool),
+            Column(
                 "Directions",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords("<br>".join(v.splitlines())),
-                },
+                "help_text",
+                lambda v: parser.process_keywords("<br>".join(v.splitlines())),
+                when=bool,
             ),
-            (
-                "CurrencyTab_StackSize",
-                {
-                    "template": "stack_size_currency_tab",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
         ),
         function=_currency_extra,
         fail_condition=True,
@@ -2349,20 +2174,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_hideout_doodad = _type_factory(
         data_file="HideoutDoodads.dat64",
         data_mapping=(
-            (
-                "IsNonMasterDoodad",
-                {
-                    "template": "is_master_doodad",
-                    "format": lambda v: not v,
-                },
-            ),
-            (
-                "Variation_AOFiles",
-                {
-                    "template": "variation_count",
-                    "format": lambda v: len(v),
-                },
-            ),
+            Column("IsNonMasterDoodad", "is_master_doodad", lambda v: not v),
+            Column("Variation_AOFiles", "variation_count", lambda v: len(v)),
         ),
     )
 
@@ -2377,14 +2190,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _type_map_fragment = _type_factory(
         data_file="MapFragmentMods.dat64",
-        data_mapping=(
-            (
-                "MapFragmentLimit",
-                {
-                    "template": "map_fragment_limit",
-                },
-            ),
-        ),
+        data_mapping=(Column("MapFragmentLimit", "map_fragment_limit"),),
         function=_map_fragment_extra,
         fail_condition=True,
         skip_warning=True,
@@ -2474,50 +2280,12 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_essence = _type_factory(
         data_file="Essences.dat64",
         data_mapping=(
-            (
-                "DropLevel",
-                {
-                    "template": "drop_level",
-                    "condition": lambda v: v,
-                    "format": lambda v: v[0],
-                },
-            ),
-            (
-                "ItemLevelRestriction",
-                {
-                    "template": "essence_level_restriction",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Level",
-                {
-                    "template": "essence_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EssenceTypeKey",
-                {
-                    "template": "essence_type",
-                    "format": lambda v: v["EssenceType"],
-                },
-            ),
-            (
-                "EssenceTypeKey",
-                {
-                    "template": "essence_category",
-                    "format": lambda v: v["WordsKey"]["Text"],
-                },
-            ),
-            (
-                "Monster_ModsKeys",
-                {
-                    "template": "essence_monster_modifier_ids",
-                    "condition": lambda v: v,
-                    "format": lambda v: ", ".join([game_id(m) for m in v]),
-                },
-            ),
+            Column("DropLevel", "drop_level", lambda v: v[0], when=bool),
+            Column("ItemLevelRestriction", "essence_level_restriction", when=positive),
+            Column("Level", "essence_level", when=positive),
+            Column("EssenceTypeKey", "essence_type", lambda v: v["EssenceType"]),
+            Column("EssenceTypeKey", "essence_category", lambda v: v["WordsKey"]["Text"]),
+            Column("Monster_ModsKeys", "essence_monster_modifier_ids", joined_ids, when=bool),
         ),
         function=_essence_extra,
         fail_condition=True,
@@ -2526,14 +2294,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _type_blight_item = _type_factory(
         data_file="BlightCraftingItems.dat64",
-        data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "blight_item_tier",
-                },
-            ),
-        ),
+        data_mapping=(Column("Tier", "blight_item_tier"),),
         fail_condition=True,
         skip_warning=True,
     )
@@ -2541,27 +2302,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_labyrinth_trinket = _type_factory(
         data_file="LabyrinthTrinkets.dat64",
         data_mapping=(
-            (
-                "Buff_BuffDefinitionsKey",
-                {
-                    "template": "description",
-                    "format": lambda v: v["Description"],
-                },
-            ),
+            Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),
         ),
     )
 
     _type_incubator = _type_factory(
         data_file="Incubators.dat64",
-        data_mapping=(
-            (
-                "Description",
-                {
-                    "template": "incubator_effect",
-                    "format": lambda v: v,
-                },
-            ),
-        ),
+        data_mapping=(Column("Description", "incubator_effect", lambda v: v),),
     )
 
     def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
@@ -2572,87 +2319,51 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             harvest_object.rowid
         ]
 
-        parser.apply_simple_column_map(
-            infobox,
-            (
+        infobox.update(
+            project(
+                harvest_seed,
                 (
-                    "Text",
-                    {
-                        "template": "seed_effect",
-                    },
+                    Column("Text", "seed_effect"),
+                    Column("Tier", "seed_tier"),
+                    Column("GrowthCycles", "seed_growth_cycles"),
+                    Column(
+                        "RequiredNearbySeed_Tier", "seed_required_nearby_seed_tier", when=positive
+                    ),
+                    Column(
+                        "RequiredNearbySeed_Amount",
+                        "seed_required_nearby_seed_amount",
+                        when=positive,
+                    ),
+                    Column(
+                        "WildLifeforceConsumedPercentage",
+                        "seed_consumed_wild_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "VividLifeforceConsumedPercentage",
+                        "seed_consumed_vivid_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "PrimalLifeforceConsumedPercentage",
+                        "seed_consumed_primal_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "HarvestCraftOptionsKeys",
+                        "seed_granted_craft_option_ids",
+                        lambda v: ",".join([game_id(k) for k in v]),
+                        when=bool,
+                    ),
                 ),
-                (
-                    "Tier",
-                    {
-                        "template": "seed_tier",
-                    },
-                ),
-                (
-                    "GrowthCycles",
-                    {
-                        "template": "seed_growth_cycles",
-                    },
-                ),
-                (
-                    "RequiredNearbySeed_Tier",
-                    {
-                        "template": "seed_required_nearby_seed_tier",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "RequiredNearbySeed_Amount",
-                    {
-                        "template": "seed_required_nearby_seed_amount",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "WildLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_wild_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "VividLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_vivid_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "PrimalLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_primal_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "HarvestCraftOptionsKeys",
-                    {
-                        "template": "seed_granted_craft_option_ids",
-                        "format": lambda v: ",".join([game_id(k) for k in v]),
-                        "condition": lambda v: v,
-                    },
-                ),
-            ),
-            harvest_seed,
+            )
         )
 
         return True
 
     _type_harvest_seed = _type_factory(
         data_file="HarvestObjects.dat64",
-        data_mapping=(
-            (
-                "ObjectType",
-                {
-                    "template": "seed_type_id",
-                    "format": lambda v: v.name.lower(),
-                },
-            ),
-        ),
+        data_mapping=(Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),),
         function=_harvest_seed_extra,
         # fail_condition=True,
     )
@@ -2665,38 +2376,20 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
             harvest_object.rowid
         ]
 
-        parser.apply_simple_column_map(
-            infobox,
-            (
+        infobox.update(
+            project(
+                harvest_plant_booster,
                 (
-                    "Radius",
-                    {
-                        "template": "plant_booster_radius",
-                    },
+                    Column("Radius", "plant_booster_radius"),
+                    Column("Lifeforce", "plant_booster_lifeforce", when=positive),
+                    Column(
+                        "AdditionalCraftingOptionsChance",
+                        "plant_booster_additional_crafting_options",
+                        when=positive,
+                    ),
+                    Column("RareExtraChances", "plant_booster_extra_chances", when=positive),
                 ),
-                (
-                    "Lifeforce",
-                    {
-                        "template": "plant_booster_lifeforce",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "AdditionalCraftingOptionsChance",
-                    {
-                        "template": "plant_booster_additional_crafting_options",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "RareExtraChances",
-                    {
-                        "template": "plant_booster_extra_chances",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-            ),
-            harvest_plant_booster,
+            )
         )
 
         return True
@@ -2726,21 +2419,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="HeistObjectives.dat64",
         index_column="BaseItemType",
         data_mapping=(
-            (
-                "Client",
-                {
-                    "template": "heist_client",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "ValueMulti",
-                {
-                    "template": "heist_target_value_multi",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v:n}",
-                },
-            ),
+            Column("Client", "heist_client", when=bool),
+            Column("ValueMulti", "heist_target_value_multi", lambda v: f"{v:n}", when=positive),
         ),
         function=_heist_objective_extra,
         fail_condition=True,
@@ -2766,28 +2446,13 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="HeistQuestContracts.dat64",
         index_column="HeistContractsKey",
         data_mapping=(
-            (
-                "HeistJobsKey",
-                {
-                    "template": "heist_required_job_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
-            (
-                "JobLevel",
-                {
-                    "template": "heist_required_job_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
+            Column("HeistJobsKey", "heist_required_job_id", game_id, when=bool),
+            Column("JobLevel", "heist_required_job_level", when=positive),
+            Column(
                 "HeistNPCsKey",
-                {
-                    "template": "heist_required_member",
-                    "condition": lambda v: v,
-                    "format": lambda v: ", ".join(npc["Name"] for npc in v),
-                },
+                "heist_required_member",
+                lambda v: ", ".join(npc["Name"] for npc in v),
+                when=bool,
             ),
         ),
         function=_heist_quest_contract_extra,
@@ -2797,15 +2462,7 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
 
     _type_heist_contract = _type_factory(
         data_file="HeistContracts.dat64",
-        data_mapping=(
-            (
-                "HeistAreasKey",
-                {
-                    "template": "heist_area_id",
-                    "format": lambda v: game_id(v),
-                },
-            ),
-        ),
+        data_mapping=(Column("HeistAreasKey", "heist_area_id", game_id),),
         function=_heist_quest_contract,
         fail_condition=True,
         skip_warning=True,
@@ -2814,21 +2471,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_heist_equipment = _type_factory(
         data_file="HeistEquipment.dat64",
         data_mapping=(
-            (
-                "RequiredJob_HeistJobsKey",
-                {
-                    "template": "heist_required_job_id",
-                    "format": lambda v: game_id(v),
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "RequiredLevel",
-                {
-                    "template": "heist_required_job_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("RequiredJob_HeistJobsKey", "heist_required_job_id", game_id, when=bool),
+            Column("RequiredLevel", "heist_required_job_level", when=positive),
         ),
     )
 
@@ -2836,30 +2480,14 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="ItemisedCorpse.dat64",
         index_column="BaseItem",
         data_mapping=(
-            (
-                "MonsterVariety",
-                {
-                    "template": "monster_id",
-                    "format": lambda v: game_id(v),
-                    "condition": lambda v: v,
-                },
-            ),
-            (
+            Column("MonsterVariety", "monster_id", game_id, when=bool),
+            Column(
                 "MonsterAbilities",
-                {
-                    "template": "monster_abilities",
-                    "format": lambda v: "<br>".join(str(v).splitlines()),
-                    "condition": lambda v: v,
-                },
+                "monster_abilities",
+                lambda v: "<br>".join(str(v).splitlines()),
+                when=bool,
             ),
-            (
-                "MonsterCategory",
-                {
-                    "template": "monster_category",
-                    "format": lambda v: v["Name"],
-                    "condition": lambda v: v,
-                },
-            ),
+            Column("MonsterCategory", "monster_category", name_of, when=bool),
         ),
     )
 
@@ -2867,22 +2495,8 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="Tinctures.dat64",
         index_column="BaseItem",
         data_mapping=(
-            (
-                "DebuffInterval",
-                {
-                    "template": "tincture_mana_burn",
-                    "condition": lambda v: v,
-                    "format": lambda v: f"{v / 1000:n}",
-                },
-            ),
-            (
-                "Cooldown",
-                {
-                    "template": "tincture_cooldown",
-                    "condition": lambda v: v,
-                    "format": lambda v: f"{v / 1000:n}",
-                },
-            ),
+            Column("DebuffInterval", "tincture_mana_burn", lambda v: f"{v / 1000:n}", when=bool),
+            Column("Cooldown", "tincture_cooldown", lambda v: f"{v / 1000:n}", when=bool),
         ),
     )
 
@@ -2890,34 +2504,10 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
         data_file="DroneBaseTypes.dat64",
         index_column="BaseType",
         data_mapping=(
-            (
-                "Charges",
-                {
-                    "template": "sentinel_charge",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "Duration",
-                {
-                    "template": "sentinel_duration",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "EnemyLimit",
-                {
-                    "template": "sentinel_empowers",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "Empowerment",
-                {
-                    "template": "sentinel_empowerment",
-                    "condition": lambda v: v,
-                },
-            ),
+            Column("Charges", "sentinel_charge", when=bool),
+            Column("Duration", "sentinel_duration", when=bool),
+            Column("EnemyLimit", "sentinel_empowers", when=bool),
+            Column("Empowerment", "sentinel_empowerment", when=bool),
         ),
     )
 
@@ -2965,13 +2555,11 @@ class ItemsParser(ItemSelection[ExporterResult], parser.BaseParser):
     _type_divination_card = _type_factory(
         data_file="DivinationCardArt.dat64",
         data_mapping=(
-            (
+            Column(
                 "Effects",
-                {
-                    "template": "card_effects",
-                    "condition": bool,
-                    "format": lambda v: "-".join(effect.name_lower for effect in v),
-                },
+                "card_effects",
+                lambda v: "-".join(effect.name_lower for effect in v),
+                when=bool,
             ),
         ),
         function=_divination_card_extra,

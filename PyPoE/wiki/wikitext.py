@@ -10,6 +10,7 @@ from mwparserfromhell.nodes import Tag, Template, Text
 from mwparserfromhell.wikicode import Wikicode
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
+from PyPoE.wiki.columns import Column, project
 
 WikitextPlaceholder = NewType("WikitextPlaceholder", str)
 """Temporary text that marks a removed template in a parsed page."""
@@ -75,40 +76,21 @@ ColumnMap = tuple[tuple[str, ColumnMapping], ...]
 
 def apply_simple_column_map(
     infobox: MutableMapping[str, object],
-    column_map: ColumnMap,
+    column_map: ColumnMap | tuple[Column, ...],
     list_object: DatRecord | Sequence[DatRecord],
 ) -> None:
-    """
-    Copy over simple fields from the .dat64
-
-    Parameters
-    ----------
-    infobox: Dictionary in which values should be added
-    column_map: Map to apply
-    list_object: File to search for keys
-    """
+    """Accept legacy (source, options) tuples at the public parser boundary."""
     if not isinstance(list_object, (DatRecord, IndexResult)):
         list_object = list_object[0]
-
-    for k, data in column_map:
-        try:
-            value = list_object[k]
-        except KeyError:
-            columns = list_object.keys()
-            if k in columns:
-                raise
-            # The 1.0 schema drops columns that this map still lists.
-            continue
-
-        condition = data.get("condition")
-        if condition is not None and not condition(value):
-            continue
-
-        formatter = data.get("format")
-        if formatter is not None:
-            value = formatter(value)
-
-        infobox[data["template"]] = value
+    columns = (
+        entry
+        if isinstance(entry, Column)
+        else Column(
+            entry[0], entry[1]["template"], entry[1].get("format"), entry[1].get("condition")
+        )
+        for entry in column_map
+    )
+    infobox.update(project(list_object, columns))
 
 
 def format_template(

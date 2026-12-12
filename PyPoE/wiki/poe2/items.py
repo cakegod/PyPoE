@@ -22,6 +22,7 @@ from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.arguments import add_item_filter_arguments
+from PyPoE.wiki.columns import Column, ColumnMap, positive, present
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _colorize_rgba as _colorize_rgba
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
@@ -38,7 +39,7 @@ from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.selection import ItemSelection
-from PyPoE.wiki.wikitext import ColumnMap, TemplateMatch
+from PyPoE.wiki.wikitext import TemplateMatch
 
 
 def log_error(msg, func):
@@ -1337,27 +1338,9 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_attribute = _type_factory(
         data_file="AttributeRequirements.dat64",
         data_mapping=(
-            (
-                "ReqStr",
-                {
-                    "template": "required_strength",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqDex",
-                {
-                    "template": "required_dexterity",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqInt",
-                {
-                    "template": "required_intelligence",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("ReqStr", "required_strength", when=positive),
+            Column("ReqDex", "required_dexterity", when=positive),
+            Column("ReqInt", "required_intelligence", when=positive),
         ),
         fail_condition=True,
     )
@@ -1365,69 +1348,24 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_armour = _type_factory(
         data_file="ArmourTypes.dat64",
         data_mapping=(
-            (
-                "Armour",
-                {
-                    "template": "armour_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Armour",
-                {
-                    "template": "armour_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Evasion",
-                {
-                    "template": "evasion_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Evasion",
-                {
-                    "template": "evasion_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShield",
-                {
-                    "template": "energy_shield_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShield",
-                {
-                    "template": "energy_shield_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
+            Column("Armour", "armour_min", when=positive),
+            Column("Armour", "armour_max", when=positive),
+            Column("Evasion", "evasion_min", when=positive),
+            Column("Evasion", "evasion_max", when=positive),
+            Column("EnergyShield", "energy_shield_min", when=positive),
+            Column("EnergyShield", "energy_shield_max", when=positive),
+            Column(
                 "IncreasedMovementSpeed",
-                {
-                    "template": "movement_speed",
-                    "condition": lambda v: v != 0,
-                    "format": lambda v: f"{v / 100:n}",
-                },
+                "movement_speed",
+                lambda v: f"{v / 100:n}",
+                when=lambda v: v != 0,
             ),
         ),
     )
 
     _type_shield = _type_factory(
         data_file="ShieldTypes.dat64",
-        data_mapping=(
-            (
-                "Block",
-                {
-                    "template": "block",
-                },
-            ),
-        ),
+        data_mapping=(Column("Block", "block"),),
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -1449,36 +1387,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_flask = _type_factory(
         data_file="Flasks.dat64",
         data_mapping=(
-            (
-                "LifePerUse",
-                {
-                    "template": "flask_life",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ManaPerUse",
-                {
-                    "template": "flask_mana",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "RecoveryTime",
-                {
-                    "template": "flask_duration",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
-            (
-                "BuffDefinition",
-                {
-                    "template": "buff_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
+            Column("LifePerUse", "flask_life", when=positive),
+            Column("ManaPerUse", "flask_mana", when=positive),
+            Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
+            Column("BuffDefinition", "buff_id", game_id, when=bool),
         ),
         function=_apply_flask_buffs,
     )
@@ -1488,100 +1400,40 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
         index_column="BaseItemTypesKey",
         row_index="Id",
         data_mapping=(
-            (
-                "MaxCharges",
-                {
-                    "template": "charges_max",
-                },
-            ),
-            (
-                "PerCharge",
-                {
-                    "template": "charges_per_use",
-                },
-            ),
+            Column("MaxCharges", "charges_max"),
+            Column("PerCharge", "charges_per_use"),
         ),
     )
 
     _type_weapon = _type_factory(
         data_file="WeaponTypes.dat64",
         data_mapping=(
-            (
-                "Critical",
-                {
-                    "template": "critical_strike_chance",
-                    "format": lambda v: f"{v / 100:n}",
-                },
-            ),
-            (
-                "Speed",
-                {
-                    "template": "attack_speed",
-                    "format": lambda v: f"{round(1000 / v, 2):n}",
-                },
-            ),
-            (
-                "DamageMin",
-                {
-                    "template": "physical_damage_min",
-                },
-            ),
-            (
-                "DamageMax",
-                {
-                    "template": "physical_damage_max",
-                },
-            ),
-            (
-                "RangeMax",
-                {
-                    "template": "weapon_range",
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
-            (
-                "ReloadTime",
-                {
-                    "template": "reload_time",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v / 1000:n}",
-                },
-            ),
+            Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
+            Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
+            Column("DamageMin", "physical_damage_min"),
+            Column("DamageMax", "physical_damage_max"),
+            Column("RangeMax", "weapon_range", lambda v: f"{v / 10:n}"),
+            Column("ReloadTime", "reload_time", lambda v: f"{v / 1000:n}", when=positive),
         ),
     )
 
     _type_spirit = _type_factory(
         data_file="ItemSpirit.dat64",
-        data_mapping=(
-            (
-                "SpiritGranted",
-                {
-                    "template": "spirit",
-                    "condition": lambda v: v is not None,
-                },
-            ),
-        ),
+        data_mapping=(Column("SpiritGranted", "spirit", when=present),),
         fail_condition=True,
     )
 
     _type_quest_item = _type_factory(
         data_file="QuestItems.dat64",
         data_mapping=(
-            (
-                "HelpText",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords(v["Text"]),
-                },
+            Column(
+                "HelpText", "help_text", lambda v: parser.process_keywords(v["Text"]), when=bool
             ),
-            (
+            Column(
                 "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords(v["Text"]),
-                },
+                "description",
+                lambda v: parser.process_keywords(v["Text"]),
+                when=bool,
             ),
         ),
     )
@@ -1607,34 +1459,10 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_currency = _type_factory(
         data_file="CurrencyItems.dat64",
         data_mapping=(
-            (
-                "StackSize",
-                {
-                    "template": "stack_size",
-                    "condition": None,
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "Directions",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "CurrencyTab_StackSize",
-                {
-                    "template": "stack_size_currency_tab",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("StackSize", "stack_size"),
+            Column("Description", "description", when=bool),
+            Column("Directions", "help_text", when=bool),
+            Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
         ),
         function=_currency_extra,
         fail_condition=True,
@@ -1642,15 +1470,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     _type_tiered_currency = _type_factory(
         data_file="TieredCurrency.dat64",
-        data_mapping=(
-            (
-                "MinimumModLevel",
-                {
-                    "template": "crafting_mod_level_min",
-                    "condition": lambda v: v,
-                },
-            ),
-        ),
+        data_mapping=(Column("MinimumModLevel", "crafting_mod_level_min", when=bool),),
         fail_condition=True,
         skip_warning=True,
     )
@@ -1667,14 +1487,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     _type_map = _type_factory(
         data_file="Maps.dat64",
-        data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "map_tier",
-                },
-            ),
-        ),
+        data_mapping=(Column("Tier", "map_tier"),),
         function=_type_map_extra,
     )
 
@@ -1714,16 +1527,7 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
 
     _type_essence = _type_factory(
         data_file="Essences.dat64",
-        data_mapping=(
-            (
-                "MonsterMod",
-                {
-                    "template": "essence_monster_modifier_ids",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
-        ),
+        data_mapping=(Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),),
         function=_type_essence_extra,
         fail_condition=True,
         skip_warning=True,
@@ -1732,20 +1536,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_liquid_emotion = _type_factory(
         data_file="BlightCraftingItems.dat64",
         data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "liquid_emotion_tier",
-                },
-            ),
-            (
-                "EnchantedMod",
-                {
-                    "template": "liquid_emotion_mod",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
+            Column("Tier", "liquid_emotion_tier"),
+            Column("EnchantedMod", "liquid_emotion_mod", game_id, when=bool),
         ),
         fail_condition=True,
         skip_warning=True,
@@ -1754,20 +1546,8 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_abyss_bones = _type_factory(
         data_file="AbyssBenchTicketTypes.dat64",
         data_mapping=(
-            (
-                "MinimumModLevel",
-                {
-                    "template": "crafting_mod_level_min",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "MaximumItemLevel",
-                {
-                    "template": "crafting_item_level_max",
-                    "condition": lambda v: v,
-                },
-            ),
+            Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
+            Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
         ),
         fail_condition=True,
         skip_warning=True,
@@ -1842,42 +1622,28 @@ class ItemsParser(ItemSelection[ExporterResult], SkillParserShared):
     _type_soulcore = _type_factory(
         data_file="SoulCores.dat64",
         data_mapping=(
-            (
-                "RequiredLevel",
-                {
-                    "template": "required_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
+            Column("RequiredLevel", "required_level", when=positive),
+            Column(
                 "Limit",
-                {
-                    "template": "augment_limit",
-                    "condition": lambda v: v,
-                    "format": lambda v: (
-                        parser.process_keywords(v["Text"].format(v["Limit"]))
-                        if v["Text"]
-                        else v["Limit"]
-                    ),
-                },
+                "augment_limit",
+                lambda v: (
+                    parser.process_keywords(v["Text"].format(v["Limit"]))
+                    if v["Text"]
+                    else v["Limit"]
+                ),
+                when=bool,
             ),
-            (
+            Column(
                 "Type",
-                {
-                    "template": "augment_type_id",
-                    "condition": bool,
-                    "format": lambda v: game_id(v) if isinstance(v, dict) else v,
-                },
+                "augment_type_id",
+                lambda v: game_id(v) if isinstance(v, dict) else v,
+                when=bool,
             ),
-            (
+            Column(
                 "Type",
-                {
-                    "template": "augment_type",
-                    "condition": bool,
-                    "format": lambda v: (
-                        parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v
-                    ),
-                },
+                "augment_type",
+                lambda v: parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v,
+                when=bool,
             ),
         ),
         function=_type_soulcore_extra,

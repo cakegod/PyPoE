@@ -1,9 +1,9 @@
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import AreaSelection
-from PyPoE.wiki.wikitext import ColumnMap
 
 __all__ = []
 
@@ -94,202 +94,53 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     ]
 
     _COPY_KEYS: ColumnMap = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "Act",
-            {
-                "template": "act",
-            },
-        ),
-        (
-            "AreaLevel",
-            {
-                "template": "area_level",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "MaxLevel",
-            {
-                "template": "level_restriction_max",
-                "condition": lambda v: v < 100,
-            },
-        ),
-        (
-            "AreaTypeTags",
-            {
-                "template": "area_type_tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(tag) for tag in v]),
-            },
-        ),
-        (
-            "TagsKeys",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(tag) for tag in v]),
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column("Act", "act"),
+        Column("AreaLevel", "area_level", when=positive),
+        Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
+        Column("AreaTypeTags", "area_type_tags", joined_ids, when=bool),
+        Column("TagsKeys", "tags", joined_ids, when=bool),
+        Column(
             "LoadingScreens",
-            {
-                "template": "loading_screen",
-                "condition": lambda v: v,
-                "format": lambda v: (
-                    v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
-                    if v
-                    else ""
-                ),
-            },
+            "loading_screen",
+            lambda v: (
+                v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
+                if v
+                else ""
+            ),
+            when=bool,
         ),
-        (
+        Column(
             "Connections_WorldAreasKeys",
-            {
-                "template": "connection_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join(
-                    dict.fromkeys(
-                        [
-                            game_id(area)
-                            for area in v
-                            if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
-                        ]
-                    ).keys()
-                ),
-            },
+            "connection_ids",
+            lambda v: ", ".join(
+                dict.fromkeys(
+                    [
+                        game_id(area)
+                        for area in v
+                        if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
+                    ]
+                ).keys()
+            ),
+            when=bool,
         ),
-        (
-            "ParentTown_WorldAreasKey",
-            {
-                "template": "parent_area_id",
-                "condition": lambda v: v,
-                "format": lambda v: game_id(v),
-            },
-        ),
-        (
-            "ModsKeys",
-            {
-                "template": "modifier_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(mod) for mod in v]),
-            },
-        ),
-        (
-            "Bosses_MonsterVarietiesKeys",
-            {
-                "template": "boss_monster_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(mv) for mv in v]),
-            },
-        ),
-        (
-            "Monsters_MonsterVarietiesKeys",
-            {
-                "template": "monster_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(mv) for mv in v]),
-            },
-        ),
-        (
-            "FirstEntry_NPCTextAudioKey",
-            {
-                "template": "entry_text",
-                "condition": lambda v: v,
-                "format": lambda v: v["Text"],
-            },
-        ),
-        (
-            "FirstEntry_NPCsKey",
-            {
-                "template": "entry_npc",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "VaalArea",
-            {
-                "template": "vaal_area_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([game_id(area) for area in v]),
-            },
-        ),
-        (
-            "IsMapArea",
-            {
-                "template": "is_map_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsUniqueMapArea",
-            {
-                "template": "is_unique_map_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsTown",
-            {
-                "template": "is_town_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsHideout",
-            {
-                "template": "is_hideout_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsVaalArea",
-            {
-                "template": "is_vaal_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsLabyrinthArea",
-            {
-                "template": "is_labyrinth_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsLabyrinthAirlock",
-            {
-                "template": "is_labyrinth_airlock_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsLabyrinthBossArea",
-            {
-                "template": "is_labyrinth_boss_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "HasWaypoint",
-            {
-                "template": "has_waypoint",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("ParentTown_WorldAreasKey", "parent_area_id", game_id, when=bool),
+        Column("ModsKeys", "modifier_ids", joined_ids, when=bool),
+        Column("Bosses_MonsterVarietiesKeys", "boss_monster_ids", joined_ids, when=bool),
+        Column("Monsters_MonsterVarietiesKeys", "monster_ids", joined_ids, when=bool),
+        Column("FirstEntry_NPCTextAudioKey", "entry_text", text_of, when=bool),
+        Column("FirstEntry_NPCsKey", "entry_npc", name_of, when=bool),
+        Column("VaalArea", "vaal_area_ids", joined_ids, when=bool),
+        Column("IsMapArea", "is_map_area", when=bool),
+        Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
+        Column("IsTown", "is_town_area", when=bool),
+        Column("IsHideout", "is_hideout_area", when=bool),
+        Column("IsVaalArea", "is_vaal_area", when=bool),
+        Column("IsLabyrinthArea", "is_labyrinth_area", when=bool),
+        Column("IsLabyrinthAirlock", "is_labyrinth_airlock_area", when=bool),
+        Column("IsLabyrinthBossArea", "is_labyrinth_boss_area", when=bool),
+        Column("HasWaypoint", "has_waypoint", when=bool),
     )
 
     def export(self, parsed_args, areas):
@@ -323,7 +174,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, area)
+            infobox.update(project(area, self._COPY_KEYS))
 
             for i, (tag, value) in enumerate(
                 zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"], strict=False), start=1
@@ -352,7 +203,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 out_file="area_%s.txt" % infobox["id"],
                 wiki_page=[
                     {
-                        "page": "Area:" + self._format_wiki_title(infobox["id"]),
+                        "page": "Area:" + self._format_wiki_title(game_id(area)),
                         "condition": cond,
                     },
                 ],

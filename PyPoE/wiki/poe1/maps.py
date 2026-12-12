@@ -15,14 +15,13 @@ from PIL.Image import Image as PILImage
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
-from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition, _type_factory
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import Row
-from PyPoE.wiki.wikitext import ColumnMap
 
 
 class MapItemLegacyWikiCondition(WikiCondition):
@@ -258,41 +257,15 @@ class MapsParser(ItemsParser):
     _type_map = _type_factory(
         data_file="Maps.dat64",
         data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "map_tier",
-                },
-            ),
-            (
-                "Regular_WorldAreasKey",
-                {
-                    "template": "map_area_id",
-                    "format": lambda v: game_id(v),
-                },
-            ),
-            (
-                "Regular_WorldAreasKey",
-                {
-                    "template": "map_area_level",
-                    "format": lambda v: v["AreaLevel"],
-                },
-            ),
-            (
+            Column("Tier", "map_tier"),
+            Column("Regular_WorldAreasKey", "map_area_id", game_id),
+            Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
+            Column("Unique_WorldAreasKey", "unique_map_area_id", game_id, when=present),
+            Column(
                 "Unique_WorldAreasKey",
-                {
-                    "template": "unique_map_area_id",
-                    "format": lambda v: game_id(v),
-                    "condition": lambda v: v is not None,
-                },
-            ),
-            (
-                "Unique_WorldAreasKey",
-                {
-                    "template": "unique_map_area_level",
-                    "format": lambda v: v["AreaLevel"],
-                    "condition": lambda v: v is not None,
-                },
+                "unique_map_area_level",
+                lambda v: v["AreaLevel"],
+                when=present,
             ),
         ),
         function=_maps_extra,
@@ -321,14 +294,7 @@ class MapsParser(ItemsParser):
     _type_map_key = _type_factory(
         data_file="MapKeys.dat64",
         index_column="BaseItemType",
-        data_mapping=(
-            (
-                "MapTier",
-                {
-                    "template": "map_tier",
-                },
-            ),
-        ),
+        data_mapping=(Column("MapTier", "map_tier"),),
         function=_map_key_extra,
     )
 
@@ -817,58 +783,15 @@ class MapsParser(ItemsParser):
         parsed_args = self.parsed_args
 
         column_map: ColumnMap = (
-            (
-                "Id",
-                {
-                    "template": "id",
-                },
+            Column("Id", "id"),
+            Column("Area2", "area_id", game_id, when=bool),
+            Column("Tier", "tier_0", when=positive),
+            Column(
+                "Connections", "connections", lambda v: [game_id(node) for node in v], when=bool
             ),
-            (
-                "Area2",
-                {
-                    "template": "area_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
-            (
-                "Tier",
-                {
-                    "template": "tier_0",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Connections",
-                {
-                    "template": "connections",
-                    "condition": lambda v: v,
-                    "format": lambda v: [game_id(node) for node in v],
-                },
-            ),
-            (
-                "NotOnAtlas",
-                {
-                    "template": "is_off_atlas",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "DivCards",
-                {
-                    "template": "div_cards",
-                    "condition": lambda v: v,
-                    "format": lambda v: [game_id(card) for card in v],
-                },
-            ),
-            (
-                "Region",
-                {
-                    "template": "region_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: game_id(v),
-                },
-            ),
+            Column("NotOnAtlas", "is_off_atlas", when=bool),
+            Column("DivCards", "div_cards", lambda v: [game_id(card) for card in v], when=bool),
+            Column("Region", "region_id", game_id, when=bool),
         )
 
         nodes = list(self.rr["AtlasNode.dat64"])
@@ -885,7 +808,7 @@ class MapsParser(ItemsParser):
             node_data: dict[str, object] = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(node_data, column_map, node)
+            node_data.update(project(node, column_map))
 
             node_data["series_id"] = game_id(map_series)
 

@@ -46,15 +46,15 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-import sys
 from collections.abc import Iterable
+from pathlib import Path
 
 # 3rd party
 from configobj import ConfigObj
 from validate import Validator
 
 # self
-from PyPoE.cli.core import Msg, console
+from PyPoE.cli.files import atomic_output
 from PyPoE.shared.config.validator import functions
 
 # =============================================================================
@@ -72,7 +72,7 @@ class ConfigError(ValueError):
     pass
 
 
-class SetupError(ValueError):
+class SetupError(ConfigError):
     pass
 
 
@@ -116,6 +116,14 @@ class ConfigHelper(ConfigObj):
         self.validator = Validator()
         self.validator.functions.update(functions)
         self._listeners = {}
+
+    def save(self):
+        """Publish the complete configuration after a successful change."""
+        if self.filename is None:
+            return
+        Path(self.filename).parent.mkdir(parents=True, exist_ok=True)
+        with atomic_output(self.filename, encoding=None) as output:
+            self.write(outfile=output)
 
     @property
     def option(self):
@@ -190,11 +198,6 @@ class ConfigHelper(ConfigObj):
         for the specified key need to be formed and raises an Error if the
         setup is pending. If False this behaviour is disabled
 
-        .. warning::
-            if the specified key is missing this method will shutdown the CLI
-            with an error message to configure the key
-
-
         Parameters
         ----------
         key : str
@@ -211,19 +214,15 @@ class ConfigHelper(ConfigObj):
         ------
         SetupError
             if the setup for the key was not performed
+        ConfigError
+            if the option has no value
         """
-        if safe and key in self.setup:
-            if not self.setup[key]["performed"]:
-                raise SetupError("Setup not performed.")
         try:
             value = self.option[key]
-        except KeyError:
-            console(
-                'Config variable "%s" is not configured. Consider running:' % key, msg=Msg.error
-            )
-            console('config set "%s" "<value>"' % key, msg=Msg.error)
-            console("Exiting...", msg=Msg.error)
-            sys.exit(-1)
+        except KeyError as error:
+            raise ConfigError(f'Configure "{key}" with config set {key} <value>') from error
+        if safe and key in self.setup and not self.is_setup(key):
+            raise SetupError(f'Setup for "{key}" is pending. Run setup perform.')
 
         return self.validator.check(self.optionspec[key], value)
 
@@ -247,15 +246,13 @@ class ConfigHelper(ConfigObj):
         validate.ValidationError
             if the validation of the value failed
         """
+        value = self.validator.check(self.optionspec[key], value)
         if key in self.setup:
             self.setup[key]["performed"] = False
 
-        # Raise ValidationError
-        value = self.validator.check(self.optionspec[key], value)
-
         if key in self._listeners:
             for f in self._listeners[key]:
-                f(key, value, self.option[key])
+                f(key, value, self.option.get(key))
 
         self.option[key] = value
 

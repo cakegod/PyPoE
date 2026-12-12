@@ -21,7 +21,7 @@ Overview
 
 # Python
 import importlib
-from importlib.machinery import SourceFileLoader
+from runpy import run_path
 
 # self
 from PyPoE.poe import constants
@@ -48,13 +48,8 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
     :py:mod:`PyPoE.poe.file.specification.fields` and expose the specification
     with a variable "specification" for this to work properly.
 
-    Since this function is using python imports specifications are
-    automatically cached once loaded. If using a cached version is not desired
-    set the reload parameter to True.
-
-    .. warning::
-        Please note that many usages of the reload function will cause a memory
-        leak since python does not remove old modules from it's cache.
+    Bundled specifications use Python's import cache. A custom file is evaluated
+    in a fresh namespace on each call, independent of other files with the same name.
 
     Parameters
     ----------
@@ -72,8 +67,8 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
 
     Returns
     -------
-    :class:`ConfigObj`
-        returns the ConfigObj of the read file.
+    :class:`PyPoE.poe.file.specification.fields.Specification`
+        The requested table definitions.
 
 
     Raises
@@ -83,10 +78,11 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
     SpecificationError
         if validation is enabled and any issues occur
     """
-    if path is None:
-        if validate is None:
-            validate = False
-
+    if validate is None:
+        validate = path is not None
+    if path is not None:
+        specification = run_path(str(path))["specification"]
+    else:
         if version in (
             constants.VERSION.STABLE,
             constants.VERSION.BETA,
@@ -99,16 +95,11 @@ def load(path=None, version=constants.VERSION.DEFAULT, reload=False, validate=No
             )
         else:
             raise ValueError("Unknown version or version currently not supported: %s" % version)
-    else:
-        if validate is None:
-            validate = True
-
-        module = SourceFileLoader("", path).load_module()
-
-    if reload:
-        importlib.reload(module)
+        if reload:
+            importlib.reload(module)
+        specification = module.specification
 
     if validate:
-        module.specification.validate()
+        specification.validate()
 
-    return module.specification
+    return specification

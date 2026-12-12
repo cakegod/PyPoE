@@ -33,7 +33,6 @@ import os
 
 # Python
 import platform
-import warnings
 
 # =============================================================================
 # Globals
@@ -52,40 +51,21 @@ __version__ = "1.0.0a0"
 
 
 def _get_app_dir():
+    """Resolve the settings path without creating anything on import."""
     osys = platform.system()
     if osys == "Windows":
-        vars = ["APPDATA"]
-        subdir = "PyPoE"
-    elif osys in ["Linux", "Darwin"]:
-        vars = ["HOME", "PWD"]
-        subdir = ".PyPoE"
-    else:
-        raise RuntimeError("Unsupported Operating System")
-
-    dir = None
-    for var in vars:
-        if var not in os.environ:
-            continue
-        dir = os.environ[var]
-        if not os.path.exists(dir):
-            continue
-        break
-
-    if dir is None:
-        raise RuntimeError("Home/user directory not found")
-
-    dir = os.path.join(dir, subdir)
-    if not os.path.exists(dir):
-        os.mkdir(dir)
-
-    return dir
+        return os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PyPoE")
+    for variable in ("HOME", "PWD"):
+        directory = os.environ.get(variable)
+        if directory and os.path.isdir(directory):
+            return os.path.join(directory, ".PyPoE")
+    return os.path.join(os.path.expanduser("~"), ".PyPoE")
 
 
 # =============================================================================
 # Init
 # =============================================================================
 
-warnings.simplefilter("default", DeprecationWarning)
 APP_DIR = _get_app_dir()
 DIR = os.path.join(os.path.dirname(__file__))
 DATA_DIR = os.path.join(DIR, "_data")

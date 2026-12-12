@@ -35,18 +35,25 @@ See PyPoE/LICENSE
 import os
 import posixpath
 import traceback
-import warnings
-from collections import OrderedDict, defaultdict
-from typing import Dict, List, Union
+from collections import OrderedDict
+from functools import partial
+
+from PyPoE.cli.core import Msg, console
+from PyPoE.cli.exporter.poe2wiki import parser
+from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import SKILL
+from PyPoE.cli.exporter.wiki_common.columns import SkillColumn
 
 # Self
-from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.poe2wiki import parser
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
-from PyPoE.poe.file.stat_filters import StatFilterFile
-from PyPoE.poe.file.translations import StatValue, TranslationFile
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.skills import (
+    write_level,
+    write_quality,
+    write_summary,
+)
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 from PyPoE.poe.sim.poe2formula import gem_stat_requirement
+from PyPoE.poe.sim.skills import skill_progression, skill_rows
 
 # =============================================================================
 # Globals
@@ -66,95 +73,10 @@ __all__ = ["SkillHandler"]
 
 class SkillHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("skill", help="Skill data Exporter")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        skill_sub = self.parser.add_subparsers()
-
-        s_id = skill_sub.add_parser(
-            "by_id",
-            help="Extract skill information by id.",
-        )
-        self.add_default_parsers(
-            parser=s_id,
-            cls=SkillParser,
-            func=SkillParser.by_id,
-        )
-        s_id.add_argument(
-            "skill_id",
-            help="Id of the area, can be specified multiple times.",
-            nargs="+",
-        )
-
-        # by row ID
-        s_rid = skill_sub.add_parser("by_row", help="Extract skills by rowid.")
-        self.add_default_parsers(
-            parser=s_rid,
-            cls=SkillParser,
-            func=SkillParser.by_rowid,
-        )
-        s_rid.add_argument(
-            "start",
-            help="Starting index",
-            nargs="?",
-            type=int,
-            default=0,
-        )
-        s_rid.add_argument(
-            "end",
-            nargs="?",
-            help="Ending index",
-            type=int,
-        )
-
-        # by skill name
-        s_name = skill_sub.add_parser("by_name", help="Extract skills by active skill name.")
-        self.add_default_parsers(
-            parser=s_name,
-            cls=SkillParser,
-            func=SkillParser.by_name,
-        )
-        s_name.add_argument(
-            "name",
-            help=(
-                "Visible name (i.e. the name you see in game). Can be "
-                "specified multiple times. If not specified all named "
-                "skills will be exported"
-            ),
-            nargs="*",
-            type=str,
-        )
-
-        # by gem name
-        s_gem = skill_sub.add_parser("by_gem", help="Extract skills by gem name.")
-        self.add_default_parsers(
-            parser=s_gem,
-            cls=SkillParser,
-            func=SkillParser.by_gem,
-        )
-        s_gem.add_argument(
-            "name",
-            help=(
-                "Visible name (i.e. the name you see in game). Can be "
-                "specified multiple times. If not specified all named "
-                "skills will be exported"
-            ),
-            nargs="*",
-            type=str,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "--allow-skill-gems",
-            action="store_true",
-            help="Disable the check that prevents skill gems skill from being exported.",
-            dest="allow_skill_gems",
-        )
+        SKILL.register(self, sub_parser, SkillParser)
 
 
-class WikiCondition(parser.WikiCondition):
+class SkillTemplate(WikiTemplate):
     COPY_KEYS = (
         "skill_screenshot",
         "skill_screenshot_file",
@@ -176,148 +98,50 @@ class SkillParserShared(parser.BaseParser):
         "GrantedEffectStatSets.datc64",
     ]
 
-    # Fields to copy from GrantedEffectsPerLevel.dat64
-    _GEPL_COPY = (
-        "Level",
-        "CostMultiplier",
-        "CostAmounts",
-        "VaalSouls",
-        "VaalStoredUses",
-        "SoulGainPreventionDuration",
-        "Cooldown",
-        "StoredUses",
-        "AttackSpeedMultiplier",
-        "Reservation",
-        "AttackTime",
-    )
-
-    # Fields to copy from GrantedEffectStatSetsPerLevel.dat64
-    _GESSPL_COPY = (
-        "SpellCritChance",
-        "AttackCritChance",
-        "BaseMultiplier",
-    )
-
     _SKILL_COLUMN_MAP = (
-        (
+        SkillColumn(
             "CostAmounts",
-            {
-                "template": "cost_amounts",
-                "default": [],
-                "condition": lambda v: v and v[0] is not None,
-                "format": lambda v: ",".join(map(str, v)),
-            },
+            "cost_amounts",
+            lambda v: ",".join(map(str, v)),
+            when=lambda v: v and v[0] is not None,
+            default=[],
         ),
-        (
-            "CostMultiplier",
-            {
-                "template": "cost_multiplier",
-                "format": lambda v: "{0:n}".format(v),
-                "skip_active": True,
-            },
+        SkillColumn("CostMultiplier", "cost_multiplier", "{0:n}".format, support_only=True),
+        SkillColumn("StoredUses", "stored_uses", "{0:n}".format, when=bool, default=0),
+        SkillColumn(
+            "Cooldown", "cooldown", lambda v: "{0:n}".format(v / 1000), when=bool, default=0
         ),
-        (
-            "StoredUses",
-            {
-                "template": "stored_uses",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "Cooldown",
-            {
-                "template": "cooldown",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-        (
-            "VaalSouls",
-            {
-                "template": "vaal_souls_requirement",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "VaalStoredUses",
-            {
-                "template": "vaal_stored_uses",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
+        SkillColumn("VaalSouls", "vaal_souls_requirement", "{0:n}".format, when=bool, default=0),
+        SkillColumn("VaalStoredUses", "vaal_stored_uses", "{0:n}".format, when=bool, default=0),
+        SkillColumn(
             "SoulGainPreventionDuration",
-            {
-                "template": "vaal_soul_gain_prevention_time",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
+            "vaal_soul_gain_prevention_time",
+            lambda v: "{0:n}".format(v / 1000),
+            when=bool,
+            default=0,
         ),
-        (
+        SkillColumn(
             "SpellCritChance",
-            {
-                "template": "critical_strike_chance",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 100),
-            },
+            "critical_strike_chance",
+            lambda v: "{0:n}".format(v / 100),
+            when=bool,
+            default=0,
         ),
-        (
+        SkillColumn(
             "AttackCritChance",
-            {
-                "template": "critical_strike_chance",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 100),
-            },
+            "critical_strike_chance",
+            lambda v: "{0:n}".format(v / 100),
+            when=bool,
+            default=0,
         ),
-        (
-            "BaseMultiplier",
-            {
-                "template": "damage_multiplier",
-                "format": lambda v: "{0:n}".format(v / 100 + 100),
-            },
+        SkillColumn("BaseMultiplier", "damage_multiplier", lambda v: "{0:n}".format(v / 100 + 100)),
+        SkillColumn(
+            "AttackSpeedMultiplier", "attack_speed_multiplier", lambda v: "{0:n}".format(v + 100)
         ),
-        (
-            "AttackSpeedMultiplier",
-            {
-                "template": "attack_speed_multiplier",
-                "format": lambda v: "{0:n}".format(v + 100),
-            },
-        ),
-        (
-            "BaseDuration",
-            {
-                "template": "duration",
-                "default": 0,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
-        ),
-        (
-            "Reservation",
-            {
-                "template": "spirit_reservation_flat",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v),
-            },
-        ),
-        (
-            "AttackTime",
-            {
-                "template": "attack_time",
-                "default": 0,
-                "condition": lambda v: v,
-                "format": lambda v: "{0:n}".format(v / 1000),
-            },
+        SkillColumn("BaseDuration", "duration", lambda v: "{0:n}".format(v / 1000), default=0),
+        SkillColumn("Reservation", "spirit_reservation_flat", "{0:n}".format, when=bool, default=0),
+        SkillColumn(
+            "AttackTime", "attack_time", lambda v: "{0:n}".format(v / 1000), when=bool, default=0
         ),
     )
 
@@ -327,107 +151,6 @@ class SkillParserShared(parser.BaseParser):
         "GrantedEffectHardmode",
         "GrantedEffect2Hardmode",
     ]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._skill_stat_filters = None
-
-    @property
-    def skill_stat_filter(self):
-        """
-
-        Returns
-        -------
-        StatFilterFile
-        """
-        if self._skill_stat_filters is None:
-            self._skill_stat_filters = StatFilterFile()
-            self._skill_stat_filters.read(
-                self.file_system.get_file("Metadata/StatDescriptions/skillpopup_stat_filters.txt")
-            )
-
-        return self._skill_stat_filters
-
-    def _write_stats(self, infobox, stats_and_values, global_prefix):
-        for i, val in enumerate(stats_and_values):
-            prefix = "%sstat%s_" % (global_prefix, (i + 1))
-            infobox[prefix + "id"] = val[0]
-            infobox[prefix + "value"] = val[1]
-
-    def _translate_stats(
-        self,
-        stats,
-        values: Union[List[StatValue], Dict[str, StatValue]],
-        trans_file: TranslationFile,
-        data: defaultdict,
-        stat_order: defaultdict,
-    ) -> OrderedDict:
-        stats_output: OrderedDict[str, None] = OrderedDict()
-
-        trans_rslt = trans_file.get_translation(
-            tags=stats,
-            values=values,
-            full_result=True,
-            lang=config.get_option("language"),
-        )
-        data["_tr"] = trans_rslt
-
-        data["stats"] = {}
-
-        for j, stats in enumerate(trans_rslt.found_ids):
-            values = list(trans_rslt.values[j])
-            stats = list(stats)
-            values_parsed = list(trans_rslt.values_parsed[j])
-            # Skip zero stats again, since some translations might
-            # provide them
-            while True:
-                try:
-                    index = values.index(0)
-                except ValueError:
-                    break
-
-                try:
-                    del values[index]
-                except IndexError:
-                    pass
-
-                try:
-                    del values_parsed[index]
-                except IndexError:
-                    pass
-
-                try:
-                    del stats[index]
-                except IndexError:
-                    pass
-            if trans_rslt.values[j] == 0:
-                continue
-            k = "__".join(stats)
-            stats_output[k] = None
-            data["stats"]["__".join(stats)] = {
-                "line": trans_rslt.found_lines[j],
-                "stats": stats,
-                "values": values,
-                "values_parsed": values_parsed,
-            }
-            stat_order[k] = trans_rslt.tf_indices[j]
-        for stat, value in trans_rslt.missing:
-            warnings.warn(f"Missing translation for {stat}")
-            stats_output[stat] = None
-            data["stats"][stat] = {
-                "line": "",
-                "stats": [
-                    stat,
-                ],
-                "values": [
-                    value,
-                ],
-                "values_parsed": [
-                    value,
-                ],
-            }
-            stat_order[stat] = -1
-        return stats_output
 
     def _skill(
         self,
@@ -440,25 +163,6 @@ class SkillParserShared(parser.BaseParser):
     ):
         if msg_name is None:
             msg_name = gra_eff["Id"]
-
-        stat_set = gra_eff["StatSet"]
-
-        gra_eff_per_lvl = []
-        for row in self.rr["GrantedEffectsPerLevel.dat64"]:
-            if row["GrantedEffect"] == gra_eff:
-                gra_eff_per_lvl.append(row)
-
-        gra_eff_stats_pl = []
-        for row in self.rr["GrantedEffectStatSetsPerLevel.dat64"]:
-            if row["StatSet"] == stat_set:
-                gra_eff_stats_pl.append(row)
-
-        if (not gra_eff_per_lvl) and (not gra_eff_stats_pl):
-            console('No level progression found for "%s". Skipping.' % msg_name, msg=Msg.error)
-            return
-
-        gra_eff_per_lvl.sort(key=lambda x: x["Level"])
-        gra_eff_stats_pl.sort(key=lambda x: x["GemLevel"])
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -482,171 +186,18 @@ class SkillParserShared(parser.BaseParser):
         else:
             tf = self.tc["gem_stat_descriptions.csd"]
 
-        # reformat the datas we need
-        level_data = []
-        stat_key_order = {
-            "stats": OrderedDict(),
-        }
-
-        stat_order = defaultdict()
-
-        # GrantedEffectStatSets.dat64
-        const_stats = [untr_stat["Id"] for untr_stat in stat_set["ConstantStats"]]
-        impl_stats = [untr_stat["Id"] for untr_stat in stat_set["ImplicitStats"]]
-        const_stat_vals = stat_set["ConstantStatsValues"]
-        impl_stat_vals = [1 for i in range(len(impl_stats))]
-
-        # Copy per-level stats into level_data
-        for i, lvl_stats in enumerate(gra_eff_stats_pl):
-            data = defaultdict(lambda: None)
-            if len(gra_eff_per_lvl) > i:
-                lvl_effects = gra_eff_per_lvl[i]
-            else:
-                lvl_effects = None
-                warnings.warn(
-                    f'GrantedEffectsPerLevel is missing level {lvl_stats["GemLevel"]} which'
-                    " GrantedEffectStatSetsPerLevel has."
-                )
-
-            if lvl_effects is not None and lvl_effects["Level"] != lvl_stats["GemLevel"]:
-                lvl_effects = None
-                warnings.warn(
-                    f'GrantedEffectsPerLevel is missing level {lvl_stats["GemLevel"]} which'
-                    " GrantedEffectStatSetsPerLevel has."
-                )
-
-            stats = [
-                r["Id"]
-                for stat_index, r in enumerate(lvl_stats["FloatStats"])
-                if stat_index < len(lvl_stats["BaseResolvedValues"])
-            ] + [r["Id"] for r in lvl_stats["AdditionalStats"]]
-            values = defaultdict(lambda: 0)
-            for k, v in zip(
-                stats + const_stats + impl_stats,
-                lvl_stats["BaseResolvedValues"]
-                + lvl_stats["AdditionalStatsValues"]
-                + const_stat_vals
-                + impl_stat_vals,
-            ):
-                values[k] = values[k] + v
-
-            # Remove 0 (unused) stats
-            # This will remove all +0 gem level entries.
-            stats = [stat for stat in stats if values[stat]]
-
-            translated_stats = self._translate_stats(
-                stats,
-                values,
-                tf,
-                data,
-                stat_order,
-            )
-            for tr_stat in translated_stats.keys():
-                stat_key_order["stats"][tr_stat] = translated_stats[tr_stat]
-
-            if lvl_effects is not None:
-                for column in self._GEPL_COPY:
-                    data[column] = lvl_effects[column]
-
-            for column in self._GESSPL_COPY:
-                data[column] = lvl_stats[column]
-
-            level_data.append(data)
-
-        max_level = len(level_data) if max_level is None else min(max_level, len(level_data))
-
-        # Find static & dynamic stats..
-
-        static = {
-            # columns are standard attributes that every skill has
-            "columns": set(self._GEPL_COPY + self._GESSPL_COPY),
-            # stats are specific to this skill
-            "stats": OrderedDict(stat_key_order["stats"]),
-            "stat_keys": set(),
-        }
-        dynamic = {
-            "columns": set(),
-            "stats": OrderedDict(),
-            "stat_keys": set(),
-        }
-
-        # Grab the data from the first row of per-level gem data.
-        last = level_data[0]
-
-        for data in level_data[1:]:
-            for key in list(static["columns"]):
-                in_last = key in last
-                in_data = key in data
-                if not in_last and not in_data:
-                    continue
-                if in_last != in_data or last[key] != data[key]:
-                    static["columns"].remove(key)
-                    dynamic["columns"].add(key)
-            for key in list(static["stats"]):
-                in_last = key in last["stats"]
-                in_data = key in data["stats"]
-                if not in_last and not in_data:
-                    continue
-
-                # Consider a stat dynamic if it changes presence
-                # or value between levels.
-                if in_last != in_data or (
-                    last["stats"][key]["values"] != data["stats"][key]["values"]
-                ):
-                    del static["stats"][key]
-                    dynamic["stats"][key] = None
-                    dynamic["stat_keys"].update(
-                        last["stats"].get(key, data["stats"].get(key))["stats"]
-                    )
-            last = data
-
-        # GrantedEffectStatSets.dat64
-        const_data = defaultdict()
-        const_tr_stats = self._translate_stats(
-            [stat for stat in const_stats + impl_stats if stat not in dynamic["stat_keys"]],
-            dict(zip(const_stats + impl_stats, const_stat_vals + impl_stat_vals)),
-            tf,
-            const_data,
-            stat_order,
-        )
-
-        # Later code that generates the infobox expects static stats to be in static,
-        # and to have values in level 0 of the gem.
-        # It also expects them to be in the master list in stat_key_order
-        for tr_stat in const_tr_stats.keys():
-            static["stats"][tr_stat] = const_tr_stats[tr_stat]
-            static["stat_keys"].update(const_data["stats"][tr_stat]["stats"])
-            level_data[0]["stats"][tr_stat] = const_data["stats"][tr_stat]
-            stat_key_order["stats"][tr_stat] = const_tr_stats[tr_stat]
-
-        stat_key_order["stats"] = OrderedDict(
-            sorted(
-                sorted(stat_key_order["stats"].items(), key=lambda item: item[0]),
-                key=lambda item: stat_order[item[0]],
-            )
-        )
-
-        # Copy BaseDuration Data to skill_level's 'BaseDuration' node where the infobox expects it
-        # Add 'BaseDuration' to the list of dynamic columns.
-        if "base_skill_effect_duration" in dynamic["stats"].keys():
-            dynamic["columns"].add("BaseDuration")
-            for row in level_data:
-                if "base_skill_effect_duration" in row["stats"]:
-                    row["BaseDuration"] = row["stats"]["base_skill_effect_duration"]["values"][0]
-        elif "base_skill_effect_duration" in static["stats"].keys():
-            static["columns"].add("BaseDuration")
-            level_data[0]["BaseDuration"] = level_data[0]["stats"]["base_skill_effect_duration"][
-                "values"
-            ][0]
-
-        #
-        # Output handling for gem infobox
-        #
+        translate = partial(tf.get_translation, lang=self.lang)
+        fields = tuple(column.source for column in self._SKILL_COLUMN_MAP)
+        rows = skill_rows(self.rr, gra_eff, fields, carry_forward=False)
+        progression = skill_progression(rows, gra_eff["StatSet"], translate, max_level)
+        if not progression:
+            console(f'No level progression found for "{msg_name}". Skipping.', msg=Msg.warning)
+            return
 
         # From ActiveSkills.dat64
         if act_skill:
             if act_skill["Description"]:
-                infobox["gem_description"] = parser.process_keywords(
+                infobox["gem_description"] = self.process_keywords(
                     "<br>".join(act_skill["Description"].splitlines())
                 )
             if act_skill["DisplayedName"]:
@@ -670,7 +221,7 @@ class SkillParserShared(parser.BaseParser):
                             break
                     reqiured_eq = ", ".join(wieldable)
 
-                infobox["equipment_requirement"] = parser.process_keywords(reqiured_eq)
+                infobox["equipment_requirement"] = self.process_keywords(reqiured_eq)
 
         # From GrantedEffects.dat64
         infobox["skill_id"] = gra_eff["Id"]
@@ -685,282 +236,43 @@ class SkillParserShared(parser.BaseParser):
             # cost_types are static so no need for 'static_'?
             # infobox["cost_types"] = ",".join(ct["Id"] for ct in gra_eff["CostTypes"])
 
-        if max_level > 1:
-            infobox["max_level"] = max_level
+        if progression.max_level > 1:
+            infobox["max_level"] = progression.max_level
 
-        #
-        # Quality stats
-        #
-        qual_stats = []
-        for row in self.rr["GrantedEffectQualityStats.dat64"]:
-            if row["GrantedEffectsKey"] == gra_eff:
-                qual_stats.append(row)
+        quality = self.rr["GrantedEffectQualityStats.dat64"].lookup("GrantedEffectsKey", gra_eff)
+        for row in quality:
+            write_quality(infobox, row, translate, self.process_keywords, restriction="gem_quality")
+        write_summary(
+            infobox,
+            progression.summary,
+            self._SKILL_COLUMN_MAP,
+            self.process_keywords,
+            gra_eff["IsSupport"],
+        )
 
-        for row in qual_stats:
-            prefix = "quality_type1_"
+        requirements = ()
+        if not gra_eff["IsSupport"] and skill_gem:
+            experience = self.rr["ItemExperiencePerLevel.dat64"].index_for("ItemExperienceType")
+            requirements = experience.get(skill_gem["ItemExperienceType"], ())
 
-            # Quality stat data
-            stat_ids = [r["Id"] for r in row["StatsKeys"]]
-
-            abs_stats = [abs(v) for v in row["StatsValuesPermille"]]
-            lowest = max(50, min(1000, min(abs_stats)))
-            breakpoints = [
-                str(v) for v in sorted(set(1000 / v for v in abs_stats if v and v < 1000))
-            ]
-
-            bp_tr = tf.get_translation(
-                tags=stat_ids,
-                values=[v / lowest for v in row["StatsValuesPermille"]],
-                full_result=True,
-                lang=config.get_option("language"),
-                restriction="gem_quality",
-            )
-            q40_tr = tf.get_translation(
-                tags=stat_ids,
-                values=[v / 25 for v in row["StatsValuesPermille"]],
-                full_result=True,
-                lang=config.get_option("language"),
-                restriction="gem_quality",
-            )
-
-            # Use the translation that shows the most values
-            # e.g. "(5-100)% chance to not pierce" rather than "Cannot pierce"
-            qtr = (
-                q40_tr
-                if sum(len(ts.tags) for ts in q40_tr.string_instances)
-                >= sum(len(ts.tags) for ts in bp_tr.string_instances)
-                else bp_tr
-            )
-
-            lines = []
-            for ts in qtr.string_instances:
-                values = []
-                for stat_id in ts.translation.ids:
-                    try:
-                        v = row["StatsValuesPermille"][stat_ids.index(stat_id)]
-                        values.append((v / 1000, v / 50))
-                    except ValueError:
-                        values.append(0)
-                lines.extend(
-                    ts.format_string(
-                        values=values,
-                        is_range=[bool(v) for v in values],
-                        custom_formatter=str,
-                    ).string.split("\n")
-                )
-
-            infobox[prefix + "stat_text"] = parser.process_keywords(self._format_lines(lines))
-            if breakpoints:
-                infobox[prefix + "breakpoints"] = ",".join(breakpoints)
-
-            self._write_stats(
-                infobox,
-                zip(stat_ids, row["StatsValuesPermille"]),
-                prefix,
-            )
-
-        #
-        # Special Static Stats like Costs or Duration
-        #
-
-        # Don't add columns that are zero/default
-        for column, column_data in self._SKILL_COLUMN_MAP:
-            if column not in static["columns"]:
-                continue
-
-            default = column_data.get("default")
-            if column in gra_eff_per_lvl[0].keys():
-                raw_value = gra_eff_per_lvl[0][column]
-            elif column in gra_eff_stats_pl[0].keys():
-                raw_value = gra_eff_stats_pl[0][column]
-            else:
-                raw_value = level_data[0][column]
-
-            if default is not None and raw_value == column_data["default"]:
-                continue
-
-            df = column_data.get("skip_active")
-            if df is not None and not gra_eff["IsSupport"]:
-                continue
-            infobox["static_" + column_data["template"]] = column_data["format"](raw_value)
-
-        # Normal stats
-        # TODO: Loop properly - some stats not available at level 0
-        stats = []
-        values = []
-        lines = []
-        for key in stat_key_order["stats"]:
-            if key in static["stats"]:
-                try:
-                    sdict = level_data[0]["stats"][key]
-                except KeyError:
-                    sdict = level_data[-1]["stats"][key]
-                line = (
-                    None
-                    if any(stat_key in dynamic["stat_keys"] for stat_key in sdict["stats"])
-                    else sdict["line"]
-                )
-                stats.extend(sdict["stats"])
-                values.extend(sdict["values"])
-            elif key in dynamic["stats"]:
-                try:
-                    stat_dict_max = level_data[max_level - 1]["stats"][key]
-                except (KeyError, IndexError):
-                    maxerr = True
-                else:
-                    maxerr = False
-
-                # Stat was 0
-                try:
-                    stat_dict = level_data[0]["stats"][key]
-                except (KeyError, IndexError):
-                    minerr = True
-                else:
-                    minerr = False
-
-                if not maxerr and not minerr:
-                    stat_ids = stat_dict["stats"]
-                elif maxerr and not minerr:
-                    stat_ids = stat_dict["stats"]
-                    stat_dict_max = {"values": [0] * len(stat_ids)}
-                elif not maxerr and minerr:
-                    stat_ids = stat_dict_max["stats"]
-                    stat_dict = {"values": [0] * len(stat_ids)}
-                elif maxerr and minerr:
-                    console(
-                        f'{msg_name} - Neither min or max level value available for "{key}".'
-                        " Investigate.",
-                        msg=Msg.warning,
-                    )
-                    continue
-
-                tr_values = []
-                for j, value in enumerate(stat_dict["values"]):
-                    tr_values.append((value, stat_dict_max["values"][j]))
-
-                # Should only be one
-                line = tf.get_translation(stat_ids, tr_values, lang=config.get_option("language"))
-                line = line[0] if line else ""
-
-            if line:
-                lines.append(line)
-
-        self._write_stats(infobox, zip(stats, values), "static_")
-
-        # Add the attack damage stat from the game data
-        if act_skill:
-            field_stats = (
-                # (
-                #     ('DamageEffectiveness', ),
-                #     ('active_skill_attack_damage_final_permyriad', ),
-                #     0,
-                # ),
-                # (
-                #     ('BaseMultiplier', ),
-                #     ('active_skill_attack_damage_final_permyriad', ),
-                #     0,
-                # ),
-                # (
-                #    ('BaseDuration', ),
-                #    ('base_skill_effect_duration', ),
-                #    0,
-                # ),
-            )
-            added = []
-            for value_keys, tags, default in field_stats:
-                values = [
-                    (level_data[0][key], level_data[max_level - 1][key]) for key in value_keys
-                ]
-                # Account for default (0 = 100%)
-                if values[0] != default:
-                    added.extend(
-                        tf.get_translation(
-                            tags=tags,
-                            values=values,
-                            lang=config.get_option("language"),
-                        )
-                    )
-
-            if added:
-                lines = added + lines
-
-        infobox["stat_text"] = parser.process_keywords(self._format_lines(lines))
-
-        #
-        # Output handling for progression
-        #
-
-        # Body
-        for i, row in enumerate(level_data):
-            # Break for now (only up to lvl 20) TODO: Remove
-            if i == 20:
-                break
-            prefix = "level%s" % (i + 1)
-            infobox[prefix] = row["Level"]
+        # PoE 2 wiki pages show the first 20 levels.
+        for i, level in enumerate(progression.levels[:20]):
+            prefix = f"level{i + 1}"
+            infobox[prefix] = level.number
             prefix += "_"
-
-            # Level and attribute requirements
-            if not gra_eff["IsSupport"]:
-                if "ItemExperienceType" not in self.rr["ItemExperiencePerLevel.dat64"].index:
-                    self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
-
-                try:
-                    req_levels = self.rr["ItemExperiencePerLevel.dat64"].index[
-                        "ItemExperienceType"
-                    ][skill_gem["ItemExperienceType"]]
-                except KeyError:
-                    return True
-
-                infobox[prefix + "level_requirement"] = req_levels[i]["Level"]
-
-                # attributes
-                if skill_gem:
-                    attr_map = {
-                        "Str": "strength_requirement",
-                        "Int": "intelligence_requirement",
-                        "Dex": "dexterity_requirement",
-                    }
-                    for attr in ("Str", "Dex", "Int"):
-                        if skill_gem[attr]:
-                            infobox[prefix + attr_map[attr]] = gem_stat_requirement(
-                                req_levels[i]["Level"], skill_gem[attr]
-                            )
-
-            # Column handling
-            for column, column_data in self._SKILL_COLUMN_MAP:
-                if column not in dynamic["columns"] or row[column] is None:
-                    continue
-                if "condition" in column_data and not column_data["condition"](row[column]):
-                    continue
-                # Removed the check of defaults on purpose, makes sense
-                # to add the info since it is dynamically changed
-                infobox[prefix + column_data["template"]] = column_data["format"](row[column])
-
-            # Stat handling
-            lines = []
-            values = []
-            stats = []
-            for key in stat_key_order["stats"]:
-                if key not in dynamic["stats"]:
-                    continue
-
-                try:
-                    stat_dict = row["stats"][key]
-                # No need to add stat that don't exist at specific levels
-                except KeyError:
-                    continue
-                # Don't add empty lines
-                if stat_dict["line"]:
-                    lines.append(stat_dict["line"])
-                stats.extend(stat_dict["stats"])
-                values.extend(stat_dict["values"])
-            if lines:
-                infobox[prefix + "stat_text"] = parser.strip_keywords(self._format_lines(lines))
-            self._write_stats(
-                infobox,
-                [(s, v) for s, v in zip(stats, values) if s not in static["stat_keys"]],
-                prefix,
-            )
+            if i < len(requirements):
+                required = requirements[i]["Level"]
+                infobox[prefix + "level_requirement"] = required
+                for attr, field in (
+                    ("Str", "strength"),
+                    ("Dex", "dexterity"),
+                    ("Int", "intelligence"),
+                ):
+                    if skill_gem[attr]:
+                        infobox[prefix + field + "_requirement"] = gem_stat_requirement(
+                            required, skill_gem[attr]
+                        )
+            write_level(infobox, prefix, level.stats, self._SKILL_COLUMN_MAP, parser.strip_keywords)
 
 
 class SkillParser(SkillParserShared):
@@ -1020,7 +332,6 @@ class SkillParser(SkillParserShared):
 
     def _effects_from_gems(self, gem_effects):
         gra_eff = OrderedDict()
-        self._SKILL_COLUMN_MAP
         for gem in gem_effects:
             for key in self._GEM_EFFECT_COLUMNS:
                 effect = gem[key]
@@ -1035,7 +346,7 @@ class SkillParser(SkillParserShared):
             self.rr["GemEffects.dat64"].build_index(key)
         self.rr["SkillGems.dat64"].build_index("GemEffects")
         self.rr["ItemExperiencePerLevel.dat64"].build_index("ItemExperienceType")
-        r = ExporterResult()
+        r: list[Export] = []
         for skill in skills:
             data = OrderedDict()
             max_level = None
@@ -1053,7 +364,7 @@ class SkillParser(SkillParserShared):
                 else None
             )
             if gem_effect and gem_effect["SupportText"]:
-                data["gem_description"] = parser.process_keywords(
+                data["gem_description"] = self.process_keywords(
                     "<br>".join(gem_effect["SupportText"].splitlines())
                 )
             if skill_gem:
@@ -1078,22 +389,15 @@ class SkillParser(SkillParserShared):
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 
-            cond = WikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
             if not ("skill_id" in data):
                 continue
-            r.add_result(
-                text=cond,
-                out_file="skill_%s.txt" % data["skill_id"],
-                wiki_page=[
-                    {
-                        "page": "Skill:" + self._format_wiki_title(data["skill_id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Skill updater",
+            r.append(
+                Export(
+                    page="Skill:" + self._format_wiki_title(data["skill_id"]),
+                    filename="skill_%s.txt" % data["skill_id"],
+                    content=SkillTemplate(data, parsed_args.format),
+                    summary="Skill updater",
+                )
             )
 
         return r

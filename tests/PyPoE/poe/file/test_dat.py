@@ -47,6 +47,7 @@ import pytest
 from PyPoE.poe import poe1constants as constants
 from PyPoE.poe.file import dat
 from PyPoE.poe.file.specification import load
+from PyPoE.poe.file.specification.fields import Field, File, Specification
 
 # =============================================================================
 # Setup
@@ -162,7 +163,10 @@ def rr_instance(rr_temp_dir):
 
 
 def test_load():
-    return load(os.path.join(spec_dir, "dat_testspec.py"))
+    spec = load(os.path.join(spec_dir, "dat_testspec.py"))
+    assert spec.sequel == 1
+    assert spec.constants is constants
+    assert "TestSpec.dat" in spec
 
 
 #
@@ -374,7 +378,7 @@ class TestDatValue:
 
 
 def test_dat_file(testspec_dat_file):
-    spec = test_load()
+    spec = load(os.path.join(spec_dir, "dat_testspec.py"))
 
     df = dat.DatFile("TestSpec.dat", specification=spec)
     dr = df.read(testspec_dat_file)
@@ -439,13 +443,21 @@ class TestSpecificationErrors:
             df.read(testspec_dat_file)
         assert e.value.code == dat.SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION
 
-    def test_runtime_rowsize_mismatch(self, rr_temp_dir):
+    def test_runtime_rowsize_mismatch(self):
         spec = load(os.path.join(spec_dir, "runtime_rowsize_mismatch.py"))
         df = dat.DatFile("Main.dat", specification=spec)
+        # A four-byte field cannot be read from a two-byte row.
         with pytest.raises(dat.SpecificationError) as e:
-            df.read(os.path.join(rr_temp_dir, "Data", "Main.dat"), specification=spec)
+            df.read(struct.pack("<IH", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER, specification=spec)
 
         assert e.value.code == dat.SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH
+
+    def test_partial_schema_reads_prefix(self, rr_temp_dir):
+        spec = load(os.path.join(spec_dir, "runtime_rowsize_mismatch.py"))
+        df = dat.DatFile("Main.dat")
+        reader = df.read(os.path.join(rr_temp_dir, "Data", "Main.dat"), specification=spec)
+        assert reader.table_record_length == 24
+        assert [row["One"] for row in reader] == [0, 1, 2]
 
     foreign_key_errors = (
         "runtime_missing_foreign_key1.py",
@@ -514,3 +526,61 @@ class TestRelationalReader:
 
     def test_getitem(self, rr_instance):
         assert rr_instance["Main.dat"] == rr_instance.get_file("Data/Main.dat").reader
+
+    def test_failed_cyclic_load_can_be_retried(self, tmp_path):
+        data = tmp_path / "Data"
+        data.mkdir()
+        spec = Specification(
+            1,
+            {
+                "A.dat": File(
+                    fields=(
+                        Field(name="B", type="int", key="B.dat"),
+                        Field(name="C", type="int", key="C.dat"),
+                    )
+                ),
+                "B.dat": File(fields=(Field(name="A", type="int", key="A.dat"),)),
+                "C.dat": File(fields=(Field(name="Id", type="int"),)),
+            },
+        )
+        (data / "A.dat").write_bytes(struct.pack("<III", 1, 0, 0) + dat.DAT_FILE_MAGIC_NUMBER)
+        (data / "B.dat").write_bytes(struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER)
+        reader = dat.RelationalReader(
+            path_or_file_system=tmp_path, specification=spec, raise_error_on_missing_relation=True
+        )
+        with pytest.raises(dat.SpecificationError, match="C.dat"):
+            reader["A.dat"]
+        assert not reader.files
+        (data / "C.dat").write_bytes(struct.pack("<II", 1, 42) + dat.DAT_FILE_MAGIC_NUMBER)
+        row = reader["A.dat"][0]
+        assert row["B"]["A"] is row
+        assert row["C"]["Id"] == 42
+
+    def test_sequel_language_and_legacy_extension(self, tmp_path):
+        tables = tmp_path / "Data" / "Balance"
+        localized = tables / "French"
+        localized.mkdir(parents=True)
+        spec = Specification(2, {"A.dat": File(fields=(Field(name="Id", type="int"),))})
+        (tables / "A.datc64").write_bytes(struct.pack("<II", 1, 1) + dat.DAT_FILE_MAGIC_NUMBER)
+        (localized / "A.dat64").write_bytes(struct.pack("<II", 1, 2) + dat.DAT_FILE_MAGIC_NUMBER)
+        options = {"specification": spec, "x64": True}
+        reader = dat.RelationalReader(
+            path_or_file_system=tmp_path, language="French", read_options=options
+        )
+        assert options["specification"] is reader.specification
+        assert reader["A.dat64"][0]["Id"] == 2
+        assert reader["Data/Balance/A.datc64"] is reader["A.dat64"]
+        reader = dat.RelationalReader(
+            path_or_file_system=tmp_path, language="German", read_options=options
+        )
+        assert reader["A.dat64"][0]["Id"] == 1
+
+
+def test_empty_and_malformed_table():
+    spec = Specification({"A.dat": File(fields=(Field(name="Id", type="int"),))})
+    df = dat.DatFile("A.dat", spec)
+    empty = df.read(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
+    assert list(empty) == []
+    with pytest.raises(ValueError, match="magic number"):
+        df.read(struct.pack("<II", 1, 42))
+    assert df.reader is empty

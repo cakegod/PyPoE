@@ -40,10 +40,21 @@ Interal API
 import re
 from functools import partialmethod
 
-# self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter.poe2wiki import parser
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import AREA
+from PyPoE.cli.exporter.wiki_common.columns import (
+    Column,
+    id_of,
+    joined_ids,
+    positive,
+    project,
+)
+
+# self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 
 # 3rd-party
 
@@ -59,7 +70,7 @@ __all__ = []
 # =============================================================================
 
 
-class WikiCondition(parser.WikiCondition):
+class AreaTemplate(WikiTemplate):
     COPY_KEYS = (
         "is_underground",
         "entry_text",  # temp
@@ -76,39 +87,8 @@ class WikiCondition(parser.WikiCondition):
 
 
 class AreaCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "area",
-            help="Area exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        area_sub = self.parser.add_subparsers()
-        self.add_default_subparser_filters(
-            sub_parser=area_sub,
-            cls=AreaParser,
-        )
-
-        # Filtering
-        area_filter_parser = area_sub.add_parser("filter", help="Extract areas using filters")
-        self.add_default_parsers(
-            parser=area_filter_parser,
-            cls=AreaParser,
-            func=AreaParser.by_filter,
-        )
-        area_filter_parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter area IDs using a regular expression",
-            type=str,
-            dest="re_id",
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
+    def __init__(self, sub_parser):
+        AREA.register(self, sub_parser, AreaParser)
 
 
 class AreaParser(parser.BaseParser):
@@ -157,39 +137,11 @@ class AreaParser(parser.BaseParser):
     ]
 
     _COPY_KEYS = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "Act",
-            {
-                "template": "act",
-            },
-        ),
-        (
-            "AreaLevel",
-            {
-                "template": "area_level",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "MaxLevel",
-            {
-                "template": "level_restriction_max",
-                "condition": lambda v: v < 100,
-            },
-        ),
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column("Act", "act"),
+        Column("AreaLevel", "area_level", when=positive),
+        Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
         # (
         #    "AreaType_TagsKeys",
         #    {
@@ -198,62 +150,30 @@ class AreaParser(parser.BaseParser):
         #        "format": lambda v: ", ".join([tag["Id"] for tag in v]),
         #    },
         # ),
-        (
-            "Tags",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([tag["Id"] for tag in v]),
-            },
-        ),
-        (
+        Column("Tags", "tags", joined_ids, when=bool),
+        Column(
             "LoadingScreens",
-            {
-                "template": "loading_screen",
-                "condition": lambda v: v,
-                "format": lambda v: (
-                    v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
-                    if v
-                    else ""
-                ),
-            },
+            "loading_screen",
+            lambda v: (
+                v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
+                if v
+                else ""
+            ),
+            when=bool,
         ),
-        (
+        Column(
             "Connections",
-            {
-                "template": "connection_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join(
-                    dict.fromkeys(
-                        [area["Id"] for area in v if area["Id"] not in AreaParser._SKIP_AREAS_BY_ID]
-                    ).keys()
-                ),
-            },
+            "connection_ids",
+            lambda v: ", ".join(
+                dict.fromkeys(
+                    [area["Id"] for area in v if area["Id"] not in AreaParser._SKIP_AREAS_BY_ID]
+                ).keys()
+            ),
+            when=bool,
         ),
-        (
-            "ParentTown",
-            {
-                "template": "parent_area_id",
-                "condition": lambda v: v,
-                "format": lambda v: v["Id"],
-            },
-        ),
-        (
-            "AreaMods",
-            {
-                "template": "modifier_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([mod["Id"] for mod in v]),
-            },
-        ),
-        (
-            "Bosses",
-            {
-                "template": "boss_monster_ids",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([mv["Id"] for mv in v]),
-            },
-        ),
+        Column("ParentTown", "parent_area_id", id_of, when=bool),
+        Column("AreaMods", "modifier_ids", joined_ids, when=bool),
+        Column("Bosses", "boss_monster_ids", joined_ids, when=bool),
         # (
         #    "Monsters_MonsterVarietiesKeys",
         #    {
@@ -271,41 +191,11 @@ class AreaParser(parser.BaseParser):
         #    },
         # ),
         # Booleans
-        (
-            "IsMapArea",
-            {
-                "template": "is_map_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsUniqueMapArea",
-            {
-                "template": "is_unique_map_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsTown",
-            {
-                "template": "is_town_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsHideout",
-            {
-                "template": "is_hideout_area",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "HasWaypoint",
-            {
-                "template": "has_waypoint",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("IsMapArea", "is_map_area", when=bool),
+        Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
+        Column("IsTown", "is_town_area", when=bool),
+        Column("IsHideout", "is_hideout_area", when=bool),
+        Column("HasWaypoint", "has_waypoint", when=bool),
     )
 
     def by_rowid(self, parsed_args):
@@ -339,7 +229,7 @@ class AreaParser(parser.BaseParser):
         return self.export(parsed_args, areas)
 
     def export(self, parsed_args, areas):
-        r = ExporterResult()
+        r: list[Export] = []
 
         console("Removing disabled areas...")
         areas = [a for a in areas if a["Id"] not in self._SKIP_AREAS_BY_ID]
@@ -368,7 +258,7 @@ class AreaParser(parser.BaseParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, area)
+            infobox.update(project(area, self._COPY_KEYS))
 
             # for i, (tag, value) in enumerate(
             #    zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"]), start=1
@@ -389,21 +279,13 @@ class AreaParser(parser.BaseParser):
             if flavour_text:
                 infobox["flavour_text"] = flavour_text.replace("\n", "<br>").replace("\r", "")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file="area_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Area:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Area updater",
+            r.append(
+                Export(
+                    page="Area:" + self._format_wiki_title(infobox["id"]),
+                    filename="area_%s.txt" % infobox["id"],
+                    content=AreaTemplate(infobox, parsed_args.format),
+                    summary="Area updater",
+                )
             )
 
         return r

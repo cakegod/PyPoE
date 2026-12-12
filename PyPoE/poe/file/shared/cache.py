@@ -127,11 +127,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType]):
 
         if files is not None:
             for file in files:
-                try:
-                    read_func(file)
-                except Exception:
-                    print("Error reading", file)
-                    raise
+                read_func(file)
 
     def __getitem__(self, item: str) -> Any:
         """

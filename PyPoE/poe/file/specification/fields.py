@@ -192,6 +192,7 @@ Documentation
 
 # Python
 from collections import OrderedDict
+from collections.abc import Mapping
 from typing import Tuple
 
 # self
@@ -226,10 +227,13 @@ class _Common:
 
 class Specification(dict[str, "File"]):
     """
-    Specification file
+    Tables and constants for one game. Older, mapping-only schemas describe PoE 1.
     """
 
-    def __init__(self, sequel: int, *args, **kwargs):
+    def __init__(self, sequel: int | Mapping = 1, *args, **kwargs):
+        if isinstance(sequel, Mapping):
+            args = (sequel, *args)
+            sequel = 1
         self.sequel = sequel
         self.constants = constants.sequel(sequel)
         super().__init__(*args, **kwargs)
@@ -407,15 +411,7 @@ class File:
             OrderedDict containing the field name as key and a
             :class:`VirtualField` instance as value
         """
-        starting_fields_length = 0
-        if fields is None:
-            self.fields = OrderedDict[str, Field]()
-        else:
-            starting_fields_length = len(fields)
-            self.fields = OrderedDict(((field.name, field) for field in fields))
-        assert starting_fields_length == len(
-            fields
-        ), "Field names must be unique within each file definition."
+        self.fields = OrderedDict((field.name, field) for field in fields or ())
         fields = self.fields
 
         if virtual_fields is None:

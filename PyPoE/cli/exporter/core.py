@@ -1,123 +1,46 @@
-"""
-Exporter Core
+"""Build and run the PyPoE exporter command line."""
 
-Overview
-===============================================================================
-
-+----------+------------------------------------------------------------------+
-| Path     | PyPoE/cli/exporter/core.py                                       |
-+----------+------------------------------------------------------------------+
-| Version  | 1.0.0a0                                                          |
-+----------+------------------------------------------------------------------+
-| Revision | $Id$                  |
-+----------+------------------------------------------------------------------+
-| Author   | Omega_K2                                                         |
-+----------+------------------------------------------------------------------+
-
-Description
-===============================================================================
-
-Exporter main function(s) and entry point.
-
-The following calls are equivalent:
-
-.. code-block:: none
-
-    pypoe_exporter
-    python PyPoE/cli/exporter/core.py
-
-
-Agreement
-===============================================================================
-
-See PyPoE/LICENSE
-
-Documentation
-===============================================================================
-
-.. autofunction:: main
-"""
-
-# =============================================================================
-# Imports
-# =============================================================================
-
-# Python
 import argparse
 
 from PyPoE.cli.core import run
-from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.dat import DatHandler
 from PyPoE.cli.exporter.poe2wiki.core import WikiHandler as WikiHandler2
+from PyPoE.cli.exporter.settings import create_config, get_default_config
 from PyPoE.cli.exporter.wiki.core import WikiHandler
+from PyPoE.cli.exporter.wiki_common.commands import CommandParser
 from PyPoE.cli.handler import ConfigHandler, SetupHandler
-from PyPoE.poe import constants
-
-# self
-from PyPoE.shared.config.validator import IntEnumValidator
-
-# 3rd party
 
 
-# =============================================================================
-# Classes
-# =============================================================================
-
-
-# =============================================================================
-# Functions
-# =============================================================================
+def __getattr__(name):
+    if name == "config":
+        return get_default_config()
+    raise AttributeError(name)
 
 
 def setup_config():
-    config.validator.functions.update(
-        {
-            "is_version": IntEnumValidator(
-                enum=constants.VERSION,
-            ),
-            "is_distributor": IntEnumValidator(
-                enum=constants.DISTRIBUTOR,
-            ),
-        }
-    )
-
-    config.add_option("version", "is_version(default=%s)" % constants.VERSION.DEFAULT.value)
-    config.add_option(
-        "distributor", "is_distributor(default=%s)" % constants.DISTRIBUTOR.DEFAULT.value
-    )
-    config.add_option(
-        "ggpk_path", 'is_directory(default="", exists=True, allow_empty=True, allow_http=True)'
-    )
-    config.add_option(
-        "language",
-        'option("English", "French", "German", "Portuguese",'
-        '"Russian", "Spanish", "Thai", "Simplified Chinese",'
-        '"Traditional Chinese", "Korean", default="English")',
-    )
+    """Initialize the default profile used by callers of the legacy API."""
+    return get_default_config()
 
 
-def main():
-    """
-    Entry point for the CLI PyPoE exporter
-    """
-    # Setup
-    main_parser = argparse.ArgumentParser()
-    main_sub = main_parser.add_subparsers()
+def build_parser(config):
+    """Assemble a command tree without opening game files or connecting to a wiki."""
+    parser = argparse.ArgumentParser()
+    parser.set_defaults(config=config)
+    commands = parser.add_subparsers(parser_class=CommandParser)
+    DatHandler(commands)
+    WikiHandler(commands)
+    WikiHandler2(commands)
+    SetupHandler(commands, config)
+    ConfigHandler(commands, config)
+    parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--mem", type=int, help="Memory limit in MiB (Linux only)")
+    return parser
 
-    setup_config()
 
-    DatHandler(main_sub)
-    WikiHandler(main_sub)
-    WikiHandler2(main_sub)
-    # In that order..
-    SetupHandler(main_sub, config)
-    ConfigHandler(main_sub, config)
-
-    main_parser.add_argument("--quiet", action="store_true")
-    main_parser.add_argument("--mem", type=int, help="Memory limit in bytes (linux only)")
-
-    # Execute
-    run(main_parser, config)
+def main(argv=None, *, config=None):
+    if config is None:
+        config = create_config()
+    run(build_parser(config), config, argv)
 
 
 if __name__ == "__main__":

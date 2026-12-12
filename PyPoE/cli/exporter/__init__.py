@@ -1,59 +1,18 @@
-"""
-GGPK User Interface Classes
+"""Command-line exporters for Path of Exile game data."""
 
-Overview
-===============================================================================
-
-+----------+------------------------------------------------------------------+
-| Path     | PyPoE/cli/exporter/__init__.py                                   |
-+----------+------------------------------------------------------------------+
-| Version  | 1.0.0a0                                                          |
-+----------+------------------------------------------------------------------+
-| Revision | $Id$                  |
-+----------+------------------------------------------------------------------+
-| Author   | Omega_K2                                                         |
-+----------+------------------------------------------------------------------+
-
-Description
-===============================================================================
-
-Creates a qt User Interface to browse GGPK files.
-
-Agreement
-===============================================================================
-
-See PyPoE/LICENSE
-"""
-
-# =============================================================================
-# Imports
-# =============================================================================
-
-# Python
 import os
-import warnings
 
-# 3rd-Party
-from colorama import init
-
-# self
 from PyPoE import APP_DIR
-from PyPoE.cli.config import ConfigHelper
-from PyPoE.cli.core import OutputHook
-
-# =============================================================================
-# Globals
-# =============================================================================
 
 __all__ = ["CONFIG_PATH", "config"]
 
 CONFIG_PATH = os.path.join(APP_DIR, "exporter.conf")
 
-config = ConfigHelper(infile=CONFIG_PATH)
 
-# =============================================================================
-# Init
-# =============================================================================
+def __getattr__(name):
+    # Preserve the historical import for integrations using the default profile.
+    if name == "config":
+        from PyPoE.cli.exporter.settings import get_default_config
 
-init()
-OutputHook(warnings.showwarning)
+        return get_default_config()
+    raise AttributeError(name)

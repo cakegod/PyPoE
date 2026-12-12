@@ -32,13 +32,17 @@ Documentation
 
 # Python
 import re
-from collections import OrderedDict
 from functools import partialmethod
 
-# Self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter.wiki import parser
-from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import MONSTER
+from PyPoE.cli.exporter.wiki_common.columns import Column, id_of, joined_ids, project
+
+# Self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 
 # =============================================================================
 # Globals
@@ -51,16 +55,16 @@ __all__ = []
 # =============================================================================
 
 
-class MonsterWikiCondition(parser.WikiCondition):
+class MonsterTemplate(WikiTemplate):
     COPY_KEYS = (
         "main_page",
         "release_version",
         "screenshot_ext",
     )
     COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
-        "mod_ids": parser.WikiCondition.tagsets_equal,
-        "skill_ids": parser.WikiCondition.tagsets_equal,
+        "tags": WikiTemplate.tagsets_equal,
+        "mod_ids": WikiTemplate.tagsets_equal,
+        "skill_ids": WikiTemplate.tagsets_equal,
     }
 
     NAME = "Monster"
@@ -70,82 +74,7 @@ class MonsterWikiCondition(parser.WikiCondition):
 
 class MonsterCommandHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "monster",
-            help="Monster exporter (non-lua)",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        sub = self.parser.add_subparsers()
-
-        # By id
-        a_id = sub.add_parser("id", help="Extract monsters by their metadata id.")
-        self.add_default_parsers(
-            parser=a_id,
-            cls=MonsterParser,
-            func=MonsterParser.by_id,
-        )
-        a_id.add_argument(
-            "monster_id",
-            help="Monster id",
-            nargs="+",
-        )
-
-        # by name
-        a_name = sub.add_parser("name", help="Extract areas by their name.")
-        self.add_default_parsers(
-            parser=a_name,
-            cls=MonsterParser,
-            func=MonsterParser.by_name,
-        )
-        a_name.add_argument(
-            "monster_name",
-            help="Visible name of the area (localized), can be specified multiple times.",
-            nargs="+",
-        )
-
-        # by row ID
-        a_rid = sub.add_parser("rowid", help="Extract monsters by rowid.")
-        self.add_default_parsers(
-            parser=a_rid,
-            cls=MonsterParser,
-            func=MonsterParser.by_rowid,
-        )
-        a_rid.add_argument(
-            "start",
-            help="Starting index",
-            nargs="?",
-            type=int,
-            default=0,
-        )
-        a_rid.add_argument(
-            "end",
-            nargs="?",
-            help="Ending index",
-            type=int,
-        )
-
-        # filtering
-        a_filter = sub.add_parser("filter", help="Extract monsters using filters.")
-        self.add_default_parsers(
-            parser=a_filter,
-            cls=MonsterParser,
-            func=MonsterParser.by_filter,
-        )
-
-        a_filter.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
+        MONSTER.register(self, sub_parser, MonsterParser)
 
 
 class MonsterParser(parser.BaseParser):
@@ -159,123 +88,24 @@ class MonsterParser(parser.BaseParser):
         error_msg="Several monsters have not been found:\n%s",
     )
 
-    _COPY_KEYS = OrderedDict(
-        (
-            (
-                "Id",
-                {
-                    "template": "metadata_id",
-                },
-            ),
-            (
-                "MonsterTypesKey",
-                {
-                    "template": "monster_type_id",
-                    "format": lambda v: v["Id"],
-                },
-            ),
-            (
-                "ModsKeys",
-                {
-                    "template": "mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "Part1_ModsKeys",
-                {
-                    "template": "part1_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "Part2_ModsKeys",
-                {
-                    "template": "part2_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "Endgame_ModsKeys",
-                {
-                    "template": "endgame_mod_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "TagsKeys",
-                {
-                    "template": "tags",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "GrantedEffectsKeys",
-                {
-                    "template": "skill_ids",
-                    "format": lambda v: ", ".join([r["Id"] for r in v]),
-                },
-            ),
-            (
-                "Name",
-                {
-                    "template": "name",
-                },
-            ),
-            (
-                "ObjectSize",
-                {
-                    "template": "size",
-                },
-            ),
-            (
-                "MinimumAttackDistance",
-                {
-                    "template": "minimum_attack_distance",
-                },
-            ),
-            (
-                "MaximumAttackDistance",
-                {
-                    "template": "maximum_attack_distance",
-                },
-            ),
-            (
-                "ModelSizeMultiplier",
-                {
-                    "template": "model_size_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "ExperienceMultiplier",
-                {
-                    "template": "experience_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "DamageMultiplier",
-                {
-                    "template": "damage_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "LifeMultiplier",
-                {
-                    "template": "health_multiplier",
-                    "format": lambda v: v / 100,
-                },
-            ),
-            (
-                "AttackSpeed",
-                {
-                    "template": "attack_speed",
-                    "format": lambda v: v / 1000,
-                },
-            ),
-        )
+    _COPY_KEYS = (
+        Column("Id", "metadata_id"),
+        Column("MonsterTypesKey", "monster_type_id", id_of),
+        Column("ModsKeys", "mod_ids", joined_ids),
+        Column("Part1_ModsKeys", "part1_mod_ids", joined_ids),
+        Column("Part2_ModsKeys", "part2_mod_ids", joined_ids),
+        Column("Endgame_ModsKeys", "endgame_mod_ids", joined_ids),
+        Column("TagsKeys", "tags", joined_ids),
+        Column("GrantedEffectsKeys", "skill_ids", joined_ids),
+        Column("Name", "name"),
+        Column("ObjectSize", "size"),
+        Column("MinimumAttackDistance", "minimum_attack_distance"),
+        Column("MaximumAttackDistance", "maximum_attack_distance"),
+        Column("ModelSizeMultiplier", "model_size_multiplier", lambda v: v / 100),
+        Column("ExperienceMultiplier", "experience_multiplier", lambda v: v / 100),
+        Column("DamageMultiplier", "damage_multiplier", lambda v: v / 100),
+        Column("LifeMultiplier", "health_multiplier", lambda v: v / 100),
+        Column("AttackSpeed", "attack_speed", lambda v: v / 1000),
     )
 
     def by_rowid(self, parsed_args):
@@ -309,7 +139,7 @@ class MonsterParser(parser.BaseParser):
         return self.export(parsed_args, out)
 
     def export(self, parsed_args, monsters):
-        r = ExporterResult()
+        r: list[Export] = []
 
         if not monsters:
             console(
@@ -323,37 +153,15 @@ class MonsterParser(parser.BaseParser):
         console("Accessing additional data...")
 
         for monster in monsters:
-            data = OrderedDict()
+            data = {k: v for k, v in project(monster, self._COPY_KEYS).items() if v}
 
-            for row_key, copy_data in self._COPY_KEYS.items():
-                value = monster[row_key]
-
-                condition = copy_data.get("condition")
-                if condition is not None and not condition(monster):
-                    continue
-
-                fmt = copy_data.get("format")
-                if fmt:
-                    value = fmt(value)
-
-                if value:
-                    data[copy_data["template"]] = value
-
-            cond = MonsterWikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file="monster_%s.txt" % data["metadata_id"].replace("/", "_"),
-                wiki_page=[
-                    {
-                        "page": "Monster:" + self._format_wiki_title(data["metadata_id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Monster updater",
+            r.append(
+                Export(
+                    page="Monster:" + self._format_wiki_title(data["metadata_id"]),
+                    filename="monster_%s.txt" % data["metadata_id"].replace("/", "_"),
+                    content=MonsterTemplate(data, parsed_args.format),
+                    summary="Monster updater",
+                )
             )
 
         return r

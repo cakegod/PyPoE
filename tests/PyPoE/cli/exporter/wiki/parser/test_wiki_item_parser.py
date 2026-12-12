@@ -30,43 +30,24 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-import os
+import re
 
 # 3rd-party
 import pytest
 
 # self
-from PyPoE.cli.exporter.core import config
+from PyPoE.cli.exporter.core import build_parser
 from PyPoE.cli.exporter.wiki.parsers import item
-
-# =============================================================================
-# Globals
-# =============================================================================
-
-ERR = "Test relies on the cli client being setup properly to run."
-
-# =============================================================================
-# Fixtures
-# =============================================================================
 
 
 @pytest.fixture(scope="module")
-def item_parser(poe_version, cli_config):
-    # TODO: A bit of hacky bandaid
-    try:
-        path = config["Config"]["temp_dir"]
-    except KeyError:
-        pytest.skip(ERR)
-
-    if not os.path.exists(path):
-        pytest.skip(ERR)
-
-    return item.ItemsParser(base_path=path)
+def item_parser(wiki_game_data, tmp_path_factory):
+    return item.ItemsParser(tmp_path_factory.mktemp("items"), game_data=wiki_game_data)
 
 
-# =============================================================================
-# Tests
-# =============================================================================
+@pytest.fixture(scope="module")
+def command(cli_config):
+    return build_parser(cli_config)
 
 
 class TestBaseParser:
@@ -229,21 +210,12 @@ class TestBaseParser:
         ("Bane of the Loyal", None),
     )
 
-    # Also test all the skill gems with a projectile mapping
-    items += tuple([(v, None) for v in item.ItemsParser._SKILL_ID_TO_PROJECTILE_MAP.keys()])
+    # Include representative projectile gems independently of parser internals.
+    items += (("Fireball", None), ("Ice Spear", None))
 
     @pytest.mark.parametrize("item_name,cls", items)
-    def test_for_errors(self, item_name, cls, item_parser):
-        args = type(
-            "Args",
-            (object,),
-            {
-                "item_class": cls,
-                "is_metadata_id": False,
-                "item": [
-                    item_name,
-                ],
-                "store_images": False,
-            },
-        )
-        item_parser.export(parsed_args=args)
+    def test_for_errors(self, item_name, cls, item_parser, command):
+        argv = ["wiki", "items", "item", "filter", "--filter-name", f"^{re.escape(item_name)}$"]
+        if cls:
+            argv.extend(["--filter-class", *cls])
+        item_parser.by_filter(command.parse_args(argv))

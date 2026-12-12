@@ -69,6 +69,7 @@ Exceptions & Warnings
 # =============================================================================
 
 # Python
+import logging
 import os
 import re
 from enum import IntEnum
@@ -76,8 +77,6 @@ from io import BytesIO
 from time import sleep
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Union
 from urllib import parse, request
-
-from PyPoE.cli.core import Msg, console
 
 if TYPE_CHECKING:
     from PyPoE.poe.file.file_system import FileSystemNode
@@ -91,7 +90,8 @@ from PyPoE.shared.mixins import ReprMixin
 
 __all__ = [
     "ParserError",
-    "ParserWarningAbstractFileReadOnly",
+    "ParserWarning",
+    "AbstractFileReadOnly",
     "AbstractFile",
     "FILE_SYSTEM_TYPES",
     "AbstractFileSystemNode",
@@ -177,17 +177,17 @@ class AbstractFileReadOnly(ReprMixin):
             if file_path_or_raw.startswith("https://"):
                 parsed = parse.urlparse(file_path_or_raw)
                 url = "https://" + parsed.netloc + parse.quote(parsed.path)
-                err = None
                 for i in range(4):
                     try:
-                        return function(*args, buffer=request.urlopen(url), **kwargs)
-                    except Exception as e:
-                        if err:
-                            console(f"Error {i} was: {err}", msg=Msg.error)
-                        err = e
+                        with request.urlopen(url) as response:
+                            return function(*args, buffer=response, **kwargs)
+                    except OSError as error:
+                        if i == 3:
+                            raise
+                        logging.getLogger(__name__).warning(
+                            "Retrying file download after %s", error
+                        )
                         sleep(2**i)
-                raise err
-
             else:
                 with open(file_path_or_raw, "rb") as f:
                     return function(*args, buffer=f, **kwargs)

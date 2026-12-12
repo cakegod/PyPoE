@@ -50,46 +50,31 @@ Functions
 # Imports
 # =============================================================================
 
-import os
 import re
 import warnings
-from collections import OrderedDict
 from functools import partial
-
-# Python
-from hashlib import md5
 from math import copysign
-from typing import Callable
 
-import PIL
-
-# 3rd-party
-from dds import decode_dds
-
-# self
-from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.util import fix_path, get_content_path
-from PyPoE.poe import poe1constants as constants
-from PyPoE.poe.file.dat import DatRecord, IndexResult, RelationalReader
-from PyPoE.poe.file.file_system import FileSystem
-from PyPoE.poe.file.it import ITFileCache
-from PyPoE.poe.file.ot import OTFileCache
-from PyPoE.poe.file.specification import load
-from PyPoE.poe.file.translations import (
-    MissingIdentifierWarning,
-    TranslationFileCache,
-    get_custom_translation_file,
-    install_data_dependant_quantifiers,
+from PyPoE.cli.exporter.settings import get_default_config
+from PyPoE.cli.exporter.wiki import TARGET
+from PyPoE.cli.exporter.wiki_common.parser import WikiParser
+from PyPoE.cli.exporter.wiki_common.templates import (
+    DEFAULT_INDENT,
+    WikiCondition,
+    apply_simple_column_map,
+    find_template,
+    format_result_rows,
 )
+from PyPoE.poe import poe1constants as constants
+from PyPoE.poe.file.translations import MissingIdentifierWarning
 from PyPoE.poe.sim.mods import get_mod_translation_file
-from PyPoE.poe.text import parse_description_tags
 
 # =============================================================================
 # Globals
 # =============================================================================
 
 __all__ = [
+    "DEFAULT_INDENT",
     "BaseParser",
     "WikiCondition",
     "TagHandler",
@@ -100,14 +85,6 @@ __all__ = [
     "process_keywords",
     "apply_simple_column_map",
 ]
-
-DEFAULT_INDENT = 32
-
-_LANG = {
-    "English": {
-        "Hidden": "Hidden",
-    },
-}
 
 _inter_wiki_map = {
     # Important: These patterns must NOT contain any capturing groups
@@ -1285,11 +1262,6 @@ _inter_wiki_map = {
     ),
 }
 
-"""_inter_wiki_re = re.compile(
-    r'(?: |^)(?P<text>%s))' % '|'.join([item[0] for item in _inter_wiki_map]),
-    re.UNICODE | re.IGNORECASE
-)"""
-
 _MAX_RE = 97
 
 
@@ -1319,157 +1291,22 @@ _inter_wiki_re = _make_inter_wiki_re()
 # =============================================================================
 
 
-class BaseParser:
-    """
-    :ivar str base_path:
+class BaseParser(WikiParser):
+    target = TARGET
 
-    :ivar rr:
-    :type rr: RelationalReader
+    def _tag_handler(self):
+        return TagHandler(self.rr)
 
-    :ivar tc:
-    :type tc: TranslationFileCache
-
-    :ivar custom:
-    :type custom: TranslationFile
-    """
-
-    _DETAILED_FORMAT = '<span class="tooltip" title="%s">%s</span>'
-
-    _HIDDEN_FORMAT = {
-        "English": "%s (Hidden)",
-    }
-
-    _files = []
-    _translations = []
-    _TC_KWARGS = {}
-
-    def __init__(self, base_path, parsed_args=[]):
-        self.parsed_args = parsed_args
-        # Make sure to load the appropriate version of the specification
-        self.specification = load(version=config.get_option("version"))
-
-        self.base_path = base_path
-        self.file_system = FileSystem(root_path=get_content_path())
-
-        opt = {
-            "use_dat_value": False,
-            "auto_build_index": True,
-            "x64": True,
-        }
-
-        # Load rr and translations which will be undoubtedly be needed for
-        # parsing
-        self.rr = RelationalReader(
-            path_or_file_system=self.file_system,
-            files=self._files,
-            read_options=opt,
-            specification=self.specification,
-            raise_error_on_missing_relation=False,
-            language=config.get_option("language"),
-        )
-        install_data_dependant_quantifiers(self.rr)
-        self.tc = TranslationFileCache(path_or_file_system=self.file_system, **self._TC_KWARGS)
-        for file_name in self._translations:
-            self.tc[file_name]
-
-        self.ot = OTFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.it = ITFileCache(
-            path_or_file_system=self.file_system,
-        )
-
-        self.custom = get_custom_translation_file()
-
-        self._img_path = None
-        self.lang = config.get_option("language")
-
-    def _column_index_filter(self, dat_file_name, column_id, arg_list, error_msg=None):
-        self.rr[dat_file_name].build_index(column_id)
-
-        rows = []
-        missing = []
-
-        if column_id in self.rr[dat_file_name].columns_unique:
-            func = rows.append
-        else:
-            func = rows.extend
-
-        for argument in arg_list:
-            if argument in self.rr[dat_file_name].index[column_id]:
-                func(self.rr[dat_file_name].index[column_id][argument])
-            else:
-                missing.append(argument)
-
-        if missing:
-            error_msg = error_msg or "Several arguments have not been found:\n%s"
-            console(error_msg % "\n".join(missing), msg=Msg.warning)
-
-        return rows
-
-    # Format translation result
-    def _format_tr(self, tr):
-        return make_inter_wiki_links(self._format_lines(tr.lines))
-
-    def _format_lines(self, lines):
-        return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")
-
-    def _format_wiki_title(self, title):
-        return title.replace("_", "~").replace("~~~", "_~~_~~_")
-
-    def _format_hidden(self, custom):
-        return self._HIDDEN_FORMAT[self.lang] % make_inter_wiki_links(custom)
-
-    def _format_detailed(self, custom, ingame):
-        return self._DETAILED_FORMAT % (custom, ingame)
+    def _link(self, text):
+        return make_inter_wiki_links(text, language=self.lang)
 
     def _format_skill_link(self, sid, name=None):
         if name:
             return "{{sl|id=%s|name=%s}}" % (sid, name)
-        else:
-            return "{{sl|id=%s}}" % sid
-
-    def _format_custom_hidden(self, string):
-        return "%s (%s)" % (string, _LANG[self.lang]["Hidden"])
+        return "{{sl|id=%s}}" % sid
 
     def _format_custom_veiled(self, string, affix_type):
         return "{{Veiled|%s|%s}}" % (affix_type, string)
-
-    def _format_description_tags(self, text, tag_handler=None):
-        tag_handler = tag_handler or TagHandler(self.rr)
-        try:
-            text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
-        except KeyError as e:
-            console("An undefined tag was encountered when parsing tags: %s" % e, msg=Msg.error)
-            raise
-        return text
-
-    def _write_dds(
-        self, data, out_path, parsed_args, process: Callable[[PIL.Image], PIL.Image] = None
-    ):
-        out_path = fix_path(out_path)
-        if parsed_args.convert_images == "md5sum":
-            with open(out_path.replace(".dds", ".md5sum"), "w") as f:
-                f.write(md5(data).hexdigest())
-        elif parsed_args.convert_images:
-            out_img = decode_dds(data)
-            if process:
-                out_img = process(out_img)
-            if out_img:
-                out_img.save(out_path.replace(".dds", parsed_args.convert_images))
-                console('Converted "%s" to png' % out_path)
-        else:
-            with open(out_path, "wb") as f:
-                f.write(self.file_system.extract_dds(data))
-
-                console('Wrote "%s"' % out_path)
-
-    def _image_init(self, parsed_args):
-        if parsed_args.store_images:
-            self._img_path = os.path.join(self.base_path, "img")
-            if not os.path.exists(self._img_path):
-                os.makedirs(self._img_path)
 
     def _get_stats(self, stats=None, values=None, mod=None, translation_file=None):
         if translation_file is None:
@@ -1594,7 +1431,7 @@ class BaseParser:
                     temp_ids.insert(index, tr.ids)
                     temp_trans.insert(
                         index,
-                        make_inter_wiki_links(
+                        self._link(
                             process_keywords(
                                 tr.get_language(self.lang).format_string(result.values[i]).string
                             )
@@ -1619,7 +1456,7 @@ class BaseParser:
                             line, result.extra_strings[i]["custom_veiled"]
                         )
 
-                    out.append(make_inter_wiki_links(process_keywords(line)))
+                    out.append(self._link(process_keywords(line)))
 
         # Warn about missing translations
         if result.missing_ids:
@@ -1780,127 +1617,7 @@ class TagHandler:
     }
 
 
-class WikiCondition:
-    COPY_KEYS = ()
-    COPY_MATCH = None
-    COPY_CONDITIONS: dict[str, Callable[[str, str], bool]] = {}
-
-    NAME = NotImplemented
-    MATCH = None
-    INDENT = 33
-    ADD_INCLUDE = False
-
-    def __init__(self, data, cmdargs, handler=None):
-        self.data = data
-        self.cmdargs = cmdargs
-        if handler is None:
-            self.handler = self._handler
-        self.template_arguments = None
-
-    def __call__(self, *args, **kwargs):
-        page = kwargs.get("page")
-
-        if page is not None:
-            # Abuse this so it can be called as "text" and "condition"
-            if self.template_arguments is None:
-                self.template_arguments = find_template(page.text(), self.MATCH or self.NAME)
-                if len(self.template_arguments["texts"]) == 1:
-                    self.template_arguments = None
-                    return False
-
-                return True
-
-            for k in self.COPY_KEYS:
-                try:
-                    self.data[k] = self.template_arguments["kwargs"][k]
-                except KeyError:
-                    pass
-
-            if self.COPY_MATCH:
-                for k, v in self.template_arguments["kwargs"].items():
-                    if self.COPY_MATCH.match(k):
-                        self.data[k] = v
-
-            for k, condition in self.COPY_CONDITIONS.items():
-                if k in self.template_arguments["kwargs"] and condition(
-                    self.template_arguments["kwargs"][k], self.data.get(k, None)
-                ):
-                    self.data[k] = self.template_arguments["kwargs"][k]
-
-            prefix = ""
-            if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in page.text():
-                prefix = "<onlyinclude></onlyinclude>"
-
-            return self.handler(
-                prefix
-                + self.template_arguments["texts"][0]
-                + self._get_text()
-                + "".join(self.template_arguments["texts"][1:])
-            )
-        else:
-            return self.handler(self._get_text())
-
-    def _handler(self, text):
-        return text
-
-    def _get_text(self):
-        return format_result_rows(
-            parsed_args=self.cmdargs,
-            template_name=self.NAME,
-            indent=self.INDENT,
-            ordered_dict=self.data,
-        )
-
-    def tagsets_equal(page_value: str, new_value: str):
-        return new_value and set(page_value.split(", ")) == set(new_value.split(", "))
-
-
-# =============================================================================
-# Functions
-# =============================================================================
-
-
-def format_result_rows(parsed_args, ordered_dict, template_name, indent=DEFAULT_INDENT):
-    """
-    Formats the given result rows as mediawiki template or module.
-
-    Parameters
-    ----------
-    parsed_args
-        argument parser argument containing the format argument
-    ordered_dict : OrderedDict
-        OrderedDict instance of the rows to format
-    template_name : str
-        name of the template
-    indent : int
-        number of spaces to use for indentation/padding up to the given size
-
-    Returns
-    -------
-    out : str
-        formatted string
-    """
-    if parsed_args.format == "template":
-        out = ["{{%s\n" % template_name]
-        for k, v in ordered_dict.items():
-            if v is not None:
-                v = str(v)
-                if "{{" not in v and "[[" not in v:
-                    v = v.replace("|", "{{!}}")
-                out.append(("|{0: <%s}= {1}\n" % indent).format(k, v))
-        out.append("}}")
-    elif parsed_args.format == "module":
-        ordered_dict["debug_id"] = 1
-        out = ["{"]
-        for k, v in ordered_dict.items():
-            if v is not None:
-                out.append('{0} = "{1}", '.format(k, v))
-        out[-1] = out[-1].strip(", ")
-        out.append("}")
-    return "".join(out)
-
-
-def make_inter_wiki_links(string):
+def make_inter_wiki_links(string, *, language=None):
     """
     Formats the given string according to the predefined inter wiki formatting
     rules and returns it.
@@ -1916,11 +1633,13 @@ def make_inter_wiki_links(string):
         String formatted with inter wiki links
     """
 
-    _inter_wiki = _inter_wiki_re.get(config.get_option("language"))
+    if language is None:
+        language = get_default_config().get_option("language")
+    _inter_wiki = _inter_wiki_re.get(language)
     if _inter_wiki is None:
         return string
 
-    mapping = _inter_wiki_map.get(config.get_option("language"))
+    mapping = _inter_wiki_map.get(language)
 
     for i, regex in enumerate(_inter_wiki):
         out = []
@@ -1943,123 +1662,6 @@ def make_inter_wiki_links(string):
         string = "".join(out)
 
     return string
-
-
-def find_template(wikitext, template_name):
-    """
-    Finds a template within wikitext and parses the arguments.
-
-    Parameters
-    ----------
-    wikitext: string
-        wiktext
-    template_name: string
-        Name of the template to find
-
-    Returns
-    -------
-    dict[str, object]
-        returns a dictionary containing 3 keys:
-
-        texts: list[str]
-            text not included in the template itself; each template call
-            inbetween
-        args: list[str]
-            positional arguments passed to the template
-        kwargs: OrderedDict[str, str]
-            keyword arguments passed to the template in the order they
-            appeared in the wikitext
-
-    """
-
-    def f(scanner, result, tid):
-        return tid, scanner.match, result
-
-    scanner = re.Scanner(
-        [
-            # Need to have this look ahead to avoid matching templates that start
-            # with the same name.
-            (r"{{%s(?=[^\w}\|]*\||}})" % template_name, partial(f, tid="template")),
-            (r"{{", partial(f, tid="l_brace")),
-            (r"}}", partial(f, tid="r_brace")),
-            (r"\[\[", partial(f, tid="l_brackets")),
-            (r"\]\]", partial(f, tid="r_brackets")),
-            (r"\|", partial(f, tid="pipe")),
-            (r"=", partial(f, tid="equals")),
-            (r"[{}]{1}", partial(f, tid="single_brace")),
-            (r"[\[\]]{1}", partial(f, tid="single_bracket")),
-            (r"[^{}\|=\[\]]+", partial(f, tid="text")),
-        ],
-        re.UNICODE | re.MULTILINE,
-    )
-
-    # Returns
-    texts = [
-        [],
-    ]
-    kw_arguments = OrderedDict()
-    arguments = []
-
-    # Loop parameters
-    in_template = False
-    pre_equal = True
-    brace_count = 0
-    bracket_count = 0
-    template_argument = ["", ""]
-
-    for tid, match, text in scanner.scan(wikitext)[0]:
-        if tid == "template":
-            in_template = True
-        elif in_template:
-            # r_brace is needed to capture the last argument, as it's not
-            # delimited by a pipe
-            # It also prevents reaching the second condition in that case
-            if tid in ("pipe", "r_brace") and brace_count == 0 and bracket_count == 0:
-                pre_equal = True
-                for i in range(0, 2):
-                    template_argument[i] = template_argument[i].strip(" \n\t")
-
-                if template_argument[1]:
-                    kw_arguments[template_argument[0]] = template_argument[1]
-                elif template_argument[0]:
-                    arguments.append([template_argument[0]])
-                template_argument = ["", ""]
-            elif tid in (
-                "text",
-                "l_brace",
-                "r_brace",
-                "single_brace",
-                "pipe",
-                "l_brackets",
-                "r_brackets",
-                "single_bracket",
-            ) or (tid == "equals" and brace_count >= 1):
-                index = 0 if pre_equal else 1
-                template_argument[index] += text
-            elif tid == "equals" and brace_count == 0:
-                pre_equal = False
-
-            # Brace counting must be done after the text parsing because
-            # the previous brace count is needed up there
-            if tid == "l_brace":
-                brace_count += 1
-            elif tid == "r_brace":
-                if brace_count == 0:
-                    in_template = False
-                    texts.append([])
-                else:
-                    brace_count -= 1
-            elif tid == "l_brackets":
-                bracket_count += 1
-            elif tid == "r_brackets":
-                bracket_count -= 1
-        else:
-            texts[-1].append(text)
-
-    # Don't really need the list anymore
-    texts = ["".join(t) for t in texts]
-
-    return {"texts": texts, "args": arguments, "kwargs": kw_arguments}
 
 
 def strip_keywords(text: str):
@@ -2087,30 +1689,3 @@ def process_keywords(text: str):
         return f"{{{{keyword|{key}|{display}}}}}"
 
     return re.sub(r"(?<!\[)\[([^\[\]]+?)\]", replace, text)
-
-
-def apply_simple_column_map(
-    infobox, column_map: tuple[tuple[str, dict], ...], list_object: DatRecord | list[DatRecord]
-):
-    """
-    Copy over simple fields from the .dat64
-
-    Parameters
-    ----------
-    infobox: Dictionary in which values should be added
-    column_map: Map to apply
-    list_object: File to search for keys
-    """
-    if not isinstance(list_object, (DatRecord, IndexResult)):
-        list_object = list_object[0]
-
-    for k, data in column_map:
-        value = list_object[k]
-
-        if data.get("condition") and not data["condition"](value):
-            continue
-
-        if data.get("format"):
-            value = data["format"](value)
-
-        infobox[data["template"]] = value

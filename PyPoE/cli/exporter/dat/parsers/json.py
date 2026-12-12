@@ -31,11 +31,12 @@ See PyPoE/LICENSE
 
 # Python
 import argparse
-from json import dump
+from json import JSONEncoder
 
 # self
 from PyPoE.cli.core import console
 from PyPoE.cli.exporter.dat.handler import DatExportHandler
+from PyPoE.cli.files import atomic_output
 
 # =============================================================================
 # Globals
@@ -101,64 +102,51 @@ class JSONExportHandler(DatExportHandler):
         self.add_default_arguments(self.json)
 
     def handle(self, args):
-        super().handle(args)
-
-        dict_spec = args.spec.as_dict()
-
-        with open(args.target, mode="w", encoding="ascii" if args.ascii else "utf-8") as f:
-            dat_files = self._read_dat_files(args)
-
-            console("Building data object...")
-            out = []
-
-            for file_name in args.files:
-                dat_file = dat_files[file_name]
-
-                header = [
-                    dict({"name": name, "rowid": index}, **props)
-                    for index, (name, props) in enumerate(dict_spec[file_name]["fields"].items())
-                ]
-
-                virtual_header = [
-                    dict({"name": name, "rowid": index}, **props)
-                    for index, (name, props) in enumerate(
-                        dict_spec[file_name]["virtual_fields"].items()
-                    )
-                ]
-
-                if args.use_object_format:
-                    out_obj = {
-                        "filename": file_name,
-                        "header": {row["name"]: row for row in header},
-                        "data": [
-                            {cid: row[i] for i, cid in enumerate(dat_file.reader.columns_data)}
-                            for row in dat_file.reader.table_data
-                        ],
-                    }
-
-                    virtual_header = {row["name"]: row for row in virtual_header}
-                else:
-                    out_obj = {
-                        "filename": file_name,
-                        "header": header,
-                        "data": dat_file.reader.table_data,
-                    }
-
-                if args.include_virtual_fields:
-                    out_obj["virtual_header"] = virtual_header
-
-                if args.include_record_length:
-                    out_obj["record_length"] = dat_files[file_name].reader.table_record_length
-
-                out.append(out_obj)
-
-            console('Dumping data to "%s"...' % args.target)
-
-            dump(out, f, ensure_ascii=args.ascii, indent=4)
-
+        console(f'Dumping data to "{args.target}"...')
+        encoding = "ascii" if args.ascii else "utf-8"
+        with atomic_output(args.target, encoding=encoding) as output:
+            write_json(output, self.read_tables(args), args)
         console("Done.")
 
 
-# =============================================================================
-# Functions
-# =============================================================================
+def _header(fields, object_format):
+    columns = [
+        {"name": name, "rowid": index, **field.as_dict()}
+        for index, (name, field) in enumerate(fields.items())
+    ]
+    if object_format:
+        return {column["name"]: column for column in columns}
+    return columns
+
+
+def table_document(name, reader, args):
+    """Convert one table without materializing the full game's specification."""
+    spec = reader.specification
+    rows = reader.table_data
+    if args.use_object_format:
+        rows = [dict(zip(reader.columns_data, row, strict=True)) for row in rows]
+    document = {
+        "filename": name,
+        "header": _header(spec.fields, args.use_object_format),
+        "data": rows,
+    }
+    if args.include_virtual_fields:
+        document["virtual_header"] = _header(spec.virtual_fields, args.use_object_format)
+    if args.include_record_length:
+        document["record_length"] = reader.table_record_length
+    return document
+
+
+def write_json(output, tables, args):
+    """Stream tables in the original array format, retaining one table at a time."""
+    output.write("[")
+    separator = ""
+    for name, reader in tables:
+        output.write(separator + "\n    ")
+        document = table_document(name, reader, args)
+        for chunk in JSONEncoder(ensure_ascii=args.ascii, indent=4).iterencode(document):
+            output.write(chunk.replace("\n", "\n    "))
+        separator = ","
+    if separator:
+        output.write("\n")
+    output.write("]")

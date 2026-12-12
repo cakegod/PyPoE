@@ -36,14 +36,16 @@ import re
 # Python
 from collections import OrderedDict
 
-# Self
 from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
 from PyPoE.cli.exporter.poe2wiki.parser import (
     _KEYWORD_LINK_MAP,
     BaseParser,
     strip_keywords,
 )
+
+# Self
+from PyPoE.cli.exporter.wiki_common.model import Export
 
 # =============================================================================
 # Globals
@@ -201,78 +203,18 @@ class GenericLuaParser(BaseParser):
 
 class LuaHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("lua", help="Export various datas in Lua format")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        lua_sub = self.parser.add_subparsers()
-
-        parser = lua_sub.add_parser(
-            "ot",
-            help="Extract .ot file information",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=OTStatsParser,
-            func=OTStatsParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "minimap",
-            help="Extract minimap icon information",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=MinimapIconsParser,
-            func=MinimapIconsParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "monster",
-            help="Extract monster information",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=MonsterParser,
-            func=MonsterParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "packs",
-            help="Extract monster pack information",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=MonsterPackParser,
-            func=MonsterPackParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "keywords",
-            help="Extract keywords information",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=KeywordParser,
-            func=KeywordParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "tags",
-            help="Extract tags",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=TagsParser,
-            func=TagsParser.main,
-        )
-
-        parser = lua_sub.add_parser(
-            "gemtags",
-            help="Extract gem tags",
-        )
-        self.add_default_parsers(
-            parser=parser,
-            cls=GemTagsParser,
-            func=GemTagsParser.main,
+        self.add_lua_commands(
+            sub_parser,
+            (
+                ("ot", OTStatsParser, "Extract .ot file information"),
+                ("minimap", MinimapIconsParser, "Extract minimap icon information"),
+                ("monster", MonsterParser, "Extract monster information"),
+                ("packs", MonsterPackParser, "Extract monster pack information"),
+                ("keywords", KeywordParser, "Extract keywords information"),
+                ("tags", TagsParser, "Extract tags"),
+                ("gemtags", GemTagsParser, "Extract gem tags"),
+            ),
+            images=False,
         )
 
 
@@ -293,7 +235,7 @@ class OTStatsParser(GenericLuaParser):
     }
 
     def main(self, parsed_args):
-        r = ExporterResult()
+        r: list[Export] = []
         for data in self._DATA:
             stats = []
 
@@ -328,16 +270,13 @@ class OTStatsParser(GenericLuaParser):
                     )
                 )
 
-            r.add_result(
-                text=LuaFormatter.format_module(stats),
-                out_file="lua_module_%s_stats.lua" % data["fn"].lower(),
-                wiki_page=[
-                    {
-                        "page": "Module:Data tables/%s_stats" % data["fn"].lower(),
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page="Module:Data tables/%s_stats" % data["fn"].lower(),
+                    filename="lua_module_%s_stats.lua" % data["fn"].lower(),
+                    content=LuaFormatter.format_module(stats),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -367,18 +306,15 @@ class MinimapIconsParser(GenericLuaParser):
             # Lua starts offsets at 1
             minimap_icons_lookup[row["Id"]] = row.rowid + 1
 
-        r = ExporterResult()
+        r: list[Export] = []
         for k in ("minimap_icons", "minimap_icons_lookup"):
-            r.add_result(
-                text=LuaFormatter.format_module(locals()[k]),
-                out_file="lua_module_%s.lua" % k,
-                wiki_page=[
-                    {
-                        "page": "Module:Minimap/%s" % k,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page="Module:Minimap/%s" % k,
+                    filename="lua_module_%s.lua" % k,
+                    content=LuaFormatter.format_module(locals()[k]),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -675,18 +611,15 @@ class MonsterParser(GenericLuaParser):
 
             data[key] = map_multi
 
-        r = ExporterResult()
+        r: list[Export] = []
         for key, v in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(v),
-                out_file="lua_module_%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Monster/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page="Module:Monster/%s" % key,
+                    filename="lua_module_%s.lua" % key,
+                    content=LuaFormatter.format_module(v),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -779,22 +712,19 @@ class MonsterPackParser(GenericLuaParser):
                 "pack_id": ember["Pack"]["Id"],
             }
 
-        r = ExporterResult()
+        r: list[Export] = []
         for key, data in [
             ("Monster_packs", monsterpack_data),
             ("Necropolis_packs", necro_data),
             ("Necropolis_pack_lookup", ember_data),
         ]:
-            r.add_result(
-                text=LuaFormatter.format_module(data, br=False),
-                out_file=f"lua_module_{key.lower()}.lua",
-                wiki_page=[
-                    {
-                        "page": f"Module:{key}/data",
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page=f"Module:{key}/data",
+                    filename=f"lua_module_{key.lower()}.lua",
+                    content=LuaFormatter.format_module(data, br=False),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -855,18 +785,15 @@ class KeywordParser(GenericLuaParser):
                 else:
                     keywords[row][k] = v
 
-        r = ExporterResult()
+        r: list[Export] = []
         for k in ("keywords", "keywords_lookup"):
-            r.add_result(
-                text=LuaFormatter.format_module(locals()[k]),
-                out_file="lua_module_%s.lua" % k,
-                wiki_page=[
-                    {
-                        "page": "Module:Keyword/%s" % k,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page="Module:Keyword/%s" % k,
+                    filename="lua_module_%s.lua" % k,
+                    content=LuaFormatter.format_module(locals()[k]),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -885,18 +812,15 @@ class TagsParser(GenericLuaParser):
             if row["DisplayString"]:
                 tags[row["Id"]]["name"] = row["DisplayString"]
 
-        r = ExporterResult()
+        r: list[Export] = []
         for k in ("tags",):
-            r.add_result(
-                text=LuaFormatter.format_module(locals()[k]),
-                out_file="lua_module_%s.lua" % k,
-                wiki_page=[
-                    {
-                        "page": "Module:Game/%s" % k,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Lua module updater",
+            r.append(
+                Export(
+                    page="Module:Game/%s" % k,
+                    filename="lua_module_%s.lua" % k,
+                    content=LuaFormatter.format_module(locals()[k]),
+                    summary="Lua module updater",
+                )
             )
 
         return r
@@ -921,17 +845,14 @@ class GemTagsParser(GenericLuaParser):
 
         data = [gem_tags, gem_tags_lookup]
         parts = ["tags", "lookup"]
-        r = ExporterResult()
-        r.add_result(
-            text=LuaFormatter.format_module_group(data, parts),
-            out_file="lua_module_gem_tags.lua",
-            wiki_page=[
-                {
-                    "page": "Module:Game/gem_tags",
-                    "condition": None,
-                }
-            ],
-            wiki_message="Lua module updater",
+        r: list[Export] = []
+        r.append(
+            Export(
+                page="Module:Game/gem_tags",
+                filename="lua_module_gem_tags.lua",
+                content=LuaFormatter.format_module_group(data, parts),
+                summary="Lua module updater",
+            )
         )
 
         return r

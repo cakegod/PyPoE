@@ -31,13 +31,11 @@ See PyPoE/LICENSE
 # =============================================================================
 
 # Python
-import os
 from collections import OrderedDict
 
 # 3rd-party
 import pytest
 
-from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.wiki import parser
 
 # self
@@ -50,15 +48,8 @@ from PyPoE.poe.text import parse_description_tags
 
 
 @pytest.fixture(scope="module")
-def parserobj(poe_version, cli_config):
-    try:
-        path = config.option["temp_dir"]
-        fail = not os.path.exists(path)
-    except KeyError:
-        fail = True
-    if fail:
-        pytest.skip("temp dir from pypoe_exporter not found")
-    return parser.BaseParser(base_path=path)
+def parserobj(wiki_game_data, tmp_path_factory):
+    return parser.BaseParser(tmp_path_factory.mktemp("wiki"), game_data=wiki_game_data)
 
 
 @pytest.fixture(scope="module")
@@ -251,7 +242,7 @@ class TestTagHandler:
 
 @pytest.mark.parametrize("string,result", iwdata)
 def test_interwiki_linker(string, result):
-    assert parser.make_inter_wiki_links(string) == result
+    assert parser.make_inter_wiki_links(string, language="English") == result
 
 
 @pytest.mark.parametrize("string,template,texts,args,kwargs", ftdata)

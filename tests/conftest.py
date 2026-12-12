@@ -35,14 +35,14 @@ from typing import List
 # 3rd-party
 import pytest
 
-from PyPoE.cli.exporter import config
-from PyPoE.cli.exporter.core import setup_config
+from PyPoE.cli.exporter.settings import create_config
 
 # self
 from PyPoE.poe.constants import DISTRIBUTOR, VERSION
 from PyPoE.poe.file import dat
 from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.specification import load
+from PyPoE.poe.game_data import GameData
 from PyPoE.poe.path import PoEPath
 
 # =============================================================================
@@ -153,5 +153,13 @@ def rr(file_system: FileSystem) -> dat.RelationalReader:
 
 @pytest.fixture(scope="session")
 def cli_config():
-    setup_config()
+    config = create_config()
     config.set_option("language", "English")
+    return config
+
+
+@pytest.fixture(scope="session")
+def wiki_game_data(request, poe_version, cli_config):
+    root = cli_config.get_option("ggpk_path")
+    files = FileSystem(root) if root else request.getfixturevalue("file_system")
+    return GameData(files, load(version=poe_version))

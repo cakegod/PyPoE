@@ -47,11 +47,11 @@ API for internal use, but still may be useful to work with more directly.
 # Imports
 # =============================================================================
 
+import logging
 import struct
 import warnings
 from collections import OrderedDict
 
-from PyPoE.cli.core import console
 from PyPoE.poe.file.dat import DatFile, RelationalReader
 from PyPoE.poe.file.shared import AbstractFileReadOnly
 
@@ -266,7 +266,7 @@ class PSGFile(AbstractFileReadOnly):
             self._passive_skills.build_index("PassiveSkillGraphId")
 
     def _read(self, buffer, *args, **kwargs):
-        console("Parsing the .psg file...")
+        logging.getLogger(__name__).info("Parsing the .psg file...")
         data = buffer.read()
         offset = 0
 
@@ -285,7 +285,7 @@ class PSGFile(AbstractFileReadOnly):
                 " allocating too much memory"
             )
         offset += 4
-        console(f"root_length is {root_length}")
+        logging.getLogger(__name__).debug("root_length is %s", root_length)
 
         self.root_passives = []
         for _ in range(0, root_length):

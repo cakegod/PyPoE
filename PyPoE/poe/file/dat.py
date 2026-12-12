@@ -67,14 +67,15 @@ Internal API
 import struct
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from enum import IntEnum
 from io import BytesIO
+from threading import RLock
 from typing import Any, Dict
 
 from PyPoE.poe.file.shared import AbstractFileReadOnly
 from PyPoE.poe.file.shared.cache import AbstractFileCache
-from PyPoE.poe.file.specification.data import stable
+from PyPoE.poe.file.specification import load
 from PyPoE.poe.file.specification.errors import SpecificationError, SpecificationWarning
 from PyPoE.poe.file.specification.fields import Specification
 
@@ -92,12 +93,39 @@ from PyPoE.shared.mixins import ReprMixin
 __all__ = [
     "DAT_FILE_MAGIC_NUMBER",
     "DatFile",
+    "dat_file_paths",
     "RelationalReader",
     "DatRecord",
     "IndexResult",
 ]
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
+
+
+def dat_file_paths(
+    name: str, *, sequel: int, language: str | None = None, x64: bool = False
+) -> Iterator[str]:
+    """Resolve a table name for both raw exports and relational reads.
+
+    Try the requested language before the base tables, and prefer the current
+    .datc64 extension while supporting older .dat64 installations.
+    """
+    directory = "Data/Balance/" if sequel == 2 else "Data/"
+    name = name.removeprefix(directory).removeprefix("Data/")
+    localized = language and language != "English"
+    if localized:
+        name = name.removeprefix(f"{language}/")
+    if name.endswith((".dat64", ".datc64")) or (x64 and name.endswith(".dat")):
+        stem = name.rsplit(".", 1)[0]
+        names = (f"{stem}.datc64", f"{stem}.dat64")
+    else:
+        names = (name,)
+    if localized:
+        for file_name in names:
+            yield f"{directory}{language}/{file_name}"
+    for file_name in names:
+        yield directory + file_name
+
 
 # =============================================================================
 # Classes
@@ -657,7 +685,13 @@ class DatReader(ReprMixin):
                 'No specification for "%s"' % file_name,
             )
         self.constants = specification.constants
-        self.specification = specification[_file_name]
+        try:
+            self.specification = specification[_file_name]
+        except KeyError as error:
+            raise SpecificationError(
+                SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
+                f'No specification for "{_file_name}"',
+            ) from error
 
         # Prepare the casts
         self.table_columns = OrderedDict()
@@ -689,8 +723,25 @@ class DatReader(ReprMixin):
     def __iter__(self):
         return iter(self.table_data)
 
+    def __len__(self):
+        return len(self.table_data)
+
     def __getitem__(self, item):
         return self.table_data[item]
+
+    def index_for(self, column: str) -> dict[Any, IndexResult]:
+        """Get an existing secondary index, building it on first use."""
+        if column not in self.index:
+            self.build_index(column)
+        return self.index[column]
+
+    def lookup(self, column: str, key) -> IndexResult:
+        """Look up a foreign record in either a raw or a resolved index."""
+        index = self.index_for(column)
+        rows = index.get(key)
+        if rows is None and isinstance(key, (DatRecord, IndexResult)):
+            rows = index.get(key.rowid)
+        return rows if rows is not None else IndexResult(self, column)
 
     def build_index(self, column=None):
         """
@@ -735,7 +786,7 @@ class DatReader(ReprMixin):
                 columns.add(aliases.get(c, c))
 
         for column in columns:
-            self.index[column] = defaultdict(lambda: IndexResult(self, column))
+            self.index[column] = defaultdict(lambda column=column: IndexResult(self, column))
             for alias in inv_alias[column]:
                 self.index[alias] = self.index[column]
 
@@ -849,8 +900,12 @@ class DatReader(ReprMixin):
                     # It's possible that a string ends in \x00 and the next starts
                     # with \x00
                     # UTF-16 must be at least a multiple of 2
-                    while (offset_new - offset) % 2:
+                    while offset_new != -1 and (offset_new - offset) % 2:
                         offset_new = self._file_raw.find(b"\x00\x00\x00\x00", offset_new + 1)
+                    if offset_new == -1:
+                        raise ValueError(
+                            f'Unterminated string at offset {offset} in "{self.file_name}"'
+                        )
                     string = self._file_raw[offset:offset_new].decode("utf-16")
                 # Store the offset including the null terminator
                 if self.use_dat_value:
@@ -955,44 +1010,32 @@ class DatReader(ReprMixin):
         else:
             raise TypeError("Raw must be bytes or BytesIO instance, got %s" % type)
 
-        # First 4 bytes hold the row count
-        self.table_rows = struct.unpack("<I", self._file_raw[0 : self._table_offset])[0]
-        # Jump to last byte to get length
         self.file_length = len(self._file_raw)
-        self.table_length = 0
-        while True:
-            self.table_length = (
-                self._file_raw.find(DAT_FILE_MAGIC_NUMBER, self.table_length + self._table_offset)
-                - self._table_offset
-            )
-            if self.table_length == -1:
-                raise ValueError(f'Did not find data magic number in "{self.file_name}"')
-
-            if self.table_length % self.table_rows:
-                # Not aligned to the end of a row; check again starting from next byte
-                self.table_length = self.table_length + 1
-            else:
+        if self.file_length < self._table_offset:
+            raise ValueError(f'Missing row count in "{self.file_name}"')
+        self.table_rows = struct.unpack_from("<I", self._file_raw)[0]
+        # A schema may describe only a prefix of each row. Find the first marker
+        # aligned with the row count, including the empty-table case.
+        marker = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, self._table_offset)
+        while marker != -1:
+            length = marker - self._table_offset
+            if length == 0 or (self.table_rows and length % self.table_rows == 0):
                 break
-
-        self.data_offset = self.table_length + self._table_offset
-        if self.table_rows > 0:
-            self.table_record_length = self.table_length // self.table_rows
-        elif self.table_rows == 0 and self.table_length == 0:
-            self.table_record_length = 0
+            marker = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, marker + 1)
         else:
-            # TODO
-            raise ValueError("WTF")
+            raise ValueError(f'Did not find data magic number in "{self.file_name}"')
+        self.data_offset = marker
+        self.table_length = length
+        self.table_record_length = length // self.table_rows if self.table_rows else 0
 
-        if self.specification is None:
-            self.cast_size = self.table_record_length
-
-        if self.cast_size > self.table_record_length:
+        if self.table_rows and self.cast_size > self.table_record_length:
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
                 f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
             )
 
         self.table_data = []
+        self.index.clear()
 
         # Prepare data section
         self.data_parsed = list()
@@ -1080,7 +1123,7 @@ class DatFile(AbstractFileReadOnly):
         reference to the DatReader instance once :meth:`read` has been called
     """
 
-    def __init__(self, file_name, specification):
+    def __init__(self, file_name, specification=None):
         """
         Parameters
         ----------
@@ -1094,11 +1137,13 @@ class DatFile(AbstractFileReadOnly):
     def __repr__(self):
         return 'DatFile<%s>(file_name="%s")' % (hex(id(self)), self._file_name)
 
-    def _read(self, buffer, *args, **kwargs):
-        self.reader = DatReader(self._file_name, specification=self.specification, **kwargs)
-        self.reader.read(buffer.read())
-
-        return self.reader
+    def _read(self, buffer, *args, specification=None, **kwargs):
+        if specification is None:
+            specification = self.specification
+        reader = DatReader(self._file_name, specification=specification, **kwargs)
+        reader.read(buffer.read())
+        self.reader = reader
+        return reader
 
 
 @doc(
@@ -1143,18 +1188,31 @@ class RelationalReader(AbstractFileCache[DatFile]):
     def __init__(
         self,
         raise_error_on_missing_relation=False,
-        specification: Specification = stable.specification,
+        specification: Specification | None = None,
         language=None,
         *args,
+        read_options=None,
         **kwargs,
     ):
+        # Older callers supplied the schema in read_options. Resolve it once so
+        # parsing, path selection, enums and foreign keys use the same schema.
+        options = dict(read_options or {})
+        legacy_specification = options.pop("specification", None)
+        if specification is None:
+            specification = legacy_specification
+        elif legacy_specification is not None and legacy_specification is not specification:
+            raise ValueError("Conflicting specifications supplied to RelationalReader")
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
-        self.specification = specification
-        if language == "English" or language is None:
-            self._language = ""
-        else:
-            self._language = language + "/"
-        super().__init__(instance_options={"specification": specification}, *args, **kwargs)
+        self.specification = specification if specification is not None else load()
+        self.language = language
+        self._lock = RLock()
+        self._loading: dict[str, DatFile] = {}
+        super().__init__(
+            *args,
+            instance_options={"specification": self.specification},
+            read_options=options,
+            **kwargs,
+        )
 
     def __getitem__(self, item) -> DatReader:
         """
@@ -1167,75 +1225,53 @@ class RelationalReader(AbstractFileCache[DatFile]):
         * self['Data/DF.dat'] <==> read_file('Data/{language}DF.dat').reader
         * self['DF.dat64'] <==> self['DF.datc64']
         """
-        data_dir = "Data/Balance/" if self.specification.sequel == 2 else "Data/"
-        if item.startswith(data_dir):
-            item = item[len(data_dir) :]
-        item = item.replace(".dat64", ".datc64")
-
-        if self._language:
+        for path in dat_file_paths(
+            item,
+            sequel=self.specification.sequel,
+            language=self.language,
+            x64=self.read_options.get("x64", False),
+        ):
             try:
-                return self.get_file(data_dir + self._language + item).reader
-            except (KeyError, FileNotFoundError):
-                # Not all dat files have/need translations
-                pass
+                return self.get_file(path).reader
+            except FileNotFoundError:
+                continue
+        raise FileNotFoundError(f'No data file found for "{item}"')
 
-        return self.get_file(data_dir + item).reader
+    def _missing_relation(self, message):
+        if self.raise_error_on_missing_relation:
+            raise SpecificationError(SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, message)
+        warnings.warn(message, SpecificationWarning, stacklevel=2)
+        return None
 
     def _set_value(self, obj, other, key, offset):
         if obj is None:
-            obj = None
-        elif key:
-            try:
-                obj = other.index[key][obj]
-            except KeyError:
-                msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
-                    key,
-                    obj,
-                    other.file_name,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-        else:
-            # offset is default 0
-            try:
-                obj = other[obj - offset]
-            except IndexError:
-                msg = "Did not find proper value at index %s in %s" % (
-                    obj - offset,
-                    other.file_name,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-            except ValueError:
-                # probably need to add a value to the enum in <game>constants.py
-                msg = "Did not find proper value for %s in %s" % (
-                    obj - offset,
-                    other,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    )
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-        return obj
+            return None
+        if key:
+            matches = other.index[key].get(obj)
+            if matches:
+                return matches
+            return self._missing_relation(
+                f'Did not find proper value for foreign key "{key}" with value "{obj}" in {other.file_name}'
+            )
+
+        index = obj - offset
+        if isinstance(other, DatReader):
+            if 0 <= index < len(other):
+                return other[index]
+            return self._missing_relation(
+                f"Did not find proper value at index {index} in {other.file_name}"
+            )
+        try:
+            return other[index]
+        except ValueError:
+            return self._missing_relation(f"Did not find proper value for {index} in {other}")
 
     def _dv_set_value(self, value, other, key, offset):
         if value.is_pointer:
             self._dv_set_value(value.child, other, key, offset)
         elif value.is_list:
-            [self._dv_set_value(dv, other, key, offset) for dv in value.children]
+            for child in value.children:
+                self._dv_set_value(child, other, key, offset)
         else:
             value.value = self._set_value(value.value, other, key, offset)
 
@@ -1274,73 +1310,54 @@ class RelationalReader(AbstractFileCache[DatFile]):
         DatFile
             Returns the given DatFile instance
         """
-        if file_name in self.files:
-            return self.files[file_name]
+        # Cycles need access to already parsed rows. Publish the entire graph
+        # only after the outermost load succeeds, so a failed load can be retried.
+        with self._lock:
+            if file_name in self.files:
+                return self.files[file_name]
+            if file_name in self._loading:
+                return self._loading[file_name]
+            outermost = not self._loading
+            df = self._create_instance(file_name)
+            self._loading[file_name] = df
+            try:
+                self._resolve_relations(file_name, df)
+                if outermost:
+                    self.files.update(self._loading)
+                return df
+            finally:
+                if outermost:
+                    self._loading.clear()
 
-        df = self._create_instance(file_name)
-
-        # Helpful during the 3.20 patch .dat purge and transition to reading .dat64 format.
-        # TODO: Comment this out before committing.
-
-        # print(df)
-
-        self.files[file_name] = df
-
-        vf = self._dv_set_value if df.reader.use_dat_value else self._simple_set_value
-
-        for key, spec_row in df.reader.specification.fields.items():
-            if spec_row.key:
-                if df.reader.x64:
-                    spec_row_key = spec_row.key.replace(".dat", ".datc64")
-                else:
-                    spec_row_key = spec_row.key
-
+    def _resolve_relations(self, file_name: str, df: DatFile) -> None:
+        reader = df.reader
+        resolve = self._dv_set_value if reader.use_dat_value else self._simple_set_value
+        for name, field in reader.specification.fields.items():
+            if field.key:
                 try:
-                    df_other_reader = self[spec_row_key]
+                    target = self[field.key]
                 except FileNotFoundError:
-                    msg = f'Did not find table {spec_row_key} for foreign ref column "{key}" in {file_name}'
-                    if self.raise_error_on_missing_relation:
-                        raise SpecificationError(
-                            SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                        )
-                    else:
-                        warnings.warn(msg, SpecificationWarning)
-                        continue
-
-                key_id = spec_row.key_id
-                key_offset = spec_row.key_offset
-                # Don't need to rebuild the index if it was specified as generic
-                # read option already.
-                if not self.read_options.get("auto_build_index") and not key_offset and key_id:
-                    df_other_reader.build_index(key_id)
-
-                index = df.reader.table_columns[key]["index"]
-
-                for i, row in enumerate(df.reader.table_data):
-                    try:
-                        df.reader.table_data[i][index] = vf(
-                            row[key],
-                            df_other_reader,
-                            key_id,
-                            key_offset,
-                        )
-                    except SpecificationError as e:
-                        raise SpecificationError(
-                            e.code,
-                            "%(fn)s:%(rn)s->%(on)s:%(msg)s"
-                            % {
-                                "fn": file_name,
-                                "rn": key,
-                                "on": spec_row.key,
-                                "msg": e.msg,
-                            },
-                        )
-            elif spec_row.enum:
-                const_enum = getattr(self.specification.constants, spec_row.enum)
-                index = df.reader.table_columns[key]["index"]
-                for i, row in enumerate(df.reader.table_data):
-                    df.reader.table_data[i][index] = vf(
-                        value=row[index], other=const_enum, key=None, offset=0
+                    self._missing_relation(
+                        f'Did not find table {field.key} for foreign ref column "{name}" in {file_name}'
                     )
+                    continue
+                key, offset = field.key_id, field.key_offset
+                if key:
+                    target.index_for(key)
+            elif field.enum:
+                target = getattr(self.specification.constants, field.enum)
+                key, offset = None, 0
+            else:
+                continue
 
-        return df
+            index = reader.table_columns[name]["index"]
+            for row in reader:
+                # Named access unwraps DatValue. Resolve the underlying cell
+                # so pointer offsets and child metadata survive.
+                cell = list.__getitem__(row, index)
+                try:
+                    row[index] = resolve(cell, target, key, offset)
+                except SpecificationError as error:
+                    raise SpecificationError(
+                        error.code, f"{file_name}:{name}->{field.key or field.enum}:{error.msg}"
+                    ) from error

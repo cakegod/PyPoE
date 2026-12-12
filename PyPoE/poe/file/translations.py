@@ -108,6 +108,7 @@ Warning Classes
 # Imports
 # =============================================================================
 
+import functools
 import io
 import os
 import re
@@ -118,6 +119,7 @@ from collections.abc import Iterable
 # Python
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import cached_property
 from string import ascii_letters
 from typing import Any, Callable, Dict, List, Literal, Tuple, TypeVar, Union, overload
 
@@ -139,6 +141,7 @@ __all__ = [
     "get_custom_translation_file",
     "set_custom_translation_file",
     "custom_translation_file",
+    "data_dependent_quantifiers",
     "install_data_dependant_quantifiers",
 ]
 
@@ -156,7 +159,7 @@ regex_translation_string = re.compile(
     re.UNICODE | re.MULTILINE,
 )
 
-regex_ids = re.compile(r"\S+.*(?!\s[0-9]+)", re.UNICODE | re.MULTILINE)
+regex_ids = re.compile(r"\S[^\r\n]*")
 regex_id_strings = re.compile(r"([\S]+)", re.UNICODE)
 regex_strings = re.compile(r'(?:"(.+)")|([\S]+)+', re.UNICODE)
 regex_int = re.compile(r"[0-9]+", re.UNICODE)
@@ -165,12 +168,13 @@ regex_lang = re.compile(r'^[\s]*lang "(?P<language>[\w ]+)"[\s]*$', re.UNICODE |
 regex_tokens = re.compile(
     r'(?:^"(?P<header>.*)"$)'
     r'|(?:^include "(?P<include>.*)")'
-    r"|(?:^no_description[\s]*(?P<no_description>[\w+%]*)[\s]*$)"
-    r"|(?P<description>^description[\s]*(?P<identifier>[\S]*)[\s]*$)",
+    r"|(?:^no_description[ \t]*(?P<no_description>[\w+%]*)[ \t]*\r?$)"
+    r"|(?P<description>^description[ \t]*(?P<identifier>\S*)[ \t]*\r?$)",
     re.UNICODE | re.MULTILINE,
 )
 
-_custom_translation_file = None
+_custom_translation_files = {}
+_custom_translation_paths = {}
 
 StatValue = TypeVar("StatValue", int, Tuple)
 """Numeric value to interpolate into a stat string. If a tuple is supplied,
@@ -546,11 +550,11 @@ class TranslationString(TranslationReprMixin):
     # replacement tags used in translations
     _re_split = re.compile(r"(?<!>|\{)(?:\{(?P<id>[0-9]*)(?:[\:]*)(?P<type>[^\}]*)\})", re.UNICODE)
 
-    def __init__(self, parent: TranslationLanguage):
+    def __init__(self, parent: TranslationLanguage, *, quantifiers=None):
         parent.strings.append(self)
         self.parent: TranslationLanguage = parent
         self.translation = parent.parent
-        self.quantifier: TranslationQuantifierHandler = TranslationQuantifierHandler()
+        self.quantifier = TranslationQuantifierHandler(quantifiers)
         self.range: List[TranslationRange] = []
         self.tags: List[int] = []
         self.tags_types: List[str] = []
@@ -985,9 +989,10 @@ class TranslationQuantifierHandler(TranslationReprMixin):
 
     regex = None
 
-    __slots__ = ["index_handlers", "string_handlers"]
+    __slots__ = ["index_handlers", "string_handlers", "_registry"]
 
-    def __init__(self):
+    def __init__(self, quantifiers=None):
+        self._registry = self.handlers if quantifiers is None else quantifiers
         self.index_handlers: Dict[str, List[int]] = defaultdict(list)
         self.string_handlers: Dict[str, List[int]] = defaultdict(list)
 
@@ -1041,7 +1046,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
 
     def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier":
         try:
-            f = self.handlers[handler_name]
+            f = self._registry[handler_name]
         except KeyError:
             self._warn_uncaptured(handler_name)
             return None
@@ -1065,7 +1070,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
             partial = partial.strip()
             if partial == "":
                 continue
-            handler = self.handlers.get(partial)
+            handler = self._registry.get(partial)
             if handler:
                 # As of version 3.30, translation quantifiers sometimes take more than one stat index argument
                 args = values.__next__().split() if handler.arg_size > 0 else []
@@ -1164,7 +1169,7 @@ class TranslationQuantifierHandler(TranslationReprMixin):
         indexes = set(range(0, len(values)))
         for handler_name in self.index_handlers:
             try:
-                f = self.reverse_handlers[handler_name].reverse_handler
+                f = self._registry[handler_name].reverse_handler
             except KeyError:
                 self._warn_uncaptured(handler_name)
                 break
@@ -1216,6 +1221,8 @@ class TranslationQuantifier(TranslationReprMixin):
         handler: Union[Callable, None] = None,
         reverse_handler: Union[Callable, None] = None,
         format: Callable = str,
+        *,
+        registry=None,
     ):
         """
         Parameters
@@ -1243,7 +1250,10 @@ class TranslationQuantifier(TranslationReprMixin):
         self.handler: Union[Callable, None] = handler
         self.reverse_handler: Union[Callable, None] = reverse_handler
         self.format = format
-        TranslationQuantifierHandler.install_quantifier(self)
+        if registry is None:
+            TranslationQuantifierHandler.install_quantifier(self)
+        else:
+            registry[id] = self
 
     def range_format(self, value: tuple, custom_formatter=None):
         format = custom_formatter or self.format
@@ -1259,10 +1269,11 @@ noop_quantifier = TranslationQuantifier(id="tq_noop")
 
 
 class TQReminderString(TranslationQuantifier):
-    def __init__(self, relational_reader, *args, **kwargs):
+    def __init__(self, relational_reader, *, registry=None):
         self.relational_reader = relational_reader
         super().__init__(
             id="reminderstring",
+            registry=registry,
             type=self.QuantifierTypes.STRING,
             handler=self.handle,
             reverse_handler=None,
@@ -1320,10 +1331,11 @@ class TQRelationalData(TranslationQuantifier):
         format_value: Callable = None,
         index_start: int = 0,
         arg_size: int = 1,
+        *,
+        registry=None,
     ):
-        self.table = relational_reader[table]
-        if index_column and index_column not in self.table.index:
-            self.table.build_index(index_column)
+        self.relational_reader = relational_reader
+        self.table_name = table
         self.index_column = index_column
         self.value_column = value_column
         self.predicate = predicate
@@ -1336,7 +1348,15 @@ class TQRelationalData(TranslationQuantifier):
             handler=self.handle,
             reverse_handler=None if format_value else self.reverse,
             arg_size=arg_size,
+            registry=registry,
         )
+
+    @cached_property
+    def table(self):
+        table = self.relational_reader[self.table_name]
+        if self.index_column and self.index_column not in table.index:
+            table.build_index(self.index_column)
+        return table
 
     def range_format(self, v: tuple, _):
         if v[0] == v[1]:
@@ -1397,16 +1417,24 @@ class TQClientString(TranslationQuantifier):
         self,
         id: str,
         relational_reader: RelationalReader,
+        *,
+        registry=None,
     ):
-        self.table = relational_reader["ClientStrings.dat64"]
-        if "Id" not in self.table.index:
-            self.table.build_index("Id")
+        self.relational_reader = relational_reader
         super().__init__(
             id=id,
+            registry=registry,
             type=self.QuantifierTypes.STRING,
             handler=self.handle,
             reverse_handler=None,
         )
+
+    @cached_property
+    def table(self):
+        table = self.relational_reader["ClientStrings.dat64"]
+        if "Id" not in table.index:
+            table.build_index("Id")
+        return table
 
     def handle(self, cs_id):
         try:
@@ -1575,7 +1603,7 @@ class TranslationFile(AbstractFileReadOnly):
         is only one.
     """
 
-    __slots__ = ["translations", "translations_hash", "_base_dir", "_parent"]
+    __slots__ = ["translations", "translations_hash", "_base_dir", "_parent", "quantifiers"]
 
     _VIRTUAL_STAT_LOOKUP = {
         "corrosive_shroud_maximum_stored_poison_damage": "virtual_plague_bearer_maximum_stored_poison_damage"
@@ -1587,6 +1615,8 @@ class TranslationFile(AbstractFileReadOnly):
         file_path: Union[Iterable[str], str, None] = None,
         base_dir: Union[str, None] = None,
         parent: Union["TranslationFileCache", None] = None,
+        *,
+        quantifiers=None,
     ):
         """
         Creates a new TranslationFile instance from the given translation
@@ -1617,6 +1647,9 @@ class TranslationFile(AbstractFileReadOnly):
             "include" tag will be included
         parent : :class:`TranslationFileCache` or None
             parent :class:`TranslationFileCache` that will be used for inclusion
+        quantifiers
+            Per-reader quantifiers. Defaults to the parent cache's registry or
+            the legacy process-wide handlers when used standalone.
 
         Raises
         ------
@@ -1636,17 +1669,23 @@ class TranslationFile(AbstractFileReadOnly):
                 raise ValueError("Set either parent or base_dir, but not both.")
 
         self._parent: Union["TranslationFileCache", None] = parent
+        self.quantifiers = parent.quantifiers if parent is not None else quantifiers
 
         # Note str must be first since strings are iterable as well
         if isinstance(file_path, (str, bytes, io.BytesIO)):
             self.read(file_path)
         elif isinstance(file_path, Iterable):
             for path in file_path:
-                self.merge(TranslationFile(path))
+                self.merge(
+                    TranslationFile(
+                        path, parent=parent, base_dir=base_dir, quantifiers=self.quantifiers
+                    )
+                )
 
     def _read(self, buffer, *args, **kwargs):
         translation_index = 0
         self.translations = []
+        self.translations_hash = {}
         data = buffer.read().decode("utf-16")
 
         # starts with bom?
@@ -1722,7 +1761,7 @@ class TranslationFile(AbstractFileReadOnly):
 
                         offset = ts_match.end()
 
-                        ts = TranslationString(parent=tl)
+                        ts = TranslationString(parent=tl, quantifiers=self.quantifiers)
 
                         if ts_match.group("restriction"):
                             ts.restrictions = ts_match.group("restriction").strip().split()
@@ -1796,7 +1835,9 @@ class TranslationFile(AbstractFileReadOnly):
                     translation_index += len(other_tf.translations)
                 elif self._base_dir:
                     real_path = os.path.join(self._base_dir, match.group("include"))
-                    other_tf = TranslationFile(real_path, base_dir=self._base_dir)
+                    other_tf = TranslationFile(
+                        real_path, base_dir=self._base_dir, quantifiers=self.quantifiers
+                    )
                     self.merge(other_tf)
                     translation_index += len(other_tf.translations)
                 else:
@@ -1990,8 +2031,12 @@ class TranslationFile(AbstractFileReadOnly):
         if isinstance(tags, str):
             tags = [tags]
 
-        if isinstance(values, list):
+        # Positional values may be tuples. Resolving virtual stats must not
+        # insert aliases into a caller-owned mapping.
+        if isinstance(values, (tuple, list)):
             values = dict(zip(tags, values))
+        else:
+            values = dict(values)
 
         tags = [self._VIRTUAL_STAT_LOOKUP.get(tag, tag) for tag in tags]
 
@@ -2163,6 +2208,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile]):
         *args,
         merge_with_custom_file: Union[None, bool, TranslationFile] = None,
         sequel=1,
+        quantifiers=None,
         **kwargs,
     ):
         """
@@ -2175,10 +2221,11 @@ class TranslationFileCache(AbstractFileCache[TranslationFile]):
             TranslationFile instance can be passed which then will be used.
         """
         self.sequel = sequel
+        self.quantifiers = quantifiers
         if merge_with_custom_file is None or merge_with_custom_file is False:
             self._custom_file = None
         elif merge_with_custom_file is True:
-            self._custom_file = get_custom_translation_file(sequel=sequel)
+            self._custom_file = self.custom_file
         elif isinstance(merge_with_custom_file, TranslationFile):
             self._custom_file = merge_with_custom_file
         else:
@@ -2189,6 +2236,11 @@ class TranslationFileCache(AbstractFileCache[TranslationFile]):
 
         # Call order matters here
         super().__init__(*args, **kwargs)
+
+    @cached_property
+    def custom_file(self):
+        """Use the same language-specific lookups for built-in and custom translations."""
+        return get_custom_translation_file(sequel=self.sequel, quantifiers=self.quantifiers)
 
     def __getitem__(self, item: str) -> TranslationFile:
         """
@@ -2299,7 +2351,14 @@ def _diff_dict(self, other):
             print('Key "%s": Value "%s"' % (key, other[key]))
 
 
-def get_custom_translation_file(sequel=1) -> TranslationFile:
+def _default_custom_file(sequel):
+    wiki = "wiki" if sequel == 1 else "poe2wiki"
+    return os.path.join(
+        os.path.dirname(CUSTOM_TRANSLATION_FILE), wiki, os.path.basename(CUSTOM_TRANSLATION_FILE)
+    )
+
+
+def get_custom_translation_file(sequel=1, *, quantifiers=None) -> TranslationFile:
     """
     Returns the currently loaded custom translation file.
 
@@ -2316,10 +2375,13 @@ def get_custom_translation_file(sequel=1) -> TranslationFile:
     TranslationFile
         the currently loaded custom translation file
     """
-    global _custom_translation_file
-    if _custom_translation_file is None:
+    if quantifiers is not None:
+        # Never retain a game installation or its relation cache globally.
+        path = _custom_translation_paths.get(sequel) or _default_custom_file(sequel)
+        return TranslationFile(file_path=path, quantifiers=quantifiers)
+    if sequel not in _custom_translation_files:
         set_custom_translation_file(sequel=sequel)
-    return _custom_translation_file
+    return _custom_translation_files[sequel]
 
 
 def set_custom_translation_file(file: Union[str, None] = None, sequel=1):
@@ -2336,13 +2398,9 @@ def set_custom_translation_file(file: Union[str, None] = None, sequel=1):
         Should use poe1 or poe2 files?
         default to poe1
     """
-    global _custom_translation_file
-    wiki = "wiki" if sequel == 1 else "poe2wiki"
-
-    custom_file = os.path.join(
-        os.path.dirname(CUSTOM_TRANSLATION_FILE), wiki, os.path.basename(CUSTOM_TRANSLATION_FILE)
-    )
-    _custom_translation_file = TranslationFile(file_path=file or custom_file)
+    path = file or _default_custom_file(sequel)
+    _custom_translation_files[sequel] = TranslationFile(file_path=path)
+    _custom_translation_paths[sequel] = path
 
 
 custom_translation_file = property(
@@ -2351,51 +2409,40 @@ custom_translation_file = property(
 )
 
 
-def install_data_dependant_quantifiers(relational_reader: RelationalReader):
-    """
-    Install data dependant quantifiers into this class.
+def data_dependent_quantifiers(relational_reader: RelationalReader):
+    """Bind the built-in quantifiers to one reader without loading any tables.
 
-    Parameters
-    ----------
-    relational_reader : RelationalReader
-        :class:`RelationalReader` instance to read the required game data
-        files from.
+    Each translation cache can now use its own game version and language.
+    Identifiers have static placeholders so the token grammar stays shared.
     """
-
     constants = relational_reader.specification.constants
-
-    TQReminderString(relational_reader=relational_reader)
-
-    # Can be used in custom descriptions files to get stat description from a client string
-    TQClientString(
-        id="custom_client_string",
-        relational_reader=relational_reader,
+    registry = _BUILTIN_QUANTIFIERS.copy()
+    TQReminderString(relational_reader, registry=registry)
+    TQClientString("custom_client_string", relational_reader, registry=registry)
+    register_table = functools.partial(
+        TQRelationalData, relational_reader=relational_reader, registry=registry
     )
 
-    TQRelationalData(
+    register_table(
         id="mod_value_to_item_class",
-        relational_reader=relational_reader,
         table="ItemClasses.dat64",
         placeholder="&lt;random item class&gt;",
     )
 
-    TQRelationalData(
+    register_table(
         id="tempest_mod_text",
-        relational_reader=relational_reader,
         table="Mods.dat64",
         predicate=("GenerationType", constants.MOD_GENERATION_TYPE.TEMPEST),
         placeholder="&lt;random Tempest modifier&gt;",
     )
 
-    TQRelationalData(
+    register_table(
         id="tree_expansion_jewel_passive",
-        relational_reader=relational_reader,
         table="PassiveTreeExpansionJewelSizes.dat64",
     )
 
-    TQRelationalData(
+    register_table(
         id="passive_hash",
-        relational_reader=relational_reader,
         table="PassiveSkills.dat64",
         index_column="PassiveSkillGraphId",
         convert_type="short",
@@ -2405,53 +2452,47 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     # PoE1
     if relational_reader.specification.sequel == 1:
         # TODO: This quantifier is supposed to take 2 stat index arguments, but this doesn't work yet.
-        TQRelationalData(
+        register_table(
             id="display_indexable_support",
-            relational_reader=relational_reader,
             table="IndexableSupportGems.dat64",
             index_column="Index",
             placeholder="&lt;random Support Gem&gt;",
             # arg_size=2,
         )
 
-        TQRelationalData(
+        register_table(
             id="affliction_reward_type",
-            relational_reader=relational_reader,
             table="AfflictionRewardTypeVisuals.dat64",
             index_column="AfflictionRewardTypes",
             placeholder="&lt;Delirium reward&gt;",
         )
 
         # TODO: This quantifier is supposed to take 2 stat index arguments, but this doesn't work yet.
-        TQRelationalData(
+        register_table(
             id="display_indexable_skill",
-            relational_reader=relational_reader,
             table="IndexableSkillGems.dat64",
             index_column="Index",
             placeholder="&lt;random Skill&gt;",
             # arg_size=2,
         )
 
-        TQRelationalData(
+        register_table(
             id="alternate_tree_version_name",
-            relational_reader=relational_reader,
             table="AlternateTreeVersions.dat64",
             value_column="Name",
         )
 
         # TODO: This quantifier is supposed to take 3 stat index arguments, but this doesn't work yet.
-        TQRelationalData(
+        register_table(
             id="alternate_tree_version_keystone",
-            relational_reader=relational_reader,
             table="AlternateTreeVersionKeystones.dat64",
             index_column="StatValue",
             placeholder="&lt;random Historical Figure&gt;",
             # arg_size=3,
         )
 
-        TQRelationalData(
+        register_table(
             id="passive_jewel_radius",
-            relational_reader=relational_reader,
             table="PassiveJewelRadii.dat64",
             index_start=1,
             value_column="ClientString",
@@ -2459,9 +2500,8 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
             format_value=lambda v: v["Text"],
         )
 
-        TQRelationalData(
+        register_table(
             id="shaper_apparition_ability",
-            relational_reader=relational_reader,
             table="ShaperApparitionAbility.dat64",
             index_start=1,
             index_column="Index",
@@ -2469,9 +2509,8 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
             placeholder="&lt;random Shaper Memory Skill&gt;",
         )
 
-        TQRelationalData(
+        register_table(
             id="minion_doubling_type",
-            relational_reader=relational_reader,
             table="MinionDoublingStatTypes.dat64",
             index_start=1,
             index_column="Index",
@@ -2480,45 +2519,40 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
         )
 
         # TODO: This quantifier is supposed to take 2 stat index arguments, but this doesn't work yet.
-        TQRelationalData(
+        register_table(
             id="display_indexable_non_active_support",
-            relational_reader=relational_reader,
             table="IndexableNonActiveSupportGems.dat64",
             index_column="Index",
             placeholder="&lt;random Support Gem&gt;",
             # arg_size=2,
         )
 
-        TQRelationalData(
+        register_table(
             id="fishing_lure_type",
-            relational_reader=relational_reader,
             table="FishingLureTypes.dat64",
             index_column="Index",
             value_column="Name",
             placeholder="&lt;random Fishing Lure&gt;",
         )
 
-        TQRelationalData(
+        register_table(
             id="fishing_hook_type",
-            relational_reader=relational_reader,
             table="FishingHookTypes.dat64",
             index_column="Index",
             value_column="Name",
             placeholder="&lt;random Fishing Hook&gt;",
         )
 
-        TQRelationalData(
+        register_table(
             id="elder_guardian_index",
-            relational_reader=relational_reader,
             table="ElderGuardians.dat64",
             index_start=1,
             value_column="Name",
             placeholder="&lt;random Elder Guardian&gt;",
         )
 
-        TQRelationalData(
+        register_table(
             id="atlas_exile_citadel_index",
-            relational_reader=relational_reader,
             table="AtlasExiles.dat64",
             index_start=1,
             value_column="CitadelName",
@@ -2527,41 +2561,49 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
 
     # PoE2
     if relational_reader.specification.sequel == 2:
-        TQRelationalData(
+        register_table(
             id="ultimatum_wager_type_hash",
-            relational_reader=relational_reader,
             table="UltimatumWagerTypes.dat64",
             index_column="HASH16",
             value_column="DisplayText",
         )
 
-        TQRelationalData(
+        register_table(
             id="specific_skill",
-            relational_reader=relational_reader,
             table="SkillGemsForUniqueStat.dat64",
             index_column="Index",
             value_column="SkillGems",
             format_value=lambda r: " and ".join(skill["BaseItemType"]["Name"] for skill in r),
         )
 
-        TQRelationalData(
+        register_table(
             id="passive_keystone_index",
-            relational_reader=relational_reader,
             table="PassiveKeystoneList.dat64",
             index_start=1,
             value_column="DisplayText",
             placeholder="&lt;Keystone Passive Skill&gt;",
         )
 
-        TQRelationalData(
+        register_table(
             id="mages_legacy_index",
-            relational_reader=relational_reader,
             table="UniqueMagesLegacy.dat64",
             index_start=1,
             value_column="DisplayText",
             placeholder="Legacy of &lt;Utility Flask&gt;",
         )
 
+    return registry
+
+
+def install_data_dependant_quantifiers(relational_reader: RelationalReader):
+    """Install reader-bound handlers globally for legacy standalone translations.
+
+    Prefer passing data_dependent_quantifiers(reader) to TranslationFileCache
+    when multiple games, languages or installations may be used together.
+    """
+    for name, quantifier in data_dependent_quantifiers(relational_reader).items():
+        if quantifier is not _BUILTIN_QUANTIFIERS[name]:
+            TranslationQuantifierHandler.install_quantifier(quantifier)
     TranslationQuantifierHandler.init()
 
 
@@ -3033,3 +3075,4 @@ TranslationQuantifier(
 )
 
 TranslationQuantifierHandler.init()
+_BUILTIN_QUANTIFIERS = TranslationQuantifierHandler.handlers.copy()

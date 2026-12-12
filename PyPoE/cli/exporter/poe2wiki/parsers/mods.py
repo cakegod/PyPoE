@@ -40,10 +40,21 @@ import re
 from collections import OrderedDict
 from functools import partialmethod
 
-# Self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter.poe2wiki import parser
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import MODS
+from PyPoE.cli.exporter.wiki_common.columns import (
+    Column,
+    joined_ids,
+    name_of,
+    positive,
+    project,
+)
+
+# Self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 from PyPoE.poe import poe2constants as constants
 
 # =============================================================================
@@ -61,10 +72,10 @@ class OutOfBoundsWarning(UserWarning):
     pass
 
 
-class ModWikiCondition(parser.WikiCondition):
+class ModTemplate(WikiTemplate):
     COPY_KEYS = ("tier_text",)
     COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
+        "tags": WikiTemplate.tagsets_equal,
     }
 
     NAME = "Mod"
@@ -72,49 +83,7 @@ class ModWikiCondition(parser.WikiCondition):
 
 class ModsHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("mods", help="Export mods data")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        mods_sub = self.parser.add_subparsers()
-        self.add_default_subparser_filters(
-            sub_parser=mods_sub,
-            cls=ModParser,
-        )
-
-        # Filtering
-        parser = mods_sub.add_parser("filter", help="Extract mods using filters")
-        self.add_default_parsers(
-            parser=parser,
-            cls=ModParser,
-            func=ModParser.by_filter,
-        )
-
-        parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter mod IDs using a regular expression",
-            type=str,
-            dest="re_id",
-        )
-
-        parser.add_argument(
-            "--domain",
-            dest="domain",
-            help="Filter by mod domain",
-            choices=[k.name for k in constants.MOD_DOMAIN],
-        )
-
-        parser.add_argument(
-            "--generation-type",
-            dest="generation_type",
-            help="Filter by mod generation type",
-            choices=[k.name for k in constants.MOD_GENERATION_TYPE],
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
+        MODS.register(self, sub_parser, ModParser)
 
 
 class ModParser(parser.BaseParser):
@@ -144,62 +113,14 @@ class ModParser(parser.BaseParser):
     )
 
     _COPY_KEYS = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Families",
-            {
-                "template": "mod_groups",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([m["Id"] for m in v]),
-            },
-        ),
-        (
-            "Domain",
-            {
-                "template": "domain",
-            },
-        ),
-        (
-            "GenerationType",
-            {
-                "template": "generation_type",
-            },
-        ),
-        (
-            "Level",
-            {
-                "template": "required_level",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "ModType",
-            {
-                "template": "mod_type",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
-            "ImplicitTags",
-            {
-                "template": "tags",
-                "condition": lambda v: v,
-                "format": lambda v: ", ".join([t["Id"] for t in v]),
-            },
-        ),
+        Column("Id", "id"),
+        Column("Families", "mod_groups", joined_ids, when=bool),
+        Column("Domain", "domain"),
+        Column("GenerationType", "generation_type"),
+        Column("Level", "required_level", when=positive),
+        Column("Name", "name", when=bool),
+        Column("ModType", "mod_type", name_of, when=bool),
+        Column("ImplicitTags", "tags", joined_ids, when=bool),
     )
 
     def by_rowid(self, parsed_args):
@@ -253,7 +174,7 @@ class ModParser(parser.BaseParser):
         return self._export(parsed_args, mods)
 
     def _export(self, parsed_args, mods):
-        r = ExporterResult()
+        r: list[Export] = []
 
         if not mods:
             console(
@@ -271,7 +192,7 @@ class ModParser(parser.BaseParser):
             infobox = OrderedDict()
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, mod)
+            infobox.update(project(mod, self._COPY_KEYS))
 
             if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinition"]:
                 infobox["granted_buff_id"] = mod["BuffTemplate"]["BuffDefinition"]["Id"]
@@ -299,7 +220,7 @@ class ModParser(parser.BaseParser):
                 stats.append(stat)
                 values.append(value)
 
-            infobox["stat_text"] = parser.process_keywords(
+            infobox["stat_text"] = self.process_keywords(
                 "<br>".join(self._get_stats(stats, values, mod))
             )
 
@@ -320,21 +241,13 @@ class ModParser(parser.BaseParser):
             # and then sell price back to the vendor is 11% of that
             # mod_prices...
 
-            cond = ModWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file="mod_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Modifier:" + self._format_wiki_title(mod["Id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Mod updater",
+            r.append(
+                Export(
+                    page="Modifier:" + self._format_wiki_title(mod["Id"]),
+                    filename="mod_%s.txt" % infobox["id"],
+                    content=ModTemplate(infobox, parsed_args.format),
+                    summary="Mod updater",
+                )
             )
 
         return r

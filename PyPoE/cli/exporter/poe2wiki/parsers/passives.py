@@ -44,10 +44,21 @@ import re
 import warnings
 from functools import partialmethod
 
-# self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter.poe2wiki import parser
-from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.poe2wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import ALTERNATE, PASSIVE, command_group
+from PyPoE.cli.exporter.wiki_common.columns import (
+    Column,
+    id_of,
+    name_of,
+    positive,
+    project,
+)
+
+# self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 from PyPoE.poe import poe1constants as constants
 from PyPoE.poe.file.psg2 import PSGFile
 
@@ -65,7 +76,7 @@ __all__ = []
 # =============================================================================
 
 
-class WikiCondition(parser.WikiCondition):
+class PassiveSkillTemplate(WikiTemplate):
     COPY_KEYS = ("is_in_game",)
 
     NAME = "Passive skill"
@@ -80,39 +91,10 @@ def normalize(id):
 
 
 class PassiveSkillCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "passive",
-            help="Passive skill exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        passive_sub = self.parser.add_subparsers()
-
-        # Passives
-        parser = passive_sub.add_parser("passive", help="Export passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=PassiveSkillParser)
-
-        # Alternate Passives
-        parser = passive_sub.add_parser("alternate", help="Export alternate passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=AlternatePassiveSkillParser)
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
+    def __init__(self, sub_parser):
+        group = command_group(sub_parser, "passive", "Passive skill exporter")
+        PASSIVE.register(self, group, PassiveSkillParser)
+        ALTERNATE.register(self, group, AlternatePassiveSkillParser)
 
 
 class BasePassiveSkillParser(parser.BaseParser):
@@ -207,7 +189,7 @@ class BasePassiveSkillParser(parser.BaseParser):
             values.append(passive["Stat%sValue" % j])
             infobox["stat%s_value" % j] = passive["Stat%sValue" % j]
 
-        stat_text = parser.process_keywords(
+        stat_text = self.process_keywords(
             "<br>".join(
                 self._get_stats(
                     stats=stats,
@@ -239,7 +221,7 @@ class BasePassiveSkillParser(parser.BaseParser):
                 infobox["stat%s_id" % j] = sid
                 infobox["stat%s_value" % j] = val
 
-            buff_stat_text = parser.process_keywords(
+            buff_stat_text = self.process_keywords(
                 "<br>".join(
                     self._get_stats(
                         stats=stat_ids,
@@ -296,156 +278,50 @@ class PassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 5
 
     _COPY_KEYS = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-                "format": lambda v: parser.strip_keywords(v),
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", lambda v: parser.strip_keywords(v), when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
-        (
+        Column(
             "ReminderStrings",
-            {
-                "template": "reminder_text",
-                "condition": lambda v: v,
-                "format": lambda v: "<br>".join([x["Text"] for x in v]),
-            },
+            "reminder_text",
+            lambda v: "<br>".join([x["Text"] for x in v]),
+            when=bool,
         ),
-        (
-            "AtlasSubTree",
-            {
-                "template": "atlas_sub_tree",
-                "condition": lambda v: v,
-                "format": lambda v: v["Id"],
-            },
-        ),
-        (
-            "Ascendancy",
-            {
-                "template": "ascendancy_class",
-                "condition": lambda v: v,
-                "format": lambda v: v["Name"],
-            },
-        ),
-        (
+        Column("AtlasSubTree", "atlas_sub_tree", id_of, when=bool),
+        Column("Ascendancy", "ascendancy_class", name_of, when=bool),
+        Column(
             "PassiveSkillBuffs",
-            {
-                "template": "buff_id",
-                "condition": lambda v: v,
-                "format": lambda v: ",".join([x["BuffDefinitionsKey"]["Id"] for x in v]),
-            },
+            "buff_id",
+            lambda v: ",".join([x["BuffDefinitionsKey"]["Id"] for x in v]),
+            when=bool,
         ),
-        (
-            "SkillPointsGranted",
-            {
-                "template": "skill_points",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "WeaponPointsGranted",
-            {
-                "template": "weapon_points_granted",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
+        Column("SkillPointsGranted", "skill_points", when=positive),
+        Column("WeaponPointsGranted", "weapon_points_granted", when=positive),
+        Column(
             "GrantedSkill",
-            {
-                "template": "granted_skill",
-                "condition": lambda v: v,
-                "format": lambda v: v["GemEffects"][0]["GrantedEffect"]["Id"],
-            },
+            "granted_skill",
+            lambda v: v["GemEffects"][0]["GrantedEffect"]["Id"],
+            when=bool,
         ),
-        (
-            "IsRootOfAtlasTree",
-            {
-                "template": "is_atlas_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAscendancyStartingNode",
-            {
-                "template": "is_ascendancy_starting_node",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsKeystone",
-            {
-                "template": "is_keystone",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsNotable",
-            {
-                "template": "is_notable",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsAttribute",
-            {
-                "template": "is_attribute",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoice",
-            {
-                "template": "is_multiple_choice",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsMultipleChoiceOption",
-            {
-                "template": "is_multiple_choice_option",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJustIcon",
-            {
-                "template": "is_icon_only",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsJewelSocket",
-            {
-                "template": "is_jewel_socket",
-                "condition": lambda v: v,
-            },
-        ),
-        (
-            "IsFree",
-            {
-                "template": "is_free",
-                "condition": lambda v: v,
-            },
-        ),
+        Column("IsRootOfAtlasTree", "is_atlas_starting_node", when=bool),
+        Column("IsAscendancyStartingNode", "is_ascendancy_starting_node", when=bool),
+        Column("IsKeystone", "is_keystone", when=bool),
+        Column("IsNotable", "is_notable", when=bool),
+        Column("IsAttribute", "is_attribute", when=bool),
+        Column("IsMultipleChoice", "is_multiple_choice", when=bool),
+        Column("IsMultipleChoiceOption", "is_multiple_choice_option", when=bool),
+        Column("IsJustIcon", "is_icon_only", when=bool),
+        Column("IsJewelSocket", "is_jewel_socket", when=bool),
+        Column("IsFree", "is_free", when=bool),
     )
 
     def export(self, parsed_args, passives):
-        r = ExporterResult()
+        r: list[Export] = []
 
         passives = self._apply_filter(parsed_args, passives)
 
@@ -482,7 +358,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 console(f"Processing passive {passive['Id']} at {rowid}")
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Flag if it's a special type of passive skill
             skill_type = passive["SkillType"]
@@ -515,7 +391,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
                 key = key_singular if amount == 1 else key_plural
                 frm = cs.index["Id"][key]["Text"]
-                return parser.process_keywords(frm.format(amount))
+                return self.process_keywords(frm.format(amount))
 
             # Temporary for WeaponPointsGranted
             granted_weapon_passives = grant_text(
@@ -563,21 +439,13 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if infobox.get("tree1_connections"):
                 infobox["connections"] = infobox["tree1_connections"]
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Passive skill updater",
+            r.append(
+                Export(
+                    page="Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                    filename="passive_skill_%s.txt" % infobox["id"],
+                    content=PassiveSkillTemplate(infobox, parsed_args.format),
+                    summary="Passive skill updater",
+                )
             )
 
         return r
@@ -592,53 +460,21 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 4
 
     _COPY_KEYS = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-        (
-            "Name",
-            {
-                "template": "name",
-                "condition": lambda v: v,
-            },
-        ),
-        (
+        Column("Id", "id"),
+        Column("Name", "name", when=bool),
+        Column(
             "FlavourText",
-            {
-                "template": "flavour_text",
-                "condition": lambda v: v,
-                "format": lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            },
+            "flavour_text",
+            lambda v: v.replace("\n", "<br>").replace("\r", ""),
+            when=bool,
         ),
-        (
-            "AlternateTreeVersion",
-            {
-                "template": "alternate_tree",
-                "condition": lambda v: v,
-                "format": lambda v: v["ConquerorType"],
-            },
-        ),
-        (
-            "RandomMin",
-            {
-                "template": "random_stats_min",
-                "condition": lambda v: v > 0,
-            },
-        ),
-        (
-            "RandomMax",
-            {
-                "template": "random_stats_max",
-                "condition": lambda v: v > 0,
-            },
-        ),
+        Column("AlternateTreeVersion", "alternate_tree", lambda v: v["ConquerorType"], when=bool),
+        Column("RandomMin", "random_stats_min", when=positive),
+        Column("RandomMax", "random_stats_max", when=positive),
     )
 
     def export(self, parsed_args, passives):
-        r = ExporterResult()
+        r: list[Export] = []
 
         passives = self._apply_filter(parsed_args, passives)
 
@@ -669,7 +505,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, passive)
+            infobox.update(project(passive, self._COPY_KEYS))
 
             # Set passive type flags
             for i in range(len(passive["PassiveType"])):
@@ -698,7 +534,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 infobox["stat%s_min" % j] = passive["Stat%sMin" % j]
                 infobox["stat%s_max" % j] = passive["Stat%sMax" % j]
 
-            infobox["stat_text"] = parser.process_keywords(
+            infobox["stat_text"] = self.process_keywords(
                 "<br>".join(
                     self._get_stats(
                         stat_ids, values, translation_file=get_translation_file(passive["Id"])
@@ -708,21 +544,13 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             if infobox["stat_text"] == "":
                 infobox.pop("stat_text")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Alternate passive skill updater",
+            r.append(
+                Export(
+                    page="Passive Skill:" + self._format_wiki_title(infobox["id"]),
+                    filename="passive_skill_%s.txt" % infobox["id"],
+                    content=PassiveSkillTemplate(infobox, parsed_args.format),
+                    summary="Alternate passive skill updater",
+                )
             )
 
         return r

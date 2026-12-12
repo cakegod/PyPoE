@@ -44,10 +44,15 @@ import re
 import warnings
 from functools import partialmethod
 
-# self
 from PyPoE.cli.core import Msg, console
 from PyPoE.cli.exporter.wiki import parser
-from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import MASTERY
+from PyPoE.cli.exporter.wiki_common.columns import Column, project
+
+# self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 
 # 3rd-party
 
@@ -63,7 +68,7 @@ __all__ = []
 # =============================================================================
 
 
-class WikiCondition(parser.WikiCondition):
+class MasteryTemplate(WikiTemplate):
     COPY_KEYS = ()
 
     NAME = "Mastery"
@@ -72,31 +77,8 @@ class WikiCondition(parser.WikiCondition):
 
 
 class MasteryCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "mastery",
-            help="Passive Skill Tree Mastery exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        self.add_default_subparser_filters(
-            sub_parser=self.parser.add_subparsers(),
-            cls=MasteryParser,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
+    def __init__(self, sub_parser):
+        MASTERY.register(self, sub_parser, MasteryParser)
 
 
 class MasteryParser(parser.BaseParser):
@@ -115,14 +97,7 @@ class MasteryParser(parser.BaseParser):
         error_msg="Several masteries have not been found:\n%s",
     )
 
-    _COPY_KEYS = (
-        (
-            "Id",
-            {
-                "template": "id",
-            },
-        ),
-    )
+    _COPY_KEYS = (Column("Id", "id"),)
 
     def _apply_filter(self, parsed_args, masteries):
         if parsed_args.re_id:
@@ -197,7 +172,7 @@ class MasteryParser(parser.BaseParser):
         return masteries.values()
 
     def export(self, parsed_args, masteries):
-        r = ExporterResult()
+        r: list[Export] = []
 
         if not masteries:
             console(
@@ -216,7 +191,7 @@ class MasteryParser(parser.BaseParser):
             infobox = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(infobox, self._COPY_KEYS, mastery)
+            infobox.update(project(mastery, self._COPY_KEYS))
 
             # Name
             passives = self.rr[self._PASSIVES_FILE_NAME].index["MasteryGroup"][mastery]
@@ -249,21 +224,13 @@ class MasteryParser(parser.BaseParser):
 
                 effect_index = effect_index + 1
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
-                out_file=f"mastery_{infobox['id']}.txt",
-                wiki_page=[
-                    {
-                        "page": "Mastery:" + self._format_wiki_title(infobox["id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Mastery updater",
+            r.append(
+                Export(
+                    page="Mastery:" + self._format_wiki_title(infobox["id"]),
+                    filename=f"mastery_{infobox['id']}.txt",
+                    content=MasteryTemplate(infobox, parsed_args.format),
+                    summary="Mastery updater",
+                )
             )
 
         return r

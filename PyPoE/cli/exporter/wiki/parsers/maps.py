@@ -41,16 +41,17 @@ import numpy as np
 from PIL import Image
 
 from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter.wiki import parser
-from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.wiki.handler import ExporterHandler
 from PyPoE.cli.exporter.wiki.parsers.item import (
     ItemsParser,
-    WikiCondition,
+    ItemTemplate,
     _linear_to_srgb,
     _srgb_to_linear,
-    _type_factory,
 )
 from PyPoE.cli.exporter.wiki.parsers.lua import LuaFormatter
+from PyPoE.cli.exporter.wiki_common.columns import Column, id_of, positive, project
+from PyPoE.cli.exporter.wiki_common.items import item_table
+from PyPoE.cli.exporter.wiki_common.model import Export
 
 # self
 from PyPoE.poe import poe1constants as constants
@@ -60,23 +61,12 @@ from PyPoE.poe import poe1constants as constants
 # =============================================================================
 
 
-class MapItemLegacyWikiCondition(WikiCondition):
-    NAME = "Item"
-
-    def __init__(self, data, cmdargs, *args, **kwargs):
-        super().__init__(data, cmdargs, *args, **kwargs)
-
-        # These are added to COPY_KEYS
-        additional_keys = [
-            "help_text",
-            "map_guild_character",
-            "unique_map_guild_character",
-        ]
-        self.COPY_KEYS = tuple(list(self.COPY_KEYS) + additional_keys)
-
-
-class MapKeyWikiCondition(WikiCondition):
-    NAME = "Item"
+class LegacyMapTemplate(ItemTemplate):
+    COPY_KEYS = ItemTemplate.COPY_KEYS + (
+        "help_text",
+        "map_guild_character",
+        "unique_map_guild_character",
+    )
 
 
 class MapsHandler(ExporterHandler):
@@ -290,47 +280,23 @@ class MapsParser(ItemsParser):
                 infobox
             )"""
 
-    _type_map = _type_factory(
-        data_file="Maps.dat64",
-        data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "map_tier",
-                },
+    _type_map = item_table(
+        "Maps.dat64",
+        columns=(
+            Column("Tier", "map_tier"),
+            Column("Regular_WorldAreasKey", "map_area_id", id_of),
+            Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
+            Column(
+                "Unique_WorldAreasKey", "unique_map_area_id", id_of, when=lambda v: v is not None
             ),
-            (
-                "Regular_WorldAreasKey",
-                {
-                    "template": "map_area_id",
-                    "format": lambda v: v["Id"],
-                },
-            ),
-            (
-                "Regular_WorldAreasKey",
-                {
-                    "template": "map_area_level",
-                    "format": lambda v: v["AreaLevel"],
-                },
-            ),
-            (
+            Column(
                 "Unique_WorldAreasKey",
-                {
-                    "template": "unique_map_area_id",
-                    "format": lambda v: v["Id"],
-                    "condition": lambda v: v is not None,
-                },
-            ),
-            (
-                "Unique_WorldAreasKey",
-                {
-                    "template": "unique_map_area_level",
-                    "format": lambda v: v["AreaLevel"],
-                    "condition": lambda v: v is not None,
-                },
+                "unique_map_area_level",
+                lambda v: v["AreaLevel"],
+                when=lambda v: v is not None,
             ),
         ),
-        function=_maps_extra,
+        enrich=_maps_extra,
     )
 
     def _conflict_maps(self, infobox, base_item_type, rr, language):
@@ -353,23 +319,16 @@ class MapsParser(ItemsParser):
         tier = map_key["MapTier"]
         infobox["map_area_level"] = self.rr["MapTiers.dat64"].index["Tier"][tier][0]["Level"]
 
-    _type_map_key = _type_factory(
-        data_file="MapKeys.dat64",
-        index_column="BaseItemType",
-        data_mapping=(
-            (
-                "MapTier",
-                {
-                    "template": "map_tier",
-                },
-            ),
-        ),
-        function=_map_key_extra,
+    _type_map_key = item_table(
+        "MapKeys.dat64",
+        key="BaseItemType",
+        columns=(Column("MapTier", "map_tier"),),
+        enrich=_map_key_extra,
     )
 
     def _format_map_name(self, base_item_type, map_series=None, language=None):
         if language is None:
-            language = self._language
+            language = self.lang
         if "Harbinger" in base_item_type["Id"]:
             # Resolve name conflicts between Harbinger maps
             key = re.sub(r"^.*Harbinger", "", base_item_type["Id"])
@@ -381,7 +340,7 @@ class MapsParser(ItemsParser):
         return name
 
     def _get_map_series(self):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
         if parsed_args.map_series_id is not None:
             try:
                 map_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"][
@@ -429,7 +388,7 @@ class MapsParser(ItemsParser):
         return False
 
     def _get_maps_in_series(self, map_series):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
         generation = self._get_map_generation(map_series["Id"])
         legacy = self._is_legacy_series(map_series["Id"])
         names = set(parsed_args.name) if "name" in parsed_args else None
@@ -483,7 +442,7 @@ class MapsParser(ItemsParser):
         return tier
 
     def _get_map_tablet_images(self, map_series):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
 
         tablet_image_map = {
             "Base": {
@@ -590,8 +549,8 @@ class MapsParser(ItemsParser):
         return Image.fromarray(np.uint8(final * 255.0), "RGBA")
 
     def _export_legacy_maps(self, map_series):
-        parsed_args = self._parsed_args
-        r = ExporterResult()
+        parsed_args = self.parsed_args
+        r: list[Export] = []
 
         legacy = self._is_legacy_series(map_series["Id"])
         maps = self._get_maps_in_series(map_series)
@@ -619,7 +578,7 @@ class MapsParser(ItemsParser):
             self._type_map(infobox, base_item_type)
 
             # handle items with duplicate name entries
-            page = self._process_name_conflicts(infobox, base_item_type, self._language)
+            page = self._process_name_conflicts(infobox, base_item_type, self.lang)
             if page is None:
                 continue
 
@@ -639,27 +598,20 @@ class MapsParser(ItemsParser):
                 infobox["map_series_icon"] = name_series
                 icon_name = name_series
 
-            if self._language != "English" and parsed_args.english_file_link:
+            if self.lang != "English" and parsed_args.english_file_link:
                 infobox["map_series_icon"] = self._format_map_name(
-                    self.rr2[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    self.rr2[self._MAPSERIES_FILE_NAME][map_series.rowid],
+                    self.english[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
+                    self.english[self._MAPSERIES_FILE_NAME][map_series.rowid],
                     "English",
                 )
 
-            cond = MapItemLegacyWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-            r.add_result(
-                text=cond,
-                out_file=f"map_{name}.txt",
-                wiki_page=[
-                    {
-                        "page": f"Map:{page}",
-                        "condition": cond,
-                    }
-                ],
-                wiki_message="Map exporter",
+            r.append(
+                Export(
+                    page=f"Map:{page}",
+                    filename=f"map_{name}.txt",
+                    content=LegacyMapTemplate(infobox, parsed_args.format),
+                    summary="Map exporter",
+                )
             )
 
             # Export map icon
@@ -688,8 +640,8 @@ class MapsParser(ItemsParser):
         return r
 
     def _export_map_keys(self, map_series):
-        parsed_args = self._parsed_args
-        r = ExporterResult()
+        parsed_args = self.parsed_args
+        r: list[Export] = []
 
         names = set(parsed_args.name) if "name" in parsed_args else None
         maps = []
@@ -726,27 +678,20 @@ class MapsParser(ItemsParser):
                 infobox["map_series_icon"] = name_series
                 icon_name = name_series
 
-            if self._language != "English" and parsed_args.english_file_link:
+            if self.lang != "English" and parsed_args.english_file_link:
                 infobox["map_series_icon"] = self._format_map_name(
-                    self.rr2[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    self.rr2[self._MAPSERIES_FILE_NAME][map_series.rowid],
+                    self.english[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
+                    self.english[self._MAPSERIES_FILE_NAME][map_series.rowid],
                     "English",
                 )
 
-            cond = MapKeyWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-            r.add_result(
-                text=cond,
-                out_file=f"map_{name}.txt",
-                wiki_page=[
-                    {
-                        "page": name,
-                        "condition": cond,
-                    }
-                ],
-                wiki_message="Map exporter",
+            r.append(
+                Export(
+                    page=name,
+                    filename=f"map_{name}.txt",
+                    content=ItemTemplate(infobox, parsed_args.format),
+                    summary="Map exporter",
+                )
             )
 
             # Export map icon
@@ -777,8 +722,8 @@ class MapsParser(ItemsParser):
         return r
 
     def export_maps(self, parsed_args):
-        self._parsed_args = parsed_args
-        r = ExporterResult()
+        self.parsed_args = parsed_args
+        r: list[Export] = []
 
         map_series = self._get_map_series()
         if map_series is False:
@@ -792,26 +737,19 @@ class MapsParser(ItemsParser):
             return self._export_map_keys(map_series)
 
     def export_map_series(self, parsed_args):
-        r = ExporterResult()
+        r: list[Export] = []
 
-        r.add_result(
-            text=LuaFormatter.format_module(
-                [
-                    {
-                        "ordinal": i,
-                        "id": tier["Id"],
-                        "name": tier["Name"],
-                    }
-                    for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
-                ]
-            ),
-            out_file="map_series.lua",
-            wiki_page=[
-                {
-                    "page": "Module:Atlas/map series",
-                    "condition": None,
-                }
-            ],
+        r.append(
+            Export(
+                page="Module:Atlas/map series",
+                filename="map_series.lua",
+                content=LuaFormatter.format_module(
+                    [
+                        {"ordinal": i, "id": tier["Id"], "name": tier["Name"]}
+                        for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
+                    ]
+                ),
+            )
         )
 
         return r
@@ -845,61 +783,16 @@ class MapsParser(ItemsParser):
         return atlas_data
 
     def _process_atlas_nodes_current(self, map_series):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
 
         column_map = (
-            (
-                "Id",
-                {
-                    "template": "id",
-                },
-            ),
-            (
-                "Area2",
-                {
-                    "template": "area_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
-                },
-            ),
-            (
-                "Tier",
-                {
-                    "template": "tier_0",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Connections",
-                {
-                    "template": "connections",
-                    "condition": lambda v: v,
-                    "format": lambda v: [node["Id"] for node in v],
-                },
-            ),
-            (
-                "NotOnAtlas",
-                {
-                    "template": "is_off_atlas",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "DivCards",
-                {
-                    "template": "div_cards",
-                    "condition": lambda v: v,
-                    "format": lambda v: [card["Id"] for card in v],
-                },
-            ),
-            (
-                "Region",
-                {
-                    "template": "region_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
-                },
-            ),
+            Column("Id", "id"),
+            Column("Area2", "area_id", id_of, when=bool),
+            Column("Tier", "tier_0", when=positive),
+            Column("Connections", "connections", lambda v: [node["Id"] for node in v], when=bool),
+            Column("NotOnAtlas", "is_off_atlas", when=bool),
+            Column("DivCards", "div_cards", lambda v: [card["Id"] for card in v], when=bool),
+            Column("Region", "region_id", id_of, when=bool),
         )
 
         nodes = [node for node in self.rr["AtlasNode.dat64"]]
@@ -916,7 +809,7 @@ class MapsParser(ItemsParser):
             node_data = {}
 
             # Copy over simple fields from the .dat64
-            parser.apply_simple_column_map(node_data, column_map, node)
+            node_data.update(project(node, column_map))
 
             node_data["series_id"] = map_series["Id"]
 
@@ -943,8 +836,8 @@ class MapsParser(ItemsParser):
         return atlas_data
 
     def export_atlas_nodes(self, parsed_args):
-        self._parsed_args = parsed_args
-        r = ExporterResult()
+        self.parsed_args = parsed_args
+        r: list[Export] = []
 
         map_series = self._get_map_series()
         if map_series is False:
@@ -964,15 +857,12 @@ class MapsParser(ItemsParser):
             atlas_data = self._process_atlas_nodes_old(map_series)
         console(f"Finished processing {len(atlas_data)} nodes.")
 
-        r.add_result(
-            text=LuaFormatter.format_module(atlas_data),
-            out_file="atlas_nodes_%s.lua" % map_series["Id"],
-            wiki_page=[
-                {
-                    "page": "Module:Atlas/nodes_%s" % map_series["Id"],
-                    "condition": None,
-                }
-            ],
+        r.append(
+            Export(
+                page="Module:Atlas/nodes_%s" % map_series["Id"],
+                filename="atlas_nodes_%s.lua" % map_series["Id"],
+                content=LuaFormatter.format_module(atlas_data),
+            )
         )
 
         return r

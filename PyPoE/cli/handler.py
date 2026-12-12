@@ -220,7 +220,7 @@ class ConfigHandler(BaseHandler):
         """
         console(
             'Config setting "%s" is currently set to:\n%s'
-            % (args.variable, self.config.option[args.variable])
+            % (args.variable, self.config.get_option(args.variable, safe=False))
         )
         return 0
 
@@ -242,7 +242,7 @@ class ConfigHandler(BaseHandler):
             self.config.set_option(args.variable, args.value)
         except ValidateError as e:
             return self._show_error(e)
-        self.config.write()
+        self.config.save()
 
         console('Config setting "%s" has been set to:\n%s' % (args.variable, args.value))
 
@@ -297,6 +297,7 @@ class SetupHandler(BaseHandler):
         """
         console("Performing setup. This may take a while - please wait...")
         self.print_sep()
+        failed = False
         for key in self.config["Setup"]:
             section = self.config["Setup"][key]
             if section["performed"]:
@@ -308,7 +309,10 @@ class SetupHandler(BaseHandler):
             except Exception:
                 console("Unexpected error occured during setup:\n")
                 console(traceback.format_exc(), msg=Msg.error)
+                failed = True
                 continue
             self.config["Setup"][key]["performed"] = True
             self.print_sep()
+        self.config.save()
         console("Done.")
+        return 1 if failed else 0

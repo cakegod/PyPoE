@@ -48,13 +48,24 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.wiki import parser
-from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import ITEM, command_group
+from PyPoE.cli.exporter.wiki_common.columns import (
+    Column,
+    id_of,
+    joined_ids,
+    name_of,
+    positive,
+    project,
+    text_of,
+)
+from PyPoE.cli.exporter.wiki_common.items import ItemSelection, item_table
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 
 # Self
 from PyPoE.poe import poe1constants as constants
-from PyPoE.poe.file.dat import DatReader, DatRecord, RelationalReader
 from PyPoE.poe.file.it import ITFile
 from PyPoE.poe.sim.poe1formula import GemTypes, gem_stat_requirement
 
@@ -92,57 +103,6 @@ def _linear_to_srgb(img):
     )
 
 
-def _type_factory(
-    data_file: str,
-    data_mapping: tuple[tuple[str, dict], ...],
-    index_column="BaseItemTypesKey",
-    row_index=None,
-    function=None,
-    fail_condition=False,
-    skip_warning=False,
-):
-    def func(self, infobox, base_item_type, extended_type=None):
-        if data_file == "BaseItemTypes.dat64":
-            data = base_item_type
-        else:
-            file: DatReader = self.rr[data_file]
-            data_type = extended_type or base_item_type
-            idx = data_type[row_index] if row_index else data_type.rowid
-
-            if index_column not in file.index:
-                file.build_index(index_column)
-
-            data: DatRecord | list[DatRecord] = []
-            try:
-                data = file.index[index_column][idx]
-            except KeyError:
-                pass
-            if not data:
-                if not skip_warning:
-                    warnings.warn(f'Missing {data_file} info for "{base_item_type["Name"]}"')
-                return fail_condition
-
-        parser.apply_simple_column_map(infobox, data_mapping, data)
-
-        if function:
-            function(self, infobox, base_item_type, data)
-
-        return True
-
-    return func
-
-
-def _simple_conflict_factory(data):
-    def _conflict_handler(self, infobox, base_item_type):
-        appendix = data.get(base_item_type["Id"])
-        if appendix is None:
-            return base_item_type["Name"]
-        else:
-            return base_item_type["Name"] + appendix
-
-    return _conflict_handler
-
-
 def _colorize_rgba(img, black, white, mid=None, blackpoint=0, whitepoint=255, midpoint=127):
     img_a = img.getchannel("A")
     img_gray = ImageOps.grayscale(img)
@@ -172,7 +132,7 @@ SHADE_LUT: dict[(str, int), GemShadeConstants] = {
 # =============================================================================
 
 
-class WikiCondition(parser.WikiCondition):
+class ItemTemplate(WikiTemplate):
     COPY_KEYS = (
         # all items
         "aliases",
@@ -230,81 +190,16 @@ class WikiCondition(parser.WikiCondition):
     ADD_INCLUDE = False
 
 
-class ItemWikiCondition(WikiCondition):
-    NAME = "Item"
-
-
 class ItemsHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser("items", help="Export items data")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        core_sub = self.parser.add_subparsers()
-
-        #
-        # Generic base item export
-        #
-        item_parser = core_sub.add_parser("item", help="Regular item export")
-        item_parser.set_defaults(func=lambda args: item_parser.print_help())
-        sub = item_parser.add_subparsers()
-
-        self.add_default_subparser_filters(sub, cls=ItemsParser, type="item")
-
-        item_filter_parser = sub.add_parser(
-            "filter",
-            help="Extracts all items matching various filters",
-        )
-        self.add_default_parsers(
-            parser=item_filter_parser,
-            cls=ItemsParser,
-            func=ItemsParser.by_filter,
-            type="item",
-        )
-        item_filter_parser.add_argument(
-            "-ft-n",
-            "--filter-name",
-            help="Filter by item name using regular expression.",
-            dest="re_name",
-        )
-        item_filter_parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter by item metadata ID using regular expression",
-            dest="re_id",
-        )
-        item_filter_parser.add_argument(
-            "-ft-c",
-            "--filter-class",
-            help="Filter by item class(es). Case sensitive.",
-            nargs="*",
-            dest="item_class",
-        )
-        item_filter_parser.add_argument(
-            "-ft-cid",
-            "--filter-class-id",
-            help="Filter by item class ID(s). Case sensitive.",
-            nargs="*",
-            dest="item_class_id",
-        )
-
-    def add_default_parsers(self, *args, type=None, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        parser.add_argument(
-            "--disable-english-file-links",
-            help="Disables putting english file links in inventory icon for non English languages",
-            action="store_false",
-            dest="english_file_link",
-            default=True,
-        )
-
-        if type == "item":
-            self.add_image_arguments(parser)
+    def __init__(self, sub_parser):
+        group = command_group(sub_parser, "items", "Export items data")
+        ITEM.register(self, group, ItemsParser)
 
 
-class ItemsParser(parser.BaseParser):
+class ItemsParser(ItemSelection, parser.BaseParser):
+    base_item_key = "BaseItemTypesKey"
+    item_class_key = "ItemClassesKey"
+
     _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
 
     # Core files we need to load
@@ -1721,41 +1616,6 @@ class ItemsParser(parser.BaseParser):
 
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._parsed_args = None
-        self._language = config.get_option("language")
-        if self._language != "English":
-            self.rr2 = RelationalReader(
-                path_or_file_system=self.file_system,
-                files=["BaseItemTypes.dat64"],
-                read_options={
-                    "use_dat_value": False,
-                    "auto_build_index": True,
-                },
-                raise_error_on_missing_relation=False,
-                language="English",
-            )
-        else:
-            self.rr2 = None
-        self._skipped_items = self._build_skip_list()
-
-    def _build_skip_list(self):
-        skip_list = set()
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if item["ItemClassesKey"]["Id"] in self._EXCLUDE_CLASSES:
-                skip_list.add(item["Id"])
-            elif item["Id"] in self._SKIP_ITEMS_BY_ID:
-                skip_list.add(item["Id"])
-            elif item["ItemClassesKey"]["Id"] in self._ITEM_SKIP_PATTERNS:
-                for pattern in self._ITEM_SKIP_PATTERNS[item["ItemClassesKey"]["Id"]]:
-                    if re.search(pattern, item["Id"], flags=re.IGNORECASE):
-                        skip_list.add(item["Id"])
-        return skip_list
-
-    def _in_skip_list(self, item):
-        return item and item["Id"] in self._skipped_items
-
     def _tattoo(self, infobox: OrderedDict, base_item_type):
         if "BaseItemTypesKey" not in self.rr["PassiveSkillTattoos.dat64"].index:
             self.rr["PassiveSkillTattoos.dat64"].build_index("BaseItemTypesKey")
@@ -1786,15 +1646,13 @@ class ItemsParser(parser.BaseParser):
                 stats,
                 override["StatValues"],
                 full_result=True,
-                lang=self._language,
+                lang=self.lang,
             )
             lines = [" ".join(line.splitlines()) for line in tr.lines]
             if override["Effect"]:
                 skill = override["Effect"]["GrantedEffect"]
                 infobox["tattoo_skill_id"] = skill["Id"]
-            stat_text = "<br>".join(
-                parser.make_inter_wiki_links(parser.process_keywords(line)) for line in lines
-            )
+            stat_text = "<br>".join(self._link(parser.process_keywords(line)) for line in lines)
             infobox["description"] = stat_text
         except KeyError:
             return False
@@ -1855,7 +1713,7 @@ class ItemsParser(parser.BaseParser):
         return result
 
     def _gem_effect(self, infobox: OrderedDict, base_item_type, skill_gem, gem_effect):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
         ge_name = gem_effect["Name"]
         if "[DNT" in ge_name:
             return False
@@ -1991,113 +1849,34 @@ class ItemsParser(parser.BaseParser):
         infobox["required_level"] = base_item_type["DropLevel"]
         return True
 
-    _type_attribute = _type_factory(
-        data_file="ComponentAttributeRequirements.dat64",
-        row_index="Id",
-        data_mapping=(
-            (
-                "ReqStr",
-                {
-                    "template": "required_strength",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqDex",
-                {
-                    "template": "required_dexterity",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ReqInt",
-                {
-                    "template": "required_intelligence",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+    _type_attribute = item_table(
+        "ComponentAttributeRequirements.dat64",
+        source="Id",
+        columns=(
+            Column("ReqStr", "required_strength", when=positive),
+            Column("ReqDex", "required_dexterity", when=positive),
+            Column("ReqInt", "required_intelligence", when=positive),
         ),
     )
 
-    _type_armour = _type_factory(
-        data_file="ArmourTypes.dat64",
-        data_mapping=(
-            (
-                "ArmourMin",
-                {
-                    "template": "armour_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ArmourMax",
-                {
-                    "template": "armour_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EvasionMin",
-                {
-                    "template": "evasion_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EvasionMax",
-                {
-                    "template": "evasion_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShieldMin",
-                {
-                    "template": "energy_shield_min",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EnergyShieldMax",
-                {
-                    "template": "energy_shield_max",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "IncreasedMovementSpeed",
-                {
-                    "template": "movement_speed",
-                    "condition": lambda v: v != 0,
-                },
-            ),
-            (
-                "WardMin",
-                {
-                    "template": "ward_min",
-                    "condition": lambda v: v != 0,
-                },
-            ),
-            (
-                "WardMax",
-                {
-                    "template": "ward_max",
-                    "condition": lambda v: v != 0,
-                },
-            ),
+    _type_armour = item_table(
+        "ArmourTypes.dat64",
+        columns=(
+            Column("ArmourMin", "armour_min", when=positive),
+            Column("ArmourMax", "armour_max", when=positive),
+            Column("EvasionMin", "evasion_min", when=positive),
+            Column("EvasionMax", "evasion_max", when=positive),
+            Column("EnergyShieldMin", "energy_shield_min", when=positive),
+            Column("EnergyShieldMax", "energy_shield_max", when=positive),
+            Column("IncreasedMovementSpeed", "movement_speed", when=lambda v: v != 0),
+            Column("WardMin", "ward_min", when=lambda v: v != 0),
+            Column("WardMax", "ward_max", when=lambda v: v != 0),
         ),
     )
 
-    _type_shield = _type_factory(
-        data_file="ShieldTypes.dat64",
-        data_mapping=(
-            (
-                "Block",
-                {
-                    "template": "block",
-                },
-            ),
-        ),
+    _type_shield = item_table(
+        "ShieldTypes.dat64",
+        columns=(Column("Block", "block"),),
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -2115,130 +1894,54 @@ class ItemsParser(parser.BaseParser):
                 stats,
                 values,
                 full_result=True,
-                lang=self._language,
+                lang=self.lang,
             )
             infobox["buff_stat_text"] = "<br>".join(
-                parser.make_inter_wiki_links(parser.process_keywords(line)) for line in tr.lines
+                self._link(parser.process_keywords(line)) for line in tr.lines
             )
 
-    _type_flask = _type_factory(
-        data_file="Flasks.dat64",
-        data_mapping=(
-            (
-                "LifePerUse",
-                {
-                    "template": "flask_life",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "ManaPerUse",
-                {
-                    "template": "flask_mana",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "RecoveryTime",
-                {
-                    "template": "flask_duration",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
-            (
-                "BuffDefinitionsKey",
-                {
-                    "template": "buff_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
-                },
-            ),
+    _type_flask = item_table(
+        "Flasks.dat64",
+        columns=(
+            Column("LifePerUse", "flask_life", when=positive),
+            Column("ManaPerUse", "flask_mana", when=positive),
+            Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
+            Column("BuffDefinitionsKey", "buff_id", id_of, when=bool),
         ),
-        function=_apply_flask_buffs,
+        enrich=_apply_flask_buffs,
     )
 
-    _type_flask_charges = _type_factory(
-        data_file="ComponentCharges.dat64",
-        row_index="Id",
-        data_mapping=(
-            (
-                "MaxCharges",
-                {
-                    "template": "charges_max",
-                },
-            ),
-            (
-                "PerCharge",
-                {
-                    "template": "charges_per_use",
-                },
-            ),
+    _type_flask_charges = item_table(
+        "ComponentCharges.dat64",
+        source="Id",
+        columns=(
+            Column("MaxCharges", "charges_max"),
+            Column("PerCharge", "charges_per_use"),
         ),
     )
 
-    _type_weapon = _type_factory(
-        data_file="WeaponTypes.dat64",
-        data_mapping=(
-            (
-                "Critical",
-                {
-                    "template": "critical_strike_chance",
-                    "format": lambda v: f"{v / 100:n}",
-                },
-            ),
-            (
-                "Speed",
-                {
-                    "template": "attack_speed",
-                    "format": lambda v: f"{round(1000 / v, 2):n}",
-                },
-            ),
-            (
-                "DamageMin",
-                {
-                    "template": "physical_damage_min",
-                },
-            ),
-            (
-                "DamageMax",
-                {
-                    "template": "physical_damage_max",
-                },
-            ),
-            (
-                "RangeMax",
-                {
-                    "template": "weapon_range",
-                    "format": lambda v: f"{v / 10:n}",
-                },
-            ),
+    _type_weapon = item_table(
+        "WeaponTypes.dat64",
+        columns=(
+            Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
+            Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
+            Column("DamageMin", "physical_damage_min"),
+            Column("DamageMax", "physical_damage_max"),
+            Column("RangeMax", "weapon_range", lambda v: f"{v / 10:n}"),
         ),
     )
 
-    _type_quest_item = _type_factory(
-        data_file="QuestItems.dat64",
-        index_column="Item",
-        data_mapping=(
-            (
-                "HelpText",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                    "format": lambda v: "<br>".join(v["Text"].splitlines()),
-                },
+    _type_quest_item = item_table(
+        "QuestItems.dat64",
+        key="Item",
+        columns=(
+            Column(
+                "HelpText", "help_text", lambda v: "<br>".join(v["Text"].splitlines()), when=bool
             ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Text"],
-                },
-            ),
+            Column("Description", "description", text_of, when=bool),
         ),
-        fail_condition=True,
-        skip_warning=True,
+        optional=True,
+        warn=False,
     )
 
     def _currency_extra(self, infobox, base_item_type, currency):
@@ -2251,41 +1954,21 @@ class ItemsParser(parser.BaseParser):
                 infobox["description"] = infobox["description"].replace("{0}", "#")
         return True
 
-    _type_currency = _type_factory(
-        data_file="CurrencyItems.dat64",
-        data_mapping=(
-            (
-                "StackSize",
-                {
-                    "template": "stack_size",
-                    "condition": None,
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
+    _type_currency = item_table(
+        "CurrencyItems.dat64",
+        columns=(
+            Column("StackSize", "stack_size"),
+            Column("Description", "description", when=bool),
+            Column(
                 "Directions",
-                {
-                    "template": "help_text",
-                    "condition": lambda v: v,
-                    "format": lambda v: parser.process_keywords("<br>".join(v.splitlines())),
-                },
+                "help_text",
+                lambda v: parser.process_keywords("<br>".join(v.splitlines())),
+                when=bool,
             ),
-            (
-                "CurrencyTab_StackSize",
-                {
-                    "template": "stack_size_currency_tab",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+            Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
         ),
-        function=_currency_extra,
-        fail_condition=True,
+        enrich=_currency_extra,
+        optional=True,
     )
 
     _COSMETIC_NAME_MAP = {
@@ -2392,14 +2075,14 @@ class ItemsParser(parser.BaseParser):
         if "cosmetic_type" not in infobox:
             return
 
-        if infobox["name"] in self._COSMETIC_NAME_MAP[self._language]:
-            infobox.update(self._COSMETIC_NAME_MAP[self._language][infobox["name"]])
+        if infobox["name"] in self._COSMETIC_NAME_MAP[self.lang]:
+            infobox.update(self._COSMETIC_NAME_MAP[self.lang][infobox["name"]])
             return
 
         cosmetic_type = infobox["cosmetic_type"].replace(" Of ", " of ").replace("  ", " ")
 
-        if cosmetic_type in self._COSMETIC_TYPE_MAP[self._language]:
-            infobox.update(self._COSMETIC_TYPE_MAP[self._language][cosmetic_type])
+        if cosmetic_type in self._COSMETIC_TYPE_MAP[self.lang]:
+            infobox.update(self._COSMETIC_TYPE_MAP[self.lang][cosmetic_type])
             return
 
         if "Name" not in self.rr["MicrotransactionCategory.dat64"].index:
@@ -2411,7 +2094,7 @@ class ItemsParser(parser.BaseParser):
                 unique_name = unique["WordsKey"]["Text"]
                 if unique_name in cosmetic_type or unique_name.replace("The ", "") in cosmetic_type:
                     item_class = unique["UniqueStashTypesKey"]["Name"]
-                    unique_type = self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
+                    unique_type = self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
                         item_class,
                         item_class + " Skin",
                     )
@@ -2433,7 +2116,7 @@ class ItemsParser(parser.BaseParser):
             item_index = self.rr["BaseItemTypes.dat64"].index["Name"]
             item_type = next(
                 (
-                    self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
+                    self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
                         i["ItemClassesKey"]["Id"],
                         i["ItemClassesKey"]["ItemClassCategory"]["Text"] + suffix,
                     )
@@ -2469,29 +2152,16 @@ class ItemsParser(parser.BaseParser):
             )
             del infobox["cosmetic_type"]
 
-    _type_microtransaction = _type_factory(
-        data_file="CurrencyItems.dat64",
-        data_mapping=(),
-        function=_cosmetics_extra,
+    _type_microtransaction = item_table(
+        "CurrencyItems.dat64",
+        enrich=_cosmetics_extra,
     )
 
-    _type_hideout_doodad = _type_factory(
-        data_file="HideoutDoodads.dat64",
-        data_mapping=(
-            (
-                "IsNonMasterDoodad",
-                {
-                    "template": "is_master_doodad",
-                    "format": lambda v: not v,
-                },
-            ),
-            (
-                "Variation_AOFiles",
-                {
-                    "template": "variation_count",
-                    "format": lambda v: len(v),
-                },
-            ),
+    _type_hideout_doodad = item_table(
+        "HideoutDoodads.dat64",
+        columns=(
+            Column("IsNonMasterDoodad", "is_master_doodad", lambda v: not v),
+            Column("Variation_AOFiles", "variation_count", lambda v: len(v)),
         ),
     )
 
@@ -2504,19 +2174,12 @@ class ItemsParser(parser.BaseParser):
                 infobox["map_fragment_bonus%s" % i] = mod["Id"]
                 i += 1
 
-    _type_map_fragment = _type_factory(
-        data_file="MapFragmentMods.dat64",
-        data_mapping=(
-            (
-                "MapFragmentLimit",
-                {
-                    "template": "map_fragment_limit",
-                },
-            ),
-        ),
-        function=_map_fragment_extra,
-        fail_condition=True,
-        skip_warning=True,
+    _type_map_fragment = item_table(
+        "MapFragmentMods.dat64",
+        columns=(Column("MapFragmentLimit", "map_fragment_limit"),),
+        enrich=_map_fragment_extra,
+        optional=True,
+        warn=False,
     )
 
     def _essence_extra(self, infobox, base_item_type, essence):
@@ -2600,97 +2263,36 @@ class ItemsParser(parser.BaseParser):
 
         return True
 
-    _type_essence = _type_factory(
-        data_file="Essences.dat64",
-        data_mapping=(
-            (
-                "DropLevel",
-                {
-                    "template": "drop_level",
-                    "condition": lambda v: v,
-                    "format": lambda v: v[0],
-                },
-            ),
-            (
-                "ItemLevelRestriction",
-                {
-                    "template": "essence_level_restriction",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "Level",
-                {
-                    "template": "essence_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
-                "EssenceTypeKey",
-                {
-                    "template": "essence_type",
-                    "format": lambda v: v["EssenceType"],
-                },
-            ),
-            (
-                "EssenceTypeKey",
-                {
-                    "template": "essence_category",
-                    "format": lambda v: v["WordsKey"]["Text"],
-                },
-            ),
-            (
-                "Monster_ModsKeys",
-                {
-                    "template": "essence_monster_modifier_ids",
-                    "condition": lambda v: v,
-                    "format": lambda v: ", ".join([m["Id"] for m in v]),
-                },
-            ),
+    _type_essence = item_table(
+        "Essences.dat64",
+        columns=(
+            Column("DropLevel", "drop_level", lambda v: v[0], when=bool),
+            Column("ItemLevelRestriction", "essence_level_restriction", when=positive),
+            Column("Level", "essence_level", when=positive),
+            Column("EssenceTypeKey", "essence_type", lambda v: v["EssenceType"]),
+            Column("EssenceTypeKey", "essence_category", lambda v: v["WordsKey"]["Text"]),
+            Column("Monster_ModsKeys", "essence_monster_modifier_ids", joined_ids, when=bool),
         ),
-        function=_essence_extra,
-        fail_condition=True,
-        skip_warning=True,
+        enrich=_essence_extra,
+        optional=True,
+        warn=False,
     )
 
-    _type_blight_item = _type_factory(
-        data_file="BlightCraftingItems.dat64",
-        data_mapping=(
-            (
-                "Tier",
-                {
-                    "template": "blight_item_tier",
-                },
-            ),
-        ),
-        fail_condition=True,
-        skip_warning=True,
+    _type_blight_item = item_table(
+        "BlightCraftingItems.dat64",
+        columns=(Column("Tier", "blight_item_tier"),),
+        optional=True,
+        warn=False,
     )
 
-    _type_labyrinth_trinket = _type_factory(
-        data_file="LabyrinthTrinkets.dat64",
-        data_mapping=(
-            (
-                "Buff_BuffDefinitionsKey",
-                {
-                    "template": "description",
-                    "format": lambda v: v["Description"],
-                },
-            ),
-        ),
+    _type_labyrinth_trinket = item_table(
+        "LabyrinthTrinkets.dat64",
+        columns=(Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),),
     )
 
-    _type_incubator = _type_factory(
-        data_file="Incubators.dat64",
-        data_mapping=(
-            (
-                "Description",
-                {
-                    "template": "incubator_effect",
-                    "format": lambda v: v,
-                },
-            ),
-        ),
+    _type_incubator = item_table(
+        "Incubators.dat64",
+        columns=(Column("Description", "incubator_effect", lambda v: v),),
     )
 
     def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
@@ -2701,89 +2303,52 @@ class ItemsParser(parser.BaseParser):
             harvest_object.rowid
         ]
 
-        parser.apply_simple_column_map(
-            infobox,
-            (
+        infobox.update(
+            project(
+                harvest_seed,
                 (
-                    "Text",
-                    {
-                        "template": "seed_effect",
-                    },
+                    Column("Text", "seed_effect"),
+                    Column("Tier", "seed_tier"),
+                    Column("GrowthCycles", "seed_growth_cycles"),
+                    Column(
+                        "RequiredNearbySeed_Tier", "seed_required_nearby_seed_tier", when=positive
+                    ),
+                    Column(
+                        "RequiredNearbySeed_Amount",
+                        "seed_required_nearby_seed_amount",
+                        when=positive,
+                    ),
+                    Column(
+                        "WildLifeforceConsumedPercentage",
+                        "seed_consumed_wild_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "VividLifeforceConsumedPercentage",
+                        "seed_consumed_vivid_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "PrimalLifeforceConsumedPercentage",
+                        "seed_consumed_primal_lifeforce_percentage",
+                        when=positive,
+                    ),
+                    Column(
+                        "HarvestCraftOptionsKeys",
+                        "seed_granted_craft_option_ids",
+                        lambda v: ",".join([k["Id"] for k in v]),
+                        when=bool,
+                    ),
                 ),
-                (
-                    "Tier",
-                    {
-                        "template": "seed_tier",
-                    },
-                ),
-                (
-                    "GrowthCycles",
-                    {
-                        "template": "seed_growth_cycles",
-                    },
-                ),
-                (
-                    "RequiredNearbySeed_Tier",
-                    {
-                        "template": "seed_required_nearby_seed_tier",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "RequiredNearbySeed_Amount",
-                    {
-                        "template": "seed_required_nearby_seed_amount",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "WildLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_wild_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "VividLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_vivid_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "PrimalLifeforceConsumedPercentage",
-                    {
-                        "template": "seed_consumed_primal_lifeforce_percentage",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "HarvestCraftOptionsKeys",
-                    {
-                        "template": "seed_granted_craft_option_ids",
-                        "format": lambda v: ",".join([k["Id"] for k in v]),
-                        "condition": lambda v: v,
-                    },
-                ),
-            ),
-            harvest_seed,
+            )
         )
 
         return True
 
-    _type_harvest_seed = _type_factory(
-        data_file="HarvestObjects.dat64",
-        data_mapping=(
-            (
-                "ObjectType",
-                {
-                    "template": "seed_type_id",
-                    "format": lambda v: v.name.lower(),
-                },
-            ),
-        ),
-        function=_harvest_seed_extra,
-        # fail_condition=True,
+    _type_harvest_seed = item_table(
+        "HarvestObjects.dat64",
+        columns=(Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),),
+        enrich=_harvest_seed_extra,
     )
 
     def _harvest_plant_booster_extra(self, infobox, base_item_type, harvest_object):
@@ -2794,47 +2359,27 @@ class ItemsParser(parser.BaseParser):
             harvest_object.rowid
         ]
 
-        parser.apply_simple_column_map(
-            infobox,
-            (
+        infobox.update(
+            project(
+                harvest_plant_booster,
                 (
-                    "Radius",
-                    {
-                        "template": "plant_booster_radius",
-                    },
+                    Column("Radius", "plant_booster_radius"),
+                    Column("Lifeforce", "plant_booster_lifeforce", when=positive),
+                    Column(
+                        "AdditionalCraftingOptionsChance",
+                        "plant_booster_additional_crafting_options",
+                        when=positive,
+                    ),
+                    Column("RareExtraChances", "plant_booster_extra_chances", when=positive),
                 ),
-                (
-                    "Lifeforce",
-                    {
-                        "template": "plant_booster_lifeforce",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "AdditionalCraftingOptionsChance",
-                    {
-                        "template": "plant_booster_additional_crafting_options",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-                (
-                    "RareExtraChances",
-                    {
-                        "template": "plant_booster_extra_chances",
-                        "condition": lambda v: v > 0,
-                    },
-                ),
-            ),
-            harvest_plant_booster,
+            )
         )
 
         return True
 
-    _type_harvest_plant_booster = _type_factory(
-        data_file="HarvestObjects.dat64",
-        data_mapping=(),
-        function=_harvest_plant_booster_extra,
-        # fail_condition=True,
+    _type_harvest_plant_booster = item_table(
+        "HarvestObjects.dat64",
+        enrich=_harvest_plant_booster_extra,
     )
 
     def _determine_heist_objective_value(self, objective):
@@ -2851,29 +2396,16 @@ class ItemsParser(parser.BaseParser):
             infobox["heist_target_value"] = value
         return True
 
-    _type_heist_objective = _type_factory(
-        data_file="HeistObjectives.dat64",
-        index_column="BaseItemType",
-        data_mapping=(
-            (
-                "Client",
-                {
-                    "template": "heist_client",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "ValueMulti",
-                {
-                    "template": "heist_target_value_multi",
-                    "condition": lambda v: v > 0,
-                    "format": lambda v: f"{v:n}",
-                },
-            ),
+    _type_heist_objective = item_table(
+        "HeistObjectives.dat64",
+        key="BaseItemType",
+        columns=(
+            Column("Client", "heist_client", when=bool),
+            Column("ValueMulti", "heist_target_value_multi", lambda v: f"{v:n}", when=positive),
         ),
-        function=_heist_objective_extra,
-        fail_condition=True,
-        skip_warning=True,
+        enrich=_heist_objective_extra,
+        optional=True,
+        warn=False,
     )
 
     def _heist_quest_contract_extra(self, infobox, base_item_type, quest_contract):
@@ -2891,162 +2423,72 @@ class ItemsParser(parser.BaseParser):
             )
         return True
 
-    _heist_quest_contract = _type_factory(
-        data_file="HeistQuestContracts.dat64",
-        index_column="HeistContractsKey",
-        data_mapping=(
-            (
-                "HeistJobsKey",
-                {
-                    "template": "heist_required_job_id",
-                    "condition": lambda v: v,
-                    "format": lambda v: v["Id"],
-                },
-            ),
-            (
-                "JobLevel",
-                {
-                    "template": "heist_required_job_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
-            (
+    _heist_quest_contract = item_table(
+        "HeistQuestContracts.dat64",
+        key="HeistContractsKey",
+        columns=(
+            Column("HeistJobsKey", "heist_required_job_id", id_of, when=bool),
+            Column("JobLevel", "heist_required_job_level", when=positive),
+            Column(
                 "HeistNPCsKey",
-                {
-                    "template": "heist_required_member",
-                    "condition": lambda v: v,
-                    "format": lambda v: ", ".join(npc["Name"] for npc in v),
-                },
+                "heist_required_member",
+                lambda v: ", ".join((npc["Name"] for npc in v)),
+                when=bool,
             ),
         ),
-        function=_heist_quest_contract_extra,
-        fail_condition=True,
-        skip_warning=True,
+        enrich=_heist_quest_contract_extra,
+        optional=True,
+        warn=False,
     )
 
-    _type_heist_contract = _type_factory(
-        data_file="HeistContracts.dat64",
-        data_mapping=(
-            (
-                "HeistAreasKey",
-                {
-                    "template": "heist_area_id",
-                    "format": lambda v: v["Id"],
-                },
-            ),
-        ),
-        function=_heist_quest_contract,
-        fail_condition=True,
-        skip_warning=True,
+    _type_heist_contract = item_table(
+        "HeistContracts.dat64",
+        columns=(Column("HeistAreasKey", "heist_area_id", id_of),),
+        enrich=_heist_quest_contract,
+        optional=True,
+        warn=False,
     )
 
-    _type_heist_equipment = _type_factory(
-        data_file="HeistEquipment.dat64",
-        data_mapping=(
-            (
-                "RequiredJob_HeistJobsKey",
-                {
-                    "template": "heist_required_job_id",
-                    "format": lambda v: v["Id"],
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "RequiredLevel",
-                {
-                    "template": "heist_required_job_level",
-                    "condition": lambda v: v > 0,
-                },
-            ),
+    _type_heist_equipment = item_table(
+        "HeistEquipment.dat64",
+        columns=(
+            Column("RequiredJob_HeistJobsKey", "heist_required_job_id", id_of, when=bool),
+            Column("RequiredLevel", "heist_required_job_level", when=positive),
         ),
     )
 
-    _type_corpse = _type_factory(
-        data_file="ItemisedCorpse.dat64",
-        index_column="BaseItem",
-        data_mapping=(
-            (
-                "MonsterVariety",
-                {
-                    "template": "monster_id",
-                    "format": lambda v: v["Id"],
-                    "condition": lambda v: v,
-                },
-            ),
-            (
+    _type_corpse = item_table(
+        "ItemisedCorpse.dat64",
+        key="BaseItem",
+        columns=(
+            Column("MonsterVariety", "monster_id", id_of, when=bool),
+            Column(
                 "MonsterAbilities",
-                {
-                    "template": "monster_abilities",
-                    "format": lambda v: "<br>".join(str(v).splitlines()),
-                    "condition": lambda v: v,
-                },
+                "monster_abilities",
+                lambda v: "<br>".join(str(v).splitlines()),
+                when=bool,
             ),
-            (
-                "MonsterCategory",
-                {
-                    "template": "monster_category",
-                    "format": lambda v: v["Name"],
-                    "condition": lambda v: v,
-                },
-            ),
+            Column("MonsterCategory", "monster_category", name_of, when=bool),
         ),
     )
 
-    _type_tincture = _type_factory(
-        data_file="Tinctures.dat64",
-        index_column="BaseItem",
-        data_mapping=(
-            (
-                "DebuffInterval",
-                {
-                    "template": "tincture_mana_burn",
-                    "condition": lambda v: v,
-                    "format": lambda v: f"{v / 1000:n}",
-                },
-            ),
-            (
-                "Cooldown",
-                {
-                    "template": "tincture_cooldown",
-                    "condition": lambda v: v,
-                    "format": lambda v: f"{v / 1000:n}",
-                },
-            ),
+    _type_tincture = item_table(
+        "Tinctures.dat64",
+        key="BaseItem",
+        columns=(
+            Column("DebuffInterval", "tincture_mana_burn", lambda v: f"{v / 1000:n}", when=bool),
+            Column("Cooldown", "tincture_cooldown", lambda v: f"{v / 1000:n}", when=bool),
         ),
     )
 
-    _type_sentinel = _type_factory(
-        data_file="DroneBaseTypes.dat64",
-        index_column="BaseType",
-        data_mapping=(
-            (
-                "Charges",
-                {
-                    "template": "sentinel_charge",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "Duration",
-                {
-                    "template": "sentinel_duration",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "EnemyLimit",
-                {
-                    "template": "sentinel_empowers",
-                    "condition": lambda v: v,
-                },
-            ),
-            (
-                "Empowerment",
-                {
-                    "template": "sentinel_empowerment",
-                    "condition": lambda v: v,
-                },
-            ),
+    _type_sentinel = item_table(
+        "DroneBaseTypes.dat64",
+        key="BaseType",
+        columns=(
+            Column("Charges", "sentinel_charge", when=bool),
+            Column("Duration", "sentinel_duration", when=bool),
+            Column("EnemyLimit", "sentinel_empowers", when=bool),
+            Column("Empowerment", "sentinel_empowerment", when=bool),
         ),
     )
 
@@ -3061,7 +2503,7 @@ class ItemsParser(parser.BaseParser):
         return True
 
     def _divination_card_extra(self, infobox, base_item_type, divcard):
-        parsed_args = self._parsed_args
+        parsed_args = self.parsed_args
 
         # Save card art
         if parsed_args.store_images:
@@ -3091,20 +2533,18 @@ class ItemsParser(parser.BaseParser):
                     )
         return True
 
-    _type_divination_card = _type_factory(
-        data_file="DivinationCardArt.dat64",
-        data_mapping=(
-            (
+    _type_divination_card = item_table(
+        "DivinationCardArt.dat64",
+        columns=(
+            Column(
                 "Effects",
-                {
-                    "template": "card_effects",
-                    "condition": lambda v: len(v),
-                    "format": lambda v: "-".join(effect.name_lower for effect in v),
-                },
+                "card_effects",
+                lambda v: "-".join((effect.name_lower for effect in v)),
+                when=lambda v: len(v),
             ),
         ),
-        function=_divination_card_extra,
-        fail_condition=True,
+        enrich=_divination_card_extra,
+        optional=True,
     )
 
     """
@@ -3328,9 +2768,9 @@ class ItemsParser(parser.BaseParser):
         # This is not perfect, but works currently.
         if ho["HideoutNPCsKey"]:
             if base_item_type["Id"].startswith("Metadata/Items/Hideout/HideoutWounded"):
-                name_fmt = self._LANG[self._language]["decoration_wounded"]
+                name_fmt = self._LANG[self.lang]["decoration_wounded"]
             else:
-                name_fmt = self._LANG[self._language]["decoration"]
+                name_fmt = self._LANG[self.lang]["decoration"]
             name = name_fmt % (
                 base_item_type["Name"],
                 ho["HideoutNPCsKey"]["Hideout_NPCsKey"]["ShortName"],
@@ -3397,73 +2837,12 @@ class ItemsParser(parser.BaseParser):
         "Tincture": _conflict_tincture,
     }
 
-    def _process_purchase_costs(self, source, infobox):
-        for rarity in constants.RARITY:
-            if rarity.id >= 5:
-                break
-            # for i, (item, cost) in enumerate(
-            #         source[rarity.name_lower.title() + 'Purchase'],
-            #         start=1):
-            #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
-            #     infobox[prefix + '_name'] = item['Name']
-            #     infobox[prefix + '_amount'] = cost
-
-    def by_rowid(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self.rr["BaseItemTypes.dat64"][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="BaseItemTypes.dat64", column_id="Id", arg_list=parsed_args.id
-            ),
-        )
-
-    def by_name(self, parsed_args):
-        return self._export(
-            parsed_args,
-            self._column_index_filter(
-                dat_file_name="BaseItemTypes.dat64", column_id="Name", arg_list=parsed_args.name
-            ),
-        )
-
-    def by_filter(self, parsed_args):
-        if parsed_args.re_name:
-            parsed_args.re_name = re.compile(parsed_args.re_name, flags=re.UNICODE)
-        if parsed_args.re_id:
-            parsed_args.re_id = re.compile(parsed_args.re_id, flags=re.UNICODE)
-
-        items = []
-        for item in self.rr["BaseItemTypes.dat64"]:
-            if parsed_args.re_name and not parsed_args.re_name.match(item["Name"]):
-                continue
-            if parsed_args.re_id and not parsed_args.re_id.match(item["Id"]):
-                continue
-            items.append(item)
-
-        class_ids = self._parse_class_filter(parsed_args)
-        if class_ids:
-            items = [item for item in items if item["ItemClassesKey"]["Id"] in class_ids]
-
-        return self._export(parsed_args, items)
-
-    def _parse_class_filter(self, parsed_args):
-        if parsed_args.item_class_id:
-            return [
-                self.rr["ItemClasses.dat64"].index["Id"][cls]["Id"]
-                for cls in parsed_args.item_class_id
-            ]
-        elif parsed_args.item_class:
-            self.rr["ItemClasses.dat64"].build_index("Name")
-            return [
-                self.rr["ItemClasses.dat64"].index["Name"][cls][0]["Id"]
-                for cls in parsed_args.item_class
-            ]
-        else:
-            return []
+    # for i, (item, cost) in enumerate(
+    #         source[rarity.name_lower.title() + 'Purchase'],
+    #         start=1):
+    #     prefix = 'purchase_cost_%s%s' % (rarity.name_lower, i)
+    #     infobox[prefix + '_name'] = item['Name']
+    #     infobox[prefix + '_amount'] = cost
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = base_item_type["Id"]
@@ -3520,7 +2899,7 @@ class ItemsParser(parser.BaseParser):
             infobox["enchantment%s" % (i + 1)] = mod["Id"]
 
     def _process_name_conflicts(self, infobox, base_item_type, language):
-        rr = self.rr2 if language != self._language else self.rr
+        rr = self.english if language != self.lang else self.rr
         # Get the base item of other language
         base_item_type = rr["BaseItemTypes.dat64"][base_item_type.rowid]
 
@@ -3572,7 +2951,7 @@ class ItemsParser(parser.BaseParser):
         return name
 
     def _export(self, parsed_args, items):
-        self._parsed_args = parsed_args
+        self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
         items = [
             base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
@@ -3584,11 +2963,11 @@ class ItemsParser(parser.BaseParser):
         # Some gems require overlay images to be added to their inventory icons
         self._make_gem_overlays(parsed_args)
 
-        r = ExporterResult()
+        r: list[Export] = []
         self.rr["BaseItemTypes.dat64"].build_index("Name")
 
-        if self._language != "English" and parsed_args.english_file_link:
-            self.rr2["BaseItemTypes.dat64"].build_index("Name")
+        if self.lang != "English" and parsed_args.english_file_link:
+            self.english["BaseItemTypes.dat64"].build_index("Name")
 
         console("Processing item information...")
         self.num_processed = 0
@@ -3602,7 +2981,6 @@ class ItemsParser(parser.BaseParser):
 
             infobox = OrderedDict()
             self._process_base_item_type(base_item_type, infobox)
-            self._process_purchase_costs(base_item_type, infobox)
 
             funcs = self._cls_map.get(cls_id)
             infoboxes = [infobox]
@@ -3627,10 +3005,10 @@ class ItemsParser(parser.BaseParser):
 
             for infobox in infoboxes:
                 # handle items with duplicate name entries
-                page = self._process_name_conflicts(infobox, base_item_type, self._language)
+                page = self._process_name_conflicts(infobox, base_item_type, self.lang)
                 if page is None:
                     continue
-                if self._language != "English" and parsed_args.english_file_link:
+                if self.lang != "English" and parsed_args.english_file_link:
                     icon = self._process_name_conflicts(infobox, base_item_type, "English")
                     if cls_id == "DivinationCard":
                         key = "card_art"
@@ -3640,7 +3018,9 @@ class ItemsParser(parser.BaseParser):
                     if icon:
                         infobox[key] = icon
                     else:
-                        infobox[key] = self.rr2["BaseItemTypes.dat64"][base_item_type.rowid]["Name"]
+                        infobox[key] = self.english["BaseItemTypes.dat64"][base_item_type.rowid][
+                            "Name"
+                        ]
 
                 # putting this last since it's usually manually added
                 if m_id in self._DROP_DISABLED_ITEMS_BY_ID:
@@ -3650,25 +3030,9 @@ class ItemsParser(parser.BaseParser):
                 if ":" in inventory_icon:
                     infobox["inventory_icon"] = inventory_icon.replace(":", "")
 
-                cond = ItemWikiCondition(
-                    data=infobox,
-                    cmdargs=parsed_args,
-                )
-
-                wiki_page = [
-                    {
-                        "page": page,
-                        "condition": cond,
-                    }
-                ]
-
-                if infobox.get("cosmetic_type", None) == "Armour Skin" and "Armour" not in page:
-                    wiki_page.append(
-                        {
-                            "page": page + " Armour",
-                            "condition": cond,
-                        }
-                    )
+                alternatives = ()
+                if infobox.get("cosmetic_type") == "Armour Skin" and "Armour" not in page:
+                    alternatives = (page + " Armour",)
 
                 ddsfile = base_item_type["ItemVisualIdentityKey"]["DDSFile"]
                 if ddsfile and ddsfile in self._PLACEHOLDER_IMAGES:
@@ -3677,11 +3041,14 @@ class ItemsParser(parser.BaseParser):
                     )
                     continue
 
-                r.add_result(
-                    text=cond,
-                    out_file="item_%s.txt" % page,
-                    wiki_page=wiki_page,
-                    wiki_message="Item exporter",
+                r.append(
+                    Export(
+                        page=page,
+                        filename="item_%s.txt" % page,
+                        content=ItemTemplate(infobox, parsed_args.format),
+                        summary="Item exporter",
+                        alternatives=alternatives,
+                    )
                 )
 
                 if parsed_args.store_images:
@@ -3835,15 +3202,3 @@ class ItemsParser(parser.BaseParser):
             return ico
 
         return process
-
-    def _print_item_rowid(self, export_row_count, base_item_type):
-        # If we're printing less than 100 rows, print every rowid
-        if export_row_count <= 100:
-            print_granularity = 1
-        else:
-            print_granularity = 500
-
-        if (self.num_processed == 0) or self.num_processed % print_granularity == 0:
-            console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
-        self.num_processed = self.num_processed + 1
-        return

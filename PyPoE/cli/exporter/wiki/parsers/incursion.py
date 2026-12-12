@@ -38,17 +38,20 @@ Internal API
 
 # Python
 import os
-from collections import OrderedDict
 from functools import partialmethod
 
 # 3rd-party
 from dds import decode_dds
 
-# self
 from PyPoE.cli.core import Msg, console
-from PyPoE.cli.exporter import config
 from PyPoE.cli.exporter.wiki import parser
-from PyPoE.cli.exporter.wiki.handler import ExporterHandler, ExporterResult
+from PyPoE.cli.exporter.wiki.handler import ExporterHandler
+from PyPoE.cli.exporter.wiki_common.catalog import ROOMS, command_group
+from PyPoE.cli.exporter.wiki_common.columns import Column, joined_ids, project
+
+# self
+from PyPoE.cli.exporter.wiki_common.model import Export
+from PyPoE.cli.exporter.wiki_common.templates import WikiTemplate
 from PyPoE.poe.file.idl import IDLFile
 
 # =============================================================================
@@ -62,7 +65,7 @@ __all__ = []
 # =============================================================================
 
 
-class IncursionRoomWikiCondition(parser.WikiCondition):
+class IncursionRoomTemplate(WikiTemplate):
     COPY_KEYS = ()
 
     NAME = "Incursion room"
@@ -72,29 +75,8 @@ class IncursionRoomWikiCondition(parser.WikiCondition):
 
 class IncursionCommandHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "incursion",
-            help="Incursion data exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        sub = self.parser.add_subparsers()
-        rooms = sub.add_parser(
-            "rooms",
-            help="Exporting incursion rooms",
-        )
-        rooms.set_defaults(func=lambda args: rooms.print_help())
-
-        self.add_default_subparser_filters(
-            sub_parser=rooms.add_subparsers(),
-            cls=IncursionRoomParser,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        self.add_image_arguments(parser)
+        group = command_group(sub_parser, "incursion", "Incursion data exporter")
+        ROOMS.register(self, group, IncursionRoomParser)
 
 
 class IncursionRoomParser(parser.BaseParser):
@@ -116,78 +98,30 @@ class IncursionRoomParser(parser.BaseParser):
         },
     }
 
-    _COPY_KEYS = OrderedDict(
-        (
-            (
-                "Id",
-                {
-                    "template": "id",
-                },
-            ),
-            (
-                "Name",
-                {
-                    "template": "name",
-                },
-            ),
-            (
-                "Description",
-                {
-                    "template": "description",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "FlavourText",
-                {
-                    "template": "flavour_text",
-                    "format": lambda value: value.replace("\n", "<br />"),
-                },
-            ),
-            (
-                "Tier",
-                {
-                    "template": "tier",
-                },
-            ),
-            (
-                "RoomUpgrade_IncursionRoomsKey",
-                {
-                    "template": "upgrade_room_id",
-                    "format": lambda value: value["Id"],
-                    "condition": lambda value: value is not None,
-                },
-            ),
-            (
-                "UIIcon",
-                {
-                    "template": "icon",
-                    "format": lambda value: value.replace(
-                        "Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""
-                    ),
-                },
-            ),
-            (
-                "MinLevel",
-                {
-                    "template": "min_level",
-                    "default": 0,
-                },
-            ),
-            (
-                "ModsKey",
-                {
-                    "template": "modifier_ids",
-                    "format": lambda value: ", ".join([v["Id"] for v in value]),
-                    "condition": lambda value: value,
-                },
-            ),
-            # ('IncursionArchitectKey', {
-            #    'template': 'architect_metadata_id',
-            #    'format': lambda value: value['MonsterVarietiesKey']['Id'],
-            #    'condition': lambda value: value is not None,
-            # }),
-        )
+    _COPY_KEYS = (
+        Column("Id", "id"),
+        Column("Name", "name"),
+        Column("Description", "description", lambda value: value.replace("\n", "<br />")),
+        Column("FlavourText", "flavour_text", lambda value: value.replace("\n", "<br />")),
+        Column("Tier", "tier"),
+        Column(
+            "RoomUpgrade_IncursionRoomsKey",
+            "upgrade_room_id",
+            lambda value: value["Id"],
+            when=lambda value: value is not None,
+        ),
+        Column(
+            "UIIcon",
+            "icon",
+            lambda value: value.replace("Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""),
+        ),
+        Column("MinLevel", "min_level", when=bool),
+        Column("ModsKey", "modifier_ids", joined_ids, when=bool),
+        # ('IncursionArchitectKey', {
+        #    'template': 'architect_metadata_id',
+        #    'format': lambda value: value['MonsterVarietiesKey']['Id'],
+        #    'condition': lambda value: value is not None,
+        # }),
     )
 
     _incursion_room_page_name = {
@@ -213,7 +147,7 @@ class IncursionRoomParser(parser.BaseParser):
         )
 
     def export(self, parsed_args, incursion_rooms):
-        r = ExporterResult()
+        r: list[Export] = []
 
         if not incursion_rooms:
             console(
@@ -242,33 +176,12 @@ class IncursionRoomParser(parser.BaseParser):
                     msg=Msg.warning,
                 )
                 continue
-            data = OrderedDict()
-
-            for row_key, copy_data in self._COPY_KEYS.items():
-                value = incursion_room[row_key]
-
-                condition = copy_data.get("condition")
-                if condition is not None and not condition(incursion_room):
-                    continue
-
-                # Skip default values to reduce size of template
-                if value == copy_data.get("default"):
-                    continue
-
-                fmt = copy_data.get("format")
-                if fmt:
-                    value = fmt(value)
-                data[copy_data["template"]] = value
+            data = project(incursion_room, self._COPY_KEYS)
 
             if incursion_room["IncursionArchitectKey"]:
                 mv = incursion_room["IncursionArchitectKey"]["MonsterVarietiesKey"]
                 data["architect_metadata_id"] = mv["Id"]
                 data["architect_name"] = mv["Name"]
-
-            cond = IncursionRoomWikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
 
             if parsed_args.store_images and incursion_room["UIIcon"]:
                 idl_record = idl_lookup[incursion_room["UIIcon"]]
@@ -296,27 +209,22 @@ class IncursionRoomParser(parser.BaseParser):
                         % {"dst": os.path.join(self._img_path, data["icon"])}
                     )
 
-            language = config.get_option("language")
+            language = self.lang
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
             page = data["name"]
             if appendix is not None:
                 page += appendix
 
-            r.add_result(
-                text=cond,
-                out_file="incursion_room_%s.txt" % page,
-                wiki_page=[
-                    {
-                        "page": page,
-                        "condition": cond,
-                    },
-                    {
-                        "page": data["name"]
-                        + " (%s)" % (self._incursion_room_page_name[config.get_option("language")]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Incursion room updater",
+            r.append(
+                Export(
+                    page=page,
+                    filename="incursion_room_%s.txt" % page,
+                    content=IncursionRoomTemplate(data, parsed_args.format),
+                    summary="Incursion room updater",
+                    alternatives=(
+                        data["name"] + " (%s)" % self._incursion_room_page_name[self.lang],
+                    ),
+                )
             )
 
         if idl_sources:

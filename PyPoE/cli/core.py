@@ -56,11 +56,15 @@ Functions
 import sys
 import traceback
 import warnings
+from contextvars import ContextVar
 from enum import Enum
 from time import strftime
 
 # 3rd Party
-from colorama import Fore, Style
+from colorama import Fore, Style, colorama_text
+from validate import ValidateError
+
+from PyPoE.cli.config import ConfigError
 
 # =============================================================================
 # Globals
@@ -103,6 +107,13 @@ class OutputHook:
         warnings.formatwarning = self.format_warning
         warnings.showwarning = self.show_warning
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        warnings.formatwarning = self._orig_format_warning
+        warnings.showwarning = self._orig_show_warning
+
     def format_warning(self, message, category, filename, lineno, line=None):
         kwargs = {
             "message": message,
@@ -123,55 +134,38 @@ class OutputHook:
 # Functions
 # =============================================================================
 
-quiet = False
+_quiet = ContextVar("pypoe_quiet", default=False)
 
 
-def run(parser, config):
-    """
-    Run the CLI application with the given parser and config.
+def run(parser, config, argv=None):
+    """Run one command. Restrict console and warning changes to its lifetime."""
+    with colorama_text(), warnings.catch_warnings(), OutputHook(warnings.showwarning):
+        args = parser.parse_args(argv)
+        if not hasattr(args, "func"):
+            parser.print_help()
+            sys.exit(0)
 
-    It will take care of handling parsing the arguments and calling the
-    appropriate function and print any tracebacks that occurred during the call.
-
-    Saves config and exits the python client.
-
-    .. warning::
-        This function will exist the python client on completion
-
-    Parameters
-    ----------
-    parser : argparse.ArgumentParser
-        assembled argument parser for argument handling
-    config : ConfigHelper
-        config object to use for the CLI application wide config
-    """
-    args = parser.parse_args()
-
-    if args.quiet:
-        global quiet
-        quiet = True
-        warnings.simplefilter("ignore")
-
-    if args.mem:
-        import resource
-
-        limit = args.mem * 1024 * 1024
-        console(f"memory limit {limit} bytes", msg=Msg.default)
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-
-    if hasattr(args, "func"):
+        token = _quiet.set(args.quiet)
         try:
+            if args.quiet:
+                warnings.simplefilter("ignore")
+            if args.mem:
+                import resource
+
+                limit = args.mem * 1024 * 1024
+                console(f"memory limit {limit} bytes")
+                resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+            args.config = config
             code = args.func(args)
+        except (ConfigError, ValidateError) as error:
+            console(str(error), msg=Msg.error)
+            code = -1
         except Exception:
             console(traceback.format_exc(), msg=Msg.error)
             code = -1
-    else:
-        parser.print_help()
-        code = 0
-
-    config.validate(config.validator)
-    config.write()
-    sys.exit(code)
+        finally:
+            _quiet.reset(token)
+        sys.exit(code)
 
 
 def console(message, msg=Msg.default, rtr=False, raw=False):
@@ -200,6 +194,5 @@ def console(message, msg=Msg.default, rtr=False, raw=False):
         f = msg.value + strftime("%X ") + message + Msg.default.value
     if rtr:
         return f
-    global quiet
-    if not quiet or msg == Msg.error:
+    if not _quiet.get() or msg == Msg.error:
         print(f)

@@ -194,7 +194,12 @@ local old_export = {
     level1 = 'True', level1_damage_multiplier = '140',
     level2 = 'True', level2_damage_multiplier = '154',
 }
-skill.process_skill_data(old_export)
+local rendered = skill.process_skill_data(old_export)
+assert(rendered:find('[[Falling Thunder|FallingThunderPlayer]]', 1, true))
+for _, args in ipairs({{test = true}, {test = true, skill_id = ''}}) do
+    local unnamed = skill.process_skill_data(args)
+    assert(not unnamed:find('[[Falling Thunder|', 1, true))
+end
 assert(old_export.max_level == 2)
 local invalid_cap = {test = true, skill_id = 'Missing', max_level = '99'}
 skill.process_skill_data(invalid_cap)

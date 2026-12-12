@@ -9,7 +9,8 @@ Keep credentials and personal configuration out of logs and fixtures.
 
 From the checkout, use [uv](https://docs.astral.sh/uv/getting-started/installation/)
 to run the same checks as CI. The Parquet extra enables the optional export
-tests and supplies PyArrow for type checking.
+tests and supplies PyArrow for type checking. Install Lua 5.1 to run the
+wiki modules with the same language version as Scribunto.
 
 ```sh
 uv run --locked --extra parquet pytest -q

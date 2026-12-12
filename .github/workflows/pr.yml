@@ -31,6 +31,11 @@ jobs:
       - name: Test optional Parquet export
         if: matrix.python-version == '3.15'
         run: uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py
+      - name: Install Scribunto's Lua version
+        if: matrix.python-version == '3.15'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
       - name: Run offline tests
         run: uv run --locked pytest -q
 

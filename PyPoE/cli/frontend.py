@@ -12,7 +12,13 @@ from colorama import colorama_text
 from PyPoE import __version__
 from PyPoE.cli.arguments import CommandParser, Completion, Words, output_directory
 from PyPoE.cli.console import run
-from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
+from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion, add_data_arguments
+
+
+def _start(args: argparse.Namespace) -> int:
+    from PyPoE.cli.guide import start
+
+    return start(args)
 
 
 def _update(args: argparse.Namespace) -> int:
@@ -34,7 +40,7 @@ def _parser() -> CommandParser:
         prog="pypoe",
         description="Read Path of Exile game data and prepare wiki edits.",
         epilog=(
-            "Try it offline:\n"
+            "First time? Run pypoe start for a guided draft.\n\nTry it offline:\n"
             "  pypoe export unique Widowhail\n"
             "  pypoe data tables Item\n\n"
             "Run pypoe help COMMAND or pypoe COMMAND --help for examples."
@@ -55,6 +61,14 @@ def _parser() -> CommandParser:
         help="Print completions for %(choices)s",
     )
     commands = parser.commands("task")
+    start = commands.add_parser(
+        "start",
+        help="Make a wiki draft step by step",
+        description="Choose a PoE 2 unique, base item or gem. Save a local draft or print it. Nothing is published.",
+        epilog="Example:\n  pypoe start",
+    )
+    add_data_arguments(start)
+    start.set_defaults(func=_start)
     commands.add_parser(
         "export",
         configure=_exports,
@@ -279,7 +293,12 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
     if argv is not None:
         return _execute(argv)
     try:
-        result = _execute(sys.argv[1:])
+        words = sys.argv[1:]
+        if not words and all(
+            stream and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
+        ):
+            words = ["start"]
+        result = _execute(words)
         sys.stdout.flush()
         return result
     except BrokenPipeError:

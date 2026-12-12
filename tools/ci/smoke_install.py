@@ -36,6 +36,7 @@ def main():
         (home / "schema.json").write_text('{"tables": []}', encoding="utf-8")
         for command in (
             ("pypoe", "--version"),
+            ("pypoe", "start", "--help"),
             ("pypoe", "update", "--help"),
             ("pypoe", "update", "site"),
             ("pypoe", "data", "--help"),
@@ -54,6 +55,16 @@ def main():
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert "|name = Widowhail" in " ".join(result.stdout.split()), result.stdout
+        subprocess.run(
+            ["pypoe", "start"],
+            cwd=workdir,
+            env=env,
+            input="\n\n\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert (Path(workdir) / "Widowhail.wiki").read_text(encoding="utf-8") == result.stdout
     print(f"PyPoE {PyPoE.__version__}: installed CLI and bundled resources work")
 
 

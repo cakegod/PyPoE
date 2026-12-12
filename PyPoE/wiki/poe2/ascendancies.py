@@ -14,12 +14,8 @@ __all__ = []
 
 
 class AscendancyWikiCondition(parser.WikiCondition):
-    # Keep existing page values out of the infobox data. The live article body
-    # is still preserved by WikiCondition.
-    COPY_KEYS = ()
     NAME = "Ascendancy class"
     INDENT = 0
-    internal_name: str | None = None
 
 
 class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -58,7 +54,6 @@ class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
             )
             data = {"name": display_name, "flavour_text": f"''{flavour_text}''"}
             condition = AscendancyWikiCondition(data, parsed_args)
-            condition.internal_name = internal_name
             pages.add_template(
                 condition,
                 title=row["Name"],

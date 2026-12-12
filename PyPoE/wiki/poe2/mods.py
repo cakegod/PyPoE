@@ -10,11 +10,6 @@ from PyPoE.wiki.selection import ColumnPattern, ModSelection
 
 
 class ModWikiCondition(parser.WikiCondition):
-    COPY_KEYS = ("tier_text",)
-    COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
-    }
-
     NAME = "Mod"
 
 

@@ -11,18 +11,6 @@ __all__ = []
 
 
 class MonsterWikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "screenshot_ext",
-        "main_page",
-        "release_version",
-        "removal_version",
-    )
-    COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
-        "mod_ids": parser.WikiCondition.tagsets_equal,
-        "skill_ids": parser.WikiCondition.tagsets_equal,
-    }
-
     NAME = "Monster"
     INDENT = 33
 

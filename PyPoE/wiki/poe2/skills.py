@@ -33,11 +33,6 @@ class UntranslatedSkillStatWarning(MissingIdentifierWarning):
 
 
 class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "skill_screenshot",
-        "skill_screenshot_file",
-    )
-
     NAME = "Skill"
     INDENT = 0
 

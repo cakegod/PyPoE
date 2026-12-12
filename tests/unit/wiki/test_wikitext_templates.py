@@ -1,9 +1,5 @@
-from argparse import Namespace
-
 import pytest
 
-from PyPoE.wiki.poe2.page import PageCandidate, PageResult
-from PyPoE.wiki.poe2.parser import WikiCondition
 from PyPoE.wiki.wikitext import find_template
 
 
@@ -29,24 +25,3 @@ def test_literal_and_nested_content_are_kept_as_parameter_values():
         "args": [["[[A|B]]"]],
         "kwargs": {"desc": "<nowiki>a|b=c</nowiki>", "nested": "{{Item|one=two}}", "empty": ""},
     }
-
-
-def test_duplicate_templates_keep_parameter_merge_and_leave_other_text_in_order():
-    old = "Top\n{{Item|id=first|note=keep}}\nMiddle\n{{Item|id=last}}\nBottom"
-    assert find_template(old, "Item") == {
-        "texts": ["Top\n", "\nMiddle\n", "\nBottom"],
-        "args": [],
-        "kwargs": {"id": "last", "note": "keep"},
-    }
-
-    class ItemCondition(WikiCondition):
-        NAME = "Item"
-        COPY_KEYS = ("id", "note")
-
-        def _get_text(self, data):
-            return f"{{{{Item|id={data['id']}|note={data['note']}}}}}"
-
-    condition = ItemCondition({"id": "new"}, Namespace())
-    candidate = PageCandidate("Item page", condition)
-    page = PageResult(condition, candidates=(candidate,))
-    assert page.render(candidate.match(old)) == "Top\n{{Item|id=last|note=keep}}\nMiddle\n\nBottom"

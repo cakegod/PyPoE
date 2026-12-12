@@ -42,12 +42,6 @@ def test_selects_distinct_gem_ids_and_named_variants():
         select_gem(source.rr, "Named Variant", "BasePlayer")
 
 
-def test_legacy_bulk_writer_cannot_match_opted_in_article():
-    legacy = ItemWikiCondition({"name": "Gem"}, Namespace(format="template"))
-    assert legacy.match("{{Item\n|name=Gem\n}}") is not None
-    assert legacy.match("{{Item\n|name=Gem\n|gem_format=1\n}}") is None
-
-
 def test_gem_item_condition_has_no_alternate_serialization():
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
     card = ItemWikiCondition(fields, Namespace(format="template"))

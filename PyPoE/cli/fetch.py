@@ -272,7 +272,9 @@ def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str
     from PyPoE.game.schemas import load_for_poe2_patch
 
     return sorted(
-        entry.path for entry in poe2_tables(index, load_for_poe2_patch(patch)) if entry.path
+        entry.path
+        for entry in poe2_tables(index, load_for_poe2_patch(patch))
+        if entry.known and entry.path
     )
 
 

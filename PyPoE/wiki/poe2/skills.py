@@ -26,6 +26,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skill_stats import (
+    hidden_stat_set,
     legacy_level_keys,
     level_axis,
     quality_lines,
@@ -143,6 +144,7 @@ class WikiCondition(parser.WikiCondition):
 
 
 class SkillParserShared(parser.BaseParser):
+    _TC_KWARGS = {"share_includes": True}
     _files = [
         # pretty much chain loads everything we need
         "ActiveSkills.datc64",
@@ -539,7 +541,19 @@ class SkillParserShared(parser.BaseParser):
                         for stat, amount in zip(row[stats_key], row[values_key], strict=False)
                         if stat is not None and amount
                     }
-                    lines.extend(quality_lines(tf, bonus, self.lang))
+                    text = quality_lines(tf, bonus, self.lang)
+                    if bonus and not text and act_skill:
+                        for number, extra in enumerate(gra_eff["AdditionalStatSets"], 1):
+                            if extra is None or hidden_stat_set(extra):
+                                continue
+                            local_tf = self._section_translation(
+                                act_skill["StatDescription"], number, tf
+                            )
+                            if local_tf is not tf and (
+                                text := quality_lines(local_tf, bonus, self.lang)
+                            ):
+                                break
+                    lines.extend(text)
                     if stats_key == "Stats":
                         # Keep alternate bonuses in the tooltip without treating
                         # them as standard quality in the numeric template fields.
@@ -800,6 +814,7 @@ class SkillParserShared(parser.BaseParser):
             gra_eff_stats_pl[first:max_level],
             primary_text,
             meta_tooltip=meta_tooltip,
+            translation_path=act_skill["StatDescription"] if act_skill else None,
         )
         if gem_item:
             for i, (label, text, is_support) in enumerate(sections, 1):
@@ -892,8 +907,27 @@ class SkillParserShared(parser.BaseParser):
 
         return re.sub(r"<<support_context_(attack|spell)>>", substitute, label)
 
+    def _section_translation(self, path, index, primary):
+        # Numbered stat sets follow source order, including hidden sets. Older
+        # skills without separate descriptions reuse the primary dictionary.
+        if not path or not path.endswith("/statset_0.csd") or not index:
+            return primary
+        candidate = f"{path.removesuffix('0.csd')}{index}.csd"
+        try:
+            return self.tc[candidate]
+        except FileNotFoundError:
+            return primary
+
     def _stat_sections(
-        self, effect, gem_effect, translation, levels, primary_text, *, meta_tooltip=False
+        self,
+        effect,
+        gem_effect,
+        translation,
+        levels,
+        primary_text,
+        *,
+        meta_tooltip=False,
+        translation_path=None,
     ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
         if not effect["AdditionalStatSets"] and not additional_effects:
@@ -937,11 +971,12 @@ class SkillParserShared(parser.BaseParser):
         sections = [(primary_label, primary_text, False)] if primary_text else []
         inherited = inherited_rows(primary_set, levels)
         seen = {game_id(primary_set)}
-        for extra in effect["AdditionalStatSets"]:
-            if extra is None or game_id(extra) in seen:
+        for index_number, extra in enumerate(effect["AdditionalStatSets"], 1):
+            if extra is None or hidden_stat_set(extra) or game_id(extra) in seen:
                 continue
             seen.add(game_id(extra))
-            if result := section(extra, local_rows(extra), inherited, translation, ""):
+            local_tf = self._section_translation(translation_path, index_number, translation)
+            if result := section(extra, local_rows(extra), inherited, local_tf, ""):
                 sections.append((*result, False))
 
         empty = [{} for _ in levels]
@@ -956,12 +991,14 @@ class SkillParserShared(parser.BaseParser):
             default_label = "Support" if is_support else active["DisplayedName"] if active else ""
             parent = granted["StatSet"]
             parent_rows = local_rows(parent)
-            for stat_set in (parent, *granted["AdditionalStatSets"]):
-                if stat_set is None or game_id(stat_set) in seen:
+            for index_number, stat_set in enumerate((parent, *granted["AdditionalStatSets"])):
+                if stat_set is None or hidden_stat_set(stat_set) or game_id(stat_set) in seen:
                     continue
                 seen.add(game_id(stat_set))
                 base = empty if stat_set == parent else inherited_rows(parent, parent_rows)
-                if result := section(stat_set, local_rows(stat_set), base, tf, default_label):
+                path = active["StatDescription"] if active and not is_support else None
+                local_tf = self._section_translation(path, index_number, tf)
+                if result := section(stat_set, local_rows(stat_set), base, local_tf, default_label):
                     sections.append((*result, is_support))
 
         if len(sections) == 1 and sections[0][1] == primary_text:

@@ -36,7 +36,7 @@ from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.runner import BuilderCommand
-from PyPoE.wiki.poe2.skill_stats import level_axis, stat_values
+from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, stat_values
 
 _SECTIONS = re.compile(r"skill_section[1-9]\d*_text\Z")
 
@@ -414,7 +414,7 @@ def _variant_findings(source, arguments, gem, variant):
         for granted in (effect, *variant["AdditionalGrantedEffects"])
         if granted is not None
         for stat_set in (granted["StatSet"], *granted["AdditionalStatSets"])
-        if stat_set is not None
+        if stat_set is not None and not hidden_stat_set(stat_set)
     }
     if len(owners) > 1 and len(sections) < len(owners):
         findings.append(

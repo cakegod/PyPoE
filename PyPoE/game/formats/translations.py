@@ -1739,7 +1739,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         is only one.
     """
 
-    __slots__ = ["translations", "translations_hash", "_base_dir", "_parent"]
+    __slots__ = ["_translations", "_hash", "_base_dir", "_parent", "_included", "_removed"]
 
     _VIRTUAL_STAT_LOOKUP = {
         "corrosive_shroud_maximum_stored_poison_damage": "virtual_plague_bearer_maximum_stored_poison_damage"
@@ -1788,8 +1788,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
         TypeError
             if parent is not a :class:`TranslationFileCache`
         """
-        self.translations: list[Translation] = []
-        self.translations_hash: dict[TranslationId, list[Translation]] = {}
+        self._translations: list[Translation] = []
+        self._included: TranslationFile | None = None
+        self._removed: set[int] = set()
+        self._hash: dict[TranslationId, list[Translation]] = {}
         self._base_dir: str | None = base_dir
 
         if parent is not None:
@@ -1810,7 +1812,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _read(self, buffer, *args, **kwargs):
         translation_index = 0
         entries = _TranslationEntries()
-        self.translations_hash.clear()
+        self._hash.clear()
+        self._included = None
+        self._removed.clear()
         language_filter = self._parent.language if self._parent else None
         data = buffer.read().decode("utf-16")
 
@@ -1972,8 +1976,18 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     # Normalizing all path separators to / seems safe though
                     include_file = match.group("include").replace("\\", "/")
                     other_tf = self._parent.get_file(include_file)
-                    self._merge(other_tf, entries)
-                    translation_index += len(other_tf.translations)
+                    # Skill-specific files typically start with the same huge
+                    # dictionary. Keep only local overrides for forward lookups.
+                    if (
+                        self._parent.share_includes
+                        and not translation_index
+                        and data.count('include "') == 1
+                    ):
+                        self._included = other_tf
+                        translation_index = other_tf._size()
+                    else:
+                        self._merge(other_tf, entries)
+                        translation_index += len(other_tf.translations)
                 elif self._base_dir:
                     real_path = os.path.join(self._base_dir, match.group("include"))
                     other_tf = TranslationFile(real_path, base_dir=self._base_dir)
@@ -1990,7 +2004,45 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
             # Done, search next
             match = match_next
-        self.translations = list(entries.ordered.values())
+        self._translations = list(entries.ordered.values())
+
+    def _size(self) -> int:
+        inherited = self._included._size() if self._included is not None else 0
+        return inherited - len(self._removed) + len(self._translations)
+
+    def _lookup(self, key: TranslationId) -> list[Translation] | None:
+        local = self._hash.get(key)
+        if local is None and self._included is not None:
+            return self._included._lookup(key)
+        return local
+
+    def _materialize(self) -> None:
+        # Enumeration, reverse translation and explicit merges need the full
+        # ordered data. Empty local lists mask inherited no_description IDs.
+        if self._included is None:
+            return
+        self._translations = [
+            t for t in self._included.translations if id(t) not in self._removed
+        ] + self._translations
+        combined = {k: v.copy() for k, v in self._included.translations_hash.items()}
+        for key, values in self._hash.items():
+            if values:
+                combined[key] = values
+            else:
+                combined.pop(key, None)
+        self._hash = combined
+        self._included = None
+        self._removed.clear()
+
+    @property
+    def translations(self) -> list[Translation]:
+        self._materialize()
+        return self._translations
+
+    @property
+    def translations_hash(self) -> dict[TranslationId, list[Translation]]:
+        self._materialize()
+        return self._hash
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, TranslationFile):
@@ -2005,22 +2057,32 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _remove_translation_hashed(
         self, translation_id: TranslationId, entries: _TranslationEntries
     ) -> None:
-        for old_translation in self.translations_hash.pop(translation_id, []):
-            entries.remove(old_translation)
+        for old_translation in self._lookup(translation_id) or ():
+            self._discard(old_translation, entries)
+        if self._included is not None:
+            self._hash[translation_id] = []
+        else:
+            self._hash.pop(translation_id, None)
+
+    def _discard(self, old: Translation, entries: _TranslationEntries) -> None:
+        if self._included is not None and old.parent is not self:
+            self._removed.add(id(old))
+        else:
+            entries.remove(old)
 
     def _add_translation_hashed(
         self, translation_id: TranslationId, translation: Translation, entries: _TranslationEntries
     ) -> None:
-        if translation_id in self.translations_hash:
-            for old_translation in self.translations_hash[translation_id]:
+        if existing := self._lookup(translation_id):
+            for old_translation in existing:
                 # Identical, ignore
                 if translation == old_translation:
                     return
 
                 # Identical ids, but more recent - update
                 if translation.ids == old_translation.ids:
-                    self.translations_hash[translation_id] = [translation]
-                    entries.remove(old_translation)
+                    self._hash[translation_id] = [translation]
+                    self._discard(old_translation, entries)
 
                     return
 
@@ -2029,9 +2091,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 print('')"""
 
                 warnings.warn(f'Duplicate id "{translation_id}"', DuplicateIdentifierWarning)
-                self.translations_hash[translation_id].append(translation)
+                self._hash[translation_id] = [*existing, translation]
         else:
-            self.translations_hash[translation_id] = [translation]
+            self._hash[translation_id] = [translation]
 
     def copy(self):
         """
@@ -2216,13 +2278,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
             # TODO: We don't normally want to display zero value stats, but
             # should they still be counted as missing if they're not found
             # in the translation hash?
-            if tag not in self.translations_hash:
+            if not (matches := self._lookup(tag)):
                 trans_missing.append(tag)
                 trans_missing_values.append(values[tag])
                 continue
 
-            # tr = self.translations_hash[tag][-1]
-            for tr in self.translations_hash[tag]:
+            for tr in matches:
                 tr.ids.index(tag)
                 if tr not in trans_found:
                     trans_found.append(tr)
@@ -2368,6 +2429,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         *args,
         merge_with_custom_file: bool | TranslationFile | None = None,
         sequel=1,
+        share_includes: bool = False,
         language: str | None = None,
         **kwargs,
     ):
@@ -2379,10 +2441,13 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             translation file. If set to True, it will load the default
             translation file located in PyPoE's data directory. Alternatively a
             TranslationFile instance can be passed which then will be used.
+        share_includes : bool
+            Share a leading include for forward lookups in read-only caches.
         language : str or None
             Parse only this language and the English fallback. The default
             parses every language. Included files use the same setting.
         """
+        self.share_includes = share_includes
         self.sequel = sequel
         self.language = language
         if merge_with_custom_file is None or merge_with_custom_file is False:
@@ -3087,6 +3152,14 @@ TQNumberFormat(
     id="invert_chance",
     multiplier=-1,
     addend=100,
+)
+
+# One orbit spans 360 degrees; the client tooltip displays seconds per orbit.
+TQNumberFormat(
+    id="degrees_per_second_to_degrees_2dp_if_required",
+    multiplier=360,
+    exponent=-1,
+    dp=2,
 )
 
 TQNumberFormat(

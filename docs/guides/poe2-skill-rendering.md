@@ -129,6 +129,14 @@ are flagged for review. Uncut gems have no skill progression to check.
   wiki and does not certify translation, quality application, support
   compatibility, obtainability, or server-side behavior.
 
+For a missing or repeated effect, compare the section headings and adjacent
+lines on [PoE2DB](https://poe2db.tw/us/) as well as the client tooltip. For
+example, Earthshatter's explosion has its own radius wording. Where the client
+uses `statset_0.csd`, additional sets use `statset_N.csd` in source order,
+falling back to the primary file if absent. A set labelled `Hidden` by ID
+still occupies its slot but does not require a visible secondary section.
+Do not remove a repeated value solely because it matches another section.
+
 The `comparison` section matches `BaseItemTypes.Id` and `GemEffects.Id`
 (`variant`, null for uncut gems), **not** display names, row offsets or a
 potentially shared `GrantedEffects.Id` (`effect`). It lists `added`,

@@ -618,7 +618,8 @@ def test_marker_and_text_quantifiers_are_handled_differently():
             translations.TranslationQuantifierHandler.reverse_handlers.pop(name, None)
 
 
-def test_include_overrides_and_removes_translations_without_reordering(tmp_path):
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_include_overrides_and_removes_translations_without_reordering(tmp_path, share_includes):
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "base.csd").write_text(
@@ -633,7 +634,17 @@ def test_include_overrides_and_removes_translations_without_reordering(tmp_path)
         'description\n 1 damage\n 1\n # "New damage {0}"\n',
         encoding="utf-16",
     )
-    cache = translations.TranslationFileCache(path_or_file_system=str(tmp_path), sequel=2)
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
+    )
+    (source / "nested.csd").write_text(
+        'include "Data/StatDescriptions/skill.csd"\n', encoding="utf-16"
+    )
+    nested = cache["nested.csd"]
+    assert nested.get_translation(["damage", "life", "obsolete"], [10, 5, 1]) == [
+        "New damage 10",
+        "Life 5",
+    ]
     tf = cache["skill.csd"]
     assert [entry.ids for entry in tf.translations] == [["life"], ["damage"]]
     assert tf.get_translation(["damage", "life", "obsolete"], [10, 5, 1]) == [

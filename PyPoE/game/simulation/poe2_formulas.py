@@ -1,16 +1,4 @@
-"""Formulas for calculating certain things.
-
-.. todo::
-
-  Find out the real function for calculating the stat requirement.
-
-Documentation
-===============================================================================
-
-.. autoclass:: GemTypes
-
-.. autofunction:: gem_stat_requirement
-"""
+"""Estimate PoE 2 gem attribute requirements from observed client values."""
 
 import math
 from decimal import ROUND_HALF_UP, Decimal
@@ -37,26 +25,9 @@ class GemTypes(Enum):
 
 
 def gem_stat_requirement(level=0, multi=100):
-    """
-    Calculates and returns the stat requirement for the specified level
-    requirement.
+    """Estimate the displayed requirement from level and the SkillGems.dat multiplier.
 
-    .. warning::
-        These functions are primarily reverse engineered and may break with
-        updates.
-
-    Parameters
-    ----------
-    level : int
-        Level requirement for the current gem level
-    multi : int
-        Stat multiplier, i.e. from SkillGems.dat
-
-
-    Returns
-    -------
-    int
-        calculated stat requirement
+    Round half up and return zero for requirements below the display threshold.
     """
 
     _level = 5 + (level - 3) * 1.7
@@ -66,5 +37,5 @@ def gem_stat_requirement(level=0, multi=100):
     result = int(result.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     result = result + 4
 
-    # Gems seem to have no requirements lower then 8
+    # The client hides attribute requirements below 8.
     return 0 if result < 8 else result

@@ -12,7 +12,7 @@ RgbColor = tuple[int, int, int]
 
 
 class IconRescaler(Protocol):
-    """The slice of a builder that :func:`_resize_icon` needs."""
+    """The slice of a builder that _resize_icon needs."""
 
     _ICON_MAX_DIMENSION: ClassVar[int]
 

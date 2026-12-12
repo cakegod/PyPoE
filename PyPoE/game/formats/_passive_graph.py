@@ -34,7 +34,7 @@ class GraphGroupBase(ReprMixin):
     id :  int
         id (index in list) of the this group
     nodes : list[GraphGroupNode]
-        list of child :class:`GraphGroupNode` instances
+        list of child GraphGroupNode instances
     flag : bool
         ?
     """
@@ -58,7 +58,7 @@ class GraphGroupBase(ReprMixin):
         id :  int
             id (index in list) of the this group
         nodes : list[GraphGroupNode]
-            list of child :class:`GraphGroupNode` instances
+            list of child GraphGroupNode instances
         flag : int
             Single byte flag read from the group header; its meaning is unknown
         """
@@ -75,7 +75,7 @@ class GraphGroupBase(ReprMixin):
         Parameters
         ----------
         dat_reader: Table
-            :class:`PyPoE.game.formats.dat.Table` instance
+            PyPoE.game.formats.dat.Table instance
         """
         for node in self.nodes:
             node._update_connections(dat_reader)
@@ -83,22 +83,15 @@ class GraphGroupBase(ReprMixin):
 
 class GraphGroupNodeBase(ReprMixin):
     """
-    Representation of a single node in a :class:`GraphGroup`.
+    A passive skill, its position in a group and its connections.
 
-    A node contains the actual information about the passive skill value it
-    holds and the connection as well the as the position within the group.
-
-    .. warning::
-        If the parent :class:`PSGFile` was instantiated with a valid
-        'PassiveSkills.dat' :class:`PyPoE.game.formats.dat.DatFile` instance, the
-        passive_skill and connections variables contain references to the
-        respective row (i.e. a `PyPoE.game.formats.dat.DatRecord` instance) instead
-        of the integer id.
+    With a PassiveSkills.dat table, passive_skill and connections refer to
+    DatRecord objects. Otherwise they contain integer IDs.
 
     Parameters
     ----------
     parent :  GraphGroup
-        parent :class:`GraphGroup` this node belongs to
+        parent GraphGroup this node belongs to
 
     passive_skill : int or DatRecord
         passive skill node of this node
@@ -117,7 +110,7 @@ class GraphGroupNodeBase(ReprMixin):
     __slots__ = ()
 
     parent: GraphGroupBase
-    # Ids while parsing; :meth:`PSGFileBase._read` swaps in the resolved
+    # Ids while parsing; PSGFileBase._read swaps in the resolved
     # PassiveSkills.dat rows when a passive skills dat file was supplied.
     passive_skill: int
     radius: int
@@ -138,7 +131,7 @@ class GraphGroupNodeBase(ReprMixin):
         Parameters
         ----------
         parent :  GraphGroup
-            parent :class:`GraphGroup` this node belongs to
+            parent GraphGroup this node belongs to
         passive_skill :  int
             passive skill node id of this node
         radius :  int
@@ -165,12 +158,12 @@ class GraphGroupNodeBase(ReprMixin):
         Parameters
         ----------
         dat_reader:  Table
-            :class:`PyPoE.game.formats.dat.Table` instance
+            PyPoE.game.formats.dat.Table instance
         """
         # The reader index hands back row references, which replace the plain
         # graph ids stored here after parsing (see the class docstring), so this
         # parameter is deliberately kept unannotated: every in-repo consumer
-        # relies on :attr:`passive_skill`/:attr:`connections` holding ids.
+        # relies on passive_skill/connections holding ids.
         index = dat_reader.index[PSG_COL]
         if isinstance(self.passive_skill, int):
             self.passive_skill = index[self.passive_skill]
@@ -187,20 +180,20 @@ class PSGFileBase(AbstractFileReadOnly[None]):
     Parameters
     ----------
     _passive_skills : None or Table
-        reference to the :class:`PyPoE.game.formats.dat.Table` if specified
+        reference to the PyPoE.game.formats.dat.Table if specified
     root_passives : list[int] or list[DatRecord]
         list of root (starting class) passive nodes
     groups : list[GraphGroup]
-        list of :class:`GraphGroup` instances
+        list of GraphGroup instances
     """
 
     EXTENSION = ".psg"
 
     _group_type: type[GraphGroupBase]
-    """Concrete :class:`GraphGroupBase` subclass created for every group."""
+    """Concrete GraphGroupBase subclass created for every group."""
 
     _node_type: type[GraphGroupNodeBase]
-    """Concrete :class:`GraphGroupNodeBase` subclass created for every node."""
+    """Concrete GraphGroupNodeBase subclass created for every node."""
 
     skills_per_orbit: tuple[int, ...]
     root_passives: list[PassiveSkillReference]
@@ -245,7 +238,7 @@ class PSGFileBase(AbstractFileReadOnly[None]):
         Parameters
         ----------
         reader : RelationalReader
-            :class:`PyPoE.game.formats.dat.RelationalReader` instance
+            PyPoE.game.formats.dat.RelationalReader instance
 
         Returns
         -------

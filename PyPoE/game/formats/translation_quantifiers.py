@@ -21,7 +21,7 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     Parameters
     ----------
     relational_reader : RelationalReader
-        :class:`RelationalReader` instance to read the required game data
+        RelationalReader instance to read the required game data
         files from.
     """
 

@@ -1,12 +1,4 @@
-"""Wiki mods exporter
-
-https://poewiki.net
-
-TODO
-===============================================================================
-
-FIX the jewel generator (corrupted)
-"""
+"""Build PoE Wiki modifier pages from PoE 1 records."""
 
 import re
 from collections import OrderedDict, defaultdict

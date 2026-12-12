@@ -1,14 +1,4 @@
-"""Parser for skillpopup_stat_filters.txt
-
-Parser for Metadata/StatDescriptions/skillpopup_stat_filters.txt
-
-Public API
--------------------------------------------------------------------------------
-
-.. autoclass:: StatFilterFile
-
-.. autoclass:: SkillEntry
-"""
+"""Parse skill popup rules from Metadata/StatDescriptions/skillpopup_stat_filters.txt."""
 
 import re
 from collections.abc import Sequence
@@ -56,7 +46,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         stats as value
     skills : dict[str, SkillEntry]
         Dictionary mapping the active skill id (as key) to a the respective
-        :class:`SkillEntry` instance as value.
+        SkillEntry instance as value.
     """
 
     _re_find_sections = re.compile(
@@ -81,7 +71,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
     """Stat group id to the stats it contains, in display order."""
 
     skills: dict[str, SkillEntry]
-    """Active skill id to the :class:`SkillEntry` parsed for it."""
+    """Active skill id to the SkillEntry parsed for it."""
 
     def _read(self, buffer: ReadBuffer) -> None:
         data = buffer.read().decode("utf-16")

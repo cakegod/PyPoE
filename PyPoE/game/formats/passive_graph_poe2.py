@@ -1,22 +1,4 @@
-"""Support for .psg (Passive Skill Graph) file format.
-
-Public API
--------------------------------------------------------------------------------
-
-API for common and every day use.
-
-.. autoclass:: PSGFile
-    :inherited-members:
-
-Internal API
--------------------------------------------------------------------------------
-
-API for internal use, but still may be useful to work with more directly.
-
-.. autoclass:: GraphGroup
-
-.. autoclass:: GraphGroupNode
-"""
+"""Read PoE 2 passive skill graph (.psg) groups, positions and connections."""
 
 from collections import OrderedDict
 

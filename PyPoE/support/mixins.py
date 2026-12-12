@@ -1,12 +1,4 @@
-"""Shared Mixin Classes
-
-Shared Mixin classes.
-
-Classes
--------------------------------------------------------------------------------
-
-.. autoclass:: ReprMixin
-"""
+"""Represent objects using their constructor arguments and selected attributes."""
 
 import inspect
 from collections import OrderedDict
@@ -15,33 +7,13 @@ __all__ = ["ReprMixin"]
 
 
 class ReprMixin:
-    """
-    Add to a class to get semi-universal repr of the form:
+    """Build a repr from attributes named after constructor parameters.
 
-    ClassName<memoryaddr>(arg1=val1, ..., argn=valn, extrakey1=extraval1, ...,
-    extrakeyn=extravaln)
-
-
-    :cvar _REPR_PRIVATE_ATTRIBUTES: If set, also consider attributes with _
-    :type _REPR_PRIVATE_ATTRIBUTES: bool
-
-    :cvar _REPR_ARGUMENTS_IGNORE_MISSING: Whether to ignore missing attributes
-    if _REPR_ARGUMENTS_TO_ATTRIBUTES is specified
-    :type _REPR_ARGUMENTS_IGNORE_MISSING: bool
-
-    :cvar _REPR_ARGUMENTS_TO_ATTRIBUTES: Match arguments against this directory
-    and if found as key, use the value to determine the instance attribute
-    to retrieve the value for the attribute
-    :type _REPR_ARGUMENTS_TO_ATTRIBUTES: dict[str, str]
-
-    :cvar _REPR_ARGUMENTS_IGNORE: Ignore these arguments entirely
-    :type _REPR_ARGUMENTS_IGNORE: set
-
-    :cvar _REPR_EXTRA_ATTRIBUTES: Adds those extra attributes, even if they are
-    not __init__ arguments.
-    The keys are used for the name displayed, the values for retrieving the
-    attribute from the instance. If the value is None, the key is used instead.
-    :type _REPR_EXTRA_ATTRIBUTES: OrderedDict[str, str]
+    Map names with _REPR_ARGUMENTS_TO_ATTRIBUTES or use _REPR_PRIVATE_ATTRIBUTES
+    to try a leading underscore. _REPR_ARGUMENTS_IGNORE skips parameters and
+    _REPR_ARGUMENTS_IGNORE_MISSING skips names outside a nonempty mapping.
+    _REPR_EXTRA_ATTRIBUTES maps additional labels to attribute names, with
+    None meaning the label itself.
     """
 
     _REPR_PRIVATE_ATTRIBUTES = False

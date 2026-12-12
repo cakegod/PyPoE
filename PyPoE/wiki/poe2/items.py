@@ -1,7 +1,4 @@
-"""Wiki item exporter
-
-https://poe2wiki.net
-"""
+"""Build PoE2Wiki item infoboxes from PoE 2 records."""
 
 import math
 import os

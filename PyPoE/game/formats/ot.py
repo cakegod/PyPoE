@@ -1,26 +1,7 @@
-"""Support for .ot file format.
+"""Read object templates (.ot) and their inherited settings.
 
-.ot file seem to be generally used for server-side settings related to abstract
-objects.
-
-Generally make sure to consider the context of the file when interpreting the
-contents; there is a chance they're extended or embedded though .dat files and
-the key/value pairs found are in relevance to the context.
-
-Usually they're accompanied by .otc files which handle client-side settings.
-
-See also:
-
-* :mod:`PyPoE.game.formats.otc`
-* :mod:`PyPoE.game.formats.dat`
-
-Documentation
-===============================================================================
-
-.. autoclass:: OTFile
-    :exclude-members: clear, copy, default_factory, fromkeys, get, items, keys, pop, popitem, setdefault, update, values
-
-.. autoclass:: OTFileCache
+Interpret each section in the context of the referring game record. Client
+settings may also come from a companion .otc file.
 """
 
 from PyPoE.game.formats.common.keyvalues import (

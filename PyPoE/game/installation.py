@@ -1,11 +1,4 @@
-"""Utilities for retrieving Path of Exile related paths.
-
-Documentation
-===============================================================================
-
-.. autoclass:: PoEPath
-    :special-members: __init__
-"""
+"""Locate Path of Exile installation and user data directories on Windows."""
 
 import os
 import sys
@@ -94,30 +87,13 @@ class PoEPathValue(str):
 
 
 class PoEPath:
-    """
-    Class for retrieving default paths related to path of exile.
-
-    .. warning::
-        Currently this only works on the Windows platform, as there is no
-        official Path of Exile client on Linux.
-    """
+    """Find Windows installations matching the requested version and distributor."""
 
     def __init__(
         self,
         version: constants.VERSION = constants.VERSION.DEFAULT,
         distributor: constants.DISTRIBUTOR = constants.DISTRIBUTOR.DEFAULT,
     ) -> None:
-        """
-        Change the version or distributor if you only watch to search for
-        specific installations.
-
-        Parameters
-        ----------
-        version : VERSION
-            Combination of :class:`PyPoE.game.constants.VERSION` constants
-        distributor : DISTRIBUTOR
-            Combination of :class:`PyPoE.game.constants.DISTRIBUTOR` constants
-        """
         self.version = version
         self.distributor = distributor
 

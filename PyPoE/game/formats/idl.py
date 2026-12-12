@@ -1,14 +1,4 @@
-"""File Format handler for Grinding Gear Games' .idl format.
-
-.idl files are used to link multiple virtual texture out of single image file.
-
-Public API
--------------------------------------------------------------------------------
-
-.. autoclass:: IDLFile
-
-.. autoclass:: IDLRecord
-"""
+"""Map virtual texture paths to rectangular regions of source images in .idl files."""
 
 import codecs
 import re
@@ -110,9 +100,9 @@ class IDLFile(AbstractFile, TypedList[IDLRecord], metaclass=TypedContainerMeta):
     """
     Encapsulated in-memory representation of .idl files.
 
-    Since .idl files basically act as list of :class:`IDLRecord` instances
+    Since .idl files basically act as list of IDLRecord instances
     IDLFile also acts as a list, i.e. it supports the regular list interface.
-    However, added items may only be a :class:`IDLRecord`
+    However, added items may only be a IDLRecord
     """
 
     ACCEPTED_TYPES = IDLRecord

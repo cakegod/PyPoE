@@ -23,10 +23,10 @@ class Msg(Enum):
     warning = Style.BRIGHT + Fore.YELLOW
 
 
-#: Signature of :py:func:`warnings.showwarning`.
+# Signature of warnings.showwarning.
 ShowWarning = Callable[[Warning | str, type[Warning], str, int, TextIO | None, str | None], None]
 
-#: Signature of :py:func:`warnings.formatwarning`.
+# Signature of warnings.formatwarning.
 FormatWarning = Callable[[Warning | str, type[Warning], str, int, str | None], str]
 
 

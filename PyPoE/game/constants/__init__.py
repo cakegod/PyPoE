@@ -1,13 +1,4 @@
-"""Global constants for Path of Exile, such as version or distributor for use in
-the functions.
-
-Documentation
-===============================================================================
-
-.. autoclass:: DISTRIBUTOR
-
-.. autoclass:: VERSION
-"""
+"""Select game-specific constants by schema version and client distributor."""
 
 from enum import IntEnum
 

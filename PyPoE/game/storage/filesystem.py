@@ -1,10 +1,4 @@
-"""Classes
--------------------------------------------------------------------------------
-
-.. autoclass: FileSystem
-
-.. autoclass: FileSystemNode
-"""
+"""Read game files by virtual path from bundles, a GGPK archive or loose files."""
 
 import os
 
@@ -175,7 +169,7 @@ class FileSystem:
             If the file data contains a reference, but path_or_ggpk is not specified
         TypeError
             If the file data contains a reference, but path_or_ggpk is of invalid
-            type (i.e. not str or :class:`GGPKFile`
+            type (i.e. not str or GGPKFile
         ParserError
             If the uncompressed size does not match the size in the header
         brotli.error

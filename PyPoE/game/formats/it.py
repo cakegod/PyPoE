@@ -1,21 +1,4 @@
-"""Support for .it file format.
-
-Starting with version 3.20.0 of the game items use .it files instead of .ot
-
-See also:
-
-* :mod:`PyPoE.game.formats.ot`
-* :mod:`PyPoE.game.formats.otc`
-* :mod:`PyPoE.game.formats.dat`
-
-Documentation
-===============================================================================
-
-.. autoclass:: ITFile
-    :exclude-members: clear, copy, default_factory, fromkeys, get, items, keys, pop, popitem, setdefault, update, values
-
-.. autoclass:: ITFileCache
-"""
+"""Read .it item definitions, used in place of .ot for items since PoE 1 patch 3.20."""
 
 from PyPoE.game.formats.common.keyvalues import (
     AbstractKeyValueFile,

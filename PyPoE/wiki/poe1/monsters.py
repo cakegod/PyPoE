@@ -1,4 +1,4 @@
-"""https://poewiki.net"""
+"""Build PoE Wiki monster pages from PoE 1 records."""
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, project

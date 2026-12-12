@@ -41,7 +41,6 @@ from PyPoE.game.schemas.fields import (
     is_list_field_type,
 )
 from PyPoE.game.schemas.poe1 import stable as stable
-from PyPoE.support.decorators import doc
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
@@ -68,14 +67,6 @@ ColumnName: TypeAlias = FieldName
 
 RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
 """Source columns to resolve per table, keyed by logical table name."""
-
-
-class RelationTarget(NamedTuple):
-    """Where a foreign key points: table, target column and row offset."""
-
-    table: TableName
-    column: ColumnName | None
-    offset: int
 
 
 DataSize: TypeAlias = int
@@ -740,55 +731,19 @@ class DatFile(AbstractFileReadOnly[Table]):
         return reader
 
 
-@doc(
-    doc=AbstractFileCache,
-    prepend="""
-    Read dat files in a relational matter and cache them for further use.
-
-    The relational reader will process **all** relations upon accessing a dat
-    file; this means any field marked as relation or enum in the specification
-    will be processed and the pointer will be replaced with the actual value.
-
-
-    For example, if a row "OtherKey" points to another file "OtherDatFil.dat",
-    the contents of "OtherKey" will no longer be a reference like 0, but instead
-    the actual row from the file "OtherDatFile.dat".
-
-    As a result you have equivalence of:
-
-    * rr["DatFile.dat"]["OtherKey"]["OtherDatFileValue"]
-    * rr["OtherDatFile.dat"][0]["OtherDatFileValue"]
-
-
-    Enums are processed in a similar fashion, except they'll be replaced with
-    the according enum instance from :py:mod:`PyPoE.game.constants` for the
-    specific value.
-""",
-)
 class RelationalReader(AbstractFileCache[DatFile, Table]):
+    """Resolve foreign keys to rows and enum values to game constants.
+
+    Supply relation_columns to follow only selected keys per logical DAT table.
+    With defer_relations, each cell resolves on first access. Raw indexes remain
+    available for lookups by row ID in either mode.
+    """
+
     FILE_TYPE = DatFile
 
-    @doc(
-        doc=AbstractFileCache.__init__,
-        append="""
-    Parameters
-    ----------
-    raise_error_on_missing_relation : bool
-        Raises error instead of issuing an warning when a relation is broken
-    language : str
-        language subdirectory in data directory
-    relation_columns : RelationColumns or None
-        Optional projection of foreign-key columns to resolve, keyed by
-        logical table name (e.g. "BaseItemTypes.dat"). Unlisted foreign keys
-        stay raw. ``None`` resolves every relation.
-    defer_relations : bool
-        Resolve foreign keys and enums only when a cell is read. Useful for
-        consumers that render a few rows rather than traversing the table graph.
-    """,
-    )
     def __init__(
         self,
-        raise_error_on_missing_relation=False,
+        raise_error_on_missing_relation: bool = False,
         specification: Specification = stable.specification,
         language: Language | None = None,
         *args,
@@ -824,183 +779,100 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         options["defer_relations"] = self._defer_relations
         return options
 
-    def _set_value(self, obj, other, relation: RelationTarget | None):
-        if obj is None:
-            obj = None
-        elif relation is not None and relation.column:
-            try:
-                obj = other.index[relation.column][obj]
-                if not obj:
-                    raise KeyError(obj)
-            except KeyError as exc:
-                msg = 'Did not find proper value for foreign key "%s" with value "%s" in %s' % (
-                    relation.column,
-                    obj,
-                    other.file_name,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    ) from exc
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-        else:
-            # offset is default 0
-            target_offset = relation.offset if relation is not None else 0
-            try:
-                obj = other[obj - target_offset]
-            except IndexError as exc:
-                msg = "Did not find proper value at index %s in %s" % (
-                    obj - target_offset,
-                    other.file_name,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    ) from exc
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-            except ValueError as exc:
-                # probably need to add a value to the enum in <game>constants.py
-                msg = "Did not find proper value for %s in %s" % (
-                    obj - target_offset,
-                    other,
-                )
-                if self.raise_error_on_missing_relation:
-                    raise SpecificationError(
-                        SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                    ) from exc
-                else:
-                    warnings.warn(msg, SpecificationWarning)
-                    obj = None
-        return obj
-
-    def _dv_set_value(self, value, other, relation: RelationTarget | None):
-        if value.is_pointer:
-            self._dv_set_value(value.child, other, relation)
-        elif value.is_list:
-            [self._dv_set_value(dv, other, relation) for dv in value.children]
-        else:
-            value.value = self._set_value(value.value, other, relation)
-
-        return value
-
-    def _simple_set_value(self, value, other, relation: RelationTarget | None):
-        if isinstance(value, list):
-            return [self._set_value(item, other, relation) for item in value]
-        else:
-            return self._set_value(value, other, relation)
-
     def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
-        opts = super()._get_file_instance_args(file_name)
-        opts["file_name"] = file_name.split("/")[-1]
-        return opts
+        return {**self.instance_options, "file_name": file_name.rsplit("/", 1)[-1]}
 
-    def _relation_table(self, file_name, source_column, relation):
-        try:
-            return self[relation.table]
-        except FileNotFoundError as exc:
-            msg = f'Did not find table {relation.table} for foreign ref column "{source_column}" in {file_name}'
-            if self.raise_error_on_missing_relation:
-                raise SpecificationError(
-                    SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, msg
-                ) from exc
-            warnings.warn(msg, SpecificationWarning)
+    def _missing(self, message: str, cause: Exception | None = None) -> None:
+        if self.raise_error_on_missing_relation:
+            raise SpecificationError(
+                SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, message
+            ) from cause
+        warnings.warn(message, SpecificationWarning)
+
+    def _target(self, file_name: str, spec: SpecField):
+        if spec.enum:
+            return getattr(self.specification.constants, spec.enum)
+        if not spec.key:
             return None
 
-    def _deferred_value(self, file_name, source_column, relation, value):
-        raw = value.get_value() if isinstance(value, DatValue) else value
-        if raw is None or (isinstance(raw, list) and not raw):
-            return value  # An empty reference needs no target table.
-        table = relation.table
-        if table not in self._relation_tables:
-            self._relation_tables[table] = self._relation_table(file_name, source_column, relation)
-        other = self._relation_tables[table]
-        if other is None:
+        name = TableName(spec.key)
+        if name not in self._relation_tables:
+            try:
+                self._relation_tables[name] = self[name]
+            except FileNotFoundError as exc:
+                self._missing(f"Missing table {name} referenced by {file_name}.{spec.name}", exc)
+                self._relation_tables[name] = None
+        table = self._relation_tables[name]
+        if table is not None and spec.key_id:
+            table.ensure_index(spec.key_id)
+        return table
+
+    def _resolve(self, value, spec: SpecField, target):
+        """Resolve leaves in a raw cell or its DatValue metadata tree."""
+        if value is None:
+            return None
+        if isinstance(value, DatValue):
+            if value.child is not None:
+                self._resolve(value.child, spec, target)
+            elif value.children is not None:
+                for child in value.children:
+                    self._resolve(child, spec, target)
+            else:
+                value.value = self._resolve(value.value, spec, target)
             return value
-        if relation.column:
-            other.ensure_index(relation.column)
-        convert = self._dv_set_value if isinstance(value, DatValue) else self._simple_set_value
-        return convert(value, other, relation)
+        if isinstance(value, list):
+            return [self._resolve(item, spec, target) for item in value]
+
+        if spec.enum:
+            try:
+                return target[value]
+            except (KeyError, ValueError) as exc:
+                self._missing(f"Unknown value {value} for {spec.enum}", exc)
+        elif spec.key_id:
+            rows = target.index[spec.key_id].get(value)
+            if rows:
+                return rows
+            self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
+        else:
+            index = value - spec.key_offset
+            if 0 <= index < target.table_rows:
+                return target[index]
+            self._missing(f"No row at index {index} in {target.file_name}")
+        return None
+
+    def _deferred_value(self, file_name: str, spec: SpecField, value):
+        raw = _unwrap(value)
+        if raw is None or (isinstance(raw, list) and not raw):
+            return value
+        target = self._target(file_name, spec)
+        return value if target is None else self._resolve(value, spec, target)
 
     def _after_load(self, file_name: str, file: DatFile) -> None:
-        """Resolve every relation in a newly cached dat file.
-
-        The base cache stores the file before calling this hook, so a relation
-        that points back to this table sees the cached instance.
-        """
+        """Register lazy column resolvers or resolve the cached rows immediately."""
         reader = file.reader
         if reader is None:
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
                 f'No reader for "{file_name}"',
             )
-        vf = self._dv_set_value if reader.use_dat_value else self._simple_set_value
-
-        relation_columns = self._relation_columns
-        included = (
-            None if relation_columns is None else relation_columns.get(table_key(file_name), ())
-        )
-        for source_column, field_spec in reader.specification.fields.items():
-            if field_spec.key:
-                if included is not None and source_column not in included:
-                    continue
-                relation = RelationTarget(
-                    TableName(field_spec.key), field_spec.key_id, field_spec.key_offset
-                )
-                index = reader.table_columns[source_column]["index"]
-                if self._defer_relations:
-                    # DatFile.read has already built schema indexes on raw keys,
-                    # including indexes callers intentionally query by row ID.
-                    reader.deferred_relations[index] = partial(
-                        self._deferred_value, file_name, source_column, relation
-                    )
-                    continue
-
-                df_other_reader = self._relation_table(file_name, source_column, relation)
-                if df_other_reader is None:
-                    continue
-
-                # Don't need to rebuild the index if it was specified as generic
-                # read option already.
-                if (
-                    not self.read_options.get("auto_build_index")
-                    and not relation.offset
-                    and relation.column
-                ):
-                    df_other_reader.build_index(relation.column)
-
-                for i, row in enumerate(reader.table_data):
-                    try:
-                        reader.table_data[i][index] = vf(
-                            list.__getitem__(row, index),
-                            df_other_reader,
-                            relation,
-                        )
-                    except SpecificationError as e:
-                        raise SpecificationError(
-                            e.code,
-                            "%(fn)s row %(row)s column %(cn)s -> %(on)s: %(msg)s"
-                            % {
-                                "fn": file_name,
-                                "row": i,
-                                "cn": source_column,
-                                "on": relation.table,
-                                "msg": e.msg,
-                            },
-                        ) from e
-            elif field_spec.enum:
-                const_enum = getattr(self.specification.constants, field_spec.enum)
-                index = reader.table_columns[source_column]["index"]
-                if self._defer_relations:
-                    reader.deferred_relations[index] = partial(vf, other=const_enum, relation=None)
-                    continue
-
-                for i, row in enumerate(reader.table_data):
-                    reader.table_data[i][index] = vf(
-                        value=list.__getitem__(row, index),
-                        other=const_enum,
-                        relation=None,
-                    )
+        selected = self._relation_columns
+        included = None if selected is None else selected.get(table_key(file_name), ())
+        for name, spec in reader.specification.fields.items():
+            if not spec.key and not spec.enum:
+                continue
+            if spec.key and included is not None and name not in included:
+                continue
+            index = reader.table_columns[name]["index"]
+            if self._defer_relations:
+                reader.deferred_relations[index] = partial(self._deferred_value, file_name, spec)
+                continue
+            target = self._target(file_name, spec)
+            if target is None:
+                continue
+            for row in reader:
+                try:
+                    row[index] = self._resolve(row[index], spec, target)
+                except SpecificationError as exc:
+                    raise SpecificationError(
+                        exc.code, f"{file_name} row {row.rowid} column {name}: {exc.msg}"
+                    ) from exc

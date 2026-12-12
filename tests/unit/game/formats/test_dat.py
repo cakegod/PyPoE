@@ -1,7 +1,6 @@
 """DAT decoding, indexing and relation resolution."""
 
 import operator
-import os
 import struct
 from pathlib import Path
 
@@ -10,8 +9,8 @@ import pytest
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
-
-spec_dir = Path(__file__).parent / "fixtures" / "specifications"
+from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
+from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 
 test_data = [
     ("bool", "?", 1),
@@ -64,18 +63,29 @@ def rr_temp_dir(tmp_path_factory):
     return str(directory.parent)
 
 
-@pytest.fixture(scope="module")
-def rr_instance(rr_temp_dir):
+def _reader(root, *, wrapped=False, auto_index=False, **options):
+    main = TableSpec(
+        [
+            Field("int", name="ForeignKey", key="Other.dat"),
+            Field("int", name="ForeignKeyOffset", key="Other.dat", key_offset=1),
+            Field("int", name="ForeignKeyMismatch"),
+            Field("int", name="ForeignKeyNone", key="Other.dat"),
+            Field("int", name="ForeignKeyCellValue", key="Other.dat", key_id="Value"),
+            Field("int", name="ConstTest", enum="MOD_DOMAIN"),
+        ]
+    )
+    other = TableSpec([Field("int", name="Value", unique=True)])
     return dat.RelationalReader(
-        path_or_file_system=rr_temp_dir,
-        specification=load(os.path.join(spec_dir, "rr_test.py")),
-        read_options={"use_dat_value": False},
+        path_or_file_system=root,
+        specification=Specification(1, {"Main.dat": main, "Other.dat": other}),
+        read_options={"use_dat_value": wrapped, "auto_build_index": auto_index},
+        **options,
     )
 
 
 @pytest.fixture
-def dat_specification():
-    return load(os.path.join(spec_dir, "dat_testspec.py"))
+def rr_instance(rr_temp_dir):
+    return _reader(rr_temp_dir)
 
 
 def _pointer(value, size=4):
@@ -183,166 +193,143 @@ def test_build_index_can_still_rebuild(rr_instance):
 
 
 @pytest.mark.parametrize("use_dat_value", [False, True])
-def test_dat_file(testspec_dat_file, dat_specification, use_dat_value):
-    df = dat.DatFile("TestSpec.dat", specification=dat_specification)
-    dr = df.read(testspec_dat_file, use_dat_value=use_dat_value)
+def test_dat_file(testspec_dat_file, use_dat_value):
+    types = [name for name, _, _ in test_data] + ["ref|string", "ref|list|int", "ref|ref|ref|int"]
+    table = TableSpec([Field(kind, name=kind) for kind in types])
+    df = dat.DatFile("TestSpec.dat", Specification(1, {"TestSpec.dat": table}))
+    (row,) = df.read(testspec_dat_file, use_dat_value=use_dat_value)
 
-    # Rows own their cast values; the raw file bytes are not needed after read.
     assert df.reader is not None
     assert df.reader._file_raw == b""
-
-    for row in dr:
-        for test in test_data:
-            assert row[test[0]] == test[2], "Value mismatch - int"
-        assert row["ref|string"] == test_str, "Value mismatch - string"
-        listref = row["ref|list|int"]
-        assert listref[0] == test_list[0], "Value mismatch - list"
-        assert listref[1] == test_list[1], "Value mismatch - list"
-        assert listref[2] is None, "Value mismatch - list, special value"
-        assert row["ref|ref|ref|int"] == 0x1337, "Value mismatch - nested pointers"
+    for name, _, value in test_data:
+        assert row[name] == value
+    assert row["ref|string"] == test_str
+    assert row["ref|list|int"] == [*test_list[:2], None]
+    assert row["ref|ref|ref|int"] == 0x1337
 
 
-class TestSpecificationErrors:
-    errors = (
-        (
-            "invalid_foreign_key_file.py",
-            dat.SpecificationError.ERRORS.INVALID_FOREIGN_KEY_FILE,
-        ),
-        (
-            "invalid_foreign_key_id.py",
-            dat.SpecificationError.ERRORS.INVALID_FOREIGN_KEY_ID,
-        ),
-        (
-            "invalid_argument_combination.py",
-            dat.SpecificationError.ERRORS.INVALID_ARGUMENT_COMBINATION,
-        ),
-        (
-            "invalid_enum_name.py",
-            dat.SpecificationError.ERRORS.INVALID_ENUM_NAME,
-        ),
-        (
-            "virtual_key_empty.py",
-            dat.SpecificationError.ERRORS.VIRTUAL_KEY_EMPTY,
-        ),
-        (
-            "virtual_key_duplicate.py",
-            dat.SpecificationError.ERRORS.VIRTUAL_KEY_DUPLICATE,
-        ),
-        (
-            "virtual_key_invalid_key.py",
-            dat.SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_KEY,
-        ),
-        (
-            "virtual_key_invalid_data_type.py",
-            dat.SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_DATA_TYPE,
-        ),
+Errors = SpecificationError.ERRORS
+
+
+@pytest.mark.parametrize(
+    ("field", "error"),
+    [
+        (Field("int", key="Absent.dat"), Errors.INVALID_FOREIGN_KEY_FILE),
+        (Field("int", key="Main.dat", key_id="Absent"), Errors.INVALID_FOREIGN_KEY_ID),
+        (Field("int", key="Main.dat", enum="MOD_DOMAIN"), Errors.INVALID_ARGUMENT_COMBINATION),
+        (Field("int", enum="BAD_ENUM"), Errors.INVALID_ENUM_NAME),
+    ],
+)
+def test_invalid_field(field, error):
+    field.name = "Key"
+    with pytest.raises(SpecificationError) as exc:
+        Specification(1, {"Main.dat": TableSpec([field])}).validate()
+    assert exc.value.code == error
+
+
+@pytest.mark.parametrize(
+    ("virtual", "error"),
+    [
+        (VirtualField("Empty", []), Errors.VIRTUAL_KEY_EMPTY),
+        (Alias("Id", "Id"), Errors.VIRTUAL_KEY_DUPLICATE),
+        (Alias("Copy", "Absent"), Errors.VIRTUAL_KEY_INVALID_KEY),
+        (Zip("Pairs", ["Id"]), Errors.VIRTUAL_KEY_INVALID_DATA_TYPE),
+    ],
+)
+def test_invalid_virtual_field(virtual, error):
+    table = TableSpec([Field("int", name="Id")], [virtual])
+    with pytest.raises(SpecificationError) as exc:
+        Specification(1, {"Main.dat": table}).validate()
+    assert exc.value.code == error
+
+
+def test_local_schema_validates_by_default(tmp_path):
+    module = tmp_path / "schema.py"
+    module.write_text(
+        "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\n"
+        "table = TableSpec([Field('int', name='Missing', key='Absent.dat')])\n"
+        "specification = Specification(1, {'Main.dat': table})\n",
+        encoding="utf-8",
     )
-
-    @pytest.mark.parametrize(("file_name", "error"), errors)
-    def test_validation_errors(self, file_name, error):
-        with pytest.raises(dat.SpecificationError) as e:
-            load(os.path.join(spec_dir, file_name))
-        assert e.value.code == error
-
-    def test_runtime_missing_specification(self, testspec_dat_file):
-        df = dat.DatFile("TestSpec.dat", specification=None)
-        with pytest.raises(dat.SpecificationError) as e:
-            df.read(testspec_dat_file)
-        assert e.value.code == dat.SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION
-
-    def test_runtime_rowsize_mismatch(self, rr_temp_dir):
-        spec = load(os.path.join(spec_dir, "runtime_rowsize_mismatch.py"))
-        df = dat.DatFile("Main.dat", specification=spec)
-        with pytest.raises(dat.SpecificationError) as e:
-            df.read(os.path.join(rr_temp_dir, "Data", "Main.dat"))
-
-        assert e.value.code == dat.SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH
-
-    def test_runtime_smaller_rowsize_is_allowed(self, rr_temp_dir):
-        spec = load(os.path.join(spec_dir, "runtime_smaller_rowsize.py"))
-        df = dat.DatFile("Main.dat", specification=spec)
-        rows = list(df.read(os.path.join(rr_temp_dir, "Data", "Main.dat")))
-
-        assert len(rows) == 3
-        assert rows[0]["One"] == 0
-
-    foreign_key_errors = (
-        "runtime_missing_foreign_key1.py",
-        "runtime_missing_foreign_key2.py",
-    )
-
-    @pytest.mark.parametrize("spec_name", foreign_key_errors)
-    def test_runtime_missing_foreign_key(self, rr_temp_dir, spec_name):
-        rr = dat.RelationalReader(
-            path_or_file_system=rr_temp_dir,
-            raise_error_on_missing_relation=True,
-            specification=load(os.path.join(spec_dir, spec_name)),
-            read_options={"use_dat_value": False},
-        )
-        with pytest.raises(dat.SpecificationError) as e:
-            rr.get_file("Data/Main.dat")
-        assert e.value.code == dat.SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY
+    with pytest.raises(SpecificationError) as exc:
+        load(module)
+    assert exc.value.code == Errors.INVALID_FOREIGN_KEY_FILE
+    assert "Main.dat" in load(module, validate=False)
 
 
-class TestRelationalReader:
-    relations_expected = {
-        "ForeignKey": [0, 1, 2],
-        "ForeignKeyOffset": [0, 1, 2],
-        "ForeignKeyNone": [0, 1, None],
-        "ForeignKeyCellValue": [0, 1, 2],
-    }
+def test_runtime_missing_specification(testspec_dat_file):
+    with pytest.raises(SpecificationError) as exc:
+        dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file)
+    assert exc.value.code == Errors.RUNTIME_MISSING_SPECIFICATION
 
-    @pytest.mark.parametrize("use_dat_value", [True, False])
-    def test_relations(self, rr_temp_dir, use_dat_value):
-        rr = dat.RelationalReader(
-            path_or_file_system=rr_temp_dir,
-            specification=load(os.path.join(spec_dir, "rr_test.py")),
-            read_options={"use_dat_value": use_dat_value},
-        )
 
-        for column, values in self.relations_expected.items():
-            for i, row in enumerate(rr["Main.dat"]):
-                expected = values[i]
-                if expected is not None:
-                    expected = rr["Other.dat"][expected]
-                else:
-                    expected = None
+def test_runtime_rowsize_mismatch(rr_temp_dir):
+    table = TableSpec([Field("int", name=str(index)) for index in range(7)])
+    df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
+    with pytest.raises(SpecificationError) as exc:
+        df.read(str(Path(rr_temp_dir) / "Data/Main.dat"))
+    assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
 
-                assert row[column] == expected, "Testing against expected row"
 
-    enums_expected = {
-        "ConstTest": (constants.MOD_DOMAIN(1), constants.MOD_DOMAIN(2), constants.MOD_DOMAIN(3)),
-    }
+def test_runtime_smaller_rowsize_is_allowed(rr_temp_dir):
+    table = TableSpec([Field("int", name="One")])
+    df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
+    assert [row["One"] for row in df.read(str(Path(rr_temp_dir) / "Data/Main.dat"))] == [0, 1, 2]
 
-    @pytest.mark.parametrize("use_dat_value", [True, False])
-    def test_enums(self, rr_temp_dir, use_dat_value):
-        rr = dat.RelationalReader(
-            path_or_file_system=rr_temp_dir,
-            specification=load(os.path.join(spec_dir, "rr_test.py")),
-            read_options={"use_dat_value": use_dat_value},
-        )
-        for column, values in self.enums_expected.items():
-            for i, row in enumerate(rr["Main.dat"]):
-                assert row[column] == values[i], "Testing against expected enum"
 
-    def test_getitem(self, rr_instance):
-        assert rr_instance["Main.dat"] == rr_instance.get_file("Data/Main.dat").reader
+@pytest.mark.parametrize(
+    ("row", "column", "key_id", "offset"),
+    [
+        (2, "ForeignKeyMismatch", None, 0),  # Row 3 is beyond the end.
+        (0, "ForeignKey", "Value", 0),  # No target has Value=0.
+        (0, "ForeignKey", None, 1),  # A zero key cannot address a one-based table.
+    ],
+)
+@pytest.mark.parametrize("deferred", [False, True])
+def test_missing_foreign_key(rr_temp_dir, row, column, key_id, offset, deferred):
+    rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
+    field = rr.specification["Main.dat"].fields[column]
+    field.key, field.key_id, field.key_offset = "Other.dat", key_id, offset
+    with pytest.raises(SpecificationError) as exc:
+        _ = rr["Main.dat"][row][column]
+    assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+
+
+def test_non_unique_key_index_is_built_when_needed(rr_temp_dir):
+    rr = _reader(rr_temp_dir, auto_index=True)
+    rr.specification["Other.dat"] = TableSpec([Field("int", name="Value")])
+    assert rr["Main.dat"][0]["ForeignKeyCellValue"].only() is rr["Other.dat"][0]
+
+
+def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_dir):
+    rr = _reader(rr_temp_dir)
+    rr.specification["Main.dat"].fields["ForeignKey"].key_id = "Value"
+    with pytest.warns(SpecificationWarning, match="No row"):
+        assert rr["Main.dat"][0]["ForeignKey"] is None
+    assert set(rr["Other.dat"].index["Value"]) == {10, 20, 30}
+
+
+@pytest.mark.parametrize("wrapped", [True, False])
+@pytest.mark.parametrize("deferred", [False, True])
+def test_relations_and_enums(rr_temp_dir, wrapped, deferred):
+    rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred)
+    main = rr["Main.dat"]
+    assert main is rr.get_file("Data/Main.dat").reader
+    for i, row in enumerate(main):
+        target = rr["Other.dat"][i]
+        assert row["ForeignKey"] is target
+        assert row["ForeignKeyOffset"] is target
+        assert row["ForeignKeyNone"] is (None if i == 2 else target)
+        assert row["ForeignKeyCellValue"].only() is target
+        assert row["ConstTest"] is constants.MOD_DOMAIN(i + 1)
 
 
 def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
-    def read(relation_columns):
-        return dat.RelationalReader(
-            path_or_file_system=rr_temp_dir,
-            specification=load(os.path.join(spec_dir, "rr_test.py")),
-            read_options={"use_dat_value": False},
-            relation_columns=relation_columns,
-        )
-
-    raw = read({})
+    raw = _reader(rr_temp_dir, relation_columns={})
     assert raw["Main.dat"][1]["ForeignKey"] == 1
     assert "Data/Other.dat" not in raw.open_files
 
-    projected = read({"Main.dat": ("ForeignKey",)})
+    projected = _reader(rr_temp_dir, relation_columns={"Main.dat": ("ForeignKey",)})
     row = projected["Main.dat"][1]
     assert row["ForeignKey"] is projected["Other.dat"][1]
     assert row["ForeignKeyOffset"] == 2
@@ -350,12 +337,7 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
 
 @pytest.mark.parametrize("use_dat_value", [True, False])
 def test_relational_reader_defers_foreign_keys_and_enums(rr_temp_dir, use_dat_value):
-    rr = dat.RelationalReader(
-        path_or_file_system=rr_temp_dir,
-        specification=load(os.path.join(spec_dir, "rr_test.py")),
-        read_options={"use_dat_value": use_dat_value, "auto_build_index": True},
-        defer_relations=True,
-    )
+    rr = _reader(rr_temp_dir, wrapped=use_dat_value, auto_index=True, defer_relations=True)
     rows = rr["Main.dat"]
     assert rows[-1]["ForeignKeyNone"] is None
     enum_index = rows.table_columns["ConstTest"]["index"]

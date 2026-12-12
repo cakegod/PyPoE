@@ -300,3 +300,16 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
         row(Id="GemProgressionSingleLevel"), {1: xp}, {1: effect, 2: effect}, {1: static, 2: static}
     )
     assert level and level.number == 1
+
+
+def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose():
+    fields = {"skill_section1_text": "Supported Skills have 10% chance to Freeze"}
+    assert gem_audit.check_description(fields, "") == []
+    assert gem_audit.check_description({"skill_section1_name": "Support"}, "") == [
+        {"severity": "review", "check": "no_description"}
+    ]
+    (error,) = gem_audit.check_description(fields, "Supports any Skill.")
+    assert error["severity"] == "error"
+    assert error["check"] == "wrong_description"
+    fields["gem_description"] = "One<br>Two"
+    assert gem_audit.check_description(fields, "One\r\nTwo") == []

@@ -41,7 +41,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
 )
 from PyPoE.wiki.poe2.gem_review import article_fields
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
-from PyPoE.wiki.poe2.parser import DataContext
+from PyPoE.wiki.poe2.parser import DataContext, process_keywords, use_data_context
 from PyPoE.wiki.poe2.runner import BuilderCommand
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
 
@@ -347,6 +347,26 @@ def _internal_reason(variant: DatRecord) -> str | None:
     return None
 
 
+def check_description(arguments: Mapping[str, str], description: str) -> list[dict[str, object]]:
+    """Some gems describe their entire effect through translated stat lines."""
+    actual = arguments.get("gem_description", "").strip().replace("{{!}}", "|")
+    expected = process_keywords(description or "").strip()
+    if expected != actual:
+        return [
+            {
+                "severity": "error",
+                "check": "wrong_description",
+                "expected": expected,
+                "actual": actual,
+            }
+        ]
+    if not expected and not any(
+        _SECTIONS.fullmatch(key) and text.strip() for key, text in arguments.items()
+    ):
+        return [{"severity": "review", "check": "no_description"}]
+    return []
+
+
 def _variant_findings(source, arguments, gem, variant):
     effect = variant["GrantedEffect"]
     owner = effect["StatSet"]
@@ -416,12 +436,12 @@ def _variant_findings(source, arguments, gem, variant):
                 "actual": arguments.get("cast_time"),
             }
         )
+    active = effect["ActiveSkill"]
     for granted in (effect, *variant["AdditionalGrantedEffects"]):
-        if (
-            granted is not None
-            and is_command(granted)
-            and command_target(source.rr, granted) is None
-        ):
+        if granted is None or not is_command(granted):
+            continue
+        target = command_target(source.rr, granted)
+        if target is None:
             findings.append(
                 {
                     "severity": "review",
@@ -429,8 +449,13 @@ def _variant_findings(source, arguments, gem, variant):
                     "command": game_id(granted),
                 }
             )
-    if not arguments.get("gem_description"):
-        findings.append({"severity": "review", "check": "no_description"})
+        elif granted == effect:
+            active = target["ActiveSkill"]
+    description = "<br>".join(active["Description"].splitlines()) if active is not None else ""
+    if not description and effect["IsSupport"]:
+        description = variant["SupportText"]
+    with use_data_context(source.data_context):
+        findings.extend(check_description(arguments, description))
     if re.search(r"\{\d+\}", arguments["name"]):
         findings.append({"severity": "review", "check": "unresolved_name_placeholder"})
     sections = [text for key, text in arguments.items() if _SECTIONS.fullmatch(key)]

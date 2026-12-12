@@ -230,7 +230,12 @@ class SkillParserShared(parser.BaseParser):
         summary = progression.summary
         POE2_FIELDS.write(infobox, summary.fields, support=gra_eff["IsSupport"])
         self._write_stats(infobox, summary.values, "static_")
-        primary_text = parser.process_keywords(self._format_lines(summary.lines))
+        body = self._format_lines(summary.lines)
+        # Mana Burst has a public SupportText and a complete trigger condition
+        # carrying an obsolete translation marker. Keep other DNT rows visible to audit.
+        if gem_item and game_id(gra_eff) == "SupportManaFlareTwoPlayer":
+            body = body.removeprefix("[DNT-UNUSED] ")
+        primary_text = parser.process_keywords(body)
         meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
         sections = self._stat_sections(
             gra_eff,
@@ -240,6 +245,7 @@ class SkillParserShared(parser.BaseParser):
             primary_text,
             meta_tooltip=meta_tooltip,
             commands=commands,
+            gem_title=(gem_effect["Name"] or msg_name) if gem_item else "",
             translation_path=act_skill["StatDescription"] if act_skill else None,
         )
         if gem_item:
@@ -337,6 +343,9 @@ class SkillParserShared(parser.BaseParser):
             tags = self._index_for("GemTags.dat64", "Id").get(match[1])
             return parser.strip_keywords(tags.only()["Name"]) if tags else match[0]
 
+        for key, kind in (("S", "spell"), ("A", "attack")):
+            label = label.replace(f"[Matching|{key}]", f"<<support_context_{kind}>>")
+        label = re.sub(r"(?<=\S)\((?=<<support_context_)", " (", label)
         return re.sub(r"<<support_context_(attack|spell)>>", substitute, label)
 
     def _section_translation(self, path, index, primary):
@@ -360,6 +369,7 @@ class SkillParserShared(parser.BaseParser):
         *,
         meta_tooltip=False,
         commands=None,
+        gem_title="",
         translation_path=None,
     ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
@@ -423,6 +433,10 @@ class SkillParserShared(parser.BaseParser):
             if is_support:
                 tf = self.tc["meta_gem_stat_descriptions.csd"]
             default_label = "Support" if is_support else active["DisplayedName"] if active else ""
+            # Frozen Vortex's secondary skill still carries an internal prefix.
+            # Only reuse a name corroborated by the public gem variant itself.
+            if gem_title and default_label == f"[DNT-UNUSED] {gem_title}":
+                default_label = gem_title
             parent = granted["StatSet"]
             parent_rows = local_rows(parent)
             for index_number, stat_set in enumerate((parent, *granted["AdditionalStatSets"])):

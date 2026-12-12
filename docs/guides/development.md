@@ -15,13 +15,13 @@ The installed package remains `PyPoE`. New code should use the current names:
 | `PyPoE/cli/` | Console, configuration, and command entry points |
 | `PyPoE/table_export/` | Table export and JSON output |
 | `PyPoE/wiki/` | Shared wiki operations and `poe1/` and `poe2/` builders, commands, and publishers |
-| `PyPoE/game/storage/` | Bundles, GGPK archives, filesystem access, and patch-server storage |
+| `PyPoE/game/storage/` | Bundles, GGPK archives, and filesystem access |
 | `PyPoE/game/formats/` | Game file formats, including DAT tables, translations, and passive graphs |
 | `PyPoE/game/schemas/` | Schema definitions, PoE 1 versions under `poe1/`, the PoE 2 schema, and the generator |
 | `PyPoE/game/constants/` and `simulation/` | Game enums and simulation helpers |
 | `PyPoE/resources/` | Bundled wiki data, organized by game |
 | `PyPoE/support/` | General utilities |
-| `tests/unit/`, `tests/integration/`, `tests/live/` | Unit tests, workflows, and opt-in network tests |
+| `tests/unit/`, `tests/integration/` | Unit tests and workflows |
 | `tools/`, `docs/guides/`, `docs/history/` | Operational scripts, current guides, and historical reports |
 
 Use the package names above when migrating older clients. For example,
@@ -65,8 +65,7 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
     `uv run --locked pytest -q` runs the fast, offline suite in CI. Use
     `uv run --locked pytest -q -m slow` for the full-table specification checks
-    and set `PYPOE_DATA_DIR` to a game data cache. Use
-    `uv run --locked pytest -q -m live` to opt in to patch-server tests.
+    and set `PYPOE_DATA_DIR` to a game data cache.
 
     Parser property tests use Hypothesis and are part of the offline suite.
     `uv run --locked --extra parquet ty check` checks the entire repository,

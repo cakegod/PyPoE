@@ -88,6 +88,41 @@ def rr_instance(rr_temp_dir):
     return _reader(rr_temp_dir)
 
 
+def test_repeated_table_reads_skip_unavailable_localized_paths(rr_temp_dir, monkeypatch):
+    reader = _reader(rr_temp_dir, language=dat.Language("French"))
+    other = reader["Other.dat"]
+
+    def unexpected(path):
+        pytest.fail(f"Repeated file lookup for {path}")
+
+    monkeypatch.setattr(reader.file_system, "get_file", unexpected)
+    assert reader["Other.dat"] is other
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_lists_keep_later_fields_aligned_and_empty_values_independent(wrapped):
+    spec = TableSpec(
+        [
+            Field("ref|list|int", name="Empty"),
+            Field("uint", name="Number"),
+            Field("ref|list|uint", name="Values"),
+            Field("uint", name="Missing"),
+            Field("ref|string", name="Label"),
+        ]
+    )
+    row = struct.pack("<7I", 0, 0xFFFFFFFF, 17, 2, 8, 0xFFFFFFFF, 16)
+    values = struct.pack("<II", 37, 0xFFFFFFFF)
+    label = "Test".encode("utf-16-le") + bytes(4)
+    raw = struct.pack("<I", 2) + row * 2 + dat.DAT_FILE_MAGIC_NUMBER + values + label
+    reader = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
+        raw, use_dat_value=wrapped
+    )
+    first, second = reader.table_data
+    assert [first[key] for key in spec.fields] == [[], 17, [37, None], None, "Test"]
+    first["Empty"].append(1)
+    assert second["Empty"] == []
+
+
 def _pointer(value, size=4):
     cell = dat.DatValue(8, offset=0, size=4)
     cell.child = dat.DatValue(value, offset=8, size=size, parent=cell)

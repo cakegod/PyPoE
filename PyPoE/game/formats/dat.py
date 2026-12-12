@@ -131,7 +131,9 @@ _SCALARS = {
     "float": "f",
     "double": "d",
 }
-_NULL_VALUES = (-0x1010102, 0xFEFEFEFE, -0x101010101010102, 0xFEFEFEFEFEFEFEFE, 0xFFFFFFFF)
+_NULL_VALUES = frozenset(
+    {-0x1010102, 0xFEFEFEFE, -0x101010101010102, 0xFEFEFEFEFEFEFEFE, 0xFFFFFFFF}
+)
 
 
 def _column_cast(kind: str, pointer: str) -> Cast:
@@ -154,6 +156,16 @@ def _column_cast(kind: str, pointer: str) -> Cast:
         target = _column_cast(kind.removeprefix("ref|"), pointer)
         return Cast(CastType.POINTER, struct.Struct("<" + pointer), target)
     raise ValueError(f"Unknown DAT field type {kind!r}")
+
+
+class _ColumnCast(NamedTuple):
+    """Where to find a column in the binary row and its unpacked tuple."""
+
+    column: int
+    field: SpecField
+    cast: Cast
+    offset: int
+    values: slice
 
 
 class ColumnInfo(TypedDict):
@@ -493,7 +505,9 @@ class Table(ReprMixin):
         self.specification: TableSpec = specification[table_key(file_name)]
 
         self.table_columns: dict[ColumnName, ColumnInfo] = {}
-        self.cast_spec: list[tuple[SpecField, Cast]] = []
+        self._casts: list[_ColumnCast] = []
+        formats = []
+        offset = position = 0
         pointer = "Q" if x64 else "I"
         for index, (name, spec) in enumerate(self.specification.fields.items()):
             self.table_columns[name] = {"index": ColumnIndex(index), "section": spec}
@@ -503,11 +517,15 @@ class Table(ReprMixin):
                 raise ValueError(f"{self.file_name}.{name}: {exc}") from exc
             if not cell.layout.size:
                 raise ValueError(f"{self.file_name}.{name}: string columns require a reference")
-            self.cast_spec.append((spec, cell))
+            formats.append(cell.layout.format[1:])
+            end = position + (2 if cell.kind is CastType.LIST else 1)
+            if use_dat_value or cell.kind is not CastType.VALUE:
+                self._casts.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
+            position = end
+            offset += cell.layout.size
 
         # Unpack the whole fixed-width row at once. Each layout starts with '<'.
-        self.cast_row = "<" + "".join(cell.layout.format[1:] for _, cell in self.cast_spec)
-        self._row = struct.Struct(self.cast_row)
+        self._row = struct.Struct("<" + "".join(formats))
         self.cast_size = self._row.size
         self.columns = self.specification.columns
         self.columns_all = self.specification.columns_all
@@ -554,6 +572,8 @@ class Table(ReprMixin):
 
     def ensure_index(self, column: str | Iterable[str] | None = None) -> None:
         """Build only missing indexes, preserving cached lookups."""
+        if isinstance(column, str) and column in self.index:
+            return
         missing = [name for name in self._index_columns(column) if name not in self.index]
         if missing:
             self.build_index(missing)
@@ -597,6 +617,8 @@ class Table(ReprMixin):
                 else value
             )
 
+        if not self.use_dat_value and cell.kind is CastType.LIST and not data[0]:
+            return []
         target = cell.target
         if target is None:
             raise ValueError(f"Missing pointer target for {spec.name}")
@@ -627,16 +649,24 @@ class Table(ReprMixin):
         offset = self._table_offset + rowid * self.table_record_length
         row = self._row_type(self, rowid)
         values = self._row.unpack_from(self._file_raw, offset)
-        index = 0
-        for spec, cell in self.cast_spec:
-            end = index + (2 if cell.kind is CastType.LIST else 1)
+        if not self.use_dat_value:
+            # Scalars already have their final types. Only pointers need decoding.
+            row.extend([None if value in _NULL_VALUES else value for value in values])
+        for column, spec, cell, relative, parts in self._casts:
             try:
-                row.append(self._cast_from_spec(spec, cell, offset, data=values[index:end]))
+                value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
             except Exception:
-                warnings.warn(f"Failed to cast {spec.name} at offset {offset} in {self.file_name}")
+                warnings.warn(
+                    f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}"
+                )
                 raise
-            index = end
-            offset += cell.layout.size
+            if self.use_dat_value:
+                row.append(value)
+            else:
+                row[column] = value
+                if cell.kind is CastType.LIST:
+                    # Count and offset occupy two tuple slots but one output column.
+                    del row[column + 1]
         return row
 
     def _data_start(self) -> DatSeparatorOffset:
@@ -754,13 +784,15 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         self.raise_error_on_missing_relation = raise_error_on_missing_relation
         self._relation_columns: RelationColumns | None = relation_columns
         self._defer_relations = defer_relations
-        self._relation_tables: dict[TableName, Table | None] = {}
+        self._tables: dict[str, Table | None] = {}
         self.specification = specification
         self._language: Language | None = language
         super().__init__(*args, instance_options={"specification": specification}, **kwargs)
 
     def __getitem__(self, item: str) -> Table:
         """Resolve a logical table name (or an exact client path) and read it."""
+        if (cached := self._tables.get(item)) is not None:
+            return cached
         prefer_x64 = self.read_options.get("x64")
         _, table = find_table(
             item,
@@ -771,6 +803,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         )
         if table.reader is None:
             raise RuntimeError(f"Table {item!r} has no parsed reader")
+        self._tables[item] = table.reader
         return table.reader
 
     def _get_read_args(self, file_name: str) -> dict[str, object]:
@@ -795,14 +828,16 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         if not spec.key:
             return None
 
-        name = TableName(spec.key)
-        if name not in self._relation_tables:
+        name = spec.key
+        if name in self._tables:
+            table = self._tables[name]
+        else:
             try:
-                self._relation_tables[name] = self[name]
+                table = self[name]
             except FileNotFoundError as exc:
                 self._missing(f"Missing table {name} referenced by {file_name}.{spec.name}", exc)
-                self._relation_tables[name] = None
-        table = self._relation_tables[name]
+                self._tables[name] = None
+                return None
         if table is not None and spec.key_id:
             table.ensure_index(spec.key_id)
         return table

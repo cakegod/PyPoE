@@ -329,6 +329,57 @@ Merged: `format_result_rows` and `DEFAULT_INDENT` now live in
 `PyPoE/wiki/parser_base.py`; the eight keep-name conflict handlers now use one
 `_conflict_name` rule, the same name as the PoE 2 builder.
 
+## Second whole-tree pass
+
+Date: 2026-12-12, after `7950efb2`. Dead code first: delete whole readers, then
+share the index rule, then remove defaults and no-op scaffolding. The 1.0.0.2.6
+gate is identical to 2.5, so the page hash also checks these edits.
+
+| Commit | Change | Code lines |
+| --- | --- | ---: |
+| `1a2405bf` | Record the live 1.0.0.2.6 gate; CPU guard from three runs | +1 |
+| `1ab109e3` | Delete `idt.py` and `simulation/item.py` and their tests | −1,002 (−718 tests) |
+| `b99d69ef` | Use `ensure_index` at 15 sites instead of rebuilding | −6 |
+| `6e86f2e8` | Delete the unused patch-server client and its tests | −1,089 (−310 tests) |
+| `e221c896` | Delete four no-op constructors, six redundant defaults, three unused warnings, one-call regex helper and two re-exports | −40 |
+| `36b43be7` | Delete the unused `_regex_format` in both item builders | −6 |
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `PyPoE/` | 82,434 | 80,292 |
+| `tools/` | 1,177 | 1,177 |
+| **Total** | **83,611** | **81,469** |
+| PoE 1 layer | 7,564 | 7,552 |
+| Suite | 751 passed, 59 skipped | 726 passed, 59 skipped |
+
+| Module | Before | After |
+| --- | ---: | ---: |
+| `wiki/poe1/items.py` | 1,471 | 1,466 |
+| `wiki/poe1/maps.py` | 784 | 781 |
+| `wiki/poe1/parser.py` | 1,675 | 1,671 |
+| `wiki/poe2/items.py` | 976 | 972 |
+
+Deleted: `IDTFile` (311 lines), `ItemParser` (691), the patch-server client
+(1,089), and 1,028 lines of tests that only covered them. The 25 fewer passing
+tests are the removed tests (3 IDT, 21 item, 1 patch tree). Three other tests
+were updated: their fakes now implement `ensure_index`, and they still pass. The patch client had no
+production importer; every fetch and export path uses the patch CDN. Also
+deleted: four constructors that only called `super`, five `ADD_INCLUDE = False`
+defaults already set by the base class, `DuplicateKeyWarning`,
+`OverriddenKeyWarning`, `UnknownIdentifierWarning`, a one-call regex helper,
+two private image re-exports, and two unused item regex constants.
+
+Replaced: 15 more `build_index` calls now use `ensure_index`; the two
+conditional builds in `poe2/parser.py` became one call each. This keeps indexes
+built by another builder or tag handler instead of walking the table again.
+
+`wiki/poe1/items.py` was not split. Its 1,466 lines are one `ItemsParser` class:
+the `_type_*` tables, their `_extra` hooks and the page assembly all share the
+same parser state. The 120-line icon section is separate only by topic; a new
+file plus mixin would add a one-user abstraction and not make the tree smaller.
+The useful work in this file was deletion: the re-export, the unused regex and
+two duplicate index builds.
+
 ## Out of scope
 
 - The Qt UI and `legacy_ui`: already removed by `5ba1c154`.

@@ -35,12 +35,6 @@ from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candid
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
 from PyPoE.support.exit_codes import ExitCode
 
-DEFAULT_TABLES_POE1 = (
-    "BaseItemTypes.dat",
-    "ItemClasses.dat",
-    "SkillGems.dat",
-    "Stats.dat",
-)
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
 CURRENT_URL = "https://data.exiledata.dev/current.json"
@@ -280,6 +274,15 @@ def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
     return records
 
 
+def all_poe1_tables(index: Index) -> list[str]:
+    """Every top-level DAT table in the PoE 1 client."""
+    try:
+        files = index.get_dir_record("Data").files
+    except FileNotFoundError:
+        return []
+    return sorted(f"Data/{name}" for name in files if name.endswith((".dat", ".dat64", ".datc64")))
+
+
 def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str]:
     from PyPoE.game.schemas import load_for_poe2_patch
 
@@ -312,8 +315,6 @@ def fetch(request: FetchRequest) -> ExitCode:
     if manifest is not None and manifest.patch != request.patch:
         manifest = None
     names = request.tables
-    if names is None and request.game is FetchGame.POE1:
-        names = DEFAULT_TABLES_POE1
     sequel = request.game.sequel
     tables: dict[str, str] | None = None
     if names is not None:
@@ -348,9 +349,12 @@ def fetch(request: FetchRequest) -> ExitCode:
 
     index = read_index(index_path)
     if tables is None:
-        tables = {path: path for path in all_poe2_tables(index, request.patch)}
+        if request.game is FetchGame.POE2:
+            tables = {path: path for path in all_poe2_tables(index, request.patch)}
+        else:
+            tables = {path: path for path in all_poe1_tables(index)}
         if not tables:
-            print("no PoE 2 data tables found in the index", file=sys.stderr)
+            print(f"no PoE {request.game.value} data tables found in the index", file=sys.stderr)
             return ExitCode.FAILURE
 
     extra_paths = (
@@ -362,10 +366,17 @@ def fetch(request: FetchRequest) -> ExitCode:
         "Metadata/Items/Currency/StackableCurrency.it",
     )
     extra_records: list[FileRecord] = []
-    if request.game is FetchGame.POE2 and request.tables is None:
+    if request.tables is None:
         # Individual skill and stat-set translations live several directories deep.
-        extra_records.extend(files_under(index, "Data/StatDescriptions"))
+        descriptions = (
+            "Data/StatDescriptions"
+            if request.game is FetchGame.POE2
+            else "Metadata/StatDescriptions"
+        )
+        extra_records.extend(files_under(index, descriptions))
         extra_records.extend(files_under(index, "Metadata/Items", ".it"))
+        if request.game is FetchGame.POE1:
+            extra_records.extend(files_under(index, "Metadata", ".psg"))
         for path in extra_paths:
             try:
                 extra_records.append(index.get_file_record(path))

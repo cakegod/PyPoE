@@ -1,89 +1,85 @@
-# Update PoE2Wiki on patch day
+# Updating PoE2Wiki
 
-## Install once
+Choose the [checkout](../../README.md) approved for the patch. Replace
+`BUILD` with the exact PoE 2 client build. If PyPoE cannot read a changed
+table, resolve the schema mismatch before publishing.
 
-Use Python 3.11 or newer. Install into a virtual environment:
+| Goal | Start with | What can write to the wiki |
+| --- | --- | --- |
+| Review specific base items | `update preview` | `update publish` applies a saved plan |
+| Compare a whole topic, including gems | `update run --only TOPIC` | `update run --publish` makes a fresh comparison and applies eligible edits |
+| Inspect the wiki or its readers | `update audit` or `update site` | Neither command publishes |
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git'
+## Review specific base items
+
+```sh
+pypoe update preview "Short Bow" --patch BUILD -o edits.json
 ```
 
-Use the release or checkout your wiki team has approved for the patch. From
-that checkout you can run `uv run pypoe` instead.
+Preview checks the article before downloading missing game data. It requires
+a single `{{Item}}` with a clear metadata ID. Supply more quoted titles for
+a batch. Omit `-o` for a diff alone, or choose a new file to save the plan.
 
-## Update a page
+Read the diff. Repeat `--field NAME` to narrow the mechanical changes and
+include related fields together. Check quality text manually, since the
+numbers may omit an effect. Use the wiki editor for deletions, ambiguous
+articles and changes to prose.
 
-```bash
-pypoe update preview "Crude Bow" -o edits.json
+Only after reviewing a plan you created, run `pypoe update publish edits.json`.
+This checks the original revisions and content before login, applies the
+saved edits and verifies each save. If someone edited a page, preview it
+again and review the new diff.
+
+## Review a release
+
+Start with a narrow scope. For gems, [check the build and readers](poe2-skill-rendering.md)
+before changing articles.
+
+```sh
+pypoe update run --patch BUILD --only gems -o releases
 ```
 
-Preview uses PoE 2 build `1.0.0.1` unless you pass `--patch BUILD`. It checks or
-downloads the data, identifies the item from the article metadata and shows the
-diff without logging in. Omit `-o edits.json` for a read-only diff with no plan.
-After reviewing the saved changes, explicitly publish them:
+Open the run directory printed at the end. Read `report.json` for completion
+and totals, `todos.jsonl` for problems, `coverage.jsonl` for page decisions,
+and `plan.jsonl` for before and after text. These files record the comparison.
+**Publishing a release compares live revisions again.** It does not replay
+`plan.jsonl`. Use the saved-plan workflow above when you need approval of
+specific base-item changes.
 
-```bash
-pypoe update publish edits.json
+- Keep `--only` explicit. Omitting it selects all topics. `--create` includes
+  new articles and the first table catalog. Updating an existing catalog can
+  also create data modules, which must be verified before activation.
+- Inspect reader changes with `pypoe update site --check -o site`. Review the
+  diffs and installation order in `site.json`. Merge local customizations
+  manually. `--install-site` on a release includes missing readers and known
+  upstream upgrades.
+- After approval, repeat the scoped run with `--publish --limit 1` for a pilot.
+  The limit includes site edits. Check the saved diff, rendered article and
+  affected lists or Cargo rows before increasing it. Saves are verified in
+  batches. A blocked topic does not prevent other topics from publishing.
+
+## Compare against a saved wiki
+
+```sh
+pypoe update audit -o audit
+pypoe update run --patch BUILD --data-dir CLIENT_DIR --snapshot audit/pages.jsonl.gz --only items
 ```
 
-The guided updater handles already-existing base-item
-articles that have a single identifiable `{{Item}}` block. It updates
-reviewable mechanical fields, not every field in the export. It does not
-create pages, replace article prose, delete old fields, rebuild Cargo tables
-or purge caches. Ambiguous articles and fields that need manual review are
-not overwritten. Quality fields are also left out by default: their displayed
-text can describe effects that the numeric fields cannot represent. To select
-specific supported fields, repeat `--field NAME` for each one. Include all
-related fields that differ; if the change requires removing a field, use the
-wiki editor.
+The audit reads the live wiki into an empty directory. See `report.json` and
+`issues.jsonl`. Keep the SQLite cache (`--cache FILE`) for incremental reads
+or recovery after an interrupted import. With the matching local client,
+the second command can preview offline. Snapshots cannot be published.
 
-If you choose to publish, enter your approved MediaWiki Bot Password login
-(e.g. `Account@Bot`) and its password at the hidden prompt. No server-admin
-access is required. PyPoE stores no password on disk. Check the resulting
-wiki diff, rendered article, and relevant lists or Cargo rows before moving
-on to more pages. If the wiki page changed after preview, re-run the preview
-rather than overwriting the intervening edit.
+## Credentials and recovery
 
-## Update a gem
+For publishing, enter an approved MediaWiki Bot Password login (`Account@Bot`)
+and its password at the hidden password prompt. For unattended runs, supply
+`PYPOE_BOT_USER` and `PYPOE_BOT_PASSWORD` through a secret manager and add
+`--no-input`. Keep credentials out of plans and shell history.
 
-Run `pypoe gem export NAME --patch BUILD -o DIR` to generate the compact
-infobox and art. Use the [gem audit](poe2-skill-rendering.md#verify-a-build-before-updating-articles)
-before updating articles, then merge the verified infobox in the wiki editor.
-For each patch, compare against the previous reviewed report with
-`pypoe gem check --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json`.
-Investigate differences before replacing the baseline. `pypoe update` does not write gem articles.
-
-## Multiple pages or automation
-
-Pass explicit titles. A saved plan contains only the reviewed edits, not your
-credentials. Use files you created and reviewed yourself:
-
-```bash
-pypoe update preview "First page" "Second page" -o patch.json
-pypoe update publish patch.json
-```
-
-Applying a plan checks the original revisions and verifies the saved text.
-It does not re-extract or regenerate the diff from game files. Plan application
-is not a transaction across pages: if a request fails, previously confirmed
-edits are not rolled back. Inspect the error and the wiki. Reapplying the same
-plan recognizes already-applied text and refuses unexpected revisions. For
-noninteractive application, provide `PYPOE_BOT_USER` and `PYPOE_BOT_PASSWORD`
-through your secret manager or environment; no password command-line flag is
-needed. Use `update publish PLAN --no-input` to disable credential prompts.
-
-## Other tasks
-
-- `pypoe gem export "Falling Thunder"` prints the same compact gem infobox
-  without the art package. Redirect stdout to save just the wikitext. It never writes to the wiki.
-- `pypoe data download X.Y.Z.BUILD` downloads and verifies a build for offline work.
-- `pypoe settings` shows your local settings.
-- `pypoe export all --patch BUILD` runs the release export suite offline. Add
-  `-o DIR` to save the generated files for review.
-- `pypoe export --help` lists the local builders. `pypoe data --help` shows
-  how to download data, find table names and generate schemas.
-
-If downloading succeeds but an exporter cannot read a changed game table, stop.
-Use a release with a schema that supports the new build before publishing.
+**Edits are saved individually.** A failure can leave earlier edits live.
+Inspect the wiki before retrying. Reapplying a saved item plan recognizes
+already-applied text and refuses unexpected revisions. For releases, retain
+the same output root, including the SQLite baseline and the build's
+`edits.jsonl` journal. Compare attempts with the live history and preview
+again before resuming.

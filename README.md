@@ -1,84 +1,66 @@
-# PyPoE 2.0
+# PyPoE
 
-PyPoE exports Path of Exile game data and prepares reviewed edits to
-[PoE2Wiki](https://www.poe2wiki.net). You don't need a game installation or a
-wiki account to try it.
+Read Path of Exile game data, export tables and wiki pages, or review changes
+to [PoE2Wiki](https://www.poe2wiki.net/).
 
-Install into a Python 3.11+ environment:
+## Try it offline
 
-```bash
-python -m pip install 'PyPoE @ git+https://github.com/Project-Path-of-Exile-Wiki/PyPoE.git'
+From this checkout, install PyPoE in a Python 3.11+ virtual environment.
+If you use [uv](https://docs.astral.sh/uv/), you can skip installation and
+use `uv run --locked pypoe` for the commands below.
+
+```sh
+python -m pip install .
+pypoe data uniques hail
+pypoe export unique Widowhail
 ```
 
-| Task | Command |
-| --- | --- |
-| Review an existing PoE 2 base-item article | `pypoe update preview "Short Bow" -o edits.json` |
-| Export a PoE 2 gem infobox and its art | `pypoe gem export NAME -o DIR` |
-| Audit all named PoE 2 gems | `pypoe gem check` |
-| Try an export without downloading game data | `pypoe export unique Widowhail` |
-| Download data for a specific build | `pypoe data download BUILD` |
-| See your settings | `pypoe settings` |
+The first command after installation finds matching names. The second prints
+a wiki infobox. Both use a bundled [PoE2DB](https://poe2db.tw/us/Unique_item)
+snapshot, so you can try them without a game installation or wiki account.
+The snapshot may lag behind the game.
 
-`update preview` never publishes. Read the diff, then use `pypoe update publish edits.json`
-only if you approve the saved changes. Publishing requires ordinary wiki editing
-permissions and a MediaWiki Bot Password. See the [patch-day runbook](docs/guides/release.md).
+## Work with game data
 
-## Command conventions
+Run `pypoe gem` to see the default PoE 2 build and the exact download command.
+Replace `BUILD` below with a dotted build number. For PoE 1, add `--game 1`
+to the download and table commands.
 
-- Run a command with `--help` for a working example. Use `--quiet` to hide progress.
-- Use `-o FILE` to save a result. For separate page files, use `--split -o DIR`.
-- Select pages by exact name, `--id ID`, `--rows START STOP` (exclusive stop), or `--all`.
-  Snapshot uniques and map items accept names or `--all`.
-- `pypoe settings get language` prints just the value. Change it with
-  `pypoe settings set language French` or restore it with `pypoe settings unset language`.
-
-## PoE 2 gems
-
-All `gem` commands use **1.0.0.1** unless you explicitly pass `--patch BUILD`.
-The client records are authoritative. PyPoE never substitutes a different cached build.
-
-```bash
-pypoe data download 1.0.0.1                 # Once, if not already cached
-pypoe gem check                             # Summary only; add -o audit.json for details
-pypoe gem inspect "Ice Nova"                # Raw client records as JSON
-pypoe gem export "Ice Nova"                 # Offline wikitext on stdout
-pypoe gem export "Ice Nova" -o ice-nova     # New directory with infobox, art and manifest
-```
-
-Use the exact metadata ID instead of a name if there are multiple matches.
-Only the art package may fetch missing bundles from GGG’s official CDN. None of
-these commands edits the wiki. Run `pypoe gem` to see the available tasks.
-
-## Local exports
-
-Replace `BUILD` with the exact dotted build number you want to use.
-
-```bash
+```sh
 pypoe data download BUILD
-pypoe data tables ItemClasses
-pypoe export table ItemClasses BaseItemTypes --patch BUILD -o tables.json
-pypoe export table ItemClasses --patch BUILD --format parquet -o tables
-pypoe export all --patch BUILD -o pages
+pypoe data tables Item
+pypoe export table ItemClasses --patch BUILD --objects -o items.json
+pypoe gem export "Ice Nova" --patch BUILD
 ```
 
-`export` never edits the wiki. With no explicit
-source it uses your configured local data or the local cache (PoE 2: `1.0.0.1`). The cache holds
-client data, not finished pages: each export reads the files it needs and
-renders fresh output. Use `--patch` for
-an exact build in the default cache or `--data-dir` for an installation or
-custom cache. Add `--game 1` where a command supports both games. `data download
-BUILD --check` verifies a cache without downloading. Parquet needs the `parquet`
-installation extra. `export unique` uses a bundled snapshot, not current patch data.
+- A download without a build looks up the live PoE 2 version. Use the same
+  explicit build throughout to reproduce an export. Verify a local copy with
+  `pypoe data download BUILD --check`.
+- Already have the files? Use `--data-dir DIR` to read a local game folder or
+  cache. Run `pypoe settings` to see your saved paths and language.
+- For Parquet, install with `python -m pip install ".[parquet]"` and use
+  `--format parquet -o DIR` with `export table`.
 
-Run `pypoe --help`, `pypoe export --help` or `pypoe data --help` to find the
-remaining tasks. Use `--config PATH` for a separate settings file and `--debug`
-for detailed data diagnostics and tracebacks. `python -m PyPoE` runs the same CLI. PyPoE 2.0 installs **one**
-command; the old launchers and command spellings are not available. Local
-builders remain available, but broad bot publishing, page creation and cache
-purges are not part of the reviewed `update` workflow.
+## Review a wiki change
 
-For the PoE 2 item and skill render contract and sandbox pilot, see the
-[gem rendering guide](docs/guides/poe2-skill-rendering.md).
+```sh
+pypoe update preview "Short Bow" -o edits.json
+```
 
-See the [development guide](docs/guides/development.md) or
-[CONTRIBUTING.md](CONTRIBUTING.md).
+This reads the article, downloads missing game data and prints a diff.
+The saved plan lets you review the proposed edits before publishing.
+See [updating PoE2Wiki](docs/guides/release.md) for publication and recovery,
+or [checking PoE 2 gems](docs/guides/poe2-skill-rendering.md) for variant,
+progression and artwork checks.
+
+## Find your way around
+
+Run `pypoe` for the main commands or `pypoe help export table` for examples.
+Use `-q` to hide progress on stderr and `--debug` for a traceback.
+`python -m PyPoE` runs the same CLI.
+
+For tab completion in Bash, run `source <(pypoe --completion bash)`.
+Use `pypoe --completion zsh`, `fish` or `powershell` to print the script for
+your shell.
+
+[Contributing and testing](CONTRIBUTING.md) · [License](LICENSE)

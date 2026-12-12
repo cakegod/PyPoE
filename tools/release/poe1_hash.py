@@ -1,17 +1,7 @@
-"""Hash the rendered text of a full PoE 1 wiki dry run.
+"""Hash rendered PoE 1 pages and Lua modules without editing the wiki.
 
-The gate runs every PoE 1 page builder and every PoE 1 Lua module with
-``--all``-style selection, then hashes the same length-prefixed stream as the
-PoE 2 gate. The page list records one ``sha256<TAB>title`` line per page and
-is written next to the cached build, not committed.
-
-Usage::
-
-    python tools/release/poe1_hash.py --patch 3.30.0.9
-
-Use ``--only items,skills`` to run a subset while debugging. The command never
-writes to a wiki and never extracts images.
-"""
+Run ``python tools/release/poe1_hash.py --patch BUILD`` to write the per-page
+digests next to the cached build. Use ``--only items,skills`` to narrow a run."""
 
 from __future__ import annotations
 

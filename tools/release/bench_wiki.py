@@ -1,17 +1,7 @@
-"""Benchmark three full PoE 2 wiki dry runs in one process.
+"""Measure repeated PoE 2 exports and compare their page digests.
 
-Each run is ``pypoe export all --patch 1.0.0.2.6``. The tool reports
-pages, failures, page hash, wall seconds, CPU seconds from
-``time.process_time()`` and peak RSS. CPU time is the comparison gate; wall
-time is context because this machine is shared.
-
-Usage::
-
-    python tools/release/bench_wiki.py --patch 1.0.0.2.6
-
-Use ``--runs N`` to change the run count (default 3). Other options go to ``pypoe export all``. Results are printed as ``BENCH`` lines and a final
-``BENCH_MEDIAN``/``BENCH_MIN`` line.
-"""
+Run ``python tools/release/bench_wiki.py --patch BUILD`` with a local build.
+Pass ``--runs N`` to set the sample size. Other options go to ``pypoe export all``."""
 
 from __future__ import annotations
 
@@ -25,9 +15,7 @@ from dataclasses import dataclass
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki.poe2 import batch
 
-# Three-run minimum on the final tree at b0c4168c under the host load of
-# 2026-12-12 10:30. The old commit measured 31.531 s in the same window, so the
-# spread is host load, not a regression. On a failure, repeat this paired run.
+# Compare on the same host and input before attributing a slowdown to code.
 BASELINE_CPU = 31.973
 CPU_LIMIT = BASELINE_CPU * 1.10
 

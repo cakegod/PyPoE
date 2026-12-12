@@ -35,6 +35,7 @@ from bisect import bisect_right
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import cast
 
 import ooz
 
@@ -592,7 +593,10 @@ class Index(Bundle):
     def _read_file_entries(self, raw: bytes, offset: int, count: int) -> None:
         import numpy as np
 
-        dtype = np.dtype([("hash", "<u8"), ("bundle", "<u4"), ("offset", "<u4"), ("size", "<u4")])
+        dtype = cast(
+            "np.dtype[np.void]",
+            np.dtype([("hash", "<u8"), ("bundle", "<u4"), ("offset", "<u4"), ("size", "<u4")]),
+        )
         entries = np.frombuffer(raw, dtype, count, offset)
         # Copy into native-endian compact arrays so the input index can be released.
         for field, column in (

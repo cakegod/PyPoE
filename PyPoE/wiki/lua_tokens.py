@@ -4,14 +4,6 @@ import re
 from collections.abc import Mapping
 
 
-def lua_format_value(key, value):
-    if isinstance(value, int):
-        f = "\t\t%s=%s,\n"
-    else:
-        f = '\t\t%s="%s",\n'
-    return f % (key, value)
-
-
 def format_template_module(fields: Mapping[str, object]) -> str:
     """Export template arguments as strings in a loadable Lua 5.1 data module."""
 

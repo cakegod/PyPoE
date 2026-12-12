@@ -86,5 +86,3 @@ def test_sigil_shader_preserves_channels_and_input(shade, texture):
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
 def test_shared_lua_tokens_leave_independent_module_formatters_intact(module):
     assert module.markup_to_wiki("x<RED>{A\nB}y") == "x{{c|red|A}}\n{{c|red|B}}y"
-    assert module.lua_format_value("n", 0) == "\t\tn=0,\n"
-    assert module.lua_format_value("n", "0") == '\t\tn="0",\n'

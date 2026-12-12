@@ -264,14 +264,6 @@ class DatValue:
         return self.data_start_offset + self.data_size
 
     @property
-    def is_data(self) -> bool:
-        return self.parent is not None
-
-    @property
-    def has_data(self) -> bool:
-        return self._target is not None
-
-    @property
     def is_list(self) -> bool:
         return isinstance(self._target, list)
 
@@ -588,9 +580,6 @@ class Table(ReprMixin):
         missing = [name for name in self._index_columns(column) if name not in self.index]
         if missing:
             self.build_index(missing)
-
-    def row_iter(self):
-        return iter(self)
 
     def _read_string(self, offset: int) -> tuple[str, int]:
         # A terminator can overlap the last UTF-16 code unit by one byte.

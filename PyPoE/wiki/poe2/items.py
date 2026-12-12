@@ -33,7 +33,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
 )
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler, command_group
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.wikitext import TemplateMatch
 
@@ -116,48 +116,22 @@ class ItemWikiCondition(WikiCondition):
         return super()._get_text(data)
 
 
-class ItemsHandler(ExporterHandler):
+class ItemsHandler(TemplateHandler):
+    images = True
+
     def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser("items", help="Export items data")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        core_sub = self.parser.add_subparsers()
-
-        #
-        # Generic base item export
-        #
-        item_parser = core_sub.add_parser("item", help="Regular item export")
-        item_parser.set_defaults(func=lambda args: item_parser.print_help())
-        sub = item_parser.add_subparsers()
-
-        self.add_default_subparser_filters(sub, cls=ItemsParser, type="item")
-
-        item_filter_parser = sub.add_parser(
-            "filter",
-            help="Extracts all items matching various filters",
-        )
-        self.add_default_parsers(
-            parser=item_filter_parser,
-            cls=ItemsParser,
-            func=ItemsParser.by_filter,
-            type="item",
-        )
-        add_item_filter_arguments(item_filter_parser)
+        commands = self.commands(sub_parser, "items", "Export item data")
+        items = command_group(commands, "item", "Regular item export")
+        self.add_filtered_commands(items.add_subparsers(), ItemsParser, add_item_filter_arguments)
 
     def add_default_parsers(self, *args, type=None, **kwargs):
         super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        parser.add_argument(
+        kwargs["parser"].add_argument(
             "--disable-english-file-links",
-            help="Disables putting english file links in inventory icon for non English languages",
-            action="store_false",
             dest="english_file_link",
-            default=True,
+            action="store_false",
+            help="Omit English inventory icon links for other languages.",
         )
-
-        if type == "item":
-            self.add_image_arguments(parser)
 
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):

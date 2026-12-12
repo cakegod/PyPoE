@@ -2,7 +2,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
 from PyPoE.wiki.selection import AreaSelection
 
 __all__ = []
@@ -22,40 +22,10 @@ class WikiCondition(parser.WikiCondition):
     NAME = "Area"
 
 
-class AreaCommandHandler(ExporterHandler):
+class AreaCommandHandler(TemplateHandler):
     def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "area",
-            help="Area exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        area_sub = self.parser.add_subparsers()
-        self.add_default_subparser_filters(
-            sub_parser=area_sub,
-            cls=AreaParser,
-        )
-
-        # Filtering
-        area_filter_parser = area_sub.add_parser("filter", help="Extract areas using filters")
-        self.add_default_parsers(
-            parser=area_filter_parser,
-            cls=AreaParser,
-            func=AreaParser.by_filter,
-        )
-        area_filter_parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter area IDs using a regular expression",
-            type=str,
-            dest="re_id",
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
+        commands = self.commands(sub_parser, "area", "Area exporter")
+        self.add_filtered_commands(commands, AreaParser)
 
 
 def _connection_ids(areas):

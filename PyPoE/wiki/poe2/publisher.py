@@ -23,14 +23,14 @@ from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.export_config import config
 from PyPoE.cli.export_paths import Sequel, fix_path
-from PyPoE.wiki.arguments import BuilderArguments
+from PyPoE.wiki.arguments import BuilderArguments, add_id_filter_argument
 from PyPoE.wiki.arguments import add_parser_arguments as add_parser_arguments
 from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.parser import use_data_context
 from PyPoE.wiki.poe2.runner import BuilderCommand, output_pages
 from PyPoE.wiki.publisher_base import WikiHandlerBase
 
-__all__ = ["ExporterHandler", "ExporterResult", "WikiHandler"]
+__all__ = ["ExporterHandler", "ExporterResult", "TemplateHandler", "WikiHandler"]
 
 WIKIS = {
     "English": "www.poe2wiki.net/w",
@@ -298,19 +298,30 @@ class WikiHandler(WikiHandlerBase):
             self.rebuild_data_pages()
 
 
+def command_group(parent, name, description):
+    parser = parent.add_parser(name, help=description)
+    parser.set_defaults(func=lambda args: parser.print_help())
+    return parser
+
+
 class ExporterHandler(BuilderArguments, BaseHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def commands(self, parent, name, description):
+        self.parser = command_group(parent, name, description)
+        return self.parser.add_subparsers()
+
+    @staticmethod
+    def output_directory(args):
+        directory = getattr(args, "outdir", None) or config.option.get("out_dir") or os.getcwd()
+        if getattr(args, "write", False):
+            os.makedirs(directory, exist_ok=True)
+        return directory
 
     def get_wrap(self, cls, func, handler, wiki_handler, *, command=None):
         command = command or BuilderCommand(cls, func)
 
         def wrapper(pargs, *args, **kwargs):
-            out_dir = getattr(pargs, "outdir", None) or config.option.get("out_dir") or os.getcwd()
+            out_dir = self.output_directory(pargs)
             temp_dir = config.option.get("temp_dir") or os.getcwd()
-            if getattr(pargs, "write", False):
-                os.makedirs(out_dir, exist_ok=True)
-
             console("Reading .dat files...")
             parser = command.open(temp_dir, pargs)
 
@@ -367,20 +378,37 @@ class ExporterHandler(BuilderArguments, BaseHandler):
             builder_command=command,
             func=self.get_wrap(cls, func, handler, wiki_handler, command=command),
         )
+        self.add_output_arguments(parser)
+
+    @staticmethod
+    def add_output_arguments(parser):
         parser.add_argument(
             "-d",
             "--outdir",
             help="Directory for --write (default: saved out_dir or current directory).",
         )
-        parser.add_argument(
-            "-p",
-            "--print",
-            help="Print the contents of the file",
-            action="store_true",
-        )
+        parser.add_argument("-p", "--print", action="store_true", help="Print rendered pages.")
         parser.add_argument(
             "-wr",
             "--write",
-            help="Write to file",
             action="store_true",
+            help="Write rendered pages to the output directory.",
         )
+
+
+class TemplateHandler(ExporterHandler):
+    """Legacy template commands share output and row selectors."""
+
+    images = False
+
+    def add_default_parsers(self, *args, **kwargs):
+        super().add_default_parsers(*args, **kwargs)
+        self.add_format_argument(kwargs["parser"])
+        if self.images:
+            self.add_image_arguments(kwargs["parser"])
+
+    def add_filtered_commands(self, commands, cls, filters=add_id_filter_argument):
+        self.add_default_subparser_filters(commands, cls)
+        parser = self.add_command(commands, "filter", "Select rows by filter.", cls, cls.by_filter)
+        filters(parser)
+        return parser

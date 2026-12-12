@@ -2,18 +2,12 @@
 
 import argparse
 from argparse import Namespace
+from collections.abc import Callable
 from typing import Protocol
 
 
 class BuilderOptions(Protocol):
-    """The ``argparse`` options a wiki builder actually reads.
-
-    ``argparse`` hands builders an untyped ``Namespace``; this protocol names
-    the fields the builders consume so they can be passed around precisely.
-    Each command registers a different argument group (filters, image output,
-    map series, ...), so only the fields a code path reads need to exist at
-    runtime; the protocol records every field any builder may consume.
-    """
+    """The options read by builders. Each command registers only the fields it needs."""
 
     def __contains__(self, key: str) -> bool: ...
 
@@ -66,131 +60,84 @@ class BuilderOptions(Protocol):
     en_password: str
 
 
-def add_item_filter_arguments(item_filter_parser: argparse.ArgumentParser) -> None:
-    item_filter_parser.add_argument(
-        "-ft-n",
-        "--filter-name",
-        help="Filter by item name using regular expression.",
-        dest="re_name",
-    )
-    item_filter_parser.add_argument(
+def add_id_filter_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
         "-ft-id",
         "--filter-id",
         "--filter-metadata-id",
-        help="Filter by item metadata ID using regular expression",
         dest="re_id",
+        help="Match internal IDs with a regular expression.",
     )
-    item_filter_parser.add_argument(
-        "-ft-c",
-        "--filter-class",
-        help="Filter by item class(es). Case sensitive.",
-        nargs="*",
-        dest="item_class",
+
+
+def add_item_filter_arguments(item_filter_parser: argparse.ArgumentParser) -> None:
+    parser = item_filter_parser
+    parser.add_argument(
+        "-ft-n", "--filter-name", dest="re_name", help="Match item names with a regular expression."
     )
-    item_filter_parser.add_argument(
+    add_id_filter_argument(parser)
+    parser.add_argument(
+        "-ft-c", "--filter-class", dest="item_class", nargs="*", help="Case-sensitive item classes."
+    )
+    parser.add_argument(
         "-ft-cid",
         "--filter-class-id",
-        help="Filter by item class ID(s). Case sensitive.",
-        nargs="*",
         dest="item_class_id",
+        nargs="*",
+        help="Case-sensitive item class IDs.",
     )
 
 
 def add_parser_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
+    add = parser.add_argument
+    add(
         "-w",
         "--wiki",
-        help="Publish to the wiki. Combine with --wiki-dry-run to preview without edits.",
         action="store_true",
+        help="Publish to the wiki. Combine with --wiki-dry-run to preview without edits.",
     )
-
-    parser.add_argument(
-        "-w-u",
-        "--wiki-user",
-        dest="user",
-        help="Poewiki user name to use to login into the wiki",
-        action="store",
-        type=str,
-        default="",
-    )
-
-    parser.add_argument(
-        "-w-p",
-        "-w-pw",
-        "--wiki-password",
-        dest="password",
-        help="Poewiki password to use to login into the wiki",
-        action="store",
-        type=str,
-        default="",
-    )
-
-    parser.add_argument(
+    add("-w-u", "--wiki-user", dest="user", default="", help="Wiki user name.")
+    add("-w-p", "-w-pw", "--wiki-password", dest="password", default="", help="Wiki password.")
+    add(
         "-w-dr",
         "--wiki-dry-run",
         dest="dry_run",
-        help="Preview instead of publishing. Use with --wiki.",
         action="store_true",
+        help="Preview changes without editing. Use with --wiki.",
     )
-
-    parser.add_argument(
-        "-w-url",
-        "--wiki-url",
-        dest="wiki_url",
-        help="Url of the wiki to update",
-        action="store",
-        type=str,
-        default="",
-    )
-
-    parser.add_argument(
+    add("-w-url", "--wiki-url", default="", help="URL of the wiki to update.")
+    add(
         "-w-d",
         "--wiki-diff",
-        dest="wiki_diff",
-        help=(
-            "With --wiki --wiki-dry-run: read the live wiki and show a diff against"
-            " the existing page."
-        ),
         action="store_true",
+        help="With --wiki --wiki-dry-run, compare against the live page.",
     )
-
-    parser.add_argument(
+    add(
         "-w-pc",
         "--wiki-purge-cache",
         dest="purge_cache",
-        help="Perform a null edit and cache purge on each page seen.",
         choices=["all", "edit"],
         nargs="?",
         const="edit",
+        help="Perform a null edit and cache purge on each page seen.",
     )
-
-    parser.add_argument(
+    add(
         "-w-msg",
         "--wiki-message",
         "--wiki-edit-message",
-        dest="wiki_message",
-        help="Override the default edit message",
-        action="store",
-        type=str,
         default="",
+        help="Override the edit summary.",
     )
-
-    parser.add_argument(
+    add(
         "-gv",
         "--game-version",
-        dest="game_version",
-        help=(
-            "Specify the game version to include in the edit summary (e.g., 3.27.4.2). "
-            "If omitted, the version is inferred from the CDN URL when possible."
-        ),
-        action="store",
-        type=str,
         default="",
+        help="Game version for the edit summary. Defaults to the CDN version when available.",
     )
 
 
 class WikiArguments:
-    """Publishing flags; the two publishers own their separate behavior."""
+    """Publishing flags shared by both games."""
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         add_parser_arguments(parser)
@@ -198,27 +145,19 @@ class WikiArguments:
             "-w-mt",
             "--wiki-max-threads",
             dest="wiki_threads",
-            help="Maximum number of threads to spawn when editing wiki",
-            action="store",
             type=int,
             default=1,
+            help="Maximum number of concurrent wiki editors.",
         )
-
         parser.add_argument(
             "-w-oe",
             "--wiki-only-existing",
             dest="only_existing",
-            help="Only write to existing pages and do not create new ones",
             action="store_true",
+            help="Only update existing pages.",
         )
-
         parser.add_argument(
-            "-w-slp",
-            "--wiki-sleep",
-            dest="wiki_sleep",
-            help="Time to sleep in seconds between requests",
-            type=int,
-            default=0,
+            "-w-slp", "--wiki-sleep", type=int, default=0, help="Seconds between requests."
         )
 
 
@@ -236,170 +175,87 @@ class BuilderArguments:
     """Common selector and output flags for wiki builder commands."""
 
     def add_default_parsers(self, *args: object, **kwargs: object) -> None:
-        """Register the shared output/publishing flags for a builder parser.
-
-        Concrete handlers (see :class:`ExporterHandler`) override this to add
-        their own flags; the declaration here keeps the shared selector helpers
-        below precise about the object they run against.
-        """
         raise NotImplementedError
 
-    def add_default_subparser_filters(
+    def add_command(
         self,
         sub_parser: argparse._SubParsersAction,
-        cls: type[SelectorClass],
-        *args: object,
-        **kwargs: object,
+        name: str,
+        description: str | None,
+        cls: type,
+        func: Callable[..., object],
+        *args,
+        **kwargs,
+    ) -> argparse.ArgumentParser:
+        command = sub_parser.add_parser(name, help=description)
+        self.add_default_parsers(*args, parser=command, cls=cls, func=func, **kwargs)
+        return command
+
+    def add_default_subparser_filters(
+        self, sub_parser: argparse._SubParsersAction, cls: type[SelectorClass], *args, **kwargs
     ) -> None:
-        """
-        Adds default sub parsers for id, name and rowid.
-
-        Parameters
-        ----------
-        sub_parser
-        cls: object
-            Expected to have the methods:
-            by_id    - handling for id based searching
-            by_name  - handling for name based searching
-            by_rowid - handling for rowid based searching
-
-        Returns
-        -------
-
-        """
-        # By id
         self.add_id_subparser_filters(sub_parser, cls, *args, **kwargs)
-
-        # by name
         self.add_name_subparser_filters(sub_parser, cls, *args, **kwargs)
-
-        # by row ID
         self.add_rowid_subparser_filters(sub_parser, cls, *args, **kwargs)
 
-    def add_name_subparser_filters(
+    def add_id_subparser_filters(
         self,
         sub_parser: argparse._SubParsersAction,
         cls: type[SelectorClass],
-        *args: object,
-        **kwargs: object,
+        *args,
+        command="id",
+        **kwargs,
     ) -> None:
-        """
-        Adds default sub parsers for id, name and rowid.
+        parser = self.add_command(
+            sub_parser, command, "Select by internal ID.", cls, cls.by_id, *args, **kwargs
+        )
+        parser.add_argument(
+            getattr(cls, "_ID_ARG", "id"), nargs="+", help="One or more internal IDs."
+        )
 
-        Parameters
-        ----------
-        sub_parser
-        cls: object
-            Expected to have the methods:
-            by_name  - handling for name based searching
-
-        Returns
-        -------
-
-        """
-        a_name = sub_parser.add_parser("name", help="Extract via a list of names.")
-        self.add_default_parsers(*args, parser=a_name, cls=cls, func=cls.by_name, **kwargs)
-        a_name.add_argument(
-            "name",
-            help="Visible name (i.e. the name you see in game). Can be specified multiple times.",
-            nargs="+",
+    def add_name_subparser_filters(
+        self, sub_parser: argparse._SubParsersAction, cls: type[SelectorClass], *args, **kwargs
+    ) -> None:
+        parser = self.add_command(
+            sub_parser, "name", "Select by visible name.", cls, cls.by_name, *args, **kwargs
+        )
+        parser.add_argument(
+            getattr(cls, "_NAME_ARG", "name"), nargs="+", help="One or more in-game names."
         )
 
     def add_rowid_subparser_filters(
         self,
         sub_parser: argparse._SubParsersAction,
         cls: type[SelectorClass],
-        *args: object,
-        **kwargs: object,
+        *args,
+        command="rowid",
+        **kwargs,
     ) -> None:
-        """
-        Adds default sub parsers for id, name and rowid.
-
-        Parameters
-        ----------
-        sub_parser
-        cls: object
-            Expected to have the methods:
-            by_rowid - handling for rowid based searching
-
-        Returns
-        -------
-
-        """
-        a_rid = sub_parser.add_parser("rowid", help="Extract via rowid in the primary dat file.")
-        self.add_default_parsers(*args, parser=a_rid, cls=cls, func=cls.by_rowid, **kwargs)
-        a_rid.add_argument(
-            "start",
-            help="Starting index",
-            nargs="?",
-            type=int,
-            default=0,
+        parser = self.add_command(
+            sub_parser,
+            command,
+            "Select rows in the primary DAT file.",
+            cls,
+            cls.by_rowid,
+            *args,
+            **kwargs,
         )
-        a_rid.add_argument(
-            "end",
-            nargs="?",
-            help="Ending index",
-            type=int,
-        )
-
-    def add_id_subparser_filters(
-        self,
-        sub_parser: argparse._SubParsersAction,
-        cls: type[SelectorClass],
-        *args: object,
-        **kwargs: object,
-    ) -> None:
-        """
-        Adds default sub parsers for id, name and rowid.
-
-        Parameters
-        ----------
-        sub_parser
-        cls: object
-            Expected to have the methods:
-            by_id    - handling for id based searching
-
-        Returns
-        -------
-
-        """
-        a_id = sub_parser.add_parser("id", help="Extract via a list of internal ids.")
-        self.add_default_parsers(*args, parser=a_id, cls=cls, func=cls.by_id, **kwargs)
-        a_id.add_argument(
-            "id",
-            help="Internal id. Can be specified multiple times.",
-            nargs="+",
-        )
+        parser.add_argument("start", nargs="?", type=int, default=0, help="First row to include.")
+        parser.add_argument("end", nargs="?", type=int, help="First row to exclude.")
 
     def add_image_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
-            "-im",
-            "--store-images",
-            help=(
-                "If specified item 2d art images will be extracted. "
-                "Requires brotli to be installed."
-            ),
-            action="store_true",
-            dest="store_images",
+            "-im", "--store-images", action="store_true", help="Extract artwork. Requires Brotli."
         )
-
         parser.add_argument(
             "-im-c",
             "--convert-images",
-            help=(
-                "Convert extracted images. Can be any file type supported by PIL (default .png), "
-                "or md5sum to just save a hash"
-            ),
-            action="store",
             nargs="?",
             const=".png",
-            dest="convert_images",
+            help="Convert extracted images to a Pillow format (default .png) or md5sum for a hash.",
         )
 
     def add_format_argument(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
-            "--format",
-            help="Output format",
-            choices=["template", "module"],
-            default="template",
+            "--format", choices=["template", "module"], default="template", help="Output format."
         )

@@ -7,7 +7,7 @@ with an infobox-only stub.
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
 from PyPoE.wiki.selection import TableSelection
 
 __all__ = []
@@ -23,23 +23,10 @@ class AscendancyWikiCondition(parser.WikiCondition):
     internal_name: str | None = None
 
 
-class AscendancyCommandHandler(ExporterHandler):
+class AscendancyCommandHandler(TemplateHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "ascendancy",
-            help="Ascendancy-class infobox exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        sub = self.parser.add_subparsers()
-        self.add_default_subparser_filters(
-            sub_parser=sub,
-            cls=AscendancyParser,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
+        commands = self.commands(sub_parser, "ascendancy", "Ascendancy-class infobox exporter")
+        self.add_default_subparser_filters(commands, AscendancyParser)
 
 
 class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):

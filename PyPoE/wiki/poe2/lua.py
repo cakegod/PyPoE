@@ -303,9 +303,6 @@ MODULES = {
 
 class LuaHandler(ExporterHandler):
     def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("lua", help="Export data in Lua format")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        commands = self.parser.add_subparsers()
+        commands = self.commands(sub_parser, "lua", "Export data in Lua format")
         for name, builder in MODULES.items():
-            command = commands.add_parser(name, help=builder.__doc__)
-            self.add_default_parsers(parser=command, cls=builder, func=builder.main)
+            self.add_command(commands, name, builder.__doc__, builder, builder.main)

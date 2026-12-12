@@ -8,10 +8,11 @@ from typing import ClassVar
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
+from PyPoE.wiki.arguments import add_id_filter_argument
 from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler, command_group
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph, normalize
 
 __all__ = []
@@ -25,40 +26,21 @@ class WikiCondition(parser.WikiCondition):
     INDENT = 36
 
 
-class PassiveSkillCommandHandler(ExporterHandler):
+class PassiveSkillCommandHandler(TemplateHandler):
+    images = True
+
     def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "passive",
-            help="Passive skill exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        passive_sub = self.parser.add_subparsers()
-
-        # Passives
-        parser = passive_sub.add_parser("passive", help="Export passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=PassiveSkillParser)
-
-        # Alternate Passives
-        parser = passive_sub.add_parser("alternate", help="Export alternate passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=AlternatePassiveSkillParser)
+        commands = self.commands(sub_parser, "passive", "Passive skill exporter")
+        for name, cls in (
+            ("passive", PassiveSkillParser),
+            ("alternate", AlternatePassiveSkillParser),
+        ):
+            group = command_group(commands, name, f"Export {name} skills")
+            self.add_default_subparser_filters(group.add_subparsers(), cls)
 
     def add_default_parsers(self, *args, **kwargs):
         super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
+        add_id_filter_argument(kwargs["parser"])
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):

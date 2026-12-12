@@ -123,7 +123,7 @@ def _site(args: argparse.Namespace) -> int:
 
 
 def _parser() -> CommandParser:
-    from PyPoE.cli import gem_audit, gem_package, gem_review
+    from PyPoE.cli import gem_audit, gem_package, gem_review, wiki_release
     from PyPoE.cli.commands import ConfigHandler
     from PyPoE.cli.configuration import ConfigKey
     from PyPoE.cli.data_commands import add_data_commands
@@ -139,6 +139,7 @@ def _parser() -> CommandParser:
             f"  pypoe data download               Cache PoE 2 build {DEFAULT_BUILD.value}\n"
             "  pypoe export table ItemClasses    Read client data as JSON\n"
             '  pypoe gem export "Ice Nova"       Print an infobox\n'
+            "  pypoe update run                 Preview the full wiki release\n"
             '  pypoe update preview "Short Bow"  Review an article without editing\n'
             "  pypoe settings                    See active settings\n\n"
             "Run pypoe COMMAND --help for examples and options."
@@ -179,11 +180,19 @@ def _parser() -> CommandParser:
         )
     update = commands.add_parser(
         "update",
-        help="Preview or publish changes to existing PoE 2 item articles",
-        description="Preview first. Only publish writes to the wiki.",
-        epilog='Examples:\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update publish edits.json',
+        help="Plan and publish PoE2Wiki updates",
+        description="Run a full release or review individual edits. Writes require run --publish or publish FILE.",
+        epilog='Examples:\n  pypoe update run --only gems\n  pypoe update run --publish --create\n  pypoe update preview "Short Bow" -o edits.json\n  pypoe update publish edits.json',
     )
     actions = update.commands()
+    wiki_release.add_arguments(
+        actions.add_parser(
+            "run",
+            help="Compare a build with the wiki and prepare or apply a release",
+            description="Download game data, reconcile wiki pages, and report missing content. Preview by default.",
+            epilog="Examples:\n  pypoe update run --only gems\n  pypoe update run --publish --limit 5\n  pypoe update run --publish --create",
+        )
+    )
     site = actions.add_parser(
         "site",
         help="Extract the wiki modules, template wrappers and CSS",

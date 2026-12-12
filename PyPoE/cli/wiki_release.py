@@ -1,0 +1,205 @@
+"""One release run from an exact PoE 2 build to verified wiki revisions."""
+
+import argparse
+import sys
+from itertools import chain
+from pathlib import Path
+
+from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion, resolve_data_root
+from PyPoE.wiki.poe2.release import TOPICS
+from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
+from PyPoE.wiki.poe2.release_writer import ReleaseWriter
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--patch",
+        type=PatchVersion.parse,
+        default=DEFAULT_BUILD,
+        metavar="BUILD",
+        help=f"Exact client build (default: {DEFAULT_BUILD.value})",
+    )
+    parser.add_argument(
+        "--data-dir", metavar="DIR", help="Use an existing client cache instead of downloading"
+    )
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=TOPICS,
+        metavar="TOPIC",
+        help="Limit the run to " + ", ".join(TOPICS),
+    )
+    parser.add_argument(
+        "--publish", action="store_true", help="Write eligible changes as the configured bot"
+    )
+    parser.add_argument(
+        "--create",
+        action="store_true",
+        help="Include new articles and data pages, using create-only edits",
+    )
+    parser.add_argument(
+        "--install-site",
+        action="store_true",
+        help="Include missing readers and known upstream upgrades before gem edits",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        metavar="N",
+        help="Cap the number of submitted edits, including site changes",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=25,
+        metavar="N",
+        help="Verify every N saves (1-50, default: 25)",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=DEFAULT_CACHE_POE2 / "releases",
+        metavar="DIR",
+        help="Root for build-specific reports, plans and recovery logs",
+    )
+    parser.add_argument(
+        "--no-input", action="store_true", help="Require bot credentials from the environment"
+    )
+    parser.set_defaults(func=run, needs_config=True)
+
+
+def _site(writer: ReleaseWriter, install: bool) -> bool:
+    from PyPoE.wiki.poe2.site import inspect_site
+
+    log = writer.log
+    ready = True
+    for asset, page, status in inspect_site(writer.api):
+        if status in {"current", "keep wrapper"}:
+            log.note("site", "current", asset.title, status)
+            continue
+        if status == "site edits" and page is not None:
+            log.note(
+                "site",
+                "review",
+                asset.title,
+                "Site-specific edits retained. Compare with 'pypoe update site --check'.",
+            )
+            # Customized modules can support the contract. The live render probe decides.
+            if asset.model == "Scribunto" and "decorate_gem" not in page.text:
+                ready = False
+            continue
+        if page is not None and status in {"create", "upgrade"} and install and ready:
+            change = Change("site", page, asset.text)
+            if log.propose(change):
+                writer.apply([change])
+                if not log.publish or (log.last.get(asset.title) or {}).get("saved"):
+                    continue
+        log.note(
+            "site", "review", asset.title, f"{status}. Check the site kit or use --install-site."
+        )
+        ready = False
+    return ready
+
+
+def _apply(writer: ReleaseWriter, changes: dict[str, list[Change]], install: bool) -> None:
+    from PyPoE.wiki.poe2.gem_review import article_fields
+    from PyPoE.wiki.poe2.site import preview_gem
+
+    gems = changes.pop("gems", [])
+    ready = _site(writer, install) if gems or install else True
+    if not writer.log.publish:
+        return
+    if gems and writer.remaining != 0:
+        problem = "Site readers need installation or a manual merge"
+        samples: dict[tuple[str, bool, bool], Change] = {}
+        if ready:
+            for change in gems[: writer.remaining]:
+                fields = article_fields(change.text)
+                shape = (
+                    fields["class_id"],
+                    "skill_section2_text" in fields,
+                    "skill_section1_name" in fields,
+                )
+                samples.setdefault(shape, change)
+            try:
+                for sample in samples.values():
+                    preview_gem(writer.api, sample.title, sample.text)
+            except ValueError as exc:
+                problem, ready = str(exc), False
+        if not ready:
+            for change in gems:
+                writer.log.note("gems", "blocked", change.title, problem)
+        else:
+            # Verify a representative of every card shape before the bulk of the queue.
+            writer.apply(list(samples.values()))
+            pilots = {s.title for s in samples.values()}
+            rest = [c for c in gems if c.title not in pilots]
+            if all(writer.log.last.get(title, {}).get("saved") for title in pilots):
+                writer.apply(rest)
+            else:
+                for change in rest:
+                    writer.log.note("gems", "blocked", change.title, "A pilot page was not saved")
+    elif gems:
+        writer.apply(gems)
+    for group in changes.values():
+        writer.apply(group)
+
+
+def run(args: argparse.Namespace) -> int:
+    from PyPoE.cli.fetch import pinned_index_sha256
+    from PyPoE.cli.release_build import build_inventory
+    from PyPoE.cli.wiki_update import _cached_patch, _credentials
+    from PyPoE.game.formats.identity import Language
+    from PyPoE.wiki.poe2.parser import DataContext
+    from PyPoE.wiki.poe2.release_compare import compare_wiki
+    from PyPoE.wiki.poe2.update_api import WikiAPI
+
+    if args.limit is not None and args.limit < 1:
+        raise ValueError("--limit must be a positive number of edits")
+    if not 1 <= args.batch_size <= 50:
+        raise ValueError("--batch-size must be between 1 and 50")
+    topics = set(args.only or TOPICS)
+    interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
+    with ReleaseLog(args.output.expanduser(), args.patch.value, args.publish) as log:
+        complete = False
+        try:
+            print(
+                f"PoE 2 {args.patch.value} · {log.metadata['mode']} · {log.directory}", flush=True
+            )
+            root, digest = Path("."), ""
+            if topics - {"uniques", "todos"}:
+                root = (
+                    resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+                    if args.data_dir
+                    else _cached_patch(args.patch)
+                )
+                digest = pinned_index_sha256(root, args.patch)
+                log.metadata["bundle_index_sha256"] = digest
+            context = DataContext(str(root), Language("English"), args.patch)
+            inventory = build_inventory(context, topics, log.directory, digest, args.debug)
+            del context
+            log.metadata["sources"] = inventory.sources
+            log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
+            for group, title, reason in inventory.failures:
+                log.note(group, "error", title, reason)
+            api = WikiAPI()
+            print("Reading wiki revisions and matching game identities…", flush=True)
+            changes = compare_wiki(
+                api, log, chain.from_iterable(inventory.pages.values()), topics, create=args.create
+            )
+            writer = ReleaseWriter(
+                api,
+                log,
+                lambda: _credentials(interactive),
+                batch_size=args.batch_size,
+                limit=args.limit,
+            )
+            _apply(writer, changes, args.install_site)
+            complete = True
+        except Exception as exc:
+            log.note("run", "error", "Release interrupted", str(exc))
+            raise
+        finally:
+            result = log.finish(complete)
+        return result

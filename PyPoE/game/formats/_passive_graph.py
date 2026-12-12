@@ -68,18 +68,6 @@ class GraphGroupBase(ReprMixin):
         self.nodes = []
         self.flag = flag
 
-    @property
-    def point(self) -> tuple[float, float]:
-        """
-        Returns a tuple containing the x and y coordinate.
-
-        Returns
-        -------
-        tuple[float, float]
-            Tuple containing the x and y coordinate
-        """
-        return self.x, self.y
-
     def _update_connections(self, dat_reader: Table) -> None:
         """
         Updates the stored connections using the given dat_reader instance.

@@ -58,17 +58,12 @@ from PyPoE.wiki.parser_base import (
 )
 from PyPoE.wiki.poe1.inter_wiki import INTER_WIKI_MAP, INTER_WIKI_RE, MAX_RE
 from PyPoE.wiki.selection import Row
-from PyPoE.wiki.wikitext import (
-    TemplateMatch,
-    apply_simple_column_map,
-    find_template,
-)
+from PyPoE.wiki.wikitext import TemplateMatch, find_template
 
 __all__ = [
     "BaseParser",
     "TagHandler",
     "WikiCondition",
-    "apply_simple_column_map",
     "find_template",
     "format_result_rows",
     "make_inter_wiki_links",

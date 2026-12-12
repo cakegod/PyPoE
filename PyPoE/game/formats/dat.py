@@ -592,10 +592,6 @@ class Table(ReprMixin):
     def row_iter(self):
         return iter(self)
 
-    def column_iter(self):
-        for index in range(len(self.table_columns)):
-            yield [row[index] for row in self]
-
     def _read_string(self, offset: int) -> tuple[str, int]:
         # A terminator can overlap the last UTF-16 code unit by one byte.
         end = self._file_raw.find(b"\0\0\0\0", offset)

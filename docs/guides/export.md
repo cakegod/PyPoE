@@ -25,7 +25,8 @@ pypoe export unique Widowhail -o Widowhail.wiki
 ```
 
 For other items and gems, get the default PoE 2 build once. The files go
-into `.cache/pypoe2/1.0.0.2.8`. If interrupted, repeat the download command.
+into `.cache/pypoe2/1.0.0.2.8`. If interrupted, restart `pypoe start`
+or repeat the download command. Both reuse verified files.
 PyPoE checks completed files and continues with any missing ones.
 
 ```sh

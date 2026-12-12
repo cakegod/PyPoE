@@ -83,19 +83,31 @@ def _destination(name: str) -> Path | None:
 
 
 def _local_data(args: argparse.Namespace) -> bool:
-    from PyPoE.cli.fetch import poe2_build
+    from PyPoE.cli.fetch import download_needed, poe2_build
     from PyPoE.cli.settings import config
 
     config.load(args.config)
+    patch = args.patch or DEFAULT_BUILD
+    cache = (DEFAULT_CACHE_POE2 / patch.value).absolute()
     try:
         root = resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch)
     except FileNotFoundError:
         if args.data_dir:
             raise
-        patch = args.patch or DEFAULT_BUILD
-        root = (DEFAULT_CACHE_POE2 / patch.value).absolute()
-        _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {root}.")
-        if _ask("Download game data now (about 710 MiB)? [y/N]").casefold() not in {"y", "yes"}:
+        root = cache
+    if (
+        root == cache
+        and not args.data_dir
+        and not (root / "Data/Balance").is_dir()
+        and download_needed(cache)
+    ):
+        _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {cache}.")
+        prompt = (
+            "Resume downloading the missing game files? [y/N]"
+            if (cache / "Bundles2").is_dir()
+            else "Download game data now (about 710 MiB)? [y/N]"
+        )
+        if _ask(prompt).casefold() not in {"y", "yes"}:
             return False
         if main_cli(["data", "download", patch.value]):
             raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None

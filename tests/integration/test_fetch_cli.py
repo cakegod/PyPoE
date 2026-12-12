@@ -111,6 +111,18 @@ def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
     assert calls == []
 
 
+def test_full_request_reuses_partial_download_then_clears_the_marker(fetch_fixture):
+    run, root, calls, _ = fetch_fixture
+    assert run("--table", "ItemClasses") == 0
+    assert fetch.download_needed(root)
+    calls.clear()
+    assert run() == 0
+    assert not fetch.download_needed(root)
+    assert not calls
+    assert run("--table", "ItemClasses", "--force") == 0
+    assert not fetch.download_needed(root)
+
+
 def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
     run, root, calls, _ = fetch_fixture
     assert run("--check") == 1
@@ -239,10 +251,12 @@ def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, nested_bund
     calls.clear()
     assert run("--check") == 0
     (root / "Bundles2" / translations).unlink()
+    assert fetch.download_needed(root)
     assert run("--check") == 1
     assert calls == []
     assert run() == 0
     assert calls == [translations]
+    assert not fetch.download_needed(root)
 
 
 def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
@@ -323,6 +337,7 @@ def test_interrupted_download_resumes_only_verified_files(
     assert run() == (130 if interrupt else 1)
     manifest = json.loads((root / "manifest.json").read_text())
     assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + nested_bundle}
+    assert fetch.download_needed(root)
     assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
     assert not list(root.rglob("*.part"))
@@ -333,6 +348,7 @@ def test_interrupted_download_resumes_only_verified_files(
     assert run() == 0
     assert calls == [BUNDLE]
     assert run("--check") == 0
+    assert not fetch.download_needed(root)
 
 
 @pytest.mark.parametrize("damaged", ["_.index.bin", BUNDLE])

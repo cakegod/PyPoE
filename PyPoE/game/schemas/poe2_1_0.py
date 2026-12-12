@@ -1,9 +1,6 @@
-"""Path of Exile 2 1.0.0.1 schema overrides.
+"""PoE 2 table layouts that changed between 0.5.5.10 and 1.0.0.1.
 
-The generated :mod:`PyPoE.game.schemas.poe2` module describes 0.5.5.10.  The
-1.0.0.1 tables keep almost all of that layout, but six tables need an override.
-This module copies the generated specification and replaces only those tables.
-"""
+Reuse the generated schema for unchanged tables."""
 
 from . import poe2 as _base
 from .fields import Field, Specification, TableSpec

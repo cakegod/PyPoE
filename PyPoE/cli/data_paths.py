@@ -43,7 +43,6 @@ class PatchVersion:
             raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
-# The live builds on 2026-12-12. Pass --patch for another build.
 DEFAULT_BUILD = PatchVersion("1.0.0.2.6")
 DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
 

@@ -1,28 +1,8 @@
-"""Hash the rendered text of a full PoE 2 wiki dry run.
+"""Hash rendered PoE 2 pages in builder order for a reproducibility check.
 
-The hash covers every page candidate in builder order. For each page, the
-stream is:
-
-* a 4-byte unsigned little-endian length of the UTF-8 title
-* the UTF-8 title
-* a 4-byte unsigned little-endian length of the UTF-8 rendered text
-* the UTF-8 rendered text
-
-The SHA-256 digest of that stream is the page hash. It does not cover timing,
-memory, console output, or wiki metadata.
-
-The baseline for the live patch 1.0.0.2.6 is 30,968 pages, 23,438,688
-bytes and
-``9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e``.
-The patch CDN keeps only the live build, so a baseline is reproducible only
-while its patch is live. See ``docs/history/page-hash-baseline.md``.
-
-Usage (accepts options for ``pypoe export all``)::
-
-    python tools/release/page_hash.py --patch 1.0.0.2.6
-
-The command is always the full ``pypoe export all`` run.
-"""
+Run with the same client data and export options on both revisions, e.g.
+``python tools/release/page_hash.py --patch BUILD``. Only titles and rendered
+text contribute to the digest."""
 
 from __future__ import annotations
 
@@ -48,7 +28,7 @@ class PageHash:
 
 
 def encode_pages(pages: Iterable[tuple[str, str]]) -> bytes:
-    """Encode page title/text pairs with the length-prefixed stream above."""
+    """Encode page title/text pairs with the shared length-prefixed page format."""
     return b"".join(encode_page(title, text.encode()) for title, text in pages)
 
 

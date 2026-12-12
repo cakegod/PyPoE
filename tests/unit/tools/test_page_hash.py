@@ -55,6 +55,27 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys
     assert batch.AllCommandHandler._render_result is original
 
 
+def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):
+    (tmp_path / "cache" / "test").mkdir(parents=True)
+    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+
+    def fake_export_main(argv):
+        handler = object.__new__(batch.AllCommandHandler)
+        for title in ("Zebra", "Alpha"):
+            handler._render_result(
+                [PageResult("body", candidates=(PageCandidate(title),))],
+                None,
+            )
+        return 0
+
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+
+    assert page_hash.main(["--patch", "test"]) == 0
+    lines = (tmp_path / "cache" / "test" / "pages.jsonl").read_text().splitlines()
+    assert [line.split("\t")[1] for line in lines] == ["Alpha", "Zebra"]
+    assert "PAGE_LIST" in capsys.readouterr().out
+
+
 def test_main_restores_the_renderer_after_a_failure(monkeypatch):
     original = batch.AllCommandHandler._render_result
 

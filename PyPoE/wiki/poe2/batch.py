@@ -5,11 +5,9 @@ from __future__ import annotations
 import argparse
 import ctypes
 import gc
-import hashlib
 import json
 import os
 import re
-import struct
 import threading
 import time
 import traceback
@@ -26,6 +24,7 @@ except ImportError:  # Windows
 
 from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
+from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
 from PyPoE.wiki.poe2.page import PageResult
@@ -34,36 +33,13 @@ from PyPoE.wiki.poe2.runner import BatchJob
 __all__ = ["AllCommandHandler", "PageDigest", "capture_pages", "encode_page"]
 
 
-def encode_page(title: str, body: bytes) -> bytes:
-    """Frame the UTF-8 title and text with little-endian byte lengths."""
-    name = title.encode()
-    return struct.pack("<I", len(name)) + name + struct.pack("<I", len(body)) + body
-
-
-class PageDigest:
-    """Hash pages in builder order without retaining rendered text."""
-
-    def __init__(self) -> None:
-        self._hash = hashlib.sha256()
-        self.pages = self.byte_count = self.failures = 0
-
-    @property
-    def sha256(self) -> str:
-        return self._hash.hexdigest()
-
-    def update(self, frame: bytes) -> None:
-        self._hash.update(frame)
-        self.pages += 1
-        self.byte_count += len(frame)
-
-
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
 
 
 @contextmanager
-def capture_pages() -> Generator[PageDigest, None, None]:
+def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest, None, None]:
     """Measure a CLI run in this context, including summary-only exports."""
-    digest = PageDigest()
+    digest = digest or PageDigest()
     token = _capture.set(digest)
     try:
         yield digest

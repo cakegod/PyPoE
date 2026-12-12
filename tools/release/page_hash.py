@@ -26,12 +26,18 @@ The command is always the full ``pypoe export all`` run.
 
 from __future__ import annotations
 
+import hashlib
+import struct
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.batch import PageDigest, capture_pages, encode_page
+
+CACHE_ROOT = Path(".cache/pypoe2")
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,15 +60,57 @@ def hash_pages(pages: Iterable[tuple[str, str]]) -> PageHash:
     return PageHash(digest.sha256, digest.byte_count, digest.pages)
 
 
+class PageList(PageDigest):
+    """Keep each page's own SHA-256 and title while hashing the stream."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.rows: list[tuple[str, str]] = []
+
+    def update(self, frame: bytes) -> None:
+        size = struct.unpack_from("<I", frame)[0]
+        title = frame[4 : 4 + size].decode()
+        body = frame[4 + size + 4 :]
+        self.rows.append((hashlib.sha256(body).hexdigest(), title))
+        super().update(frame)
+
+
+def _patch(args: Sequence[str]) -> str | None:
+    for index, value in enumerate(args):
+        if value == "--patch" and index + 1 < len(args):
+            return args[index + 1]
+        if value.startswith("--patch="):
+            return value.removeprefix("--patch=")
+    return None
+
+
+def _write_page_list(patch: str | None, pages: PageList) -> None:
+    if patch is None:
+        return
+    directory = CACHE_ROOT / patch
+    if not directory.is_dir():
+        return
+    text = "".join(
+        f"{digest}\t{title}\n" for digest, title in sorted(pages.rows, key=lambda row: row[1])
+    )
+    path = directory / "pages.jsonl"
+    with atomic_output(path) as temporary:
+        temporary.write_text(text, encoding="utf-8")
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    print(f"PAGE_LIST {path} SHA256 {digest} PAGES {len(pages.rows)}", flush=True)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one full exporter pass and print PAGE_HASH for its output."""
     args = sys.argv[1:] if argv is None else argv
-    with capture_pages() as result:
+    pages = PageList()
+    with capture_pages(pages) as result:
         rc = main_cli(["export", "all", *args])
     print(
         f"PAGE_HASH {result.sha256} BYTES {result.byte_count} PAGES {result.pages}",
         flush=True,
     )
+    _write_page_list(_patch(args), pages)
     return rc
 
 

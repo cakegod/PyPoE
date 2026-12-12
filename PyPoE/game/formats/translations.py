@@ -281,16 +281,6 @@ class Translation(TranslationReprMixin["TranslationFile"]):
     def __hash__(self) -> int:
         return hash((tuple(self.languages), tuple(self.ids)))
 
-    def diff(self, other: object) -> None:
-        if not isinstance(other, Translation):
-            raise TypeError()
-
-        if self.ids != other.ids:
-            _diff_list(self.ids, other.ids, diff=False)
-
-        if self.languages != other.languages:
-            _diff_list(self.languages, other.languages)
-
     def get_language(self, language: str | None = "English") -> "TranslationLanguage | None":
         """
         Returns the :class:`TranslationLanguage` record for the specified
@@ -408,16 +398,6 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
 
     def __hash__(self) -> int:
         return hash((self.language, tuple(self.strings)))
-
-    def diff(self, other: object) -> None:
-        if not isinstance(other, TranslationLanguage):
-            raise TypeError()
-
-        if self.language != other.language:
-            print("Self: %s, other: %s" % (self.language, other.language))
-
-        if self.strings != other.strings:
-            _diff_list(self.strings, other.strings)
 
     def get_string(
         self,
@@ -681,19 +661,6 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
             s.append("{%s}" % tag)
         s.append(self.strings[-1])
         return "".join(s)
-
-    def diff(self, other: object) -> None:
-        if not isinstance(other, TranslationString):
-            raise TypeError()
-
-        if self.quantifier != other.quantifier:
-            self.quantifier.diff(other.quantifier)
-
-        if self.range != other.range:
-            _diff_list(self.range, other.range)
-
-        if self.string != other.string:
-            print("String mismatch: %s vs %s" % (self.string, other.string))
 
     def format_string(
         self,
@@ -1113,15 +1080,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         if overrides:
             names.update(overrides)
         cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(names), re.UNICODE)
-
-    def diff(self, other: "TranslationQuantifierHandler") -> None:
-        if not isinstance(other, TranslationQuantifierHandler):
-            raise TypeError
-
-        # if self.registered_handlers != other.registered_handlers:
-        _diff_dict(self.index_handlers, other.index_handlers)
-        _diff_dict(self.string_handlers, other.string_handlers)
-        _diff_dict(self.marker_handlers, other.marker_handlers)
 
     def _lookup_quantifier(self, name: str, reverse: bool = False) -> "TranslationQuantifier":
         overrides = _QUANTIFIER_OVERRIDES.get()
@@ -2016,23 +1974,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
         else:
             self._hash[translation_id] = [translation]
 
-    def copy(self):
-        """
-        Creates a shallow copy of this TranslationFile.
-
-        Note that the same objects will still be referenced.
-
-        Returns
-        -------
-        :class:`TranslationFile`
-            copy of self
-        """
-        t = TranslationFile()
-        for name in self.__slots__:
-            setattr(t, name, getattr(self, name))
-
-        return t
-
     def merge(self, other: "TranslationFile"):
         """
         Merges the current translation file with another translation file.
@@ -2066,8 +2007,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
             for trans in values:
                 trans.tf_index += translation_count
                 self._add_translation_hashed(trans_id, trans, entries)
-
-        # self.translations_hash.update(other.translations_hash)
 
     @overload
     def get_translation(
@@ -2428,41 +2367,6 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         if self._custom_file:
             tf.merge(self._custom_file)
         return tf
-
-
-def _diff_list(self, other, diff=True):
-    len_self = len(self)
-    len_other = len(other)
-    if len_self != len_other:
-        print("Different length, %s vs %s" % (len_self, len_other))
-
-        set_self = set(self)
-        set_other = set(other)
-        print("Extra items in self: %s" % set_self.difference(set_other))
-        print("Extra item in other: %s" % set_other.difference(set_self))
-        return
-
-    if diff:
-        for i in range(0, len_self):
-            self[i].diff(other[i])
-
-
-def _diff_dict(self, other):
-    key_self = set(self.keys())
-    key_other = set(other.keys())
-
-    kdiff_self = key_self.difference(key_other)
-    kdiff_other = key_other.difference(key_self)
-
-    if kdiff_self:
-        print("Extra keys in self:")
-        for key in kdiff_self:
-            print('Key "%s": Value "%s"' % (key, self[key]))
-
-    if kdiff_other:
-        print("Extra keys in other:")
-        for key in kdiff_other:
-            print('Key "%s": Value "%s"' % (key, other[key]))
 
 
 def get_custom_translation_file(sequel=1) -> TranslationFile:

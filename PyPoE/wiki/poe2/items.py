@@ -288,9 +288,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 full_result=True,
                 lang=self._language,
             )
-            infobox["buff_stat_text"] = parser.process_keywords(
-                self._format_lines([parser.make_inter_wiki_links(line) for line in tr.lines])
-            )
+            infobox["buff_stat_text"] = parser.process_keywords(self._format_lines(tr.lines))
 
     _type_flask = poe2_component(
         "Flasks.dat64",

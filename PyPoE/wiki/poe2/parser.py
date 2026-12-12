@@ -16,8 +16,6 @@ Functions
 
 .. autofunction:: format_result_rows
 
-.. autofunction:: make_inter_wiki_links
-
 .. autofunction:: parse_and_handle_description_tags
 """
 
@@ -63,7 +61,6 @@ __all__ = [
     "TagHandler",
     "WikiCondition",
     "format_result_rows",
-    "make_inter_wiki_links",
     "parse_and_handle_description_tags",
     "process_keywords",
     "strip_keywords",
@@ -204,7 +201,7 @@ class BaseParser(ParserPrimitives):
         self.custom = self.data_context.custom
 
     def _format_tr(self, tr: TranslationResult) -> str:
-        return make_inter_wiki_links(self._format_lines(tr.lines))
+        return self._format_lines(tr.lines)
 
     def _format_description_tags(self, text: str, tag_handler: "TagHandler | None" = None) -> str:
 
@@ -365,11 +362,6 @@ class WikiCondition:
             indent=self.INDENT,
             ordered_dict=data,
         )
-
-
-def make_inter_wiki_links(string):
-    """Return the text unchanged; PoE 2 links come from ``process_keywords``."""
-    return string
 
 
 def _read_keywords(file_system: FileSystem, specification) -> Table:

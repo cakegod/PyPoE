@@ -221,6 +221,8 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(monke
     tags = {"spell": SimpleNamespace(only=lambda: {"Name": "[Spell|Sort]"})}
     monkeypatch.setattr(source, "_index_for", lambda *_: tags)
     assert source._section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
+    assert source._section_label("Bolt(<<support_context_spell>>)") == "Bolt (Sort)"
+    assert source._section_label("Growth ([Matching|S])") == "Growth (Sort)"
     assert source._section_label("<<support_context_attack>>") == "<<support_context_attack>>"
     assert source._section_label("<<new_context>>") == "<<new_context>>"
 

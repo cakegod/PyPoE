@@ -104,10 +104,6 @@ class ItemWikiCondition(WikiCondition):
 
 
 class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
-    _regex_format: ClassVar[re.Pattern[str]] = re.compile(
-        r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE
-    )
-
     # Core files we need to load
     _files: ClassVar[list[str]] = [
         "BaseItemTypes.datc64",

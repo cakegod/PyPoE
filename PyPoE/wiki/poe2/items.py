@@ -106,8 +106,6 @@ class ItemWikiCondition(WikiCondition):
 
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
-    _regex_format = re.compile(r"(?P<index>x|y|z)" r"(?:[\W]*)" r"(?P<tag>%|second)", re.IGNORECASE)
-
     _CLASS_KEY = "ItemClass"
 
     # Item inventory icons are scaled down so that this is the largest dimension

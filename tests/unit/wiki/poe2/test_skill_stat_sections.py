@@ -15,7 +15,7 @@ class Row(dict):
 def stat_set(key, label, constants=(), implicit=(), ignored=()):
     return Row(
         Id=key,
-        Label={"Text": label},
+        Label={"Id": label, "Text": label},
         ConstantStats=[{"Id": stat} for stat, _ in constants],
         ConstantStatsValues=[value for _, value in constants],
         ImplicitStats=[{"Id": stat} for stat in implicit],
@@ -223,3 +223,40 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(monke
     assert source._section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
     assert source._section_label("<<support_context_attack>>") == "<<support_context_attack>>"
     assert source._section_label("<<new_context>>") == "<<new_context>>"
+
+
+def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(monkeypatch):
+    primary = stat_set("Nova", "", [("radius", 3)])
+    hidden = stat_set("Frostbolt", "Hidden", [("radius", 1)])
+    hidden["Label"]["Text"] = "Masqué"
+    infused = stat_set("Cold", "Cold-Infused", [("radius", 2)])
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    nova = translations('description\n 1 radius\n 1\n # "Nova radius {0}"\n')
+    cold = translations('description\n 1 radius\n 1\n # "Ground radius {0}"\n')
+    monkeypatch.setattr(source, "tc", {"nova/statset_2.csd": cold}, raising=False)
+    monkeypatch.setattr(source, "_index_for", lambda *_: {})
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    row = {
+        "GemLevel": 1,
+        "FloatStats": [],
+        "BaseResolvedValues": [],
+        "AdditionalStats": [],
+        "AdditionalStatsValues": [],
+    }
+    result = source._stat_sections(
+        {"StatSet": primary, "AdditionalStatSets": [hidden, infused]},
+        None,
+        nova,
+        [row],
+        "Nova radius 3",
+        translation_path="nova/statset_0.csd",
+    )
+    assert result == [("", "Nova radius 3", False), ("Cold-Infused", "Ground radius 5", False)]
+
+
+def test_blade_orbit_interval():
+    tf = translations(
+        'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'
+    )
+    assert tf.get_translation(["speed"], [540]) == ["Every 0.67 seconds"]

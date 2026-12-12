@@ -28,6 +28,12 @@ def legacy_level_keys(levels: Collection[int]) -> list[int]:
     return list(takewhile(levels.__contains__, range(1, len(levels) + 1)))
 
 
+def hidden_stat_set(stat_set: DatRecord) -> bool:
+    """Hidden is a client label ID, independent of the localized display text."""
+    label = stat_set["Label"]
+    return label is not None and game_id(label) == "Hidden"
+
+
 def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> StatValues:
     """Sum a stat set's implicit, constant and level-specific contributions."""
     values: defaultdict[str, StatNumber] = defaultdict(int)

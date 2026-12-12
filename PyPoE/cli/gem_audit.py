@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PyPoE import __version__
+from PyPoE.cli import gem_cache
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.fetch import pinned_index_sha256
@@ -23,6 +24,7 @@ from PyPoE.wiki.poe2.gem_comparison import (
     AUDIT_VERSION,
     Record,
     compare_audits,
+    normalize_stat_text,
     projection_fields,
     validate_baseline,
 )
@@ -34,7 +36,6 @@ from PyPoE.wiki.poe2.gem_infobox import (
     gem_table_rows,
 )
 from PyPoE.wiki.poe2.gem_review import article_fields
-from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.runner import BuilderCommand
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, stat_values
@@ -79,7 +80,7 @@ def _canonical(value: str, key: str) -> object:
         return gem_table_rows(key, value)
     if _SECTIONS.fullmatch(key):
         return [line.strip() for line in value.strip().splitlines()]
-    return value.strip()
+    return normalize_stat_text(key, value.strip())
 
 
 def _missing_fields(data: Mapping[str, object], arguments: Mapping[str, str]) -> list[str]:
@@ -436,6 +437,8 @@ def _variant_findings(source, arguments, gem, variant):
 
 def audit(args: argparse.Namespace) -> int:
     path = args.output.expanduser() if args.output else None
+    from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
+
     language = get_language()
     baseline = None
     if args.baseline is not None:
@@ -449,6 +452,9 @@ def audit(args: argparse.Namespace) -> int:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}", raw=True)
     digest = pinned_index_sha256(root, args.patch)
+    version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
+    exports: dict[str, str] = {}
+    aliases: Counter[str] = Counter()
     context = DataContext(str(root), language, args.patch)
     command = BuilderCommand(ItemsParser, ItemsParser._export)
     source = command.open(".", args, context)
@@ -486,6 +492,7 @@ def audit(args: argparse.Namespace) -> int:
                         raise ValueError(f"Ambiguous source variant {key}")
                     variants[key] = (gem, variant)
             pages = command.build(source, args, [base])
+            rendered = []
             if not pages:
                 raise ValueError("No generated infobox")
             seen = set()
@@ -493,7 +500,9 @@ def audit(args: argparse.Namespace) -> int:
                 if not isinstance(page.text, ItemWikiCondition):
                     raise ValueError("Expected an Item infobox")
                 packed = page.text.data
-                arguments = article_fields(page.render())
+                text = page.render()
+                rendered.append(text.rstrip())
+                arguments = article_fields(text)
                 if arguments.get("gem_format") != str(GEM_FORMAT):
                     raise ValueError("Expected the compact gem format")
                 effect = arguments.get("skill_id")
@@ -529,6 +538,15 @@ def audit(args: argparse.Namespace) -> int:
                         "findings": findings,
                     }
                 )
+            if version:
+                # A variant can shadow another base name, even if it is not exported.
+                names = {name.casefold()}
+                for gem in gems:
+                    names.update(v["Name"].casefold() for v in gem["GemEffects"] if v and v["Name"])
+                aliases.update(gem_cache.query_key(n) for n in names)
+                joined = "\n\n".join(rendered)
+                exports[gem_cache.query_key(metadata)] = joined
+                exports[gem_cache.query_key(name)] = joined
             if missing := variants.keys() - seen:
                 raise ValueError(f"Missing variants: {sorted(missing)}")
         except Exception as exc:
@@ -556,6 +574,10 @@ def audit(args: argparse.Namespace) -> int:
         status = "error" if "error" in statuses else "review" if statuses else "checked"
         item["status"] = status
         counts[status] += 1
+    if version and not counts["error"]:
+        gem_cache.store(
+            root, version, {key: text for key, text in exports.items() if aliases[key] < 2}
+        )
     report: dict[str, object] = {
         "audit_version": AUDIT_VERSION,
         "build": args.patch.value,

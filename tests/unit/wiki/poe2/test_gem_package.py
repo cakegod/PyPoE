@@ -52,6 +52,6 @@ def test_gem_item_condition_has_no_alternate_serialization():
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
     card = ItemWikiCondition(fields, Namespace(format="template"))
     assert card.render().startswith("{{Item\n    |name = Gem\n    |gem_format = 1\n")
-    assert "        1     ; 0" in card.render()
+    assert "        1 ; 0" in card.render()
     with pytest.raises(ValueError, match="only as compact Item wikitext"):
         ItemWikiCondition(fields, Namespace(format="module")).render()

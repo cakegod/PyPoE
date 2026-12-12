@@ -202,7 +202,7 @@ local function project_extra(args)
     skill.process_skill_data(args)
     local quality_row, stat_row = stored_quality[1], stored_quality[2]
     local quality = args.skill_quality[1]
-    assert(#stored_quality == 2 and quality_row[2] == 1 and quality_row[5] == 'Extra quality text')
+    assert(#stored_quality == 2 and quality_row[2] == 1 and quality_row[5] == 'Extra<br>quality text')
     assert(stat_row[3] == 'quality_bonus' and stat_row[4] == 0)
     assert(quality.stats[1].id == 'quality_bonus' and quality.stats[1].value == 0)
     assert(args.skill_levels[0].spirit_reservation_flat == 100)
@@ -214,13 +214,13 @@ project_extra{
     gem_static = 'field; value\nspirit_reservation_flat; 100',
     gem_quality_stats = 'type; slot; stat; value\n1; 1; quality_bonus; 0',
     gem_level_text = 'level; text\n1; [[Energy|energy]]; includes a semicolon',
-    quality_type1_stat_text = 'Extra quality text',
+    quality_type1_stat_text = 'Extra<br>\n        quality text',
 }
 project_extra{
     level1 = 'True', static_spirit_reservation_flat = '100',
     quality_type1_stat1_id = 'quality_bonus', quality_type1_stat1_value = '0',
     level1_stat_text = '[[Energy|energy]]; includes a semicolon',
-    quality_type1_stat_text = 'Extra quality text',
+    quality_type1_stat_text = 'Extra<br>quality text',
 }
 invalid_compact({gem_static = 'field; value\nspirit_reservation_flat; unknown'}, 'Invalid gem_static row')
 invalid_compact({gem_static = 'field; value\nstat_text; 1'}, 'Invalid gem_static row')

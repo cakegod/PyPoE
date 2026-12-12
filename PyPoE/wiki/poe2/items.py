@@ -20,7 +20,12 @@ from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, compact_gem
+from PyPoE.wiki.poe2.gem_infobox import (
+    GEM_CLASSES,
+    GEM_ITEM_CLASSES,
+    UNCUT_GEM_CLASSES,
+    compact_gem,
+)
 from PyPoE.wiki.poe2.item_constants import (
     DROP_LEVEL_BY_ID,
     EXCLUSIONS,
@@ -572,10 +577,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         "Active Skill Gem": (_skill_gem,),
         "Meta Skill Gem": (_skill_gem,),
         "Support Skill Gem": (_type_level, _skill_gem),
-        **dict.fromkeys(
-            ("UncutSkillGemStackable", "UncutSupportGemStackable", "UncutReservationGemStackable"),
-            (_type_uncutgem,),
-        ),
+        **dict.fromkeys(UNCUT_GEM_CLASSES, (_type_uncutgem,)),
         **dict.fromkeys(
             (
                 "Currency",
@@ -747,9 +749,11 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
             name = base_item_type["Name"]
             cls_id = game_id(base_item_type["ItemClass"])
-            gem = cls_id in GEM_CLASSES
-            if gem and getattr(parsed_args, "exclude_gems", False):
+            if cls_id in GEM_ITEM_CLASSES and getattr(parsed_args, "exclude_gems", False):
                 continue
+            # The gem inventory includes every uncut level, even without a SkillGems row.
+            # Local bulk item exports keep their ordinary, consolidated uncut pages.
+            gem = cls_id in GEM_CLASSES or (gem_inventory and cls_id in UNCUT_GEM_CLASSES)
             if not gem and name.startswith(("Runemastered", "Runeforged")):
                 continue
             if gem and parsed_args.format != "template":

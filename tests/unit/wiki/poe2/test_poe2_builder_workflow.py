@@ -177,3 +177,36 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
         json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}})
     )
     assert "Unknown7" not in fields()
+
+
+def test_uncut_gem_inventory_round_trips_without_progression(item_data):
+    from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, GEM_TABLES
+    from PyPoE.wiki.poe2.gem_review import article_fields, review_article
+
+    base = item_data.rr["BaseItemTypes.dat64"][0]
+    base.update(
+        Name="Uncut Skill Gem (Level 2)",
+        Id="Metadata/Items/Gems/SkillGemUncut2",
+        ItemClass={"Id": "UncutSkillGemStackable"},
+    )
+    item_data.it[base["Id"] + ".it"] = {}
+    item_data.rr["ClientStrings.dat64"] = Table(
+        Id={
+            "ItemDescriptionUncutSkillGem": {"Text": "Choose a skill."},
+            "SkillGemBlueText": {"Text": "Grants a level {0} gem."},
+        }
+    )
+    job = release_jobs()[0]
+    source, args = job.open(item_data, english_file_link=False)
+    args.gem_inventory = True
+    args.include_gems = True
+    [page] = source._export(args, [base])
+    fields = article_fields(page.render())
+    assert fields["gem_format"] == str(GEM_FORMAT)
+    assert fields["description"] == "Grants a level # gem."
+    assert fields["help_text"] == "Choose a skill."
+    assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
+    assert not review_article(page.render(), fields, base["Id"]).diff
+
+    args.exclude_gems = True
+    assert not source._export(args, [base])

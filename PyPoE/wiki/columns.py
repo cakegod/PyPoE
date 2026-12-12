@@ -15,6 +15,23 @@ def joined_ids(rows: Iterable[GameIdSource]) -> str:
     return ", ".join(map(game_id, rows))
 
 
+def add_stat_ranges(
+    fields: dict[str, object], stats: Iterable[str], values: Iterable[tuple[int, int]]
+) -> None:
+    for slot, (stat, (low, high)) in enumerate(zip(stats, values, strict=True), 1):
+        fields[f"stat{slot}_id"] = stat
+        fields[f"stat{slot}_min"] = low
+        fields[f"stat{slot}_max"] = high
+
+
+def add_weights(
+    fields: dict[str, object], kind: str, tags: Iterable[GameIdSource], values: Iterable[int]
+) -> None:
+    for slot, (tag, value) in enumerate(zip(tags, values, strict=True), 1):
+        fields[f"{kind}_weight{slot}_tag"] = game_id(tag)
+        fields[f"{kind}_weight{slot}_value"] = value
+
+
 def present(value: object) -> bool:
     return value is not None
 

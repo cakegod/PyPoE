@@ -6,9 +6,9 @@ from functools import cached_property
 from typing import ClassVar
 
 from PyPoE.cli.console import Msg, console
-from PyPoE.game.constants import poe1 as constants
+from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
-from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
+from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import ExporterResult
@@ -251,15 +251,11 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 fields["is_notable"] = True
         self._handle_icon(fields, passive)
 
-        stats, values = [], []
-        for slot, stat in enumerate(passive["StatsKeys"][:4], 1):
-            stat_id = game_id(stat)
-            low, high = passive[f"Stat{slot}Min"], passive[f"Stat{slot}Max"]
-            fields[f"stat{slot}_id"] = stat_id
-            fields[f"stat{slot}_min"] = low
-            fields[f"stat{slot}_max"] = high
-            stats.append(stat_id)
-            values.append((low, high))
+        stats = [game_id(stat) for stat in passive["StatsKeys"][:4]]
+        values = [
+            (passive[f"Stat{i}Min"], passive[f"Stat{i}Max"]) for i in range(1, len(stats) + 1)
+        ]
+        add_stat_ranges(fields, stats, values)
         text = self._stat_text(stats, values, get_translation_file(game_id(passive)))
         if text:
             fields["stat_text"] = text

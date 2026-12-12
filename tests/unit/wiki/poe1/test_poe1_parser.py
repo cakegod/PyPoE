@@ -8,6 +8,42 @@ import pytest
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.inter_wiki import _compile
+from PyPoE.wiki.poe1.mods import ModParser
+
+
+def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
+    parser = object.__new__(ModParser)
+    lookups = []
+
+    def item_index(table, column):
+        lookups.append((table, column))
+        return {"Metadata/Items/Currency/CurrencyRerollMagicShard": {"Name": "Localized shard"}}
+
+    monkeypatch.setattr(parser, "_index_for", item_index)
+    monkeypatch.setattr(parser, "_get_stats", lambda *args: [])
+    mod = {
+        "Id": "Test",
+        "BuffTemplate": None,
+        "GrantedEffectsPerLevelKeys": [],
+        "SpawnWeight_TagsKeys": [{"Id": "ring"}],
+        "SpawnWeight_Values": [0],
+        "GenerationWeight_TagsKeys": [],
+        "GenerationWeight_Values": [],
+        "ModTypeKey": None,
+    }
+    args = Namespace()
+    assert "sell_price1_name" not in parser.export(args, [mod])[0]["text"].data
+    assert not lookups
+
+    mod["ModTypeKey"] = {"Name": "Strength", "ModSellPriceTypesKeys": [{"Id": "Medium"}]}
+    pages = parser.export(args, [mod, mod])
+    assert lookups == [("BaseItemTypes.dat64", "Id")]
+    for page in pages:
+        fields = page["text"].data
+        assert fields["sell_price1_name"] == "Localized shard"
+        assert fields["sell_price1_amount"] == 3
+        assert fields["spawn_weight1_tag"] == "ring"
+        assert fields["spawn_weight1_value"] == 0
 
 
 @pytest.fixture(scope="module")

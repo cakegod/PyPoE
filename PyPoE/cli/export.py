@@ -8,7 +8,13 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.cli.arguments import file_or_stdout, output_directory, write_output, write_text
+from PyPoE.cli.arguments import (
+    file_or_stdout,
+    output_directory,
+    page_filename,
+    write_output,
+    write_text,
+)
 from PyPoE.cli.console import console
 from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
@@ -521,10 +527,7 @@ def _pages(args: argparse.Namespace) -> int:
     if args.split:
         files = {}
         for index, (filename, text) in enumerate(pages, 1):
-            fallback = f"page-{index}.wiki"
-            name = (
-                re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", filename or fallback).strip(" .") or fallback
-            )
+            name = page_filename(filename, f"page-{index}.wiki")
             if lua_records:
                 name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
             if name.casefold() in files:

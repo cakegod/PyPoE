@@ -38,6 +38,10 @@ def file_or_stdout(path: Path | None) -> Path | None:
     return path
 
 
+def page_filename(name: str | None, fallback: str) -> str:
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or fallback).strip(" .") or fallback
+
+
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(path) as temporary:

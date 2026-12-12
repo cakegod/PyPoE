@@ -13,6 +13,7 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.gem_infobox import gem_name
 from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
@@ -132,7 +133,9 @@ class SkillParserShared(parser.BaseParser):
                     "<br>".join(act_skill["Description"].splitlines())
                 )
             if act_skill["DisplayedName"]:
-                infobox["active_skill_name"] = act_skill["DisplayedName"]
+                infobox["active_skill_name"] = (
+                    gem_name(act_skill["DisplayedName"]) if gem_item else act_skill["DisplayedName"]
+                )
             if act_skill["WeaponRequirements"]:
                 wieldable_classes = act_skill["WeaponRequirements"]["WieldableClasses"]
                 infobox["item_class_id_restriction"] = ", ".join(

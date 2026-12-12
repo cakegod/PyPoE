@@ -23,7 +23,13 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
     cls = "Active Skill Gem"
     base = Base(Id="Metadata/Items/Gems/Shared", Name="Shared", ItemClass={"Id": cls})
     variants = [
-        {"Id": key, "Name": "Shared", "GrantedEffect": {"Id": "SharedPlayer"}} for key in ("A", "B")
+        {
+            "Id": key,
+            "Name": "Shared",
+            "GrantedEffect": {"Id": "SharedPlayer", "ActiveSkill": None},
+            "SupportText": "",
+        }
+        for key in ("A", "B")
     ]
     gems = [{"GemEffects": variants, "IsVaalVariant": False}]
     builder = Mock()
@@ -225,3 +231,20 @@ def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, caps
     assert json.loads(out)["counts"] == {"error": 1}
     assert "Checking PoE 2 gems" in err
     assert not (tmp_path / "-").exists()
+
+
+def test_internal_status_uses_client_identity_and_primary_text_only():
+    def variant(effect="Normal", description="", support_text=""):
+        active = row(Description=description) if description else None
+        return row(
+            GrantedEffect=row(Id=effect, ActiveSkill=active),
+            SupportText=support_text,
+            AdditionalGrantedEffects=[row(ActiveSkill=row(Description="[DNT-UNUSED]"))],
+        )
+
+    assert gem_audit._internal_reason(variant("DoLiterallyNothingPlayer")) == "Placeholder effect"
+    assert gem_audit._internal_reason(variant("UnusablePlayer")) == "Removed skill"
+    assert gem_audit._internal_reason(variant("PlaytestSpell")) == "Playtest skill"
+    assert gem_audit._internal_reason(variant(description="[DNT-UNUSED] Internal"))
+    assert gem_audit._internal_reason(variant(support_text="[DNT] Description"))
+    assert gem_audit._internal_reason(variant(description="Trigger a spell")) is None

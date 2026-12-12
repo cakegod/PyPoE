@@ -90,3 +90,22 @@ def test_only_uncut_gems_can_have_no_skill_row():
     item[1] = {"Id": "Support Skill Gem"}
     with pytest.raises(ValueError, match="No SkillGems row"):
         gem_source(reader, item)
+
+
+def test_unbound_monster_has_a_readable_name_and_both_lookup_forms():
+    from PyPoE.wiki.poe2.gem_infobox import gem_name
+
+    base = Record(7, Id="Metadata/Gem", Name="Spectre: {0}", ItemClass={"Id": "Active Skill Gem"})
+    source = SimpleNamespace(
+        rr={
+            "BaseItemTypes.dat64": [base],
+            "SkillGems.dat64": SimpleNamespace(
+                index={"BaseItemType": {}}, ensure_index=lambda _: None
+            ),
+        }
+    )
+    for name in ("spectre", "Spectre: {0}", "Metadata/Gem"):
+        assert select_gem(source.rr, name, None) == (base, True)
+    assert gem_name("Spectre: {0} ") == "Spectre"
+    assert gem_name("Other: {1}") == "Other: {1}"
+    assert gem_name("Gem {0} Power") == "Gem {0} Power"

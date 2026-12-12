@@ -36,6 +36,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
     GEM_ITEM_CLASSES,
     GEM_TABLES,
     decode_gem,
+    gem_name,
     gem_table_rows,
 )
 from PyPoE.wiki.poe2.gem_review import article_fields
@@ -322,6 +323,23 @@ def check_stats(
     return findings
 
 
+def _internal_reason(variant: DatRecord) -> str | None:
+    """Keep placeholders inspectable without proposing them as public wiki pages."""
+    granted = variant["GrantedEffect"]
+    effect = game_id(granted)
+    if effect == "DoLiterallyNothingPlayer":
+        return "Placeholder effect"
+    if effect == "UnusablePlayer":
+        return "Removed skill"
+    if effect in {"PlaytestAttack", "PlaytestSlam", "PlaytestSpell"}:
+        return "Playtest skill"
+    active = granted["ActiveSkill"]
+    description = active["Description"] if active is not None else variant["SupportText"]
+    if description and description.startswith(("[DNT", "[UNUSED")):
+        return "Primary description marked internal by the client"
+    return None
+
+
 def _variant_findings(source, arguments, gem, variant):
     effect = variant["GrantedEffect"]
     owner = effect["StatSet"]
@@ -524,41 +542,47 @@ def project_gems(
                         {"severity": "error", "check": "wrong_identity", "actual": identity}
                     )
                 variant_id = None
+                internal = None
                 if cls in GEM_CLASSES:
                     if effect is None:
                         raise ValueError("Missing skill_id")
                     variant_id = arguments["gem_effect_id"]
                     gem, variant = variants[variant_id]
-                    if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != (
+                    if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != gem_name(
                         variant["Name"] or name
                     ):
                         raise ValueError(f"Wrong granted effect or name for {variant_id}")
                     seen.add(variant_id)
+                    internal = _internal_reason(variant)
                     findings.extend(_variant_findings(source, decode_gem(arguments), gem, variant))
                 identity_key = (metadata, variant_id)
                 if identity_key in text_by_variant:
                     raise ValueError(f"Duplicate export {identity_key}")
                 text_by_variant[identity_key] = text.rstrip()
-                records.append(
-                    {
-                        "name": arguments["name"],
-                        "id": metadata,
-                        "effect": effect,
-                        "variant": variant_id,
-                        "fields": projection_fields(arguments),
-                        "game_class": cls,
-                        "findings": findings,
-                    }
-                )
+                record: Record = {
+                    "name": arguments["name"],
+                    "id": metadata,
+                    "effect": effect,
+                    "variant": variant_id,
+                    "fields": projection_fields(arguments),
+                    "game_class": cls,
+                    "findings": findings,
+                }
+                if internal:
+                    record["internal_reason"] = internal
+                records.append(record)
             if version:
                 # A variant can shadow another base name, even if it is not exported.
-                names = {name.casefold()}
+                names = {name.casefold(), gem_name(name).casefold()}
                 for gem in gems:
-                    names.update(v["Name"].casefold() for v in gem["GemEffects"] if v and v["Name"])
+                    names.update(
+                        gem_name(v["Name"]).casefold() for v in gem["GemEffects"] if v and v["Name"]
+                    )
                 aliases.update(gem_cache.query_key(n) for n in names)
                 joined = "\n\n".join(rendered)
                 exports[gem_cache.query_key(metadata)] = joined
                 exports[gem_cache.query_key(name)] = joined
+                exports[gem_cache.query_key(gem_name(name))] = joined
             if missing := variants.keys() - seen:
                 raise ValueError(f"Missing variants: {sorted(missing)}")
         except Exception as exc:
@@ -583,7 +607,12 @@ def project_gems(
     counts: Counter[str] = Counter()
     for item in records:
         statuses = {finding["severity"] for finding in item["findings"]}
-        status = "error" if "error" in statuses else "review" if statuses else "checked"
+        if "error" in statuses:
+            status = "error"
+        elif item.get("internal_reason"):
+            status = "internal"
+        else:
+            status = "review" if statuses else "checked"
         item["status"] = status
         counts[status] += 1
     if version and not counts["error"]:
@@ -634,11 +663,12 @@ def audit(args: argparse.Namespace) -> int:
                 json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
     print(
-        f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['review']} to review · {counts['error']} errors"
+        f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
     )
     reasons = Counter(
         str(finding["check"])
         for item in records
+        if item["status"] == "review"
         for finding in item["findings"]
         if finding["severity"] == "review"
     )

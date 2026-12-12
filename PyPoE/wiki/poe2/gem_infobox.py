@@ -41,6 +41,11 @@ HEADERS = {
 GEM_TABLES = frozenset(HEADERS)
 
 
+def gem_name(name: str) -> str:
+    """A bound monster fills the suffix at runtime. An unbound gem has no such name."""
+    return name.rstrip().removesuffix(": {0}")
+
+
 def progression_field(key: str) -> bool:
     """Fields consumed by the compact reader, including their legacy equivalents."""
     if key in GEM_TABLES or key in {"gem_format", "gem_level_count", "static_cost_types"}:

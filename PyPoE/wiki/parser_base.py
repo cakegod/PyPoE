@@ -29,7 +29,7 @@ from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.lua_tokens import format_template_module
-from PyPoE.wiki.selection import Row, select_indexed_rows
+from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import format_template
 
 # A stat's (min, max) value pair as read from a DAT row.
@@ -89,20 +89,6 @@ class ParserPrimitives:
         table = self.rr[table_name]
         table.ensure_index(column)
         return table.index[column]
-
-    def _column_index_filter(
-        self,
-        dat_file_name: str,
-        column_id: str,
-        arg_list: Iterable[str],
-        error_msg: str | None = None,
-    ) -> list[Row]:
-        return select_indexed_rows(
-            self.rr[dat_file_name],
-            column_id,
-            arg_list,
-            error_msg or "Several arguments have not been found:\n%s",
-        )
 
     def _format_lines(self, lines: Iterable[str]) -> str:
         return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")

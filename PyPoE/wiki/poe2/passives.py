@@ -91,7 +91,7 @@ _FLAVOUR = Column(
 
 
 class PassiveSkillParser(BasePassiveSkillParser):
-    _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
+    table_name = "PassiveSkills.datc64"
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
@@ -156,7 +156,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
     def _connections(self, passive, fields) -> None:
         graph_id = normalize(passive["PassiveSkillGraphId"])
-        by_id = self._index_for(self._PASSIVES_FILE_NAME, "PassiveSkillGraphId")
+        by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
         number = 0
         for tree, nodes in self._skill_trees.items():
             node = nodes.get(graph_id)
@@ -230,7 +230,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
-    _PASSIVES_FILE_NAME = "AlternatePassiveSkills.datc64"
+    table_name = "AlternatePassiveSkills.datc64"
     _POE1_PREFIXES = ("vaal_", "karui_", "maraketh_", "templar_", "eternal_")
 
     _COPY_KEYS: ColumnMap = (

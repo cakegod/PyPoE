@@ -1,7 +1,6 @@
 """Parsers for incursion related things."""
 
 import os
-from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.settings import config
@@ -11,6 +10,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
+from PyPoE.wiki.selection import TableSelection
 
 __all__ = []
 
@@ -22,16 +22,8 @@ class IncursionRoomWikiCondition(parser.WikiCondition):
     INDENT = 24
 
 
-class IncursionRoomParser(parser.BaseParser):
-    _files = [
-        "IncursionRooms.datc64",
-    ]
-
-    _incursion_column_index_filter = partialmethod(
-        parser.BaseParser._column_index_filter,
-        dat_file_name="IncursionRooms.dat64",
-        error_msg="Several incursion rooms have not been found:\n%s",
-    )
+class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
+    table_name = "IncursionRooms.dat64"
 
     _NAME_APPENDIX_BY_ID = {
         "English": {
@@ -76,24 +68,6 @@ class IncursionRoomParser(parser.BaseParser):
     _incursion_room_page_name = {
         "English": "incursion room",
     }
-
-    def by_rowid(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self.rr["IncursionRooms.dat64"][parsed_args.start : parsed_args.end],
-        )
-
-    def by_id(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._incursion_column_index_filter(column_id="Id", arg_list=parsed_args.id),
-        )
-
-    def by_name(self, parsed_args):
-        return self.export(
-            parsed_args,
-            self._incursion_column_index_filter(column_id="Name", arg_list=parsed_args.name),
-        )
 
     def export(self, parsed_args, incursion_rooms):
         r = ExporterResult()

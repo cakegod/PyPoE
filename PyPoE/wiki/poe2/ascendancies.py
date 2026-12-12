@@ -20,7 +20,6 @@ class AscendancyWikiCondition(parser.WikiCondition):
 
 class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
     table_name = "Ascendancy.dat"
-    _NOT_FOUND = "Several ascendancies have not been found:\n%s"
 
     def export(self, parsed_args, ascendancies):
         pages = ExporterResult()

@@ -1,6 +1,7 @@
 """Each public selector reaches a builder without needing an installed game."""
 
 import warnings
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,6 +11,7 @@ from PyPoE.cli.frontend import _parser, main_cli
 from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
 from PyPoE.game.schemas.errors import SpecificationWarning
 from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
+from PyPoE.wiki.selection import TableSelection
 
 
 @pytest.mark.parametrize("kind", _SELECTORS)
@@ -25,6 +27,21 @@ def test_common_selections(kind):
         builder = _command(args)
         assert builder.action is getattr(builder.parser_class, action)
         assert builder.parser_class.__module__.startswith(f"PyPoE.wiki.poe{args.game}.")
+
+
+@pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
+def test_indexed_selection_uses_the_cli_ids_in_order(kind):
+    args = _parser().parse_args(["export", kind, "--id", "B", "--id", "A"])
+    builder = _command(args)
+    table = SimpleNamespace(
+        ensure_index=lambda column: None,
+        specification=SimpleNamespace(columns_unique={"Id"}),
+        index={"Id": {"A": [1], "B": [2]}},
+    )
+    assert issubclass(builder.parser_class, TableSelection)
+    name = builder.parser_class.table_name
+    source = SimpleNamespace(rr={name: table}, table_name=name, export=lambda args, rows: rows)
+    assert builder.action(source, args) == [[2], [1]]
 
 
 @pytest.mark.parametrize(

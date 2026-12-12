@@ -1277,7 +1277,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         for i, mod in enumerate(base_item_type["TalismanEnchants"]):
             infobox["enchantment%s" % (i + 1)] = game_id(mod)
 
-    def _export(self, parsed_args: Namespace, items: Sequence[Row], /) -> ExporterResult:
+    def export(self, parsed_args: Namespace, items: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
         items = [

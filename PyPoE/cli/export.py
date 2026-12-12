@@ -354,10 +354,8 @@ def _selection(args: argparse.Namespace) -> str:
         args.name = gem
         return "by_gem"
     if args.id:
-        args.monster_id = args.skill_id = args.id
         return "by_id"
     if args.name:
-        args.monster_name = args.name
         return "by_name"
     if args.rows or args.all or getattr(args, "re_id", None):
         return "by_rowid"

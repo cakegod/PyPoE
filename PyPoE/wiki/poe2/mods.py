@@ -14,7 +14,6 @@ class ModWikiCondition(parser.WikiCondition):
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
-    _MODS_FILE_NAME = "Mods.datc64"
     _TC_KWARGS = {"merge_with_custom_file": True}
 
     _COPY_KEYS: ColumnMap = (
@@ -43,9 +42,9 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             and (domain is None or mod["Domain"] == domain)
             and (generation is None or mod["GenerationType"] == generation)
         ]
-        return self._export(parsed_args, mods)
+        return self.export(parsed_args, mods)
 
-    def _export(self, parsed_args, mods):
+    def export(self, parsed_args, mods):
         pages = ExporterResult()
 
         if not mods:

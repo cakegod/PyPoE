@@ -531,7 +531,7 @@ def project_gems(
     exports: dict[str, str] = {}
     aliases: Counter[str] = Counter()
     text_by_variant: dict[tuple[str, str | None], str] = {}
-    command = BuilderCommand(ItemsParser, ItemsParser._export)
+    command = BuilderCommand(ItemsParser, ItemsParser.export)
     source = command.open(".", args, context)
     args.skill_diagnostics = Counter()
     records: list[Record] = []

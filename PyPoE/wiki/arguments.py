@@ -17,9 +17,6 @@ class BuilderOptions(Protocol):
     item_class_id: list[str] | None
     start: int
     end: int | None
-    skill_id: list[str]
-    monster_id: list[str]
-    monster_name: list[str]
 
     # Builder specific options.
     format: str

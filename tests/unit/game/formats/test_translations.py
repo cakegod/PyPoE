@@ -734,3 +734,27 @@ def test_quality_only_description_preserves_shared_normal_text(tmp_path, share_i
             "Radius 2"
         ]
         assert len(child.translations) == 3  # Materialize the include before looking up again.
+
+
+def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    (source / "base.csd").write_text('description\n 1 life\n 1\n # "Life {0}"\n', encoding="utf-16")
+    (source / "child.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\ndescription\n 1 mana\n 1\n # "Mana {0}"\n',
+        encoding="utf-16",
+    )
+    custom = translations.TranslationFile()
+    custom.read('description\n 1 mana\n 1\n # "Custom {0}"\n'.encode("utf-16"))
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path),
+        sequel=2,
+        share_includes=True,
+        merge_with_custom_file=custom,
+    )
+    child = cache["child.csd"]
+    assert child.get_translation(["life", "mana"], [1, 2]) == ["Life 1", "Custom 2"]
+    assert child._included is cache["base.csd"]
+    assert [t.ids for t in child._translations] == [["mana"]]
+    assert [t.ids for t in child.translations] == [["life"], ["mana"]]
+    assert custom.translations[0].tf_index == 0

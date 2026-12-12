@@ -20,7 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypedDict, TypeVar, overload
+from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypeVar, overload
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -1639,7 +1639,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         """Append descriptions in source order without changing the source file."""
         if not isinstance(other, TranslationFile):
             raise TypeError("Expected a TranslationFile")
-        entries = {id(t): t for t in self.translations}
+        entries = {id(t): t for t in self._translations}
         self._merge(other, entries)
         self._translations[:] = entries.values()
 
@@ -1647,8 +1647,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         # A description can cover several stat IDs. Offset it once, counting
         # even the slots of hidden or overridden descriptions in both files.
         for entry in other.translations:
-            if self._next_index:
+            if self._next_index or self._included is not None:
                 entry = copy(entry)
+                entry.parent = self
                 entry.tf_index += self._next_index
             self._add(entry, entries)
         self._next_index += other._next_index
@@ -1872,29 +1873,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         return trans_lines
 
 
-class TranslationOptions(TypedDict, total=False):
-    """Options that select which translations a wiki builder needs."""
-
-    merge_with_custom_file: bool
-    share_includes: bool
-    language: str
-
-
 @doc(append=AbstractFileCache)
 class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
-    """
-    Creates a memory cache of TranslationFile objects.
-
-    It will store any loaded file in the cache and return it as needed.
-    The advantage is that there is only one object that will handle all
-    translation files and only load them if they're not in the cache already.
-
-    In particular this is useful as many translation files include other
-    files which will only be read once and then passed to the other file
-    accordingly - separately loading those files would read any included
-    file multiple times, as such there is a fairly significant performance
-    improvement over using single files.
-    """
+    """Read each translation file once and resolve includes from the same cache."""
 
     FILE_TYPE = TranslationFile
 
@@ -1908,58 +1889,27 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         language: str | None = None,
         **kwargs,
     ):
-        """
-        Parameters
-        ----------
-        merge_with_custom_file : None, bool or TranslationFile
-            If this option is specified, each file will be merged with a custom
-            translation file. If set to True, it will load the default
-            translation file located in PyPoE's data directory. Alternatively a
-            TranslationFile instance can be passed which then will be used.
-        share_includes : bool
-            Share a leading include for forward lookups in read-only caches.
-        language : str or None
-            Parse only this language and the English fallback. The default
-            parses every language. Included files use the same setting.
+        """Select one language plus English, or leave language unset to parse all.
+
+        Read-only exporters can share a leading include. Pass a custom file
+        for overrides, or True for the bundled descriptions.
         """
         self.share_includes = share_includes
         self.sequel = sequel
         self.language = language
-        if merge_with_custom_file is None or merge_with_custom_file is False:
-            self._custom_file = None
-        elif merge_with_custom_file is True:
+        if merge_with_custom_file is True:
             self._custom_file = get_custom_translation_file(sequel=sequel)
         elif isinstance(merge_with_custom_file, TranslationFile):
             self._custom_file = merge_with_custom_file
+        elif merge_with_custom_file is None or merge_with_custom_file is False:
+            self._custom_file = None
         else:
-            raise TypeError(
-                "Argument merge_with_custom_file is of wrong type. %(type)s"
-                % {"type": type(merge_with_custom_file)}
-            )
-
-        # Call order matters here
+            raise TypeError("Expected a TranslationFile or a boolean")
+        # Preloading uses the options set above.
         super().__init__(*args, **kwargs)
 
     def __getitem__(self, item: str) -> TranslationFile:
-        """
-        Shortcut for TranslationFileCache.get_file that will also
-        added Metadata automatically.
-
-        That means the following is equivalent:
-        obj['stat_descriptions.csd']
-        obj.get_file('Metadata/StatDescriptions/stat_descriptions.csd')
-
-        Parameters
-        ----------
-        item :  str
-            file name/path relative to the Metadata/StatDescriptions/ directory
-
-
-        Returns
-        -------
-        TranslationFile
-            the specified TranslationFile
-        """
+        """Accept paths relative to the selected game's StatDescriptions folder."""
         dir_name = "Data/StatDescriptions/" if self.sequel == 2 else "Metadata/StatDescriptions/"
         if not item.startswith(dir_name):
             item = dir_name + item

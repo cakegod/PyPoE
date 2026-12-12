@@ -19,7 +19,6 @@ from PyPoE.game.formats.translation_quantifiers import install_data_dependant_qu
 from PyPoE.game.formats.translations import (
     TranslationFile,
     TranslationFileCache,
-    TranslationOptions,
     TranslationResult,
     get_custom_translation_file,
 )
@@ -55,7 +54,6 @@ __all__ = [
 
 class BaseParser(ParserPrimitives):
     _constants = constants
-    _TC_KWARGS: ClassVar[TranslationOptions] = {}
 
     specification: Specification
     ot: OTFileCache
@@ -79,8 +77,12 @@ class BaseParser(ParserPrimitives):
         self.lang = get_language()
         self.rr = wiki_reader(self.file_system, self.specification, self.lang)
         install_data_dependant_quantifiers(self.rr)
-        options: TranslationOptions = {**self._TC_KWARGS, "language": self.lang}
-        self.tc = TranslationFileCache(path_or_file_system=self.file_system, **options)
+        self.tc = TranslationFileCache(
+            path_or_file_system=self.file_system,
+            language=self.lang,
+            share_includes=True,
+            merge_with_custom_file=self._merge_custom_translations,
+        )
         self.ot = OTFileCache(path_or_file_system=self.file_system)
         self.it = ITFileCache(path_or_file_system=self.file_system)
         self.custom = get_custom_translation_file()

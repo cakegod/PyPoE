@@ -128,9 +128,7 @@ class OTStatsParser(parser.BaseParser):
         },
     )
 
-    _TC_KWARGS = {
-        "merge_with_custom_file": True,
-    }
+    _merge_custom_translations = True
 
     def main(self, parsed_args):
         r = ExporterResult()

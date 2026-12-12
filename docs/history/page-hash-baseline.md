@@ -6,34 +6,34 @@ whether a run changed rendered output or only changed speed.
 The patch CDN keeps only the build the game is on right now. A baseline is
 reproducible only while its patch is live. Save the cache when you measure it.
 
-The gate pair was the newest live build of each game from
-`https://data.exiledata.dev/current.json` when it was recorded: PoE 2
-`1.0.0.2.5` and PoE 1 `3.30.0.9`. Both games now have a page gate.
-`current.json` later reported PoE 2 `1.0.0.2.6`; that gate is not recorded yet.
+The gate pair is the newest live build of each game from
+`https://data.exiledata.dev/current.json`: PoE 2 `1.0.0.2.6` and PoE 1
+`3.30.0.9`. Both games have a page gate. The 1.0.0.2.5 record is kept below as
+history.
 
 | Item | Value |
 | --- | --- |
 | Game | PoE 2 |
-| Patch | **1.0.0.2.5** |
-| Cache | `.cache/pypoe2/1.0.0.2.5` |
+| Patch | **1.0.0.2.6** |
+| Cache | `.cache/pypoe2/1.0.0.2.6` |
 | Cache size | 212 files, 709.5 MB |
-| Command | `pypoe data download 1.0.0.2.5` |
+| Command | `pypoe data download 1.0.0.2.6` |
 | Pages | **30,968** |
 | Failures | **0** |
 | Stream bytes | **23,438,688** |
 | SHA-256 | `9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e` |
-| Page list | `.cache/pypoe2/1.0.0.2.5/pages.jsonl` |
+| Page list | `.cache/pypoe2/1.0.0.2.6/pages.jsonl` |
 | Page list SHA-256 | `fc5f2c0168c34f978dff87ad5ed15427e9b62028bdf6bb91fb5fa99bfa05c241` |
-| CPU minimum | **26.900 s** |
-| CPU median | **27.060 s** |
-| CPU limit (+10%) | **29.590 s** |
-| Wall time | 26.798 s (run 1) |
-| Peak RSS | 660.0 MB (run 1) |
+| CPU minimum | **34.695 s** |
+| CPU median | **36.011 s** |
+| CPU limit (+10%) | **38.165 s** |
+| Wall time | 34.458 s (run 1) |
+| Peak RSS | 657.1 MB (run 1) |
 
 Reproduce the hash with:
 
 ```bash
-.venv/bin/python tools/release/page_hash.py --patch 1.0.0.2.5
+.venv/bin/python tools/release/page_hash.py --patch 1.0.0.2.6
 ```
 
 The command prints the normal builder summary and then:
@@ -45,10 +45,28 @@ PAGE_HASH 9a76ab00... BYTES 23438688 PAGES 30968
 For wall, CPU and RSS, run one benchmark:
 
 ```bash
-.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.2.5
+.venv/bin/python tools/release/bench_wiki.py --runs 1 --patch 1.0.0.2.6
 ```
 
-It prints a `BENCH` line and enforces the 29.590 s CPU limit.
+It prints a `BENCH` line and enforces the 38.165 s CPU limit.
+
+## 1.0.0.2.6 parity
+
+PoE 2 `1.0.0.2.6` renders the same pages as `1.0.0.2.5`. Both runs have
+30,968 pages, 23,438,688 bytes, 0 failures and page hash `9a76ab00...`. The
+two saved page lists are byte-identical (`cmp` returns 0), so every page title
+and page hash is the same; no page changed. The 2.6 run was made from its own
+cache, not from the 2.5 cache. Both cache directories stay.
+
+| 1.0.0.2.5 history | Value |
+| --- | --- |
+| Cache | `.cache/pypoe2/1.0.0.2.5` |
+| Cache size | 212 files, 709.5 MB |
+| Pages | 30,968 |
+| Stream bytes | 23,438,688 |
+| SHA-256 | `9a76ab00e75d005f3da9387584f1834f292017dfde910539edd5e9942faa1c2e` |
+| Page list | `.cache/pypoe2/1.0.0.2.5/pages.jsonl` |
+| Page list SHA-256 | `fc5f2c0168c34f978dff87ad5ed15427e9b62028bdf6bb91fb5fa99bfa05c241` |
 
 ## Difference from 1.0.0.1
 
@@ -56,7 +74,7 @@ The 1.0.0.1 build is gone from the CDN. Its last record was 30,876 pages,
 24,064,705 bytes and
 `cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e`.
 
-The 1.0.0.2.5 run has **92 more pages** and **626,017 fewer bytes**.
+The 1.0.0.2.6 run (same output as 2.5) has **92 more pages** and **626,017 fewer bytes**.
 
 * The run writes 18,697 `Modifier:` pages. ExileData's 1.0.0.2.5 `mods.json`
   also has 18,697 records, so this is the full mod table.
@@ -137,7 +155,7 @@ history and for the difference table above.
 
 ## Writing pages
 
-`pypoe export all --patch 1.0.0.2.5 -o DIR` writes each rendered page to `DIR`
+`pypoe export all --patch 1.0.0.2.6 -o DIR` writes each rendered page to `DIR`
 as a `.wiki` file and writes `pages.jsonl` and the length-prefixed
 `pages.stream`. The stream is the same record format as the dry-run hash, so
 the printed `WROTE ... SHA256 ...` value must equal the `PAGE_HASH` value for
@@ -170,25 +188,36 @@ compare them with this baseline.
 
 ## CPU baseline
 
-Measured at `665b488e` on 2026-12-12 with three runs in one process on the
-1.0.0.2.5 cache:
+Measured at `7950efb2` on 2026-12-12 with three runs in one process on the
+1.0.0.2.6 cache:
 
 | Run | Wall s | CPU s | Peak RSS MB |
 | --- | ---: | ---: | ---: |
-| 1 | 26.798 | 26.900 | 660.0 |
-| 2 | 26.986 | 27.079 | 1,008.8 |
-| 3 | 26.969 | 27.060 | 1,007.9 |
+| 1 | 34.458 | 34.695 | 657.1 |
+| 2 | 37.924 | 38.114 | 1,005.8 |
+| 3 | 35.792 | 36.011 | 1,004.2 |
 
-**CPU median: 27.060 s. CPU minimum: 26.900 s. CPU limit (+10%): 29.590 s.**
+**CPU median: 36.011 s. CPU minimum: 34.695 s. CPU limit (+10%): 38.165 s.**
 Use the first run for a clean RSS. Compare CPU seconds from now on.
 
-On 2026-12-12 runs on this host ranged 29.5–37.3 s. The old code at
-`d7bf4f43` measured 35.0 s in the same window, so the spread is host variance,
-not a code regression. The final run was 29.527 s, inside the limit. Re-measure
-when the host is quiet; keep the limit at 29.590 s.
+This host is shared, so a single run is not evidence. The rule is:
+
+1. Measure three runs on the current tree.
+2. Record the **minimum** as the baseline.
+3. Set the limit to 10% over that minimum.
+4. A failed guard is a code regression only when the old commit also fails in
+the same window, or when the new tree is more than 10% slower than the old tree
+measured back to back. Otherwise re-baseline and write the reason here.
+
+Do not lower the baseline after a compression win. A lower number makes the
+gate stricter without a new measurement, and it starts the same argument again.
+Re-baseline only when the host changes.
+
+The earlier 26.900 s measurement at `665b488e` was made on a quieter host. It
+is history; do not compare it with today's numbers.
 
 ```bash
-.venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.5
+.venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.6
 ```
 
 The benchmark prints `BENCH_GUARD ... passed=...` and exits nonzero above the

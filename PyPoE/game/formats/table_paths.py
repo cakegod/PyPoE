@@ -1,13 +1,48 @@
 """Resolve logical DAT names to client paths, independently of storage."""
 
-from collections.abc import Callable
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from PyPoE.game.formats.identity import Language, TableName
 
+if TYPE_CHECKING:
+    from PyPoE.game.storage.bundle import Index
+
 _Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
+
+
+@dataclass(frozen=True, slots=True)
+class TableFile:
+    key: str
+    path: str | None
+    known: bool
+
+
+def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
+    """Reconcile the selected schema and the actual English client directories."""
+    known = {key.casefold(): key for key in schema if key.endswith(".dat")}
+    discovered = {}
+    for directory in ("Data/Balance", "Data"):
+        try:
+            files = index.get_dir_record(directory).files
+        except FileNotFoundError:
+            continue
+        for name in files:
+            if name.endswith(_SUFFIXES):
+                key = table_key(name)
+                discovered.setdefault(key.casefold(), key)
+    # Also probe expected names directly. Some cached indices only have file hashes.
+    for lower, key in sorted((discovered | known).items()):
+        try:
+            path, _ = find_table(key, index.get_file_record, sequel=2)
+        except FileNotFoundError:
+            path = None
+        yield TableFile(key, path, lower in known)
 
 
 def table_key(name: str) -> TableName:

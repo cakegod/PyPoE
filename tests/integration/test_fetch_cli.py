@@ -1,17 +1,36 @@
 import json
 import struct
+from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.cli import fetch
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from PyPoE.game.formats.table_paths import TableFile, poe2_tables
 from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
 from PyPoE.game.storage.filesystem import FileSystem
 
 TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
 BUNDLE = "test.bundle.bin"
 RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
+
+
+def test_table_discovery_reconciles_new_tables_and_missing_schema_entries():
+    index = Mock()
+    index.get_dir_record.return_value.files = ["new.datc64", "known.datc64", "skip.txt"]
+
+    def get(path):
+        if path not in {"Data/known.datc64", "Data/Balance/new.datc64"}:
+            raise FileNotFoundError
+        return path
+
+    index.get_file_record.side_effect = lambda path: get(path.replace("Known", "known"))
+    assert list(poe2_tables(index, ["Known.dat", "Old.dat"])) == [
+        TableFile("Known.dat", "Data/Known.datc64", True),
+        TableFile("new.dat", "Data/Balance/new.datc64", False),
+        TableFile("Old.dat", None, True),
+    ]
 
 
 def _bundle(data):

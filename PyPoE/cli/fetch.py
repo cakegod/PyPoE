@@ -30,7 +30,7 @@ from PyPoE.cli.data_paths import (
     PatchVersion,
     Sequel,
 )
-from PyPoE.game.formats.table_paths import find_table, table_candidates
+from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates
 from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
 from PyPoE.support.exit_codes import ExitCode
 
@@ -268,21 +268,12 @@ def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
     return records
 
 
-def all_poe2_tables(index: Index) -> list[str]:
-    from PyPoE.game import constants
-    from PyPoE.game.schemas import load
+def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str]:
+    from PyPoE.game.schemas import load_for_poe2_patch
 
-    specification = load(version=constants.VERSION.POE2)
-    found = []
-    for name in specification:
-        if not name.endswith(".dat"):
-            continue
-        try:
-            path, _ = find_table(name, index.get_file_record, sequel=Sequel.POE2)
-        except FileNotFoundError:
-            continue
-        found.append(path)
-    return sorted(set(found))
+    return sorted(
+        entry.path for entry in poe2_tables(index, load_for_poe2_patch(patch)) if entry.path
+    )
 
 
 def read_index(path: Path) -> Index:
@@ -343,7 +334,7 @@ def fetch(request: FetchRequest) -> ExitCode:
 
     index = read_index(index_path)
     if tables is None:
-        tables = {path: path for path in all_poe2_tables(index)}
+        tables = {path: path for path in all_poe2_tables(index, request.patch)}
         if not tables:
             print("no PoE 2 data tables found in the index", file=sys.stderr)
             return ExitCode.FAILURE
@@ -355,7 +346,6 @@ def fetch(request: FetchRequest) -> ExitCode:
         "Metadata/Characters/Character.ot",
         "Metadata/Monsters/Monster.ot",
         "Metadata/Items/Currency/StackableCurrency.it",
-        "Data/Balance/ConquerorsCurrencyTypes.datc64",
     )
     extra_records: list[FileRecord] = []
     if request.game is FetchGame.POE2 and request.tables is None:

@@ -237,6 +237,51 @@ cannot be produced here. The recorded targets stay
 `39dfd498...` / 22,484,886 bytes / 27,927 pages. Any commit in this pass is
 checked by the suite and static checks only. The output hash is not verified.
 
+## Result
+
+All items below were done on `fix/survey` after this plan was written.
+
+| Commit | Change | Code lines |
+| --- | --- | ---: |
+| `3762a363` | Download only schema tables, not discovered helper files | +3 / −1 |
+| `00d42b48` | This plan | docs |
+| `caf613b6` | Delete `dgr.py`, `tsi.py`, `file_set.py`, `simulation/monster.py` | −371 |
+| `eec82449` | Delete two `ACTIVE_SKILL_TYPES` tables and four helpers | +1 / −209 |
+| `ce040566` | Share `format_result_rows` and `DEFAULT_INDENT` | +25 / −73 |
+| `225f3c46` | Share the keep-name conflict rule; delete the purchase-cost no-op | +17 / −85 |
+| `9539c26f` | Delete the unused debug `diff` helpers and `TranslationFile.copy` | −96 |
+| `31769e2a` | Delete a commented regex, a redundant guard, a dead handler, an empty constructor | +1 / −13 |
+| `43497efb` | Delete a no-op tag lookup | −1 |
+| `0a8ce278` | Delete an unused launcher and a stale lint path | −11 |
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Lines in `PyPoE/`, `tools/`, `scripts/` | 84,346 | 83,531 |
+| Hand-written lines | 36,604 | 35,789 |
+| `ty` diagnostics | 0 | 0 |
+| Tests | 745 passed | 745 passed |
+| `ruff check`, `ruff format --check` | pass | pass |
+
+Module changes: `translations.py` 3,253 → 3,156; `poe1/parser.py`
+1,715 → 1,675; `poe1/items.py` 1,559 → 1,498; `poe1/maps.py` 799 → 792;
+`poe1/lua.py` 1,215 → 1,212; `constants/poe1.py` 956 → 866;
+`constants/poe2.py` 800 → 710; `parser_base.py` 262 → 280 (the shared
+function moved in).
+
+The 1.0.0.1 dry run, the 0.5.5.10 exact run and the CPU benchmark did not run
+(CDN evidence above). No page hash or CPU number is claimed for this pass.
+
+Deleted: four unused modules (371 lines); two unused enum tables (176 lines);
+`OutOfBoundsWarning`, `get_endgame_map_biomes`, `_skip`,
+`_simple_conflict_factory` (20 lines); eight identical conflict handlers;
+three dead parser helpers; the debug `diff` island; the no-op purchase-cost
+method and its call; the always-empty drop-disabled switch; commented-out
+code; and one unused launcher.
+
+Merged: `format_result_rows` and `DEFAULT_INDENT` now live in
+`PyPoE/wiki/parser_base.py`; the eight keep-name conflict handlers now use one
+`_conflict_name` rule, the same name as the PoE 2 builder.
+
 ## Out of scope
 
 - The Qt UI and `legacy_ui`: already removed by `5ba1c154`.

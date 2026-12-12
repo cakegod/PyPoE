@@ -59,6 +59,8 @@ GEM_ASSETS = (
         "Skill.lua",
         "Scribunto",
         (
+            # PoE2Wiki revision 136153, prior to the compact gem reader.
+            "34c4276df6776986599eb1389a1ca54c08595ef0ccd74412abae9e4e2606c110",
             "daa6f40b3cc8e3bf3c2167b2615208601977e3004e13b6eff09a3007861c4eef",
             "502210ffc37c90837d5e97136483d7f1216260a39f86cfaf6f09033cbb1fa7de",
             "e5356fa3e9e8c4d8dc15546acb27deed8f12c511d4b76200a77261e3bf664c47",
@@ -70,6 +72,8 @@ GEM_ASSETS = (
         "Item.lua",
         "Scribunto",
         (
+            # PoE2Wiki revision 135736. Its existing wrapper calls p.item.
+            "ca281e2400235a0399372a444b7c5e0b1ab8eb2cadece8c873941f98d0e0809f",
             "4f906d6e213e3f0a31cbab13fe622f08c76f50c53baa3c1984827260611248a8",
             "e5a1478a21fd6c11f76471e44451e5e03435e7f5c5afad2401b7f1b047e23ed8",
             "9d04d9ebdaadca724f48f46b52ee2bbf1d235bf985ffe74bde82581353080f02",

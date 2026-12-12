@@ -48,6 +48,7 @@ def test_api_respects_anonymous_query_limit(monkeypatch):
     api = WikiAPI()
 
     def query(method, **params):
+        assert method == "GET"
         titles = params["titles"].split("|")
         return {
             "curtimestamp": "now",
@@ -59,6 +60,29 @@ def test_api_respects_anonymous_query_limit(monkeypatch):
     result = api.snapshots(str(i) for i in range(1, 103))
     assert len(result) == 102 and result["52"] == Snapshot("52", 52, 62, "Text 52", "now")
     assert request.call_count == 3
+
+
+def test_snapshot_reads_bound_url_size_and_require_complete_responses(monkeypatch):
+    api = WikiAPI()
+    request = Mock(return_value={"curtimestamp": "now", "query": {"pages": []}})
+    monkeypatch.setattr(api, "_request", request)
+    with pytest.raises(ValueError, match="Incomplete wiki response"):
+        api.snapshots("冰" * 60 + str(i) for i in range(25))
+    assert 1 < len(request.call_args.kwargs["titles"].split("|")) < 25
+
+
+def test_wanted_reports_follow_querypage_continuation(monkeypatch):
+    api = WikiAPI()
+    rows = [{"title": "Equipped", "value": "370"}, {"title": "Item Armour", "value": "264"}]
+    request = Mock(
+        side_effect=[
+            {"query": {"querypage": {"results": rows[:1]}}, "continue": {"qpoffset": 1}},
+            {"query": {"querypage": {"results": rows[1:]}}},
+        ]
+    )
+    monkeypatch.setattr(api, "_request", request)
+    assert list(api.listings("querypage", qppage="Wantedpages")) == rows
+    assert request.call_args.kwargs["qpoffset"] == 1
 
 
 def test_list_continuation_includes_empty_responses(monkeypatch):

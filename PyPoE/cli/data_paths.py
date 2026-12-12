@@ -43,7 +43,7 @@ class PatchVersion:
             raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
-DEFAULT_BUILD = PatchVersion("1.0.0.2.6")
+DEFAULT_BUILD = PatchVersion("1.0.0.2.8")
 DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
 
 

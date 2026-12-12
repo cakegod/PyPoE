@@ -39,6 +39,10 @@ def _download(args: argparse.Namespace) -> int:
     patch = args.patch
     if patch is None:
         patch = DEFAULT_BUILD if args.check else fetch.latest_build(game)
+        if patch != DEFAULT_BUILD:
+            from PyPoE.cli.console import console
+
+            console(f"Live PoE 2 build {patch.value}. Use --patch {patch.value} for exports.")
     request = fetch.FetchRequest(
         game,
         patch,

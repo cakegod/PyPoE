@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import struct
 import subprocess
 import sys
@@ -112,6 +113,14 @@ def test_fetch_check_is_config_free_and_offline(pypoe, tmp_path):
     result = pypoe("--config", config, "data", "download", "0.5.5.10", "--cache", cache, "--check")
     assert result.returncode == 1
     assert "cache incomplete" in result.stderr and "without --check" in result.stderr
+    assert shlex.split(result.stderr.splitlines()[-1]) == [
+        "pypoe",
+        "data",
+        "download",
+        "0.5.5.10",
+        "--cache",
+        str(cache),
+    ]
     assert not cache.exists()
 
 
@@ -371,3 +380,25 @@ def test_table_export_checks_a_renamed_cache_manifest_before_writing(pypoe, tmp_
     manifest.write_text("[]")
     invalid = pypoe(*args)
     assert invalid.returncode == 1 and "Invalid patch manifest" in invalid.stderr
+
+
+def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(pypoe, tmp_path):
+    options = [
+        "--cache",
+        str(tmp_path / "custom root"),
+        "--table",
+        "Stats",
+        "--table",
+        "ItemClasses",
+    ]
+    for build, extra in [(DEFAULT_BUILD.value, []), ("3.2.1", ["3.2.1", "--game", "1"])]:
+        check = pypoe("data", "download", *extra, *options, "--check")
+        assert check.returncode == 1 and not check.stdout
+        assert shlex.split(check.stderr.splitlines()[-1]) == [
+            "pypoe",
+            "data",
+            "download",
+            build,
+            *extra[1:],
+            *options,
+        ]

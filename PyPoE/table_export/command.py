@@ -145,7 +145,7 @@ class DatExportHandler:
     def _iter_dat_files(self, plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
         console(f"Reading DAT tables from {data_root}")
         sequel = plan.specification.sequel
-        file_system = FileSystem(root_path=str(data_root))
+        file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
         found = False
         skipped = 0
         for table in tqdm(plan.tables, desc="Tables", unit="table", disable=core.quiet or None):

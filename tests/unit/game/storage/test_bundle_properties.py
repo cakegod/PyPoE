@@ -20,25 +20,21 @@ def _bundle(chunks):
     )
 
 
-def _raw_index(entries):
+def _raw_index(entries, paths=b"paths"):
     return (
         struct.pack("<II4sII", 1, 4, b"test", 256, len(entries))
         + b"".join(
             struct.pack("<QIII", file_hash, 0, offset, size) for file_hash, offset, size in entries
         )
-        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
-        + _bundle([b"paths"])
+        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, len(paths), 0)
+        + _bundle([paths[i : i + 256] for i in range(0, len(paths), 256)])
     )
 
 
 class _UncompressedIndex(Index):
-    def decompress(self, start: int = 0, end: int | None = None) -> bytes:
+    def _unpack(self, index: int, raw: bytes) -> bytes:
         # Exercise only the index parser, not the native decoder, with generated data.
-        chunks = self.data
-        assert isinstance(chunks, dict)
-        payload = b"".join(chunks.values())
-        self.data = payload
-        return payload
+        return raw
 
 
 _hashes = st.one_of(st.integers(0, 4), st.integers(0, 2**64 - 1), st.just(2**64 - 1))
@@ -132,6 +128,47 @@ def test_sparse_index_uses_last_duplicate_and_supports_large_lookups():
         assert missing not in index.files
     assert index._file_lookup is not None
     assert index.files[key].file_offset == 2
+
+
+def test_hash_bucket_checks_the_whole_key_and_preserves_input_order():
+    entries = [(5, 1, 2), (65541, 3, 4), (5, 7, 8), (2**63 + 5, 9, 10)]
+    index = _UncompressedIndex()
+    index.read(_bundle([_raw_index(entries)]))
+    assert list(index.files) == [key for key, _, _ in entries]
+    assert index.files[5].file_offset == 7
+    assert index.files[65541].file_offset == 3
+    assert index.files[2**63 + 5].file_offset == 9
+    assert 131077 not in index.files
+
+
+def test_local_index_defers_paths_and_handles_split_records(tmp_path, monkeypatch):
+    # Split the packed file and directory records, then leave several path chunks.
+    paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
+    raw = _raw_index([(i, i, 1) for i in range(25)], paths)
+    chunks = [raw[i : i + 256] for i in range(0, len(raw), 256)]
+    path = tmp_path / "index.bin"
+    path.write_bytes(_bundle(chunks))
+    decoded = []
+
+    def decode(chunk, size):
+        decoded.append(chunk)
+        assert len(chunk) == size
+        return chunk
+
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    index = Index(sparse_lookup=True)
+    index.read_local(str(path))
+    assert index.files[24].file_offset == 24
+    assert 0 < len(decoded) < len(chunks)
+    assert index.get_dir_record("").files == [f"File{i}" for i in range(90)]
+    size = len(decoded)
+    assert index.get_dir_record("").path == "Data"
+    assert len(decoded) == size
+
+
+def test_malformed_path_terminates():
+    with pytest.raises(ValueError, match="Unterminated path"):
+        Index._make_paths(struct.pack("<I", 1) + b"bad")
 
 
 def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):

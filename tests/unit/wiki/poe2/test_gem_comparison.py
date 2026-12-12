@@ -97,3 +97,23 @@ def test_bad_or_incompatible_baselines_fail_closed():
     ):
         with pytest.raises(ValueError, match=r"(?i)baseline|duplicate"):
             validate_baseline(report, "English")
+
+
+def test_internal_variants_stay_in_baselines_but_are_not_release_targets():
+    from collections import Counter
+
+    from PyPoE.cli.gem_audit import GemBuild
+    from PyPoE.cli.release_build import Inventory
+
+    prior = record()
+    internal = record()
+    internal["status"] = "internal"
+    internal["internal_reason"] = "Playtest skill"
+    validate_baseline(baseline(internal), "English")
+    result = compare_audits(baseline(prior), [internal])
+    assert result["removed"] == []
+    assert [r["previous_status"] for r in result["changed"]] == ["checked"]
+
+    inventory = Inventory()
+    inventory.add_gems(GemBuild([internal], {}, Counter(internal=1), 0))
+    assert not inventory.pages and not inventory.failures

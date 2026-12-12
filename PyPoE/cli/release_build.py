@@ -36,6 +36,8 @@ class Inventory:
     def add_gems(self, build: GemBuild) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
         for row in build.records:
+            if row["status"] == "internal":
+                continue
             key = ItemKey(row["id"], row["effect"] or "", row["variant"] or "")
             reasons = ", ".join(
                 str(entry.get("message", entry["check"])) for entry in row["findings"]

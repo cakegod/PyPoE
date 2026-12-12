@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.support.names import suggestion
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES
+from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
@@ -89,16 +89,21 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
         name = base["Name"]
         if not name or "[DNT" in name or "[UNUSED" in name:
             continue
-        names.add(name)
-        match_base = game_id(base) == query if by_id else name.casefold() == query.casefold()
+        display = gem_name(name)
+        names.add(display)
+        match_base = (
+            game_id(base) == query
+            if by_id
+            else query.casefold() in (name.casefold(), display.casefold())
+        )
         variants = gem_variants(rr, base) if not by_id or (effect and match_base) else ()
-        names.update(v["Name"] for v in variants if v["Name"])
+        names.update(gem_name(v["Name"]) for v in variants if v["Name"])
         if effect:
             variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
             if not variants:
                 continue
         match_variant = not by_id and any(
-            v["Name"].casefold() == query.casefold() for v in variants
+            gem_name(v["Name"]).casefold() == query.casefold() for v in variants
         )
         if match_base or match_variant:
             matches.append((base, match_base))

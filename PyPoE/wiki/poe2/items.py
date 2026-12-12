@@ -25,6 +25,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
     GEM_ITEM_CLASSES,
     UNCUT_GEM_CLASSES,
     compact_gem,
+    gem_name,
 )
 from PyPoE.wiki.poe2.item_constants import (
     DROP_LEVEL_BY_ID,
@@ -115,8 +116,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 return False
         if skill_gem["VaalVariant_BaseItemType"]:
             infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemType"])
+        infobox["name"] = gem_name(name or base_item_type["Name"])
         if name:
-            infobox["name"] = name
             infobox["base_item_id"] = infobox.pop("metadata_id")
 
         # SkillGems.dat

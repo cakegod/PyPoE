@@ -18,6 +18,7 @@ class Record(TypedDict):
     game_class: str
     findings: list[dict[str, object]]
     status: NotRequired[str]
+    internal_reason: NotRequired[str]
 
 
 def normalize_stat_text(key: str, value: str) -> str:
@@ -82,7 +83,8 @@ def validate_baseline(report, language: str) -> None:
             or not isinstance(row.get("findings"), list)
             or not isinstance(row.get("variant", False), str | None)
             or not isinstance(row.get("effect", False), str | None)
-            or row.get("status") not in ("checked", "review")
+            or row.get("status") not in ("checked", "review", "internal")
+            or (row.get("status") == "internal" and not row.get("internal_reason"))
             or not isinstance(row.get("fields"), dict)
             or not row["fields"]
             or not all(isinstance(value, str) for value in row["fields"].values())
@@ -114,10 +116,18 @@ def compare_audits(baseline, records: Sequence[Record]):
             for name in sorted(old.keys() | new.keys())
             if old.get(name) != new.get(name)
         }
-        if differences or before[key]["findings"] != row["findings"]:
+        if (
+            differences
+            or before[key]["findings"] != row["findings"]
+            or before[key].get("internal_reason") != row.get("internal_reason")
+        ):
             changed.append(
                 identity(row)
-                | {"fields": differences, "previous_findings": before[key]["findings"]}
+                | {
+                    "fields": differences,
+                    "previous_findings": before[key]["findings"],
+                    "previous_status": before[key]["status"],
+                }
             )
     return {
         "build": baseline["build"],

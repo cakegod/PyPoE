@@ -8,7 +8,7 @@ from hashlib import sha256
 
 from mwparserfromhell.nodes.extras import Parameter
 
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import ArticleTemplate, replace_value
 from PyPoE.wiki.poe2.gem_comparison import projection_fields
 from PyPoE.wiki.poe2.gem_infobox import (
     GEM_CLASSES,
@@ -103,6 +103,8 @@ def merge_gem(article: str, generated: str) -> str:
         or before.get("skill_id") != after.get("skill_id")
         or ("gem_effect_id" in before and before["gem_effect_id"] != after.get("gem_effect_id"))
         or before.get("rarity_id", "normal") != "normal"
+        or before.get("removal_version")
+        or before.get("is_in_game", "").casefold() in {"false", "no", "0"}
     ):
         raise ValueError("Existing and generated Item identify different skill variants")
     if "gem_format" not in before and GEM_TABLES.intersection(before):
@@ -137,7 +139,7 @@ def merge_gem(article: str, generated: str) -> str:
         projection_fields(before) if before.get("gem_format") == str(GEM_FORMAT) else None
     ):
         return article
-    proposed = target.merge(source, owned)
+    proposed = target.merge(source, owned, regroup=True)
     if article_fields(proposed) != expected:
         raise ValueError("Gem migration did not preserve the surrounding Item fields")
     return proposed
@@ -196,10 +198,7 @@ def review_article(
             param = params[key]
             if param.value.filter_comments():
                 raise ValueError(f"Selected field {key} contains an editor comment")
-            original = str(param.value)
-            leading = original[: len(original) - len(original.lstrip())]
-            trailing = original[len(original.rstrip()) :] if original.strip() else ""
-            param.value = leading + value + trailing
+            replace_value(param, value)
         after[key] = value
 
     proposed = str(block.code)

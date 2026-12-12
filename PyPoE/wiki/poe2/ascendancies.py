@@ -22,6 +22,7 @@ class AscendancyWikiCondition(parser.WikiCondition):
     NAME = "Ascendancy class"
     ADD_INCLUDE = False
     INDENT = 0
+    internal_name: str | None = None
 
 
 class AscendancyCommandHandler(ExporterHandler):
@@ -122,6 +123,7 @@ class AscendancyParser(parser.BaseParser):
                 data=data,
                 cmdargs=parsed_args,
             )
+            condition.internal_name = game_id(row)
 
             r.add_result(
                 text=condition,

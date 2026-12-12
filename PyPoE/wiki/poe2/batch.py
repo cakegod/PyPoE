@@ -292,21 +292,16 @@ class AllCommandHandler:
                                 "INIT %s %.1f MB" % (builder.name, sampler.current),
                                 flush=True,
                             )
-                        if builder.chunk and builder.table is not None:
-                            try:
-                                total_rows = len(source.rr[builder.table].table_data)
-                            except FileNotFoundError:
-                                if not builder.optional_table:
-                                    raise
-                                total_rows = 0
-                                not_run = f"optional table {builder.table} missing"
-                            starts = range(0, total_rows, builder.chunk)
-                        else:
-                            starts = (None,)
-                        for chunk_number, start in enumerate(starts, 1):
-                            if start is not None:
-                                parsed_args.start = start
-                                parsed_args.end = min(start + builder.chunk, total_rows)
+                        try:
+                            windows = builder.windows(source)
+                        except FileNotFoundError:
+                            if not builder.optional_table:
+                                raise
+                            windows = ()
+                            not_run = f"optional table {builder.table} missing"
+                        for chunk_number, (parsed_args.start, parsed_args.end) in enumerate(
+                            windows, 1
+                        ):
                             result = command.build(source, parsed_args)
                             try:
                                 counts.add(

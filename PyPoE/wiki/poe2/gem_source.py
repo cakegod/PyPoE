@@ -7,6 +7,7 @@ from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.support.names import suggestion
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
+from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
@@ -15,6 +16,7 @@ from PyPoE.wiki.poe2.skills import SkillParser
 _RENDER_RELATIONS = dict(SkillParser._RELATION_COLUMNS or {})
 _RELATIONS = _RENDER_RELATIONS | {
     "BaseItemTypes.dat": ("ItemClass",),
+    "MonsterVarieties.dat": ("GrantedEffects",),
     "SupportGems.dat": ("SkillGem", "Family"),
     "GrantedEffects.dat": (
         *_RENDER_RELATIONS["GrantedEffects.dat"],
@@ -178,6 +180,7 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
         raise ValueError(f"No SkillGems row for {game_id(item)}")
     variants = []
     seen_effects = set()
+    commands = []
     for gem in gem_rows:
         capture(gem)
         if (xp := gem["ItemExperienceType"]) is not None:
@@ -197,7 +200,18 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
                 continue
             capture(variant)
             variants.append(_reference(variant))
-            for effect in (variant["GrantedEffect"], *variant["AdditionalGrantedEffects"]):
+            effects = [variant["GrantedEffect"], *variant["AdditionalGrantedEffects"]]
+            for command in tuple(effects):
+                if command is not None and is_command(command):
+                    action = command_target(rr, command)
+                    if action is None:
+                        diagnostics.append({"unresolved_command": _reference(command)})
+                    else:
+                        commands.append(
+                            {"command": _reference(command), "action": _reference(action)}
+                        )
+                        effects.append(action)
+            for effect in effects:
                 if effect is None or effect in seen_effects:
                     continue
                 seen_effects.add(effect)
@@ -259,6 +273,7 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
     return {
         "item": _reference(item),
         "variants": variants,
+        "commands": commands,
         "tables": {name: [rows[i] for i in sorted(rows)] for name, rows in records.items()},
         "diagnostics": diagnostics,
     }

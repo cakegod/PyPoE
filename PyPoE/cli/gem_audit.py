@@ -40,6 +40,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
     gem_table_rows,
 )
 from PyPoE.wiki.poe2.gem_review import article_fields
+from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.runner import BuilderCommand
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
@@ -415,6 +416,19 @@ def _variant_findings(source, arguments, gem, variant):
                 "actual": arguments.get("cast_time"),
             }
         )
+    for granted in (effect, *variant["AdditionalGrantedEffects"]):
+        if (
+            granted is not None
+            and is_command(granted)
+            and command_target(source.rr, granted) is None
+        ):
+            findings.append(
+                {
+                    "severity": "review",
+                    "check": "unresolved_minion_command",
+                    "command": game_id(granted),
+                }
+            )
     if not arguments.get("gem_description"):
         findings.append({"severity": "review", "check": "no_description"})
     if re.search(r"\{\d+\}", arguments["name"]):

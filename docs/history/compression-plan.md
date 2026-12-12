@@ -367,10 +367,17 @@ two private image re-exports, and two unused item regex constants. The PoE 1
 layer also lost three no-op conflict methods (one named `_conflict_none` rule
 keeps the warning suppression) and one one-call PSG wrapper.
 
-**Not deleted:** `IDTFile`, `ItemParser` and the patch-server client. A first
-pass removed them because no production path imports them, but their tests and
-`__all__` exports are users. `b0c4168c` restores them. They are public features
-and stay until Fábio retires them.
+### Retired product features
+
+| Feature | Why |
+| --- | --- |
+| `IDTFile` | No production importer; its tests and `__all__` were its only users. |
+| `ItemParser` | No production importer; its tests and `__all__` were its only users. |
+| Patch-server client | No production importer; its live and unit tests were its only users. |
+
+A first pass removed all three, then `b0c4168c` restored them because their
+tests counted as users. Fábio retired them on 2026-12-12: a test is not a
+reason to keep code. They stay in git history.
 
 Replaced: 15 more `build_index` calls now use `ensure_index`; the two
 conditional builds in `poe2/parser.py` became one call each. This keeps indexes

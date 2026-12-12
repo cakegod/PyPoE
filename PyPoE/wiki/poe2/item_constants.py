@@ -769,3 +769,64 @@ _IDS = frozenset(
 )
 
 EXCLUSIONS = ItemExclusions.compile(_IDS, _CLASSES, _PATTERNS)
+
+IGNORE_DROP_LEVEL_CLASSES = (
+    "Active Skill Gem",
+    "Meta Skill Gem",
+    "InstanceLocalItem",
+)
+
+# For some reason these items have different drop level in game and in BaseItemTypes.dat
+DROP_LEVEL_BY_ID = {
+    # Amulets
+    "Metadata/Items/Amulets/FourAmulet8": 22,
+    # Sceptres
+    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a": 24,
+    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b": 24,
+    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c": 24,
+    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": 24,
+}
+
+REQUIRED_LEVEL_BY_ID = {
+    # Amulets
+    "Metadata/Items/Amulets/FourAmulet8": 24,
+    # Staves
+    "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
+}
+
+# Inherent skills on these item classes can roll levels 1-20.
+INHERENT_SKILL_LEVEL_CLASSES = {
+    "Claw",
+    "Dagger",
+    "One Hand Sword",
+    "One Hand Axe",
+    "One Hand Mace",
+    "Bow",
+    "Two Hand Sword",
+    "Two Hand Axe",
+    "Two Hand Mace",
+    "Talisman",
+    "FishingRod",
+    "Warstaff",
+    "Crossbow",
+    "Flail",
+    "Sceptre",
+    "Wand",
+    "Staff",
+}
+# The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.
+INHERENT_SKILL_MAX_LEVEL = 20
+INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}
+
+LANG = {
+    "English": {
+        "Low": "Low Tier",
+        "Mid": "Mid Tier",
+        "High": "High Tier",
+        "Uber": "Max Tier",
+        "decoration": "%s (%s %s decoration)",
+        "decoration_wounded": "%s (%s %s decoration, Wounded)",
+        "of": "%s of %s",
+        "descent": "Descent",
+    },
+}

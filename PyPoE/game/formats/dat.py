@@ -646,7 +646,7 @@ class Table(ReprMixin):
         offset = self._table_offset + rowid * self.table_record_length + slot.offset
         return self._cast_from_spec(slot.field, slot.cast, offset)
 
-    def _process_row(self, rowid: int) -> DatRecord:
+    def _process_row(self, rowid: int, strings: dict[int, str]) -> DatRecord:
         offset = self._table_offset + rowid * self.table_record_length
         row = self._row_type(self, rowid)
         values = self._row.unpack_from(self._file_raw, offset)
@@ -655,6 +655,19 @@ class Table(ReprMixin):
             row.extend([None if value in _NULL_VALUES else value for value in values])
         for column, spec, cell, relative, parts in self._casts:
             try:
+                # The client reuses string offsets, especially for empty labels.
+                if not self.use_dat_value and spec.type == "ref|string":
+                    start = self.data_offset + values[parts.start]
+                    if start not in strings:
+                        strings[start] = self._read_string(start)[0]
+                    row[column] = strings[start]
+                    continue
+                if not self.use_dat_value and cell.kind is CastType.LIST:
+                    # The count and offset occupy a single output column.
+                    del row[column + 1]
+                    if not values[parts.start]:
+                        row[column] = []
+                        continue
                 value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
             except Exception:
                 warnings.warn(
@@ -665,9 +678,6 @@ class Table(ReprMixin):
                 row.append(value)
             else:
                 row[column] = value
-                if cell.kind is CastType.LIST:
-                    # Count and offset occupy two tuple slots but one output column.
-                    del row[column + 1]
         return row
 
     def _data_start(self) -> DatSeparatorOffset:
@@ -708,7 +718,8 @@ class Table(ReprMixin):
             if self._defer_cells:
                 self.table_data = [_DeferredDatRecord(self, i) for i in range(self.table_rows)]
             else:
-                self.table_data = [self._process_row(i) for i in range(self.table_rows)]
+                strings: dict[int, str] = {}
+                self.table_data = [self._process_row(i, strings) for i in range(self.table_rows)]
         finally:
             self._file_raw = b""
         if self._defer_cells:

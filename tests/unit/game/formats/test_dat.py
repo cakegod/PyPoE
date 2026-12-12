@@ -128,6 +128,27 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(wrapped, d
     assert second["Empty"] == []
 
 
+@pytest.mark.parametrize("x64", [False, True])
+def test_shared_strings_are_decoded_once_per_read(monkeypatch, x64):
+    spec = TableSpec([Field("ref|string", name="Label")])
+    table = dat.Table(
+        "Test.dat", specification=Specification(1, {"Test.dat": spec}), use_dat_value=False, x64=x64
+    )
+    decode = table._read_string
+    reads = []
+
+    def track(offset):
+        reads.append(offset)
+        return decode(offset)
+
+    monkeypatch.setattr(table, "_read_string", track)
+    pointers = struct.pack("<IQQ" if x64 else "<III", 2, 8, 8)
+    for label in ("First", "", "次"):
+        raw = pointers + dat.DAT_FILE_MAGIC_NUMBER + label.encode("utf-16-le") + bytes(4)
+        assert [row["Label"] for row in table.read(raw)] == [label, label]
+    assert len(reads) == 3
+
+
 def _pointer(value, size=4):
     cell = dat.DatValue(8, offset=0, size=4)
     cell.child = dat.DatValue(value, offset=8, size=size, parent=cell)

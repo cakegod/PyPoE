@@ -24,9 +24,6 @@ class WikiCondition(parser.WikiCondition):
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
-    def _build_psg(self, psg_filename):
-        return index_passive_graph(self.file_system, psg_filename, PSGFile)
-
     def _handle_icon(self, infobox, passive):
         file_path = passive["Icon_DDSFile"]
         if not file_path:
@@ -127,7 +124,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
         console("Accessing additional data...")
         skill_trees = {
-            game_id(row): self._build_psg(row["PassiveSkillGraph"] + ".psg")
+            game_id(row): index_passive_graph(
+                self.file_system, row["PassiveSkillGraph"] + ".psg", PSGFile
+            )
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
         self.rr[self._PASSIVES_FILE_NAME].ensure_index("PassiveSkillGraphId")

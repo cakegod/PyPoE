@@ -198,6 +198,8 @@ class Bundle(AbstractFileReadOnly[None]):
             return b""
         first, offset = divmod(span.offset, chunk_size)
         last = (span.end - 1) // chunk_size
+        if first == last:
+            return BundleSpan(offset, span.size).extract(self._decode_chunk(first))
         chunks = b"".join(self._decode_chunk(i) for i in range(first, last + 1))
         return BundleSpan(offset, span.size).extract(chunks)
 
@@ -350,7 +352,7 @@ class DirectoryRecord(IndexRecord):
     unknown: int
     """
 
-    __slots__ = ["parent", "hash", "offset", "size", "unknown", "_paths"]
+    __slots__ = ["parent", "hash", "offset", "size", "unknown", "_paths", "_path"]
 
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = 20
@@ -363,45 +365,33 @@ class DirectoryRecord(IndexRecord):
         self.offset: int = data[1]
         self.size: int = data[2]
         self.unknown: int = data[3]
-        self._paths = None
+        self._paths: list[bytes] | None = None
+        self._path: str | None = None
 
-    def _path_bytes(self) -> list[bytes]:
-        if self._paths is None:
-            data = self.parent._get_directory_data()
-            self._paths = self.parent._make_paths(data[self.offset : self.offset + self.size])
-        return self._paths
+    def _path_bytes(self, *, first_only: bool = False) -> list[bytes]:
+        if self._paths is not None:
+            return self._paths
+        raw = self.parent._directory_bundle.extract(BundleSpan(self.offset, self.size))
+        paths = self.parent._make_paths(raw, first_only=first_only)
+        if not first_only:
+            self._paths = paths
+        return paths
 
     @property
     def path(self) -> str:
-        """
-        Returns
-        -------
-            The common path of all file paths contained within this directory
-        """
-        paths = self._path_bytes()
-        if paths:
-            return paths[0].decode().rsplit("/", maxsplit=1)[0]
-        else:
-            return ""
+        """A directory scan needs only its first full path, even for huge folders."""
+        if self._path is None:
+            paths = self._path_bytes(first_only=True)
+            self._path = paths[0].decode().rsplit("/", 1)[0] if paths else ""
+        return self._path
 
     @property
     def paths(self) -> list[str]:
-        """
-        Returns
-        -------
-            A list of all files with their full paths (relative to the game
-            root) contained within this directory
-        """
-        return [x.decode() for x in self._path_bytes()]
+        return [path.decode() for path in self._path_bytes()]
 
     @property
     def files(self) -> list[str]:
-        """
-        Returns
-        -------
-            A list of files contained in this directory.
-        """
-        return [x.rsplit(b"/", maxsplit=1)[-1].decode() for x in self._path_bytes()]
+        return [path.rsplit(b"/", 1)[-1].decode() for path in self._path_bytes()]
 
 
 def fnv1a_64(data: bytes) -> int:
@@ -477,7 +467,6 @@ class Index(Bundle):
         self._file_offset = 0
         self._directory_offset = 0
         self._paths_offset = 0
-        self._directory_data: bytes | None = None
         self._file_hashes: NDArray[np.uint64] = np.empty(0, dtype=np.uint64)
         self._file_lookup: _FileLookup | None = None
         self.hash_algorithm: HASH_ALGORITHM | None = None
@@ -506,19 +495,20 @@ class Index(Bundle):
             raise FileNotFoundError(path)
         return self._file_record(row)
 
-    def _get_directory_data(self) -> bytes:
-        if self._directory_data is None:
-            bundle = Bundle()
-            if self._source:
-                # The path dictionary is itself a bundle at the end of the index.
-                packed = Bundle()
-                packed._open_local(self._source)
-                size = (packed.size_decompressed or 0) - self._paths_offset
-                bundle.read(packed.extract(BundleSpan(self._paths_offset, size)))
-            else:
-                bundle.read(bytes(memoryview(self._raw)[self._paths_offset :]))
-            self._directory_data = bundle.decompress()
-        return self._directory_data
+    @cached_property
+    def _directory_bundle(self) -> Bundle:
+        """The file names are themselves a chunked bundle at the end of the index."""
+        if self._source:
+            packed = Bundle()
+            packed._open_local(self._source)
+            size = (packed.size_decompressed or 0) - self._paths_offset
+            raw = packed.extract(BundleSpan(self._paths_offset, size))
+        else:
+            raw = bytes(memoryview(self._raw)[self._paths_offset :])
+            del self._raw[self._paths_offset :]
+        bundle = Bundle()
+        bundle.read(raw)
+        return bundle
 
     def _find_file_row(self, file_hash: int) -> int | None:
         # Scan the contiguous hashes for small exports. A larger run amortizes
@@ -652,7 +642,7 @@ class Index(Bundle):
             self._file_lookup = _FileLookup.build(self._file_hashes)
 
     @staticmethod
-    def _make_paths(raw: bytes) -> list[bytes]:
+    def _make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:
         """Resolve the directory's packed prefix references."""
         temp = []
         paths = []
@@ -683,5 +673,7 @@ class Index(Bundle):
                 temp.append(string)
             else:
                 paths.append(string)
+                if first_only:
+                    break
 
         return paths

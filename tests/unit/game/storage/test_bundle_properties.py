@@ -171,6 +171,18 @@ def test_malformed_path_terminates():
         Index._make_paths(struct.pack("<I", 1) + b"bad")
 
 
+def test_directory_name_does_not_expand_or_retain_its_whole_file_list(monkeypatch):
+    paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw)
+    index = _UncompressedIndex()
+    index.read(_bundle([_raw_index([(5, 7, 9)], paths)]))
+    directory = index.get_dir_record("")
+    assert directory.path == "Data"
+    assert directory._paths is None
+    assert directory.files == [f"File{i}" for i in range(90)]
+    assert index.files[5].file_offset == 7
+
+
 def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):
     chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
     path = tmp_path / "local.bundle.bin"

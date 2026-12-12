@@ -9,7 +9,7 @@ from pathlib import Path
 from colorama import colorama_text
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import CommandParser
+from PyPoE.cli.arguments import CommandParser, Completion
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
@@ -45,6 +45,13 @@ def _parser() -> CommandParser:
         action="version",
         version=f"PyPoE {__version__}",
         help="Show the installed version",
+    )
+    parser.add_argument(
+        "--completion",
+        action=Completion,
+        choices=("bash", "zsh", "fish", "powershell"),
+        metavar="SHELL",
+        help="Print completions for %(choices)s",
     )
     commands = parser.commands("task")
     commands.add_parser(

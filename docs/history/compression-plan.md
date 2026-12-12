@@ -405,6 +405,61 @@ parser state, so it moved to `poe1/inter_wiki.py` and the parser fell from
 1,671 to 482 lines. The new file adds three lines overall, but the logic is
 readable without scrolling through data.
 
+## Third whole-tree pass: outside PoE 1
+
+Date: 2026-12-12, after `ddc01a44`. PoE 1 was already at 7,548 lines, so this
+pass looked at the PoE 2 layer and the shared package.
+
+| Commit | Change |
+| --- | --- |
+| `7e00f881` | Retire the spawn chance simulation API |
+| `72d849f6` | Delete dead wiki helper code |
+| `a07b0ffa` | Retire reverse translation |
+| `02a7384a` | Move the data-dependent quantifiers out of `translations.py` |
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| `PyPoE/` | 80,146 | 79,511 |
+| `tools/` | 1,178 | 1,178 |
+| **Total** | **81,324** | **80,689** |
+| PoE 1 layer | 7,548 | 7,548 |
+| Suite | 723 passed, 59 skipped | 703 passed, 59 skipped |
+
+| Module | Before | After |
+| --- | ---: | ---: |
+| `game/simulation/mods.py` | 362 | 40 |
+| `wiki/wikitext.py` | 136 | 97 |
+| `game/formats/dat.py` | 940 | 936 |
+| `game/formats/_passive_graph.py` | 365 | 353 |
+| `game/formats/translations.py` | 3,118 | 2,595 |
+| `game/formats/translation_quantifiers.py` | — | 275 |
+| `wiki/poe1/parser.py` | 482 | 477 |
+
+Deleted: the spawn chance calculator, mod lookup, translation helper, spawn
+weight and spawnable mod list (322 production lines and 245 test lines); the
+reverse translation result, lookup and every quantifier `reverse_handler` (262
+production lines and 25 test lines); `apply_simple_column_map` and its legacy
+tuple mapping; `Table.column_iter`; `GraphGroup.point`; and `as_format_string`.
+No hand-written index build remains outside `dat.py`: `ensure_index` is the only
+caller of `build_index`.
+
+### Standing split rule
+
+Split a file only when the parts share no state. Never move code behind a mixin
+with one user. `poe1/parser.py` and `poe1/inter_wiki.py` pass this test because
+the table and the parser state are separate. The icon block in
+`poe1/items.py` fails it because it reads parser state, so it stays in the
+class. `translations.py` and `translation_quantifiers.py` pass because the
+installer is data and the parser state stays in `translations.py`.
+
+### Retired product features, third pass
+
+| Feature | Commit | Why |
+| --- | --- | --- |
+| Spawn chance simulation API | `7e00f881` | Only `get_mod_translation_file` has a production reader. |
+| Reverse translation | `a07b0ffa` | No production reader; the tests were its only caller. |
+| Legacy column-map helper | `72d849f6` | No caller; the tuple form existed only for tests. |
+
 ## Out of scope
 
 - The Qt UI and `legacy_ui`: already removed by `5ba1c154`.

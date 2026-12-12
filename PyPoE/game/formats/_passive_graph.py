@@ -247,7 +247,7 @@ class PSGFileBase(AbstractFileReadOnly[None]):
             )
 
         if self._passive_skills:
-            self._passive_skills.build_index("PassiveSkillGraphId")
+            self._passive_skills.ensure_index("PassiveSkillGraphId")
 
     @staticmethod
     def _from_relational_reader(reader: RelationalReader) -> Table:

@@ -130,7 +130,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             game_id(row): self._build_psg(row["PassiveSkillGraph"] + ".psg")
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
-        self.rr[self._PASSIVES_FILE_NAME].build_index("PassiveSkillGraphId")
+        self.rr[self._PASSIVES_FILE_NAME].ensure_index("PassiveSkillGraphId")
         console("Found %s passives, processing..." % len(passives))
 
         self._image_init(parsed_args)

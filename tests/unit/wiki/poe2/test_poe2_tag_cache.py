@@ -8,9 +8,10 @@ class _Table:
         self.index = {}
         self.built = []
 
-    def build_index(self, column):
-        self.built.append(column)
-        self.index[column] = {}
+    def ensure_index(self, column):
+        if column not in self.index:
+            self.built.append(column)
+            self.index[column] = {}
 
 
 class _Reader(dict):

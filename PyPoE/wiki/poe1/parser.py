@@ -1433,8 +1433,8 @@ class TagHandler:
             'real' for linking purposes
         """
         self.rr = rr
-        self.rr["BaseItemTypes.dat64"].build_index("Name")
-        self.rr["Words.dat64"].build_index("Text")
+        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
+        self.rr["Words.dat64"].ensure_index("Text")
 
         self.tag_handlers = {}
         for key, func in self._HANDLERS.items():

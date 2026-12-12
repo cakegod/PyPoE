@@ -128,9 +128,9 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             return r
 
         console("Accessing additional data...")
-        self.rr[self._MAPPINS_FILE_NAME].build_index("WorldAreasKeys")
-        self.rr[self._ATLASNODE_FILE_NAME].build_index("Area2")
-        self.rr["MapSeries.dat64"].build_index("Id")
+        self.rr[self._MAPPINS_FILE_NAME].ensure_index("WorldAreasKeys")
+        self.rr[self._ATLASNODE_FILE_NAME].ensure_index("Area2")
+        self.rr["MapSeries.dat64"].ensure_index("Id")
         console("Found %s areas, processing..." % len(areas))
 
         for area in areas:

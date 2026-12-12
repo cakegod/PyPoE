@@ -116,7 +116,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         console("Found %s mods. Processing..." % len(mods))
 
         # Needed for localizing sell prices
-        self.rr["BaseItemTypes.dat64"].build_index("Id")
+        self.rr["BaseItemTypes.dat64"].ensure_index("Id")
 
         for mod in mods:
             data = OrderedDict()

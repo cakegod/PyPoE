@@ -109,7 +109,7 @@ class MasteryParser(parser.BaseParser):
             return r
 
         console("Accessing additional data...")
-        self.rr[self._PASSIVES_FILE_NAME].build_index("MasteryGroup")
+        self.rr[self._PASSIVES_FILE_NAME].ensure_index("MasteryGroup")
         console("Found %s masteries, processing..." % len(masteries))
 
         self._image_init(parsed_args)

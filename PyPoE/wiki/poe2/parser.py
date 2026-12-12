@@ -55,15 +55,13 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
-from PyPoE.wiki.lua_tokens import format_template_module
-from PyPoE.wiki.parser_base import ParserPrimitives, get_language
+from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
 from PyPoE.wiki.wikitext import (
     TemplateMatch,
     apply_simple_column_map,
     find_template,
-    format_template,
 )
 
 _ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
@@ -81,7 +79,6 @@ __all__ = [
     "strip_keywords",
 ]
 
-DEFAULT_INDENT = 32
 
 LanguageKey = str
 """Language name used as the key of per-language lookup tables."""
@@ -417,38 +414,6 @@ class WikiCondition:
 
     def tagsets_equal(page_value: str, new_value: str):
         return new_value and set(page_value.split(", ")) == set(new_value.split(", "))
-
-
-def format_result_rows(
-    parsed_args: BuilderOptions,
-    ordered_dict: Mapping[str, object],
-    template_name: str,
-    indent: int = DEFAULT_INDENT,
-) -> str:
-    """
-    Formats the given result rows as mediawiki template or module.
-
-    Parameters
-    ----------
-    parsed_args
-        argument parser argument containing the format argument
-    ordered_dict : OrderedDict
-        OrderedDict instance of the rows to format
-    template_name : str
-        name of the template
-    indent : int
-        number of spaces to use for indentation/padding up to the given size
-
-    Returns
-    -------
-    out : str
-        formatted string
-    """
-    if parsed_args.format == "template":
-        return format_template(ordered_dict, template_name, indent)
-    if parsed_args.format == "module":
-        return format_template_module(ordered_dict)
-    raise ValueError('Unknown output format "%s"' % parsed_args.format)
 
 
 def make_inter_wiki_links(string):

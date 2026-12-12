@@ -50,15 +50,18 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tokens import format_template_module
-from PyPoE.wiki.parser_base import ParserPrimitives, get_game_version, get_language
+from PyPoE.wiki.parser_base import (
+    ParserPrimitives,
+    format_result_rows,
+    get_game_version,
+    get_language,
+)
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import (
     TemplateMatch,
     apply_simple_column_map,
     compile_inter_wiki_rules,
     find_template,
-    format_template,
 )
 
 __all__ = [
@@ -72,8 +75,6 @@ __all__ = [
     "process_keywords",
     "strip_keywords",
 ]
-
-DEFAULT_INDENT = 32
 
 
 class TagHandlerCallable(Protocol):
@@ -1606,38 +1607,6 @@ def _page_text(page: object) -> str:
     if not isinstance(page, PageText):
         raise TypeError("Wiki page does not support reading its text")
     return page.text()
-
-
-def format_result_rows(
-    parsed_args: BuilderOptions,
-    ordered_dict: MutableMapping[str, object],
-    template_name: str,
-    indent: int = DEFAULT_INDENT,
-) -> str:
-    """
-    Formats the given result rows as mediawiki template or module.
-
-    Parameters
-    ----------
-    parsed_args
-        argument parser argument containing the format argument
-    ordered_dict : OrderedDict
-        OrderedDict instance of the rows to format
-    template_name : str
-        name of the template
-    indent : int
-        number of spaces to use for indentation/padding up to the given size
-
-    Returns
-    -------
-    out : str
-        formatted string
-    """
-    if parsed_args.format == "template":
-        return format_template(ordered_dict, template_name, indent)
-    if parsed_args.format == "module":
-        return format_template_module(ordered_dict)
-    raise ValueError('Unknown output format "%s"' % parsed_args.format)
 
 
 def make_inter_wiki_links(string: str) -> str:

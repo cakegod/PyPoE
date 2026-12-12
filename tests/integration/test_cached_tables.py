@@ -26,6 +26,15 @@ def test_cache_parses_real_tables(name, read_table, game_build):
         assert reader.table_rows == counts[TABLES.index(name)]
 
 
+def test_all_modifier_codes_have_names(read_table, game_specification):
+    table = read_table("Mods.dat")
+    for column in ("Domain", "GenerationType"):
+        field = game_specification["Mods.dat"].fields[column]
+        enum = getattr(game_specification.constants, field.enum)
+        codes = {mod[column] for mod in table}
+        assert codes <= {member.value for member in enum}
+
+
 @pytest.mark.slow
 def test_each_item_choice_renders_one_distinct_draft(poe_path, game_build, capsys, tmp_path):
     if game_build != DEFAULT_BUILD.value or download_needed(Path(poe_path)):

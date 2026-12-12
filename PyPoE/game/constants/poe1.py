@@ -581,61 +581,24 @@ class MOD_GENERATION_TYPE(IntEnumOverride):
     DEEPWATER_VOYAGE_PLANNER = 37
 
 
-# This maps mod domains to translation files. For each domain, we can specify
-# translation files for specific generation types, or a default translation file.
 MOD_TRANSLATION_MAP = {
-    MOD_DOMAIN.MONSTER: {
-        "default": "monster_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.CHEST: {
-        "default": "chest_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.AREA: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.ATLAS: {
-        "default": "atlas_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.LEAGUESTONE: {
-        "default": "leaguestone_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.DELVE_AREA: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.MAP_DEVICE: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.CRAFTED: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.HEIST_NPC: {
-        "default": "heist_equipment_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.PRIMORDIAL_ALTAR: {
-        "default": "primordial_altar_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.SENTINEL: {
-        "default": "sentinel_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.TEMPLAR_RELIC: {
-        "default": "sanctum_relic_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.TINCTURE: {
-        "default": "tincture_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.MAP_RELIC: {
-        "default": "atlas_relic_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.BREQUEL_GRAFT: {
-        "default": "graft_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.DEEPWATER_CHART: {
-        MOD_GENERATION_TYPE.DEEPWATER_VOYAGE_PLANNER: "deepwater_implicit_stat_descriptions.csd",
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.DEEPWATER_BORDER: {
-        "default": "deepwater_implicit_stat_descriptions.csd",
-    },
+    "MONSTER": "monster_stat_descriptions.csd",
+    "CHEST": "chest_stat_descriptions.csd",
+    "AREA": "map_stat_descriptions.csd",
+    "ATLAS": "atlas_stat_descriptions.csd",
+    "LEAGUESTONE": "leaguestone_stat_descriptions.csd",
+    "DELVE_AREA": "map_stat_descriptions.csd",
+    "MAP_DEVICE": "map_stat_descriptions.csd",
+    "CRAFTED": "map_stat_descriptions.csd",
+    "HEIST_NPC": "heist_equipment_stat_descriptions.csd",
+    "PRIMORDIAL_ALTAR": "primordial_altar_stat_descriptions.csd",
+    "SENTINEL": "sentinel_stat_descriptions.csd",
+    "TEMPLAR_RELIC": "sanctum_relic_stat_descriptions.csd",
+    "TINCTURE": "tincture_stat_descriptions.csd",
+    "MAP_RELIC": "atlas_relic_stat_descriptions.csd",
+    "BREQUEL_GRAFT": "graft_stat_descriptions.csd",
+    "DEEPWATER_CHART": "map_stat_descriptions.csd",
+    "DEEPWATER_BORDER": "deepwater_implicit_stat_descriptions.csd",
 }
 
 

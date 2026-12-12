@@ -91,6 +91,10 @@ def _pattern(value: str) -> str:
     return value
 
 
+def _enum_name(value: str) -> str:
+    return re.sub(r"[\s-]+", "_", value.strip().upper())
+
+
 def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     parser.add_argument(
         "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
@@ -155,9 +159,11 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             "--alternate", action="store_true", help="Export alternate passive skills"
         )
     elif kind == "mod":
-        selectors.add_argument("--domain", help="Filter by mod domain")
-        selectors.add_argument("--generation-type", help="Filter by mod generation type")
-        selectors.add_argument("--game-mode", help="Filter by game mode (PoE 1 only)")
+        selectors.add_argument("--domain", type=_enum_name, help="Mod group, e.g. item or tablet")
+        selectors.add_argument(
+            "--generation-type", type=_enum_name, help="Type, e.g. prefix or suffix"
+        )
+        selectors.add_argument("--game-mode", type=_enum_name, help="PoE 1 only, e.g. ruthless")
 
 
 def add_exports(kinds: argparse._SubParsersAction) -> None:

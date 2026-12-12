@@ -8,8 +8,11 @@ import pytest
 from PyPoE.cli.data_paths import DEFAULT_BUILD
 from PyPoE.cli.export import _SELECTORS, _command
 from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.game.constants import poe1, poe2
 from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
+from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationWarning
+from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
 from PyPoE.wiki.selection import TableSelection
 
@@ -42,6 +45,53 @@ def test_indexed_selection_uses_the_cli_ids_in_order(kind):
     name = builder.parser_class.table_name
     source = SimpleNamespace(rr={name: table}, table_name=name, export=lambda args, rows: rows)
     assert builder.action(source, args) == [[2], [1]]
+
+
+def _filter_mods(rows, *options):
+    args = _parser().parse_args(["export", "mod", *options])
+    builder = _command(args)
+    assert issubclass(builder.parser_class, TableSelection)
+    name = builder.parser_class.table_name
+    source = SimpleNamespace(rr={name: rows}, table_name=name, export=lambda args, rows: rows)
+    return builder.action(source, args)
+
+
+@pytest.mark.parametrize(
+    ("build", "tablet", "vault"),
+    [("0.5.5.10", 34, 36), ("1.0.0.1", 36, 38), ("1.0.0.2.8", 36, 38)],
+)
+def test_mod_filters_and_stat_text_use_the_selected_client(build, tablet, vault):
+    field = load_for_poe2_patch(build)["Mods.dat"].fields["Domain"]
+    assert field.enum
+    domain = getattr(poe2, field.enum)
+    rows = [{"Domain": domain(number)} for number in (tablet, vault)]
+    assert _filter_mods(rows, "--domain", "tablet") == rows[:1]
+    assert _filter_mods(rows, "--domain", "Vault Key") == rows[1:]
+    assert get_mod_translation_file(rows[0], poe2) == "tablet_stat_descriptions.csd"
+    assert get_mod_translation_file(rows[1], poe2) == "stat_descriptions.csd"
+
+
+def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation():
+    rows = [
+        {"GameMode": mode, "GenerationType": generation}
+        for mode in poe1.GAME_MODES
+        for generation in (poe1.MOD_GENERATION_TYPE.PREFIX, poe1.MOD_GENERATION_TYPE.SUFFIX)
+    ]
+    assert _filter_mods(rows, "--game", "1", "--game-mode", "all") == rows
+    selected = _filter_mods(
+        rows, "--game", "1", "--game-mode", "ruthless", "--generation-type", "suffix"
+    )
+    assert selected == [rows[1], rows[5]]
+
+
+def test_chart_translation_depends_on_generation():
+    mod = {
+        "Domain": poe1.MOD_DOMAIN.DEEPWATER_CHART,
+        "GenerationType": poe1.MOD_GENERATION_TYPE.PREFIX,
+    }
+    assert get_mod_translation_file(mod, poe1) == "map_stat_descriptions.csd"
+    mod["GenerationType"] = poe1.MOD_GENERATION_TYPE.DEEPWATER_VOYAGE_PLANNER
+    assert get_mod_translation_file(mod, poe1) == "deepwater_implicit_stat_descriptions.csd"
 
 
 @pytest.mark.parametrize(

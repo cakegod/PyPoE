@@ -343,78 +343,7 @@ class RARITY(Enum, metaclass=IntEnumMetaOverride):
 
 
 class MOD_DOMAIN(IntEnumOverride):
-    """
-    Representation of mod domains.
-
-    This constant is primarily used in relation to Mods.dat.
-
-    Attributes
-    ----------
-    ITEM
-        Generic item domain (but excluding items that have their own domain)
-    FLASK
-        Flask and charm domain
-    MONSTER
-        Monster domain
-    CHEST
-        Chest domain, i.e. strongboxes or other type of chest-like
-        containers
-    STRONGBOX
-        Seems to be for strongboxes? ^CHEST for regular chests?
-    AREA
-        Area domain, i.e. for the various zones of Path of Exile 2
-    SANCTUM_RELIC
-        Domain for sanctum relicts
-    CRAFTED
-        Domain for crafted mods
-    MISC
-        Miscellaneous domain for jewel stuff, item limits, corruptions, etc
-    ATLAS
-        Atlas domain for modifiers that appear when using a sextant orb on the
-        atlas
-    LEAGUESTONE
-        Leaguestone domain for modifiers that appear on league stones
-    MAP_DEVICE
-        For implicit modifiers that can be applied through the map device
-        For example, vaal fragments or soul flasks
-    DUMMY
-        TODO
-    DELVE_AREA
-        For modifiers appearing on delve areas
-    SYNTHESIS_A
-        TODO
-    SYNTHESIS_GLOBALS
-        Synthesis global modifiers for areas
-    SYNTHESIS_BONUS
-        Synthesis modifiers that grant a bonus to other modifiers
-    AFFLICTION_JEWEL
-        Modifiers for the affliction jewels
-    HEIST_AREA
-        TODO
-    HEIST_NPC
-        TODO
-    HEIST_TRINKET
-        TODO
-    VEILED
-        TODO
-    DESECRATED
-        Domain for abyss desecrated modifiers
-    EXPEDITION_RELIC
-        TODO
-    SENTINEL
-        TODO
-    MEMORY_LINE
-        TODO
-    TABLET
-        Domain for tablets
-    ULTIMATUM_KEY
-        Domain for ultimatum keys
-    VAULT_KEY
-        Domain for reliquary vault keys
-    INCURSION_LIMB
-        Domain for limbs from Atziri's Temple
-    UNDEFINED
-    """
+    """Modifier domains in PoE 2 since 1.0."""
 
     ITEM = 1
     FLASK = 2
@@ -444,15 +373,28 @@ class MOD_DOMAIN(IntEnumOverride):
     WATCHSTONE = 26
     VEILED = 27
     DESECRATED = 28
-    EXPEDITION_RELIC = 29
-    # 30 is unused
-    SENTINEL = 31
-    MEMORY_LINE = 32
-    SANCTIFIED_RELIC = 33
-    TABLET = 34
-    ULTIMATUM_KEY = 35
-    VAULT_KEY = 36
-    INCURSION_LIMB = 37
+    REFORGED = 29
+    CONQUERORS = 30
+    EXPEDITION_RELIC = 31
+    SENTINEL = 33
+    MEMORY_LINE = 34
+    SANCTIFIED_RELIC = 35
+    TABLET = 36
+    ULTIMATUM_KEY = 37
+    VAULT_KEY = 38
+    INCURSION_LIMB = 39
+    ASSASSIN_COIN = 40
+
+
+# 1.0 inserted Reforged and Conquerors before Expedition, then added Assassin Coins.
+MOD_DOMAIN_0_5 = IntEnumOverride(
+    "MOD_DOMAIN_0_5",
+    {
+        domain.name: domain.value - 2 if domain >= MOD_DOMAIN.EXPEDITION_RELIC else domain.value
+        for domain in MOD_DOMAIN
+        if domain not in (MOD_DOMAIN.REFORGED, MOD_DOMAIN.CONQUERORS, MOD_DOMAIN.ASSASSIN_COIN)
+    },
+)
 
 
 class MOD_GENERATION_TYPE(IntEnumOverride):
@@ -546,48 +488,20 @@ class MOD_GENERATION_TYPE(IntEnumOverride):
     AZMERI_EMPOWERED_MONSTER = 34
 
 
-# This maps mod domains to translation files. For each domain, we can specify
-# translation files for specific generation types, or a default translation file.
 MOD_TRANSLATION_MAP = {
-    MOD_DOMAIN.MONSTER: {
-        "default": "monster_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.CHEST: {
-        "default": "chest_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.STRONGBOX: {
-        "default": "chest_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.AREA: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.SANCTUM_RELIC: {
-        "default": "sanctum_relic_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.CRAFTED: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.ATLAS: {
-        "default": "atlas_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.LEAGUESTONE: {
-        "default": "leaguestone_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.MAP_DEVICE: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.DELVE_AREA: {
-        "default": "map_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.HEIST_NPC: {
-        "default": "heist_equipment_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.SENTINEL: {
-        "default": "sentinel_stat_descriptions.csd",
-    },
-    MOD_DOMAIN.TABLET: {
-        "default": "tablet_stat_descriptions.csd",
-    },
+    "MONSTER": "monster_stat_descriptions.csd",
+    "CHEST": "chest_stat_descriptions.csd",
+    "STRONGBOX": "chest_stat_descriptions.csd",
+    "AREA": "map_stat_descriptions.csd",
+    "SANCTUM_RELIC": "sanctum_relic_stat_descriptions.csd",
+    "CRAFTED": "map_stat_descriptions.csd",
+    "ATLAS": "atlas_stat_descriptions.csd",
+    "LEAGUESTONE": "leaguestone_stat_descriptions.csd",
+    "MAP_DEVICE": "map_stat_descriptions.csd",
+    "DELVE_AREA": "map_stat_descriptions.csd",
+    "HEIST_NPC": "heist_equipment_stat_descriptions.csd",
+    "SENTINEL": "sentinel_stat_descriptions.csd",
+    "TABLET": "tablet_stat_descriptions.csd",
 }
 
 

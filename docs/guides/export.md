@@ -49,6 +49,9 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
   Choose a new folder. Missing artwork may download from the game servers.
 - To save separate drafts, quote each name and use
   `pypoe export item "Crude Bow" "Shortbow" --split -o bows`.
+- To save modifiers for one group, use `pypoe export mod --domain tablet -o tablets.wiki`.
+  You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
+  list with `--generation-type prefix` or `--generation-type suffix`.
 - For a local batch, use `pypoe export all -o pages` with an empty folder.
   This writes thousands of files. Omit `-o pages` to render and print a summary.
 

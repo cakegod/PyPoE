@@ -347,14 +347,15 @@ page hash also checks these edits.
 | `0f537b3a` | Retire the patch-server client |
 | `d90d1dd5` | Delete `murmur2_32` and `_colorize_rgba` |
 | `d370e51c` | Move the inter-wiki rules out of `poe1/parser.py` |
+| `6be10231` | Delete three unused PoE 1 formulas |
 
 | Measure | Before | After |
 | --- | ---: | ---: |
-| `PyPoE/` | 82,434 | 80,214 |
+| `PyPoE/` | 82,434 | 80,146 |
 | `tools/` | 1,177 | 1,178 |
-| **Total** | **83,611** | **81,392** |
+| **Total** | **83,611** | **81,324** |
 | PoE 1 layer | 7,564 | 7,548 |
-| Suite | 751 passed, 59 skipped | 723 passed, 59 skipped |
+| Suite | 750 passed, 59 skipped | 723 passed, 59 skipped |
 
 | Module | Before | After |
 | --- | ---: | ---: |
@@ -372,7 +373,8 @@ two private image re-exports, and two unused item regex constants. The PoE 1
 layer also lost three no-op conflict methods (one named `_conflict_none` rule
 keeps the warning suppression) and one one-call PSG wrapper. The retired
 `murmur2_32` lost its only caller with the patch client; private
-`_colorize_rgba` had only a test caller.
+`_colorize_rgba` had only a test caller. `armour_damage_reduction`,
+`chance_to_hit` and `chance_to_evade` had no production reader and no test.
 
 ### Retired product features
 

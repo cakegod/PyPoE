@@ -1897,6 +1897,22 @@ p.table_skill_quality_stats = m_cargo.declare_factory{data=tables.skill_quality_
 
 p.expand_compact_gem = expand_compact_gem
 
+-- Only the main Item card calls this, after the tables have been expanded.
+-- These attributes let a bot verify the real rendered variant before saving.
+function p.decorate_gem(infobox, args)
+    infobox:attr('data-gem-format', args.gem_format)
+        :attr('data-gem-effect-id', args.gem_effect_id)
+        :attr('data-gem-level-count', args.gem_level_count)
+    local cover = args.skill_card_cover
+    if not cover or not cover:match('^[^%[%]{}|:#/]+%.png$') then return end
+    local file = mw.title.makeTitle(6, cover)
+    if file and file.file and file.file.exists then
+        infobox:tag('span'):addClass('gem-skill-cover')
+            :wikitext(string.format('[[%s|360px|link=|alt=]]', file.prefixedText))
+        args._has_gem_cover = true
+    end
+end
+
 function p.process_skill_data(tpl_args)
     _process_skill_data(tpl_args)
 end

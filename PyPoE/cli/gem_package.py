@@ -165,6 +165,8 @@ def export_gem_package(args: argparse.Namespace) -> int:
                         )
                         if i == 0 and art.field == "skill_card_icon":
                             data["skill_icon"] = stem
+                        elif i == 0 and art.field == "skill_card_cover":
+                            data[art.field] = art.filename
             (package / filename).write_text(format_item_infobox(data) + "\n", encoding="utf-8")
             manifest.append({"infobox": filename, "effect": skill_id, "images": images})
         (package / "manifest.json").write_text(

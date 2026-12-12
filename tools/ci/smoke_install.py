@@ -19,6 +19,9 @@ def main():
     for resource in (
         "resources/poe2/poe2db_uniques.json",
         "resources/poe2/custom_descriptions.txt",
+        "wiki/poe2/site/Item.lua",
+        "wiki/poe2/site/Skill.lua",
+        "wiki/poe2/site/gem-sections.css",
         "game/schemas/generator/template.py",
     ):
         assert resources.joinpath(*resource.split("/")).is_file(), f"Missing {resource}"
@@ -32,6 +35,7 @@ def main():
         for command in (
             ("pypoe", "--version"),
             ("pypoe", "update", "--help"),
+            ("pypoe", "update", "site"),
             ("pypoe", "data", "--help"),
             ("pypoe", "export", "--help"),
             ("pypoe", "settings", "--help"),

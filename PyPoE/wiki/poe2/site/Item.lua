@@ -431,6 +431,9 @@ function h.make_main_infobox(tpl_args)
                     :done()
             :done()
 
+        if tpl_args._gem_tables_expanded and tpl_args._infobox_container == 'infobox' then
+            h.skill_module().decorate_gem(infobox, tpl_args)
+        end
         h.add_to_infobox_from_map(tpl_args, infobox, c.item_infobox_groups)
     end
 
@@ -3595,7 +3598,7 @@ local function _main(tpl_args)
     end
 
     local out = tostring(container)
-    if tpl_args._has_gem_section_labels then
+    if tpl_args._has_gem_section_labels or tpl_args._has_gem_cover then
         out = mw.getCurrentFrame():extensionTag{
             name = 'templatestyles',
             args = {src = 'Template:Item/gem-sections.css'},

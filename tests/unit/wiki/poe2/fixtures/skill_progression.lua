@@ -135,6 +135,24 @@ package.preload['Module:Cargo'] = function()
 end
 
 local skill = dofile(arg[1])
+assert(loadfile(arg[2])) -- compile the entire Item module
+local art = {gem_format='3', gem_effect_id='Variant', gem_level_count='20'}
+local box = html('span')
+local attrs = {}
+box.attr = function(self, key, value) attrs[key] = value; return self end
+mw.title.makeTitle = function(namespace, name)
+    assert(namespace == 6)
+    return {prefixedText='File:' .. name, file={exists=name == 'Thunder.png'}}
+end
+for _, cover in ipairs({'Missing.png', 'Thunder.png|x', '[[Other]].png'}) do
+    art.skill_card_cover = cover
+    skill.decorate_gem(box, art)
+    assert(not art._has_gem_cover and #box.children == 0)
+end
+art.skill_card_cover = 'Thunder.png'
+skill.decorate_gem(box, art)
+assert(art._has_gem_cover and tostring(box):find('[[File:Thunder.png|360px|link=|alt=]]', 1, true))
+assert(attrs['data-gem-format']=='3' and attrs['data-gem-effect-id']=='Variant' and attrs['data-gem-level-count']=='20')
 local function args(overrides)
     local base = {page = 'Cast on Critical', c1_header = 'Energy', c1_abbr = 'Energy', c1_pattern_value = '%d%%'}
     for key, value in pairs(overrides) do base[key] = value end

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import DEFAULT_BUILD, resolve_data_root
-from PyPoE.cli.settings import config
+from PyPoE.cli.settings import SETTINGS, config
 from PyPoE.game import constants, schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
@@ -88,7 +88,9 @@ def schema_version(game: int, override: str | None) -> constants.VERSION:
     if game == 2:
         return constants.VERSION.POE2
     saved = constants.VERSION[config.get("version")]
-    return constants.VERSION.STABLE if saved == constants.VERSION.POE2 else saved
+    return (
+        constants.VERSION[SETTINGS["version"].default] if saved == constants.VERSION.POE2 else saved
+    )
 
 
 def _search_schema(args: Namespace, version: constants.VERSION) -> Specification:

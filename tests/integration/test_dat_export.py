@@ -27,9 +27,8 @@ def test_reader_and_specification():
 
 
 def test_json_export_path(tmp_path, exporter_cli):
-    for key, value in (("version", "GENERATED"), ("ggpk_path", ROOT)):
-        result = exporter_cli("settings", "set", key, value)
-        assert result.returncode == 0, result.stdout + result.stderr
+    result = exporter_cli("settings", "set", "ggpk_path", ROOT)
+    assert result.returncode == 0, result.stderr
 
     target = tmp_path / "itemclasses.json"
     result = exporter_cli("export", "table", TABLE, "--game", "1", "-o", target)
@@ -87,3 +86,14 @@ def test_missing_later_table_leaves_no_partial_json(tmp_path, exporter_cli):
         assert not result.stdout
         assert target.read_bytes() == b"previous export"
         assert not list(tmp_path.glob("*.part"))
+
+
+def test_poe1_uses_generated_schema_by_default_but_respects_explicit_choices(exporter_cli):
+    args = ("export", "table", TABLE, "--game", "1", "--data-dir", ROOT)
+    assert exporter_cli(*args).returncode == 0
+    assert exporter_cli("settings", "set", "version", "STABLE").returncode == 0
+    legacy = exporter_cli(*args)
+    assert legacy.returncode == 1 and "STABLE" in legacy.stderr
+    assert exporter_cli(*args, "--schema", "generated").returncode == 0
+    assert exporter_cli("settings", "set", "version", "POE2").returncode == 0
+    assert exporter_cli(*args).returncode == 0

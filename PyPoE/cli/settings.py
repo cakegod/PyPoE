@@ -38,8 +38,8 @@ SETTINGS = {
     "poe2_data_dir": Setting("PoE 2 game or downloaded build folder"),
     "ggpk_path": Setting("PoE 1 game folder"),
     "version": Setting(
-        "Default table format",
-        VERSION.DEFAULT.name,
+        "Default PoE 1 table schema",
+        VERSION.GENERATED.name,
         ("STABLE", "GENERATED", "ALPHA", "BETA", "POE2"),
     ),
     "distributor": Setting(

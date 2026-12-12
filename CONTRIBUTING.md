@@ -30,7 +30,7 @@ This export uses the [small PoE 1 fixture](tests/fixtures/minimal_data/README.md
 and works without a game install.
 
 ```sh
-uv run --locked pypoe export table ItemClasses --game 1 --schema generated --data-dir tests/fixtures/minimal_data -o items.json
+uv run --locked pypoe export table ItemClasses --game 1 --data-dir tests/fixtures/minimal_data -o items.json
 ```
 
 To test against full tables, set `PYPOE_DATA_DIR` to the game data directory

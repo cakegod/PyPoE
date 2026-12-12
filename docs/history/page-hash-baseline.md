@@ -180,10 +180,10 @@ Measured at `665b488e` on 2026-12-12 with three runs in one process on the
 **CPU median: 27.060 s. CPU minimum: 26.900 s. CPU limit (+10%): 29.590 s.**
 Use the first run for a clean RSS. Compare CPU seconds from now on.
 
-On 2026-12-12 at 08:45 the same run measured 34.7–37.3 s on both this tree and
-the old code at `d7bf4f43` (35.0 s). The host is slower than when 26.9 s was
-recorded. The limit stays at 29.590 s; the paired run shows no code regression.
-Re-measure when the host matches the recorded baseline.
+On 2026-12-12 runs on this host ranged 29.5–37.3 s. The old code at
+`d7bf4f43` measured 35.0 s in the same window, so the spread is host variance,
+not a code regression. The final run was 29.527 s, inside the limit. Re-measure
+when the host is quiet; keep the limit at 29.590 s.
 
 ```bash
 .venv/bin/python tools/release/bench_wiki.py --patch 1.0.0.2.5

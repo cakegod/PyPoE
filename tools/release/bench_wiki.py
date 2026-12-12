@@ -1,15 +1,14 @@
-"""Measure repeated PoE 2 exports and compare their page digests.
-
-Run ``python tools/release/bench_wiki.py --patch BUILD`` with a local build.
-Pass ``--runs N`` to set the sample size. Other options go to ``pypoe export all``."""
+"""Time repeated PoE 2 exports and verify that the rendered pages match."""
 
 from __future__ import annotations
 
+import argparse
 import io
+import re
 import statistics
 import sys
 import time
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 
 from PyPoE.cli.frontend import main_cli
@@ -25,10 +24,7 @@ class _Run:
     wall: float
     cpu: float
     rss_mb: float
-    pages: int
-    failures: int
-    sha256: str
-    bytes: int
+    digest: batch.PageDigest
     rc: int
 
 
@@ -37,73 +33,60 @@ def _run_once(args: list[str]) -> _Run:
     cpu_start = time.process_time()
     wall_start = time.perf_counter()
     try:
-        with (
-            batch.capture_pages() as result,
-            redirect_stdout(io.StringIO()),
-            redirect_stderr(io.StringIO()),
-        ):
-            rc = main_cli(["export", "all", *args])
-    finally:
+        # Keep errors visible even when the summary goes to the benchmark.
+        with batch.capture_pages() as digest, redirect_stdout(io.StringIO()):
+            rc = main_cli(["--quiet", "export", "all", *args])
         wall = time.perf_counter() - wall_start
         cpu = time.process_time() - cpu_start
+        return _Run(wall, cpu, rss.peak, digest, rc)
+    finally:
         rss.stop()
 
-    return _Run(
-        wall=wall,
-        cpu=cpu,
-        rss_mb=rss.peak,
-        pages=result.pages,
-        failures=result.failures,
-        sha256=result.sha256,
-        bytes=result.byte_count,
-        rc=rc,
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Other options go to pypoe export all. Use --patch BUILD or --data-dir DIR.",
+        allow_abbrev=False,
     )
+    parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")
+    parser.add_argument("--expect-sha256", metavar="HASH", help="Compare against a previous export")
+    options, args = parser.parse_known_args(argv)
+    if options.runs < 1:
+        parser.error("--runs must be at least 1")
+    expected = options.expect_sha256
+    if expected is not None and not re.fullmatch("[0-9a-fA-F]{64}", expected):
+        parser.error("--expect-sha256 needs a 64-digit hexadecimal page digest")
 
-
-def _main(argv: list[str]) -> int:
-    runs = 3
-    if "--runs" in argv:
-        index = argv.index("--runs")
-        runs = int(argv[index + 1])
-        del argv[index : index + 2]
-
-    results: list[_Run] = []
-    for number in range(1, runs + 1):
-        result = _run_once(argv)
-        results.append(result)
+    cpus = []
+    walls = []
+    for number in range(1, options.runs + 1):
+        run = _run_once(args)
+        digest = run.digest
         print(
-            "BENCH run=%d wall=%.3f cpu=%.3f rss_mb=%.1f pages=%d failures=%d "
-            "bytes=%d sha256=%s rc=%d"
-            % (
-                number,
-                result.wall,
-                result.cpu,
-                result.rss_mb,
-                result.pages,
-                result.failures,
-                result.bytes,
-                result.sha256,
-                result.rc,
-            ),
+            f"BENCH run={number} wall={run.wall:.3f} cpu={run.cpu:.3f} rss_mb={run.rss_mb:.1f} "
+            f"pages={digest.pages} failures={digest.failures} bytes={digest.byte_count} "
+            f"sha256={digest.sha256} rc={run.rc}",
             flush=True,
         )
+        if run.rc or digest.failures or not digest.pages:
+            print("Export failed or returned no pages.", file=sys.stderr)
+            return 1
+        expected = expected or digest.sha256
+        if digest.sha256 != expected.lower():
+            print(f"Page digest changed. Expected {expected}.", file=sys.stderr)
+            return 1
+        cpus.append(run.cpu)
+        walls.append(run.wall)
 
-    cpus = [result.cpu for result in results]
-    minimum = min(cpus)
-    passed = minimum <= CPU_LIMIT
+    median = statistics.median(cpus)
+    passed = median <= CPU_LIMIT
     print(
-        "BENCH_MEDIAN cpu=%.3f min=%.3f runs=%d" % (statistics.median(cpus), minimum, len(cpus)),
-        flush=True,
+        f"BENCH_MEDIAN cpu={median:.3f} min={min(cpus):.3f} runs={len(cpus)} "
+        f"wall={statistics.median(walls):.3f}"
     )
-    print(
-        "BENCH_GUARD baseline=%.3f limit=%.3f passed=%s" % (BASELINE_CPU, CPU_LIMIT, passed),
-        flush=True,
-    )
-    return 0 if passed and all(result.rc == 0 and result.failures == 0 for result in results) else 1
-
-
-def main(argv=None) -> int:
-    return _main(list(sys.argv[1:] if argv is None else argv))
+    print(f"BENCH_GUARD baseline={BASELINE_CPU:.3f} limit={CPU_LIMIT:.3f} passed={passed}")
+    return int(not passed)
 
 
 if __name__ == "__main__":

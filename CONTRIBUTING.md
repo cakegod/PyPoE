@@ -46,8 +46,11 @@ uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_spe
 
 Keep the offline tests independent of the cache. To compare export performance,
 run `uv run --locked python tools/release/bench_wiki.py --patch 1.0.0.2.8 --runs 3`
-on each revision on the same host. Compare median times and peak memory.
-Check page counts, bytes and SHA-256 before accepting a speedup.
+on each revision on the same host. The benchmark checks the rendered titles
+and text across runs, without writing the pages to disk. Pass
+`--expect-sha256 HASH` with the first revision's digest to check the second.
+Compare median times and peak memory. A failed or empty export, a digest
+change or a median CPU time above the printed limit fails the check.
 
 ## Update a data source
 

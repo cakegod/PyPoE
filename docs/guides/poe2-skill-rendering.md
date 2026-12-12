@@ -17,6 +17,18 @@ change the Cargo keys without auditing consumers. The main and inline item
 cards also have different output contracts; one is not a drop-in cache of the
 other.
 
+## Fast offline edits
+
+Run `pypoe gem check` once after downloading a build. It always reads client
+records and, if there are no errors, also indexes rendered infoboxes for base
+IDs and unambiguous base names. `pypoe gem export "Ice Nova"` can then print
+one without loading the game tables. A cold lookup also saves its own result.
+This speeds up editing, **not verification**: review flags still apply. The
+optional `gem-exports.sqlite3` next to the download manifest can be deleted.
+The cache key includes the build, language, manifest and local bundle and
+exporter file stamps. `--debug`, explicit `--data-dir` and packages with `-o`
+bypass it. A changed input or uncached variant requires a fresh render.
+
 ## Compact gem infobox and art package
 
 ```sh
@@ -49,11 +61,16 @@ replaces the repetitive level flags and numeric fields:
     |gem_format = 2
     |name = Falling Thunder
     |gem_levels =
-        level ; level_requirement ; cost_amounts ; damage_multiplier
-        1     ; 0                 ; 11           ; 140
-        2     ; 3                 ; 13           ; 154
+        level; level_requirement; cost_amounts; damage_multiplier
+        1 ; 0 ; 11 ; 140
+        2 ; 3 ; 13 ; 154
 }}
 ```
+
+The header is a legend; number columns line up with one another, not the
+longest label. In named stat fields a `<br>` can be followed by a newline and
+indentation. Keep `gem_level_text` to one physical row per level, including
+any `<br>` inside its text. Do not wrap ordinary prose with leading spaces.
 
 A blank cell means not specified; `0` is an actual zero. A comma-separated
 list within `cost_amounts` is one cell. The other optional tables are:
@@ -185,6 +202,32 @@ baseline. Never overwrite the previous report during the check.
 3. If approved, deploy both backward-compatible readers and the stylesheet
    before converting articles. Roll back articles to their original `Item`
    syntax **before** reverting the readers. There is no flat gem export mode.
+
+### Bulk migration plan (not a command)
+
+The ordinary item updater is not a gem migration tool. Do not loop over the
+publisher or run one client startup per gem. Prepare **one reviewable plan**:
+
+1. Load the verified build once. Enumerate the audited metadata/effect/variant
+   identities, not localized names. Batch-read article revisions and redirects
+   through the wiki API. Separate missing articles, ambiguous matches, flagged
+   records, and placeholders from proposed edits. Diff only owned arguments of
+   exactly one matched `Item`; retain other fields and surrounding article text.
+2. Collect inventory icons, primary/secondary skill icons and hover covers.
+   Reuse one client reader, decode each distinct path once and record the
+   build, path, target, content hash and dimensions. Resolve redirects, check
+   `imageinfo` and search existing files by SHA-1 before proposing uploads.
+   Hold name collisions, alternate encodings and uncertain art associations
+   for review. Never infer a cover from a similar name. Confirm bot approval,
+   attribution and asset licensing with admins. A package includes cover PNGs,
+   but the card needs an agreed optional display field and missing-image
+   fallback in the sandbox; uploads alone do not enable covers.
+3. After the reader pilot, upload only approved missing files without overwrite,
+   verify their hashes, then save the corresponding reviewed articles with a
+   base revision guard. Start with a handful of different gem types. Verify
+   actual rendered cards, links and stored Cargo rows after jobs drain. Batch
+   the remainder with `maxlag`, backoff and a resumable log of old/new revision
+   IDs. Skip conflicts, stop on unexpected output and retain rollback snapshots.
 
 ## Sandbox pilot: progression columns by stat ID
 

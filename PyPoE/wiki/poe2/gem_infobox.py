@@ -140,6 +140,21 @@ def gem_table_rows(key: str, block: str) -> list[list[str]]:
 
 def _aligned_table(key: str, value: str) -> str:
     rows = gem_table_rows(key, value)
+    if key == "gem_levels" and len(rows) > 1:
+        # Long field names are a legend, not a minimum width for each number.
+        header, *body = rows
+        widths = [max(map(len, column)) for column in zip(*body, strict=True)]
+        return "\n".join(
+            [
+                "; ".join(header),
+                *(
+                    " ; ".join(
+                        cell.rjust(width) for cell, width in zip(row, widths, strict=True)
+                    ).rstrip()
+                    for row in body
+                ),
+            ]
+        )
     widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
     return "\n".join(
         " ; ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip()
@@ -155,6 +170,12 @@ def format_gem_infobox(data: Mapping[str, object]) -> str:
             continue
         if key in GEM_TABLES:
             formatted[key] = "\n" + indent(_aligned_table(key, value), " " * 8)
+        elif re.fullmatch(
+            r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key
+        ):
+            # Preserve authored newlines (leading spaces can change MediaWiki markup).
+            if "\n" not in value.strip():
+                formatted[key] = "\n" + indent(value.strip().replace("<br>", "<br>\n"), " " * 8)
         elif re.fullmatch(r"skill_section[1-9]\d*_text", key):
             formatted[key] = "\n" + indent(value.lstrip("\n"), " " * 8)
     return format_template(formatted, "Item", 0, parameter_indent=4) + "\n"

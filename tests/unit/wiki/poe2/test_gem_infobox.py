@@ -1,5 +1,6 @@
 import pytest
 
+from PyPoE.wiki.poe2.gem_comparison import projection_fields
 from PyPoE.wiki.poe2.gem_infobox import compact_gem, format_gem_infobox, gem_table_rows
 from PyPoE.wiki.wikitext import find_template
 
@@ -60,9 +61,10 @@ def test_indented_export_keeps_item_arguments_and_wiki_markup():
         start = text.index(f"    |{block} =\n")
         header, row = text[start:].splitlines()[1:3]
         assert header.startswith(" " * 8) and row.startswith(" " * 8)
-        assert [idx for idx, ch in enumerate(header) if ch == ";"] == [
-            idx for idx, ch in enumerate(row) if ch == ";"
-        ]
+        if block == "gem_levels":
+            assert row == "        1 ; 0"
+        else:
+            assert header.index(";") == row.index(";")
         assert [cell.strip() for cell in header.split(";")] == first
         assert [cell.strip() for cell in row.split(";")] == second
     assert (
@@ -108,3 +110,14 @@ def test_other_tables_preserve_order_and_leave_multiline_wikitext_named():
         ["1", "2", "negative_+%", "-250"],
         ["1", "1", "empty_bonus", "0"],
     ]
+
+
+def test_stat_breaks_and_numeric_alignment_preserve_projection():
+    data = {
+        "quality_type1_stat_text": "First<br>[[Second|2]]",
+        "gem_levels": "level; level_requirement; cost_amounts\n1; ; 0\n10; 36; 15",
+    }
+    text = format_gem_infobox(data)
+    assert "        First<br>\n        [[Second|2]]" in text
+    assert "         1 ;    ;  0\n        10 ; 36 ; 15" in text
+    assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)

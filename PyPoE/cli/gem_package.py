@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from PyPoE.cli import gem_cache
 from PyPoE.cli.card_art import CdnFileSystem
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import resolve_data_root
@@ -14,7 +15,6 @@ from PyPoE.wiki.parser_base import decode_dds, get_language
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, format_gem_infobox
 from PyPoE.wiki.poe2.gem_source import gem_variants, select_gem
-from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.runner import BuilderCommand
 
@@ -34,6 +34,16 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 def export_gem_package(args: argparse.Namespace) -> int:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    language = get_language()
+    version = None
+    query = gem_cache.query_key(args.gem, args.effect)
+    if not (args.output or args.data_dir or args.debug):
+        version = gem_cache.fingerprint(root, args.patch.value, language)
+        if cached := gem_cache.read(root, version, query):
+            print(cached)
+            return 0
+    from PyPoE.wiki.poe2.items import ItemsParser
+
     digest = pinned_index_sha256(root, args.patch)
     output = args.output.expanduser() if args.output else None
     if output and (output.exists() or output.is_symlink()):
@@ -42,7 +52,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent if output else None) as temp:
         temp = Path(temp)
-        context = DataContext(str(root), get_language(), args.patch)
+        context = DataContext(str(root), language, args.patch)
         if output:
             context.file_system = CdnFileSystem(
                 root, temp / "bundles", FetchGame.POE2.cdn_url(args.patch)
@@ -69,7 +79,9 @@ def export_gem_package(args: argparse.Namespace) -> int:
         if not selected:
             raise ValueError(f"No exportable gem infobox for {args.gem!r}")
         if not output:
-            print("\n\n".join(format_gem_infobox(data).rstrip() for data in selected))
+            text = "\n\n".join(format_gem_infobox(data).rstrip() for data in selected)
+            gem_cache.store(root, version, {query: text})
+            print(text)
             return 0
         fs = context.file_system
         package = temp / "package"

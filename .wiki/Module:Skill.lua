@@ -1105,6 +1105,13 @@ local function expand_compact_gem(args)
     if args.gem_format ~= '1' and args.gem_format ~= '2' then
         error('Unsupported gem_format: ' .. args.gem_format, 2)
     end
+    -- Ignore editor indentation after explicit line breaks, including in Cargo.
+    for key, value in pairs(args) do
+        if type(key) == 'string' and type(value) == 'string' and
+           (key == 'stat_text' or key == 'static_stat_text' or key:match('^quality_type%d+_stat_text$') or key:match('^level%d+_stat_text$')) then
+            args[key] = value:gsub('<br>\r?\n[ \t]*', '<br>')
+        end
+    end
     local allowed, seen = {}, {}
     for _, field in pairs(tables.progression.fields) do
         if field.name and (field.type == 'Integer' or field.type == 'Float' or field.name == 'cost_amounts') then

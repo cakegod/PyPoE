@@ -1,0 +1,95 @@
+"""Disposable, local wikitext index. Never used for verification or artwork."""
+
+import hashlib
+import json
+import os
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from PyPoE import DIR, __version__
+from PyPoE.cli.fetch import load_manifest
+from PyPoE.game.storage.bundle import Index
+
+
+def _stamp(folder: Path) -> bytes:
+    # scandir avoids constructing and stat-ing every Path twice on each hit.
+    with os.scandir(folder) as files:
+        entries = sorted(files, key=lambda entry: entry.name)
+    digest = hashlib.sha256()
+    for entry in entries:
+        if entry.name == "__pycache__":
+            continue
+        if entry.is_symlink():
+            raise OSError("Cannot fingerprint linked inputs")
+        if entry.is_dir(follow_symlinks=False):
+            digest.update(_stamp(Path(entry.path)))
+        elif entry.is_file():
+            st = entry.stat()
+            digest.update(repr((entry.path, st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
+    return digest.digest()
+
+
+def fingerprint(root: Path, build: str, language: str) -> str | None:
+    """Only reuse a downloaded build while both inputs and exporter are unchanged."""
+    try:
+        path = root / "manifest.json"
+        manifest = load_manifest(path)
+        if not manifest or manifest.patch.value != build or Index.PATH not in manifest.files:
+            return None
+        if (root / "Data").exists() or (root / "Content.ggpk").exists():
+            return None
+        key = hashlib.sha256(path.read_bytes())
+        key.update(repr((build, language, __version__)).encode())
+        key.update(_stamp(root / "Bundles2"))
+        key.update(_stamp(Path(DIR)))
+        return key.hexdigest()
+    except OSError:
+        return None
+
+
+def query_key(name: str, effect: str | None = None) -> str:
+    if not name.casefold().startswith("metadata/"):
+        name = name.casefold()
+    return json.dumps([name, effect])
+
+
+def read(root: Path, version: str | None, query: str) -> str | None:
+    path = root / "gem-exports.sqlite3"
+    if not version or not path.is_file():
+        return None
+    try:
+        with closing(
+            sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)
+        ) as db:
+            row = db.execute(
+                "SELECT text, digest FROM exports WHERE version=? AND query=?", (version, query)
+            ).fetchone()
+            if (
+                row
+                and isinstance(row[0], str)
+                and hashlib.sha256(row[0].encode()).hexdigest() == row[1]
+            ):
+                return row[0]
+    except (sqlite3.Error, OSError):
+        pass
+    return None
+
+
+def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
+    if not version or not entries:
+        return
+    try:
+        with closing(sqlite3.connect(root / "gem-exports.sqlite3", timeout=0)) as db, db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS exports (query TEXT PRIMARY KEY, version TEXT, text TEXT, digest TEXT)"
+            )
+            db.executemany(
+                "INSERT OR REPLACE INTO exports VALUES (?,?,?,?)",
+                (
+                    (query, version, text, hashlib.sha256(text.encode()).hexdigest())
+                    for query, text in entries.items()
+                ),
+            )
+    except (sqlite3.Error, OSError):
+        pass  # Read-only or busy cache: the client export still succeeds.

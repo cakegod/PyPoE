@@ -20,6 +20,12 @@ class Record(TypedDict):
     status: NotRequired[str]
 
 
+def normalize_stat_text(key: str, value: str) -> str:
+    if re.fullmatch(r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key):
+        return re.sub(r"<br>\r?\n[ \t]*", "<br>", value)
+    return value
+
+
 def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
     """Use cell addresses for diffs so alignment and stat slot shifts don't cause churn."""
     fields: dict[str, str] = {}
@@ -28,7 +34,7 @@ def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
         if key not in GEM_TABLES:
             if re.fullmatch(r"skill_section[1-9]\d*_text", key):
                 value = "\n".join(line.strip() for line in value.splitlines())
-            fields[key] = value
+            fields[key] = normalize_stat_text(key, value)
             continue
         header, *rows = gem_table_rows(key, value)
         for row in rows:

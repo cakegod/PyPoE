@@ -1156,8 +1156,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         "BrequelGraft": (_type_graft,),
     }
 
-    def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
-        return
+    def _conflict_none(self, infobox, base_item_type, rr, language):
+        """A known class needs no rename; do not report a missing handler."""
 
     def _conflict_name(self, infobox, base_item_type, rr, language):
         return base_item_type["Name"]
@@ -1206,27 +1206,21 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
         return
 
-    def _conflict_delve_socketable_currency(self, infobox, base_item_type, rr, language):
-        return
-
-    def _conflict_incubator(self, infobox, base_item_type, rr, language):
-        return
-
     def _conflict_tincture(self, infobox, base_item_type, rr, language):
         if base_item_type.rowid in rr["Tinctures.dat64"].index["BaseItem"]:
             return base_item_type["Name"]
 
     _conflict_resolver_map = {
-        "Active Skill Gem": _conflict_active_skill_gems,
+        "Active Skill Gem": _conflict_none,
         "QuestItem": _conflict_quest_items,
         "MapFragment": _conflict_name,
         "DivinationCard": _conflict_name,
         "LabyrinthMapItem": _conflict_name,
         "MiscMapItem": _conflict_name,
-        "DelveSocketableCurrency": _conflict_delve_socketable_currency,
+        "DelveSocketableCurrency": _conflict_none,
         "DelveStackableSocketableCurrency": _conflict_name,
         "AtlasRegionUpgradeItem": _conflict_name,
-        "Incubator": _conflict_incubator,
+        "Incubator": _conflict_none,
         "IncubatorStackable": _conflict_name,
         "Breachstone": _conflict_name,
         "Tincture": _conflict_tincture,

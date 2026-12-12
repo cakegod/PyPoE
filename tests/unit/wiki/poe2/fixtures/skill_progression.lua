@@ -29,6 +29,7 @@ function nodes:node(node)
 end
 function nodes:wikitext(value) return self:node(tostring(value)) end
 function nodes:addClass() return self end
+function nodes:attr() return self end
 function nodes:done() return self.parent end
 function nodes:__tostring()
     local children = {}
@@ -43,6 +44,7 @@ local game = {
 local config = {
     wrappers = {},
     i18n = {
+        files = {skill_icon = '%s', skill_screenshot = '%s'},
         parameters = {
             skill = labels,
             progression = setmetatable({column = 'c'}, getmetatable(labels)),
@@ -62,14 +64,23 @@ _G.mw = {
     language = {getContentLanguage = function() return {} end},
     html = {create = html},
     text = {trim = function(value) return (value:gsub('^%s*(.-)%s*$', '%1')) end},
-    title = {getCurrentTitle = function() return {fullText = 'Falling Thunder'} end},
+    title = {new = function() return {exists = false} end, getCurrentTitle = function() return {fullText = 'Falling Thunder'} end},
     logObject = function() end,
 }
 package.preload.strict = function() end
 package.preload['Module:Util'] = function()
     return {
         cast = {
-            table = function() return {} end,
+            table = function(input, options)
+                if type(input) == 'table' then return input end
+                local values = {}
+                for part in (input or ''):gmatch('[^,]+') do
+                    local value = mw.text.trim(part)
+                    if options and options.callback then value = options.callback(value) end
+                    values[#values+1] = value
+                end
+                return values
+            end,
             number = tonumber,
             text = tostring,
             boolean = function(value) return value == true or value == 'True' end,
@@ -226,3 +237,88 @@ invalid_compact({gem_static = 'field; value\nspirit_reservation_flat; unknown'},
 invalid_compact({gem_static = 'field; value\nstat_text; 1'}, 'Invalid gem_static row')
 invalid_compact({gem_quality_stats = 'type; slot; stat; value\n1; 1; some_stat; 0', quality_type1_stat1_id = 'other'}, 'Duplicate gem field')
 invalid_compact({gem_level_text = 'level; text\n2; unknown level'}, 'Invalid gem_level_text row')
+
+local grouped = {
+    test = true, gem_format = '2', skill_id = 'FallingThunderPlayer',
+    gem_levels = 'level\n1\n2',
+    gem_stats = 'stat_id\nlevel;slot;value\nflag\nstatic;1;0\ncold\n1;1;-3\n2;2;4\nfire\n2;1;8',
+}
+assert(skill.process_skill_data(grouped) == skill.process_skill_data{
+    test = true, gem_format = '2', skill_id = grouped.skill_id, gem_levels = grouped.gem_levels,
+    gem_stats = 'level; slot; stat; value\n0;1;flag;0\n1;1;cold;-3\n2;1;fire;8\n2;2;cold;4',
+})
+assert(grouped.skill_levels[0].stats[1].value == 0)
+assert(grouped.skill_levels[1].stats[1].value == -3)
+assert(grouped.skill_levels[2].stats[2].id == 'cold' and grouped.skill_levels[2].stats[2].value == 4)
+local header = 'stat_id\nlevel;slot;value\n'
+invalid_compact({gem_stats = header .. 'static;1;0'}, 'Invalid gem_stats row')
+invalid_compact({gem_stats = header .. 'flag\n2;1;0'}, 'Unknown gem_stats level')
+invalid_compact({gem_stats = header .. 'flag\nother\nstatic;1;1'}, 'Empty gem_stats group')
+invalid_compact({gem_stats = header .. 'a\nstatic;1;0\nb\nstatic;1;3'}, 'Duplicate gem field')
+
+-- Run the non-preview path and capture full Cargo rows before the module
+-- mutates its temporary tables. Never permit a partial write on a bad edit.
+config.i18n.templates = {cargo_attach = 'Attach %s'}
+mw.getCurrentFrame = function() return {expandTemplate = function() end} end
+local writes = {}
+require('Module:Cargo').store = function(row)
+    local copy = {}
+    for key, value in pairs(row) do
+        copy[key] = type(value) == 'table' and table.concat(value, ',') or value
+    end
+    writes[#writes+1] = copy
+end
+local function reject(fields, message)
+    fields.gem_format = fields.gem_format or '3'
+    fields.quality_type1_stat_text = 'Must not be stored'
+    local ok, err = pcall(skill.process_skill_data, fields)
+    assert(not ok and err:find(message, 1, true), tostring(err))
+    assert(#writes == 0)
+end
+local flat_header = 'level;slot;value;stat_id\n'
+reject({gem_format = '4', _gem_tables_expanded = 'true'}, 'Unsupported gem_format')
+reject({gem_format = '2', gem_stats = 'level;slot;stat;value\n0;1;a;0\n0;3;b;1'}, 'Missing stat slot')
+reject({gem_static = 'field;value\ncost_types;Bogus'}, 'unknown cost type')
+reject({gem_format = '2', gem_level_count = '1'}, 'requires gem_format')
+reject({gem_stats = flat_header .. 'static;1;0.5;flag'}, 'integer stat value')
+reject({gem_static = 'field;value\ncost_amounts;1,0.5'}, 'gem_static row 1')
+reject({gem_level_count = '1', gem_levels = 'level;field;value\n1;level_requirement;1.4'}, 'gem_levels row 1')
+reject({gem_level_count = '201'}, 'gem_level_count')
+reject({gem_levels = 'level;field;value\n1;duration;1'}, 'gem_levels row 1')
+reject({gem_static = 'field;value\nduration;0\nduration;1'}, 'gem_static row 2')
+reject({gem_level_count = '1', gem_stats = flat_header .. '1;1;0;a\n1;3;1;b'}, 'expected slot 2, found 3')
+reject({gem_stats = flat_header .. 'static;1;0;a\nstatic;2;1;a'}, 'duplicate stat')
+reject({gem_stats = flat_header .. 'static;1;0;a\nstatic;1;1;b'}, 'duplicate slot')
+reject({gem_stats = flat_header .. 'static;1;0x42;a'}, 'gem_stats row 1')
+reject({gem_stats = flat_header .. 'static;1;0;'}, 'missing cell')
+reject({gem_level_count = '2', level1 = 'True'}, 'legacy field')
+reject({gem_quality_stats = 'quality_type;slot;value;stat_id\n1;2;1;a'}, 'expected slot 1')
+reject({gem_level_text = 'level;text\nlevel;text'}, 'gem_level_text row 1')
+
+local function compare_storage(a,b)
+    writes = {}
+    local old = skill.process_skill_data(a)
+    local previous = writes
+    writes = {}
+    assert(skill.process_skill_data(b) == old)
+    assert(#previous > 0 and #previous == #writes)
+    for i, row in ipairs(writes) do
+        for k,v in pairs(row) do assert(previous[i][k] == v, k) end
+        for k,v in pairs(previous[i]) do assert(row[k] == v, k) end
+    end
+end
+compare_storage({
+    gem_format = '2', gem_levels = 'level;duration;cost_amounts\n1;0;7,0\n2;;',
+    gem_static = 'field;value\ncost_types;Mana,Life',
+    gem_stats = 'level;slot;stat;value\n0;1;flag;0\n1;1;a;5\n1;2;b;-3',
+    gem_level_text = 'level;text\n1;A<br> sentence; literal<br>',
+    gem_quality_stats = 'type;slot;stat;value\n1;1;bonus;0',
+}, {
+    gem_format = '3', gem_level_count = '2', gem_levels = 'level;field;value\n1;duration;0\n1;cost_amounts;7,0',
+    gem_static = 'field;value\ncost_types;Mana,Life',
+    gem_stats = flat_header .. '1;2;-3;b\nstatic;1;0;flag\n1;1;5;a',
+    gem_level_text = 'level;text\n1;A<br> sentence; literal<br>',
+    gem_quality_stats = 'quality_type;slot;value;stat_id\n1;1;0;bonus',
+})
+assert(writes[2].id == 'bonus' and writes[2].value == 0)
+assert(writes[3].cost_amounts == '7,0' and writes[3].duration == 0)

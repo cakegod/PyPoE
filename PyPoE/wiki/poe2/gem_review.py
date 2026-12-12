@@ -10,7 +10,13 @@ from mwparserfromhell import parse
 from mwparserfromhell.nodes import Template
 from mwparserfromhell.nodes.extras import Parameter
 
-from PyPoE.wiki.poe2.gem_infobox import GEM_CLASSES, GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.gem_infobox import (
+    GEM_CLASSES,
+    GEM_ITEM_CLASSES,
+    GEM_TABLES,
+    decode_gem,
+    gem_table_rows,
+)
 from PyPoE.wiki.wikitext import format_template
 
 _IDENTITIES = ("metadata_id", "base_item_id")
@@ -156,6 +162,15 @@ def review_article(
     expected = before | {key: after[key] for key in fields}
     if {key: str(param.value).strip() for key, param in check.items()} != expected:
         raise ValueError("Proposed edit does not round-trip as one Item template")
+    # Compare normalized cells but report the actual editable source blocks,
+    # never the internal wide representation used by the DAT audit.
+    for source in (before, after):
+        if "gem_format" not in source and GEM_TABLES.intersection(source):
+            raise ValueError("Missing gem_format for gem tables")
+    old, new = decode_gem(before), decode_gem(after)
+    for key in GEM_TABLES & before.keys() & after.keys():
+        if sorted(gem_table_rows(key, old[key])) == sorted(gem_table_rows(key, new[key])):
+            after[key] = before[key]
     changes = [
         {"field": key, "article": before.get(key), "generated": after.get(key)}
         for key in sorted(before.keys() | after.keys())

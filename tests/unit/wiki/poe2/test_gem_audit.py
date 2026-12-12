@@ -2,8 +2,8 @@ from typing import cast
 
 from PyPoE.cli.gem_audit import _missing_fields, check_progression, check_stats
 from PyPoE.game.formats.dat import DatRecord
-from PyPoE.wiki.poe2.gem_infobox import format_gem_infobox
 from PyPoE.wiki.poe2.gem_review import article_fields
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 def row(**fields: object) -> DatRecord:
@@ -63,7 +63,7 @@ def test_audit_round_trips_aligned_rows_and_retains_zero():
         "skill_section1_text": "[[Attack|Attacks]]\nwith a Weapon",
         "gem_description": "Prototype [Attack|Attacks]",
     }
-    fields = article_fields(format_gem_infobox(record))
+    fields = article_fields(format_item_infobox(record))
     assert _missing_fields(record, fields) == []
     fields["gem_levels"] = fields["gem_levels"].replace("0", "")
     assert _missing_fields(record, fields) == ["gem_levels"]

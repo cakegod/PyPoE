@@ -13,8 +13,9 @@ from PyPoE.cli.fetch import FetchGame, pinned_index_sha256
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds, get_language
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
-from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, format_gem_infobox
+from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gem_source import gem_variants, select_gem
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 from PyPoE.wiki.poe2.runner import BuilderCommand
 
@@ -79,7 +80,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         if not selected:
             raise ValueError(f"No exportable gem infobox for {args.gem!r}")
         if not output:
-            text = "\n\n".join(format_gem_infobox(data).rstrip() for data in selected)
+            text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
             gem_cache.store(root, version, {query: text})
             print(text)
             return 0
@@ -164,7 +165,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
                         )
                         if i == 0 and art.field == "skill_card_icon":
                             data["skill_icon"] = stem
-            (package / filename).write_text(format_gem_infobox(data), encoding="utf-8")
+            (package / filename).write_text(format_item_infobox(data) + "\n", encoding="utf-8")
             manifest.append({"infobox": filename, "effect": skill_id, "images": images})
         (package / "manifest.json").write_text(
             json.dumps(

@@ -342,7 +342,10 @@ tables.static = {
                 end
                 -- This function makes a localized list based on ids
                 local item_classes = {}
-                for _, v in ipairs(tpl_args.item_class_id_restriction) do
+                -- Field iteration uses pairs; the ID field may not be cast yet.
+                local ids = tpl_args.item_class_id_restriction
+                if type(ids) == 'string' then ids = m_util.string.split(ids, ', ') end
+                for _, v in ipairs(ids) do
                     item_classes[#item_classes+1] = m_game.constants.item.classes[v].full
                 end
 
@@ -1068,6 +1071,7 @@ local function compact_rows(block, trailing_text)
 end
 
 local function compact_number(value)
+    if value:find('[^0-9eE+%.%-]') then return false end
     local number = tonumber(value)
     return number and number == number and math.abs(number) < math.huge
 end
@@ -1077,11 +1081,13 @@ local function compact_put(args, key, value)
     args[key] = value
 end
 
-local function compact_column_value(name, value)
-    if name ~= 'cost_amounts' and name ~= 'cost_types' then return compact_number(value) end
+local function compact_column_value(name, value, integer)
+    if name ~= 'cost_amounts' and name ~= 'cost_types' then
+        return compact_number(value) and (not integer or tonumber(value) % 1 == 0)
+    end
     for part in (value .. ','):gmatch('([^,]*),') do
-        part = mw.text.trim(part)
-        if name == 'cost_amounts' and not compact_number(part) then return false end
+        local part = mw.text.trim(part)
+        if name == 'cost_amounts' and (not compact_number(part) or (integer and tonumber(part) % 1 ~= 0)) then return false end
         if name == 'cost_types' and not part:match('^[A-Za-z0-9_]+$') then return false end
     end
     return true
@@ -1091,18 +1097,170 @@ local function compact_slot(value)
     return value:match('^[1-9]%d?%d?$')
 end
 
-local function compact_stat(args, prefix, slot, stat, value)
+local function compact_stat(args, prefix, slot, stat, value, where)
     if not compact_slot(slot) or not stat:match('^[A-Za-z0-9_.+%%-]+$') or not compact_number(value) then
-        error('Invalid compact gem stat: ' .. stat, 2)
+        error((where or '') .. 'Invalid compact gem stat: ' .. stat, 2)
     end
     local key = prefix .. '_stat' .. slot
     compact_put(args, key .. '_id', stat)
     compact_put(args, key .. '_value', value)
 end
 
+-- Normalize grouped stat IDs to the same tuples used by existing articles.
+local function grouped_stat_rows(rows)
+    if #rows[1] ~= 1 or not rows[2] or table.concat(rows[2], ';') ~= 'level;slot;value' then
+        error('Invalid gem_stats header', 2)
+    end
+    local result = {{'level', 'slot', 'stat', 'value'}}
+    local stat, populated
+    for i = 3, #rows do
+        local row = rows[i]
+        if #row == 1 then
+            if stat and not populated then error('Empty gem_stats group: ' .. stat, 2) end
+            stat, populated = row[1], false
+        elseif stat and #row == 3 and (row[1] == 'static' or compact_slot(row[1])) then
+            result[#result+1] = {row[1] == 'static' and '0' or row[1], row[2], stat, row[3]}
+            populated = true
+        else
+            error('Invalid gem_stats row ' .. i, 2)
+        end
+    end
+    if not populated then error('Empty gem_stats group', 2) end
+    return result
+end
+
+-- Each format-3 row identifies its own destination. Validate the complete set
+-- before the caller can store anything (including quality and item metadata).
+local flat_tables = {
+    {'gem_static', 'field;value', 2},
+    {'gem_levels', 'level;field;value', 3},
+    {'gem_stats', 'level;slot;value;stat_id', 4},
+    {'gem_quality_stats', 'quality_type;slot;value;stat_id', 4},
+    {'gem_level_text', 'level;text', 2},
+}
+
+local function expand_flat_gem(args, allowed)
+    local count = args.gem_level_count
+    if count and (not compact_slot(count) or tonumber(count) > 200) then
+        error('gem_level_count must be between 1 and 200')
+    end
+    local quality, groups, fields = {}, {}, {}
+    for key in pairs(args) do
+        if type(key) == 'string' then
+            if key:match('^level%d+$') or key:match('^level%d+_') or
+               (key:match('^static_') and key ~= 'static_stat_text') or
+               key:match('^quality_type%d+_stat%d+_') then
+                error('Unexpected legacy field in format 3: ' .. key)
+            end
+            local q = key:match('^quality_type(%d+)_stat_text$')
+            if q then
+                if not compact_slot(q) then error('Invalid quality type: ' .. q) end
+                quality[tonumber(q)] = true
+            end
+        end
+    end
+    for level = 1, tonumber(count) or 0 do fields['level' .. level] = 'True' end
+    for _, spec in ipairs(flat_tables) do
+        local name, header, width = spec[1], spec[2], spec[3]
+        local rows = compact_rows(args[name], name == 'gem_level_text')
+        if args[name] and (#rows < 2 or table.concat(rows[1], ';') ~= header) then
+            error(name .. ': expected ' .. header .. ' and at least one row')
+        end
+        for i = 2, #rows do
+            local row = rows[i]
+            local where = name .. ' row ' .. (i - 1) .. ': '
+            if #row ~= width then error(where .. 'expected ' .. header) end
+            for _, cell in ipairs(row) do
+                if cell == '' then error(where .. 'missing cell') end
+            end
+            local group, prefix = row[1], 'static'
+            if name == 'gem_quality_stats' then
+                if not compact_slot(group) then error(where .. 'invalid quality type') end
+                quality[tonumber(group)] = true
+                prefix = 'quality_type' .. group
+            elseif name ~= 'gem_static' and not (name == 'gem_stats' and group == 'static') then
+                prefix = 'level' .. group
+                if not compact_slot(group) or not fields[prefix] then error(where .. 'unknown level ' .. group) end
+            end
+            if width == 4 then
+                local slot, value, stat = row[2], row[3], row[4]
+                local info = groups[prefix] or {slots = {}, ids = {}, max = 0}
+                groups[prefix] = info
+                if not compact_slot(slot) or info.slots[tonumber(slot)] then error(where .. 'invalid or duplicate slot ' .. slot) end
+                if info.ids[stat] then error(where .. 'duplicate stat ' .. stat) end
+                info.ids[stat] = true
+                info.slots[tonumber(slot)] = where
+                info.max = math.max(info.max, tonumber(slot))
+                if not compact_number(value) or tonumber(value) % 1 ~= 0 then error(where .. 'expected integer stat value') end
+                compact_stat(fields, prefix, slot, stat, value, where)
+            else
+                local field, value = row[width-1], row[width]
+                if name == 'gem_level_text' then
+                    field = 'stat_text'
+                elseif not (allowed[field] or (name == 'gem_static' and field == 'cost_types')) or
+                       not compact_column_value(field, value, allowed[field] == 'Integer' or field == 'cost_amounts') then
+                    error(where .. 'invalid field or value: ' .. field .. ' = ' .. value)
+                end
+                if field == 'cost_types' then
+                    for cost in value:gmatch('[^,]+') do
+                        if not m_game.constants.skill.cost_types[mw.text.trim(cost)] then
+                            error(where .. 'unknown cost type ' .. cost)
+                        end
+                    end
+                end
+                local key = prefix .. '_' .. field
+                if fields[key] then error(where .. 'duplicate ' .. key) end
+                fields[key] = value
+            end
+        end
+    end
+    for prefix, info in pairs(groups) do
+        local expected = 1
+        for slot = 1, info.max do
+            if info.slots[slot] then
+                if slot ~= expected then
+                    error(info.slots[slot] .. prefix .. ' expected slot ' .. expected .. ', found ' .. slot)
+                end
+                expected = expected + 1
+            end
+        end
+    end
+    for q in pairs(quality) do
+        if q > 1 and not quality[q-1] then error('Missing quality type before ' .. q) end
+    end
+    for key, value in pairs(fields) do args[key] = value end
+end
+
+-- Older articles can mix named and table arguments. Check their combined
+-- slots before the sequential storage loops stop at the first missing pair.
+local function check_legacy_slots(args)
+    for key in pairs(args) do
+        if type(key) == 'string' then
+            local group, slot, suffix = key:match('^(.-)_stat([1-9]%d*)_(%a+)$')
+            if group and (suffix == 'id' or suffix == 'value') and
+               (group == 'static' or group:match('^level%d+$') or group:match('^quality_type%d+$')) then
+                local prefix = group .. '_stat'
+                if not args[prefix .. slot .. '_id'] or not args[prefix .. slot .. '_value'] then
+                    error('Incomplete gem stat: ' .. key)
+                end
+                if slot ~= '1' and not args[prefix .. (tonumber(slot) - 1) .. '_id'] then
+                    error('Missing stat slot before ' .. key)
+                end
+            end
+        end
+    end
+end
+
 local function expand_compact_gem(args)
-    if args.gem_format == nil or args._gem_tables_expanded then return end
-    if args.gem_format ~= '1' and args.gem_format ~= '2' then
+    if args._gem_tables_expanded == true then return end
+    if args.gem_format ~= '3' and args.gem_level_count then error('gem_level_count requires gem_format = 3') end
+    if args.gem_format == nil then
+        for _, spec in ipairs(flat_tables) do
+            if args[spec[1]] then error('Missing gem_format for gem tables') end
+        end
+        return
+    end
+    if args.gem_format ~= '1' and args.gem_format ~= '2' and args.gem_format ~= '3' then
         error('Unsupported gem_format: ' .. args.gem_format, 2)
     end
     -- Ignore editor indentation after explicit line breaks, including in Cargo.
@@ -1115,8 +1273,13 @@ local function expand_compact_gem(args)
     local allowed, seen = {}, {}
     for _, field in pairs(tables.progression.fields) do
         if field.name and (field.type == 'Integer' or field.type == 'Float' or field.name == 'cost_amounts') then
-            allowed[field.name] = true
+            allowed[field.name] = field.type
         end
+    end
+    if args.gem_format == '3' then
+        expand_flat_gem(args, allowed)
+        args._gem_tables_expanded = true
+        return
     end
     local levels = compact_rows(args.gem_levels)
     local columns = levels[1]
@@ -1146,6 +1309,9 @@ local function expand_compact_gem(args)
         end
     end
     local stats = compact_rows(args.gem_stats)
+    if stats[1] and stats[1][1] == 'stat_id' then
+        stats = grouped_stat_rows(stats)
+    end
     if stats[1] and table.concat(stats[1], ';') ~= 'level;slot;stat;value' then
         error('gem_stats needs level; slot; stat; value', 2)
     end
@@ -1195,6 +1361,7 @@ local function expand_compact_gem(args)
         end
         compact_put(args, 'level' .. row[1] .. '_stat_text', row[2])
     end
+    check_legacy_slots(args)
     args._gem_tables_expanded = true
 end
 
@@ -1207,6 +1374,7 @@ local function _process_skill_data(tpl_args)
 
     tpl_args = tpl_args or {}
     expand_compact_gem(tpl_args)
+    if not tpl_args.gem_format then check_legacy_slots(tpl_args) end
     tpl_args._flags = tpl_args._flags or {}
     tpl_args.skill_levels = {
         [0] = {},
@@ -1224,7 +1392,8 @@ local function _process_skill_data(tpl_args)
             weight = tonumber(tpl_args[string.format('%s_weight', prefix)]),
             stat_text = tpl_args[string.format('%s_stat_text', prefix)],
         }
-        if q.stat_text then
+        local present = q.stat_text or tpl_args[prefix .. '_stat1_id']
+        if present then
             tpl_args.skill_quality[#tpl_args.skill_quality+1] = q
             m_cargo.store(q)
 
@@ -1248,7 +1417,7 @@ local function _process_skill_data(tpl_args)
                 s._table = nil
             until s.id == nil or s.value == nil
         end
-    until q.stat_text == nil
+    until not present
     if #tpl_args.skill_quality > 1 then
         -- Gem has alternative qualtiy
         tpl_args._flags.is_alt_quality_gem = true

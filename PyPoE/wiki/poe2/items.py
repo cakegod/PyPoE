@@ -32,8 +32,8 @@ from PyPoE.wiki.poe2.gem_infobox import (
     GEM_CLASSES,
     GEM_ITEM_CLASSES,
     compact_gem,
-    format_gem_infobox,
 )
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
@@ -188,12 +188,10 @@ class ItemWikiCondition(WikiCondition):
         return match if match is not None and "gem_format" not in match["kwargs"] else None
 
     def _get_text(self, data: Mapping[str, object]) -> str:
+        if self.cmdargs.format == "template":
+            return format_item_infobox(data)
         if "gem_format" in data:
-            if self.cmdargs.format != "template":
-                raise ValueError(
-                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
-                )
-            return format_gem_infobox(data)
+            raise ValueError("PoE 2 gems export only as compact Item wikitext; omit --format lua")
         return super()._get_text(data)
 
 

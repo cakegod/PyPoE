@@ -52,14 +52,12 @@ DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
 
 def add_data_arguments(parser: argparse.ArgumentParser, *, pin_local: bool = False) -> None:
     sources = parser if pin_local else parser.add_mutually_exclusive_group()
-    sources.add_argument(
-        "--data-dir", metavar="DIR", help="Read from this local game or fetched patch directory"
-    )
+    sources.add_argument("--data-dir", metavar="DIR", help="Read a game folder or downloaded build")
     sources.add_argument(
         "--patch",
         type=PatchVersion.parse,
         metavar="BUILD",
-        help="Select the exact build (default cache without --data-dir)"
+        help="Select the build for the cache or local data"
         if pin_local
         else "Use this patch in the default cache",
     )

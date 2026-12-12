@@ -1,0 +1,181 @@
+"""Shared command-line conventions for PyPoE."""
+
+import argparse
+import re
+import sys
+import textwrap
+from collections.abc import Sequence
+from difflib import get_close_matches
+from pathlib import Path
+from typing import NoReturn
+
+
+class HelpFormatter(argparse.HelpFormatter):
+    """Keep usage short, with full flag details in the sections below it."""
+
+    def add_usage(self, usage, actions, groups, prefix=None):
+        if usage is None:
+            parts = [self._prog]
+            if any(a.option_strings and a.help != argparse.SUPPRESS for a in actions):
+                parts.append("[OPTIONS]")
+            for action in actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    parts.append("COMMAND ...")
+                elif not action.option_strings:
+                    parts.append(self._format_args(action, action.dest))
+                elif action.required:
+                    parts.extend([action.option_strings[0], self._format_args(action, action.dest)])
+            usage = " ".join(parts)
+        super().add_usage(usage, actions, groups, prefix="Usage: ")
+
+    def add_argument(self, action):
+        # Align subcommands like options, without argparse's extra COMMAND row.
+        if isinstance(action, argparse._SubParsersAction):
+            self.add_arguments(action._get_subactions())
+        else:
+            super().add_argument(action)
+
+    def _format_action_invocation(self, action):
+        if len(action.option_strings) > 1 and action.nargs != 0:
+            return (
+                ", ".join(action.option_strings)
+                + " "
+                + self._format_args(action, action.dest.upper())
+            )
+        return super()._format_action_invocation(action)
+
+    def _split_lines(self, text, width):
+        return textwrap.wrap(text, width, break_on_hyphens=False, break_long_words=False)
+
+    def _fill_text(self, text, width, indent):
+        # Preserve copyable examples and wrap prose even in a narrow terminal.
+        return "\n".join(
+            line
+            if line.startswith("  pypoe ")
+            else textwrap.fill(
+                line,
+                width=width,
+                initial_indent=indent,
+                subsequent_indent=indent,
+                break_long_words=False,
+                break_on_hyphens=False,
+            )
+            for line in text.splitlines()
+        )
+
+
+class CommandParser(argparse.ArgumentParser):
+    def __init__(
+        self,
+        *,
+        prog: str | None = None,
+        usage: str | None = None,
+        description: str | None = None,
+        epilog: str | None = None,
+        color: bool = True,
+    ) -> None:
+        super().__init__(
+            prog=prog,
+            usage=usage,
+            description=description,
+            epilog=epilog,
+            allow_abbrev=False,
+            formatter_class=HelpFormatter,
+            add_help=False,
+        )
+        # Python 3.14+ propagates this option to each subparser.
+        if sys.version_info >= (3, 14):
+            self.color = color
+            self.suggest_on_error = False
+
+        self.set_defaults(command_parser=self)
+        self.subcommands: argparse._SubParsersAction | None = None
+        self._positionals.title = "Arguments"
+        self._optionals.title = "Options"
+        self.add_argument(
+            "-h",
+            "--help",
+            action="help",
+            help="Show this help" if prog == "pypoe" else argparse.SUPPRESS,
+        )
+
+        # Global flags work anywhere, but only the home screen lists them.
+        def general(text: str) -> str:
+            return text if self.prog == "pypoe" else argparse.SUPPRESS
+
+        self.add_argument(
+            "--config",
+            default=argparse.SUPPRESS,
+            type=Path,
+            metavar="FILE",
+            help=general("Use a different settings file"),
+        )
+        self.add_argument(
+            "--debug",
+            default=argparse.SUPPRESS,
+            action="store_true",
+            help=general("Show diagnostics and tracebacks"),
+        )
+        self.add_argument(
+            "-q",
+            "--quiet",
+            default=argparse.SUPPRESS,
+            action="store_true",
+            help=general("Hide progress messages"),
+        )
+        self.add_argument(
+            "--mem",
+            default=argparse.SUPPRESS,
+            type=int,
+            metavar="MIB",
+            help=general("Limit memory in MiB (Linux only)"),
+        )
+
+    def error(self, message: str) -> NoReturn:
+        hint = f"Try: {self.prog} --help"
+        if match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
+            value = match[1]
+            moved = {"gem": "export", "gem-audit": "check", "source": "inspect"}
+            choices = self.subcommands.choices if self.subcommands else {}
+            message = f"invalid choice: {value!r}"
+            if self.prog == "pypoe export" and value in moved:
+                hint = f"Use: pypoe gem {moved[value]}"
+            elif self.prog == "pypoe update" and not get_close_matches(value, choices, n=1):
+                hint = 'Use: pypoe update preview "PAGE" -o edits.json'
+            elif near := get_close_matches(value, choices, n=1):
+                hint = f"Did you mean '{self.prog} {near[0]}'?"
+        elif match := re.search(r"argument [^:]+: invalid choice: '([^']+)'", message):
+            value = match[1]
+            for action in self._actions:
+                label = (
+                    action.option_strings[-1]
+                    if action.option_strings
+                    else action.metavar or action.dest
+                )
+                if action.choices and message.startswith(f"argument {label}:"):
+                    if near := get_close_matches(value, [str(c) for c in action.choices], n=1):
+                        message = f"invalid {label}: {value!r}"
+                        hint = f"Did you mean '{near[0]}'?"
+                    break
+        elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
+            if near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
+                hint = f"Did you mean '{near[0]}'?"
+        self.exit(2, f"{self.prog}: {message}\n{hint}\n")
+
+    def commands(self) -> argparse._SubParsersAction:
+        tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND")
+        self.subcommands = tasks
+        self._action_groups.insert(0, self._action_groups.pop())
+        return tasks
+
+    def show_help(self, path: Sequence[str]) -> None:
+        """Walk only registered command names. Never dispatch a task in help mode."""
+        task = self
+        for word in path:
+            if word in ("-h", "--help"):
+                break
+            choices = task.subcommands.choices if task.subcommands else {}
+            if word not in choices:
+                task.error(f"argument COMMAND: invalid choice: {word!r}")
+            task = choices[word]
+        task.print_help()

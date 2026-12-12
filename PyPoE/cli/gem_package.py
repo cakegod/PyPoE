@@ -28,7 +28,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--output",
         type=Path,
         metavar="DIR",
-        help="Save wikitext and art in a new directory (may fetch official art); omit to print wikitext offline",
+        help="Save wikitext and art in a new folder. May download missing art. Omit for offline wikitext.",
     )
     parser.set_defaults(func=export_gem_package, needs_config=True)
 

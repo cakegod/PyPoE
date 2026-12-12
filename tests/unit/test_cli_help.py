@@ -1,0 +1,54 @@
+"""Help is a read-only way to explore even commands that publish edits."""
+
+import shlex
+
+import pytest
+
+from PyPoE.cli.data_paths import DEFAULT_BUILD
+from PyPoE.cli.frontend import _parser, main_cli
+
+
+def test_help_paths_match_flags_without_loading_settings(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    for path in ([], ["settings"], ["update", "publish"], ["export", "table"]):
+        assert main_cli(["help", *path]) == 0
+        help_text = capsys.readouterr().out
+        with pytest.raises(SystemExit) as exit_info:
+            main_cli([*path, "--help"])
+        assert exit_info.value.code == 0
+        assert capsys.readouterr().out == help_text
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
+def test_help_cannot_execute_an_action(extra, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main_cli(["help", "update", "publish", extra])
+    assert exit_info.value.code == 2
+    assert "pypoe update publish --help" in capsys.readouterr().err
+
+
+def test_usage_includes_required_flags_and_names(capsys):
+    main_cli(["help", "data", "schema"])
+    usage = capsys.readouterr().out.splitlines()[0]
+    assert "[SOURCE]" in usage and "-o FILE" in usage
+    main_cli(["help", "update", "preview"])
+    usage = capsys.readouterr().out.splitlines()[0]
+    assert "PAGE [PAGE ...]" in usage
+
+
+def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(monkeypatch, capsys):
+    monkeypatch.setenv("COLUMNS", "50")
+    parser = _parser()
+    for path in ([], ["data"], ["data", "download"], ["gem"], ["update"], ["update", "run"]):
+        parser.show_help(path)
+        text = capsys.readouterr().out
+        examples = [line.strip() for line in text.splitlines() if line.startswith("  pypoe ")]
+        assert examples
+        for line in examples:
+            args = parser.parse_args(shlex.split(line)[1:])
+            assert callable(args.func)
+            assert not getattr(args, "publish", False)
+            if line.startswith("pypoe data download"):
+                assert args.patch == DEFAULT_BUILD

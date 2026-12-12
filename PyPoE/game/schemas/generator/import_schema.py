@@ -2,7 +2,7 @@
 
 import json
 import urllib.request
-from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
+from argparse import ArgumentParser, Namespace
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -58,7 +58,6 @@ _ENUMS = {
 
 
 def add_arguments(parser: ArgumentParser) -> None:
-    parser.formatter_class = RawDescriptionHelpFormatter
     parser.epilog = f"Example:\n  {parser.prog} schema.json -o poe2.py"
     parser.add_argument(
         "source",

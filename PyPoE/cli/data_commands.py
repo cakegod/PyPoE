@@ -50,15 +50,16 @@ def _download(args: argparse.Namespace) -> int:
 def add_data_commands(commands: argparse._SubParsersAction) -> None:
     download = commands.add_parser(
         "download",
-        help="Download or verify an exact build",
-        epilog="Example:\n  pypoe data download --table ItemClasses",
+        help="Download game files or check a cached build",
+        description=f"Give a build number to match your export. PyPoE uses {DEFAULT_BUILD.value} for PoE 2 gems by default.",
+        epilog=f"Examples:\n  pypoe data download {DEFAULT_BUILD.value}\n  pypoe data download {DEFAULT_BUILD.value} --table ItemClasses --check",
     )
     download.add_argument(
         "patch",
         nargs="?",
         metavar="BUILD",
         type=PatchVersion.parse,
-        help="Exact build (PoE 2 default: current live build; required for PoE 1)",
+        help="Dotted build number (required for PoE 1). Omit to fetch the live PoE 2 build.",
     )
     add_game(download)
     download.add_argument(
@@ -68,17 +69,22 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
         help="Cache parent (default: .cache/pypoe2 or .cache/pypoe)",
     )
     download.add_argument(
-        "--table", action="append", metavar="NAME", help="Download just this table (repeatable)"
+        "--table", action="append", metavar="NAME", help="Limit to this table (repeatable)"
     )
     mode = download.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="Verify only; do not download")
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help=f"Verify offline (default PoE 2 build: {DEFAULT_BUILD.value})",
+    )
     mode.add_argument("--force", action="store_true", help="Download again")
     download.set_defaults(func=_download)
 
     tables = commands.add_parser(
         "tables",
-        help="Find table names in a DAT schema (no game data needed)",
-        epilog="Example:\n  pypoe data tables Item",
+        help="Search table names offline",
+        description="List table names from the bundled schema, one per line.",
+        epilog="Examples:\n  pypoe data tables Item\n  pypoe data tables Skill --game 1",
     )
     tables.add_argument(
         "query", metavar="TEXT", nargs="?", help="Filter by a case-insensitive substring"

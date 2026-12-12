@@ -42,12 +42,12 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
+from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFileCache,
     TranslationOptions,
     TranslationResult,
     get_custom_translation_file,
-    install_data_dependant_quantifiers,
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load, load_for_poe2_patch

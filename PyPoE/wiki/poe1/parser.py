@@ -36,13 +36,13 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
+from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFile,
     TranslationFileCache,
     TranslationOptions,
     TranslationResult,
     get_custom_translation_file,
-    install_data_dependant_quantifiers,
 )
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.fields import Specification

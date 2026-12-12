@@ -124,11 +124,9 @@ def _site(args: argparse.Namespace) -> int:
 
 def _parser() -> CommandParser:
     from PyPoE.cli import gem_audit, gem_package, gem_review, wiki_release
-    from PyPoE.cli.commands import ConfigHandler
-    from PyPoE.cli.configuration import ConfigKey
     from PyPoE.cli.data_commands import add_data_commands
     from PyPoE.cli.export import add_exports
-    from PyPoE.cli.export_config import OPTIONS, config
+    from PyPoE.cli.settings import add_settings
     from PyPoE.wiki.poe2.audit import audit_command
 
     parser = CommandParser(
@@ -288,18 +286,11 @@ def _parser() -> CommandParser:
         epilog="Examples:\n  pypoe data download\n  pypoe data tables Item\n  pypoe data schema schema.json -o generated.py",
     )
     add_data_commands(data.commands())
-    settings = {
-        key: doc
-        for key, (_, doc) in OPTIONS.items()
-        if key not in {ConfigKey.OUT_DIR, ConfigKey.TEMP_DIR}
-    }
-    ConfigHandler(commands, config, settings)
+    add_settings(commands)
     return parser
 
 
 def main_cli(argv: Sequence[str] | None = None) -> int:
-    from PyPoE.cli.export_config import load_config, setup_config
-
     parser = _parser()
     args, unknown = parser.parse_known_args(
         argv, argparse.Namespace(config=None, debug=False, quiet=False, mem=None)
@@ -315,8 +306,9 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
 
     def prepare() -> None:
         if getattr(args, "needs_config", False):
-            load_config(args.config)
-            setup_config()
+            from PyPoE.cli.settings import config
+
+            config.load(args.config)
 
     args.output_only = True  # Leave stdout for requested output; send progress to stderr.
     with colorama_text(), warnings.catch_warnings():

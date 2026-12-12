@@ -5,8 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.configuration import ConfigKey
-from PyPoE.cli.export_config import CONFIG_PATH, config, load_config, setup_config
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
 from PyPoE.game.installation import PoEPath
@@ -139,12 +137,13 @@ def rr(file_system: FileSystem, poe_version: VERSION) -> dat.RelationalReader:
 
 
 @pytest.fixture(scope="session")
-def cli_config(poe_version):
-    # The legacy game-data tests opt into the user's extracted table setup.
-    if poe_version != VERSION.POE2 and Path(CONFIG_PATH).is_file():
-        load_config()
-    setup_config()
-    config.set_option(ConfigKey.LANGUAGE, "English")
+def poe1_extracted(poe_version):
+    """Use the same explicit data root as the table tests, never a personal settings file."""
+    if poe_version == VERSION.POE2 or not (root := os.environ.get("PYPOE_DATA_DIR")):
+        pytest.skip("Set PYPOE_DATA_DIR to an extracted PoE 1 directory.")
+    if not any((Path(root) / "Data").glob("BaseItemTypes.dat*")):
+        pytest.skip("The PoE 1 tests require extracted Data tables.")
+    return root
 
 
 @pytest.fixture

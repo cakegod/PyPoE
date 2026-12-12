@@ -3,9 +3,8 @@
 import os
 from functools import partialmethod
 
-from PyPoE.cli.configuration import ConfigKey
 from PyPoE.cli.console import Msg, console
-from PyPoE.cli.export_config import config
+from PyPoE.cli.settings import config
 from PyPoE.game.formats.idl import IDLFile
 from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
@@ -152,7 +151,7 @@ class IncursionRoomParser(parser.BaseParser):
                     os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
                 )
 
-            language = config.get_option(ConfigKey.LANGUAGE)
+            language = config.get("language")
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
             page = incursion_room["Name"]
             if appendix is not None:
@@ -168,8 +167,7 @@ class IncursionRoomParser(parser.BaseParser):
                     },
                     {
                         "page": incursion_room["Name"]
-                        + " (%s)"
-                        % (self._incursion_room_page_name[config.get_option(ConfigKey.LANGUAGE)]),
+                        + " (%s)" % self._incursion_room_page_name[language],
                         "condition": cond,
                     },
                 ],

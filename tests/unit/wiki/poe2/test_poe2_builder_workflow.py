@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.cli.export_config import config
 from PyPoE.cli.frontend import main_cli
+from PyPoE.cli.settings import config
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler

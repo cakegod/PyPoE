@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from pathlib import Path
 
-from PyPoE.cli.configuration import ConfigError, ConfigKey
-from PyPoE.cli.export_config import config
+from PyPoE.cli.settings import config
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.installation import PoEPath
 from PyPoE.game.storage.bundle import Index
@@ -92,16 +91,6 @@ def _local_path(value: str) -> Path:
     return path
 
 
-def _configured_path(key: ConfigKey, *, safe: bool = True) -> str | None:
-    """Return a configured path option, or ``None`` when it is not saved."""
-    if not config.option.get(key):
-        return None
-    value = config.get_option(key, safe=safe)
-    if not isinstance(value, str):
-        raise ConfigError(f"{key} must be a filesystem path")
-    return value
-
-
 def _is_poe2_root(value: object) -> bool:
     """Prevent a legacy PoE 1 ggpk_path from being picked up by PoE 2."""
     if not isinstance(value, str) or not value or "://" in value:
@@ -146,11 +135,11 @@ def resolve_data_root(
     if poe2:
         if env_path := os.environ.get("PYPOE2_DATA_DIR"):
             return _local_path(env_path)
-        if (data_dir := _configured_path(ConfigKey.POE2_DATA_DIR, safe=False)) is not None:
+        if data_dir := config.get("poe2_data_dir"):
             return _local_path(data_dir)
         if base_path and _is_poe2_root(base_path):
             return _local_path(base_path)
-    elif (ggpk_path := _configured_path(ConfigKey.GGPK_PATH)) is not None:
+    elif ggpk_path := config.get("ggpk_path"):
         return _local_path(ggpk_path)
 
     for path in _cached_roots(cache, DEFAULT_BUILD if poe2 else None):
@@ -158,13 +147,11 @@ def resolve_data_root(
             return path
 
     if poe2:
-        fallback = config.option.get(ConfigKey.GGPK_PATH)
+        fallback = config.option.get("ggpk_path")
         if isinstance(fallback, str) and _is_poe2_root(fallback):
             return _local_path(fallback)
     else:
-        distributor = config.get_option(ConfigKey.DISTRIBUTOR)
-        if not isinstance(distributor, DISTRIBUTOR):
-            raise ConfigError("distributor must be a registered distributor")
+        distributor = DISTRIBUTOR[config.get("distributor")]
         if paths := PoEPath(version, distributor).get_installation_paths():
             return Path(paths[0])
 

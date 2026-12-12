@@ -13,7 +13,7 @@ from collections import OrderedDict
 
 import pytest
 
-from PyPoE.game.formats import translations
+from PyPoE.game.formats import translation_quantifiers, translations
 
 cur_dir = os.path.split(os.path.realpath(__file__))[0]
 data_dir = os.path.join(cur_dir, "fixtures")
@@ -51,7 +51,7 @@ def ggpk_tc(file_system):
 
 @pytest.fixture(scope="module")
 def tf_data(rr):
-    translations.install_data_dependant_quantifiers(rr)
+    translation_quantifiers.install_data_dependant_quantifiers(rr)
     tf = translations.TranslationFile()
     tf.read(dbase_path)
     return tf

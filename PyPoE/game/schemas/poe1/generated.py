@@ -363,9 +363,6 @@ specification = Specification(
                 Field(name="NPCTextAudioKey", type="ref|out", key="NPCTextAudio.dat"),
                 Field(name="MonsterVarieties", type="ref|list|ref|out", key="MonsterVarieties.dat"),
             ),
-            virtual_fields=(
-                VirtualField(name="Achievements", fields=("NecropolisAchievements",), alias=True),
-            ),
         ),
         "AlternatePassiveAdditions.dat": TableSpec(
             fields=(
@@ -1679,14 +1676,6 @@ specification = Specification(
                 Field(name="NPCTextAudioKey", type="ref|out", key="NPCTextAudio.dat"),
                 Field(name="Data3", type="ref|list|int"),
             ),
-            virtual_fields=(
-                VirtualField(name="Art", fields=("IconArt",), alias=True),
-                VirtualField(
-                    name="MissionCompletion_AcheivementItemsKey",
-                    fields=("MissionCompletion_AchievementItemsKey",),
-                    alias=True,
-                ),
-            ),
         ),
         "BetrayalForts.dat": TableSpec(
             fields=(
@@ -1734,13 +1723,6 @@ specification = Specification(
                 Field(name="Text", type="ref|string"),
                 Field(name="Level", type="int"),
                 Field(name="RankImage", type="ref|string"),
-            ),
-            virtual_fields=(
-                VirtualField(
-                    name="SafehouseLeader_AcheivementItemsKey",
-                    fields=("SafehouseLeader_AchievementItemsKey",),
-                    alias=True,
-                ),
             ),
         ),
         "BetrayalRelationshipState.dat": TableSpec(
@@ -3770,7 +3752,6 @@ specification = Specification(
                 Field(name="Flag0", type="bool"),
                 Field(name="PassiveTreeUIArt", type="ref|out", key="PassiveSkillTreeUIArt.dat"),
             ),
-            virtual_fields=(VirtualField(name="UIArt", fields=("PassiveTreeUIArt",), alias=True),),
         ),
         "DescentExiles.dat": TableSpec(
             fields=(
@@ -5138,51 +5119,6 @@ specification = Specification(
                 Field(name="LifeReservationPercent", type="int"),
                 Field(name="AttackTime", type="int"),
             ),
-            virtual_fields=(
-                VirtualField(
-                    name="StatValues",
-                    fields=(
-                        "Stat1Value",
-                        "Stat2Value",
-                        "Stat3Value",
-                        "Stat4Value",
-                        "Stat5Value",
-                        "Stat6Value",
-                        "Stat7Value",
-                        "Stat8Value",
-                        "Stat9Value",
-                    ),
-                ),
-                VirtualField(
-                    name="StatFloats",
-                    fields=(
-                        "Stat1Float",
-                        "Stat2Float",
-                        "Stat3Float",
-                        "Stat4Float",
-                        "Stat5Float",
-                        "Stat6Float",
-                        "Stat7Float",
-                        "Stat8Float",
-                    ),
-                ),
-                VirtualField(
-                    name="Stats",
-                    fields=(
-                        "StatsKeys",
-                        "StatValues",
-                    ),
-                    zip=True,
-                ),
-                VirtualField(
-                    name="Costs",
-                    fields=(
-                        "CostTypesKeys",
-                        "CostAmounts",
-                    ),
-                    zip=True,
-                ),
-            ),
         ),
         "GraphicalItemExchange.dat": TableSpec(
             fields=(
@@ -5361,8 +5297,6 @@ specification = Specification(
             ),
             virtual_fields=(
                 VirtualField(name="HarvestCraftTiersKey", fields=("Tier",), alias=True),
-                VirtualField(name="LifeforceCostType", fields=("LifeforceType",), alias=True),
-                VirtualField(name="SacredBlossomCost", fields=("SacredCost",), alias=True),
                 VirtualField(
                     name="Lifeforce",
                     fields=(
@@ -7060,9 +6994,6 @@ specification = Specification(
                 Field(name="Id", type="ref|string"),
                 Field(name="Data0", type="ref|list|int"),
             ),
-            virtual_fields=(
-                VirtualField(name="TextAudio", fields=("TextAudioIntro",), alias=True),
-            ),
         ),
         "LakeMetaOptionsUnlockText.dat": TableSpec(
             fields=(
@@ -7559,40 +7490,6 @@ specification = Specification(
                 Field(name="Tier", type="int", unique=True),
                 Field(name="Cost", type="ref|out", key="ItemCosts.dat"),
                 Field(name="CostHardmode", type="ref|out", key="ItemCosts.dat"),
-            ),
-            virtual_fields=(
-                VirtualField(
-                    name="NormalPurchase",
-                    fields=(
-                        "NormalPurchase_BaseItemTypesKeys",
-                        "NormalPurchase_Costs",
-                    ),
-                    zip=True,
-                ),
-                VirtualField(
-                    name="MagicPurchase",
-                    fields=(
-                        "MagicPurchase_BaseItemTypesKeys",
-                        "MagicPurchase_Costs",
-                    ),
-                    zip=True,
-                ),
-                VirtualField(
-                    name="RarePurchase",
-                    fields=(
-                        "RarePurchase_BaseItemTypesKeys",
-                        "RarePurchase_Costs",
-                    ),
-                    zip=True,
-                ),
-                VirtualField(
-                    name="UniquePurchase",
-                    fields=(
-                        "UniquePurchase_BaseItemTypesKeys",
-                        "UniquePurchase_Costs",
-                    ),
-                    zip=True,
-                ),
             ),
         ),
         "MapRelicInventoryLayout.dat": TableSpec(
@@ -9710,7 +9607,6 @@ specification = Specification(
                 Field(name="ShopRuthlessGold", type="ref|out", key="NPCShop.dat"),
                 Field(name="Unknown1", type="int"),
             ),
-            virtual_fields=(VirtualField(name="QuestFlag", fields=("QuestFlag5",), alias=True),),
         ),
         "NPCTalk.dat": TableSpec(
             fields=(

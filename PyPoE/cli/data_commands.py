@@ -64,15 +64,15 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
     from PyPoE.wiki.poe2.parser import DataContext
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    rr = DataContext(str(root), get_language(), args.patch).rr
+    data = DataContext(str(root), get_language(), args.patch)
     if kind == "gems":
         from PyPoE.wiki.poe2.gem_source import gem_names
 
-        return gem_names(rr)
+        return gem_names(data.rr)
 
-    from PyPoE.wiki.poe2.items import item_names
+    from PyPoE.wiki.poe2.items import item_choices
 
-    return item_names(rr)
+    return set(item_choices(data.rr, data.language))
 
 
 def _search(args: argparse.Namespace) -> None:
@@ -151,7 +151,7 @@ def add_data_commands(commands: argparse._SubParsersAction) -> None:
             kind,
             help=f"Search PoE 2 {label} names "
             + ("offline" if kind == "uniques" else "in local game data"),
-            description=f"Find a name for pypoe {export}. Omit the search to list all names.",
+            description=f"Copy the full name from the results into pypoe {export}. Omit the search to list all names.",
             epilog=f"Example:\n  pypoe data {kind} {example}",
         )
         search.add_argument(

@@ -5,6 +5,12 @@ from collections.abc import Iterable, Sequence
 from difflib import get_close_matches
 
 
+def id_words(identifier: str) -> str:
+    """Turn the last part of a client ID into a readable label."""
+    stem = identifier.rsplit("/", 1)[-1]
+    return re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", stem).replace("_", " ")
+
+
 def suggestion(query: str, names: Iterable[str]) -> str:
     canonical = {name.casefold(): name for name in sorted(names)}
     matches = get_close_matches(query.casefold(), canonical, n=1, cutoff=0.67)
@@ -22,6 +28,9 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
     choices = sorted(set(names), key=order)
     needle = (query or "").casefold()
     matches = [name for name in choices if needle in name.casefold()]
+    # Accept a missing apostrophe, hyphen or space when searching.
+    if not matches and (plain := re.sub(r"[\W_]", "", needle)):
+        matches = [name for name in choices if plain in re.sub(r"[\W_]", "", name.casefold())]
     if not matches:
         if not choices:
             raise ValueError(f"No {label} names available.")
@@ -56,6 +65,12 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
                     return [combined]
                 if not any(word.casefold() in folded for word in terms):
                     term = phrase
+            variants = sorted(
+                n for n in available if n.casefold().startswith(term.casefold() + " (")
+            )
+            if variants:
+                options = "\n  ".join(variants)
+                raise ValueError(f"Choose a version of {term!r}.\n  {options}")
             raise ValueError(
                 f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
             )

@@ -3,15 +3,16 @@
 import math
 import os
 import warnings
-from collections import OrderedDict
+from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Mapping
 
 from PIL.Image import Image
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
+from PyPoE.support.names import exact_names, id_words
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
@@ -27,6 +28,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
     gem_name,
 )
 from PyPoE.wiki.poe2.item_constants import (
+    DRAFT_SUFFIXES,
     DROP_LEVEL_BY_ID,
     EXCLUSIONS,
     IGNORE_DROP_LEVEL_CLASSES,
@@ -61,10 +63,50 @@ def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = F
         yield item
 
 
-def item_names(rr: RelationalReader) -> set[str]:
-    """Offer the same base items as the local wiki exporter."""
-    items = _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True)
-    return {row["Name"] for row in items if row["Name"]}
+def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
+    """Map each editor-facing choice to one base item, independent of wiki page names."""
+    groups = defaultdict(list)
+    quests = None
+    for item in _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True):
+        name, kind = item["Name"], game_id(item["ItemClass"])
+        if not name or kind.endswith("_OLD"):
+            continue
+        if kind == "QuestItem":
+            # The quest component cannot render a row without this join.
+            if quests is None:
+                try:
+                    table = rr["QuestItems.dat64"]
+                    table.ensure_index("BaseItemType")
+                    quests = table.index["BaseItemType"]
+                except FileNotFoundError:
+                    quests = {}
+            if item.rowid not in quests:
+                continue
+        groups[name].append(item)
+
+    choices = {}
+    suffixes = {**DRAFT_SUFFIXES, **TITLES.suffixes.get(language, {})}
+    for name, items in groups.items():
+        if len(items) == 1:
+            choices[name] = items[0]
+            continue
+        kinds = Counter(game_id(item["ItemClass"]) for item in items)
+        levels = Counter(item["DropLevel"] for item in items)
+        for item in items:
+            key, kind, level = game_id(item), game_id(item["ItemClass"]), item["DropLevel"]
+            suffix = suffixes.get(key)
+            if suffix is not None:
+                label = name + (suffix or " (Normal)")
+            elif kind == "QuestItem" and kinds[kind] == 1:
+                label = f"{name} (Quest Item)"
+            elif levels[level] == 1:
+                label = f"{name} (drop level {level})"
+            else:
+                label = f"{name} ({id_words(kind if kinds[kind] == 1 else key)})"
+            if label in choices or label in groups:
+                label = f"{name} ({key})"
+            choices[label] = item
+    return choices
 
 
 class WikiCondition(parser.WikiCondition):
@@ -727,7 +769,17 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         for i, mod in enumerate(implicit_mods):
             infobox["implicit%s" % (i + 1)] = game_id(mod)
 
-    def export(self, parsed_args, items):
+    def by_name(self, parsed_args):
+        choices = item_choices(self.rr, self.lang)
+        names = exact_names(
+            parsed_args.name,
+            set(choices),
+            "Find base items with pypoe data items TEXT. For gems use pypoe gem export NAME.",
+        )
+        drafts = {game_id(choices[name]): name for name in names}
+        return self.export(parsed_args, [choices[name] for name in names], drafts=drafts)
+
+    def export(self, parsed_args, items, *, drafts=None):
         self._parsed_args = parsed_args
         gem_inventory = getattr(parsed_args, "gem_inventory", False)
         items = list(
@@ -779,7 +831,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 page = (
                     infobox["name"]
                     if gem_inventory
-                    else self._process_name_conflicts(infobox, base_item_type, self.lang)
+                    else self._process_name_conflicts(
+                        infobox,
+                        base_item_type,
+                        self.lang,
+                        fallback=drafts.get(m_id) if drafts else None,
+                    )
                 )
                 if page is None:
                     continue

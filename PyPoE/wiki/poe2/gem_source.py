@@ -1,11 +1,10 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
-import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
-from PyPoE.support.names import suggestion
+from PyPoE.support.names import id_words, suggestion
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gem_infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
@@ -94,8 +93,7 @@ def _gem_bases(rr: RelationalReader) -> Iterable[DatRecord]:
 
 def _qualified(name: str, base: DatRecord) -> str:
     """Distinguish identical game names using the readable part of the client ID."""
-    stem = game_id(base).rsplit("/", 1)[-1]
-    words = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", stem).replace("_", " ")
+    words = id_words(game_id(base))
     if words.casefold().endswith(" " + name.casefold()):
         words = words[: -len(name) - 1]
     return f"{name} ({words.removeprefix('Skill Gem ')})"

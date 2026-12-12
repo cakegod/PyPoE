@@ -486,15 +486,6 @@ def _pages(args: argparse.Namespace) -> int:
             )
         )
     source = command.open(workspace, args)
-    if args.exclude_gems and args.name:
-        from PyPoE.support.names import exact_names
-        from PyPoE.wiki.poe2.items import item_names
-
-        args.name = exact_names(
-            args.name,
-            item_names(source.rr),
-            "Find base items with pypoe data items TEXT. For gems use pypoe gem export NAME.",
-        )
     pages = command.build(source, args)
     if not pages:
         if args.exclude_gems:

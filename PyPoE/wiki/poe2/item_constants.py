@@ -3,6 +3,13 @@
 from PyPoE.wiki.items import ItemTitles, numbered_items
 from PyPoE.wiki.selection import ItemExclusions
 
+# Show implicit resistances in the local picker without assigning wiki titles.
+DRAFT_SUFFIXES = {
+    "Metadata/Items/Rings/FourRing13a": " (Fire and Cold)",
+    "Metadata/Items/Rings/FourRing13b": " (Fire and Lightning)",
+    "Metadata/Items/Rings/FourRing13c": " (Cold and Lightning)",
+}
+
 _ICONS = {
     # Skill Gems
     # Ascendancy granted

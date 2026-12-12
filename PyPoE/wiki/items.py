@@ -94,7 +94,7 @@ class ItemBuilder(ItemSelection[_Result]):
             return self.rr
         return wiki_reader(self.file_system, self.specification, Language("English"))
 
-    def _process_name_conflicts(self, infobox, base_item_type, language):
+    def _process_name_conflicts(self, infobox, base_item_type, language, *, fallback=None):
         reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
         metadata_id = game_id(item)
@@ -115,6 +115,7 @@ class ItemBuilder(ItemSelection[_Result]):
             class_id = game_id(item[self._CLASS_KEY])
             resolver = self._conflict_resolver_map.get(class_id)
             title = resolver(self, infobox, item, reader, language) if resolver else None
+            title = title or fallback
             if title is None:
                 console(
                     f'Unresolved ambiguous item "{metadata_id}" with name "{name}". Skipping',

@@ -1,6 +1,13 @@
-"""Check known row counts without downloading anything."""
+"""Check game tables and editor exports without downloading anything."""
+
+import re
+from pathlib import Path
 
 import pytest
+
+from PyPoE.cli.data_paths import DEFAULT_BUILD
+from PyPoE.cli.fetch import download_needed
+from PyPoE.cli.frontend import main_cli
 
 TABLES = ("BaseItemTypes.dat", "ItemClasses.dat", "SkillGems.dat", "Stats.dat")
 COUNTS = {
@@ -17,3 +24,17 @@ def test_cache_parses_real_tables(name, read_table, game_build):
     assert reader.table_rows == len(reader.table_data) > 0
     if counts := COUNTS.get(game_build):
         assert reader.table_rows == counts[TABLES.index(name)]
+
+
+@pytest.mark.slow
+def test_each_item_choice_renders_one_distinct_draft(poe_path, game_build, capsys, tmp_path):
+    if game_build != DEFAULT_BUILD.value or download_needed(Path(poe_path)):
+        pytest.skip("Needs the complete default PoE 2 build.")
+    options = ["--quiet", "--data-dir", str(poe_path), "--config", str(tmp_path / "config.ini")]
+    assert main_cli(["data", "items", *options]) == 0
+    names = capsys.readouterr().out.splitlines()
+    assert names
+    # Pass the entire list in process, avoiding platform command length limits.
+    assert main_cli(["export", "item", *options, "--", *names]) == 0
+    ids = re.findall(r"(?m)^\s*\|metadata_id = (.+)$", capsys.readouterr().out)
+    assert len(names) == len(ids) == len(set(ids))

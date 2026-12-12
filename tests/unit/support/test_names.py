@@ -18,6 +18,13 @@ def test_exact_names_prefer_multiple_valid_terms_and_keep_their_order():
         exact_names(["Short", "Bow"], names, "")
 
 
+def test_search_ignores_punctuation_and_spaces_when_needed():
+    names = {"Shortbow", "Two-Stone Ring", "Prospero's Coin"}
+    assert matching_names(names, "short bow", "item") == ["Shortbow"]
+    assert matching_names(names, "two stone", "item") == ["Two-Stone Ring"]
+    assert matching_names(names, "prosperos", "item") == ["Prospero's Coin"]
+
+
 def test_case_insensitive_lookup_never_guesses_between_variants():
     names = {"First", "FIRST"}
     assert exact_names(["First"], names, "") == ["First"]

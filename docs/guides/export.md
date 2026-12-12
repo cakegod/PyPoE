@@ -37,9 +37,12 @@ pypoe data gems ice
 pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 ```
 
-- Search by part of a name. Omit the search text for the full list.
-  For duplicate gem names, copy the complete label, such as
-  `pypoe gem export "Spark (Skill Gem)"`.
+- Search by part of a name, or omit the search text for the full list.
+  Try `pypoe data items two stone`. If a name has several versions, copy
+  the full label, including parentheses. For example, run
+  `pypoe export item "Two-Stone Ring (Fire and Cold)"` or
+  `pypoe gem export "Spark (Skill Gem)"`. The label helps you choose the
+  right item. The draft keeps its in-game name.
 - Omit the output option to print the text. A direct file export can replace
   an existing file. The guided exporter always suggests an unused name.
 - To save gem text **and artwork**, use `pypoe gem export "Ice Nova" -o ice-nova`.

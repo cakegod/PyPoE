@@ -2,11 +2,6 @@
 
 Use DatFile for a single table. RelationalReader manages references among
 tables and can defer lookups until a record is accessed.
-
-.. autoclass:: DatFile
-.. autoclass:: RelationalReader
-.. autoclass:: Table
-.. autoclass:: DatValue
 """
 
 import struct
@@ -89,16 +84,16 @@ value that can be stored in a column.
 """
 
 CellBytes: TypeAlias = bytes
-"""A cell that was not decoded; see :attr:`DatValue.is_parsed`."""
+"""A cell that was not decoded; see DatValue.is_parsed."""
 
 DataPointer: TypeAlias = tuple[int, ...]
 """Raw ``(count, offset)`` payload of a list value, as read from the table."""
 
 DatCell: TypeAlias = Union[CellValue, CellBytes, list["DatCell"], "DatRecord", "IndexResult", Enum]
-"""A cell as returned by :meth:`DatValue.get_value` and :class:`DatRecord`.
+"""A cell as returned by DatValue.get_value and DatRecord.
 
 The union covers the values decoded from the file, the lists of
-``ref|list|...`` columns and the rows/enum members a :class:`RelationalReader`
+``ref|list|...`` columns and the rows/enum members a RelationalReader
 substitutes for foreign keys and enum columns.
 """
 
@@ -295,7 +290,7 @@ class ColumnInfoAccessor(Protocol):
 
 
 class DatRecordParent(Protocol):
-    """The reader surface a :class:`DatRecord` depends on."""
+    """The reader surface a DatRecord depends on."""
 
     @property
     def file_name(self) -> str: ...
@@ -730,7 +725,7 @@ class DatFile(AbstractFileReadOnly[Table]):
     Attributes
     ----------
     reader : Table
-        reference to the Table instance once :meth:`read` has been called
+        reference to the Table instance once read has been called
     """
 
     reader: Table | None

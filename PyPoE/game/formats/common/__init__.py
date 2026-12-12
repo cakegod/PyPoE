@@ -1,42 +1,4 @@
-"""Shared classes & functions for the file API. Used for exposing the same basic
-API.
-
-All file classes inherit the base classes defined here or in the other shared
-file modules.
-
-.. warning::
-    None of the abstract classes found here should be instantiated directly.
-
-See also:
-
-* :mod:`PyPoE.game.formats.common.cache`
-* :mod:`PyPoE.game.formats.common.keyvalues`
-
-.. todo::
-
-    The abstract classes should probably actually be using python abc api.
-
-Abstract Classes
--------------------------------------------------------------------------------
-
-.. autoclass:: AbstractFileReadOnly
-
-.. autoclass:: AbstractFile
-
-.. autoclass:: AbstractFileSystemNode
-
-Enums
--------------------------------------------------------------------------------
-
-.. autoclass:: FILE_SYSTEM_TYPES
-
-Exceptions & Warnings
--------------------------------------------------------------------------------
-
-.. autoclass:: ParserError
-
-.. autoclass:: ParserWarning
-"""
+"""Shared file readers, writers, filesystem nodes and parser diagnostics."""
 
 import os
 import re
@@ -330,36 +292,10 @@ class AbstractFileSystemNode(ReprMixin):
         return self.data
 
     def __getitem__(self, item: str) -> "AbstractFileSystemNode":
-        """
-        Return the the specified file or directory path.
+        """Look up a relative path, ignoring case. Raise FileNotFoundError on a miss.
 
-        The path will accept valid paths for the current operating system,
-        however I suggest using forward slashes ( / ) as they are supported on
-        both Windows and Linux.
-
-        Since the each node supports the same syntax, all these calls are
-        equivalent:
-
-        .. code-block:: python
-
-            self['directory1']['directory2']['file.ext']
-            self['directory1']['directory2/file.ext']
-            self['directory1/directory2']['file.ext']
-            self['directory1/directory2/file.ext']
-
-        Parameters
-        ----------
-        item
-            file path or file name
-
-        Returns
-        -------
-            returns the :class:`AbstractFileSystemNode` of the specified item
-
-        Raises
-        ------
-        FileNotFoundError
-            if the specified item is not found
+        Use forward slashes for portability. For example, node["Data/Item.dat"]
+        and node["Data"]["Item.dat"] resolve to the same entry.
         """
         item = item.strip("/\\")
         if not item:
@@ -410,7 +346,7 @@ class AbstractFileSystemNode(ReprMixin):
 
         Returns
         -------
-            list of :class:`AbstractFileSystemNode` instances which reference
+            list of AbstractFileSystemNode instances which reference
             a file
         """
         return [child for child in self.children.values() if child.is_file]
@@ -422,7 +358,7 @@ class AbstractFileSystemNode(ReprMixin):
 
         Returns
         -------
-            list of :class:`AbstractFileSystemNode` instances which reference
+            list of AbstractFileSystemNode instances which reference
             a directory
         """
         return [child for child in self.children.values() if child.is_directory]
@@ -451,7 +387,7 @@ class AbstractFileSystemNode(ReprMixin):
 
         Returns
         -------
-            List of matching :class:`AbstractFileSystemNode` instances
+            List of matching AbstractFileSystemNode instances
         """
         if isinstance(regex, str):
             regex = re.compile(regex)
@@ -522,13 +458,13 @@ class AbstractFileSystemNode(ReprMixin):
         n
             Up to which depth to go to.
         stop_at
-            :class:`AbstractFileSystemNode` instance to stop the iteration at
+            AbstractFileSystemNode instance to stop the iteration at
         make_list
-            Return a list of :class:`AbstractFileSystemNode` instances instead of parent
+            Return a list of AbstractFileSystemNode instances instead of parent
 
         Returns
         -------
-            Returns parent or root :class:`AbstractFileSystemNode` instance
+            Returns parent or root AbstractFileSystemNode instance
         """
         nodes = []
         node = self
@@ -547,22 +483,10 @@ class AbstractFileSystemNode(ReprMixin):
         return nodes if make_list else node
 
     def walk(self, function: Callable):
-        """
-        .. todo::
-            function = None -> generator like os.walk (dir, [dirs], [files])
+        """Visit this node and its descendants in depth-first order.
 
-        Walks over the nodes and it's sub nodes and executes the specified
-        function.
-
-        The function will be called with the following dictionary arguments:
-
-        * node - :class:`AbstractFileSystemNode`
-        * depth - Depth
-
-        Parameters
-        ----------
-        function
-            function to call when walking
+        The callback receives keyword arguments node and depth. The starting
+        node has depth zero.
         """
         q = []
         q.append({"node": self, "depth": 0})
@@ -572,10 +496,6 @@ class AbstractFileSystemNode(ReprMixin):
             function(**data)
             for child in data["node"].children.values():
                 q.append({"node": child, "depth": data["depth"] + 1})
-
-        """for child in self.children:
-            function(child)
-            child.walk(function)"""
 
     def extract_to(self, target_directory: str):
         """

@@ -1,49 +1,4 @@
-"""Support for reading .ggpk files.
-
-A .ggpk file, namely content.ggpk, is a container containing a virtual directory
-and file contents. It is basically just packing the files together without
-compression.
-
-Public API
--------------------------------------------------------------------------------
-
-.. autoclass:: GGPKFile
-
-    .. automethod:: __getitem__
-
-Internal API
--------------------------------------------------------------------------------
-
-General
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.. autoclass:: DirectoryNode
-
-    .. automethod:: __getitem__
-
-Records
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. autoclass:: GGPKRecord
-
-.. autoclass:: DirectoryRecord
-
-.. autoclass:: FileRecord
-
-.. autoclass:: FreeRecord
-
-Miscellaneous
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. autoclass:: BaseRecord
-
-.. autoclass:: MixinRecord
-
-.. autoclass:: DirectoryRecordEntry
-
-.. autoclass:: GGPKVersion
-
-.. autoclass:: RecordSpan
-"""
+"""Read the directory tree and file records stored in a Content.ggpk archive."""
 
 import io
 import os
@@ -79,7 +34,7 @@ class InvalidTagException(GGPKException):
 
 
 class GGPKVersion(IntEnum):
-    """Archive version, stored as a 32 bit integer in the :class:`GGPKRecord` header.
+    """Archive version, stored as a 32 bit integer in the GGPKRecord header.
 
     The version only decides how file and directory names are encoded: version
     4 stores them as UTF-32, every other version as UTF-16.
@@ -271,7 +226,7 @@ class DirectoryRecordEntry(ReprMixin):
     hash :  int
         murmur2 32bit hash
     offset :  int
-        offset in :class:`GGPKFile`
+        offset in GGPKFile
     """
 
     def __init__(self, hash: int, offset: int) -> None:
@@ -290,7 +245,7 @@ class DirectoryRecordEntry(ReprMixin):
 @doc(append=BaseRecord)
 class DirectoryRecord(MixinRecord, BaseRecord):
     """
-    Represents a directory in the virtual :class:`GGPKFile` file tree.
+    Represents a directory in the virtual GGPKFile file tree.
 
     Attributes
     ----------
@@ -367,7 +322,7 @@ class DirectoryRecord(MixinRecord, BaseRecord):
 @doc(append=BaseRecord)
 class FileRecord(MixinRecord, BaseRecord):
     """
-    Represents a file in the virtual :class:`GGPKFile` file tree.
+    Represents a file in the virtual GGPKFile file tree.
 
     Attributes
     ----------
@@ -488,7 +443,7 @@ class FreeRecord(BaseRecord):
     Attributes
     ----------
     next_free : int
-        offset of next :class:`FreeRecord`
+        offset of next FreeRecord
     """
 
     tag = b"FREE"
@@ -514,11 +469,11 @@ class DirectoryNode(AbstractFileSystemNode):
     Attributes
     ----------
     children : dict[str, DirectoryNode]
-        list of parent :class:`DirectoryNode` instances (i.e. files and
+        list of parent DirectoryNode instances (i.e. files and
         directories)
     parent : DirectoryNode
-        parent :class:`DirectoryNode` or None if this is the root node
-    record : :class:`DirectoryRecord` or :class:`FileRecord`
+        parent DirectoryNode or None if this is the root node
+    record : DirectoryRecord or FileRecord
         associated record
     hash : int or None
         some kind of hash the game uses
@@ -566,11 +521,11 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
     Attributes
     ----------
     directory : DirectoryNode
-        root :class:`DirectoryNode` instance
+        root DirectoryNode instance
     records : dict[int, BaseRecord]
         mapping of offset -> record instances
     version : GGPKVersion
-        archive version, as stored in the :class:`GGPKRecord` header
+        archive version, as stored in the GGPKRecord header
     """
 
     EXTENSION = ".ggpk"
@@ -593,7 +548,7 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
         Returns
         -------
-            the :class:`DirectoryNode` instance if found
+            the DirectoryNode instance if found
 
         Raises
         ------
@@ -737,14 +692,14 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
     def build_directory(self, parent: DirectoryNode | None = None) -> DirectoryNode:
         """
-        Rebuilds the directory or the specified :class:`DirectoryNode`
+        Rebuilds the directory or the specified DirectoryNode
         If the root directory is rebuild it will be stored in the directory
         object variable.
 
         Parameters
         ----------
-        parent : :class:`DirectoryNode` or None
-            parent :class:`DirectoryNode`. If None generate the root directory
+        parent : DirectoryNode or None
+            parent DirectoryNode. If None generate the root directory
 
 
         Returns
@@ -758,7 +713,7 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         ParserError
             if performed without calling .read() first
             if offsets pointing to records types which are not
-            :class:`FileRecord` or :class:`DirectoryRecord`
+            FileRecord or DirectoryRecord
         """
         if not self.records:
             raise ParserError("No records - perform .read() first")

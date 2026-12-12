@@ -1,12 +1,4 @@
-"""Documentation
-===============================================================================
-
-.. autoclass:: SpecificationError
-
-.. autoclass:: SpecificationError.ERRORS
-
-.. autoclass:: SpecificationWarning
-"""
+"""Errors and warnings for invalid DAT specifications."""
 
 from enum import IntEnum
 
@@ -43,7 +35,7 @@ class SpecificationError(ValueError):
             Invalid combination of multiple arguments; i.e. when they can't be
             used together
         INVALID_ENUM_NAME
-            Enum does not exist in :py:mod:`PyPoE.game.constants`
+            Enum does not exist in PyPoE.game.constants
         VIRTUAL_KEY_EMPTY
             Virtual key does not have fields defined
         VIRTUAL_KEY_DUPLICATE

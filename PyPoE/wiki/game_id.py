@@ -14,7 +14,7 @@ class GameIdSource(Protocol):
 
 
 def game_id(row: GameIdSource) -> GameId:
-    """Return the row's game ``Id`` as :class:`GameId`.
+    """Return the row's game ``Id`` as GameId.
 
     The value must be a string. The error names the table and row when the
     source carries them.

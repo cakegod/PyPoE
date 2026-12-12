@@ -1,52 +1,7 @@
-"""Shared abstract classes for files that contain key-value pairs.
+"""Read sectioned key-value files and resolve inherited settings.
 
-When implementing support for other file types that use the generic key-value
-format GGG uses, the file should subclass the files found here and appropriately
-change the logic.
-
-The key value format is generally something like this:
-
-.. code-block:: none
-
-    SectionName
-    {
-        key = value
-        key = "quoted value"
-    }
-
-.. warning::
-    None of the abstract classes found here should be instantiated directly.
-
-See also:
-
-* :mod:`PyPoE.game.formats.common`
-* :mod:`PyPoE.game.formats.common.cache`
-
-Abstract Classes
--------------------------------------------------------------------------------
-
-.. autoclass:: AbstractKeyValueSection
-    :private-members:
-    :no-inherited-members:
-
-.. autoclass:: AbstractKeyValueFile
-    :exclude-members: write
-    :private-members:
-    :no-inherited-members:
-
-    .. automethod:: read
-    .. automethod:: get_read_buffer
-    .. automethod:: write
-    .. automethod:: get_write_buffer
-
-
-.. autoclass:: AbstractKeyValueFileCache
-    :private-members:
-
-Exceptions & Warnings
--------------------------------------------------------------------------------
-
-
+Each section has a name and a brace-delimited body. Values may be quoted.
+File subclasses define the section types and how repeated keys are merged.
 """
 
 import re

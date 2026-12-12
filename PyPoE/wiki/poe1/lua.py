@@ -1,9 +1,4 @@
-"""Wiki lua exporter
-
-This small script reads the data from quest rewards and exports it to a lua
-table for use on the unofficial Path of Exile wiki located at:
-https://poewiki.net
-"""
+"""Build Lua data modules for the PoE Wiki."""
 
 import os
 import posixpath

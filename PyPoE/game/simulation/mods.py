@@ -1,14 +1,4 @@
-"""Utilities for dealing with Mods.dat.
-
-.. warning::
-    This module is intended to be used with
-    :class:`PyPoE.game.formats.dat.RelationalReader`.
-
-Documentation
-===============================================================================
-
-.. autofunction:: get_mod_translation_file
-"""
+"""Select stat translations for Mods.dat records from a RelationalReader."""
 
 __all__ = ["get_mod_translation_file"]
 

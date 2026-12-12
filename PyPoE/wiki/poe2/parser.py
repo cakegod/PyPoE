@@ -1,23 +1,4 @@
-"""Wiki Export Handler
-
-Base classes and related functions for Wiki Export Handlers.
-
-Classes
--------------------------------------------------------------------------------
-
-.. autoclass:: BaseParser
-
-.. autoclass:: WikiCondition
-
-.. autoclass:: TagHandler
-
-Functions
--------------------------------------------------------------------------------
-
-.. autofunction:: format_result_rows
-
-.. autofunction:: parse_and_handle_description_tags
-"""
+"""Share PoE 2 data and keyword translations across builders in one export."""
 
 import os
 import re
@@ -216,13 +197,13 @@ class BaseParser(ParserPrimitives):
 
 class TagHandler:
     """
-    Provides tag handlers for use with :func:`parse_description_tags`
+    Provides tag handlers for use with parse_description_tags
 
     Parameters
     ----------
     tag_handlers : dict[str, callable]
         dictionary containing tags and a callable function for passing to
-        :func:`parse_description_tags`
+        parse_description_tags
     """
 
     _IL_FORMAT: ClassVar[str] = "{{il|html=|%s}}"

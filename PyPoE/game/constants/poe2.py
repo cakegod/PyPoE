@@ -1,25 +1,4 @@
-"""Global constants for Path of Exile 2, such as version or distributor for use in
-the functions.
-
-Documentation
-===============================================================================
-
-.. autoclass:: BETRAYAL_UPGRADE_SLOTS
-
-.. autoclass:: DELVE_UPGRADE_TYPE
-
-.. autoclass:: GAME_MODES
-
-.. autoclass:: MOD_DOMAIN
-
-.. autoclass:: MOD_GENERATION_TYPE
-
-.. autoclass:: RARITY
-
-.. autoclass:: SOCKET_COLOUR
-
-.. autoclass:: WORDLISTS
-"""
+"""PoE 2 enums and mappings used to interpret game records."""
 
 from enum import Enum, IntEnum
 
@@ -279,12 +258,12 @@ class SOCKET_COLOUR(Enum):
     WHITE : SOCKET_COLOUR
         White sockets
     char : str
-        When accessing a :class:`SOCKET_COLOUR` instance (i.e.
-        :attr:`SOCKET_COLOUR.BLUE`) the char attribute denotes the character
+        When accessing a SOCKET_COLOUR instance (i.e.
+        SOCKET_COLOUR.BLUE) the char attribute denotes the character
         that is sometimes used in the game files to represent the colour
     id : int
-        When accessing a :class:`SOCKET_COLOUR` instance (i.e.
-        :attr:`SOCKET_COLOUR.BLUE`) the id attribute denotes the integer
+        When accessing a SOCKET_COLOUR instance (i.e.
+        SOCKET_COLOUR.BLUE) the id attribute denotes the integer
         that is sometimes used in the game files to represent the colour
     """
 
@@ -331,19 +310,19 @@ class RARITY(Enum, metaclass=IntEnumMetaOverride):
 
     id: int
     """
-    When accessing a :class:`RARITY` instance (e.x. :attr:`RARITY.NORMAL`)
+    When accessing a RARITY instance (e.x. RARITY.NORMAL)
     the id attribute denotes the integer that is sometimes used in the game
     files to represent the colour
     """
     name_lower: str
     """
-    When accessing a :class:`RARITY` instance (e.x. :attr:`RARITY.NORMAL`)
+    When accessing a RARITY instance (e.x. RARITY.NORMAL)
     the name_lower attribute represents the textual representation with an lower
     case starting letter
     """
     colour: str
     """
-    When accessing a :class:`RARITY` instance (e.x. :attr:`RARITY.NORMAL`)
+    When accessing a RARITY instance (e.x. RARITY.NORMAL)
     the colour attribute represents the textual representation of the
     associated colour
     """

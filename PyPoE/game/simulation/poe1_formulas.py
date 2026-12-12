@@ -1,16 +1,4 @@
-"""Formulas for calculating certain things.
-
-.. todo::
-
-  Find out the real function for calculating the stat requirement.
-
-Documentation
-===============================================================================
-
-.. autoclass:: GemTypes
-
-.. autofunction:: gem_stat_requirement
-"""
+"""Estimate PoE 1 gem attribute requirements from observed client values."""
 
 from enum import Enum
 
@@ -32,52 +20,11 @@ class GemTypes(Enum):
 
 
 def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):
-    """
-    Calculates and returns the stat requirement for the specified level
-    requirement.
+    """Estimate the displayed requirement from level, gem type and stat multiplier.
 
-    The calculations vary depending on the gem type (i.e. active or support gem)
-    and on the multiplier.
-
-    Currently only specific multipliers (100, 60, 40, etc.) are supported.
-
-
-    .. warning::
-        These functions are primarily reverse engineered and may break with
-        updates.
-
-        Generally, the gem stat requirements seem to be based on a linear
-        function (i.e. f(x) = ax+b), however values are rounded.
-
-        For the values a & b were calculated with linear regression, then
-        sightly adjusted to produce the correct results for existing gems, but
-        it may not be entirely accurate.
-        In particular it seems strange that the formula changes depending on the
-        multiplier; I haven't been able to figure out a single formula that
-        works for all, so for the time being each multiplier comes with their
-        own formula.
-
-    Parameters
-    ----------
-    level : int
-        Level requirement for the current gem level
-    gtype : GemTypes
-        Type of the gem; i.e. GemTypes.support or GemTypes.active
-    multi : int
-        Stat multiplier, i.e. from SkillGems.dat
-
-
-    Returns
-    -------
-    int
-        calculated stat requirement
-
-
-    Raises
-    ------
-    ValueError
-        if multi is unsupported
-        if gtype is invalid
+    Each supported combination uses a separate linear fit to client values.
+    An unsupported type or multiplier raises ValueError. Return zero when
+    the level is missing or the client would hide the requirement.
     """
     if gtype == GemTypes.active:
         b = 8 * multi / 100
@@ -111,7 +58,5 @@ def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):
     if level is None:
         return 0
     result = round(level * a + b)
-    # Attribute requirements lower then 14 are not displayed in game.
-    # TODO: Would it be more appropriate to output the result as-is and
-    #       handle display on the wiki side?
+    # The client hides attribute requirements below 14.
     return 0 if result < 14 else result

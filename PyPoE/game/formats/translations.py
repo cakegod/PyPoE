@@ -1,72 +1,8 @@
-"""Utilities for accessing Path of Exile's translation file format.
+"""Translate game stats using the .csd files in Metadata/StatDescriptions.
 
-Utilities for parsing and using GGG translations.
-
-The translation GGG provides are generally suffixed by _descriptions.csd and
-can be found in the MetaData/StatDescriptions/ folder.
-
-.. todo::
-
-    optimize __hash__ very slow atm; or remove, but it is needed for the diffs
-
-    Fix empty translation strings
-
-    passive_skill_stat_descriptions: tolerance vs missing stuff.
-
-Public API
--------------------------------------------------------------------------------
-
-API for common and every day use.
-
-Most of the time you'll just want to import the :class:`TranslationFile` or
-:class:`TranslationFileCache` classes and work with the instantiated
-:meth:`TranslationFile.get_translation` method.
-
-:class:`TranslationResult` provides an optional wrapper around the function
-result that contains extra information and utility methods.
-
-
-.. autoclass:: TranslationFile
-    :inherited-members:
-
-.. autoclass:: TranslationFileCache
-    :inherited-members:
-    :special-members: __getitem__
-
-.. autoclass:: TranslationResult
-
-.. autofunction:: get_custom_translation_file
-
-.. autofunction:: set_custom_translation_file
-
-Internal API
--------------------------------------------------------------------------------
-
-API for internal use, but still may be useful to work with more directly.
-
-.. autoclass:: Translation
-    :special-members: __eq__
-
-.. autoclass:: TranslationLanguage
-    :special-members: __eq__
-
-.. autoclass:: TranslationString
-    :special-members: __eq__
-
-.. autoclass:: TranslationRange
-    :special-members: __eq__
-
-.. autoclass:: TranslationQuantifierHandler
-    :special-members: __eq__
-
-Warning Classes
-===============================================================================
-
-.. autoclass:: TranslationWarning
-
-.. autoclass:: MissingIdentifierWarning
-
-.. autoclass:: DuplicateIdentifierWarning
+Use TranslationFile.get_translation to format a set of stat IDs and values.
+TranslationFileCache reuses files and resolves includes. Request a
+TranslationResult to inspect matches and missing translations.
 """
 
 import importlib
@@ -148,7 +84,7 @@ class StatRange(NamedTuple):
     """
     Inclusive range of stat values, i.e. the minimum and maximum of a stat.
 
-    A :class:`StatRange` is a tuple, so it can be passed wherever a
+    A StatRange is a tuple, so it can be passed wherever a
     ``(minimum, maximum)`` pair is accepted.
     """
 
@@ -170,7 +106,7 @@ TranslationCell: TypeAlias = StatNumber | str | DatRecord | None
 def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -> int:
     """Read an enum member from a per-version constants module.
 
-    The constants modules are supplied by :func:`PyPoE.game.constants.sequel`,
+    The constants modules are supplied by PyPoE.game.constants.sequel,
     so the enum type is only known at runtime.
     """
     enum_type = getattr(namespace, enum_name, None)
@@ -227,8 +163,8 @@ class Translation(TranslationReprMixin["TranslationFile"]):
     Attributes
     ----------
     languages
-        List of :class:`TranslationLanguage` instances for this
-        :class:`Translation`
+        List of TranslationLanguage instances for this
+        Translation
     ids
         List of ids associated with this translation
     identifier
@@ -262,11 +198,11 @@ class Translation(TranslationReprMixin["TranslationFile"]):
 
     def get_language(self, language: str | None = "English") -> "TranslationLanguage | None":
         """
-        Returns the :class:`TranslationLanguage` record for the specified
+        Returns the TranslationLanguage record for the specified
         language.
 
         As a fallback if the language is not found, the English
-        :class:`TranslationLanguage` record will be returned.
+        TranslationLanguage record will be returned.
 
         Parameters
         ----------
@@ -276,7 +212,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
 
         Returns
         -------
-            Returns the :class:`TranslationLanguage` record for the specified
+            Returns the TranslationLanguage record for the specified
             language or the English one if not found
         """
         etr = None
@@ -292,7 +228,7 @@ class Translation(TranslationReprMixin["TranslationFile"]):
 @dataclass(slots=True)
 class TranslationStringFormatResult:
     """
-    Used for the return value of :meth:`TranslationString:format_string`.
+    Used for the return value of TranslationString.format_string.
 
     string
         The formatted string. If only placeholder is specified, instead of the
@@ -319,12 +255,12 @@ class TranslationStringFormatResult:
 
 class TranslationStringMatch(NamedTuple):
     """
-    A :class:`TranslationString` that matched a set of values.
+    A TranslationString that matched a set of values.
 
     Attributes
     ----------
     string
-        The :class:`TranslationString` that should be used for formatting
+        The TranslationString that should be used for formatting
     values
         The values to format it with; ranges are kept as a single value
     is_range
@@ -344,11 +280,11 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
     Attributes
     ----------
     parent : Translation
-        The parent :class:`Translation` instance
+        The parent Translation instance
     language : str
         the language of this instance
     strings : list[TranslationString]
-        List of :class:`TranslationString` instances for this language
+        List of TranslationString instances for this language
     """
 
     __slots__ = ["parent", "language", "strings"]
@@ -378,7 +314,7 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
         restriction: str | None,
     ) -> "TranslationStringMatch | None":
         """
-        Selects the :class:`TranslationString` that best matches the given
+        Selects the TranslationString that best matches the given
         values and returns it together with the values to format it with.
 
         Parameters
@@ -477,7 +413,7 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
         Returns
         -------
             Returns a TranslationStringFormatResult dataclass.
-            See :meth:`TranslationString:format_string` for details.
+            See TranslationString.format_string for details.
         """
         match = self.get_string(values, restriction)
         if match is None:
@@ -493,12 +429,12 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
     Attributes
     ----------
     parent
-        parent :class:`TranslationLanguage` instance
+        parent TranslationLanguage instance
     quantifier
-        the associated :class:`TranslationQuantifierHandler` instance for this
+        the associated TranslationQuantifierHandler instance for this
         translation string
     range
-        list of :class:`TranslationRange` instances containing the acceptable
+        list of TranslationRange instances containing the acceptable
         ranges for this translation as a list of instances for each index
     strings
         translation string broken down into segments
@@ -709,7 +645,7 @@ class TranslationRange(TranslationReprMixin[TranslationString]):
     Attributes
     ----------
     parent
-        parent :class:`TranslationString` instance
+        parent TranslationString instance
     min
         minimum range
     max
@@ -881,7 +817,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         Parameters
         ----------
         quantifier - TranslationQuantifier
-            :class:`TranslationQuantifier` instance
+            TranslationQuantifier instance
 
         Returns
         -------
@@ -1273,12 +1209,12 @@ class TQClientString(TranslationQuantifier):
 
 class TranslationResult(TranslationReprMixin[object]):
     """
-    Translation result of :meth:`TranslationFile:get_translation`.
+    Translation result of TranslationFile.get_translation.
 
     Attributes
     ----------
     found
-        List of found :class:`Translation` instances (in order)
+        List of found Translation instances (in order)
     found_lines
         List of related translated strings (in order)
     lines
@@ -1382,7 +1318,7 @@ class TranslationResult(TranslationReprMixin[object]):
     @property
     def missing(self):
         """
-        Zips :attr:`missing_ids` and :attr:`missing_values`.
+        Zips missing_ids and missing_values.
 
         Returns
         -------
@@ -1425,12 +1361,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
     Attributes
     ----------
     translations : list[Translation]
-        List of parsed :class:`Translation` instances (in order)
+        List of parsed Translation instances (in order)
     translations_hash   : dict[str, list[Translation]]
-        Mapping of parsed :class:`Translation` instances with their id(s) as
+        Mapping of parsed Translation instances with their id(s) as
         key.
 
-        Each value is a list of :class:`Translation` instances, even if there
+        Each value is a list of Translation instances, even if there
         is only one.
     """
 
@@ -1451,7 +1387,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         file(s).
 
         file_path can be specified to initialize the file(s) right away. It
-        takes the same arguments as :meth:`TranslationFile.read`.
+        takes the same arguments as TranslationFile.read.
 
         Some translation files have an "include" tag which includes the
         translation strings of another translation file automatically. By
@@ -1459,29 +1395,27 @@ class TranslationFile(AbstractFileReadOnly[None]):
         To enable the automatic include, specify either of the base_dir or
         parent variables.
 
-        .. note::
-            the inclusion paths for other translation files are relative to
-            root of the content.ggpk and if using a file system it is expected
-            to mirror this behaviour
+        Includes are relative to the root of Content.ggpk. Keep the same
+        directory structure when using extracted files.
 
         Parameters
         ----------
         file_path : Iterable or str or None
             The file to read. Can also accept an iterable of files to read
             which will all be merged into one file. Also see
-            :meth:`read`
+            read
         base_dir : str or None
             Base directory from where other translation files that contain the
             "include" tag will be included
-        parent : :class:`TranslationFileCache` or None
-            parent :class:`TranslationFileCache` that will be used for inclusion
+        parent : TranslationFileCache or None
+            parent TranslationFileCache that will be used for inclusion
 
         Raises
         ------
         ValueError
             if both parent and base_dir are specified
         TypeError
-            if parent is not a :class:`TranslationFileCache`
+            if parent is not a TranslationFileCache
         """
         self._translations: list[Translation] = []
         self._included: TranslationFile | None = None
@@ -1722,8 +1656,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         Parameters
         ----------
-        other : :class:`TranslationFile`
-            other :class:`TranslationFile` object to merge with
+        other : TranslationFile
+            other TranslationFile object to merge with
 
 
         Returns
@@ -1821,7 +1755,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         restriction
             Restriction to look for in translation lines
         full_result
-            If true, a :class:`TranslationResult` object will  be returned
+            If true, a TranslationResult object will  be returned
         use_placeholder
             If true, Instead of values in the translations a placeholder (i.e.
             x, y, z) will be used. Values are still required however to find
@@ -1837,7 +1771,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         -------
             Returns a list of found translation strings. The list may be empty
             if none are found. If full_result is specified, a
-            :class:`TranslationResult` object is returned instead
+            TranslationResult object is returned instead
         """
         # A single translation might have multiple references
         # I.e. the case for always_freeze
@@ -1976,7 +1910,7 @@ class TranslationOptions(TypedDict, total=False):
 @doc(append=AbstractFileCache)
 class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
     """
-    Creates a memory cache of :class:`TranslationFile` objects.
+    Creates a memory cache of TranslationFile objects.
 
     It will store any loaded file in the cache and return it as needed.
     The advantage is that there is only one object that will handle all
@@ -2035,7 +1969,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
 
     def __getitem__(self, item: str) -> TranslationFile:
         """
-        Shortcut for :meth:`TranslationFileCache.get_file` that will also
+        Shortcut for TranslationFileCache.get_file that will also
         added Metadata automatically.
 
         That means the following is equivalent:

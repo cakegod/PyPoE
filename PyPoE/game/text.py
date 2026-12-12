@@ -1,14 +1,4 @@
-"""Utilities for dealing with certain text/string related tasks in regards to PoE.
-
-Documentation
-===============================================================================
-
-.. autoclass:: Tag
-
-.. autoclass:: TagHandler
-
-.. autofunction:: parse_description_tags
-"""
+"""Parse tags embedded in game descriptions."""
 
 import re
 from collections.abc import Mapping
@@ -207,7 +197,7 @@ def _tokenise(text: str) -> list[tuple[str, str]]:
 
 def parse_description_tags(text: str) -> Tag:
     """
-    Parses a text containing description tags into :class:`Tag` classes which
+    Parses a text containing description tags into Tag classes which
     can be used for further handling.
 
     Parameters

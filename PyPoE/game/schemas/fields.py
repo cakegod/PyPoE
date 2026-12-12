@@ -8,11 +8,6 @@ columns. Virtual fields derive values without consuming any bytes.
 Use CamelCase names. Suffix foreign keys with Key or Keys and group related
 values with a common prefix, e.g. SpawnWeight_TagsKeys and SpawnWeight_Values.
 For unknown columns, use a numbered Flag, Key, Keys, Data or Unknown.
-
-.. autoclass:: Specification
-.. autoclass:: TableSpec
-.. autoclass:: Field
-.. autoclass:: VirtualField
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -40,7 +35,7 @@ __all__ = [
 ]
 
 FieldType: TypeAlias = str
-"""Type of a field; see the type syntax in :class:`Field`.
+"""Type of a field; see the type syntax in Field.
 
 Examples are ``"ulong"``, ``"ref|string"`` or ``"ref|list|uint"``.
 """
@@ -56,7 +51,7 @@ FieldKey: TypeAlias = TableName
 
 
 class FieldKind(StrEnum):
-    """Individual tokens a :data:`FieldType` string is made of."""
+    """Individual tokens a FieldType string is made of."""
 
     BOOL = "bool"
     BYTE = "byte"

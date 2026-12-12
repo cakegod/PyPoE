@@ -1,7 +1,4 @@
-"""Wiki maps exporter
-
-Maps exporter for poewiki.net
-"""
+"""Build map items, map series and atlas nodes for the PoE Wiki."""
 
 import os
 import re

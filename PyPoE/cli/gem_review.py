@@ -6,14 +6,11 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import file_or_stdout
-from PyPoE.cli.console import console
+from PyPoE.cli.arguments import file_or_stdout, write_output
 from PyPoE.cli.data_paths import resolve_data_root
-from PyPoE.support.atomic import atomic_output
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
-    command.add_argument("gem", metavar="NAME_OR_ID", help="Exact name or base metadata ID")
     command.add_argument(
         "-o", "--output", type=Path, metavar="FILE", help="Write the JSON report to a file"
     )
@@ -41,16 +38,6 @@ def _json(value: object) -> str:
 def _file_digest(path: Path) -> str:
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def _write_report(text: str, output: Path | None) -> None:
-    if output is None:
-        print(text)
-    else:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with atomic_output(output) as temporary:
-            temporary.write_text(text + "\n", encoding="utf-8")
-        console(f"Saved report to {output}")
 
 
 def review(args: argparse.Namespace) -> int:
@@ -90,7 +77,7 @@ def review(args: argparse.Namespace) -> int:
     if (manifest := data_root / "manifest.json").is_file():
         report["fetch_manifest_sha256"] = _file_digest(manifest)
     if article is None:
-        _write_report(_json(report), args.output)
+        write_output(_json(report), args.output)
         return 0
 
     reference = archive["item"]
@@ -117,5 +104,5 @@ def review(args: argparse.Namespace) -> int:
         "diff": review.diff,
     }
     output = _json(report)
-    _write_report(output, args.output)
+    write_output(output, args.output)
     return 0

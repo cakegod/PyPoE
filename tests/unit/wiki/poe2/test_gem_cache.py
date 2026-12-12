@@ -46,3 +46,22 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
     assert changed and changed != initial
     index.write_bytes(b"new index")
     assert changed != fingerprint()
+
+
+def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):
+    from PyPoE.cli import gem_package
+    from PyPoE.cli.frontend import main_cli
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setattr(gem_package, "resolve_data_root", lambda **kwargs: tmp_path)
+    monkeypatch.setattr(gem_cache, "fingerprint", lambda *_: "test")
+    gem_cache.store(tmp_path, "test", {gem_cache.query_key("Ice Nova"): "{{Item|name=Ice Nova}}"})
+    destination = tmp_path / "my drafts" / "Ice Nova.wiki"
+    assert main_cli(["gem", "export", "Ice Nova"]) == 0
+    printed = capsys.readouterr().out
+    assert printed == "{{Item|name=Ice Nova}}\n"
+    assert main_cli(["gem", "export", "Ice", "Nova", "--text", str(destination)]) == 0
+    result = capsys.readouterr()
+    assert not result.out and str(destination) in result.err
+    assert destination.read_text(encoding="utf-8") == printed

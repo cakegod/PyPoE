@@ -79,7 +79,6 @@ assert not {"numpy", "pyarrow", "requests", "PyPoE.game.storage.bundle"} & sys.m
     ("words", "hint"),
     [
         (["--confing", "file", "settings"], "--config"),
-        (["gem", "export", "Ice", "Nova"], 'pypoe gem export "Ice Nova"'),
         (["gem", "inspect"], 'pypoe gem inspect "Ice Nova"'),
         (["export", "item", "--filter-name", "["], "invalid regular expression"),
         (["export", "item", "--filter-id", ""], "give a pattern"),
@@ -115,3 +114,17 @@ def test_completion_covers_lazy_commands_without_reading_config(shell, tmp_path,
     for word in ("pypoe", "ascendancy", "uniques", "parquet", "poe2_data_dir", "--patch"):
         assert word in script.out
     assert str(config) not in script.out
+
+
+@pytest.mark.parametrize("command", ["export", "inspect"])
+@pytest.mark.parametrize("name", [["Ice Nova"], ["Ice", "Nova"]])
+def test_gem_names_accept_ordinary_spaces(command, name):
+    args = _parser().parse_args(["gem", command, *name])
+    assert args.gem == "Ice Nova"
+
+
+def test_gem_text_and_art_are_separate_destinations(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"])
+    assert exc.value.code == 2
+    assert "--text" in capsys.readouterr().err

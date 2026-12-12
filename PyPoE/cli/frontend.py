@@ -10,7 +10,7 @@ from pathlib import Path
 from colorama import colorama_text
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import CommandParser, Completion, output_directory
+from PyPoE.cli.arguments import CommandParser, Completion, Words, output_directory
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
@@ -134,8 +134,8 @@ def _gems(gem: CommandParser) -> None:
         (
             "export",
             _gem_export,
-            "Print an infobox or save it with artwork",
-            'export "Ice Nova"\n  pypoe gem export "Ice Nova" -o ice-nova',
+            "Print or save an infobox, optionally with artwork",
+            'export "Ice Nova"\n  pypoe gem export "Ice Nova" --text ice-nova.wiki\n  pypoe gem export "Ice Nova" -o ice-nova',
         ),
     ):
         task = tasks.add_parser(
@@ -145,6 +145,14 @@ def _gems(gem: CommandParser) -> None:
             description=help_text,
             epilog=f"Example:\n  pypoe gem {example}",
         )
+        if name != "check":
+            task.add_argument(
+                "gem",
+                action=Words,
+                nargs="+",
+                metavar="NAME_OR_ID",
+                help="Gem name or base metadata ID",
+            )
         task.add_argument(
             "--patch",
             type=PatchVersion.parse,

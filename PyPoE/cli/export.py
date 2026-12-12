@@ -8,11 +8,10 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.cli.arguments import file_or_stdout, output_directory
+from PyPoE.cli.arguments import file_or_stdout, output_directory, write_output, write_text
 from PyPoE.cli.console import console
 from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
-from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import schema_version
 
 if TYPE_CHECKING:
@@ -462,12 +461,6 @@ def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, 
             yield page["out_file"], text() if callable(text) else text
 
 
-def _write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_output(path) as temporary:
-        temporary.write_text(text, encoding="utf-8")
-
-
 def _pages(args: argparse.Namespace) -> int:
     if args.split:
         if args.output in (None, Path("-")):
@@ -529,13 +522,8 @@ def _pages(args: argparse.Namespace) -> int:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
             files[name.casefold()] = (name, text)
         for name, text in files.values():
-            _write(args.output / name, text)
+            write_text(args.output / name, text)
         console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
     else:
-        text = "\n\n".join(text.rstrip("\n") for _, text in pages) + "\n"
-        if args.output is None:
-            print(text, end="")
-        else:
-            _write(args.output, text)
-            console(f"Saved to {args.output}")
+        write_output("\n\n".join(text.rstrip("\n") for _, text in pages), args.output)
     return 0

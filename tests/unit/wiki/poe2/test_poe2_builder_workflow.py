@@ -91,6 +91,21 @@ def test_language_defaults_to_english_when_unset(monkeypatch):
     assert get_language() == "English"
 
 
+def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsys):
+    context = parser.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
+    context.quantifiers = {}
+    context.rr = {
+        "Ascendancy.dat": Table(
+            [{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}]
+        )
+    }
+    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    assert main_cli(["export", "ascendancy", "--all", "--data-dir", str(tmp_path)]) == 0
+    result = capsys.readouterr().out
+    assert "|name = Deadeye" in result
+    assert "|flavour_text = ''Aim true.''" in result
+
+
 def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, monkeypatch):
     job = release_jobs()[0]
     command = batch.AllCommandHandler([job])

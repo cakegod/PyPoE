@@ -20,8 +20,6 @@ class ModWikiCondition(parser.WikiCondition):
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     _MODS_FILE_NAME = "Mods.datc64"
-    _files = [_MODS_FILE_NAME, "Stats.datc64"]
-    _translations = ["map_stat_descriptions.csd"]
     _TC_KWARGS = {"merge_with_custom_file": True}
 
     _COPY_KEYS: ColumnMap = (

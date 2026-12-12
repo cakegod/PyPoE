@@ -111,8 +111,6 @@ class OTStatsParser(BaseParser):
 class MinimapIconsParser(BaseParser):
     """Extract minimap icon information"""
 
-    _files = ["MinimapIcons.datc64"]
-
     def main(self, parsed_args):
         icons, lookup = _indexed_rows(self.rr["MinimapIcons.dat64"], (lua_column("Id", "id"),))
         return _modules("Minimap", {"minimap_icons": icons, "minimap_icons_lookup": lookup})
@@ -189,8 +187,6 @@ class MonsterParser(BaseParser):
 class MonsterPackParser(BaseParser):
     """Extract monster pack information"""
 
-    _files = ["MonsterPacks.datc64", "MonsterPackEntries.datc64"]
-
     _DATA = (
         lua_column("Id", "id"),
         lua_column("Unknown1", "min_count"),
@@ -236,7 +232,6 @@ class MonsterPackParser(BaseParser):
 class KeywordParser(BaseParser):
     """Extract keywords information"""
 
-    _files = ["KeywordPopups.datc64"]
     _COLUMNS = (
         lua_column("Id", "id"),
         lua_column("Term", "title"),
@@ -259,8 +254,6 @@ class KeywordParser(BaseParser):
 class TagsParser(BaseParser):
     """Extract tags"""
 
-    _files = ["Tags.datc64"]
-
     def main(self, parsed_args):
         tags = {}
         for row in self.rr["Tags.dat64"]:
@@ -271,8 +264,6 @@ class TagsParser(BaseParser):
 
 class GemTagsParser(BaseParser):
     """Extract gem tags"""
-
-    _files = ["GemTags.datc64"]
 
     def main(self, parsed_args):
         tags = {}

@@ -31,11 +31,6 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     _WORLDAREAS_FILE_NAME = "WorldAreas.datc64"
     _MAPPINS_FILE_NAME = "MapPins.datc64"
     _ENDGAMEMAPS_FILE_NAME = "EndgameMaps.datc64"
-    _files = [
-        _WORLDAREAS_FILE_NAME,
-        _MAPPINS_FILE_NAME,
-        _ENDGAMEMAPS_FILE_NAME,
-    ]
 
     # Unreleased or disabled areas to avoid exporting to the wiki
     _SKIP_AREAS_BY_ID = {

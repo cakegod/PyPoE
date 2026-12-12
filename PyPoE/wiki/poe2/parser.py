@@ -181,8 +181,6 @@ def use_data_context(context):
 
 class BaseParser(ParserPrimitives):
     _constants = constants
-    _files: list[str] = []
-    _translations: list[str] = []
     _TC_KWARGS: ClassVar[TranslationOptions] = {}
     _LOCALIZED_TRANSLATIONS = False
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
@@ -217,16 +215,6 @@ class BaseParser(ParserPrimitives):
         self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom
 
-        # A standalone command eagerly checks its declared inputs. The batch
-        # runner checks its primary table itself and reads other tables lazily.
-        if getattr(parsed_args, "data_context", None) is None:
-            for file_name in self._files:
-                self.rr[file_name]
-        with use_data_context(self.data_context):
-            for file_name in self._translations:
-                self.tc[file_name]
-
-    # Format translation result
     def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))
 

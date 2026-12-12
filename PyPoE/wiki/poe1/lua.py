@@ -88,6 +88,17 @@ class LuaFormatter:
             return '"%s"' % value
 
 
+def _add_modules(result, data, page, message):
+    """Add one formatted Lua module for each key in ``data``."""
+    for key, module_data in data.items():
+        result.add_result(
+            text=LuaFormatter.format_module(module_data),
+            out_file=f"{key}.lua",
+            wiki_page=[{"page": f"Module:{page}/{key}", "condition": None}],
+            wiki_message=message,
+        )
+
+
 class MinimapIconsParser(parser.BaseParser):
     _files = [
         "MinimapIcons.datc64",
@@ -108,19 +119,7 @@ class MinimapIconsParser(parser.BaseParser):
             data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Minimap/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Minimap data exporter",
-            )
-
+        _add_modules(r, data, "Minimap", "Minimap data exporter")
         return r
 
 
@@ -332,19 +331,7 @@ class BlightParser(parser.BaseParser):
             row_data["cost"] = per_level[0]["Cost"]
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Blight/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Blight data exporter",
-            )
-
+        _add_modules(r, data, "Blight", "Blight data exporter")
         return r
 
 
@@ -446,19 +433,7 @@ class DelveParser(parser.BaseParser):
                     data["fossil_weights"].append(weight_data)
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Delve/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Delve data exporter",
-            )
-
+        _add_modules(r, data, "Delve", "Delve data exporter")
         return r
 
 
@@ -612,19 +587,7 @@ class HeistParser(parser.BaseParser):
                 )
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Heist/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Heist data exporter",
-            )
-
+        _add_modules(r, data, "Heist", "Heist data exporter")
         return r
 
 
@@ -689,19 +652,7 @@ class PantheonParser(parser.BaseParser):
                     data["pantheon_stats"].append(stat_data)
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Pantheon/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Pantheon data exporter",
-            )
-
+        _add_modules(r, data, "Pantheon", "Pantheon data exporter")
         return r
 
 
@@ -742,19 +693,7 @@ class SynthesisParser(parser.BaseParser):
             )
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Synthesis/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Synthesis data exporter",
-            )
-
+        _add_modules(r, data, "Synthesis", "Synthesis data exporter")
         return r
 
 
@@ -855,19 +794,7 @@ class MonsterParser(parser.BaseParser):
             data[key] = merge_rows(self.rr, tables, required=True)
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Monster/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Monster data exporter",
-            )
-
+        _add_modules(r, data, "Monster", "Monster data exporter")
         return r
 
 
@@ -938,19 +865,7 @@ class CraftingBenchParser(parser.BaseParser):
                 data["crafting_bench_options_costs"].append(costs_data)
 
         r = ExporterResult()
-        for key, module_data in data.items():
-            r.add_result(
-                text=LuaFormatter.format_module(module_data),
-                out_file="%s.lua" % key,
-                wiki_page=[
-                    {
-                        "page": "Module:Crafting bench/%s" % key,
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Crafting bench data exporter",
-            )
-
+        _add_modules(r, data, "Crafting bench", "Crafting bench data exporter")
         return r
 
 

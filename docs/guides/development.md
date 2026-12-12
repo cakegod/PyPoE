@@ -70,12 +70,8 @@ More detailed docs: [http://omegak2.net/poe/PyPoE/](http://omegak2.net/poe/PyPoE
 
     Parser property tests use Hypothesis and are part of the offline suite.
     `uv run --locked --extra parquet ty check` checks the entire repository,
-    including tests, tools, and generated schemas. PyArrow is
-    installed for type checking, not required for normal use. The tracked
-    `.quality/ty-baseline.json` allows known diagnostics only; new errors and
-    warnings fail CI and the pre-push hook. To shrink the baseline after fixing
-    existing errors, run the same command with `--update-baseline` and review
-    the diff. Don't refresh it to silence new errors.
+    including tests, tools, and generated schemas. Install the Parquet extra for
+    type checking. CI and the pre-push hook fail on any error or warning.
 
     `uv run --locked ruff check .` runs linting. Use `ruff check --fix .`
     for safe auto-fixes and `ruff format .` for formatting. CI and commit hooks

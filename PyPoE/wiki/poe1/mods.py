@@ -137,42 +137,12 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     [game_id(k["GrantedEffect"]) for k in mod["GrantedEffectsPerLevelKeys"]]
                 )
 
-            stats = []
-            values = []
-            buffstats = mod["BuffTemplate"]["StatsKey"] if mod["BuffTemplate"] else []
-            for i in constants.MOD_STATS_RANGE:
-                k = mod["StatsKey%s" % i]
-                if k is None or k in buffstats:
-                    continue
-
-                stat = game_id(k)
-                value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
-
-                # We've always omitted zero value stats, but with version 3.30,
-                # it's now necessary to force the inclusion of "local_display_"
-                # stats to build the descriptions for granted effects.
-                force_stat = False
-                if stat.find("local_display_") == 0:
-                    force_stat = True
-
-                if not force_stat and value[0] == 0 and value[1] == 0:
-                    continue
-
-                stats.append(stat)
-                values.append(value)
-
+            # A zero local_display_ stat can still grant a skill.
+            buff = mod["BuffTemplate"]
+            stats, values = self._read_mod_stats(
+                mod, buff["StatsKey"] if buff else (), include_display=True
+            )
             data["stat_text"] = "<br>".join(self._get_stats(stats, values, mod))
-
-            # Previously used to replace "Nearby" with a template, if the radius was known.
-            # This should be obsolete as of version 3.30, as the radius is now supposed
-            # to be given directly by the stat text.
-            # if mod["BuffTemplate"] and mod["BuffTemplate"]["AuraRadius"]:
-            #     radius = mod["BuffTemplate"]["AuraRadius"] / 10
-            #     data["stat_text"] = re.sub(
-            #         r"\[\[Nearby\|?([^]]*)]]",
-            #         lambda match: f"{{{{Radius|{match.group(1)}|{radius}m}}}}",
-            #         data["stat_text"],
-            #     )
 
             for i, (sid, (vmin, vmax)) in enumerate(zip(stats, values, strict=False), start=1):
                 data["stat%s_id" % i] = sid

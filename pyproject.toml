@@ -95,8 +95,5 @@ python-version = "3.11"
 # Hand-written stubs for optional compiled extensions that ship without types.
 extra-paths = ["typings"]
 
-[tool.ty]
-baseline = ".quality/ty-baseline.json"
-
 [tool.ty.terminal]
 error-on-warning = true

@@ -466,26 +466,27 @@ class DelveParser(parser.BaseParser):
 
 
 class HarvestTagHandler(parser.TagHandler):
-    def __init__(self, rr):
-        super().__init__(rr)
-
-    _basic_handler = parser.TagHandler._basic_handler
-
-    tag_handlers = {
-        "white": partial(_basic_handler, tid="white"),
-        "craftingfire": partial(_basic_handler, tid="craftingfire"),
-        "craftingcold": partial(_basic_handler, tid="craftingcold"),
-        "craftinglightning": partial(_basic_handler, tid="craftinglightning"),
-        "craftingphysical": partial(_basic_handler, tid="craftingphysical"),
-        "craftinglife": partial(_basic_handler, tid="craftinglife"),
-        "craftingdefences": partial(_basic_handler, tid="craftingdefences"),
-        "craftingchaos": partial(_basic_handler, tid="craftingchaos"),
-        "craftingattack": partial(_basic_handler, tid="craftingattack"),
-        "craftingcaster": partial(_basic_handler, tid="craftingcaster"),
-        "craftingspeed": partial(_basic_handler, tid="craftingspeed"),
-        "craftingcrit": partial(_basic_handler, tid="craftingcrit"),
-        "rare": partial(_basic_handler, tid="rare"),
-        "enchanted": partial(_basic_handler, tid="enchanted"),
+    _HANDLERS = {
+        **parser.TagHandler._HANDLERS,
+        **{
+            tag: partial(parser.TagHandler._basic_handler, tid=tag)
+            for tag in (
+                "white",
+                "craftingfire",
+                "craftingcold",
+                "craftinglightning",
+                "craftingphysical",
+                "craftinglife",
+                "craftingdefences",
+                "craftingchaos",
+                "craftingattack",
+                "craftingcaster",
+                "craftingspeed",
+                "craftingcrit",
+                "rare",
+                "enchanted",
+            )
+        },
     }
 
 
@@ -510,13 +511,12 @@ class HarvestParser(parser.BaseParser):
             "harvest_crafting_options": [],
         }
 
+        tags = HarvestTagHandler(self.rr)
         for row in self.rr["HarvestCraftOptions.dat64"]:
             row_data = project(row, self._HARVEST_CRAFT_OPTIONS_COLUMN_MAP)
             data["harvest_crafting_options"].append(row_data)
             row_data["ordinal"] = row.rowid
-            row_data["effect_html"] = self._format_description_tags(
-                row["Text"], HarvestTagHandler(self.rr)
-            )
+            row_data["effect_html"] = self._format_description_tags(row["Text"], tags)
             for lf_type, lf_cost in row["Lifeforce"]:
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
 

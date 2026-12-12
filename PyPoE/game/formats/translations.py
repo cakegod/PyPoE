@@ -171,9 +171,6 @@ StatInput = StatNumber | StatRange
 """Value to interpolate into a stat string. If a range is supplied, the range
 will be displayed instead."""
 
-StatValue = StatInput
-"""Backward-compatible name of :data:`StatInput`."""
-
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
 
@@ -1012,7 +1009,7 @@ _QUANTIFIER_OVERRIDES: ContextVar["dict[str, TranslationQuantifier] | None"] = C
 
 @contextmanager
 def use_translation_quantifiers(
-    overrides: "dict[str, TranslationQuantifier]",
+    overrides: "dict[str, TranslationQuantifier] | None",
 ) -> Generator[None]:
     """Use data-dependent quantifiers for one export without changing global defaults."""
     token = _QUANTIFIER_OVERRIDES.set(overrides)
@@ -1638,7 +1635,7 @@ class TranslationResult(TranslationReprMixin[object]):
         self.values_unused: list[int] = values_unused
         self.values_parsed: list[str] = values_parsed
         self.source_ids: list[TranslationId] = source_ids
-        self.source_values: list[int] | list[tuple[int, int]] = source_values
+        self.source_values: dict[str, StatInput] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
         self.markers: list[frozenset[MarkerKind]] = markers if markers is not None else []
         self.string_instances: list[TranslationString] = string_instances

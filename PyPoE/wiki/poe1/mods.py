@@ -16,10 +16,8 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project
 from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ModSelection
-
-__all__ = ["ModParser", "ModsHandler"]
 
 
 class OutOfBoundsWarning(UserWarning):
@@ -33,60 +31,6 @@ class ModWikiCondition(parser.WikiCondition):
     }
 
     NAME = "Mod"
-
-
-class ModsHandler(ExporterHandler):
-    def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser("mods", help="Export mods data")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        mods_sub = self.parser.add_subparsers()
-        self.add_default_subparser_filters(
-            sub_parser=mods_sub,
-            cls=ModParser,
-        )
-
-        # Filtering
-        parser = mods_sub.add_parser("filter", help="Extract mods using filters")
-        self.add_default_parsers(
-            parser=parser,
-            cls=ModParser,
-            func=ModParser.by_filter,
-        )
-
-        parser.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Filter by mod ID using a regular expression",
-            type=str,
-            dest="re_id",
-        )
-
-        parser.add_argument(
-            "--domain",
-            dest="domain",
-            help="Filter by mod domain",
-            choices=[k.name for k in constants.MOD_DOMAIN],
-        )
-
-        parser.add_argument(
-            "--generation-type",
-            dest="generation_type",
-            help="Filter by mod generation type",
-            choices=[k.name for k in constants.MOD_GENERATION_TYPE],
-        )
-
-        parser.add_argument(
-            "--game-mode",
-            dest="game_mode",
-            help="Filter by game mode",
-            choices=[k.name for k in constants.GAME_MODES],
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):

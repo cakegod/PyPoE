@@ -11,7 +11,7 @@ from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 
 __all__ = []
 
@@ -22,33 +22,6 @@ class IncursionRoomWikiCondition(parser.WikiCondition):
     NAME = "Incursion room"
     ADD_INCLUDE = False
     INDENT = 24
-
-
-class IncursionCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "incursion",
-            help="Incursion data exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        sub = self.parser.add_subparsers()
-        rooms = sub.add_parser(
-            "rooms",
-            help="Exporting incursion rooms",
-        )
-        rooms.set_defaults(func=lambda args: rooms.print_help())
-
-        self.add_default_subparser_filters(
-            sub_parser=rooms.add_subparsers(),
-            cls=IncursionRoomParser,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        self.add_image_arguments(parser)
 
 
 class IncursionRoomParser(parser.BaseParser):

@@ -21,7 +21,7 @@ from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.items import poe1_component
 from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition
 from PyPoE.wiki.poe1.lua import LuaFormatter
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ItemExclusions, Row
 
 
@@ -42,78 +42,6 @@ class MapItemLegacyWikiCondition(WikiCondition):
 
 class MapKeyWikiCondition(WikiCondition):
     NAME = "Item"
-
-
-class MapsHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser("maps", help="Maps exporter")
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        maps_sub = self.parser.add_subparsers()
-
-        #
-        # Map items
-        #
-        parser = maps_sub.add_parser("maps", help="Export map items")
-        parser.set_defaults(func=lambda args: parser.print_help())
-
-        self.add_default_parsers(
-            parser=parser,
-            cls=MapsParser,
-            func=MapsParser.export_maps,
-        )
-        self.add_image_arguments(parser)
-
-        parser.add_argument(
-            "name",
-            help="Visible name (i.e. the name you see in game). Can be specified multiple times.",
-            nargs="*",
-        )
-
-        #
-        # Map series (Lua)
-        #
-        parser = maps_sub.add_parser("map_series", help="Export map series data")
-
-        self.add_default_parsers(
-            parser=parser,
-            cls=MapsParser,
-            func=MapsParser.export_map_series,
-        )
-
-        #
-        # Atlas nodes (Lua)
-        #
-        parser = maps_sub.add_parser("atlas", help="Export Atlas nodes data")
-
-        self.add_default_parsers(
-            parser=parser,
-            cls=MapsParser,
-            func=MapsParser.export_atlas_nodes,
-        )
-        self.add_image_arguments(parser)
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
-        self.add_map_series_parsers(parser)
-
-    def add_map_series_parsers(self, parser):
-        group = parser.add_mutually_exclusive_group(required=False)
-        group.add_argument(
-            "-ms",
-            "--map-series",
-            help="Select map series by name (localized)",
-            dest="map_series",
-        )
-
-        group.add_argument(
-            "-msid",
-            "--map-series-id",
-            help="Select map series by internal ID",
-            dest="map_series_id",
-        )
 
 
 class MapsParser(ItemsParser):

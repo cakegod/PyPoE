@@ -10,7 +10,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import game_id, game_id_matches
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 
 __all__ = []
 
@@ -21,34 +21,6 @@ class WikiCondition(parser.WikiCondition):
     NAME = "Mastery"
     ADD_INCLUDE = False
     INDENT = 24
-
-
-class MasteryCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "mastery",
-            help="Passive Skill Tree Mastery exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        self.add_default_subparser_filters(
-            sub_parser=self.parser.add_subparsers(),
-            cls=MasteryParser,
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
 
 
 class MasteryParser(parser.BaseParser):

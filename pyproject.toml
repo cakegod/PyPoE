@@ -11,12 +11,10 @@ dependencies = [
     "brotli>=1.2.1",
     "colorama>=0.4.6",
     "configobj>=5.0.9",
-    "mwclient>=0.11.0",
     "mwparserfromhell>=0.7.3",
     "numpy>=2.4.6,<3",
     "pillow>=13.0.0",
     "pyooz>=0.0.8,<0.1",
-    "rapidfuzz>=3.14.7,<4",
     "requests>=2.34.2,<3",
     "tqdm>=4.70.1,<5",
 ]

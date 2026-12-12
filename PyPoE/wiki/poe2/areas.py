@@ -2,7 +2,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.selection import AreaSelection
 
 __all__ = []
@@ -20,12 +20,6 @@ class WikiCondition(parser.WikiCondition):
     )
 
     NAME = "Area"
-
-
-class AreaCommandHandler(TemplateHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        commands = self.commands(sub_parser, "area", "Area exporter")
-        self.add_filtered_commands(commands, AreaParser)
 
 
 def _connection_ids(areas):

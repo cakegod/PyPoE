@@ -1,16 +1,14 @@
-from argparse import ArgumentParser
-
 import pytest
 
-from PyPoE.wiki.poe1.items import ItemsHandler as Poe1ItemsHandler
-from PyPoE.wiki.poe2.items import ItemsHandler as Poe2ItemsHandler
+from PyPoE.cli.export import _command
+from PyPoE.cli.frontend import _parser
+from PyPoE.wiki.selection import ItemSelection
 
 
-@pytest.mark.parametrize("handler", [Poe1ItemsHandler, Poe2ItemsHandler])
-def test_item_filter_flags_and_help(handler, capsys):
-    parser = ArgumentParser(prog="pypoe_exporter")
-    handler(parser.add_subparsers())
-    command = ("items", "item", "filter")
+@pytest.mark.parametrize("game", ["1", "2"])
+def test_item_filter_flags_and_help(game, capsys):
+    parser = _parser()
+    command = ["export", "item", "--game", game]
     defaults = parser.parse_args(command)
     assert (defaults.re_name, defaults.re_id, defaults.item_class, defaults.item_class_id) == (
         None,
@@ -18,30 +16,32 @@ def test_item_filter_flags_and_help(handler, capsys):
         None,
         None,
     )
+
     args = parser.parse_args(
         [
             *command,
-            "-ft-n",
+            "--filter-name",
             "Bow$",
-            "--filter-metadata-id",
+            "--filter-id",
             "Metadata/Items",
-            "-ft-c",
+            "--class",
             "Bow",
+            "--class",
             "Staff",
-            "--filter-class-id",
-            "BowId",
         ]
     )
-    assert (args.re_name, args.re_id, args.item_class, args.item_class_id) == (
-        "Bow$",
-        "Metadata/Items",
-        ["Bow", "Staff"],
-        ["BowId"],
-    )
+    assert args.re_name == "Bow$"
+    assert args.re_id == "Metadata/Items"
+    assert args.item_class == ["Bow", "Staff"]
+    assert _command(args).action is ItemSelection.by_filter
+    assert parser.parse_args([*command, "--class-id", "BowId"]).item_class_id == ["BowId"]
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])
+    assert exc.value.code == 2
+
     with pytest.raises(SystemExit) as exc:
         parser.parse_args([*command, "--help"])
     assert exc.value.code == 0
     help_text = capsys.readouterr().out
-    flags = ["--filter-name", "--filter-metadata-id", "--filter-class ", "--filter-class-id"]
-    positions = [help_text.index(flag) for flag in flags]
-    assert positions == sorted(positions)
+    for flag in ("--filter-name", "--filter-id", "--class ", "--class-id"):
+        assert flag in help_text

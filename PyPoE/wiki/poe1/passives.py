@@ -9,7 +9,7 @@ from PyPoE.game.formats.passive_graph import PSGFile
 from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
 
@@ -22,42 +22,6 @@ class WikiCondition(parser.WikiCondition):
     NAME = "Passive skill"
     ADD_INCLUDE = False
     INDENT = 28
-
-
-class PassiveSkillCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser, *args, **kwargs):
-        super().__init__(self, sub_parser, *args, **kwargs)
-        self.parser = sub_parser.add_parser(
-            "passive",
-            help="Passive skill exporter",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-        passive_sub = self.parser.add_subparsers()
-
-        # Passives
-        parser = passive_sub.add_parser("passive", help="Export passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=PassiveSkillParser)
-
-        # Alternate Passives
-        parser = passive_sub.add_parser("alternate", help="Export alternate passive skills")
-        parser.set_defaults(func=lambda args: parser.print_help())
-        sub = parser.add_subparsers()
-        self.add_default_subparser_filters(sub, cls=AlternatePassiveSkillParser)
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        self.add_format_argument(kwargs["parser"])
-        self.add_image_arguments(kwargs["parser"])
-        kwargs["parser"].add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):

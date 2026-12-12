@@ -133,9 +133,10 @@ def test_old_commands_are_not_routes(pypoe, command):
     assert result.returncode == 2 and "invalid choice" in result.stderr
 
 
-def test_export_rejects_wiki_write_flags(pypoe):
-    result = pypoe("export", "ascendancy", "Deadeye", "--wiki")
-    assert result.returncode == 2 and "unrecognized arguments: --wiki" in result.stderr
+@pytest.mark.parametrize("flag", ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"])
+def test_export_rejects_wiki_write_flags(pypoe, flag):
+    result = pypoe("export", "ascendancy", "Deadeye", flag)
+    assert result.returncode == 2 and f"unrecognized arguments: {flag}" in result.stderr
 
 
 def test_quick_unique_is_offline_and_has_clean_output(pypoe, tmp_path):

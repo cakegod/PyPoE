@@ -4,7 +4,6 @@ import os
 import posixpath
 import re
 import traceback
-from collections import defaultdict
 from functools import cached_property
 
 from PyPoE.cli.console import Msg, console
@@ -14,7 +13,7 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
     legacy_level_keys,
@@ -28,36 +27,9 @@ from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
 from PyPoE.wiki.skill_fields import POE2_FIELDS
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
 
-__all__ = ["SkillHandler"]
-
 
 class UntranslatedSkillStatWarning(MissingIdentifierWarning):
     """The stat has no display string; the wiki output retains its ID and value."""
-
-
-class SkillHandler(TemplateHandler):
-    images = True
-
-    def __init__(self, sub_parser):
-        commands = self.commands(sub_parser, "skill", "Export skill data")
-        self.add_id_subparser_filters(commands, SkillParser, command="by_id")
-        self.add_rowid_subparser_filters(commands, SkillParser, command="by_row")
-        by_name = self.add_command(
-            commands, "by_name", "Select by active skill name.", SkillParser, SkillParser.by_name
-        )
-        by_name.add_argument("name", nargs="*", help="Visible names. Omit for all named skills.")
-        by_gem = self.add_command(
-            commands, "by_gem", "Select by gem name.", SkillParser, SkillParser.by_gem
-        )
-        by_gem.add_argument(
-            "name", nargs="*", help="Gem names or effect IDs. Omit for all gem effects."
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        kwargs["parser"].add_argument(
-            "--allow-skill-gems", action="store_true", help="Include skills granted by skill gems."
-        )
 
 
 class WikiCondition(parser.WikiCondition):
@@ -85,10 +57,6 @@ class SkillParserShared(parser.BaseParser):
 
     _GEPL_COPY = POE2_FIELDS.effect_fields
     _GESSPL_COPY = POE2_FIELDS.stat_fields
-
-    _GEM_EFFECT_COLUMNS = [
-        "GrantedEffect",
-    ]
 
     skill_stat_filter = cached_property(load_skill_filters)
 
@@ -486,39 +454,6 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         "ItemExperiencePerLevel.dat": ("ItemExperienceType",),
     }
 
-    def by_gem(self, parsed_args):
-        parsed_args.allow_skill_gems = True
-        names = parsed_args.name
-        # Older help examples showed a literal "name" before the gem names.
-        if len(names) > 1 and names[0] == "name":
-            names = names[1:]
-        gem_effects = self._gem_effects_by_name(names) if names else self.rr["GemEffects.dat64"]
-        return self.export(parsed_args, self._effects_from_gems(gem_effects))
-
-    def _gem_effects_by_name(self, names):
-        by_id = self._index_for("GemEffects.dat64", "Id")
-        by_name = None
-        effects = []
-        missing = []
-        for name in names:
-            if matches := by_id.get(name):
-                effects.extend(matches)
-                continue
-            if by_name is None:
-                by_name = defaultdict(list)
-                for gem in self.rr["SkillGems.dat64"]:
-                    if base_item := gem["BaseItemType"]:
-                        by_name[base_item["Name"].casefold()].extend(
-                            effect for effect in gem["GemEffects"] if effect is not None
-                        )
-            if matches := by_name.get(name.casefold()):
-                effects.extend(matches)
-            else:
-                missing.append(name)
-        if missing:
-            console("Gem names or effect IDs not found:\n" + "\n".join(missing), msg=Msg.warning)
-        return effects
-
     def _effects_from_named_skills(self, active_skills):
         table = self.rr["GrantedEffects.dat64"]
         table.ensure_index("ActiveSkill")
@@ -527,27 +462,15 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
             effect for skill in active_skills if skill["DisplayedName"] for effect in index[skill]
         )
 
-    def _effects_from_gems(self, gem_effects):
-        return unique_effects(
-            effect
-            for gem in gem_effects
-            for key in self._GEM_EFFECT_COLUMNS
-            if (effect := gem[key])
-        )
-
     def export(self, parsed_args, skills):
-        if skills and getattr(parsed_args, "allow_skill_gems", False):
-            raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
         pages = ExporterResult()
         if not skills:
             return pages
-        gem_effect_indexes = [
-            self._index_for("GemEffects.dat64", key) for key in self._GEM_EFFECT_COLUMNS
-        ]
+        gem_effects = self._index_for("GemEffects.dat64", "GrantedEffect")
         for skill in skills:
-            if any(skill in index for index in gem_effect_indexes):
+            if skill in gem_effects:
                 console(
                     f'Skipping gem effect "{game_id(skill)}"; use gem export for its infobox',
                     msg=Msg.warning,

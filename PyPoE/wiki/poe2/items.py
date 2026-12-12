@@ -17,7 +17,6 @@ from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
-from PyPoE.wiki.arguments import add_item_filter_arguments
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
@@ -33,7 +32,7 @@ from PyPoE.wiki.poe2.gem_infobox import (
 )
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.publisher import ExporterResult, TemplateHandler, command_group
+from PyPoE.wiki.poe2.page import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.wikitext import TemplateMatch
 
@@ -114,24 +113,6 @@ class ItemWikiCondition(WikiCondition):
         if "gem_format" in data:
             raise ValueError("PoE 2 gems export only as compact Item wikitext; omit --format lua")
         return super()._get_text(data)
-
-
-class ItemsHandler(TemplateHandler):
-    images = True
-
-    def __init__(self, sub_parser, *args, **kwargs):
-        commands = self.commands(sub_parser, "items", "Export item data")
-        items = command_group(commands, "item", "Regular item export")
-        self.add_filtered_commands(items.add_subparsers(), ItemsParser, add_item_filter_arguments)
-
-    def add_default_parsers(self, *args, type=None, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        kwargs["parser"].add_argument(
-            "--disable-english-file-links",
-            dest="english_file_link",
-            action="store_false",
-            help="Omit English inventory icon links for other languages.",
-        )
 
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):

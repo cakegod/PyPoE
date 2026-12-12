@@ -8,6 +8,7 @@ import pytest
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2.page import PageCandidate, PageResult
 from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
+from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
 @pytest.fixture
@@ -62,7 +63,9 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
     monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
     monkeypatch.setattr(batch, "release_memory", lambda: pytest.fail("a skipped job has no work"))
     path = tmp_path / "missing.json"
-    builder = BatchJob("uniques", BuilderCommand(type(None), None), optional_file=path)
+    builder = BatchJob(
+        "uniques", BuilderCommand(UniquesParser, UniquesParser.all), optional_file=path
+    )
     assert run_batch(builder) == 0
     out = capsys.readouterr().out
     assert f"Not run: uniques (missing data file {path})" in out

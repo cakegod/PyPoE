@@ -4,7 +4,7 @@ from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterHandler, ExporterResult
+from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
 
 __all__ = []
@@ -25,86 +25,6 @@ class MonsterWikiCondition(parser.WikiCondition):
     NAME = "Monster"
     ADD_INCLUDE = False
     INDENT = 33
-
-
-class MonsterCommandHandler(ExporterHandler):
-    def __init__(self, sub_parser):
-        self.parser = sub_parser.add_parser(
-            "monster",
-            help="Monster exporter (non-lua)",
-        )
-        self.parser.set_defaults(func=lambda args: self.parser.print_help())
-
-        sub = self.parser.add_subparsers()
-
-        # By id
-        a_id = sub.add_parser("id", help="Extract monsters by their metadata id.")
-        self.add_default_parsers(
-            parser=a_id,
-            cls=MonsterParser,
-            func=MonsterParser.by_id,
-        )
-        a_id.add_argument(
-            "monster_id",
-            help="Monster id",
-            nargs="+",
-        )
-
-        # by name
-        a_name = sub.add_parser("name", help="Extract areas by their name.")
-        self.add_default_parsers(
-            parser=a_name,
-            cls=MonsterParser,
-            func=MonsterParser.by_name,
-        )
-        a_name.add_argument(
-            "monster_name",
-            help="Visible name of the area (localized), can be specified multiple times.",
-            nargs="+",
-        )
-
-        # by row ID
-        a_rid = sub.add_parser("rowid", help="Extract monsters by rowid.")
-        self.add_default_parsers(
-            parser=a_rid,
-            cls=MonsterParser,
-            func=MonsterParser.by_rowid,
-        )
-        a_rid.add_argument(
-            "start",
-            help="Starting index",
-            nargs="?",
-            type=int,
-            default=0,
-        )
-        a_rid.add_argument(
-            "end",
-            nargs="?",
-            help="Ending index",
-            type=int,
-        )
-
-        # filtering
-        a_filter = sub.add_parser("filter", help="Extract monsters using filters.")
-        self.add_default_parsers(
-            parser=a_filter,
-            cls=MonsterParser,
-            func=MonsterParser.by_filter,
-        )
-
-        a_filter.add_argument(
-            "-ft-id",
-            "--filter-id",
-            "--filter-metadata-id",
-            help="Regular expression on the id",
-            type=str,
-            dest="re_id",
-        )
-
-    def add_default_parsers(self, *args, **kwargs):
-        super().add_default_parsers(*args, **kwargs)
-        parser = kwargs["parser"]
-        self.add_format_argument(parser)
 
 
 class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):

@@ -13,6 +13,7 @@ from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Specification, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
+from PyPoE.support.atomic import atomic_output
 
 SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json"
 
@@ -70,7 +71,7 @@ def add_arguments(parser: ArgumentParser) -> None:
         "--output",
         metavar="FILE",
         required=True,
-        help="Output Python module",
+        help="Output Python module or - for stdout",
     )
     parser.add_argument(
         "--adapt-version",
@@ -82,7 +83,19 @@ def add_arguments(parser: ArgumentParser) -> None:
 
 
 def generate(args: Namespace) -> None:
-    data = _read_schema(args.source or SCHEMA_URL)
+    target = Path(args.output).expanduser()
+    if target.is_dir():
+        raise ValueError(f"Expected an output file, found a directory: {target}")
+    origin = args.source or SCHEMA_URL
+    if (
+        "://" not in origin
+        and target != Path("-")
+        and Path(origin).expanduser().resolve() == target.resolve()
+    ):
+        raise ValueError("Choose an output file separate from the schema source.")
+    data = _read_schema(origin)
+    if not isinstance(getattr(data, "tables", None), list):
+        raise ValueError(f"{origin}: expected a JSON object with a tables list.")
     tables = sorted((t for t in data.tables if t.validFor & args.game), key=lambda t: t.name)
     versions = (VERSION[name.upper()] for name in args.adapt_version)
     adapters = {version: schemas.load(version=version) for version in versions}
@@ -115,16 +128,22 @@ def generate(args: Namespace) -> None:
             lines.append("            ),")
         lines.append("        ),")
     lines.extend(["    },", ")", ""])
-    Path(args.output).write_text("\n".join(lines), encoding="utf-8")
+    text = "\n".join(lines)
+    if target == Path("-"):
+        print(text, end="")
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_output(target) as temporary:
+        temporary.write_text(text, encoding="utf-8")
 
 
 def _read_schema(source: str) -> SimpleNamespace:
     if "://" not in source:
-        text = Path(source).read_text(encoding="utf-8")
+        text = Path(source).expanduser().read_text(encoding="utf-8")
     else:
         if urlsplit(source).scheme not in {"http", "https"}:
             raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
-        with urllib.request.urlopen(source) as response:  # noqa: S310 - Scheme validated above.
+        with urllib.request.urlopen(source, timeout=60) as response:  # noqa: S310 - Scheme validated above.
             text = response.read().decode()
     return json.loads(text, object_hook=lambda d: SimpleNamespace(**d))
 

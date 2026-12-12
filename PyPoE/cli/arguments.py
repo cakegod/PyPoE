@@ -10,6 +10,24 @@ from pathlib import Path
 from typing import NoReturn
 
 
+def output_directory(value: str | Path) -> Path:
+    path = Path(value).expanduser()
+    if path == Path("-"):
+        raise argparse.ArgumentTypeError("this command needs an output directory, not stdout")
+    if path.exists() and not path.is_dir():
+        raise argparse.ArgumentTypeError(f"expected a directory, found a file: {path}")
+    return path
+
+
+def file_or_stdout(path: Path | None) -> Path | None:
+    if path is None or path == Path("-"):
+        return None
+    path = path.expanduser()
+    if path.is_dir():
+        raise ValueError(f"Expected an output file, found a directory: {path}")
+    return path
+
+
 class HelpFormatter(argparse.HelpFormatter):
     """Keep usage short, with full flag details in the sections below it."""
 

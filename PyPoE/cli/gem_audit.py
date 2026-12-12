@@ -12,6 +12,7 @@ from pathlib import Path
 
 from PyPoE import __version__
 from PyPoE.cli import gem_cache
+from PyPoE.cli.arguments import file_or_stdout
 from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.fetch import pinned_index_sha256
@@ -51,7 +52,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--output",
         type=Path,
         metavar="FILE",
-        help="Save the full JSON report (default: summary only)",
+        help="Save JSON or use -o - for JSON on stdout (default: summary)",
     )
     parser.add_argument(
         "--baseline",
@@ -595,7 +596,7 @@ def project_gems(
 
 
 def audit(args: argparse.Namespace) -> int:
-    path = args.output.expanduser() if args.output else None
+    path = file_or_stdout(args.output)
     language = get_language()
     baseline = None
     if args.baseline is not None:
@@ -622,6 +623,10 @@ def audit(args: argparse.Namespace) -> int:
         console(
             f"Since {diff['build']}: {len(diff['added'])} added, {len(diff['removed'])} removed, {len(diff['changed'])} changed."
         )
+    status = int(bool(counts["error"]) or (args.fail_on_change and changed))
+    if args.output == Path("-"):
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return status
     if path:
         path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(path) as output:
@@ -661,4 +666,4 @@ def audit(args: argparse.Namespace) -> int:
         print(f"Report: {path}")
     elif counts["review"]:
         print("Add -o audit.json to save all findings.")
-    return int(bool(counts["error"]) or (args.fail_on_change and changed))
+    return status

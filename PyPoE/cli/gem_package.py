@@ -34,11 +34,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def export_gem_package(args: argparse.Namespace) -> int:
+    output = args.output.expanduser() if args.output and args.output != Path("-") else None
+    if output and (output.exists() or output.is_symlink()):
+        raise ValueError(f"Gem package output already exists: {output}")
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     language = get_language()
     version = None
     query = gem_cache.query_key(args.gem, args.effect)
-    if not (args.output or args.data_dir or args.debug):
+    if not (output or args.data_dir or args.debug):
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
             print(cached)
@@ -46,9 +49,6 @@ def export_gem_package(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.items import ItemsParser
 
     digest = pinned_index_sha256(root, args.patch)
-    output = args.output.expanduser() if args.output else None
-    if output and (output.exists() or output.is_symlink()):
-        raise ValueError(f"Gem package output already exists: {output}")
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent if output else None) as temp:

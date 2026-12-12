@@ -1,6 +1,7 @@
 """Store and reapply exactly the Item field changes an editor reviewed."""
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -67,6 +68,7 @@ class Plan:
         }
         # A partial plan is not usable, and an earlier approval is never replaced.
         text = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
             with path.open("x", encoding="utf-8") as handle:
                 handle.write(text)
@@ -75,10 +77,14 @@ class Plan:
 
     @classmethod
     def read(cls, path: Path) -> "Plan":
-        data = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{path}:{exc.lineno}: invalid plan JSON: {exc.msg}") from exc
         if (
             not isinstance(data, dict)
-            or data.get("version") != 1
+            or type(data.get("version")) is not int
+            or data["version"] != 1
             or data.get("wiki") != API_URL
             or not isinstance(data.get("patch"), str)
             or not isinstance(data.get("edits"), list)
@@ -86,10 +92,13 @@ class Plan:
             raise ValueError("Not a supported PyPoE update plan for PoE2Wiki")
         edits = []
         page_ids = set()
-        for entry in data["edits"]:
-            if not isinstance(entry, dict):
-                raise ValueError("Invalid edit in plan")
-            edit = Edit(**entry)
+        for number, entry in enumerate(data["edits"], 1):
+            try:
+                edit = Edit(**entry)
+            except TypeError as exc:
+                raise ValueError(
+                    f"{path}: invalid fields in edit {number}. Review a new preview."
+                ) from exc
             if (
                 not isinstance(edit.title, str)
                 or not edit.title
@@ -99,7 +108,7 @@ class Plan:
                 or type(edit.revision) is not int
                 or edit.revision <= 0
                 or not all(
-                    isinstance(value, str) and len(value) == 64
+                    isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
                     for value in (edit.before, edit.after)
                 )
                 or not isinstance(edit.fields, dict)
@@ -109,7 +118,9 @@ class Plan:
                     for key, value in edit.fields.items()
                 )
             ):
-                raise ValueError("Invalid or duplicated edit in plan")
+                raise ValueError(
+                    f"{path}: invalid or duplicated edit {number}. Review a new preview."
+                )
             page_ids.add(edit.page_id)
             edits.append(edit)
         return cls(PatchVersion(data["patch"]), tuple(edits))

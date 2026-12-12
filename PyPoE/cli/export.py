@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from PyPoE.cli.arguments import file_or_stdout, output_directory
 from PyPoE.cli.console import console
 from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
@@ -55,7 +56,7 @@ def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool =
         "--output",
         type=Path,
         metavar="PATH",
-        help="Save to a file (default: stdout)",
+        help="Save to a file (default: stdout) or use --split for a directory",
     )
     group.add_argument("--split", action="store_true", help="Write one file per page with -o DIR")
 
@@ -65,7 +66,9 @@ def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool =
         )
     if not images:
         return
-    group.add_argument("--images", type=Path, metavar="DIR", help="Extract images under DIR/img")
+    group.add_argument(
+        "--images", type=output_directory, metavar="DIR", help="Extract images under DIR/img"
+    )
     group.add_argument(
         "--image-format",
         metavar="FORMAT",
@@ -320,10 +323,10 @@ def _tables(args: argparse.Namespace) -> int:
     if args.all == bool(args.files):
         raise ValueError("Give one or more table names, or use --all")
     args.files = None if args.all else args.files
-    args.target = args.output if args.output != Path("-") else None
     if args.format == "parquet":
-        if args.target is None:
+        if args.output in (None, Path("-")):
             raise ValueError("Parquet needs an output directory: -o DIR")
+        args.target = output_directory(args.output)
         if (
             args.ascii
             or args.use_object_format
@@ -332,6 +335,7 @@ def _tables(args: argparse.Namespace) -> int:
         ):
             raise ValueError("JSON output options cannot be used with Parquet")
         return ParquetExportHandler().handle(args)
+    args.target = file_or_stdout(args.output)
     return JSONExportHandler().handle(args)
 
 
@@ -459,15 +463,21 @@ def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, 
 
 
 def _write(path: Path, text: str) -> None:
-    path = path.expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(path) as temporary:
         temporary.write_text(text, encoding="utf-8")
 
 
 def _pages(args: argparse.Namespace) -> int:
-    if args.split and args.output in (None, Path("-")):
-        raise ValueError("--split needs a directory: -o DIR")
+    if args.split:
+        if args.output in (None, Path("-")):
+            raise ValueError("--split needs a directory: -o DIR")
+        args.output = output_directory(args.output)
+    else:
+        args.output = file_or_stdout(args.output)
+        snapshot = getattr(args, "unique_file", None)
+        if args.output and snapshot and args.output.resolve() == snapshot.expanduser().resolve():
+            raise ValueError("Choose an output file separate from the unique snapshot.")
     command = _command(args)
     image_dir = getattr(args, "images", None)
     image_format = getattr(args, "image_format", None)
@@ -520,14 +530,12 @@ def _pages(args: argparse.Namespace) -> int:
             files[name.casefold()] = (name, text)
         for name, text in files.values():
             _write(args.output / name, text)
-        console(
-            f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output.expanduser()}"
-        )
+        console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
     else:
         text = "\n\n".join(text.rstrip("\n") for _, text in pages) + "\n"
-        if args.output is None or args.output == Path("-"):
+        if args.output is None:
             print(text, end="")
         else:
             _write(args.output, text)
-            console(f"Saved to {args.output.expanduser()}")
+            console(f"Saved to {args.output}")
     return 0

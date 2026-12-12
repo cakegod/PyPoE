@@ -197,45 +197,30 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
         return True
 
-    def _inherent_skill_max_level(self, effect_id):
-        max_level = 0
-        for row in self.rr["GrantedEffectsPerLevel.dat64"]:
-            if row["GrantedEffect"] and game_id(row["GrantedEffect"]) == effect_id:
-                max_level = max(max_level, row["Level"])
-        return min(max_level, INHERENT_SKILL_MAX_LEVEL)
-
     def _type_inherent_skill(self, infobox, base_item_type):
-        self.rr["ItemInherentSkills.dat64"].ensure_index("BaseItemType")
-
-        items = (
-            self.rr["ItemInherentSkills.dat64"].index["BaseItemType"].get(base_item_type.rowid, [])
-        )
-
+        by_item = self._index_for("ItemInherentSkills.dat64", "BaseItemType")
         skills = []
-
-        for item in items:
+        for item in by_item.get(base_item_type.rowid, ()):
             for skill in item["SkillsGranted"]:
-                skills.append(game_id(skill["GemEffects"][0]["GrantedEffect"]))
+                effect = skill["GemEffects"][0]["GrantedEffect"]
+                skills.append((game_id(effect), effect))
 
-        # Spear throw
-        if game_id(base_item_type["ItemClass"]) == "Spear":
-            skills.append("SpearThrowPlayer")
+        class_id = game_id(base_item_type["ItemClass"])
+        if class_id == "Spear":
+            skills.append(("SpearThrowPlayer", None))
 
-        can_roll_levels = game_id(base_item_type["ItemClass"]) in INHERENT_SKILL_LEVEL_CLASSES
-        i = 0
-        while i < len(skills):
-            prefix = f"inherent_skill{i + 1}_"
-            infobox[prefix + "id"] = skills[i]
-            if skills[i] in INHERENT_SKILL_FIXED_LEVELS:
+        for number, (skill_id, effect) in enumerate(skills, 1):
+            prefix = f"inherent_skill{number}_"
+            infobox[prefix + "id"] = skill_id
+            if skill_id in INHERENT_SKILL_FIXED_LEVELS:
                 infobox[prefix + "min_level"] = 0
                 infobox[prefix + "max_level"] = 0
-            elif can_roll_levels:
-                max_level = self._inherent_skill_max_level(skills[i])
-                if max_level > 1:
+            elif class_id in INHERENT_SKILL_LEVEL_CLASSES:
+                levels = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+                maximum = max((row["Level"] for row in levels.get(effect, ())), default=0)
+                if maximum > 1:
                     # The wiki derives the minimum from the item's required level.
-                    infobox[prefix + "max_level"] = max_level
-            i = i + 1
-
+                    infobox[prefix + "max_level"] = min(maximum, INHERENT_SKILL_MAX_LEVEL)
         return True
 
     def _type_level(self, infobox, base_item_type):

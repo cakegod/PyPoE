@@ -82,6 +82,7 @@ class ParserPrimitives:
     _parsed_args: BuilderOptions | None
     lang: str
     tc: TranslationFileCache
+    _merge_custom_translations: ClassVar[bool] = False
 
     _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
         "base_maximum_life": -1,

@@ -81,7 +81,7 @@ def _indexed_rows(table, columns: ColumnMap):
 class OTStatsParser(BaseParser):
     """Extract .ot file information"""
 
-    _TC_KWARGS = {"merge_with_custom_file": True}
+    _merge_custom_translations = True
 
     def main(self, parsed_args):
         tables = {}

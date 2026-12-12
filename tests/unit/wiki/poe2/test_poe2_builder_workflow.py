@@ -93,9 +93,10 @@ def test_language_defaults_to_english_when_unset(monkeypatch):
 def test_wiki_builders_share_translations_in_the_selected_language(tmp_path):
     context = parser.DataContext(str(tmp_path), Language("French"))
     cache = context.translation_cache()
-    assert cache.language == "French"
+    assert cache.language == "French" and cache.share_includes
     assert context.translation_cache(language="French") is cache
-    assert context.translation_cache(merge_with_custom_file=True).language == "French"
+    custom = context.translation_cache(merge_with_custom_file=True)
+    assert custom.language == "French" and custom.share_includes and custom is not cache
 
 
 def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsys):

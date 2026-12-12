@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
 from pathlib import Path
 from types import NotImplementedType
-from typing import ClassVar, Unpack
+from typing import ClassVar
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
@@ -22,7 +22,6 @@ from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFileCache,
-    TranslationOptions,
     TranslationResult,
     get_custom_translation_file,
     use_translation_quantifiers,
@@ -103,14 +102,20 @@ class DataContext:
             install_data_dependant_quantifiers(self.rr)
         return overrides
 
-    def translation_cache(self, **options: Unpack[TranslationOptions]) -> TranslationFileCache:
-        options.setdefault("language", self.language)
-        key = tuple(sorted(options.items()))
-        cache = self._translations.get(key)
-        if cache is None:
-            cache = TranslationFileCache(path_or_file_system=self.file_system, sequel=2, **options)
-            self._translations[key] = cache
-        return cache
+    def translation_cache(
+        self, *, language: str | None = None, merge_with_custom_file: bool = False
+    ) -> TranslationFileCache:
+        language = language or self.language
+        key = (language, merge_with_custom_file)
+        if key not in self._translations:
+            self._translations[key] = TranslationFileCache(
+                path_or_file_system=self.file_system,
+                sequel=2,
+                language=language,
+                share_includes=True,
+                merge_with_custom_file=merge_with_custom_file,
+            )
+        return self._translations[key]
 
     @cached_property
     def ot(self):
@@ -141,7 +146,6 @@ def use_data_context(context):
 
 class BaseParser(ParserPrimitives):
     _constants = constants
-    _TC_KWARGS: ClassVar[TranslationOptions] = {}
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
 
     def __init__(
@@ -166,7 +170,9 @@ class BaseParser(ParserPrimitives):
             if self._RELATION_COLUMNS is None
             else self.data_context.relational_reader(relation_columns=self._RELATION_COLUMNS)
         )
-        self.tc = self.data_context.translation_cache(**self._TC_KWARGS)
+        self.tc = self.data_context.translation_cache(
+            merge_with_custom_file=self._merge_custom_translations
+        )
         self.ot: OTFileCache = self.data_context.ot
         self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom

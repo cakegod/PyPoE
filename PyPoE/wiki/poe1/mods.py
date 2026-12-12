@@ -22,9 +22,7 @@ class ModWikiCondition(parser.WikiCondition):
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
-    _TC_KWARGS = {
-        "merge_with_custom_file": True,
-    }
+    _merge_custom_translations = True
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),

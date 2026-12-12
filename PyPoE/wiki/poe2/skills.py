@@ -43,8 +43,6 @@ class WikiCondition(parser.WikiCondition):
 
 
 class SkillParserShared(parser.BaseParser):
-    _TC_KWARGS = {"share_includes": True}
-
     _GEPL_COPY = POE2_FIELDS.effect_fields
     _GESSPL_COPY = POE2_FIELDS.stat_fields
 

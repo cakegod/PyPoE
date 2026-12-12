@@ -50,10 +50,6 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
 
 class PassiveSkillParser(BasePassiveSkillParser):
     table_name = "PassiveSkills.datc64"
-    _files = [
-        table_name,
-    ]
-
     _MAX_STAT_ID = 5
 
     _COPY_KEYS: ColumnMap = (
@@ -280,10 +276,6 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
     table_name = "AlternatePassiveSkills.datc64"
-    _files = [
-        table_name,
-    ]
-
     _MAX_STAT_ID = 2
 
     _COPY_KEYS: ColumnMap = (

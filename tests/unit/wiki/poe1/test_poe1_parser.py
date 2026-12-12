@@ -1,39 +1,18 @@
-# flake8: noqa E501
-"""Tests for parser.py
-
-Tests for PyPoE.wiki.poe1.parser
-"""
+"""PoE 1 stat rendering, description tags and wikitext."""
 
 from argparse import Namespace
 from collections import OrderedDict
 
 import pytest
 
+from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser
 
-from PyPoE.game import constants as poe_constants
-from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.text import parse_description_tags
-
 
 @pytest.fixture(scope="module")
-def parserobj(poe1_extracted, poe_version):
-    args = Namespace(data_root=poe1_extracted, dat_version=poe_version, store_images=False)
-    return parser.BaseParser(base_path=poe1_extracted, parsed_args=args)
-
-
-@pytest.fixture(scope="module")
-def tag_handler_obj(rr):
-    return parser.TagHandler(rr)
-
-
-@pytest.fixture(scope="module")
-def divination_card_texts(rr):
-    return [
-        parse_description_tags(row["Description"])
-        for row in rr["CurrencyItems.dat64"]
-        if row["BaseItemTypesKey"]["ItemClassesKey"]["Name"] == "Divination Card"
-    ]
+def parserobj(poe1_data, poe_version):
+    args = Namespace(data_root=poe1_data, dat_version=poe_version, store_images=False)
+    return parser.BaseParser(base_path=poe1_data, parsed_args=args)
 
 
 # Mod ID, expected results
@@ -181,47 +160,31 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 )
 
 
-class TestBaseParser:
-    @pytest.mark.parametrize("mod_id,result", mdata)
-    def test_get_stats(self, parserobj, mod_id, result):
-        mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
-
-        stats = []
-        values = []
-        for i in constants.MOD_STATS_RANGE:
-            k = mod["StatsKey%s" % i]
-            if k is None:
-                continue
-            stat = k["Id"]
-            value = mod["Stat%sMin" % i], mod["Stat%sMax" % i]
-
-            if value[0] == 0 and value[1] == 0:
-                continue
-
-            stats.append(stat)
-            values.append(value)
-
-        assert parserobj._get_stats(stats, values, mod) == result
+@pytest.mark.parametrize(("mod_id", "result"), mdata)
+def test_get_stats(parserobj, mod_id, result):
+    mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
+    assert parserobj._get_stats(mod=mod) == result
 
 
-class TestTagHandler:
-    def test_handlers(self, tag_handler_obj, divination_card_texts):
-        missing_handlers = set()
-        for tag in divination_card_texts:
-            try:
-                tag.handle_tags(tag_handler_obj.tag_handlers)
-            except KeyError as e:
-                missing_handlers.add(e.args[0])
+def test_divination_card_tags(parserobj):
+    rr = parserobj.rr
+    handler = parser.TagHandler(rr)
+    texts = [
+        row["Description"]
+        for row in rr["CurrencyItems.dat64"]
+        if row["BaseItemTypesKey"]["ItemClassesKey"]["Id"] == "DivinationCard"
+    ]
+    assert texts
+    for text in texts:
+        parse_description_tags(text).handle_tags(handler.tag_handlers)
 
-        assert missing_handlers == set()
 
-
-@pytest.mark.parametrize("string,result", iwdata)
+@pytest.mark.parametrize(("string", "result"), iwdata)
 def test_interwiki_linker(string, result):
     assert parser.make_inter_wiki_links(string) == result
 
 
-@pytest.mark.parametrize("string,template,texts,args,kwargs", ftdata)
+@pytest.mark.parametrize(("string", "template", "texts", "args", "kwargs"), ftdata)
 def test_find_template(string, template, texts, args, kwargs):
     result = parser.find_template(string, template)
     assert result["texts"] == texts

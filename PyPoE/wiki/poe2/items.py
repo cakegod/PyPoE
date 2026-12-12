@@ -11,7 +11,6 @@ from PIL.Image import Image
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import RelationalReader
-from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
@@ -95,22 +94,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
         self._base_it_by_inherits: dict[str, ITFile | None] = {}
-        self._language = self.lang
-        if self._language != "English":
-            self.rr2 = RelationalReader(
-                path_or_file_system=self.file_system,
-                defer_relations=True,
-                read_options={
-                    "use_dat_value": False,
-                    "auto_build_index": True,
-                    "defer_cells": True,
-                },
-                specification=self.specification,
-                raise_error_on_missing_relation=False,
-                language=Language("English"),
-            )
-        else:
-            self.rr2 = None
         # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
         if getattr(kwargs.get("parsed_args"), "include_gems", False):
             self._exclusions = self._exclusions.allowing(GEM_CLASSES)
@@ -297,7 +280,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 stats,
                 values,
                 full_result=True,
-                lang=self._language,
+                lang=self.lang,
             )
             infobox["buff_stat_text"] = parser.process_keywords(self._format_lines(tr.lines))
 
@@ -796,11 +779,11 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 page = (
                     infobox["name"]
                     if gem_inventory
-                    else self._process_name_conflicts(infobox, base_item_type, self._language)
+                    else self._process_name_conflicts(infobox, base_item_type, self.lang)
                 )
                 if page is None:
                     continue
-                if self._language != "English" and parsed_args.english_file_link:
+                if self.lang != "English" and parsed_args.english_file_link:
                     icon = self._process_name_conflicts(infobox, base_item_type, "English")
                     if cls_id == "DivinationCard":
                         key = "card_art"
@@ -810,7 +793,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     if icon:
                         infobox[key] = icon
                     else:
-                        infobox[key] = self._english_reader()["BaseItemTypes.dat64"][
+                        infobox[key] = self.english_reader["BaseItemTypes.dat64"][
                             base_item_type.rowid
                         ]["Name"]
 

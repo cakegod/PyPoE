@@ -44,11 +44,6 @@ class MapKeyWikiCondition(WikiCondition):
 class MapsParser(ItemsParser):
     _BASEITEMTYPES_FILE_NAME = "BaseItemTypes.datc64"
     _MAPSERIES_FILE_NAME = "MapSeries.datc64"
-    _files = [
-        _BASEITEMTYPES_FILE_NAME,
-        _MAPSERIES_FILE_NAME,
-    ]
-
     _LANG = {
         "English": {
             "Low": "Low Tier",
@@ -214,7 +209,7 @@ class MapsParser(ItemsParser):
 
     def _format_map_name(self, base_item_type, map_series=None, language=None):
         if language is None:
-            language = self._language
+            language = self.lang
         if "Harbinger" in game_id(base_item_type):
             # Resolve name conflicts between Harbinger maps
             key = re.sub(r"^.*Harbinger", "", game_id(base_item_type))
@@ -460,7 +455,7 @@ class MapsParser(ItemsParser):
             self._type_map(infobox, base_item_type)
 
             # handle items with duplicate name entries
-            page = self._process_name_conflicts(infobox, base_item_type, self._language)
+            page = self._process_name_conflicts(infobox, base_item_type, self.lang)
             if page is None:
                 continue
 
@@ -480,8 +475,8 @@ class MapsParser(ItemsParser):
                 infobox["map_series_icon"] = name_series
                 icon_name = name_series
 
-            if self._language != "English" and parsed_args.english_file_link:
-                english_reader = self._english_reader()
+            if self.lang != "English" and parsed_args.english_file_link:
+                english_reader = self.english_reader
                 infobox["map_series_icon"] = self._format_map_name(
                     english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
                     english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],
@@ -570,8 +565,8 @@ class MapsParser(ItemsParser):
                 infobox["map_series_icon"] = name_series
                 icon_name = name_series
 
-            if self._language != "English" and parsed_args.english_file_link:
-                english_reader = self._english_reader()
+            if self.lang != "English" and parsed_args.english_file_link:
+                english_reader = self.english_reader
                 infobox["map_series_icon"] = self._format_map_name(
                     english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
                     english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],

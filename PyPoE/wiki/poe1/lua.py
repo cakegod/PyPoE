@@ -97,10 +97,6 @@ def _add_modules(result, data, page, message, *, file_prefix="", extra_pages=())
 
 
 class MinimapIconsParser(parser.BaseParser):
-    _files = [
-        "MinimapIcons.datc64",
-    ]
-
     _MINIMAP_ICONS_COLUMN_MAP = (Column("Id", "id"),)
 
     def main(self, parsed_args):
@@ -188,8 +184,6 @@ class OTStatsParser(parser.BaseParser):
 
 
 class BestiaryParser(parser.BaseParser):
-    _files = ["BestiaryRecipes.datc64", "BestiaryRecipeComponent.datc64"]
-
     _BESTIARY_RECIPES_COLUMN_MAP = (
         Column("Id", "id"),
         Column("Category", "header", text_of),
@@ -248,12 +242,6 @@ class BestiaryParser(parser.BaseParser):
 
 
 class BlightParser(parser.BaseParser):
-    _files = [
-        "BlightCraftingRecipes.datc64",
-        "BlightTowers.datc64",
-        "BlightTowersPerLevel.datc64",
-    ]
-
     _BLIGHT_CRAFTING_RECIPES_COLUMN_MAP = (
         Column("Id", "id"),
         Column(
@@ -319,13 +307,6 @@ class BlightParser(parser.BaseParser):
 
 
 class DelveParser(parser.BaseParser):
-    _files = [
-        "DelveLevelScaling.datc64",
-        "DelveResourcePerLevel.datc64",
-        "DelveUpgrades.datc64",
-        "DelveCraftingModifiers.datc64",
-    ]
-
     _DELVE_LEVEL_SCALING_COLUMN_MAP = (
         Column("Depth", "depth"),
         Column("MonsterLevel", "monster_level"),
@@ -446,10 +427,6 @@ class HarvestTagHandler(parser.TagHandler):
 
 
 class HarvestParser(parser.BaseParser):
-    _files = [
-        "HarvestCraftOptions.datc64",
-    ]
-
     _HARVEST_CRAFT_OPTIONS_COLUMN_MAP = (
         Column("Id", "id"),
         Column("Text", "effect_html"),
@@ -487,12 +464,6 @@ class HarvestParser(parser.BaseParser):
 
 
 class HeistParser(parser.BaseParser):
-    _files = [
-        "HeistAreas.datc64",
-        "HeistJobs.datc64",
-        "HeistNPCs.datc64",
-    ]
-
     _HEIST_AREAS_COLUMN_MAP = (
         Column("Id", "id"),
         Column("WorldAreasKeys", "area_ids", lambda v: [game_id(r) for r in v], when=bool),
@@ -566,11 +537,6 @@ class HeistParser(parser.BaseParser):
 
 
 class PantheonParser(parser.BaseParser):
-    _files = [
-        "PantheonPanelLayout.datc64",
-        "PantheonSouls.datc64",
-    ]
-
     _PANTHEON_COLUMN_MAP = (
         Column("Id", "id"),
         Column("IsMajorGod", "is_major_god"),
@@ -629,11 +595,6 @@ class PantheonParser(parser.BaseParser):
 
 
 class SynthesisParser(parser.BaseParser):
-    _files = [
-        "SynthesisAreas.datc64",
-        "SynthesisGlobalMods.datc64",
-    ]
-
     _SYNTHESIS_AREAS_COLUMN_MAP = (
         Column("Id", "id"),
         Column("MinLevel", "min_level"),
@@ -670,16 +631,6 @@ class SynthesisParser(parser.BaseParser):
 
 
 class MonsterParser(parser.BaseParser):
-    _files = [
-        "MonsterTypes.datc64",
-        "MonsterResistances.datc64",
-        "DefaultMonsterStats.datc64",
-        "MonsterMapDifficulty.datc64",
-        "MonsterMapBossDifficulty.datc64",
-        "MagicMonsterLifeScalingPerLevel.datc64",
-        "RareMonsterLifeScalingPerLevel.datc64",
-    ]
-
     _MONSTER_TYPES_COLUMN_MAP = (
         Column("Id", "id"),
         Column("MonsterResistancesKey", "monster_resistance_id", game_id, when=bool),
@@ -771,10 +722,6 @@ class MonsterParser(parser.BaseParser):
 
 
 class CraftingBenchParser(parser.BaseParser):
-    _files = [
-        "CraftingBenchOptions.datc64",
-    ]
-
     _CRAFTING_BENCH_OPTIONS_COLUMN_MAP = (
         Column(
             "HideoutNPCsKey",
@@ -842,13 +789,6 @@ class CraftingBenchParser(parser.BaseParser):
 
 
 class MonsterPackParser(parser.BaseParser):
-    _files = [
-        "MonsterPacks.datc64",
-        "MonsterPackEntries.datc64",
-        "NecropolisPacks.datc64",
-        "ItemisedNecropolisPacks.datc64",
-    ]
-
     _DATA = (
         lua_column("Id", "id"),
         lua_column("Unknown1", "min_count"),
@@ -946,14 +886,6 @@ class MonsterPackParser(parser.BaseParser):
 
 
 class MercenariesParser(parser.BaseParser):
-    _files = [
-        "MercenaryClasses.datc64",
-        "MercenaryBuilds.datc64",
-        "MercenaryBuildExtraStats.datc64",
-        "MercenarySkills.datc64",
-        "MercenarySupports.datc64",
-    ]
-
     _MERCENARY_CLASSES_COLUMN_MAP = (
         Column("Id", "id"),
         Column("HouseName", "house"),

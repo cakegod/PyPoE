@@ -15,8 +15,6 @@ from PIL.Image import Image as PILImage
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import RelationalReader
-from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.wiki.arguments import BuilderOptions
@@ -25,7 +23,6 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
-from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe1.publisher import ExporterResult
@@ -101,19 +98,6 @@ class ItemWikiCondition(WikiCondition):
 
 
 class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
-    # Core files we need to load
-    _files: ClassVar[list[str]] = [
-        "BaseItemTypes.datc64",
-    ]
-
-    # Core translations we need
-    _translations: ClassVar[list[str]] = [
-        "stat_descriptions.csd",
-        "gem_stat_descriptions.csd",
-        "skill_stat_descriptions.csd",
-        "active_skill_gem_stat_descriptions.csd",
-    ]
-
     # Item inventory icons are scaled down so that this is the largest dimension
     _ICON_MAX_DIMENSION: ClassVar[int] = 312
 
@@ -136,31 +120,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     }
 
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
-
-    _language: str
-    rr2: RelationalReader | None
-
-    def __init__(
-        self,
-        base_path: str | os.PathLike[str],
-        parsed_args: BuilderOptions | None = None,
-    ) -> None:
-        super().__init__(base_path=base_path, parsed_args=parsed_args)
-        self.parsed_args = None
-        self._language = get_language()
-        if self._language != "English":
-            self.rr2 = RelationalReader(
-                path_or_file_system=self.file_system,
-                files=["BaseItemTypes.dat64"],
-                read_options={
-                    "use_dat_value": False,
-                    "auto_build_index": True,
-                },
-                raise_error_on_missing_relation=False,
-                language=Language("English"),
-            )
-        else:
-            self.rr2 = None
 
     def _tattoo(self, infobox: OrderedDict, base_item_type):
         data = next(
@@ -190,7 +149,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 stats,
                 override["StatValues"],
                 full_result=True,
-                lang=self._language,
+                lang=self.lang,
             )
             lines = [" ".join(line.splitlines()) for line in tr.lines]
             if override["Effect"]:
@@ -436,7 +395,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 stats,
                 values,
                 full_result=True,
-                lang=self._language,
+                lang=self.lang,
             )
             infobox["buff_stat_text"] = "<br>".join(
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in tr.lines
@@ -616,14 +575,14 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         if "cosmetic_type" not in infobox:
             return
 
-        if infobox["name"] in self._COSMETIC_NAME_MAP[self._language]:
-            infobox.update(self._COSMETIC_NAME_MAP[self._language][infobox["name"]])
+        if infobox["name"] in self._COSMETIC_NAME_MAP[self.lang]:
+            infobox.update(self._COSMETIC_NAME_MAP[self.lang][infobox["name"]])
             return
 
         cosmetic_type = infobox["cosmetic_type"].replace(" Of ", " of ").replace("  ", " ")
 
-        if cosmetic_type in self._COSMETIC_TYPE_MAP[self._language]:
-            infobox.update(self._COSMETIC_TYPE_MAP[self._language][cosmetic_type])
+        if cosmetic_type in self._COSMETIC_TYPE_MAP[self.lang]:
+            infobox.update(self._COSMETIC_TYPE_MAP[self.lang][cosmetic_type])
             return
 
         categories = self._index_for("MicrotransactionCategory.dat64", "Name")
@@ -633,7 +592,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 unique_name = unique["WordsKey"]["Text"]
                 if unique_name in cosmetic_type or unique_name.replace("The ", "") in cosmetic_type:
                     item_class = unique["UniqueStashTypesKey"]["Name"]
-                    unique_type = self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
+                    unique_type = self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
                         item_class,
                         item_class + " Skin",
                     )
@@ -653,7 +612,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             item_index = self._index_for("BaseItemTypes.dat64", "Name")
             item_type = next(
                 (
-                    self._COSMETIC_ITEM_CLASS_MAP[self._language].get(
+                    self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
                         game_id(i["ItemClassesKey"]),
                         i["ItemClassesKey"]["ItemClassCategory"]["Text"] + suffix,
                     )
@@ -1293,8 +1252,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         r = ExporterResult()
         self.rr["BaseItemTypes.dat64"].ensure_index("Name")
 
-        if self._language != "English" and parsed_args.english_file_link:
-            self._english_reader()["BaseItemTypes.dat64"].ensure_index("Name")
+        if self.lang != "English" and parsed_args.english_file_link:
+            self.english_reader["BaseItemTypes.dat64"].ensure_index("Name")
 
         console("Processing item information...")
         self.num_processed = 0
@@ -1310,10 +1269,10 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             components = self._cls_map.get(cls_id, ())
             for infobox in self._item_variants(base_fields, base_item_type, components):
                 # handle items with duplicate name entries
-                page = self._process_name_conflicts(infobox, base_item_type, self._language)
+                page = self._process_name_conflicts(infobox, base_item_type, self.lang)
                 if page is None:
                     continue
-                if self._language != "English" and parsed_args.english_file_link:
+                if self.lang != "English" and parsed_args.english_file_link:
                     icon = self._process_name_conflicts(infobox, base_item_type, "English")
                     if cls_id == "DivinationCard":
                         key = "card_art"
@@ -1323,7 +1282,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     if icon:
                         infobox[key] = icon
                     else:
-                        infobox[key] = self._english_reader()["BaseItemTypes.dat64"][
+                        infobox[key] = self.english_reader["BaseItemTypes.dat64"][
                             base_item_type.rowid
                         ]["Name"]
 

@@ -13,7 +13,7 @@ from PIL.Image import Image
 from PyPoE.cli.console import console
 from PyPoE.cli.settings import config
 from PyPoE.game.constants import VERSION
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import RelationalReader, RelationColumns
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
@@ -23,6 +23,7 @@ from PyPoE.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.arguments import BuilderOptions
@@ -45,6 +46,28 @@ def get_language() -> Language:
 
 def get_game_version() -> VERSION:
     return VERSION[config.get("version")]
+
+
+def wiki_reader(
+    files: FileSystem,
+    specification: Specification,
+    language: Language,
+    relation_columns: RelationColumns | None = None,
+) -> RelationalReader:
+    """Resolve only the cells used by the current export, keeping raw index keys."""
+    return RelationalReader(
+        path_or_file_system=files,
+        specification=specification,
+        language=language,
+        relation_columns=relation_columns,
+        defer_relations=True,
+        read_options={
+            "use_dat_value": False,
+            "auto_build_index": True,
+            "x64": True,
+            "defer_cells": True,
+        },
+    )
 
 
 class ParserPrimitives:

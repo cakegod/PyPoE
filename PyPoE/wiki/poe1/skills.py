@@ -30,16 +30,7 @@ class WikiCondition(parser.WikiCondition):
 
 
 class SkillParserShared(parser.BaseParser):
-    _files = [
-        # pretty much chain loads everything we need
-        "ActiveSkills.datc64",
-        "GrantedEffects.datc64",
-        "GrantedEffectsPerLevel.datc64",
-        "GrantedEffectQualityStats.datc64",
-        "GrantedEffectStatSetsPerLevel.datc64",
-        "GrantedEffectStatSets.datc64",
-    ]
-
+    _TC_KWARGS = {"share_includes": True}
     _GEPL_COPY = POE1_FIELDS.effect_fields
     _GESSPL_COPY = POE1_FIELDS.stat_fields
 

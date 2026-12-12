@@ -13,8 +13,8 @@ memory, console output, or wiki metadata.
 
 The baseline for patch 0.5.5.10 is 27,927 pages, 22,484,886 bytes and
 ``39dfd498744503f8f48ff0f73a30cc69c56569a4128c357768c3bce7c5e30b1c``.
-The baseline for patch 1.0.0.1 is 30,876 pages, 24,361,943 bytes and
-``b1fc5ddbd704da0d43dfc625876227b1239ef50546e447aa195d7f122946a245``.
+The baseline for patch 1.0.0.1 is 30,876 pages, 24,064,705 bytes and
+``cbe4131690140083747e010fd8bb49e7f2a336b8a3eb9fc2f0247015f4e2dc4e``.
 See ``docs/history/page-hash-baseline.md``.
 
 Usage (accepts options for ``pypoe export all``)::

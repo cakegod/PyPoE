@@ -14,7 +14,6 @@ from PyPoE.wiki.poe2.uniques import UniquesParser
 @pytest.fixture
 def run_batch(monkeypatch, tmp_path):
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(batch, "release_memory", lambda **kwargs: None)
 
     def run(*builders, fail_fast=False):
         command = batch.AllCommandHandler(builders)
@@ -61,7 +60,6 @@ def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
 
 def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
-    monkeypatch.setattr(batch, "release_memory", lambda: pytest.fail("a skipped job has no work"))
     path = tmp_path / "missing.json"
     builder = BatchJob(
         "uniques", BuilderCommand(UniquesParser, UniquesParser.all), optional_file=path

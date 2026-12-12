@@ -111,7 +111,6 @@ def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, mo
     command = batch.AllCommandHandler([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
-    monkeypatch.setattr(batch, "release_memory", lambda **kwargs: None)
     # The fixture exposes both spellings read by the two layers, as the real
     # RelationalReader would via its table resolver.
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]

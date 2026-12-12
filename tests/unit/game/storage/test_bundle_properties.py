@@ -132,3 +132,19 @@ def test_sparse_index_uses_last_duplicate_and_supports_large_lookups():
         assert missing not in index.files
     assert index._file_lookup is not None
     assert index.files[key].file_offset == 2
+
+
+def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):
+    chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
+    path = tmp_path / "local.bundle.bin"
+    path.write_bytes(_bundle(chunks))
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw)
+    bundle = Bundle()
+    bundle._open_local(str(path))
+    assert bundle.data == {}
+    assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
+    assert bundle.data == {1: chunks[1], 2: chunks[2]}
+    assert bundle.decompress() == b"".join(chunks)
+    path.write_bytes(_bundle(chunks)[:-1])
+    with pytest.raises(struct.error):
+        Bundle()._open_local(str(path))

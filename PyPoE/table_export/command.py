@@ -7,19 +7,19 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from difflib import get_close_matches
 from pathlib import Path
-
-from tqdm import tqdm
+from typing import TYPE_CHECKING
 
 from PyPoE.cli import console as core
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.cli.settings import config
 from PyPoE.game import constants, schemas
-from PyPoE.game.formats.dat import DatFile, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.storage.filesystem import FileSystem
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import Table
 
 __all__ = ["DatExportError"]
 
@@ -143,6 +143,11 @@ class DatExportHandler:
         )
 
     def _iter_dat_files(self, plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
+        from tqdm import tqdm
+
+        from PyPoE.game.formats.dat import DatFile
+        from PyPoE.game.storage.filesystem import FileSystem
+
         console(f"Reading DAT tables from {data_root}")
         sequel = plan.specification.sequel
         file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)

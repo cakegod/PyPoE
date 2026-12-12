@@ -4,7 +4,7 @@ import argparse
 import re
 import sys
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from difflib import get_close_matches
 from pathlib import Path
 from typing import NoReturn
@@ -73,6 +73,7 @@ class CommandParser(argparse.ArgumentParser):
         description: str | None = None,
         epilog: str | None = None,
         color: bool = True,
+        configure: Callable[["CommandParser"], None] | None = None,
     ) -> None:
         super().__init__(
             prog=prog,
@@ -89,7 +90,8 @@ class CommandParser(argparse.ArgumentParser):
             self.suggest_on_error = False
 
         self.set_defaults(command_parser=self)
-        self.subcommands: argparse._SubParsersAction | None = None
+        self._configure = configure
+        self._commands: argparse._SubParsersAction | None = None
         self._positionals.title = "Arguments"
         self._optionals.title = "Options"
         self.add_argument(
@@ -136,7 +138,7 @@ class CommandParser(argparse.ArgumentParser):
         if match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
             value = match[1]
             moved = {"gem": "export", "gem-audit": "check", "source": "inspect"}
-            choices = self.subcommands.choices if self.subcommands else {}
+            choices = self.children
             message = f"invalid choice: {value!r}"
             if self.prog == "pypoe export" and value in moved:
                 hint = f"Use: pypoe gem {moved[value]}"
@@ -162,9 +164,29 @@ class CommandParser(argparse.ArgumentParser):
                 hint = f"Did you mean '{near[0]}'?"
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 
-    def commands(self) -> argparse._SubParsersAction:
-        tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND")
-        self.subcommands = tasks
+    def _load(self) -> None:
+        # argparse calls parse_known_args on the selected subparser. Load that
+        # branch only, including when a caller asks for its help directly.
+        if self._configure:
+            self._configure(self)
+            self._configure = None
+
+    def parse_known_args(self, args=None, namespace=None):
+        self._load()
+        return super().parse_known_args(args, namespace)
+
+    def format_help(self) -> str:
+        self._load()
+        return super().format_help()
+
+    @property
+    def children(self) -> Mapping[str, "CommandParser"]:
+        self._load()
+        return self._commands.choices if self._commands else {}
+
+    def commands(self, dest: str = argparse.SUPPRESS) -> argparse._SubParsersAction:
+        tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND", dest=dest)
+        self._commands = tasks
         self._action_groups.insert(0, self._action_groups.pop())
         return tasks
 
@@ -174,7 +196,7 @@ class CommandParser(argparse.ArgumentParser):
         for word in path:
             if word in ("-h", "--help"):
                 break
-            choices = task.subcommands.choices if task.subcommands else {}
+            choices = task.children
             if word not in choices:
                 task.error(f"argument COMMAND: invalid choice: {word!r}")
             task = choices[word]

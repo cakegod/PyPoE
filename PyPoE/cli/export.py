@@ -6,14 +6,16 @@ import argparse
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PyPoE.cli.data_commands import add_game, add_schema
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import schema_version
-from PyPoE.wiki.poe2.lua import MODULES as _LUA_POE2
-from PyPoE.wiki.poe2.page import PageResult
-from PyPoE.wiki.poe2.runner import BuilderCommand
+
+if TYPE_CHECKING:
+    from PyPoE.wiki.poe2.page import PageResult
+    from PyPoE.wiki.poe2.runner import BuilderCommand
 
 # The positional terms are always exact in-game names. Other selectors get
 # explicit flags, so a name that happens to look like a row number isn't ambiguous.
@@ -137,20 +139,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         selectors.add_argument("--game-mode", help="Filter by game mode (PoE 1 only)")
 
 
-def add_exports(commands: argparse._SubParsersAction) -> None:
-    from PyPoE.wiki.poe2.batch import add_batch_arguments
-
-    export = commands.add_parser(
-        "export",
-        help="Export tables, wiki pages or Lua modules locally",
-        description="Write to stdout or save with -o. No wiki edits. For PoE 2 gems, use pypoe gem export.",
-        epilog=(
-            'Examples:\n  pypoe export item "Short Bow"\n'
-            "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
-            "  pypoe export unique Widowhail"
-        ),
-    )
-    kinds = export.commands()
+def add_exports(kinds: argparse._SubParsersAction) -> None:
     for kind, help_text in _SELECTORS.items():
         command = kinds.add_parser(
             kind,
@@ -171,28 +160,12 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
         _output(command, images=kind not in {"mod", "area", "monster"})
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
 
-    lua = kinds.add_parser(
-        "lua", help="Wiki Lua modules", epilog="Example:\n  pypoe export lua tags -o tags.lua"
+    kinds.add_parser(
+        "lua",
+        configure=_lua,
+        help="Wiki Lua modules",
+        epilog="Example:\n  pypoe export lua tags -o tags.lua",
     )
-    lua.add_argument(
-        "module",
-        metavar="MODULE",
-        choices=sorted(LUA_POE1.keys() | _LUA_POE2.keys()),
-        help="Wiki module to render",
-    )
-    lua.description = "\n".join(
-        f"{label}: {', '.join(sorted(modules))}"
-        for label, modules in (
-            ("Both games", LUA_POE1.keys() & _LUA_POE2.keys()),
-            ("PoE 2", _LUA_POE2.keys() - LUA_POE1.keys()),
-            ("PoE 1", LUA_POE1.keys() - _LUA_POE2.keys()),
-        )
-    )
-    _output(lua, lua=True)
-    add_game(lua)
-    add_data_arguments(lua)
-    lua.set_defaults(func=_pages, needs_config=True, kind="lua")
-
     maps = kinds.add_parser(
         "map",
         help="Maps, map series and atlas data (PoE 1)",
@@ -294,7 +267,41 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     add_data_arguments(table)
     table.set_defaults(func=_tables, needs_config=True)
 
-    batch = kinds.add_parser("all", help="Run the PoE 2 release export suite offline")
+    kinds.add_parser(
+        "all",
+        configure=_batch,
+        help="Run the PoE 2 release export suite offline",
+        description="Render PoE 2 wiki pages locally without publishing.",
+        epilog="Example:\n  pypoe export all -o out",
+    )
+
+
+def _lua(lua: argparse.ArgumentParser) -> None:
+    from PyPoE.wiki.poe2.lua import MODULES
+
+    lua.add_argument(
+        "module",
+        metavar="MODULE",
+        choices=sorted(LUA_POE1.keys() | MODULES.keys()),
+        help="Wiki module to render",
+    )
+    lua.description = "\n".join(
+        f"{label}: {', '.join(sorted(modules))}"
+        for label, modules in (
+            ("Both games", LUA_POE1.keys() & MODULES.keys()),
+            ("PoE 2", MODULES.keys() - LUA_POE1.keys()),
+            ("PoE 1", LUA_POE1.keys() - MODULES.keys()),
+        )
+    )
+    _output(lua, lua=True)
+    add_game(lua)
+    add_data_arguments(lua)
+    lua.set_defaults(func=_pages, needs_config=True, kind="lua")
+
+
+def _batch(batch: argparse.ArgumentParser) -> None:
+    from PyPoE.wiki.poe2.batch import add_batch_arguments
+
     add_data_arguments(batch)
     add_batch_arguments(batch)
 
@@ -362,6 +369,8 @@ def _selection(args: argparse.Namespace) -> str:
 def _command(args: argparse.Namespace) -> BuilderCommand:
     from importlib import import_module
 
+    from PyPoE.wiki.poe2.runner import BuilderCommand
+
     kind, game = args.kind, args.game
     if kind == "unique" or (kind == "map" and args.map_kind == "item"):
         if bool(args.name) == args.all:
@@ -373,11 +382,13 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     if game == 2 and kind == "skill" and args.gem:
         raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
-        modules = LUA_POE1 if game == 1 else _LUA_POE2
+        from PyPoE.wiki.poe2.lua import MODULES
+
+        modules = LUA_POE1 if game == 1 else MODULES
         if args.module not in modules:
             raise ValueError(f"Lua module {args.module!r} is not available for PoE {game}")
         if game == 2:
-            builder = _LUA_POE2[args.module]
+            builder = MODULES[args.module]
             return BuilderCommand(builder, builder.main)
         module, cls, action = "lua", LUA_POE1[args.module], "main"
     elif kind == "map":
@@ -429,6 +440,8 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
 
 
 def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, str]]:
+    from PyPoE.wiki.poe2.page import PageResult
+
     for page in pages:
         if isinstance(page, PageResult):
             yield page.out_file, page.render()

@@ -4,7 +4,7 @@ import os
 import posixpath
 import re
 import traceback
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 from functools import cached_property
 
 from PyPoE.cli.console import Msg, console
@@ -173,7 +173,7 @@ class SkillParserShared(parser.BaseParser):
     def _skill(
         self,
         gra_eff,
-        infobox: OrderedDict,
+        infobox: dict,
         parsed_args,
         max_level=None,
         msg_name=None,
@@ -604,9 +604,9 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
             raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
-        r = ExporterResult()
+        pages = ExporterResult()
         if not skills:
-            return r
+            return pages
         gem_effect_indexes = [
             self._index_for("GemEffects.dat64", key) for key in self._GEM_EFFECT_COLUMNS
         ]
@@ -617,7 +617,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                     msg=Msg.warning,
                 )
                 continue
-            data = OrderedDict()
+            data = {}
             try:
                 self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args)
             except Exception:
@@ -627,22 +627,12 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 console(traceback.format_exc(), msg=Msg.error)
                 continue
 
-            cond = WikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
-            if "skill_id" not in data:
-                continue
-            r.add_result(
-                text=cond,
-                out_file="skill_%s.txt" % data["skill_id"],
-                wiki_page=[
-                    {
-                        "page": "Skill:" + self._format_wiki_title(data["skill_id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Skill updater",
-            )
+            if "skill_id" in data:
+                pages.add_template(
+                    WikiCondition(data, parsed_args),
+                    title="Skill:" + self._format_wiki_title(data["skill_id"]),
+                    out_file=f"skill_{data['skill_id']}.txt",
+                    message="Skill updater",
+                )
 
-        return r
+        return pages

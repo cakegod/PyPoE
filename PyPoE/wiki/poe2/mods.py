@@ -9,7 +9,6 @@ FIX the jewel generator (corrupted)
 """
 
 import re
-from collections import OrderedDict
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
@@ -144,25 +143,19 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         return self._export(parsed_args, mods)
 
     def _export(self, parsed_args, mods):
-        r = ExporterResult()
+        pages = ExporterResult()
 
         if not mods:
             console(
                 "No modifiers found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         console("Found %s mods. Processing..." % len(mods))
 
-        # Not needed for spawn tags
-        # self.rr["GoldModPrices.dat64"].build_index("Mod")
-
         for mod in mods:
-            infobox = OrderedDict()
-
-            # Copy over simple fields from the .dat64
-            infobox.update(project(mod, self._COPY_KEYS))
+            infobox = project(mod, self._COPY_KEYS)
 
             if mod["BuffTemplate"] and mod["BuffTemplate"]["BuffDefinition"]:
                 infobox["granted_buff_id"] = game_id(mod["BuffTemplate"]["BuffDefinition"])
@@ -191,27 +184,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 infobox["spawn_weight%s_tag" % j] = game_id(tag)
                 infobox["spawn_weight%s_value" % j] = mod["SpawnWeight_Values"][i]
 
-            # TODO: Sell price
-            # mod_prices = self.rr["GoldModPrices.dat64"].index["Mod"][mod]
-            # mod value + (base value + inherent skill value) * multipliers,
-            # and then sell price back to the vendor is 11% of that
-            # mod_prices...
-
-            cond = ModWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
+            pages.add_template(
+                ModWikiCondition(infobox, parsed_args),
+                title="Modifier:" + self._format_wiki_title(game_id(mod)),
+                out_file=f"mod_{infobox['id']}.txt",
+                message="Mod updater",
             )
 
-            r.add_result(
-                text=cond,
-                out_file="mod_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Modifier:" + self._format_wiki_title(game_id(mod)),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Mod updater",
-            )
-
-        return r
+        return pages

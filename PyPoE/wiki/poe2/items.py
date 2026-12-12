@@ -33,7 +33,6 @@ from PyPoE.wiki.poe2.gem_infobox import (
 )
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 from PyPoE.wiki.wikitext import TemplateMatch
@@ -956,7 +955,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             items = [item for item in items if not self._in_skip_list(item)]
         self._image_init(parsed_args)
 
-        r = ExporterResult()
+        pages = ExporterResult()
         self.num_processed = 0
 
         for base_item_type in items:
@@ -1022,23 +1021,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 if ":" in inventory_icon:
                     infobox["inventory_icon"] = inventory_icon.replace(":", "")
 
-                cond = ItemWikiCondition(
-                    data=compact_gem(infobox) if gem else infobox,
-                    cmdargs=parsed_args,
-                )
-
-                wiki_page: list[WikiPageEntry] = [
-                    {
-                        "page": page,
-                        "condition": cond,
-                    }
-                ]
-
-                r.add_result(
-                    text=cond,
-                    out_file="item_%s.txt" % page,
-                    wiki_page=None if gem else wiki_page,
-                    wiki_message="Item exporter",
+                fields = compact_gem(infobox) if gem else infobox
+                pages.add_template(
+                    ItemWikiCondition(fields, parsed_args),
+                    title=None if gem else page,
+                    out_file=f"item_{page}.txt",
+                    message="Item exporter",
                 )
 
                 if parsed_args.store_images:
@@ -1061,7 +1049,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
                 infobox.pop("gem_style", None)
 
-        return r
+        return pages
 
     _resize_icon = _resize_item_icon
 

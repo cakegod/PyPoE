@@ -142,7 +142,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     )
 
     def export(self, parsed_args, areas):
-        r = ExporterResult()
+        pages = ExporterResult()
 
         console("Removing disabled areas...")
         areas = [a for a in areas if game_id(a) not in self._SKIP_AREAS_BY_ID]
@@ -160,7 +160,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 "No areas found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         console("Accessing additional data...")
         self.rr[self._MAPPINS_FILE_NAME].build_index("WorldAreasKeys")
@@ -168,18 +168,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         console("Found %s areas, processing..." % len(areas))
 
         for area in areas:
-            infobox = {}
-
-            # Copy over simple fields from the .dat64
-            infobox.update(project(area, self._COPY_KEYS))
-
-            # for i, (tag, value) in enumerate(
-            #    zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"]), start=1
-            # ):
-            #    infobox["spawn_weight%s_tag" % i] = tag["Id"]
-            #    infobox["spawn_weight%s_value" % i] = value
-
-            # Flavour text
+            infobox = project(area, self._COPY_KEYS)
             flavour_text = None
             map_pins = self.rr[self._MAPPINS_FILE_NAME].index["WorldAreasKeys"].get(area)
             if map_pins:
@@ -192,24 +181,14 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             if flavour_text:
                 infobox["flavour_text"] = flavour_text.replace("\n", "<br>").replace("\r", "")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
+            pages.add_template(
+                WikiCondition(infobox, parsed_args),
+                title="Area:" + self._format_wiki_title(game_id(area)),
+                out_file=f"area_{infobox['id']}.txt",
+                message="Area updater",
             )
 
-            r.add_result(
-                text=cond,
-                out_file="area_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Area:" + self._format_wiki_title(game_id(area)),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Area updater",
-            )
-
-        return r
+        return pages
 
 
 def get_endgame_map_biomes(infobox, endgame_map):

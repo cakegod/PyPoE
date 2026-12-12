@@ -1,7 +1,5 @@
 """https://poe2wiki.net"""
 
-from collections import OrderedDict
-
 from PyPoE.cli.console import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, present, project
 from PyPoE.wiki.game_id import game_id
@@ -133,38 +131,25 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
     )
 
     def export(self, parsed_args, monsters):
-        r = ExporterResult()
+        pages = ExporterResult()
 
         if not monsters:
             console(
                 "No monsters found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         console("Found %s monsters, parsing..." % len(monsters))
 
         for monster in monsters:
-            infobox = OrderedDict()
-
-            # Copy over simple fields from the .dat64
-            infobox.update(project(monster, self._COPY_KEYS))
-
-            cond = MonsterWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
+            infobox = project(monster, self._COPY_KEYS)
+            metadata_id = game_id(monster)
+            pages.add_template(
+                MonsterWikiCondition(infobox, parsed_args),
+                title="Monster:" + self._format_wiki_title(metadata_id),
+                out_file=f"monster_{metadata_id.replace('/', '_')}.txt",
+                message="Monster updater",
             )
 
-            r.add_result(
-                text=cond,
-                out_file="monster_%s.txt" % infobox["metadata_id"].replace("/", "_"),
-                wiki_page=[
-                    {
-                        "page": "Monster:" + self._format_wiki_title(infobox["metadata_id"]),
-                        "condition": cond,
-                    },
-                ],
-                wiki_message="Monster updater",
-            )
-
-        return r
+        return pages

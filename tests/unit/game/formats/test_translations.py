@@ -581,6 +581,29 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(capsys
     assert capsys.readouterr().out == ""
 
 
+def test_missing_companion_is_zero_in_the_text_and_result():
+    tf = translations.TranslationFile()
+    tf.read('description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'.encode("utf-16"))
+    with pytest.warns(translations.PartialTagMatchWarning, match="low, high"):
+        result = tf.get_translation(["high"], [7], full_result=True)
+    assert result.lines == ["Range 0 to 7"]
+    assert result.values == [[0, 7]]
+    assert result.partial == result.found
+
+
+def test_virtual_stat_alias_preserves_the_original_values():
+    key = "corrosive_shroud_maximum_stored_poison_damage"
+    alias = "virtual_plague_bearer_maximum_stored_poison_damage"
+    tf = translations.TranslationFile()
+    tf.read(f'description\n 1 {alias}\n 1\n # "Damage {{0}}"\n'.encode("utf-16"))
+    values = {key: 10}
+    result = tf.get_translation([key], values, full_result=True)
+    assert result.lines == ["Damage 10"]
+    assert result.source_ids == [alias]
+    assert result.source_values[alias] == 10
+    assert values == {key: 10}
+
+
 def test_merge_offsets_each_description_once_and_keeps_cached_order():
     source = translations.TranslationFile()
     source.read(

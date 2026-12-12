@@ -11,7 +11,7 @@ import os
 import re
 import warnings
 from collections import OrderedDict, defaultdict
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import copy
@@ -1261,7 +1261,7 @@ class TranslationResult(TranslationReprMixin[object]):
         missing_ids,
         missing_values,
         partial,
-        values: list[list[StatInput | None]],
+        values: list[list[StatInput]],
         values_unused,
         values_parsed,
         source_ids,
@@ -1276,13 +1276,11 @@ class TranslationResult(TranslationReprMixin[object]):
         self.missing_ids: list[TranslationId] = missing_ids
         self.missing_values: list[int] = missing_values
         self.partial: list[Translation] = partial
-        self.values: list[list[StatInput]] = [
-            [0 if value is None else value for value in row] for row in values
-        ]
+        self.values = values
         self.values_unused: list[int] = values_unused
         self.values_parsed: list[str] = values_parsed
         self.source_ids: list[TranslationId] = source_ids
-        self.source_values: dict[str, StatInput] = source_values
+        self.source_values: Mapping[str, StatInput] = source_values
         self.extra_strings: list[dict[str, str]] = extra_strings
         self.markers: list[frozenset[MarkerKind]] = markers if markers is not None else []
         self.string_instances: list[TranslationString] = string_instances
@@ -1658,7 +1656,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def get_translation(
         self,
         tags: Sequence[str],
-        values: dict[str, StatInput] | list[StatInput],
+        values: Mapping[str, StatInput] | list[StatInput],
         *,
         full_result: Literal[True],
         lang: str | None = "English",
@@ -1670,7 +1668,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def get_translation(
         self,
         tags: Sequence[str],
-        values: dict[str, StatInput] | list[StatInput],
+        values: Mapping[str, StatInput] | list[StatInput],
         *,
         only_values: Literal[True],
         lang: str | None = "English",
@@ -1682,7 +1680,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def get_translation(
         self,
         tags: Sequence[str],
-        values: dict[str, StatInput] | list[StatInput],
+        values: Mapping[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,
         *,
@@ -1694,123 +1692,72 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def get_translation(
         self,
         tags: Sequence[str],
-        values: dict[str, StatInput] | list[StatInput],
+        values: Mapping[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,
         full_result: bool = False,
         use_placeholder: bool | Callable[[int], str] | None = False,
         only_values: bool = False,
     ) -> TranslationResult | dict[str, tuple[str, str] | None] | list[str]:
+        """Format nonzero stats in the requested language.
+
+        Supply values in tag order or by ID. A mapping can include companion
+        values for a multi-stat description. Missing companions count as zero.
+        Use full_result for the matched descriptions and any missing tags,
+        only_values for formatted numbers, or use_placeholder to label slots.
         """
-        Attempts to retrieve a translation from the loaded translation file for
-        the specified language with the given tags and values.
-
-        Generally the list of values should be the size of the number of tags.
-
-        If instead of the real value a placeholder is desired use_placeholder
-        can be used.
-
-        Parameters
-        ----------
-        tags
-            A list of identifiers for the tags
-        values
-            A list of integer values to use for the translations. It is also
-            possible to use a list of size 2 for each element, which then
-            will be treated as range of acceptable value and formatted
-            accordingly (i.e. (x to y) instead of just x).
-        lang
-            Language to use. If it doesn't exist, English will be used as
-            fallback.
-        restriction
-            Restriction to look for in translation lines
-        full_result
-            If true, a TranslationResult object will  be returned
-        use_placeholder
-            If true, Instead of values in the translations a placeholder (i.e.
-            x, y, z) will be used. Values are still required however to find
-            the "correct" wording of the translation.
-            If a callable is specified, it will call the function with
-            the index as first parameter. The callable should return a
-            string to use as placeholder.
-        only_values
-            If true, only the handled values instead of the string are returned
-
-
-        Returns
-        -------
-            Returns a list of found translation strings. The list may be empty
-            if none are found. If full_result is specified, a
-            TranslationResult object is returned instead
-        """
-        # A single translation might have multiple references
-        # I.e. the case for always_freeze
-
         if isinstance(tags, str):
             tags = [tags]
-        tag_ids = [TranslationId(tag) for tag in tags]
-
         if isinstance(values, list):
-            values = dict(zip(tag_ids, values, strict=False))
+            values = dict(zip(tags, values, strict=False))
 
-        tag_ids = [TranslationId(self._VIRTUAL_STAT_LOOKUP.get(tag, tag)) for tag in tag_ids]
-
-        for k, v in self._VIRTUAL_STAT_LOOKUP.items():
-            if k in values:
-                values[v] = values[k]
+        aliases = self._VIRTUAL_STAT_LOOKUP
+        tag_ids = [TranslationId(aliases.get(tag, tag)) for tag in tags]
+        for key, alias in aliases.items():
+            if key in values:
+                values = {**values, alias: values[key]}
 
         trans_found: list[Translation] = []
         trans_missing = []
         trans_missing_values = []
-        trans_found_values = []
+        trans_found_values: list[list[StatInput]] = []
+        partial = []
         for tag in tag_ids:
-            # stats that are zero are not displayed
-            try:
-                if tag not in values:
-                    warnings.warn(
-                        f"tag {tag} not present in supplied values {values}", TranslationWarning
-                    )
-                    continue
-                value = values[tag]
-                if isinstance(value, tuple):
-                    if value[0] == 0 and value[1] == 0:
-                        continue
-                elif value == 0:
-                    continue
-            except TypeError:
-                if values[tag] == 0:
-                    continue
+            if tag not in values:
+                warnings.warn(
+                    f"tag {tag} not present in supplied values {values}", TranslationWarning
+                )
+                continue
+            value = values[tag]
+            if value == 0 or value == (0, 0):
+                continue
 
-            # TODO: We don't normally want to display zero value stats, but
-            # should they still be counted as missing if they're not found
-            # in the translation hash?
             matches = self._lookup(tag)
             if matches and (len(matches) > 1 or matches[0].quality_only):
                 quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
                 matches = [t for t in matches if t.quality_only == quality]
             if not matches:
                 trans_missing.append(tag)
-                trans_missing_values.append(values[tag])
+                trans_missing_values.append(value)
                 continue
 
             for tr in matches:
-                if tr not in trans_found:
-                    trans_found.append(tr)
-                    v = [values.get(id) for id in tr.ids]
-                    trans_found_values.append(v)
-
-        # It seems that partial matches for the tags are indeed allowed and not
-        # invalid.
-        # Cases are base_chance_to_freeze_% and always_freeze for example
-        partial = []
-        for i, found_values in enumerate(trans_found_values):
-            if any(value is None for value in found_values):
-                partial.append(trans_found[i])
-
-        complete_values: list[list[StatInput]] = [
-            [0 if value is None else value for value in found_values]
-            for found_values in trans_found_values
-        ]
+                if tr in trans_found:
+                    continue
+                trans_found.append(tr)
+                # Several tags can point to the same description. Fill its
+                # inputs once for both the formatter and the detailed result.
+                numbers = []
+                incomplete = False
+                for key in tr.ids:
+                    number = values.get(key)
+                    if number is None:
+                        incomplete = True
+                        number = 0
+                    numbers.append(number)
+                if incomplete:
+                    partial.append(tr)
+                trans_found_values.append(numbers)
 
         if partial:
             warnings.warn(
@@ -1827,9 +1774,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         markers: list[frozenset[MarkerKind]] = []
         string_instances = []
         formatted_values = {}
-        for i, tr in enumerate(trans_found):
+        for tr, numbers in zip(trans_found, trans_found_values, strict=True):
             tl = tr.get_language(lang)
-            match = tl.get_string(complete_values[i], restriction) if tl is not None else None
+            match = tl.get_string(numbers, restriction) if tl is not None else None
             if match is not None:
                 ts = match.string
                 string_instances.append(ts)

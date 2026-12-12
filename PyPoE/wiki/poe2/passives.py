@@ -11,7 +11,6 @@ from PyPoE.game.formats.passive_graph_poe2 import PSGFile
 from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page import WikiPageEntry
 from PyPoE.wiki.poe2.publisher import ExporterHandler, ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
@@ -248,7 +247,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     )
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
-        r = ExporterResult()
+        pages = ExporterResult()
 
         passives = self._apply_filter(parsed_args, passives)
 
@@ -263,7 +262,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 "No passives found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         console("Accessing additional data...")
         skill_trees = {
@@ -368,27 +367,15 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if infobox.get("tree1_connections"):
                 infobox["connections"] = infobox["tree1_connections"]
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
             passive_id = str(infobox["id"])
-            wiki_page: list[WikiPageEntry] = [
-                {
-                    "page": "Passive Skill:" + self._format_wiki_title(passive_id),
-                    "condition": cond,
-                },
-            ]
-
-            r.add_result(
-                text=cond,
-                out_file="passive_skill_%s.txt" % passive_id,
-                wiki_page=wiki_page,
-                wiki_message="Passive skill updater",
+            pages.add_template(
+                WikiCondition(infobox, parsed_args),
+                title="Passive Skill:" + self._format_wiki_title(passive_id),
+                out_file=f"passive_skill_{passive_id}.txt",
+                message="Passive skill updater",
             )
 
-        return r
+        return pages
 
 
 class AlternatePassiveSkillParser(BasePassiveSkillParser):
@@ -414,7 +401,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
     )
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
-        r = ExporterResult()
+        pages = ExporterResult()
 
         passives = self._apply_filter(parsed_args, passives)
 
@@ -423,7 +410,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 "No passives found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         console("Removing disabled passives...")
         passives = [
@@ -484,27 +471,15 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             if infobox["stat_text"] == "":
                 infobox.pop("stat_text")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
             passive_id = str(infobox["id"])
-            wiki_page: list[WikiPageEntry] = [
-                {
-                    "page": "Passive Skill:" + self._format_wiki_title(passive_id),
-                    "condition": cond,
-                },
-            ]
-
-            r.add_result(
-                text=cond,
-                out_file="passive_skill_%s.txt" % passive_id,
-                wiki_page=wiki_page,
-                wiki_message="Alternate passive skill updater",
+            pages.add_template(
+                WikiCondition(infobox, parsed_args),
+                title="Passive Skill:" + self._format_wiki_title(passive_id),
+                out_file=f"passive_skill_{passive_id}.txt",
+                message="Alternate passive skill updater",
             )
 
-        return r
+        return pages
 
 
 def get_translation_file(passive_id: str) -> str:

@@ -4,7 +4,6 @@ template and keeps the rest of the page, so a run cannot replace the article
 with an infobox-only stub.
 """
 
-from collections import OrderedDict
 from functools import partialmethod
 
 from PyPoE.cli.console import Msg, console
@@ -81,7 +80,7 @@ class AscendancyParser(parser.BaseParser):
         )
 
     def export(self, parsed_args, ascendancies):
-        r = ExporterResult()
+        pages = ExporterResult()
 
         rows = [
             row
@@ -97,11 +96,12 @@ class AscendancyParser(parser.BaseParser):
                 "No ascendancy classes found for the specified parameters. Quitting.",
                 msg=Msg.warning,
             )
-            return r
+            return pages
 
         for row in rows:
             flavour_text = (row["FlavourText"] or "").replace("\r\n", "\n").replace("\r", "\n")
-            if not game_id(row) or not flavour_text:
+            internal_name = game_id(row)
+            if not internal_name or not flavour_text:
                 console(
                     'Skipping ascendancy "%s" with no Id or FlavourText' % row["Name"],
                     msg=Msg.warning,
@@ -111,30 +111,16 @@ class AscendancyParser(parser.BaseParser):
             # 1.0 stores the public ascendancy name in Name. The older patch
             # only has the internal character id here, so keep that output.
             display_name = (
-                row["Name"] if getattr(self.specification, "poe2_patch", None) else game_id(row)
+                row["Name"] if getattr(self.specification, "poe2_patch", None) else internal_name
             )
-            data = OrderedDict(
-                (
-                    ("name", display_name),
-                    ("flavour_text", "''%s''" % flavour_text),
-                )
-            )
-            condition = AscendancyWikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
-            condition.internal_name = game_id(row)
-
-            r.add_result(
-                text=condition,
-                out_file="ascendancy_%s.txt" % game_id(row),
-                wiki_page=[
-                    {
-                        "page": row["Name"],
-                        "condition": condition,
-                    },
-                ],
-                wiki_message="Ascendancy updater",
+            data = {"name": display_name, "flavour_text": f"''{flavour_text}''"}
+            condition = AscendancyWikiCondition(data, parsed_args)
+            condition.internal_name = internal_name
+            pages.add_template(
+                condition,
+                title=row["Name"],
+                out_file=f"ascendancy_{internal_name}.txt",
+                message="Ascendancy updater",
             )
 
-        return r
+        return pages

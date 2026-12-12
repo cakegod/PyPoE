@@ -7,7 +7,6 @@ the game data. It never contacts the wiki.
 
 import json
 import os
-from collections import OrderedDict
 from pathlib import Path
 
 from PyPoE import DATA_DIR
@@ -60,22 +59,17 @@ class UniquesParser:
         return rows
 
     @staticmethod
-    def _add_mods(infobox, prefix, mods):
-        for index, text in enumerate(mods or [], start=1):
-            infobox["%s%d_text" % (prefix, index)] = text.replace("\u2014", "-")
-
-    def _infobox(self, row):
-        infobox = OrderedDict()
-        infobox["rarity_id"] = "unique"
-        infobox["name"] = row["name"]
-        infobox["class_id"] = row["class_id"]
-        infobox["base_item"] = row["base_item"]
-
-        # The Item template derives base stats and requirements from
-        # base_item. Poe2db shows those values with its default quality, so
-        # copying them here would put quality-adjusted stats on the page.
-        self._add_mods(infobox, "implicit", row.get("implicit_mods"))
-        self._add_mods(infobox, "explicit", row.get("explicit_mods"))
+    def _infobox(row):
+        # The Item template derives unadjusted stats and requirements from the base item.
+        infobox = {
+            "rarity_id": "unique",
+            "name": row["name"],
+            "class_id": row["class_id"],
+            "base_item": row["base_item"],
+        }
+        for kind in ("implicit", "explicit"):
+            for index, text in enumerate(row.get(f"{kind}_mods") or (), 1):
+                infobox[f"{kind}{index}_text"] = text.replace("—", "-")
 
         if row.get("flavour_text"):
             infobox["flavour_text"] = row["flavour_text"].replace("\n", "<br>")
@@ -93,13 +87,11 @@ class UniquesParser:
             if not row.get("name") or not row.get("base_item"):
                 console("Skipping a unique row with no name or base item", msg=Msg.warning)
                 continue
-            infobox = self._infobox(row)
-            condition = ItemWikiCondition(data=infobox, cmdargs=parsed_args)
-            result.add_result(
-                text=condition,
-                out_file="unique_%s.txt" % row["name"].replace("/", "_"),
-                wiki_page=[{"page": row["name"], "condition": condition}],
-                wiki_message="Unique item exporter",
+            result.add_template(
+                ItemWikiCondition(self._infobox(row), parsed_args),
+                title=row["name"],
+                out_file=f"unique_{row['name'].replace('/', '_')}.txt",
+                message="Unique item exporter",
             )
         return result
 

@@ -62,6 +62,13 @@ class PageResult:
 class ExporterResult(list[PageResult]):
     """Collect pages, normalizing the builder-supplied candidates once."""
 
+    def add_template(
+        self, condition: WikiCondition, *, title: str | None, out_file: str, message: str
+    ) -> None:
+        """Use one template to render the page and match its wiki target, if any."""
+        candidates = () if title is None else (PageCandidate(title, condition),)
+        self.append(PageResult(condition, out_file, candidates, message))
+
     def add_result(
         self,
         text: PageText,

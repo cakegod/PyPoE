@@ -41,7 +41,7 @@ def test_psg_decodes_local_graph(module):
     assert graph.root_passives == [12]
     (group,) = graph.groups
     assert type(group) is module.GraphGroup
-    assert (group.id, group.point, group.flag) == (0, (2.5, -4.0), 1)
+    assert (group.id, (group.x, group.y), group.flag) == (0, (2.5, -4.0), 1)
     (node,) = group.nodes
     assert type(node) is module.GraphGroupNode
     assert node.parent is group

@@ -58,11 +58,7 @@ from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
-from PyPoE.wiki.wikitext import (
-    TemplateMatch,
-    apply_simple_column_map,
-    find_template,
-)
+from PyPoE.wiki.wikitext import TemplateMatch, find_template
 
 _ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
 
@@ -70,7 +66,6 @@ __all__ = [
     "BaseParser",
     "TagHandler",
     "WikiCondition",
-    "apply_simple_column_map",
     "find_template",
     "format_result_rows",
     "make_inter_wiki_links",

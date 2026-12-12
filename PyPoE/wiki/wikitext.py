@@ -2,15 +2,12 @@
 
 import re
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
-from typing import NewType, NotRequired, TypedDict
+from collections.abc import Mapping, Sequence
+from typing import NewType, TypedDict
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Tag, Template, Text
 from mwparserfromhell.wikicode import Wikicode
-
-from PyPoE.game.formats.dat import DatRecord, IndexResult
-from PyPoE.wiki.columns import Column, project
 
 WikitextPlaceholder = NewType("WikitextPlaceholder", str)
 """Temporary text that marks a removed template in a parsed page."""
@@ -55,42 +52,6 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
 
     separate_matches(code)
     return {"texts": str(code).split(placeholder), "args": positional, "kwargs": named}
-
-
-class ColumnMapping(TypedDict):
-    """How one DAT column is copied into a wiki template field.
-
-    ``default`` and ``skip_active`` are only consulted by the copy loops that
-    compare a value against a default or restrict a column to active skills.
-    """
-
-    template: str
-    condition: NotRequired[Callable[..., bool] | None]
-    format: NotRequired[Callable[..., object] | None]
-    default: NotRequired[object]
-    skip_active: NotRequired[bool]
-
-
-ColumnMap = tuple[tuple[str, ColumnMapping], ...]
-
-
-def apply_simple_column_map(
-    infobox: MutableMapping[str, object],
-    column_map: ColumnMap | tuple[Column, ...],
-    list_object: DatRecord | Sequence[DatRecord],
-) -> None:
-    """Accept legacy (source, options) tuples at the public parser boundary."""
-    if not isinstance(list_object, (DatRecord, IndexResult)):
-        list_object = list_object[0]
-    columns = (
-        entry
-        if isinstance(entry, Column)
-        else Column(
-            entry[0], entry[1]["template"], entry[1].get("format"), entry[1].get("condition")
-        )
-        for entry in column_map
-    )
-    infobox.update(project(list_object, columns))
 
 
 def format_template(

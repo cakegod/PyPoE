@@ -2,7 +2,6 @@
 
 import pytest
 
-from PyPoE.game.formats import dat
 from PyPoE.game.formats.table_paths import table_key
 
 
@@ -51,20 +50,12 @@ def test_missing(file_system, game_specification):
 
 
 @pytest.mark.slow
-def test_uniqueness(unique_field, read_table, game_specification):
+def test_uniqueness(unique_field, read_table):
     table, field = unique_field
     reader = read_table(table)
-    index = reader.table_columns[field]["index"]
-    data = []
-    for row in reader.table_data:
-        value = row[index]
-        if value is not None:
-            data.append(value.rowid if isinstance(value, dat.DatRecord) else value)
-    try:
-        unique = set(data)
-    except TypeError:
-        pytest.xfail(f"{table}.{field} is list-valued")
-    duplicates = len(data) - len(unique)
-    if duplicates and game_specification.sequel == 2:
-        pytest.xfail(f"{table}.{field} is marked unique but has {duplicates} duplicate values")
-    assert not duplicates
+    reader.build_index(field)
+    # List-valued columns are indexed by their members. Nulls are not keys.
+    duplicates = [
+        key for key, rows in reader.index[field].items() if key is not None and len(rows) > 1
+    ]
+    assert not duplicates, f"{table}.{field}: repeated keys include {duplicates[:5]}"

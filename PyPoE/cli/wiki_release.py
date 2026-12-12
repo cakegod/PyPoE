@@ -5,6 +5,7 @@ import sys
 from itertools import chain
 from pathlib import Path
 
+from PyPoE.cli.console import console
 from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion, resolve_data_root
 from PyPoE.wiki.poe2.release import TOPICS
 from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
@@ -177,9 +178,7 @@ def run(args: argparse.Namespace) -> int:
     with ReleaseLog(args.output.expanduser(), args.patch.value, args.publish) as log:
         complete = False
         try:
-            print(
-                f"PoE 2 {args.patch.value} · {log.metadata['mode']} · {log.directory}", flush=True
-            )
+            console(f"PoE 2 {args.patch.value} · {log.metadata['mode']} · {log.directory}")
             if args.snapshot:
                 reader = api = SnapshotWiki(read_snapshot(args.snapshot))
                 log.metadata["snapshot"] = str(args.snapshot)
@@ -205,7 +204,7 @@ def run(args: argparse.Namespace) -> int:
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
             for group, title, reason in inventory.failures:
                 log.note(group, "error", title, reason)
-            print("Matching wiki revisions to game identities…", flush=True)
+            console("Matching wiki pages to game data…")
             changes = compare_wiki(
                 reader,
                 log,

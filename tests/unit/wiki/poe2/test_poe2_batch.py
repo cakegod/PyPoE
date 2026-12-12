@@ -67,10 +67,10 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
         "uniques", BuilderCommand(UniquesParser, UniquesParser.all), optional_file=path
     )
     assert run_batch(builder) == 0
-    out = capsys.readouterr().out
+    out, err = capsys.readouterr()
     assert f"Not run: uniques (missing data file {path})" in out
-    assert "START uniques" in out
-    assert "TIME uniques" not in out
+    assert "START uniques" in err and "START uniques" not in out
+    assert "TIME uniques" not in err + out
 
 
 @pytest.mark.parametrize("fail_fast", [False, True])

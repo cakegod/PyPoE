@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from PyPoE.cli.console import console
 from PyPoE.cli.data_commands import add_game, add_schema, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.support.atomic import atomic_output
@@ -519,10 +520,14 @@ def _pages(args: argparse.Namespace) -> int:
             files[name.casefold()] = (name, text)
         for name, text in files.values():
             _write(args.output / name, text)
+        console(
+            f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output.expanduser()}"
+        )
     else:
         text = "\n\n".join(text.rstrip("\n") for _, text in pages) + "\n"
         if args.output is None or args.output == Path("-"):
             print(text, end="")
         else:
             _write(args.output, text)
+            console(f"Saved to {args.output.expanduser()}")
     return 0

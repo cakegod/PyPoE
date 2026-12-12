@@ -9,6 +9,7 @@ from contextlib import closing
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from PyPoE.cli.console import console
 from PyPoE.wiki.poe2.update_api import MAX_TITLES, Snapshot, WikiAPI
 
 # Keep redirects to distinguish missing articles from alternative titles.
@@ -82,9 +83,8 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                 )
             }
             pending = [i for i, state in current.items() if existing.get(i) != state[:2]]
-            print(
+            console(
                 f"{NAMESPACES[ns] or 'Articles'} · {len(current):,} indexed · {len(pending):,} to fetch",
-                flush=True,
             )
             for offset in range(0, len(pending), MAX_TITLES):
                 group = pending[offset : offset + MAX_TITLES]

@@ -34,7 +34,7 @@ def _cached_patch(patch: PatchVersion) -> Path:
     request = fetch.FetchRequest(
         game, patch, game.cache_root.absolute(), None, fetch.FetchMode.REUSE
     )
-    if fetch.fetch(request) != 0:
+    if fetch.fetch(request, report=console) != 0:
         raise ValueError(
             f"Game data could not be verified for build {patch.value}; no wiki edits were made"
         )

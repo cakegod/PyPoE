@@ -4,6 +4,7 @@ import argparse
 import sys
 import warnings
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
 
 from colorama import colorama_text
@@ -267,9 +268,22 @@ def _updates(update: CommandParser) -> None:
 
 
 def main_cli(argv: Sequence[str] | None = None) -> int:
+    if argv is not None:
+        return _execute(argv)
+    try:
+        result = _execute(sys.argv[1:])
+        sys.stdout.flush()
+        return result
+    except BrokenPipeError:
+        # A downstream reader such as head closed the pipe. Do not retry
+        # the buffered write at interpreter shutdown.
+        with suppress(BrokenPipeError):
+            sys.stdout.close()
+        return 1
+
+
+def _execute(argv: Sequence[str]) -> int:
     parser = _parser()
-    if argv is None:
-        argv = sys.argv[1:]
     if argv and argv[0] == "help":
         parser.show_help(argv[1:])
         return 0
@@ -294,7 +308,6 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
 
             config.load(args.config)
 
-    args.output_only = True  # Leave stdout for requested output; send progress to stderr.
     with colorama_text(), warnings.catch_warnings():
         if not args.debug and args.task in {"export", "gem", "update"}:
             from PyPoE.game.formats.translations import (

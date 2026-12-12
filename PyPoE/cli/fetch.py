@@ -19,7 +19,7 @@ import re
 import sys
 import time
 import urllib.request
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -309,7 +309,7 @@ def _incomplete(cache: Path) -> ExitCode:
     return ExitCode.FAILURE
 
 
-def fetch(request: FetchRequest) -> ExitCode:
+def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> ExitCode:
     started = time.perf_counter()
     cache = request.cache
     manifest_path = cache / "manifest.json"
@@ -330,7 +330,7 @@ def fetch(request: FetchRequest) -> ExitCode:
         and request.mode is not FetchMode.FORCE
         and cache_is_valid(manifest, cache, tables)
     ):
-        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return ExitCode.SUCCESS
     index_path = cache / Index.PATH
     if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
@@ -391,14 +391,14 @@ def fetch(request: FetchRequest) -> ExitCode:
         and request.mode is not FetchMode.FORCE
         and cache_is_valid(manifest, cache, tables, extra_files)
     ):
-        print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
         return ExitCode.SUCCESS
 
     if request.mode is FetchMode.CHECK:
         # A bundle can finish downloading between the first validity check and
         # here. Check once more before reporting an incomplete cache.
         if manifest is not None and cache_is_valid(manifest, cache, tables, extra_files):
-            print("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+            report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
             return ExitCode.SUCCESS
         return _incomplete(cache)
 
@@ -430,7 +430,7 @@ def fetch(request: FetchRequest) -> ExitCode:
 
     manifest = save_manifest(manifest_path, CacheManifest(request.patch, files, table_bundles))
     total = manifest.size
-    print(
+    report(
         "cache ready: %s, %d files, %.1f MB, %.1f s"
         % (cache, len(manifest.files), total / 1024 / 1024, time.perf_counter() - started)
     )

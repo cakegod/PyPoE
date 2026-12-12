@@ -148,6 +148,9 @@ def test_quick_unique_is_offline_and_has_clean_output(pypoe, tmp_path):
     saved = pypoe("export", "unique", "Widowhail", "-o", target)
     assert saved.returncode == 0, saved.stderr
     assert not saved.stdout
+    assert str(target) in saved.stderr
+    quiet = pypoe("export", "unique", "Widowhail", "-o", target, "--quiet")
+    assert quiet.returncode == 0 and not quiet.stdout and not quiet.stderr
     assert target.read_text() == result.stdout
     missing = pypoe("export", "unique", "No Such Unique", "-o", target, "--quiet")
     assert missing.returncode == 1 and "No matching export" in missing.stderr

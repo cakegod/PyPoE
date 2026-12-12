@@ -388,7 +388,7 @@ class AbstractKeyValueFileCache(Generic[FileType], AbstractFileCache[FileType, F
         return self.get_file(item)
 
     @doc(doc=AbstractFileCache._get_file_instance_args)
-    def _get_file_instance_args(self, file_name):
+    def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
         options = super()._get_file_instance_args(file_name)
         options["parent_or_file_system"] = self.file_system
 

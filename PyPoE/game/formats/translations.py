@@ -91,7 +91,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypeVar, overload
+from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypedDict, TypeVar, overload
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -2405,6 +2405,14 @@ class TranslationFile(AbstractFileReadOnly[None]):
         return TranslationReverseResult(translations_found, values_found)
 
 
+class TranslationOptions(TypedDict, total=False):
+    """Options that select which translations a wiki builder needs."""
+
+    merge_with_custom_file: bool
+    share_includes: bool
+    language: str
+
+
 @doc(append=AbstractFileCache)
 class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
     """
@@ -2491,13 +2499,11 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         return self.get_file(item)
 
     @doc(doc=AbstractFileCache._get_file_instance_args)
-    def _get_file_instance_args(self, file_name, *args, **kwargs):
-        return {
-            "parent": self,
-        }
+    def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
+        return {"parent": self}
 
-    def _create_instance(self, file_name, *args, **kwargs):
-        tf = super()._create_instance(file_name, *args, **kwargs)
+    def _create_instance(self, file_name: str) -> TranslationFile:
+        tf = super()._create_instance(file_name)
         if self._custom_file:
             tf.merge(self._custom_file)
         return tf

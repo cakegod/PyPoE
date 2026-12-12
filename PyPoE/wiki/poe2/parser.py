@@ -27,18 +27,18 @@ import os
 import re
 import warnings
 from collections import OrderedDict
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property, lru_cache, partial
 from types import NotImplementedType
-from typing import ClassVar
+from typing import ClassVar, Unpack
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game import constants as gameconstants
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatFile, RelationalReader, Table
+from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
 from PyPoE.game.formats.identity import Language, TranslationId
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
@@ -47,6 +47,7 @@ from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
     MissingIdentifierWarning,
     TranslationFileCache,
+    TranslationOptions,
     TranslationResult,
     TranslationStringFormatResult,
     get_custom_translation_file,
@@ -143,7 +144,7 @@ class DataContext:
     def relational_reader(
         self,
         *,
-        relation_columns: Mapping[str, Collection[str]] | None = None,
+        relation_columns: RelationColumns | None = None,
         defer_relations: bool = False,
     ) -> RelationalReader:
         return RelationalReader(
@@ -163,7 +164,7 @@ class DataContext:
             install_data_dependant_quantifiers(self.rr)
         return overrides
 
-    def translation_cache(self, **options: bool | str | None) -> TranslationFileCache:
+    def translation_cache(self, **options: Unpack[TranslationOptions]) -> TranslationFileCache:
         key = tuple(sorted(options.items()))
         cache = self._translations.get(key)
         if cache is None:
@@ -220,9 +221,9 @@ class BaseParser(ParserPrimitives):
 
     _files: list[str] = []
     _translations: list[str] = []
-    _TC_KWARGS: dict[str, bool | str | None] = {}
+    _TC_KWARGS: ClassVar[TranslationOptions] = {}
     _LOCALIZED_TRANSLATIONS = False
-    _RELATION_COLUMNS: ClassVar[Mapping[str, Collection[str]] | None] = None
+    _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
     _parsed_args: BuilderOptions | None
 
     @property
@@ -258,7 +259,7 @@ class BaseParser(ParserPrimitives):
             if self._RELATION_COLUMNS is None
             else self.data_context.relational_reader(relation_columns=self._RELATION_COLUMNS)
         )
-        tc_options = dict(self._TC_KWARGS)
+        tc_options = self._TC_KWARGS.copy()
         if self._LOCALIZED_TRANSLATIONS:
             tc_options["language"] = self.lang
         self.tc: TranslationFileCache = self.data_context.translation_cache(**tc_options)

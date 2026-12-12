@@ -11,6 +11,7 @@ import pytest
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.mods import ModParser
 
@@ -45,7 +46,7 @@ def _record(fixture):
     parent = SimpleNamespace(
         file_name="Mods.datc64",
         table_columns=columns,
-        specification={"virtual_fields": {}},
+        specification=TableSpec(),
     )
     row = DatRecord(parent, 0)
     values = {

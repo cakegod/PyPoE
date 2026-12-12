@@ -43,6 +43,7 @@ from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
     TranslationFile,
     TranslationFileCache,
+    TranslationOptions,
     TranslationResult,
     get_custom_translation_file,
     install_data_dependant_quantifiers,
@@ -1315,7 +1316,7 @@ class BaseParser(ParserPrimitives):
 
     _files: ClassVar[list[str]] = []
     _translations: ClassVar[list[str]] = []
-    _TC_KWARGS: ClassVar[dict[str, object]] = {}
+    _TC_KWARGS: ClassVar[TranslationOptions] = {}
 
     _parsed_args: BuilderOptions | None
     specification: Specification

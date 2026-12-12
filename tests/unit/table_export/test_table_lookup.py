@@ -63,7 +63,7 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(tmp_pat
     folder.mkdir(parents=True)
     (folder / ("TestSpec" + suffix)).write_bytes(struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER)
     reader = RelationalReader(
-        path_or_file_system=str(tmp_path), specification=spec, language="French"
+        path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
     assert reader["TestSpec.dat"][0]["Value"] == 42
     assert reader["TestSpec.dat"].x64 is x64
@@ -75,7 +75,7 @@ def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec):
     (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
     (localized.parent / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
     reader = RelationalReader(
-        path_or_file_system=str(tmp_path), specification=spec, language="French"
+        path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
     with pytest.raises(ValueError, match="magic number"):
         reader["TestSpec.dat64"]

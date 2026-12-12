@@ -11,6 +11,7 @@ from PyPoE.cli.data_commands import add_game, add_schema
 from PyPoE.cli.data_paths import add_data_arguments, resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.command import schema_version
+from PyPoE.wiki.poe2.lua import MODULES as _LUA_POE2
 from PyPoE.wiki.poe2.page import PageResult
 from PyPoE.wiki.poe2.runner import BuilderCommand
 
@@ -27,14 +28,11 @@ _SELECTORS = {
     "mastery": "Passive masteries (PoE 1)",
     "incursion": "Incursion rooms (PoE 1)",
 }
-_LUA_COMMON = {
+_LUA_POE1 = {
     "ot": "OTStatsParser",
     "minimap": "MinimapIconsParser",
     "monster": "MonsterParser",
     "packs": "MonsterPackParser",
-}
-_LUA_POE2 = {"keywords": "KeywordParser", "tags": "TagsParser", "gemtags": "GemTagsParser"}
-_LUA_POE1 = {
     "bestiary": "BestiaryParser",
     "blight": "BlightParser",
     "crafting-bench": "CraftingBenchParser",
@@ -166,15 +164,15 @@ def add_exports(commands: argparse._SubParsersAction) -> None:
     lua.add_argument(
         "module",
         metavar="MODULE",
-        choices=sorted(_LUA_COMMON | _LUA_POE1 | _LUA_POE2),
+        choices=sorted(_LUA_POE1.keys() | _LUA_POE2.keys()),
         help="Wiki module to render",
     )
     lua.description = "\n".join(
         f"{label}: {', '.join(sorted(modules))}"
         for label, modules in (
-            ("Both games", _LUA_COMMON),
-            ("PoE 2", _LUA_POE2),
-            ("PoE 1", _LUA_POE1),
+            ("Both games", _LUA_POE1.keys() & _LUA_POE2.keys()),
+            ("PoE 2", _LUA_POE2.keys() - _LUA_POE1.keys()),
+            ("PoE 1", _LUA_POE1.keys() - _LUA_POE2.keys()),
         )
     )
     _output(lua, lua=True)
@@ -340,10 +338,13 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     if game == 2 and kind == "skill" and args.gem:
         raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
-        modules = _LUA_COMMON | (_LUA_POE1 if game == 1 else _LUA_POE2)
+        modules = _LUA_POE1 if game == 1 else _LUA_POE2
         if args.module not in modules:
             raise ValueError(f"Lua module {args.module!r} is not available for PoE {game}")
-        module, cls, action = "lua", modules[args.module], "main"
+        if game == 2:
+            builder = _LUA_POE2[args.module]
+            return BuilderCommand(builder, builder.main)
+        module, cls, action = "lua", _LUA_POE1[args.module], "main"
     elif kind == "map":
         if args.map_kind != "item" and args.format:
             raise ValueError("--format only applies to map items")

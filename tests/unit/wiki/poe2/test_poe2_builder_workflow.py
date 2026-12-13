@@ -421,6 +421,36 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         assert fields["charges_per_use"] == per_use
 
 
+@pytest.mark.parametrize("intro", ["", "Reforge an item."], ids=["no-intro", "with-intro"])
+def test_essence_description_joins_only_present_parts_in_client_order(
+    tmp_path, monkeypatch, exporter_cli, item_context, intro
+):
+    base = item_row("Fixture Essence", "Essence", "StackableCurrency")
+    context = item_context(base, patch="1.0.0.2.8")
+    for table in ("Words", "TieredCurrency", "BlightCraftingItems", "AbyssBenchTicketTypes"):
+        context.rr.add(table + ".dat64")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000, "Description": intro},
+    )
+    other, essence = context.rr.add("Essences.dat64", {"BaseItemType": 1}, {"BaseItemType": 0})
+    context.rr.add(
+        "EssenceMods.dat64",
+        {"Essence": essence, "TargetItemCategory": {"Text": "Rings"}, "Text": "Add 7"},
+        {"Essence": other, "Text": "Unrelated"},
+        {"Essence": essence, "TargetItemCategory": None, "Text": "Add 3"},
+        {"Essence": essence, "TargetItemCategory": {"Text": "Gloves"}, "Text": "Add 5"},
+    )
+    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+
+    result = exporter_cli("export", "item", base["Name"], "--data-dir", tmp_path, "--quiet")
+    assert result.returncode == 0, result.stderr
+    fields = article_fields(result.stdout)
+    expected = "Rings: Add 7<br>Add 3<br>Gloves: Add 5"
+    assert fields["description"] == (f"{intro}<br>{expected}" if intro else expected)
+    assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
+
+
 def test_charm_keeps_each_translated_buff_in_client_order(
     tmp_path, monkeypatch, exporter_cli, item_context
 ):

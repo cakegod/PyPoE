@@ -1,35 +1,14 @@
 """PoE 1 draft selection through the CLI against synthetic DATC64 tables."""
 
 import re
-import struct
 
 import pytest
 from mwparserfromhell import parse
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.source.builds import DEFAULT_CACHE_POE1
-
 
 @pytest.fixture
-def map_patch(tmp_path):
-    root = tmp_path / DEFAULT_CACHE_POE1 / "3.30.0.6"
-    data = root / "Data"
-    data.mkdir(parents=True)
-
-    def table(name, layout, *rows):
-        # String pointers are relative to the start of the variable section.
-        payload = bytearray(DAT_FILE_MAGIC_NUMBER)
-
-        def cell(value):
-            if not isinstance(value, str):
-                return value
-            offset = len(payload)
-            payload.extend(value.encode("utf-16-le") + bytes(4))
-            return offset
-
-        records = b"".join(struct.pack("<" + layout, *map(cell, row)) for row in rows)
-        (data / f"{name}.datc64").write_bytes(struct.pack("<I", len(rows)) + records + payload)
-
+def map_patch(poe1_tables):
+    root, table = poe1_tables
     table(
         "MapSeries",
         "QQ88x",

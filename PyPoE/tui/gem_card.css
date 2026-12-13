@@ -17,7 +17,7 @@ header {
 .frame { position: absolute; z-index: -1; height: 54px; width: auto; left: 0; top: 0; }
 .icon { position: absolute; left: 19px; top: 5px; width: 44px; height: 44px; }
 .properties { font-size: 16px; color: #6e9a97; }
-.tags { text-decoration: underline dotted #777; text-underline-offset: 3px; }
+
 .properties { padding: 5px 16px 0; text-align: left; line-height: 21px; }
 .properties > div { text-shadow: 0 1px 3px #000; }
 .cover ~ .properties > div { max-width: 65%; }
@@ -30,7 +30,12 @@ header {
     margin: 2px 24px 4px; color: #baad85; font: 16px/20px FontinItalic, serif;
     text-shadow: 0 1px 3px #000;
 }
-u { text-decoration: underline dotted; text-underline-offset: 3px; }
+u {
+    text-decoration: none;
+    background: radial-gradient(circle, currentColor .65px, transparent .85px) left bottom / 3px 2px repeat-x;
+    padding-bottom: 1px;
+}
+.attack { color: #6e9a97; margin-bottom: 10px; }
 section { margin: 4px 10px 0; color: #8888ff; }
 .tab { background: linear-gradient(90deg, transparent, #1e2929, transparent) bottom / 100% 2px no-repeat; margin: 4px 0; }
 .tab span {

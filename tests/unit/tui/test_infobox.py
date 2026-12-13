@@ -112,3 +112,49 @@ def test_unique_and_base_properties(render):
         },
     )
     assert "Physical Damage: 6-9" in item and "Attacks per Second: 1.2" in item
+
+
+def test_ascendancy_gem_zero_cost_and_level_floor(render):
+    card = render(
+        "gem",
+        {
+            "name": "Acidic Concoction",
+            "class_id": "Active Skill Gem",
+            "gem_format": 3,
+            "gem_static": "field; value\ncost_types; Mana\ncost_amounts; 0",
+            "gem_levels": "level; field; value\n1; level_requirement; 0\n2; level_requirement; 3",
+            "gem_level_count": 2,
+            "projectile_speed": 12,
+            "equipment_requirement": "[[Unarmed]]",
+        },
+    )
+    assert "Cost: 0 Mana" in card
+    assert "Projectile Speed: 12 metres per second" in card
+    assert "Requires: Level (1-3)\nRequires: Unarmed" in card
+
+
+def test_support_threshold_lineage_and_reservation(render):
+    support = {"name": "Support", "class_id": "Support Skill Gem"}
+    card = render("gem", support | {"gem_tier": 3, "reservation_multiplier": 110})
+    assert "Tier: 3 (Item Level 33)" in card
+    assert "Reservation Multiplier: 110%" in card
+    assert "Requires: Level" not in card
+    lineage = render("gem", support | {"gem_tier": 0, "required_level": 65})
+    assert "Requires: Level 65" in lineage and "Item Level" not in lineage
+
+
+def test_scaled_attributes_cooldown_and_cost_precision(render):
+    fields = {
+        "name": "Test",
+        "class_id": "Active Skill Gem",
+        "gem_format": 3,
+        "gem_level_count": 2,
+        "gem_static": "field; value\ncost_types; ManaPerMinute\ncost_amounts; 1667\ncooldown; 6\nstored_uses; 2",
+        "gem_levels": "level; field; value\n1; level_requirement; 0\n2; level_requirement; 10\n1; intelligence_requirement; 0\n2; intelligence_requirement; 21",
+    }
+    card = render("gem", fields)
+    assert "Cost: 27.78 Mana per second" in card
+    assert "Cooldown Time: 6.00 s (2 Times)" in card and "Stored Uses" not in card
+    assert "Requires: Level (1-10), (4-21) Int" in card
+    fields["gem_static"] = "field; value\nstored_uses; 1"
+    assert "Stored Uses" not in render("gem", fields)

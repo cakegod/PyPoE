@@ -491,7 +491,7 @@ class Browser(Screen[None]):
         key = title
         if illustrated:
             digest = hashlib.sha256(self.draft.encode()).hexdigest()
-            key = f"gem-card-v3:{self.source.build}:{digest}:{self.icon_id}"
+            key = f"gem-card-v5:{self.source.build}:{digest}:{self.icon_id}"
         try:
             if illustrated and key not in cache:
                 saved = await asyncio.to_thread(preview_cache.get, key, days=1)

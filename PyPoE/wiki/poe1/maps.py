@@ -22,6 +22,10 @@ from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ItemExclusions, Row
 
 
+def _crop_map_icon(image: PILImage) -> PILImage:
+    return image.crop((0, 0, 78, 78))
+
+
 class MapItemLegacyWikiCondition(WikiCondition):
     NAME = "Item"
 
@@ -323,43 +327,21 @@ class MapsParser(ItemsParser):
     def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
         parsed_args = self.parsed_args
 
-        tablet_image_map = {
-            "Base": {
-                "file": "BaseIcon_DDSFile",
-                "out": "Base.dds",
-            },
-            "Shaper": {
-                "file": "Shaper_DDSFile",
-                "out": "Shaper.dds",
-            },
-            "Nightmare": {
-                "file": "Purple_DDSFile",
-                "out": "Nightmare.dds",
-            },
-            "UberMemory": {
-                "file": "UberMemory_DDSFile",
-                "out": "UberMemory.dds",
-            },
-            # "Mirage": {
-            #     "file": "Mirage_DDSFile",
-            #     "out": "Mirage.dds",
-            # },
-        }
-
-        def process(img: PILImage) -> PILImage:
-            img = img.crop((0, 0, 78, 78))
-            return img
-
         images = {}
-        for name, tablet in tablet_image_map.items():
-            file = map_series[tablet["file"]]
+        for name, column in (
+            ("Base", "BaseIcon_DDSFile"),
+            ("Shaper", "Shaper_DDSFile"),
+            ("Nightmare", "Purple_DDSFile"),
+            ("UberMemory", "UberMemory_DDSFile"),
+        ):
+            file = map_series[column]
             if file:
-                img = os.path.join(self._img_path, tablet["out"])
+                img = os.path.join(self._img_path, f"{name}.dds")
                 self._write_dds(
                     data=self.file_system.get_file(file),
                     out_path=img,
                     parsed_args=parsed_args,
-                    process=process,
+                    process=_crop_map_icon,
                 )
                 if parsed_args.convert_images == ".png":
                     img = img.replace(".dds", ".png")
@@ -420,12 +402,28 @@ class MapsParser(ItemsParser):
                     canvas.paste(img, paste_origin)
                     img = Image.alpha_composite(plate_img, canvas)
 
-            img = img.crop((0, 0, 78, 78))
-            return img
+            return _crop_map_icon(img)
 
         return process
 
     _shade_sigil = _shade_map_sigil
+
+    def _map_icon_name(self, infobox, item, series, name, series_name):
+        """Use the local filename even when the wiki links to the English series icon."""
+        infobox["map_series"] = series["Name"]
+        if game_id(item) in self._MAPS_TO_SKIP_COMPOSITING:
+            icon_name = infobox["inventory_icon"] = name
+        else:
+            icon_name = infobox["map_series_icon"] = series_name
+
+        if self.lang != "English" and self.parsed_args.english_file_link:
+            english = self.english_reader
+            infobox["map_series_icon"] = self._format_map_name(
+                english[self._BASEITEMTYPES_FILE_NAME][item.rowid],
+                english[self._MAPSERIES_FILE_NAME][series.rowid],
+                "English",
+            )
+        return icon_name
 
     def _export_legacy_maps(self, map_series: Row) -> ExporterResult:
         parsed_args = self.parsed_args
@@ -467,21 +465,7 @@ class MapsParser(ItemsParser):
             # Map start dropping at one tier lower, with the exception of
             # tier 1 maps which can drop rather early
             infobox["drop_level"] = 66 + tier if tier > 1 else 58
-            infobox["map_series"] = map_series["Name"]
-            if game_id(base_item_type) in self._MAPS_TO_SKIP_COMPOSITING:
-                infobox["inventory_icon"] = name
-                icon_name = name
-            else:
-                infobox["map_series_icon"] = name_series
-                icon_name = name_series
-
-            if self.lang != "English" and parsed_args.english_file_link:
-                english_reader = self.english_reader
-                infobox["map_series_icon"] = self._format_map_name(
-                    english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],
-                    "English",
-                )
+            icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
 
             r.add_template(
                 MapItemLegacyWikiCondition(infobox, parsed_args),
@@ -548,21 +532,7 @@ class MapsParser(ItemsParser):
             self._process_base_item_type(base_item_type, infobox)
             self._type_map_key(infobox, base_item_type)
 
-            infobox["map_series"] = map_series["Name"]
-            if game_id(base_item_type) in self._MAPS_TO_SKIP_COMPOSITING:
-                infobox["inventory_icon"] = name
-                icon_name = name
-            else:
-                infobox["map_series_icon"] = name_series
-                icon_name = name_series
-
-            if self.lang != "English" and parsed_args.english_file_link:
-                english_reader = self.english_reader
-                infobox["map_series_icon"] = self._format_map_name(
-                    english_reader[self._BASEITEMTYPES_FILE_NAME][base_item_type.rowid],
-                    english_reader[self._MAPSERIES_FILE_NAME][map_series.rowid],
-                    "English",
-                )
+            icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
 
             r.add_template(
                 MapKeyWikiCondition(infobox, parsed_args),
@@ -685,9 +655,6 @@ class MapsParser(ItemsParser):
         if parsed_args.store_images:
             self._image_init(parsed_args)
 
-            # Save off the base icons
-            # tablet_images = self._get_map_tablet_images(map_series)
-
         atlas_data: list[dict[str, object]] = []
         for node in nodes:
             node_data: dict[str, object] = {}
@@ -710,12 +677,11 @@ class MapsParser(ItemsParser):
 
                 icon_name = game_id(node)
                 node_ico = os.path.join(self._img_path, f"{icon_name}.dds")
-                # do_compositing = base_item_type["Id"] not in self._MAPS_TO_SKIP_COMPOSITING
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
                     out_path=node_ico,
                     parsed_args=parsed_args,
-                    process=lambda img: img.crop((0, 0, 78, 78)),
+                    process=_crop_map_icon,
                 )
         return atlas_data
 

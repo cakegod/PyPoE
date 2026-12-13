@@ -76,33 +76,104 @@ def _markup(title: str) -> str:
     return data["parse"]["text"]
 
 
-async def capture(title: str) -> bytes:
-    """Use a fresh sandboxed browser, with no executable page scripts or direct network access."""
-    from playwright.async_api import Error, Route, async_playwright
+async def _launch(pw):
+    executable = None
+    if not Path(pw.chromium.executable_path).exists():
+        executable = next(
+            (
+                path
+                for binary in (
+                    "google-chrome-stable",
+                    "google-chrome",
+                    "chromium",
+                    "chromium-browser",
+                )
+                if (path := shutil.which(binary))
+            ),
+            None,
+        )
+    browser = await pw.chromium.launch(
+        executable_path=executable, chromium_sandbox=True, timeout=6000
+    )
+    return browser
 
+
+class GemRenderer:
+    """One sandboxed, network-disabled Chromium page for local gem cards."""
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.pw = None
+        self.page = None
+
+    async def close(self) -> None:
+        if self.pw:
+            pw, self.pw = self.pw, None
+            self.page = None
+            await pw.stop()
+
+    async def prepare(self) -> None:
+        from playwright.async_api import Error, async_playwright
+
+        async with self.lock:
+            if self.page is None:
+                try:
+                    self.pw = await async_playwright().start()
+                    browser = await _launch(self.pw)
+                    page = await browser.new_page(
+                        java_script_enabled=False,
+                        service_workers="block",
+                        device_scale_factor=2,
+                        viewport={"width": 660, "height": 1000},
+                    )
+                    await page.route("**/*", lambda route: route.abort())
+                    self.page = page
+                except Error as exc:
+                    await self.close()
+                    raise ValueError(
+                        "Chromium failed to start. Install Chrome or run playwright install chromium."
+                    ) from exc
+
+    async def render(self, html: str) -> bytes:
+        from playwright.async_api import Error
+
+        await self.prepare()
+        async with self.lock:
+            try:
+                page = self.page
+                if page is None:
+                    raise ValueError("Gem renderer unavailable")
+                await page.set_content(html)
+                height = await page.evaluate("""async () => {
+                    const card=document.getElementById('gem-card');
+                    card.getBoundingClientRect();
+                    await document.fonts.ready;
+                    return card.offsetHeight;
+                }""")
+                if not 0 < height <= 4096:
+                    raise ValueError("Gem card exceeds preview size")
+                return await page.screenshot(
+                    clip={"x": 0, "y": 0, "width": 660, "height": height}, full_page=True
+                )
+            except Error as exc:
+                await self.close()
+                raise ValueError("Could not render gem card") from exc
+
+
+async def capture(title: str) -> bytes:
     markup = await asyncio.to_thread(_markup, title)
     if "item-box" not in markup:
         raise ValueError("No published item box")
+    return await render_card(markup)
+
+
+async def render_card(markup: str) -> bytes:
+    """Use a fresh sandboxed browser, with no executable page scripts or direct network access."""
+    from playwright.async_api import Error, Route, async_playwright
+
     try:
         async with async_playwright() as pw:
-            executable = None
-            if not Path(pw.chromium.executable_path).exists():
-                executable = next(
-                    (
-                        path
-                        for binary in (
-                            "google-chrome-stable",
-                            "google-chrome",
-                            "chromium",
-                            "chromium-browser",
-                        )
-                        if (path := shutil.which(binary))
-                    ),
-                    None,
-                )
-            browser = await pw.chromium.launch(
-                executable_path=executable, chromium_sandbox=True, timeout=6000
-            )
+            browser = await _launch(pw)
             try:
                 page = await browser.new_page(
                     java_script_enabled=False,
@@ -158,12 +229,13 @@ async def capture(title: str) -> bytes:
                     raise ValueError("No main wiki infobox")
                 card = page.locator(".infobox-page-container > .item-box").first
                 await card.evaluate("""async el => {
+                    el.getBoundingClientRect();
                     await document.fonts.ready;
                     await Promise.allSettled([...el.querySelectorAll('img')].map(img => img.decode()));
                 }""")
                 await page.wait_for_load_state("networkidle")
                 size = await card.bounding_box()
-                if not size or size["width"] > 600 or size["height"] > 4096:
+                if not size or size["width"] > 700 or size["height"] > 4096:
                     raise ValueError("Wiki styles unavailable or card too large")
                 return await card.screenshot(animations="disabled")
             finally:

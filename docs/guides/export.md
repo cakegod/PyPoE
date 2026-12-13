@@ -81,19 +81,25 @@ in this session. **F2** shows the source, CLI commands and diagnostics.
   files. Paste an exact `Metadata/…` ID to select by ID. **F5** shows the
   local draft wikitext. **F6** on a gem opens its source JSON (up to 4 MiB;
   **←→** changes pages). Gem details require a known build and a local index.
-- **Published vs. draft.** In terminals reporting Sixel or Kitty graphics,
-  online previews request the selected page title from PoE2Wiki's read-only
-  MediaWiki API. Chromium renders the published item box with the wiki's
-  own fonts, CSS, icons and any cover present on the page. It is a static
-  image; the article may differ from your build. **F8** switches between
-  published cards and local text previews for this session. **F7** opens the
-  page in your browser, including on text-only terminals. **Ctrl+S** always
-  exports the local draft, never the published page. Multiple-variant drafts
-  without a single title and unavailable pages stay local.
+- **Illustrated cards.** On Sixel or Kitty graphics terminals, active gems use
+  the selected build's draft with a top-left skill icon, right-hand cover,
+  named sections and Fontin typography. PyPoE looks up artwork by game asset
+  identifiers on PoE2DB's CDN and fonts, headers and separators on PoE2Wiki.
+  Gems without cover artwork show only their header icon. Drafts are
+  rendered locally, not uploaded. Other resources can display a published
+  MediaWiki card by title; its contents may differ from the selected build.
+  **F8** toggles the text preview for this session. **F7** opens the wiki in
+  your browser. **Ctrl+S** always exports the local draft. Multiple-variant
+  drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser
   explicitly, run `uv run --locked --extra tui playwright install chromium`.
   Without graphics support or in **`pypoe --offline tui`**, the TUI displays
   the local text card. Offline mode disables all wiki and CDN requests.
+- Gem previews reuse a read-only game reader and a sandboxed renderer. The
+  disposable preview cache (`$XDG_CACHE_HOME/pypoe/tui.sqlite3`, normally
+  `~/.cache/pypoe/tui.sqlite3`) keeps up to 128 MiB of data. Cards expire
+  after one day, assets and fingerprinted drafts after seven. Close the TUI
+  and remove that file to force a fresh preview. Exports never use it.
 - Tables search bundled schema names, not a list of installed tables.
   **←→** in details changes rows; **Ctrl+←→** jumps to the first or last
   row. The second launch example opens Tables directly with an explicit

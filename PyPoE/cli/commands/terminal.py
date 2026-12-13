@@ -22,7 +22,7 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
         usage="%(prog)s [table --data-dir DIR [OPTIONS]]",
         help="Browse gems, items, uniques and tables in a terminal",
         description=(
-            "Browse local data or bundled uniques. Graphics terminals load published wiki cards by title; use --offline for local previews only. F3 manages builds, F4 opens the menu. "
+            "Browse local data or bundled uniques. Graphics terminals load wiki cards and gem artwork online; use --offline for local previews only. F3 manages builds, F4 opens the menu. "
             "Esc goes back, Ctrl+Q quits. "
             "Requires the optional tui extra."
         ),

@@ -14,11 +14,13 @@ from textual.widgets.option_list import Option
 from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
+from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.runner import run_cli
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
+from PyPoE.tui.wiki_card import GemRenderer
 
 ACTIONS = {
     **RESOURCES,
@@ -98,12 +100,15 @@ class Shell(App[None]):
         if session is None:
             self.session.discover()
         self.runner = runner
+        self.gems = GemReader() if runner is run_cli else None
+        self.renderer = GemRenderer()
         self.initial = initial
         self.write_task: asyncio.Task[None] | None = None
         self.reference = BrowserState()
         self.pending_resource: str | None = None
         self.image_widget = None
         self.cell_pixels = 8
+        self.sixel_height = 0
         self.published = False
         self.wiki_cards: dict[str, bytes] = {}
 
@@ -117,6 +122,8 @@ class Shell(App[None]):
             return
         if renderable.Image in (renderable.SixelImage, renderable.TGPImage):
             self.cell_pixels = max(1, widget.get_cell_size().width)
+            if renderable.Image is renderable.SixelImage:
+                self.sixel_height = max(1, widget.get_cell_size().height)
             self.image_widget = widget.Image
             self.published = True
 
@@ -174,7 +181,7 @@ class Shell(App[None]):
             "Recent: "
             + "   ·   ".join(f"{i} {RESOURCES[k]}" for i, k in enumerate(self.session.recent, 1))
         )
-        self.context.update(source.summary + (" · Live wiki" if self.published else ""))
+        self.context.update(source.summary + (" · Online cards" if self.published else ""))
         self.warning.display = bool(self.session.warning)
         self.warning.update(plain_text(self.session.warning))
 
@@ -255,6 +262,8 @@ class Shell(App[None]):
         self.update_home()
 
     def managed(self, _: None) -> None:
+        if self.gems and not self.session.names:
+            self.gems.invalidate()
         self.update_home()
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.game == 2 and self.session.source.root:
@@ -285,5 +294,8 @@ class Shell(App[None]):
             await super().action_quit()
 
     async def on_unmount(self) -> None:
+        if self.gems:
+            await self.gems.close()
+        await self.renderer.close()
         if self.write_task:
             await self.write_task

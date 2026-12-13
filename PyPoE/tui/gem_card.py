@@ -1,0 +1,250 @@
+"""Illustrate the selected local gem rather than guessing a wiki article by name."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import re
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+
+from PyPoE.tui import preview_cache, wiki_card
+from PyPoE.tui.infobox import _gem_properties, _text
+from PyPoE.tui.runner import REPORT_LIMIT
+
+_CDN = "https://cdn.poe2db.tw/image/"
+_HOVER = "Art/2DArt/UIImages/InGame/SmartHover/"
+_FRAME = "https://www.poe2wiki.net/w/images/0/00/Item_UI_header_gem.png"
+_SEPARATOR = "https://www.poe2wiki.net/w/images/a/a5/Item_UI_separator_gem.png"
+_CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
+
+
+def icon_path(fields: dict[str, str], report: bytes) -> str:
+    """Follow GrantedEffect -> ActiveSkill. Display names can identify several skills."""
+    if not report or len(report) > REPORT_LIMIT:
+        return ""
+    try:
+        source = json.loads(report)["source"]
+        if source["item"]["Id"] != fields["metadata_id"]:
+            return ""
+        tables = source["tables"]
+        for effect in tables["GrantedEffects.dat64"]:
+            if effect["ref"]["Id"] != fields["skill_id"]:
+                continue
+            active = effect["resolved"]["ActiveSkill"]
+            for row in tables["ActiveSkills.dat64"]:
+                if row["ref"] == active:
+                    return row["fields"]["Icon_DDSFile"] or ""
+    except (KeyError, ValueError, TypeError, RecursionError):
+        return ""
+    return ""
+
+
+def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
+    icons, covers = [], []
+    if isinstance(icon, str) and re.fullmatch(
+        r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon
+    ):
+        parent, name = icon[:-4].rsplit("/", 1)
+        icons = [f"{parent}/4k/{name}.webp".lower(), f"{parent}/{name}.webp"]
+    stem = fields["metadata_id"].rsplit("/", 1)[-1].removeprefix("Unique").removeprefix("SkillGem")
+    for key in dict.fromkeys((stem, fields.get("skill_id", "").removesuffix("Player"))):
+        if re.fullmatch("[a-zA-Z0-9_]+", key):
+            covers.append(f"{_HOVER}GemHoverImage/GemHoverImage{key}.webp")
+    return icons, covers
+
+
+@lru_cache(maxsize=96)
+def _data(url: str, mime: str) -> str:
+    raw = preview_cache.get(url)
+    if raw is None:
+        raw = wiki_card._get(url)
+        preview_cache.put(url, raw)
+    if mime == "image/webp" and raw[8:12] != b"WEBP":
+        raise ValueError("Not WebP")
+    return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+
+
+def _image(paths: list[str]) -> str:
+    for path in paths:
+        try:
+            return _data(_CDN + path, "image/webp")
+        except (OSError, ValueError):
+            continue
+    return ""
+
+
+def _decoration(url: str) -> str:
+    try:
+        return _data(url, "image/png")
+    except (OSError, ValueError):
+        return ""
+
+
+def _font(style: str) -> str:
+    url = f"https://www.poe2wiki.net/w/media/Fontin-{style}.ttf"
+    data = _data(url, "font/ttf")
+    return f'@font-face{{font-family:Fontin{style};src:url({data}) format("truetype")}}'
+
+
+def _stats(value: str, css: str = "") -> str:
+    rows = []
+    for line in _text(value).splitlines():
+        if line.strip():
+            text = re.sub(
+                r"(\([\d.]+-[\d.]+\)|\d+(?:\.\d+)?)",
+                r'<span class="value">\1</span>',
+                escape(line, quote=False),
+            )
+            rows.append(f'<div class="{css}">{text}</div>')
+    return "".join(rows)
+
+
+def _description(value: str) -> str:
+    return "".join(
+        f"<u>{escape(_text(s))}</u>" if s.startswith("[[") else escape(s)
+        for s in re.split(r"(\[\[.*?\]\])", value)
+    )
+
+
+def document(
+    fields: dict[str, str], *, icon: str, cover: str, frame: str, fonts: str, separator: str = ""
+) -> str:
+    """Only embed escaped game text and locally encoded image and font bytes."""
+    tags = [_text(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
+    divider = f'<div class="divider"><img src="{separator}" alt=""></div>' if separator else ""
+    parts = [
+        '<!doctype html><meta charset="utf-8">',
+        f"<style>{fonts}{_CSS}</style>",
+        '<main id="gem-card">',
+    ]
+    if cover:
+        parts.append(f'<img class="cover" src="{cover}">')
+    if frame:
+        parts.append(f'<img class="frame" src="{frame}">')
+    parts.append("<header>")
+    if icon:
+        parts.append(f'<img class="icon" src="{icon}">')
+    parts.append(f"{escape(fields['name'])}</header>")
+    parts.append('<div class="properties">')
+    if tags:
+        parts.append(f'<div class="tags">{escape(", ".join(tags))}</div>')
+    has_properties = bool(tags)
+    for label, value in _gem_properties(fields):
+        css = "requires" if label.startswith("Requires") else ""
+        if css and has_properties:
+            parts.append(divider)
+        has_properties = True
+        if label == "Critical Strike Chance":
+            label = "Critical Hit Chance"
+        if value.endswith(" s"):
+            value = value[:-2] + " sec"
+        parts.append(
+            f'<div class="{css}">{escape(label)}: <span class="value">{escape(value)}</span></div>'
+        )
+    parts.append("</div>")
+    if has_properties:
+        parts.append(divider)
+    if description := fields.get("gem_description"):
+        parts.append(f'<div class="description">{_description(description)}</div>')
+    sections = [
+        k.removesuffix("_text") for k in fields if re.fullmatch(r"skill_section\d+_text", k)
+    ]
+    sections.sort(key=lambda k: fields.get(k + "_kind") == "support")
+    for index, key in enumerate(sections or ["stat"]):
+        parts.append("<section>")
+        if name := fields.get(key + "_name"):
+            parts.append(f'<div class="tab"><span>{escape(_text(name))}</span></div>')
+        parts.append('<div class="stats">' + _stats(fields.get(key + "_text", "")) + "</div>")
+        if index == 0 and (quality := fields.get("quality_type1_stat_text")):
+            parts.append(divider)
+            parts.append('<div class="quality-title">Additional Effects From Quality:</div>')
+            parts.append(_stats(quality, "bonus"))
+        parts.append("</section>")
+    if help_text := fields.get("help_text"):
+        parts.append(divider)
+        parts.append(f"<footer>{escape(_text(help_text))}</footer>")
+    return "".join(parts) + "</main>"
+
+
+async def warm(renderer: wiki_card.GemRenderer) -> None:
+    """Fetch shared resources only when entering the online gem browser."""
+    await asyncio.gather(
+        renderer.prepare(),
+        asyncio.to_thread(_decoration, _FRAME),
+        asyncio.to_thread(_decoration, _SEPARATOR),
+        asyncio.to_thread(_font, "SmallCaps"),
+        asyncio.to_thread(_font, "Italic"),
+        return_exceptions=True,
+    )
+
+
+async def capture(fields: dict[str, str], icon_id: str, renderer: wiki_card.GemRenderer) -> bytes:
+    icons, covers = art_paths(fields, icon_id)
+    icon, cover, frame, separator, caps, italic = await asyncio.gather(
+        asyncio.to_thread(_image, icons),
+        asyncio.to_thread(_image, covers),
+        asyncio.to_thread(_decoration, _FRAME),
+        asyncio.to_thread(_decoration, _SEPARATOR),
+        asyncio.to_thread(_font, "SmallCaps"),
+        asyncio.to_thread(_font, "Italic"),
+    )
+    html = document(
+        fields, icon=icon, cover=cover, frame=frame, fonts=caps + italic, separator=separator
+    )
+    return await renderer.render(html)
+
+
+def _text_palette() -> list[int]:
+    # Reserve the actual CSS colors and their antialiased edges against black.
+    # Otherwise the artwork can crowd out even the title's entire hue.
+    inks = dict.fromkeys(re.findall(r"\bcolor:\s*#([0-9a-f]{6});", _CSS))
+    colors = [0, 0, 0]
+    for ink in inks:
+        for step in (8, 7, 6, 5, 4, 3, 2, 1):
+            colors.extend(round(channel * step / 8) for channel in bytes.fromhex(ink))
+    return colors
+
+
+def sixel_image(png: bytes, width: int, cell_height: int):
+    """Downsample once, then budget Sixel's 256 colors across the card's regions."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(io.BytesIO(png)) as source:
+        height = max(1, round(source.height * width / source.width / cell_height)) * cell_height
+        image = source.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
+    # Textual-image preserves an indexed palette. Its default fast octree
+    # collapses much of the near-black cover and frame into a single color.
+    scale = width / 660
+    pixels = np.asarray(image)
+    colors = _text_palette()
+    inks = np.array(colors[3:], dtype=np.int16).reshape(-1, 3)
+    regions = (
+        ((19, 5, 63, 49), 46),
+        ((320, 0, 660, 220), 60),
+        ((0, 0, 330, 54), 20),
+    )
+    remaining = 256 - len(colors) // 3 - sum(count for _, count in regions)
+    for box, count in ((None, remaining), *regions):
+        region = pixels
+        if box:
+            x, y, right, bottom = (round(n * scale) for n in box)
+            region = pixels[y:bottom, x:right]
+        samples = region[::2, ::2].reshape(-1, 3)
+        samples = samples[samples.max(axis=1) > 5]
+        if not len(samples):
+            continue
+        swatch = Image.fromarray(samples.reshape(1, -1, 3)).quantize(count)
+        # Pillow looks up the nearest palette entry in reduced-precision RGB
+        # buckets. Do not let a nearly identical art color win that lookup.
+        art = np.array((swatch.getpalette() or [])[: count * 3], dtype=np.int16).reshape(-1, 3)
+        distances = np.abs(art[:, None, :] - inks).max(axis=2)
+        colors.extend(art[distances.min(axis=1) > 6].flatten().tolist())
+    palette = Image.new("P", (1, 1))
+    palette.putpalette(colors)
+    return image.quantize(palette=palette, dither=Image.Dither.NONE)

@@ -57,6 +57,25 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
 
+def build_gem_drafts(command: BuilderCommand, source, args: argparse.Namespace):
+    """Select the same variants for CLI export and the reusable TUI reader."""
+    base, match_base = select_gem(source.rr, args.gem, args.effect)
+    pages = command.build(source, args, [base])
+    selected = []
+    for page in pages:
+        if not isinstance(page.text, WikiCondition):
+            raise ValueError("Gem builder did not produce Item arguments")
+        data = dict(page.text.data)
+        if args.effect and data.get("skill_id") != args.effect:
+            continue
+        if not match_base and not gem_name_matches(args.gem.casefold(), str(data["name"]), base):
+            continue
+        selected.append(data)
+    if not selected:
+        raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+    return base, selected
+
+
 def export_gem_package(args: argparse.Namespace) -> int:
     target = file_or_stdout(args.output)
     output = args.output_dir
@@ -94,22 +113,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         args.format = "template"
         command = BuilderCommand(ItemsParser, ItemsParser.export)
         source = command.open(".", args, context)
-        base, match_base = select_gem(source.rr, args.gem, args.effect)
-        pages = command.build(source, args, [base])
-        selected = []
-        for page in pages:
-            if not isinstance(page.text, WikiCondition):
-                raise ValueError("Gem builder did not produce Item arguments")
-            data = dict(page.text.data)
-            if args.effect and data.get("skill_id") != args.effect:
-                continue
-            if not match_base and not gem_name_matches(
-                args.gem.casefold(), str(data["name"]), base
-            ):
-                continue
-            selected.append(data)
-        if not selected:
-            raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+        base, selected = build_gem_drafts(command, source, args)
         if temp is None:
             text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
             if version and query:

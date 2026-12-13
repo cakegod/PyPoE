@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; }
+#gem-card {
+    position: relative; isolation: isolate; overflow: hidden; width: 660px;
+    background: black; color: #7f7f7f; padding-bottom: 10px; text-align: center;
+    font: 16px/20px FontinSmallCaps, serif;
+}
+.cover {
+    position: absolute; z-index: -1; top: 0; right: 0; width: 80%;
+    mask-image: linear-gradient(black 68%, transparent 98%);
+}
+header {
+    min-height: 54px; display: flex; align-items: center; padding: 0 16px 0 70px;
+    color: #1ba29b; font-size: 19px; line-height: 23px; letter-spacing: .04em;
+    text-align: left; text-shadow: 0 1px 3px #000;
+}
+.frame { position: absolute; z-index: -1; height: 54px; width: auto; left: 0; top: 0; }
+.icon { position: absolute; left: 19px; top: 5px; width: 44px; height: 44px; }
+.properties { font-size: 16px; color: #6e9a97; }
+.tags { text-decoration: underline dotted #777; text-underline-offset: 3px; }
+.properties { padding: 5px 16px 0; text-align: left; line-height: 21px; }
+.properties > div { text-shadow: 0 1px 3px #000; }
+.cover ~ .properties > div { max-width: 65%; }
+.divider { display: flex; align-items: center; justify-content: center; height: 11px; }
+.properties .divider { justify-content: flex-start; }
+.divider img { width: 221px; height: 8px; }
+.tags, .requires { color: #7f7f7f; }
+.value, .quality-title { color: #ffffff; }
+.description {
+    margin: 2px 24px 4px; color: #baad85; font: 16px/20px FontinItalic, serif;
+    text-shadow: 0 1px 3px #000;
+}
+u { text-decoration: underline dotted; text-underline-offset: 3px; }
+section { margin: 4px 10px 0; color: #8888ff; }
+.tab { background: linear-gradient(90deg, transparent, #1e2929, transparent) bottom / 100% 2px no-repeat; margin: 4px 0; }
+.tab span {
+    display: inline-block; padding: 0 4px; line-height: 20px; color: #6e9a97;
+    border: 1px solid #1e2929; border-bottom: none; border-radius: 6px 6px 0 0;
+    background: linear-gradient(#0f1515, black);
+}
+.bonus + .bonus { color: #b8daf2; }
+footer { margin-top: 2px; color: #7f7f7f; font-style: italic; }

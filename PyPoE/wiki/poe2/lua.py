@@ -6,6 +6,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
+from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.page_results import ExporterResult, PageCandidate, PageResult
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
@@ -25,8 +26,7 @@ class LuaFormatter:
 
     @staticmethod
     def format_key(key):
-        key = str(key)
-        return key if key.isidentifier() else f"['{key}']"
+        return module_key(key, "'")
 
     @classmethod
     def format_value(cls, value, indent, br=True, prev=None):
@@ -38,10 +38,7 @@ class LuaFormatter:
         if isinstance(value, (int, float)):
             return prefix + str(value)
         if isinstance(value, str):
-            text = (
-                value.replace("'", "\\'").replace("\n", "<br>" if br else "\\n").replace("\r", "")
-            )
-            return f"{prefix}'{text}'"
+            return prefix + module_string(value, "'", br=br)
         if isinstance(value, (tuple, set, list)):
             body = ",\n".join(cls.format_value(v, indent + 1, br, "list") for v in value)
             return f"{prefix}{{\n{body}\n{pad}}}"

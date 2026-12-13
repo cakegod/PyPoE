@@ -352,6 +352,24 @@ def test_lua_export_keeps_records_in_separate_modules(exporter_cli, tmp_path):
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
 
 
+def test_gem_tags_export_quotes_localized_lookup_keys(poe2_tables, exporter_cli):
+    root, table = poe2_tables
+    table(
+        "GemTags",
+        "QQ48x",
+        ("Dexterity", "[Dexterity|Dextérité]"),
+        ("LowEnergyShield", "Bouclier d'énergie Bas"),
+        ("Hidden", ""),
+    )
+    result = exporter_cli("export", "lua", "gemtags", "--data-dir", root)
+    assert result.returncode == 0, result.stderr
+    tags, lookup = result.stdout.split("data.lookup = ")
+    assert "Hidden =" in tags
+    assert "['Dextérité'] = 'Dexterity'," in lookup
+    assert r"['Bouclier d\'énergie Bas'] = 'LowEnergyShield'," in lookup
+    assert "Hidden" not in lookup
+
+
 def test_poe2_gem_skill_selector_points_to_the_canonical_export(exporter_cli):
     result = exporter_cli("export", "skill", "--gem", "Falling Thunder")
     assert result.returncode == 1, result.stderr

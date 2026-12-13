@@ -22,7 +22,11 @@ dependencies = [
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=26.0.1,<27"]
-tui = ["textual>=8.2.8,<9"]
+tui = [
+    "playwright>=1.55,<2",
+    "textual>=8.2.8,<9",
+    "textual-image>=0.8,<0.15",
+]
 
 [project.scripts]
 pypoe = "PyPoE.cli.frontend:main_cli"

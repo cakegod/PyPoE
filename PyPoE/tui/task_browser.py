@@ -116,8 +116,8 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             max_length=128,
             id="task-filter",
         )
-        yield self.search
-        with Horizontal():
+        self.search.border_title = "Search"
+        with Horizontal(id="reference"):
             self.rows = _Choices(id="task-list", markup=False)
             yield self.rows
             with Vertical(id="task-details") as self.details:
@@ -133,6 +133,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
                 yield self.note
         self.brief = Static(id="task-brief", markup=False)
         yield self.brief
+        yield self.search
         self.keys = Static(id="task-keys", markup=False)
         yield self.keys
 

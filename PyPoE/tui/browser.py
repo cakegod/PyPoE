@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import re
 import shlex
 from typing import TYPE_CHECKING
 
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, VerticalScroll
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.support.names import is_local_label
+from PyPoE.tui import wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
+from PyPoE.tui.chrome import HeaderLine, resource_label
+from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
 from PyPoE.tui.save import SaveNew, SaveSpec
@@ -24,25 +28,6 @@ from PyPoE.tui.tables import Table, _decode
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
-
-
-def overview(text: str) -> str:
-    """Display ordinary Item fields; never reconstruct an export from this summary."""
-    lines = []
-    start = 0
-    for key, value in re.findall(r"^[ \t]*\|(\w+) *= *(.+)$", text, re.M):
-        if key in {"metadata_id", "gem_format", "skill_id", "gem_effect_id", "active_skill_name"}:
-            continue
-        value = re.sub(r"\[\[(?:[^]|]*\|)?([^]]+)\]\]", r"\1", value).replace("<br>", "\n")
-        if key == "name":
-            lines.append(f"\n{value}\n")
-            start = len(lines)
-        elif key == "gem_description":
-            lines.insert(start, value + "\n")
-        else:
-            label = key.removesuffix("_id").replace("_", " ").capitalize()
-            lines.append(f"{label}: {value}")
-    return "\n".join(lines).strip() or text
 
 
 class Report(ModalScreen[None]):
@@ -116,6 +101,8 @@ class Browser(Screen[None]):
         ("f2", "diagnostics", "Diagnostics"),
         ("f5", "draft", "Wiki draft"),
         ("f6", "report", "Gem source"),
+        ("f7", "wiki", "Open wiki"),
+        ("f8", "toggle_card", "Switch preview"),
         ("ctrl+s", "save_new", "Save"),
         ("left", "row(-1)", "Previous"),
         ("right", "row(1)", "Next"),
@@ -139,20 +126,29 @@ class Browser(Screen[None]):
         self.loaded = False
 
     def compose(self) -> ComposeResult:
-        self.heading = Static(id="source", markup=False)
-        yield self.heading
+        header = HeaderLine(RESOURCES.get(self.kind, "All resources"), self.kind)
+        self.heading = header.context
+        yield header
+        with Vertical(id="results") as results:
+            results.border_title = "Results"
+            self.status = Static(id="status", markup=False)
+            yield self.status
+            with Horizontal():
+                self.matches = Matches(id="matches", markup=False)
+                yield self.matches
+                self.body = Static(markup=False)
+                self.picture = None
+                with VerticalScroll(id="details") as self.details:
+                    yield self.body
+                    if self.app.image_widget:
+                        self.picture = self.app.image_widget(id="published-card")
+                        self.picture.display = False
+                        yield self.picture
         self.search = Input(
             placeholder="Search by name", id="query", select_on_focus=False, max_length=512
         )
+        self.search.border_title = "Search"
         yield self.search
-        self.status = Static(id="status", markup=False)
-        yield self.status
-        with Horizontal():
-            self.matches = Matches(id="matches", markup=False)
-            yield self.matches
-            self.body = Static(markup=False)
-            self.details = VerticalScroll(self.body, id="details")
-            yield self.details
         self.keys = Static(id="keys")
         yield self.keys
 
@@ -172,9 +168,7 @@ class Browser(Screen[None]):
         query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
         self.search.value = query
         label = "PoE 2 · Bundled snapshot" if self.kind == "unique" else self.source.summary
-        self.heading.update(
-            plain_text(f"PyPoE / {RESOURCES.get(self.kind, 'All resources')} · {label}")
-        )
+        self.heading.update(plain_text(label))
         self.search.placeholder = (
             "Find a bundled schema name"
             if self.kind == "table"
@@ -256,15 +250,13 @@ class Browser(Screen[None]):
             self.filtered = [(self.kind, raw)]
         if needle:
             self.filtered.sort(key=lambda e: e[1].casefold() != needle)
-        self.matches.set_options(
-            [
-                Option(
-                    (RESOURCES[k] + " · " if self.kind == "all" else "")
-                    + plain_text(n.replace("\\", "\\\\"))
-                )
-                for k, n in self.filtered
-            ]
-        )
+        options = []
+        for kind, name in self.filtered:
+            label = plain_text(name.replace("\\", "\\\\"))
+            if self.kind == "all":
+                label = f"{RESOURCES[kind]} · {label}"
+            options.append(Option(resource_label(kind, label)))
+        self.matches.set_options(options)
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
         if self.failures:
@@ -283,10 +275,13 @@ class Browser(Screen[None]):
     def reset_preview(self) -> None:
         self.sequence += 1
         self.workers.cancel_group(self, "preview")
+        self.workers.cancel_group(self, "published")
+        self.show_local()
         self.current = None
         self.ready = False
         self.table = None
         self.draft = self.diagnostics = ""
+        self.details.remove_class("wiki-card")
         self.body.update("")
         self.keys.update("↑↓ Browse  Enter Details  F2 Source  F3 Game Data  F4 Menu  Esc Back")
 
@@ -327,6 +322,8 @@ class Browser(Screen[None]):
             return
         entry = self.filtered[index]
         if self.current == entry:
+            if immediate and self.ready:
+                self.request_published()
             return
         self.reset_preview()
         self.current = entry
@@ -360,22 +357,124 @@ class Browser(Screen[None]):
                 self.render_row()
                 self.ready = self.table.previewable
             else:
-                self.draft = _literal(result.stdout)
-                self.status.update(f"{self.count_label} · Draft: {plain_text(name)}")
-                self.body.update(overview(self.draft))
+                if len(result.stdout) > LIMIT:
+                    raise ValueError(
+                        "Over 64 KiB. No partial cards shown. F2 for the export command."
+                    )
+                self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
+                card = render_infobox(kind, self.draft)
+                self.status.update(
+                    resource_label(kind, plain_text(name), prefix=f"{self.count_label} · Draft: ")
+                )
+                self.details.add_class("wiki-card")
+                self.body.update(card)
                 self.ready = True
+                self.request_published()
             self.details.scroll_home(animate=False)
         except (ValueError, RuntimeError, OSError) as exc:
             if sequence != self.sequence:
                 return
             self.status.update(f"{self.count_label} · No preview")
             self.body.update(plain_text(str(exc) or "Read timed out. F2 for command."))
-        extra = "←→ Row  " if self.table else "F5 Wiki  " if self.draft else ""
+        self.preview_keys()
+
+    def preview_keys(self) -> None:
+        if not self.current:
+            return
+        kind, _ = self.current
+        extra = "←→ Row  " if self.table else "F5 Wikitext  " if self.draft else ""
         if kind == "gem" and self.source.build:
             extra += "F6 JSON  "
+        if self.draft and not self.app.session.offline:
+            extra += "F7 Wiki  "
+            if self.picture is not None:
+                extra += "F8 Local  " if self.app.published else "F8 Published  "
         if self.ready:
-            extra += "Ctrl+S Export  "
+            extra += "Ctrl+S Export  " if self.table else "Ctrl+S Draft  "
         self.keys.update(extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
+
+    def show_local(self) -> None:
+        if self.picture is not None:
+            self.picture.display = False
+            self.picture.image = None
+        self.body.display = True
+
+    def wiki_title(self) -> str | None:
+        if self.app.session.offline or not self.current or not self.draft:
+            return None
+        # Never pass a search string, game ID, path or wikitext to a remote service.
+        from PyPoE.wiki.poe2.article import article_fields
+
+        try:
+            name = article_fields(self.draft).get("name", "")
+        except ValueError:
+            return None
+        return name if is_local_label(name) and not name.startswith("Metadata/") else None
+
+    def action_wiki(self) -> None:
+        if title := self.wiki_title():
+            self.app.open_url(wiki_card.wiki_url(title))
+        elif self.draft and not self.app.session.offline:
+            self.notify("This draft has no single wiki title.")
+
+    def action_toggle_card(self) -> None:
+        if self.picture is None or not self.draft or not self.current or self.app.session.offline:
+            return
+        self.app.published = not self.app.published
+        self.workers.cancel_group(self, "published")
+        self.show_local()
+        self.details.scroll_home(animate=False)
+        self.status.update(
+            resource_label(
+                self.current[0], plain_text(self.current[1]), prefix=f"{self.count_label} · Draft: "
+            )
+        )
+        self.preview_keys()
+        self.request_published()
+
+    def request_published(self) -> None:
+        if not self.app.published or self.picture is None or self.picture.display:
+            return
+        if title := self.wiki_title():
+            self.run_worker(
+                self.load_published(self.sequence, title), group="published", exclusive=True
+            )
+
+    async def load_published(self, sequence: int, title: str) -> None:
+        if not self.current or self.picture is None:
+            return
+        kind, _ = self.current
+        cache = self.app.wiki_cards
+        try:
+            if title not in cache:
+                await asyncio.sleep(0.35)
+                self.status.update(f"{self.count_label} · Loading published wiki card…")
+                async with asyncio.timeout(25):
+                    png = await wiki_card.capture(title)
+                if len(cache) >= 12:
+                    del cache[next(iter(cache))]
+                cache[title] = png
+            if sequence != self.sequence or not self.app.published:
+                return
+            # With both axes auto, textual-image shrinks tall cards to the
+            # viewport height. Preserve native width and scroll vertically.
+            from PIL import Image
+
+            with Image.open(io.BytesIO(cache[title])) as image:
+                self.picture.styles.width = max(1, round(image.width / self.app.cell_pixels))
+            self.picture.image = io.BytesIO(cache[title])
+            self.picture.display = True
+            self.body.display = False
+            self.details.scroll_home(animate=False)
+            self.status.update(
+                resource_label(kind, plain_text(title), prefix=f"{self.count_label} · Published: ")
+            )
+            self.diagnostics += "\n\nPublished page (not the export): " + wiki_card.wiki_url(title)
+        except (ValueError, RuntimeError, OSError, ImportError) as exc:
+            if sequence == self.sequence:
+                self.show_local()
+                self.status.update(f"{self.count_label} · Local draft · Wiki unavailable (F2)")
+                self.diagnostics += "\n\nWiki: " + plain_text(str(exc) or "Timed out")
 
     def render_row(self) -> None:
         table = self.table
@@ -461,7 +560,7 @@ class Browser(Screen[None]):
         self.app.push_screen(dialog)
 
     def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 18, "short")
+        self.set_class(event.size.height < 19, "compact")
         self.set_class(event.size.width < 68, "narrow")
         self.layout_panes()
 

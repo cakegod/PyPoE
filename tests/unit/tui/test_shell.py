@@ -233,3 +233,123 @@ def test_no_data_bundled_alias_search_works_offline(session):
             assert browser.ready
 
     asyncio.run(exercise())
+
+
+def test_bottom_search_from_home_and_browser(ui):
+    app, _ = ui
+
+    async def exercise():
+        async with app.run_test(size=(80, 24)) as p:
+            assert app.search.region.y >= app.home.region.bottom
+            await p.press(*"ice")
+            assert app.search.has_focus and app.search.value == "ice"
+            await p.press("escape")
+            assert app.home.has_focus and not app.search.value
+            await p.press(*"nova", "enter")
+            await settle(app, p)
+            browser = app.screen
+            assert browser.kind == "all" and browser.search.value == "nova"
+            assert browser.search.region.y >= browser.matches.region.bottom
+            assert browser.search.region.bottom <= browser.keys.region.y
+            await p.resize_terminal(48, 14)
+            await p.pause()
+            assert browser.search.region.height == 1 and browser.matches.region.height >= 5
+
+    asyncio.run(exercise())
+
+
+def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
+    from PyPoE.tui.chrome import RESOURCE_COLORS
+
+    app, _ = ui
+
+    def assert_teal(widget, line, name):
+        segment = next(s for s in widget.render_line(line) if name in s.text)
+        assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS["gem"]
+
+    async def exercise():
+        async with app.run_test(size=(100, 25)) as pilot:
+            await pilot.press("enter", *"ice")
+            await settle(app, pilot)
+            browser = app.screen
+            assert_teal(browser.matches, 0, "Ice Nova")
+            assert_teal(browser.matches, 1, "Ice Wall")
+            assert_teal(browser.status, 0, "Ice Nova")
+            assert_teal(browser.body, 0, "Ice Nova")
+
+    asyncio.run(exercise())
+
+
+def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
+    import io
+
+    from PIL import Image
+    from textual.widgets import Static
+
+    from PyPoE.tui import wiki_card
+
+    class Picture(Static):
+        image = None
+
+    data = io.BytesIO()
+    Image.new("RGB", (32, 32)).save(data, "PNG")
+    titles = []
+    urls = []
+
+    async def capture(title):
+        titles.append(title)
+        return data.getvalue()
+
+    app, _ = ui
+    app.image_widget = Picture
+    app.published = True
+    monkeypatch.setattr(wiki_card, "capture", capture)
+    monkeypatch.setattr(app, "open_url", urls.append)
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            await pilot.press("enter", *"nova", "enter")
+            await settle(app, pilot)  # Local draft
+            await settle(app, pilot)  # Published image
+            view = app.screen
+            assert titles == ["Ice Nova"] and view.picture.display and not view.body.display
+            assert "Published:" in str(view.status.content)
+            assert view.picture.image.getvalue() == data.getvalue()
+            await pilot.press("f7", "f8")
+            assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
+            assert not view.picture.display and view.body.display
+            assert "Draft:" in str(view.status.content)
+            await pilot.press("f8", "f5")
+            assert titles == ["Ice Nova"] and "{{Item" in app.screen._text
+            await pilot.press("escape", "escape", "slash", "x")
+            assert not view.picture.display and view.picture.image is None
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("offline", [False, True])
+def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offline):
+    from textual.widgets import Static
+
+    from PyPoE.tui import wiki_card
+
+    async def capture(title):
+        assert not offline
+        raise ValueError("missing card")
+
+    app, _ = ui
+    app.session.offline = offline
+    app.image_widget = Static
+    app.published = True
+    monkeypatch.setattr(wiki_card, "capture", capture)
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            await pilot.press("enter", *"nova", "enter")
+            await settle(app, pilot)  # Local draft
+            await settle(app, pilot)  # Published image
+            view = app.screen
+            assert view.body.display and view.ready and not view.picture.display
+            assert ("missing card" in view.diagnostics) is not offline
+
+    asyncio.run(exercise())

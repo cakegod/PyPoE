@@ -77,11 +77,23 @@ return to the query. On wide terminals the preview appears beside the list.
 Changing resources preserves the last search and selection for each source
 in this session. **F2** shows the source, CLI commands and diagnostics.
 
-- Uniques use the bundled PoE 2 snapshot, even without local data.
-- Gems and base items use local PoE 2 files. You can paste an exact
-  `Metadata/…` ID instead of searching by name. **F5** shows the wiki
-  draft. **F6** on a gem opens its source JSON (up to 4 MiB; **←→** changes
-  pages). Gem details require a known build and a local bundle index.
+- Uniques use the bundled PoE 2 snapshot. Gems and base items use local PoE 2
+  files. Paste an exact `Metadata/…` ID to select by ID. **F5** shows the
+  local draft wikitext. **F6** on a gem opens its source JSON (up to 4 MiB;
+  **←→** changes pages). Gem details require a known build and a local index.
+- **Published vs. draft.** In terminals reporting Sixel or Kitty graphics,
+  online previews request the selected page title from PoE2Wiki's read-only
+  MediaWiki API. Chromium renders the published item box with the wiki's
+  own fonts, CSS, icons and any cover present on the page. It is a static
+  image; the article may differ from your build. **F8** switches between
+  published cards and local text previews for this session. **F7** opens the
+  page in your browser, including on text-only terminals. **Ctrl+S** always
+  exports the local draft, never the published page. Multiple-variant drafts
+  without a single title and unavailable pages stay local.
+- The image renderer needs Chrome or Chromium. To install Playwright's browser
+  explicitly, run `uv run --locked --extra tui playwright install chromium`.
+  Without graphics support or in **`pypoe --offline tui`**, the TUI displays
+  the local text card. Offline mode disables all wiki and CDN requests.
 - Tables search bundled schema names, not a list of installed tables.
   **←→** in details changes rows; **Ctrl+←→** jumps to the first or last
   row. The second launch example opens Tables directly with an explicit
@@ -97,7 +109,7 @@ Choose a cached build to switch immediately, or **Verify active build**
 to check its required files against the local manifest. You can also check
 specific tables. **Esc** cancels a check. Neither check repairs files.
 
-Browsing is local. **Download latest build** contacts the version service
+**Download latest build** contacts the version service
 on request. You can also enter a specific version. Review the build and
 cache destination, then **Ctrl+D** to download missing or damaged files.
 `pypoe --offline tui` disables both network actions. No wiki changes are made.

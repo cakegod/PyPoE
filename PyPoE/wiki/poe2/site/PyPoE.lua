@@ -56,6 +56,15 @@ local function lookup(name, id, row)
     return record, data, build
 end
 
+-- DAT lists can contain nil slots. ipairs stops at the first one, and neither
+-- the length operator nor the iteration order of mw.loadData is reliable here.
+local function listPositions(list)
+    local keys = {}
+    for i in pairs(list) do keys[#keys+1] = i end
+    table.sort(keys)
+    return ipairs(keys)
+end
+
 -- Resolve only schema-declared relations. Do not join row offsets across different builds.
 local function value(record, data, build, path)
     local field, rest = path:match('^([^.]+)%.(.+)$')
@@ -78,8 +87,8 @@ local function value(record, data, build, path)
     end
     if type(source) ~= 'table' then return read(source) end
     local list = {}
-    for _, ref in ipairs(source) do
-        local child = read(ref)
+    for _, i in listPositions(source) do
+        local child = read(source[i])
         if child ~= nil then list[#list+1] = child end
     end
     return list
@@ -96,7 +105,7 @@ end
 local function display(v)
     if type(v) == 'table' then
         local parts = {}
-        for _, part in ipairs(v) do parts[#parts+1] = display(part) end
+        for _, i in listPositions(v) do parts[#parts+1] = display(v[i]) end
         return table.concat(parts, ', ')
     end
     if v == nil then return '' end

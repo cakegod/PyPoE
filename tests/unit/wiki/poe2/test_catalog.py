@@ -35,6 +35,7 @@ def records(override=0):
         Field(name="Tags", type="ref|list|ref|out", key="Lookup.dat"),
     ]
     examples = {111: 'a\nb\t"x"\\y ç 😀', 112: '"; error("x"); --'}
+    tags = {11: [None, 1, None, 0, 1], 12: [], 13: [None, None], 14: [0, 99, 1]}
     rows = [
         [
             f"Row{n:03}",
@@ -43,7 +44,7 @@ def records(override=0):
             examples.get(n, "x"),
             False,
             0,
-            [0, 1],
+            tags.get(n, [0, 1]),
         ]
         for n in range(120)
     ]
@@ -57,7 +58,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path, 
         "Lookup",
         table(
             [Field(name=k, type="ref|string") for k in ("Id", "Name")],
-            [["duplicate", "Flame"], ["duplicate", "Water"]],
+            [["duplicate", "Flame"], ["duplicate", "Water"], ["", "Earth"]],
         ),
     )
     catalog.add("Anonymous", table([Field(name="Cost", type="int")], [[0], [7]]))

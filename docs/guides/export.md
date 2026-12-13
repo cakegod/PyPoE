@@ -63,7 +63,8 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 - To save separate drafts, quote each name and use
   `pypoe export item "Crude Bow" "Shortbow" --split -o bows`.
   For exact names or repeated `--id` options, an unmatched entry stops the
-  export before it replaces your drafts. This also applies with `--quiet`.
+  export before it replaces your drafts. The same applies if a required
+  item component's bundle is missing, even with `--quiet`.
 - To save modifiers for one group, use `pypoe export mod --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.

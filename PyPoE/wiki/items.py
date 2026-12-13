@@ -9,7 +9,7 @@ from typing import Literal, TypeVar
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.game.storage.filesystem import FileSystem, MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
@@ -160,6 +160,9 @@ class ItemBuilder(ItemSelection[_Result]):
                 except Exception as exc:
                     if strict:
                         raise
+                    # A missing bundle is an incomplete source, not a bad item row.
+                    if isinstance(exc, MissingBundleError):
+                        raise MissingBundleError(f'Cannot export "{item["Name"]}": {exc}') from exc
                     console(
                         f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self._CLASS_KEY])}": '
                         f"{type(exc).__name__}: {exc}",

@@ -85,18 +85,24 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
   not just the selected row. If the compact JSON or any formatted row
   exceeds 64 KiB, use the displayed command instead.
 - **F4 All tasks:** filter by name or command, then use **Enter** and **↑↓**
-  to choose a task and a mode. **Open** moves focus to the search or preview
-  for this session's source. Nothing runs automatically. **Help** shows the
+  to choose a task and a mode. **Open** focuses this session's search or
+  preview, or opens a form. Nothing runs automatically. **Help** shows the
   CLI help command for other modes. From a unique session, use
   `pypoe tui table --help` to see how to start a separate local table session.
+- **Verify a build:** in either session, filter **F4** for `build verify`.
+  Enter the game, exact patch and parent folder containing your build folders.
+  Use **←→** and **Space** to select **Tables only** (one per line) or
+  **Whole build** (required files). **F5** reviews the check; **Enter** runs
+  it. **Esc** cancels a running check. This compares local files to the local
+  manifest, not an independent source. It never downloads or repairs anything.
 - **In either view:** **Esc** cancels a search or goes back. **F2** opens
   diagnostics when available. **End** in a preview shows commands to print
   the result in a POSIX shell. Use the installed example with the matching
   PyPoE on your path, or the `uv` example from the checkout. **Ctrl+Q** quits.
   Neither **Esc** nor **Ctrl+Q** interrupts a save in progress.
 
-For pipes and scripts use `unique find`, `unique export`, `table find`
-or `table export` directly. Neither browser contacts the wiki or CDN.
+For pipes and scripts use `unique find`, `unique export`, `table find`,
+`table export` or `build verify` directly. Neither browser contacts the wiki or CDN.
 
 ## Search and save
 

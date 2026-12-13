@@ -136,7 +136,7 @@ def test_exact_labels_rank_first_and_mode_matches_are_not_other_previews(browser
     asyncio.run(exercise())
 
 
-def test_broad_registration_still_opens_only_the_four_local_views(browser):
+def test_broad_registration_still_opens_only_enabled_local_views(browser):
     from PyPoE.tui.task_browser import TaskChoice, _can_open
 
     offers = {TaskChoice(task.id, mode.id) for task in TASKS for mode in task.modes}
@@ -147,6 +147,7 @@ def test_broad_registration_still_opens_only_the_four_local_views(browser):
         ("unique-export", "draft"),
         ("table-find", "schema"),
         ("table-export", "rows"),
+        ("build-verify", "verify"),
     }
 
 

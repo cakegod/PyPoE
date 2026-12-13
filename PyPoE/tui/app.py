@@ -1,4 +1,4 @@
-"""Search the included PoE 2 uniques and preview one wiki draft at a time."""
+"""A keyboard-first find/preview flow for read-only CLI requests."""
 
 import shlex
 from collections.abc import Awaitable, Callable
@@ -21,7 +21,7 @@ class Invocation(Protocol):
     def argv(self) -> tuple[str, ...]: ...
 
 
-class Commands(Protocol):
+class UniqueCommands(Protocol):
     def unique_find(self, query: str, /) -> Invocation: ...
     def unique_export(self, name: str, /) -> Invocation: ...
 
@@ -32,25 +32,24 @@ class Reply(NamedTuple):
 
 
 Runner = Callable[[tuple[str, ...]], Awaitable[Result]]
-INTRO = (
-    "Search for part of a name, like hail, or press Enter with a blank search to browse all."
-    "\n\nChoose an item to preview its wiki draft. Nothing is saved or published."
-)
-PICK = "Select a match to preview its wiki draft. Nothing is saved or published."
+
+
+def plain_text(text: str) -> str:
+    """Keep terminal controls out of otherwise literal content."""
+    return "".join(c if c.isprintable() or c in "\n\t" else "�" for c in text)
 
 
 def _literal(data: bytes) -> str:
     # Bound costly terminal layout separately from the captured CLI streams.
     prefix = data[:16384]
     text = prefix.decode("utf-8", "replace").replace("\r\n", "\n")
-    clean = "".join(c if c.isprintable() or c in "\n\t" else "�" for c in text)
-    return clean + ("\n[Preview truncated]" if len(data) > len(prefix) else "")
+    return plain_text(text) + ("\n[Preview truncated]" if len(data) > len(prefix) else "")
 
 
-def _names(data: bytes) -> list[str]:
+def _names(data: bytes, limit: int) -> list[str]:
     if len(data) <= LIMIT:
         names = data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if data else []
-        if len(names) <= 1024 and all(
+        if len(names) <= limit and all(
             s.strip() and s.isprintable() and len(s) <= 256 for s in names
         ):
             return names
@@ -71,9 +70,9 @@ class Matches(OptionList):
             super().action_select()
 
 
-class Diagnostics(ModalScreen[None]):
+class Readout(ModalScreen[None]):
     AUTO_FOCUS = "#messages"
-    BINDINGS = [("escape,f2", "dismiss", "Back")]
+    BINDINGS = [("escape,f2,f3", "dismiss", "Back")]
 
     def __init__(self, source: str, text: str) -> None:
         super().__init__()
@@ -81,13 +80,20 @@ class Diagnostics(ModalScreen[None]):
         self._text = text
 
     def compose(self) -> ComposeResult:
-        yield Static(f"{self._source} diagnostics · stderr", id="source")
+        yield Static(self._source, id="source", markup=False)
         yield VerticalScroll(Static(self._text, markup=False), id="messages")
         yield Static("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
 
 
-class UniqueApp(App[None]):
+class PreviewApp(App[None]):
     """Only explicit submissions run a command; navigation never does."""
+
+    heading: str
+    prompt: str
+    intro: str
+    pick: str
+    kind: str
+    max_matches = 1024
 
     ENABLE_COMMAND_PALETTE = False
     AUTO_FOCUS = "#query"
@@ -108,9 +114,15 @@ class UniqueApp(App[None]):
     Screen.short Input { height: 1; }
     """
 
-    def __init__(self, commands: Commands, runner: Runner = run_cli) -> None:
+    def __init__(
+        self,
+        find: Callable[[str], Invocation],
+        export: Callable[[str], Invocation],
+        runner: Runner,
+    ) -> None:
         super().__init__()
-        self._commands = commands
+        self._find = find
+        self._export = export
         self._runner = runner
         self._job: Worker[Reply] | None = None
         self._preview: str | None = None
@@ -119,17 +131,17 @@ class UniqueApp(App[None]):
         self._stderr = ""
 
     def compose(self) -> ComposeResult:
-        yield Static("PoE 2 uniques · Bundled snapshot · Read only", id="source")
+        yield Static(self.heading, id="source", markup=False)
         self.search_box = Input(placeholder="Name or part of a name", id="query")
         yield self.search_box
-        self.status = Static("Preview a wiki draft", id="status", markup=False)
+        self.status = Static(self.prompt, id="status", markup=False)
         yield self.status
         self.diagnostics = Static(id="diagnostics", markup=False)
         yield self.diagnostics
         with Horizontal():
             self.matches = Matches(id="matches", markup=False)
             yield self.matches
-            self.body = Static(INTRO, id="body", markup=False)
+            self.body = Static(self.intro, id="body", markup=False)
             self.replay = Static(id="replay", markup=False)
             self.details = VerticalScroll(self.body, self.replay, id="details", can_focus=False)
             yield self.details
@@ -164,19 +176,18 @@ class UniqueApp(App[None]):
         elif self.matches.has_focus:
             hint = "↑↓ Move  Enter Preview  Esc Back"
         elif self.details.has_focus:
-            hint = (
-                "↑↓ Scroll  End Commands  Esc Back"
-                if self.replay.content
-                else "↑↓ Scroll  Esc Back"
-            )
+            hint = self._preview_keys() if self.replay.content else "↑↓ Scroll  Esc Back"
         else:
             hint = "Enter Search"
         self.keys.update(f"{hint}  Ctrl+Q Quit")
 
+    def _preview_keys(self) -> str:
+        return "↑↓ Scroll  End Commands  Esc Back"
+
     def action_diagnostics(self) -> None:
         if self._stderr:
-            source = "Draft" if self._preview else "Search"
-            self.push_screen(Diagnostics(source, self._stderr))
+            source = self.kind if self._preview else "Search"
+            self.push_screen(Readout(f"{source} diagnostics · stderr", self._stderr))
 
     def _show(
         self,
@@ -193,7 +204,7 @@ class UniqueApp(App[None]):
         self._stderr = stderr
         self.diagnostics.display = bool(stderr)
         if stderr:
-            source = "draft" if preview else "search"
+            source = self.kind.lower() if preview else "search"
             first_line = stderr.partition("\n")[0]
             self.diagnostics.update(f"F2 Show {source} stderr: {first_line}")
         self.body.update(text)
@@ -204,7 +215,9 @@ class UniqueApp(App[None]):
     def _show_matches(self) -> None:
         count = self.matches.option_count
         self._show(
-            f"{count} match" if count == 1 else f"{count} matches", PICK, stderr=self._search_stderr
+            f"{count} match" if count == 1 else f"{count} matches",
+            self.pick,
+            stderr=self._search_stderr,
         )
         self.matches.focus()
 
@@ -215,7 +228,7 @@ class UniqueApp(App[None]):
     def _reset_search(self) -> None:
         self._search_stderr = ""
         self.matches.clear_options()
-        self._show("Preview a wiki draft", INTRO)
+        self._show(self.prompt, self.intro)
         self.search_box.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -241,13 +254,12 @@ class UniqueApp(App[None]):
         self._show("Searching…" if name is None else f"Preparing {name}…", "", preview=name)
 
     async def _load(self, query: str, name: str | None) -> Reply:
-        request = (
-            self._commands.unique_export(name)
-            if name is not None
-            else self._commands.unique_find(query)
-        )
+        request = self._export(name) if name is not None else self._find(query)
         argv = request.argv
         return Reply(argv, await self._runner(argv))
+
+    def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
+        raise NotImplementedError
 
     def on_worker_state_changed(self, event: Worker.StateChanged) -> None:
         job = self._job
@@ -268,9 +280,10 @@ class UniqueApp(App[None]):
             stderr = _literal(result.stderr)
             if result.returncode:
                 raise ValueError(f"{stderr.strip()}\nCLI exit {result.returncode}.".strip())
-            if name and not result.stdout.strip():
-                raise ValueError("The export returned an empty draft.")
-            names = [] if name else _names(result.stdout)
+            if name:
+                title, body = self._preview_content(name, result.stdout)
+            else:
+                names = _names(result.stdout, self.max_matches)
         except (ValueError, OSError) as exc:
             title = "Preview failed" if name else "Search failed"
             detail = "The command timed out." if isinstance(exc, TimeoutError) else str(exc)
@@ -285,7 +298,7 @@ class UniqueApp(App[None]):
             return
 
         if name:
-            self._show(f"Draft: {name}", _literal(result.stdout), preview=name, stderr=stderr)
+            self._show(title, body, preview=name, stderr=stderr)
             command = shlex.join(("pypoe", *argv))
             self.replay.update(
                 "\nPrint again (POSIX shell examples)\n"
@@ -301,7 +314,7 @@ class UniqueApp(App[None]):
         else:
             self._show(
                 "No matches",
-                "Try a shorter name or clear the search to browse all items.",
+                "Try a shorter name or clear the search to browse all names.",
                 stderr=stderr,
             )
             self.search_box.focus()
@@ -325,3 +338,24 @@ class UniqueApp(App[None]):
         if self._job:
             with suppress(WorkerCancelled, WorkerFailed):
                 await self._job.wait()
+
+
+class UniqueApp(PreviewApp):
+    """Search the included PoE 2 uniques and preview one wiki draft at a time."""
+
+    heading = "PoE 2 uniques · Bundled snapshot · Read only"
+    prompt = "Preview a wiki draft"
+    intro = (
+        "Search for part of a name, like hail, or press Enter with a blank search to browse all."
+        "\n\nChoose an item to preview its wiki draft. Nothing is saved or published."
+    )
+    pick = "Select a match to preview its wiki draft. Nothing is saved or published."
+    kind = "Draft"
+
+    def __init__(self, commands: UniqueCommands, runner: Runner = run_cli) -> None:
+        super().__init__(commands.unique_find, commands.unique_export, runner)
+
+    def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
+        if not data.strip():
+            raise ValueError("The export returned an empty draft.")
+        return f"Draft: {name}", _literal(data)

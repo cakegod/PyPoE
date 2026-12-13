@@ -65,6 +65,9 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
   For exact names or repeated `--id` options, an unmatched entry stops the
   export before it replaces your drafts. The same applies if a required
   item component's bundle is missing, even with `--quiet`.
+- A class name includes every matching class ID. On PoE 2 1.0,
+  `pypoe export item --class "Map Fragments"` groups both
+  `MapFragment` and `AtlasCurrency`. Use `--class-id AtlasCurrency` to narrow it to one ID.
 - To save modifiers for one group, use `pypoe export mod --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.

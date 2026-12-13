@@ -301,6 +301,31 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert not capsys.readouterr().out
 
 
+def test_retired_pinnacle_keys_do_not_hide_current_fragments(
+    tmp_path, monkeypatch, exporter_cli, item_context
+):
+    name = "Primary Calamity Fragment"
+    retired = item_row(name, "PinnacleKeyUber1", "PinnacleKey_OLD")
+    current = item_row(name, "BurningMonolithKeyUber1", "PinnacleKeyStackable", rowid=1)
+    # A same-name quest item is a genuine conflict, not a retired base.
+    crisis = item_row(
+        "Ancient Crisis Fragment", "BurningMonolithKey1", "PinnacleKeyStackable", rowid=2
+    )
+    quest = item_row(crisis["Name"], "BurningMonolithKey1Quest", "QuestItem", rowid=3)
+    context = item_context(retired, current, crisis, quest, patch="1.0.0.2.8")
+    context.rr.add("QuestItems.dat64", {"BaseItemType": quest.rowid})
+    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+
+    options = ("--data-dir", tmp_path, "--quiet")
+    named = exporter_cli("export", "item", name, *options)
+    assert named.returncode == 0, named.stderr
+    assert article_fields(named.stdout)["metadata_id"] == current["Id"]
+    for selection in (("--id", current["Id"]), ("--all",)):
+        result = exporter_cli("export", "item", *selection, *options)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == named.stdout
+
+
 @pytest.mark.parametrize(
     ("class_id", "patch"),
     [

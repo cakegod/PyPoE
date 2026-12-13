@@ -342,7 +342,8 @@ _CLASSES = {
     "Microtransaction",
     "GiftBox",
     "ConventionTreasure",
-    # Old uncuts
+    # Retired classes replaced by stackable items
+    "PinnacleKey_OLD",
     "UncutSkillGem_OLD",
     "UncutSupportGem_OLD",
     "UncutReservationGem_OLD",

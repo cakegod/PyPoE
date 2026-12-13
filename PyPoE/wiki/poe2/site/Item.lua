@@ -3505,12 +3505,6 @@ local function _main(tpl_args)
     h.expand_gem_sections(tpl_args)
     if cfg.class_groups.gems.keys[tpl_args.class_id] then
         h.skill_module().process_skill_data(tpl_args)
-        if tpl_args.gem_format ~= nil then
-            local min = tonumber(tpl_args.gem_fixed_level or tpl_args.gem_min_level)
-            if min and min > 1 and min <= tpl_args.max_level and tpl_args.skill_levels[min] then
-                tpl_args._gem_min_level = min
-            end
-        end
     end
 
     -- Late argument processing

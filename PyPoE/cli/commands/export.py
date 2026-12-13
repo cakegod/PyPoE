@@ -202,7 +202,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         "lua",
         configure=_lua,
         help="Wiki Lua modules",
-        epilog="Example:\n  pypoe export lua tags -o tags.lua",
+        epilog="Examples:\n  pypoe export lua tags -o tags.lua\n  pypoe export lua keywords --split -o keywords",
     )
     maps = kinds.add_parser(
         "map",
@@ -548,8 +548,8 @@ def _pages(args: argparse.Namespace) -> int:
         raise ValueError(
             "No matching export. Check the in-game or snapshot spelling and your filters."
         )
-    if lua_records and len(pages) > 1 and not args.split:
-        raise ValueError("Export multiple Lua records with --split -o DIR (one module per file)")
+    if (lua_records or args.kind == "lua") and len(pages) > 1 and not args.split:
+        raise ValueError("This export produces multiple Lua modules. Use --split -o DIR.")
     if args.split:
         files = {}
         for index, (filename, text) in enumerate(_render(pages), 1):

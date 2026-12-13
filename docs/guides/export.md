@@ -68,6 +68,10 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 - To save modifiers for one group, use `pypoe export mod --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.
+- A Lua export that produces multiple modules needs a separate file for each.
+  For example, use `pypoe export lua keywords --split -o keywords` to save
+  the keyword rows and their lookup table. A single module such as
+  `pypoe export lua tags -o tags.lua` can still go directly to a file or stdout.
 - For a local batch, use `pypoe export all -o pages` with an empty folder.
   This writes thousands of files. Omit `-o pages` to render and print a summary.
   Add `--wiki-titles titles.json` with a JSON list of existing titles, such as

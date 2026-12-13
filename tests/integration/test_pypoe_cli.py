@@ -352,6 +352,30 @@ def test_lua_export_keeps_records_in_separate_modules(exporter_cli, tmp_path):
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
 
 
+def test_lua_export_keeps_the_lookup_separate_from_the_data(poe2_tables, exporter_cli, tmp_path):
+    root, table = poe2_tables
+    table("MinimapIcons", "Q18xQ8x", ("Gate", "Town Gate"), ("Chest", "Treasure"))
+    args = ("export", "lua", "minimap", "--data-dir", root)
+    prior = tmp_path / "minimap.lua"
+    prior.write_bytes(b"-- reviewed module")
+    for destination in (("-o", prior), ()):
+        result = exporter_cli(*args, *destination)
+        assert result.returncode == 1 and not result.stdout
+        assert "--split -o DIR" in result.stderr
+        assert prior.read_bytes() == b"-- reviewed module"
+
+    out = tmp_path / "modules"
+    result = exporter_cli(*args, "--split", "-o", out)
+    assert result.returncode == 0, result.stderr
+    files = {path.name: path.read_text(encoding="utf-8") for path in out.iterdir()}
+    assert files.keys() == {"lua_module_minimap_icons.lua", "lua_module_minimap_icons_lookup.lua"}
+    rows = files["lua_module_minimap_icons.lua"]
+    lookup = files["lua_module_minimap_icons_lookup.lua"]
+    assert rows.index("id = 'Gate'") < rows.index("id = 'Chest'")
+    assert "Gate = 1," in lookup and "Chest = 2," in lookup
+    assert all(text.count("return data") == 1 for text in files.values())
+
+
 def test_gem_tags_export_quotes_localized_lookup_keys(poe2_tables, exporter_cli):
     root, table = poe2_tables
     table(

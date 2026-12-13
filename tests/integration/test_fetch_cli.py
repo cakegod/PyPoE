@@ -1,3 +1,4 @@
+import hashlib
 import json
 import struct
 from unittest.mock import Mock
@@ -14,6 +15,8 @@ from PyPoE.game.storage.filesystem import FileSystem
 
 TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
 BUNDLE = "test.bundle.bin"
+STAT_BUNDLE = "stats.bundle.bin"
+STAT_FILE = "data/statdescriptions/specific_skill_stat_descriptions/example/statset_0.csd"
 RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
 
 
@@ -38,9 +41,10 @@ def _bundle(data):
     # Oodle raw block in a single Kraken chunk. No native encoder is needed.
     raw = b"\x4c\x06" + data
     size = len(data)
+    assert 0 < size <= 512, "The fixture uses a single raw Kraken chunk"
     return (
         struct.pack("<III", size, len(raw), 52)
-        + struct.pack("<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, len(raw), 1, 256, 0, 0, 0, 0)
+        + struct.pack("<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, len(raw), 1, 512, 0, 0, 0, 0)
         + struct.pack("<I", len(raw))
         + raw
     )
@@ -73,7 +77,7 @@ def fetch_fixture(tmp_path, monkeypatch):
 
 
 def test_fetch_cache_hit_and_refetch(fetch_fixture):
-    run, root, calls, _ = fetch_fixture
+    run, root, calls, downloads = fetch_fixture
     assert run("--table", "ItemClasses") == 0
     assert calls == ["_.index.bin", BUNDLE]
     path = root / Index.PATH
@@ -82,23 +86,54 @@ def test_fetch_cache_hit_and_refetch(fetch_fixture):
     manifest = root / "manifest.json"
     content = json.loads(manifest.read_text())
     assert content["tables"] == {"Data/Balance/ItemClasses.datc64": BUNDLE}
+    assert content["files"] == {
+        f"Bundles2/{name}": {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        for name, data in downloads.items()
+    }
 
     calls.clear()
     assert run("--table", "ItemClasses", "--check") == 0
     assert run("--table", "ItemClasses") == 0
     assert calls == []
 
-    bundle = root / "Bundles2" / BUNDLE
-    for invalidate in (lambda: bundle.unlink(), lambda: bundle.write_bytes(b"corrupt")):
-        invalidate()
-        assert run("--table", "ItemClasses", "--check") == 1
-        assert calls == []
-        assert run("--table", "ItemClasses") == 0
-        assert calls == [BUNDLE]
-        calls.clear()
-
     assert run("--table", "ItemClasses", "--force") == 0
     assert calls == ["_.index.bin", BUNDLE]
+
+
+@pytest.mark.parametrize(
+    ("name", "damage"),
+    [
+        pytest.param(BUNDLE, "missing", id="missing-bundle"),
+        pytest.param(BUNDLE, "short", id="truncated-bundle"),
+        pytest.param(BUNDLE, "flip", id="same-size-bundle"),
+        pytest.param("_.index.bin", "flip", id="same-size-index"),
+    ],
+)
+def test_check_is_read_only_and_repair_replaces_only_the_bad_file(fetch_fixture, name, damage):
+    run, root, calls, downloads = fetch_fixture
+    args = ("--table", "ItemClasses")
+    assert run(*args) == 0
+    calls.clear()
+    path = root / "Bundles2" / name
+    data = downloads[name]
+    if damage == "missing":
+        path.unlink()
+    elif damage == "short":
+        path.write_bytes(data[:-1])
+    else:
+        path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+
+    def cache_files():
+        return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    damaged = cache_files()
+    assert run(*args, "--check") == 1
+    assert calls == []
+    assert cache_files() == damaged
+    assert run(*args) == 0
+    assert calls == [name]
+    assert path.read_bytes() == data
+    assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
 
 
 def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
@@ -225,45 +260,65 @@ def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypat
 
 
 @pytest.fixture
-def nested_bundle(fetch_fixture, monkeypatch):
-    from types import SimpleNamespace
+def retry_cache(fetch_fixture, monkeypatch):
+    # Keep one present and one absent schema name on repeated retries.
+    # Discovery and release tests still probe the complete schema.
+    def sample(index, schema):
+        return poe2_tables(index, (n for n in schema if n in {"ItemClasses.dat", "Stats.dat"}))
 
-    _, _, _, downloads = fetch_fixture
-    nested = "data/statdescriptions/specific_skill_stat_descriptions/example/statset_0.csd"
-    translations = "stats.bundle.bin"
-    downloads[translations] = _bundle(b"translation")
-    read_index = fetch.read_index
-
-    def with_skill_description(path):
-        index = read_index(path)
-        folder, name = nested.rsplit("/", 1)
-        monkeypatch.setitem(index.directories, 123, SimpleNamespace(path=folder, files=[name]))
-        get = index.get_file_record
-        record = SimpleNamespace(
-            bundle=SimpleNamespace(file_name=translations), span=SimpleNamespace(end=11)
-        )
-        monkeypatch.setattr(
-            index, "get_file_record", lambda key: record if key == nested else get(key)
-        )
-        return index
-
-    monkeypatch.setattr(fetch, "read_index", with_skill_description)
-    return translations
+    monkeypatch.setattr(fetch, "poe2_tables", sample)
+    return fetch_fixture
 
 
-def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, nested_bundle):
-    run, root, calls, _ = fetch_fixture
-    translations = nested_bundle
+@pytest.fixture
+def nested_cache(retry_cache):
+    """Two real file records, including a prefix-compressed nested stat path."""
+    _, _, _, downloads = retry_cache
+    # Pinned MurmurHash64A vectors (non-default seed 0x5C0FFEE0C1), independent of the reader.
+    root, folder = 0xBAC99EF162780CC6, 0xD925FA9F0FD82B23
+    table_hash, stat_hash = 0x1E5DE36343C08D09, 0xE3AE185AA65F70F1
+    # Enter the prefix dictionary, store prefix 1, then reference it for the file.
+    paths = (
+        struct.pack("<II", 0, 1)
+        + b"data/statdescriptions/specific_skill_stat_descriptions/example/\0"
+        + struct.pack("<II", 0, 1)
+        + b"statset_0.csd\0"
+    )
+    text = b"translation"
+    downloads[STAT_BUNDLE] = _bundle(text)
+    downloads["_.index.bin"] = _bundle(
+        struct.pack("<II4sI", 2, 4, b"test", len(RAW_DAT))
+        + struct.pack("<I5sI", 5, b"stats", len(text))
+        + struct.pack("<IQIII", 2, table_hash, 0, 0, len(RAW_DAT))
+        + struct.pack("<QIII", stat_hash, 1, 0, len(text))
+        + struct.pack("<IQIII", 2, root, 0, 0, 0)
+        + struct.pack("<QIII", folder, 0, len(paths), 0)
+        + _bundle(paths)
+    )
+    return retry_cache
+
+
+def test_full_cache_verifies_nested_stat_descriptions(nested_cache):
+    run, root, calls, _ = nested_cache
     assert run() == 0
-    assert translations in calls
+    assert calls == ["_.index.bin", STAT_BUNDLE, BUNDLE]
+    # A loose copy must not mask a missing or outdated indexed file.
+    loose = root / STAT_FILE
+    loose.parent.mkdir(parents=True)
+    loose.write_bytes(b"stale")
+    fs = FileSystem(str(root))
+    assert fs.get_file(TABLE) == RAW_DAT
+    assert fs.get_file(STAT_FILE) == b"translation"
     calls.clear()
     assert run("--check") == 0
-    (root / "Bundles2" / translations).unlink()
+    (root / "Bundles2" / STAT_BUNDLE).unlink()
+    with pytest.raises(OSError, match=r"Bundle .*stats\.bundle\.bin.* is missing"):
+        FileSystem(str(root)).get_file(STAT_FILE)
     assert cache_manifest.download_needed(root)
     assert run("--check") == 1
     assert calls == []
     assert run() == 0
-    assert calls == [translations]
+    assert calls == [STAT_BUNDLE]
     assert not cache_manifest.download_needed(root)
 
 
@@ -329,10 +384,8 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
 
 
 @pytest.mark.parametrize("interrupt", [False, True])
-def test_interrupted_download_resumes_only_verified_files(
-    fetch_fixture, nested_bundle, monkeypatch, interrupt
-):
-    run, root, calls, _ = fetch_fixture
+def test_interrupted_download_resumes_only_verified_files(nested_cache, monkeypatch, interrupt):
+    run, root, calls, _ = nested_cache
     download = fetch.download
 
     def stop_after_first(url, destination):
@@ -346,7 +399,7 @@ def test_interrupted_download_resumes_only_verified_files(
     monkeypatch.setattr(fetch, "download", stop_after_first)
     assert run() == (130 if interrupt else 1)
     manifest = json.loads((root / "manifest.json").read_text())
-    assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + nested_bundle}
+    assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + STAT_BUNDLE}
     assert cache_manifest.download_needed(root)
     assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
@@ -362,8 +415,8 @@ def test_interrupted_download_resumes_only_verified_files(
 
 
 @pytest.mark.parametrize("damaged", ["_.index.bin", BUNDLE])
-def test_failed_force_keeps_the_last_verified_file(fetch_fixture, damaged):
-    run, root, _, downloads = fetch_fixture
+def test_failed_force_keeps_the_last_verified_file(retry_cache, damaged):
+    run, root, _, downloads = retry_cache
     assert run() == 0
     manifest = (root / "manifest.json").read_bytes()
     downloads[damaged] = _bundle(b"short")

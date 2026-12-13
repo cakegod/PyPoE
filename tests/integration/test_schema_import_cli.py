@@ -1,4 +1,6 @@
 import json
+import os
+import py_compile
 import struct
 import subprocess
 import sys
@@ -6,7 +8,7 @@ from argparse import Namespace
 
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, RelationalReader
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.generator.import_schema import generate
 
@@ -115,3 +117,30 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
             "Flag1",
         ]
         assert table.fields['Display"Name'].description == description
+
+
+def test_regenerated_schema_ignores_stale_timestamp_bytecode(tmp_path, exporter_cli):
+    source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
+
+    def regenerate(hash_type, offset_type):
+        columns = [_column("Hash", hash_type), _column("Offset", offset_type)]
+        table = {"name": "Sample", "validFor": 2, "columns": columns}
+        source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
+        result = exporter_cli("data", "schema", source, "--game", "2", "-o", output)
+        assert result.returncode == 0, result.stderr
+
+    regenerate("i32", "u32")
+    stamp = output.stat()
+    # Model two same-size generations in one second, even when Python runs with -B.
+    py_compile.compile(
+        str(output), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP
+    )
+    regenerate("u32", "i32")
+    assert output.stat().st_size == stamp.st_size
+    os.utime(output, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+
+    raw = struct.pack("<IIi", 1, 0xF0000001, -7) + DAT_FILE_MAGIC_NUMBER
+    for reload in (False, True):
+        table = DatFile("Sample.dat", load(path=output, reload=reload))
+        row = table.read(raw, use_dat_value=False, x64=True).table_data[0]
+        assert (row["Hash"], row["Offset"]) == (0xF0000001, -7)

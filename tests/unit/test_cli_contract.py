@@ -11,19 +11,19 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.contract import unique_export, unique_find
+from PyPoE.cli.contract import UniqueInvocation, unique_export, unique_find
 from PyPoE.cli.frontend import _parser, main_cli
 
 _SOURCE = "--data-dir --patch"
-_OUTPUT = "-o/--output --split"
-_PAGE = f"name* --id[] --rows:2 --all {_SOURCE} {_OUTPUT} --format"
+_OUTPUT = "-o/--output --split:0"
+_PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images --image-format"
 
 # Executable route -> (old arguments, new route, ...).
 _MIGRATION = {
     "start": (_SOURCE, "start"),
     "data download": (
-        "patch? --game --cache --table[] --check --force",
+        "patch? --game --cache --table[] --check:0 --force:0",
         "build download",
         "build verify",
     ),
@@ -33,7 +33,7 @@ _MIGRATION = {
     "data gems": (f"query* {_SOURCE}", "gem find"),
     "data schema": ("source? --game -o/--output!", "schema generate"),
     "export item": (
-        f"{_PAGE} --game --filter-id --filter-name --class[] --class-id[] --no-english-file-links {_IMAGES}",
+        f"{_PAGE} --game --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
         "item export",
     ),
     "export skill": (f"{_PAGE} --game --gem[] {_IMAGES}", "skill export"),
@@ -41,7 +41,7 @@ _MIGRATION = {
         f"{_PAGE} --game --filter-id --domain --generation-type --game-mode",
         "mod export",
     ),
-    "export passive": (f"{_PAGE} --game --filter-id --alternate {_IMAGES}", "passive export"),
+    "export passive": (f"{_PAGE} --game --filter-id --alternate:0 {_IMAGES}", "passive export"),
     "export area": (f"{_PAGE} --game --filter-id", "area export"),
     "export monster": (f"{_PAGE} --game --filter-id", "monster export"),
     "export ascendancy": (f"{_PAGE} {_IMAGES}", "ascendancy export"),
@@ -49,27 +49,27 @@ _MIGRATION = {
     "export incursion": (f"{_PAGE} {_IMAGES}", "incursion export"),
     "export lua": (f"module --game {_SOURCE} {_OUTPUT} {_IMAGES}", "module export"),
     "export map": (
-        f"name* --all --kind --series --series-id --no-english-file-links {_SOURCE} {_OUTPUT} --format {_IMAGES}",
+        f"name* --all:0 --kind --series --series-id --no-english-file-links:0 {_SOURCE} {_OUTPUT} --format {_IMAGES}",
         "map export",
     ),
-    "export unique": (f"name* --all --snapshot {_OUTPUT} --format", "unique export"),
+    "export unique": (f"name* --all:0 --snapshot {_OUTPUT} --format", "unique export"),
     "export table": (
-        f"files* --all --format -o/--output --language --objects --compact --virtual-fields --record-length --ascii --game {_SOURCE}",
+        f"files* --all:0 --format -o/--output --language --objects:0 --compact:0 --virtual-fields:0 --record-length:0 --ascii:0 --game {_SOURCE}",
         "table export",
     ),
-    "export all": (f"{_SOURCE} --wiki-titles --fail-fast -o/--output", "batch export"),
-    "gem check": (f"{_SOURCE} -o/--output --baseline --fail-on-change", "gem check"),
+    "export all": (f"{_SOURCE} --wiki-titles --fail-fast:0 -o/--output", "batch export"),
+    "gem check": (f"{_SOURCE} -o/--output --baseline --fail-on-change:0", "gem check"),
     "gem inspect": (f"gem+ {_SOURCE} -o/--output --article --base-revision", "gem inspect"),
     "gem export": (f"gem+ {_SOURCE} --effect --text -o/--output", "gem export", "gem package"),
     "update preview": ("pages+ --patch --field[] -o/--output", "wiki preview"),
-    "update publish": ("plan --no-input", "wiki apply"),
+    "update publish": ("plan --no-input:0", "wiki apply"),
     "update audit": ("-o/--output --snapshot --cache", "wiki audit"),
     "update run": (
-        f"{_SOURCE} --snapshot --only+ --create --install-site -o/--output --publish --limit --batch-size --no-input",
+        f"{_SOURCE} --snapshot --only+ --create:0 --install-site:0 -o/--output --publish:0 --limit --batch-size --no-input:0",
         "release preview",
         "release publish",
     ),
-    "update site": ("-o/--output --check", "site export"),
+    "update site": ("-o/--output --check:0", "site export"),
     "settings": ("", "config show"),
     "settings get": ("key", "config get"),
     "settings set": ("key value", "config set"),
@@ -82,7 +82,7 @@ def _argument(action: argparse.Action) -> str:
     name = "/".join(action.option_strings) or action.dest
     if isinstance(action, argparse._AppendAction):
         name += "[]"
-    if action.nargs:
+    if action.nargs is not None:
         name += f":{action.nargs}" if isinstance(action.nargs, int) else action.nargs
     if action.required and action.option_strings:
         name += "!"
@@ -114,7 +114,7 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
 def test_cutover_accounts_for_every_runnable_route_and_local_argument():
     expected = {key: sorted(row[0].split()) for key, row in _MIGRATION.items()}
     expected["pypoe"] = sorted(
-        "-h/--help --config --debug -q/--quiet --mem -V/--version --completion".split()
+        "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
     targets = [target for row in _MIGRATION.values() for target in row[1:]]
@@ -153,7 +153,9 @@ def test_export_distinguishes_snapshot_output_and_literal_name():
         str(target),
         "Adonia's Ego",
     )
-    assert unique_export("Widowhail", output=Path("-")) == unique_export("Widowhail")
+    expected = unique_export("Widowhail")
+    assert unique_export("Widowhail", output=Path("-")) == expected
+    assert UniqueInvocation("export", "Widowhail", output=Path("-")) == expected
     assert unique_export("--all", output=Path("-draft")).argv == (
         "unique",
         "export",

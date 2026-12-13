@@ -174,12 +174,57 @@ def test_input_errors_offer_a_local_fix(words, hint, capsys):
     assert not output.out
 
 
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        (),
+        ("--debug",),
+        ("--config", "my.conf", "export"),
+        ("export", "--quiet"),
+        ("export", "unique", "Widowhail"),
+        ("settings", "get"),
+        ("help",),
+        ("help", "export"),
+        ("help", "export", "unique"),
+    ],
+)
 @pytest.mark.parametrize("args", [["--wiki-password", "private"], ["--wiki-password=private"]])
-def test_unknown_flag_values_are_not_repeated(args, capsys):
-    with pytest.raises(SystemExit):
-        main_cli(["export", "unique", "Widowhail", *args])
-    error = capsys.readouterr().err
-    assert "--wiki-password" in error and "private" not in error
+def test_unknown_flag_values_are_not_repeated(prefix, args, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*prefix, *args])
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert "--wiki-password" in output.err and "private" not in output.err
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        ["--config", "a", "settings", "get", "language", "--config=b"],
+        ["--quiet", "data", "-q", "uniques", "hail"],
+        ["export", "unique", "-oone", "--output=two", "Widowhail"],
+        ["update", "run", "--limit", "1", "--limit=50"],
+        ["update", "run", "--only", "items", "mods", "--only", "gems"],
+    ],
+)
+def test_duplicate_options_stop_before_dispatch(words, monkeypatch, capsys):
+    def unexpected(*args):
+        pytest.fail("A duplicate option reached command dispatch")
+
+    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    with pytest.raises(SystemExit) as exc:
+        main_cli(words)
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and "only be supplied once" in output.err
+
+
+def test_repeated_selectors_still_accumulate_and_parser_state_resets():
+    parser = _parser()
+    for _ in range(2):
+        args = parser.parse_args(["-q", "export", "item", "--id", "A", "--id=B"])
+        assert args.quiet and args.id == ["A", "B"]
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])

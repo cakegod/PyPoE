@@ -7,12 +7,21 @@ import sys
 import textwrap
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
+from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
 from typing import NoReturn, TextIO
 
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
+
+# Argparse parses subcommands in separate namespaces. Track explicit options
+# across those nested parses, never across independent calls or tasks.
+_seen_options: ContextVar[set[str] | None] = ContextVar("seen_options", default=None)
+
+
+class UsageError(ValueError):
+    """The operands or options conflict, before any work can begin."""
 
 
 class Words(argparse.Action):
@@ -51,23 +60,26 @@ def page_filename(name: str | None, fallback: str) -> str:
 
 
 @contextmanager
-def text_output(path: Path | None) -> Generator[TextIO]:
-    """Replace a file only after the entire export succeeds."""
+def text_output(path: Path | None, *, overwrite: bool = True) -> Generator[TextIO]:
+    """Publish a file only after the entire export succeeds."""
     if path is None:
         yield sys.stdout
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_output(path) as temporary, temporary.open("w", encoding="utf-8") as stream:
+    with (
+        atomic_output(path, overwrite=overwrite) as temporary,
+        temporary.open("w", encoding="utf-8") as stream,
+    ):
         yield stream
 
 
-def write_output(text: str | Iterable[str], path: Path | None) -> None:
+def write_output(text: str | Iterable[str], path: Path | None, *, overwrite: bool = True) -> None:
     """Separate pages with a blank line and finish with one newline."""
     pages = (text,) if isinstance(text, str) else text
     # Render before printing. Unlike a temporary file, stdout cannot roll back.
     if path is None:
         pages = tuple(pages)
-    with text_output(path) as stream:
+    with text_output(path, overwrite=overwrite) as stream:
         for i, page in enumerate(pages):
             if i:
                 stream.write("\n")
@@ -255,15 +267,52 @@ class CommandParser(argparse.ArgumentParser):
             self._configure(self)
             self._configure = None
 
+    def _check_flags(self, args: Sequence[str]) -> None:
+        # Without this check argparse can consume an unknown flag's value as
+        # a command or a choice, then print it in an error. Check parent flags
+        # up to the command word; only its own parser knows the rest.
+        tokens = iter(args)
+        for word in tokens:
+            if word == "--" or word == "-h":
+                break
+            if not word.startswith("--"):
+                if self._commands and not word.startswith("-"):
+                    break
+                continue
+            flag, equals, _ = word.partition("=")
+            action = self._option_string_actions.get(flag)
+            if action is None:
+                self.error(f"unrecognized arguments: {flag}")
+            if flag in {"--help", "--version", "--completion"}:
+                break
+            if self._commands and not equals and action.nargs is None:
+                next(tokens, None)  # --config FILE or --mem MIB
+
+    def _get_values(self, action, arg_strings):
+        # Check actual parsed actions, including -ofile and --output=file.
+        # A raw token count would mistake literal operands after -- for flags.
+        seen = _seen_options.get()
+        if (
+            seen is not None
+            and action.option_strings
+            and not isinstance(action, argparse._AppendAction)
+        ):
+            flag = action.option_strings[-1]
+            if flag in seen:
+                raise argparse.ArgumentError(action, "can only be supplied once")
+            seen.add(flag)
+        return super()._get_values(action, arg_strings)
+
     def parse_known_args(self, args=None, namespace=None):
         self._load()
-        # A misspelled global flag with a value would make argparse diagnose
-        # the value as an unknown command instead of pointing out the flag.
-        if self._commands and args and args[0].startswith("--"):
-            flag = args[0].split("=", 1)[0]
-            if flag != "--" and flag not in self._option_string_actions:
-                self.error(f"unrecognized arguments: {flag}")
-        return super().parse_known_args(args, namespace)
+        self._check_flags(sys.argv[1:] if args is None else args)
+        if _seen_options.get() is not None:
+            return super().parse_known_args(args, namespace)
+        token = _seen_options.set(set())
+        try:
+            return super().parse_known_args(args, namespace)
+        finally:
+            _seen_options.reset(token)
 
     def format_help(self) -> str:
         self._load()
@@ -286,6 +335,8 @@ class CommandParser(argparse.ArgumentParser):
         for word in path:
             if word in ("-h", "--help"):
                 break
+            if word.startswith("--"):
+                task.error(f"unrecognized arguments: {word.partition('=')[0]}")
             choices = task.children
             if word not in choices:
                 task.error(f"argument COMMAND: invalid choice: {word!r}")

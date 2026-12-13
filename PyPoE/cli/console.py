@@ -7,6 +7,7 @@ import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 
+from PyPoE.cli.arguments import UsageError
 from PyPoE.support import diagnostics
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.exit_codes import ExitCode
@@ -57,6 +58,8 @@ def run(
             if code is None:
                 return ExitCode.SUCCESS
             return ExitCode.FAILURE if code < 0 else code
+    except UsageError as exc:
+        parser.error(str(exc))
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr, flush=True)
         return ExitCode.INTERRUPTED

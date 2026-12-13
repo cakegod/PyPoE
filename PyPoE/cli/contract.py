@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Literal
 
 
+def validate_unique_name(name: str) -> None:
+    if not name.strip():
+        raise ValueError("Choose one unique name to export.")
+
+
 @dataclass(frozen=True, slots=True)
 class UniqueInvocation:
     """One unique lookup or single-draft export. None means bundled / stdout."""
@@ -19,12 +24,13 @@ class UniqueInvocation:
     output: Path | None = None
 
     def __post_init__(self) -> None:
+        if self.output == Path("-"):
+            object.__setattr__(self, "output", None)
         if self.action == "find":
             if self.output is not None:
                 raise ValueError("A unique search prints names to stdout.")
         elif self.action == "export":
-            if not self.operand.strip():
-                raise ValueError("Choose one unique name to export.")
+            validate_unique_name(self.operand)
         else:
             raise ValueError("Expected a unique search or export.")
         if any("\x00" in str(value) for value in (self.operand, self.snapshot, self.output)):
@@ -57,4 +63,4 @@ def unique_export(
     name: str, *, snapshot: Path | None = None, output: Path | None = None
 ) -> UniqueInvocation:
     """Export one exact unique name; a dash and an omitted output both print."""
-    return UniqueInvocation("export", name, snapshot, None if output == Path("-") else output)
+    return UniqueInvocation("export", name, snapshot, output)

@@ -1,0 +1,169 @@
+"""Exercise the pending unique routes through PyPoE's real CLI runner."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from PyPoE.cli import frontend
+from PyPoE.cli.arguments import CommandParser
+from PyPoE.cli.commands.unique import add_unique
+from PyPoE.cli.contract import unique_export, unique_find
+from PyPoE.wiki.poe2 import uniques
+
+
+@pytest.fixture
+def unique_cli(exporter_cli, monkeypatch):
+    # Only the registry differs until every resource can switch together.
+    def parser():
+        root = CommandParser(prog="pypoe")
+        add_unique(root.commands("task"))
+        return root
+
+    monkeypatch.setattr(frontend, "_parser", parser)
+    return exporter_cli
+
+
+def test_find_and_print_share_the_offline_source(unique_cli, tmp_path):
+    bad = tmp_path / "bad.conf"
+    bad.write_text("[Config", encoding="utf-8")
+    found = unique_cli("--config", bad, *unique_find("hail").argv)
+    assert found.returncode == 0 and not found.stderr
+    assert found.stdout == "Spinehail\nWidowhail\n"
+    exported = unique_cli(*unique_export("Widowhail").argv)
+    assert exported.returncode == 0 and not exported.stderr
+    assert "|base_item = Crude Bow" in exported.stdout
+    assert unique_cli("unique", "export", "-o", "-", "Widowhail").stdout == exported.stdout
+    target = tmp_path / "my drafts" / "Widowhail.wiki"
+    saved = unique_cli(*unique_export("Widowhail", output=target).argv)
+    assert saved.returncode == 0 and not saved.stdout
+    assert str(target) in saved.stderr
+    assert target.read_text(encoding="utf-8") == exported.stdout
+
+
+def test_aliases_are_searchable_but_never_extra_drafts(unique_cli):
+    source = uniques.UniquesParser(None)
+    assert set(unique_cli(*unique_find("").argv).stdout.splitlines()) == source.names
+    for alias, current in source.aliases.items():
+        result = unique_cli(*unique_find(alias).argv)
+        assert result.returncode == 0 and result.stdout.splitlines().count(current) == 1
+    assert unique_cli(*unique_find("vowofnoama").argv).stdout == "Vow of Naoma\n"
+    result = unique_cli("unique", "export", "Vow of Noama", "Vow of Naoma")
+    assert result.returncode == 0 and result.stdout.count("{{Item") == 1
+    assert "|name = Vow of Naoma" in result.stdout
+
+
+def test_missing_source_and_failed_exact_selection_are_not_empty_searches(unique_cli, tmp_path):
+    empty = unique_cli(*unique_find("no-such-item-999").argv)
+    assert empty.returncode == 0 and not empty.stdout and not empty.stderr
+    missing = unique_cli(*unique_find("hail", snapshot=tmp_path / "missing.json").argv)
+    assert missing.returncode == 1 and not missing.stdout and "missing.json" in missing.stderr
+    split = unique_cli("unique", "export", "Vow", "of", "Naoma")
+    assert split.returncode == 1 and not split.stdout and "pypoe unique find" in split.stderr
+    partial = unique_cli("unique", "export", "Widowhail", "Widwhail")
+    assert partial.returncode == 1 and not partial.stdout
+
+
+def test_dash_prefixed_operands_are_data_not_flags(unique_cli):
+    source = Path("-custom.json")
+    rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("--all", "Other")]
+    source.write_text(json.dumps({"uniques": rows}), encoding="utf-8")
+    assert unique_cli(*unique_find("--all", snapshot=source).argv).stdout == "--all\n"
+    target = Path("-draft")
+    saved = unique_cli(*unique_export("--all", snapshot=source, output=target).argv)
+    assert saved.returncode == 0 and not saved.stdout
+    text = target.read_text(encoding="utf-8")
+    assert "|name = --all" in text and "Other" not in text
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ("find", "two", "words"),
+        ("find", "--unique-snapshot", "absent", "--unique-snapshot=other"),
+        ("export",),
+        ("export", "  "),
+        ("export", "Widowhail", "--all"),
+        ("export", "Widowhail", "-o", "draft", "--output-dir", "folder"),
+        ("export", "Widowhail", "-odraft", "--output=other"),
+        ("export", "Widowhail", "--format", "unknown"),
+        ("export", "Widowhail", "--snapshot", "absent"),
+        ("export", "Widowhail", "--split"),
+    ],
+)
+def test_invalid_arguments_never_open_a_snapshot(unique_cli, arguments, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("A usage error reached the data reader")
+
+    monkeypatch.setattr(uniques, "UniquesParser", unexpected)
+    result = unique_cli("unique", *arguments)
+    assert result.returncode == 2 and result.stderr and not result.stdout
+
+
+@pytest.mark.parametrize("custom", [False, True])
+@pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+def test_public_export_protects_the_snapshot_even_through_aliases(
+    exporter_cli, tmp_path, monkeypatch, custom, alias
+):
+    source = tmp_path / "source.json"
+    original = uniques.DATA_FILE.read_bytes()
+    source.write_bytes(original)
+    options = ["--snapshot", source] if custom else []
+    if not custom:
+        monkeypatch.setattr(uniques, "DATA_FILE", source)
+    target = tmp_path / "draft"
+    if alias == "same":
+        target = source
+    elif alias == "symlink":
+        target.symlink_to(source)
+    else:
+        target.hardlink_to(source)
+    result = exporter_cli("export", "unique", "Widowhail", *options, "-o", target)
+    assert result.returncode == 1 and "separate from the unique snapshot" in result.stderr
+    assert target.samefile(source) and target.read_bytes() == original
+
+
+def test_save_refuses_new_and_existing_collisions(unique_cli, tmp_path, monkeypatch):
+    target = tmp_path / "draft"
+    request = unique_export("Widowhail", output=target)
+    link = Path.hardlink_to
+
+    def racing_link(path, temporary):
+        path.write_bytes(b"manual edits")
+        link(path, temporary)
+
+    monkeypatch.setattr(Path, "hardlink_to", racing_link)
+    for _ in range(2):
+        result = unique_cli(*request.argv)
+        assert result.returncode == 1 and "already exists" in result.stderr and not result.stdout
+        assert target.read_bytes() == b"manual edits"
+        assert not list(tmp_path.glob("*.part"))
+
+
+def test_multiple_lua_modules_need_a_fresh_directory(unique_cli, tmp_path):
+    args = ("unique", "export", "--format", "lua", "Widowhail", "Agnar")
+    rejected = unique_cli(*args)
+    assert rejected.returncode == 1 and "--output-dir" in rejected.stderr and not rejected.stdout
+    folder = tmp_path / "modules"
+    result = unique_cli(*args, "--output-dir", folder)
+    assert result.returncode == 0 and not result.stdout
+    assert {file.name for file in folder.iterdir()} == {"unique_Widowhail.lua", "unique_Agnar.lua"}
+    assert unique_cli(*args, "--output-dir", folder).returncode == 1
+
+
+def test_partial_directory_is_reported_instead_of_claiming_success(
+    unique_cli, tmp_path, monkeypatch
+):
+    folder = tmp_path / "drafts"
+    link = Path.hardlink_to
+
+    def stop_after_first(path, temporary):
+        if any(folder.glob("*.txt")):
+            raise OSError(28, "No space left on device")
+        link(path, temporary)
+
+    monkeypatch.setattr(Path, "hardlink_to", stop_after_first)
+    result = unique_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")
+    assert result.returncode == 1 and not result.stdout
+    assert "Export incomplete" in result.stderr and str(folder) in result.stderr
+    assert len(list(folder.glob("*.txt"))) == 1 and not list(folder.glob("*.part"))

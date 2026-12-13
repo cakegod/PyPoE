@@ -167,16 +167,6 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         selectors.add_argument("--game-mode", type=_enum_name, help="PoE 1 only, e.g. ruthless")
 
 
-class _MapSeries(argparse.Action):
-    """Do not let argparse silently replace an earlier series selector."""
-
-    def __call__(self, parser, namespace, values, option_string=None):
-        previous = getattr(namespace, self.dest, None)
-        if previous is not None and previous != values:
-            raise argparse.ArgumentError(self, "select one map series at a time")
-        setattr(namespace, self.dest, values)
-
-
 def add_exports(kinds: argparse._SubParsersAction) -> None:
     for kind, (help_text, _, _) in _SELECTORS.items():
         command = kinds.add_parser(
@@ -230,14 +220,12 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     series.add_argument(
         "--series",
         dest="map_series",
-        action=_MapSeries,
         metavar="NAME",
         help="Select a series by name (items or atlas only)",
     )
     series.add_argument(
         "--series-id",
         dest="map_series_id",
-        action=_MapSeries,
         metavar="ID",
         help="Select a series by ID (items or atlas only)",
     )
@@ -261,7 +249,13 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     unique.add_argument("--all", action="store_true", help="Export every unique in the snapshot")
     add_snapshot(unique)
     _output(unique, images=False)
-    unique.set_defaults(func=_pages, kind="unique", game=2)
+    unique.set_defaults(
+        func=_pages,
+        kind="unique",
+        game=2,
+        join_words=True,
+        find_hint="Find names with pypoe data uniques TEXT.",
+    )
 
     table = kinds.add_parser(
         "table",
@@ -499,22 +493,33 @@ def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, 
             yield page["out_file"], text() if callable(text) else text
 
 
-def _protect_snapshot(target: Path | None, snapshot: Path | None) -> None:
-    if target and snapshot and target.resolve() == snapshot:
-        raise ValueError("Choose an output file separate from the unique snapshot.")
+def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
+    if target is None:
+        return
+    for snapshot in snapshots:
+        if target.resolve() == snapshot or (
+            target.exists() and snapshot.exists() and target.samefile(snapshot)
+        ):
+            raise ValueError("Choose an output file separate from the unique snapshot.")
 
 
-def _pages(args: argparse.Namespace) -> int:
-    snapshot = getattr(args, "unique_file", None)
-    if snapshot is not None:
-        snapshot = snapshot.expanduser().resolve()
+def _pages(args: argparse.Namespace, *, overwrite: bool = True) -> int:
+    snapshots = set()
+    if args.kind == "unique":
+        from PyPoE.wiki.poe2.uniques import DATA_FILE
+
+        snapshots.add(DATA_FILE.resolve())
+        if args.unique_file is not None:
+            snapshots.add(args.unique_file.expanduser().resolve())
     if args.split:
         if args.output in (None, Path("-")):
             raise ValueError("--split needs a directory: -o DIR")
         args.output = output_directory(args.output)
     else:
         args.output = file_or_stdout(args.output)
-        _protect_snapshot(args.output, snapshot)
+        _protect_snapshots(args.output, snapshots)
+    if not overwrite and args.output and (args.output.exists() or args.output.is_symlink()):
+        raise ValueError(f"{args.output} already exists. Choose a new destination.")
     command = _command(args)
     image_dir = getattr(args, "images", None)
     image_format = getattr(args, "image_format", None)
@@ -549,7 +554,8 @@ def _pages(args: argparse.Namespace) -> int:
             "No matching export. Check the in-game or snapshot spelling and your filters."
         )
     if (lua_records or args.kind == "lua") and len(pages) > 1 and not args.split:
-        raise ValueError("This export produces multiple Lua modules. Use --split -o DIR.")
+        destination = "--split -o DIR" if overwrite else "--output-dir DIR"
+        raise ValueError(f"This export produces multiple Lua modules. Use {destination}.")
     if args.split:
         files = {}
         for index, (filename, text) in enumerate(_render(pages), 1):
@@ -561,14 +567,24 @@ def _pages(args: argparse.Namespace) -> int:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
             # Check every final filename before replacing the first draft.
             target = args.output / name
-            _protect_snapshot(target, snapshot)
+            _protect_snapshots(target, snapshots)
             if target.is_dir():
                 raise ValueError(f"Expected an output file, found a directory: {target}")
             files[key] = (target, text)
-        for target, text in files.values():
-            with text_output(target) as stream:
-                stream.write(text)
+        if not overwrite:
+            args.output.mkdir(parents=True, exist_ok=False)
+        try:
+            for target, text in files.values():
+                with text_output(target, overwrite=overwrite) as stream:
+                    stream.write(text)
+        except (OSError, ValueError, KeyboardInterrupt):
+            from PyPoE.support.diagnostics import Msg
+
+            console(f"Export incomplete. Check files in {args.output}.", msg=Msg.error)
+            raise
         console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
     else:
-        write_output((text.rstrip("\n") for _, text in _render(pages)), args.output)
+        write_output(
+            (text.rstrip("\n") for _, text in _render(pages)), args.output, overwrite=overwrite
+        )
     return 0

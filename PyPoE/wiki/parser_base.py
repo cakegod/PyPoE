@@ -5,6 +5,7 @@ import re
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from hashlib import md5
+from operator import getitem
 from pathlib import Path
 from types import ModuleType
 from typing import ClassVar
@@ -28,7 +29,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
 from PyPoE.support.settings import config
 from PyPoE.wiki.arguments import BuilderOptions
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.lua_tokens import format_template_module
 from PyPoE.wiki.selection import Row
@@ -121,7 +122,12 @@ class ParserPrimitives:
         return title.replace("_", "~").replace("~~~", "_~~_~~_")
 
     def _read_mod_stats(
-        self, mod: Row, excluded_stats: Iterable[object] = (), *, include_display: bool = False
+        self,
+        mod: Row,
+        excluded_stats: Iterable[object] = (),
+        *,
+        include_display: bool = False,
+        read_stat: Callable[[Row, str], GameIdSource | None] = getitem,
     ) -> tuple[list[str], list[StatValues]]:
         """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
         columns = mod.keys()
@@ -130,7 +136,7 @@ class ParserPrimitives:
             key = poe1 if poe1 in columns else poe2
             if key not in columns or low not in columns:
                 continue
-            stat = mod[key]
+            stat = read_stat(mod, key)
             if stat is None or stat in excluded_stats:
                 continue
             name = game_id(stat)

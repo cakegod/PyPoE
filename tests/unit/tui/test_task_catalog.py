@@ -141,9 +141,15 @@ def test_native_support_is_limited_to_real_preview_and_save_modes():
         (preview.argv[:2], "rows"): Effect.LOCAL_READ,
         (save.argv[:2], "save"): Effect.LOCAL_WRITE,
     }
+    verify = contract.build_verify(game=2, patch="1.2", cache_dir=Path("."))
+    assert {
+        (task.route, mode.id): mode.effect
+        for task in TASKS
+        for mode in task.modes
+        if mode.capability is Capability.VALIDATED_FORM
+    } == {(verify.argv[:2], "verify"): Effect.LOCAL_READ}
     for task in TASKS:
         for mode in task.modes:
-            assert mode.capability is not Capability.VALIDATED_FORM
             if mode.effect not in {Effect.LOCAL_READ, Effect.LOCAL_WRITE}:
                 assert mode.capability is Capability.CLI_ONLY
 

@@ -207,7 +207,14 @@ TASKS = (
         ("build", "verify"),
         "Verify a build",
         "Check a game cache for missing or damaged files.",
-        (Mode("verify", "Check without repairing.", Effect.LOCAL_READ, Capability.PENDING),),
+        (
+            Mode(
+                "verify",
+                "Check a local cache against its manifest.",
+                Effect.LOCAL_READ,
+                Capability.VALIDATED_FORM,
+            ),
+        ),
     ),
     Task(
         ("build", "download"),

@@ -85,8 +85,8 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("q", "f4")
             picker = app.screen
             assert isinstance(picker, browser.TaskBrowser)
-            assert app._task_views.keys() == tasks
-            assert "2 open here" in _visible(app)
+            assert app._task_views.keys() == tasks | {browser.TaskChoice("build-verify", "verify")}
+            assert "3 open here" in _visible(app)
             await pilot.press("f4", "ctrl+s", "f2", "f3")
             assert app.screen is picker
             picker.search.value = "unique find" if table else "table find"
@@ -209,3 +209,78 @@ def test_tasks_never_cover_a_job_readout_or_save_review(ui, tmp_path):
             assert app.screen is app._picker and "All tasks" in _visible(app)
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=12))
+
+
+@pytest.mark.parametrize("table", [False, True])
+def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_path, table):
+    from PyPoE.tui.build_verify import BuildVerify
+
+    apps, tables, _ = ui
+    calls = []
+    cancelled = asyncio.Event()
+    parent = tmp_path / "Fábio's local cache"
+    request = contract.build_verify(game=2, patch="1.2", cache_dir=parent, tables=("ItemClasses",))
+
+    async def run(argv, *, durable=False):
+        assert not durable
+        calls.append(argv)
+        if argv[:2] == ("build", "verify"):
+            if table:
+                try:
+                    await asyncio.Event().wait()
+                except asyncio.CancelledError:
+                    cancelled.set()
+                    return Result(0, b"stale response", b"")
+            return Result(0, b"selected tables verified: fixture", b"")
+        if argv[1] == "find":
+            output = b"ItemClasses.dat" if table else b"Widowhail"
+        else:
+            output = _rows() if table else b"Chosen"
+        return Result(0, output, b"")
+
+    app = (
+        tables.TableApp(contract, game=1, data_dir=tmp_path, language="French", runner=run)
+        if table
+        else apps.UniqueApp(contract, run)
+    )
+
+    async def exercise():
+        async with app.run_test(size=(50, 16)) as pilot:
+            host = app.screen
+            await pilot.press("q", "enter", "enter", "right")
+            original = app.body.content, app.replay.content, app.status.content
+            assert "Chosen" in _visible(app) and app.details.has_focus
+            await pilot.press("f4")
+            app.screen.search.value = "build verify"
+            await pilot.pause()
+            await pilot.press("enter", "enter", "enter")
+            form = app.screen
+            assert isinstance(form, BuildVerify) and form.game.has_focus
+            assert not (form.game.value or form.patch.value or form.parent_dir.value)
+            assert form.scope.pressed_index == -1 and len(calls) == 2
+            await pilot.press("f4", "ctrl+s", "f2", "f3")
+            assert app.screen is form
+            await pilot.press("2", "enter", "1", ".", "2", "enter")
+            form.parent_dir.value = str(parent)
+            await pilot.press("enter", "space", "tab")
+            form.tables.text = "ItemClasses"
+            await pilot.press("f5", "f4")
+            assert app.screen is form and "Selected tables only" in _visible(app)
+            assert len(calls) == 2
+            await pilot.press("enter", "f4", "ctrl+s", "left", "enter")
+            assert app.screen is form and calls[2:] == [request.argv]
+            await pilot.resize_terminal(40, 12)
+            if table:
+                assert "Esc Cancel" in _visible(app)
+            else:
+                assert "Selected tables verified" in _visible(app)
+            await pilot.press("escape")
+            assert cancelled.is_set() == table
+            assert form.tables.has_focus and "stale" not in str(form.text.content)
+            await pilot.press("escape")
+            assert app.screen is host and app.details.has_focus
+            assert (app.body.content, app.replay.content, app.status.content) == original
+            assert app.search_box.value == "q" and "Chosen" in _visible(app)
+            assert calls[2:] == [request.argv] and not parent.exists()
+
+    asyncio.run(exercise())

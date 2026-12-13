@@ -153,6 +153,7 @@ class PreviewApp(App[None]):
         self._task_views: dict[TaskChoice, Callable[[], None]] = {
             self.find_mode: self._focus_search,
             self.preview_mode: self._focus_preview,
+            TaskChoice("build-verify", "verify"): self._open_verify,
         }
         self._job: Worker[Reply] | None = None
         self._saving: asyncio.Task[None] | None = None
@@ -242,6 +243,11 @@ class PreviewApp(App[None]):
             view = self._task_views.get(choice)
             if view:
                 view()
+
+    def _open_verify(self) -> None:
+        from PyPoE.tui.build_verify import BuildVerify
+
+        self.push_screen(BuildVerify(runner=self._runner))
 
     def _focus_search(self) -> None:
         self.search_box.focus()

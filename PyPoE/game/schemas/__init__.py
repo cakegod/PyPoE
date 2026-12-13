@@ -4,6 +4,7 @@ import importlib
 import os
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
+from types import CodeType
 
 from PyPoE.game import constants
 from PyPoE.game.schemas.fields import Specification
@@ -24,6 +25,12 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
 
             return rewards_update if version >= (1, 0, 0, 2, 6) else specification
     return load(version=constants.VERSION.POE2)
+
+
+class _LocalSchemaLoader(SourceFileLoader):
+    def get_code(self, fullname: str) -> CodeType:
+        # Regenerating a candidate can leave both its size and .pyc timestamp unchanged.
+        return self.source_to_code(self.get_data(self.path), self.path)
 
 
 def load(
@@ -48,7 +55,7 @@ def load(
             module = importlib.reload(module)
     else:
         name = "_pypoe_custom_schema"
-        loader = SourceFileLoader(name, os.fspath(path))
+        loader = _LocalSchemaLoader(name, os.fspath(path))
         spec = spec_from_file_location(name, loader.path, loader=loader)
         if spec is None:
             raise ImportError(f"Could not load schema from {path}")

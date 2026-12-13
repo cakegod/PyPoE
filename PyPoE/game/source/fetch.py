@@ -163,8 +163,8 @@ def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str
     )
 
 
-def read_index(path: Path) -> Index:
-    index = Index()
+def read_index(path: Path, *, sparse_lookup: bool = False) -> Index:
+    index = Index(sparse_lookup=sparse_lookup)
     index.read(str(path))
     return index
 
@@ -250,8 +250,11 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     files: dict[str, FileDigest] = {}
     table_bundles: dict[str, str] = {}
     index_digest = manifest.files.get(Index.PATH) if manifest else None
+    # One table probes only a handful of paths. Still decode the entire index
+    # for validation, but don't sort millions of hashes for those few lookups.
+    single_table = names is not None and len(names) == 1
     if not force and index_digest and file_matches(index_path, index_digest):
-        index = read_index(index_path)
+        index = read_index(index_path, sparse_lookup=single_table)
         files[Index.PATH] = index_digest
     elif check:
         return _incomplete(request)
@@ -260,7 +263,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         index_path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(index_path) as temporary:
             download(base_url + "/" + index_path.name, temporary)
-            index = read_index(temporary)
+            index = read_index(temporary, sparse_lookup=single_table)
             files[Index.PATH] = FileDigest.from_file(temporary)
         if files[Index.PATH] != index_digest:
             manifest = None

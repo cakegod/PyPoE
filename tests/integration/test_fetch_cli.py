@@ -208,6 +208,24 @@ def test_full_request_reuses_partial_download_then_clears_the_marker(fetch_fixtu
     assert not cache_manifest.download_needed(root)
 
 
+def test_single_table_fetch_does_not_sort_the_entire_index(fetch_fixture, monkeypatch):
+    from PyPoE.game.storage.bundle import _FileLookup
+
+    run, _, calls, _ = fetch_fixture
+    build = Mock(wraps=_FileLookup.build)
+    monkeypatch.setattr(_FileLookup, "build", build)
+    assert run("--table", "ItemClasses") == 0
+    assert calls == ["_.index.bin", BUNDLE]
+    calls.clear()
+    # An alternate spelling misses the manifest key and must consult the index.
+    assert run("--table", "itemclasses", "--check") == 0
+    assert run("--table", "NoSuchTable", "--check") == 1
+    build.assert_not_called()
+    assert run("--check") == 0
+    build.assert_called_once()
+    assert calls == []
+
+
 def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
     run, root, calls, _ = fetch_fixture
     assert run("--check") == 1
@@ -223,9 +241,9 @@ def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypat
     index_reads = []
     read_index = fetch.read_index
 
-    def track_index(path):
+    def track_index(path, **kwargs):
         index_reads.append(path)
-        return read_index(path)
+        return read_index(path, **kwargs)
 
     monkeypatch.setattr(fetch, "read_index", track_index)
     calls.clear()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import re
 import shlex
@@ -16,7 +17,7 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.support.names import is_local_label
-from PyPoE.tui import wiki_card
+from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
 from PyPoE.tui.chrome import HeaderLine, resource_label
 from PyPoE.tui.infobox import render_infobox
@@ -180,6 +181,17 @@ class Browser(Screen[None]):
         self.search.focus()
         self.layout_panes()
         self.run_worker(self.load_names, group="names", exclusive=True)
+        if (
+            self.kind == "gem"
+            and self.app.gems
+            and self.app.published
+            and not self.app.session.offline
+        ):
+            from PyPoE.tui import gem_card
+
+            self.app.run_worker(
+                gem_card.warm(self.app.renderer), group="warm-card", exit_on_error=False
+            )
 
     async def load_names(self) -> None:
         source = self.source
@@ -197,7 +209,10 @@ class Browser(Screen[None]):
             try:
                 if key not in cache:
                     argv = source.find(kind)
-                    result = await self.app.runner(argv)
+                    if kind == "gem" and self.app.gems and source.build:
+                        result, _ = await self.app.gems.read(source)
+                    else:
+                        result = await self.app.runner(argv)
                     if result.returncode:
                         raise ValueError(_literal(result.stderr))
                     cache[key] = _names(result.stdout, 4096, valid=is_local_label)
@@ -225,7 +240,6 @@ class Browser(Screen[None]):
                 self.filter_names(0)
 
     def filter_names(self, index: int) -> None:
-        self.reset_preview()
         raw = self.search.value
         needle = raw.casefold().strip()
         self.filtered = [entry for entry in self.entries if needle in entry[1].casefold()]
@@ -261,16 +275,34 @@ class Browser(Screen[None]):
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
         if self.failures:
             status += " · Some names unavailable (F2)"
+        previous = getattr(self, "count_label", "")
         self.count_label = status
-        self.status.update(status)
         if count:
-            self.matches.highlighted = min(index, count - 1)
+            index = min(index, count - 1)
+            self.matches.highlighted = index
             self.matches.call_after_refresh(self.matches.scroll_to_highlight)
-            self.body.update("Select a result to preview it.")
             if needle:
+                if self.current == self.filtered[index]:
+                    # Refining the query often leaves the same gem at the top.
+                    # Keep its image and any pending read, updating only the count.
+                    if previous != status:
+                        from textual.content import Content
+
+                        current = self.status.content
+                        if isinstance(current, Content) and current.plain.startswith(previous):
+                            self.status.update(Content(status) + current[len(previous) :])
+                        elif isinstance(current, str) and current.startswith(previous):
+                            self.status.update(status + current[len(previous) :])
+                    return
                 self.select_preview()
-        else:
-            self.body.update("\n".join(self.failures) or "Try a different search.")
+                return
+        self.reset_preview()
+        self.status.update(status)
+        self.body.update(
+            "Select a result to preview it."
+            if count
+            else "\n".join(self.failures) or "Try a different search."
+        )
 
     def reset_preview(self) -> None:
         self.sequence += 1
@@ -336,12 +368,17 @@ class Browser(Screen[None]):
         kind, name = entry
         try:
             if not immediate:
-                await asyncio.sleep(0.25)
+                await asyncio.sleep(0.065 if kind == "gem" else 0.25)
             argv = self.source.export(kind, name)
             self.diagnostics = shlex.join(("pypoe", *argv))
-            result = await self.app.runner(argv)
+            icon = None
+            if kind == "gem" and self.app.gems:
+                result, icon = await self.app.gems.read(self.source, name)
+            else:
+                result = await self.app.runner(argv)
             if sequence != self.sequence:
                 return
+            self.icon_id = icon
             self.diagnostics += "\n\n" + _literal(result.stderr)
             if result.returncode:
                 raise ValueError(_literal(result.stderr) or f"CLI exit {result.returncode}")
@@ -388,7 +425,7 @@ class Browser(Screen[None]):
         if self.draft and not self.app.session.offline:
             extra += "F7 Wiki  "
             if self.picture is not None:
-                extra += "F8 Local  " if self.app.published else "F8 Published  "
+                extra += "F8 Text  " if self.app.published else "F8 Card  "
         if self.ready:
             extra += "Ctrl+S Export  " if self.table else "Ctrl+S Draft  "
         self.keys.update(extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
@@ -444,36 +481,87 @@ class Browser(Screen[None]):
         if not self.current or self.picture is None:
             return
         kind, _ = self.current
+        from PyPoE.wiki.poe2.article import article_fields
+
         cache = self.app.wiki_cards
+        fields = article_fields(self.draft) if kind == "gem" else {}
+        illustrated = bool(
+            fields.get("metadata_id", "").startswith("Metadata/") and fields.get("skill_id")
+        )
+        key = title
+        if illustrated:
+            digest = hashlib.sha256(self.draft.encode()).hexdigest()
+            key = f"gem-card-v3:{self.source.build}:{digest}:{self.icon_id}"
         try:
-            if title not in cache:
-                await asyncio.sleep(0.35)
-                self.status.update(f"{self.count_label} · Loading published wiki card…")
-                async with asyncio.timeout(25):
-                    png = await wiki_card.capture(title)
+            if illustrated and key not in cache:
+                saved = await asyncio.to_thread(preview_cache.get, key, days=1)
+                if saved and saved.startswith(b"\x89PNG"):
+                    if len(cache) >= 12:
+                        del cache[next(iter(cache))]
+                    cache[key] = saved
+            if key not in cache:
+                if not illustrated:
+                    await asyncio.sleep(0.35)
+                self.status.update(f"{self.count_label} · Loading card…")
+                async with asyncio.timeout(30):
+                    if illustrated:
+                        from PyPoE.tui import gem_card
+
+                        icon_id = self.icon_id
+                        if icon_id is None:
+                            request = self.source.gem_report(fields["metadata_id"])
+                            result = await self.app.runner(request.argv)
+                            icon_id = (
+                                gem_card.icon_path(fields, result.stdout)
+                                if not result.returncode
+                                else ""
+                            )
+                        png = await gem_card.capture(fields, icon_id, self.app.renderer)
+                        await asyncio.to_thread(preview_cache.put, key, png)
+                    else:
+                        png = await wiki_card.capture(title)
                 if len(cache) >= 12:
                     del cache[next(iter(cache))]
-                cache[title] = png
+                cache[key] = png
             if sequence != self.sequence or not self.app.published:
                 return
             # With both axes auto, textual-image shrinks tall cards to the
             # viewport height. Preserve native width and scroll vertically.
             from PIL import Image
 
-            with Image.open(io.BytesIO(cache[title])) as image:
-                self.picture.styles.width = max(1, round(image.width / self.app.cell_pixels))
-            self.picture.image = io.BytesIO(cache[title])
+            with Image.open(io.BytesIO(cache[key])) as image:
+                cols = max(1, round(image.width / (2 if illustrated else 1) / self.app.cell_pixels))
+            pixels = cache[key]
+            if illustrated and self.app.sixel_height:
+                from PyPoE.tui.gem_card import sixel_image
+
+                width = (
+                    min(cols, max(1, self.details.content_size.width - 1)) * self.app.cell_pixels
+                )
+                picture = await asyncio.to_thread(sixel_image, pixels, width, self.app.sixel_height)
+                if sequence != self.sequence or not self.app.published:
+                    return
+            else:
+                picture = io.BytesIO(pixels)
+            self.picture.styles.width = cols
+            self.picture.image = picture
             self.picture.display = True
             self.body.display = False
             self.details.scroll_home(animate=False)
+            label = "Gem card" if illustrated else "Published"
             self.status.update(
-                resource_label(kind, plain_text(title), prefix=f"{self.count_label} · Published: ")
+                resource_label(kind, plain_text(title), prefix=f"{self.count_label} · {label}: ")
             )
-            self.diagnostics += "\n\nPublished page (not the export): " + wiki_card.wiki_url(title)
+            if illustrated:
+                self.diagnostics += "\n\nLocal draft · PoE2DB artwork · PoE2Wiki Fontin fonts"
+            else:
+                self.diagnostics += "\n\nPublished page (not the export): " + wiki_card.wiki_url(
+                    title
+                )
         except (ValueError, RuntimeError, OSError, ImportError) as exc:
             if sequence == self.sequence:
                 self.show_local()
-                self.status.update(f"{self.count_label} · Local draft · Wiki unavailable (F2)")
+                self.status.update(f"{self.count_label} · Local draft · Card unavailable (F2)")
                 self.diagnostics += "\n\nWiki: " + plain_text(str(exc) or "Timed out")
 
     def render_row(self) -> None:

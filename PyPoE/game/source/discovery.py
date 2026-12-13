@@ -95,6 +95,11 @@ def resolve_data_root(
     if patch is not None:
         for path in _cached_roots(cache, patch):
             if has_data(path):
+                # PoE 2 validates the build when choosing its schema. PoE 1 has one layout.
+                if not poe2:
+                    from PyPoE.game.source.manifest import checked_manifest
+
+                    checked_manifest(path, patch)
                 return path
         raise FileNotFoundError(
             f"Patch {patch.value} not found in {cache}. Run: pypoe data download {patch.value}{game_flag}"

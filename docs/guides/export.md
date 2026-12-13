@@ -105,6 +105,8 @@ build such as 0.5.5.10, use `--patch 0.5.5.10`.
   a specific build, run
   `pypoe data download 3.30.0.9 --game 1` and then
   `pypoe export table ItemClasses --game 1 --patch 3.30.0.9 -o classes.json`.
+  If the cache has a `manifest.json`, it must be valid and match `--patch`.
+  Older caches without a manifest still work, but verify their build yourself.
 
 ## When something goes wrong
 

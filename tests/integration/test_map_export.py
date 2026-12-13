@@ -196,3 +196,37 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(map_patch, expor
         assert (
             str(item.get("metadata_id").value).strip() == f"Metadata/Items/Maps/{series_id}Arcade"
         )
+
+
+@pytest.mark.parametrize(
+    ("replacement", "error"),
+    [
+        (b"*missing.dds", "missing.dds"),
+        (b"*icon.dds", "Cyclic DDS alias:"),
+        (b"*second.dds", "Cyclic DDS alias:"),
+        (b"\x80\x00\x00\x00broken", "brotli"),
+    ],
+    ids=["missing-target", "self-link", "two-link-cycle", "broken-compression"],
+)
+def test_missing_or_unreadable_icon_preserves_previous_dds(
+    map_patch, poe1_tables, exporter_cli, tmp_path, replacement, error
+):
+    root, table = poe1_tables
+    table("ItemVisualIdentity", "QQ604x", ("FixtureIcon", "icon.dds"))
+    (root / "icon.dds").write_bytes(b"*target.dds")
+    (root / "second.dds").write_bytes(b"*icon.dds")
+    target = root / "target.dds"
+    target.write_bytes(b"DDS " + bytes(124))
+    args = ("export", "map", "Arcade Map", "--series-id", "Map", "--patch", map_patch)
+    images = tmp_path / "images"
+    first = exporter_cli(*args, "--images", images)
+    assert first.returncode == 0, first.stderr
+    [image] = (images / "img").glob("*.dds")
+    original = image.read_bytes()
+    assert original == target.read_bytes()
+
+    (root / "icon.dds").write_bytes(replacement)
+    repeat = exporter_cli(*args, "--images", images, "--quiet")
+    assert repeat.returncode == 1 and not repeat.stdout
+    assert image.read_bytes() == original
+    assert error in repeat.stderr and "recursion" not in repeat.stderr

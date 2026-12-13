@@ -35,11 +35,4 @@ class CdnFileSystem(FileSystem):
         return super().get_file(path)
 
     def dds(self, path: str) -> bytes:
-        seen = set()
-        while path.casefold() not in seen:
-            seen.add(path.casefold())
-            data = self.get_file(path)
-            if data[:1] != b"*":
-                return self.extract_dds(data)
-            path = data[1:].decode("utf-8")
-        raise ValueError(f"Cyclic DDS alias: {path}")
+        return self.extract_dds(self._dds_target(path))

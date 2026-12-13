@@ -280,9 +280,10 @@ class ParserPrimitives:
                 out_img.save(out_path.replace(".dds", parsed_args.convert_images))
                 console('Converted "%s" to png' % out_path)
         else:
+            # A missing alias target or failed decompression must not truncate an old icon.
+            texture = self.file_system.extract_dds(data)
             with open(out_path, "wb") as f:
-                f.write(self.file_system.extract_dds(data))
-
+                f.write(texture)
                 console('Wrote "%s"' % out_path)
 
 

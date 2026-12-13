@@ -26,16 +26,17 @@ if TYPE_CHECKING:
 
 # The positional terms are always exact in-game names. Other selectors get
 # explicit flags, so a name that happens to look like a row number isn't ambiguous.
+# Each entry provides the CLI help and the lazily imported module and parser.
 _SELECTORS = {
-    "item": "Base items",
-    "skill": "Skills and granted effects",
-    "mod": "Modifiers",
-    "passive": "Passive skills",
-    "area": "Areas",
-    "monster": "Monsters",
-    "ascendancy": "Ascendancies (PoE 2)",
-    "mastery": "Passive masteries (PoE 1)",
-    "incursion": "Incursion rooms (PoE 1)",
+    "item": ("Base items", "items", "ItemsParser"),
+    "skill": ("Skills and granted effects", "skills", "SkillParser"),
+    "mod": ("Modifiers", "mods", "ModParser"),
+    "passive": ("Passive skills", "passives", "PassiveSkillParser"),
+    "area": ("Areas", "areas", "AreaParser"),
+    "monster": ("Monsters", "monsters", "MonsterParser"),
+    "ascendancy": ("Ascendancies (PoE 2)", "ascendancies", "AscendancyParser"),
+    "mastery": ("Passive masteries (PoE 1)", "masteries", "MasteryParser"),
+    "incursion": ("Incursion rooms (PoE 1)", "incursion", "IncursionRoomParser"),
 }
 LUA_POE1 = {
     "ot": "OTStatsParser",
@@ -167,7 +168,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
 
 
 def add_exports(kinds: argparse._SubParsersAction) -> None:
-    for kind, help_text in _SELECTORS.items():
+    for kind, (help_text, _, _) in _SELECTORS.items():
         command = kinds.add_parser(
             kind,
             help=help_text,
@@ -356,6 +357,7 @@ def _selection(args: argparse.Namespace) -> str:
     args.start, args.end = args.rows or (0, None)
     if args.rows and not 0 <= args.start < args.end:
         raise ValueError("--rows needs 0 <= START < STOP")
+    filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
         for key in (
@@ -366,8 +368,8 @@ def _selection(args: argparse.Namespace) -> str:
             "generation_type",
             "game_mode",
         )
-    ) or (getattr(args, "re_id", None) and args.kind not in {"passive", "mastery"})
-    if args.all and (by_filter or getattr(args, "re_id", None)):
+    ) or (filter_id and args.kind not in {"passive", "mastery"})
+    if args.all and (by_filter or filter_id):
         raise ValueError("Filters select matching records directly; remove --all")
     if by_filter and (args.name or args.id or args.rows):
         raise ValueError("These filters cannot be combined with names, --id or --rows")
@@ -380,7 +382,7 @@ def _selection(args: argparse.Namespace) -> str:
         return "by_id"
     if args.name:
         return "by_name"
-    if args.rows or args.all or getattr(args, "re_id", None):
+    if args.rows or args.all or filter_id:
         return "by_rowid"
     raise ValueError("Give a name or choose a selection such as --id, --rows or --all")
 
@@ -412,10 +414,11 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
             return BuilderCommand(builder, builder.main)
         module, cls, action = "lua", LUA_POE1[args.module], "main"
     elif kind == "map":
-        if args.map_kind != "item" and args.format:
-            raise ValueError("--format only applies to map items")
-        if args.map_kind != "item" and (args.name or args.all):
-            raise ValueError("Map names and --all are only accepted when exporting map items")
+        if args.map_kind != "item":
+            if args.format:
+                raise ValueError("--format only applies to map items")
+            if args.name or args.all:
+                raise ValueError("Map names and --all are only accepted when exporting map items")
         module, cls = "maps", "MapsParser"
         action = {
             "item": "export_maps",
@@ -423,22 +426,9 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
             "atlas": "export_atlas_nodes",
         }[args.map_kind]
     else:
-        module, cls = {
-            "item": ("items", "ItemsParser"),
-            "skill": ("skills", "SkillParser"),
-            "mod": ("mods", "ModParser"),
-            "area": ("areas", "AreaParser"),
-            "monster": ("monsters", "MonsterParser"),
-            "ascendancy": ("ascendancies", "AscendancyParser"),
-            "passive": (
-                "passives",
-                "AlternatePassiveSkillParser"
-                if getattr(args, "alternate", False)
-                else "PassiveSkillParser",
-            ),
-            "mastery": ("masteries", "MasteryParser"),
-            "incursion": ("incursion", "IncursionRoomParser"),
-        }[kind]
+        _, module, cls = _SELECTORS[kind]
+        if kind == "passive" and getattr(args, "alternate", False):
+            cls = "AlternatePassiveSkillParser"
         action = _selection(args)
     if kind == "mod":
         limits = import_module(f"PyPoE.game.constants.poe{game}")
@@ -521,9 +511,10 @@ def _pages(args: argparse.Namespace) -> int:
             name = page_filename(filename, f"page-{index}.wiki")
             if lua_records:
                 name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
-            if name.casefold() in files:
+            key = name.casefold()
+            if key in files:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
-            files[name.casefold()] = (name, text)
+            files[key] = (name, text)
         for name, text in files.values():
             with text_output(args.output / name) as stream:
                 stream.write(text)

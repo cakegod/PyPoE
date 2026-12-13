@@ -1272,23 +1272,9 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 page = self._process_name_conflicts(infobox, base_item_type, self.lang)
                 if page is None:
                     continue
-                if self.lang != "English" and parsed_args.english_file_link:
-                    icon = self._process_name_conflicts(infobox, base_item_type, "English")
-                    if cls_id == "DivinationCard":
-                        key = "card_art"
-                    else:
-                        key = "inventory_icon"
-
-                    if icon:
-                        infobox[key] = icon
-                    else:
-                        infobox[key] = self.english_reader["BaseItemTypes.dat64"][
-                            base_item_type.rowid
-                        ]["Name"]
-
-                inventory_icon = infobox.get("inventory_icon") or page
-                if ":" in inventory_icon:
-                    infobox["inventory_icon"] = inventory_icon.replace(":", "")
+                icon_name = self._inventory_icon_name(
+                    infobox, base_item_type, cls_id, page, parsed_args
+                )
 
                 cond = ItemWikiCondition(
                     data=infobox,
@@ -1333,10 +1319,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
                     self._write_dds(
                         data=self.file_system.get_file(ddsfile),
-                        out_path=os.path.join(
-                            self._img_path,
-                            (infobox.get("inventory_icon") or page) + " inventory icon.dds",
-                        ),
+                        out_path=os.path.join(self._img_path, icon_name + " inventory icon.dds"),
                         parsed_args=parsed_args,
                         process=self._get_icon_process(infobox, base_item_type),
                     )

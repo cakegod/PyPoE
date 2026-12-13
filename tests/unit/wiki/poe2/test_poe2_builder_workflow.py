@@ -10,6 +10,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
@@ -143,6 +144,25 @@ def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, mo
     assert "|inherent_skill1_id = FixtureSpellPlayer" in normalized
     assert "|inherent_skill1_max_level = 20" in normalized
     assert "inherent_skill1_min_level" not in normalized
+
+
+@pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
+def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, english, icon):
+    source, args = release_jobs()[0].open(item_data, english_file_link=english)
+    source.lang = Language("French")
+    item = item_data.rr[source.table_name][0]
+    art = {"DDSFile": "icon.dds", "Composition": None}
+    item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art, ItemVisualIdentityKey=art)
+    source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
+    source._titles = ItemTitles(suffixes={}, pages={"English": {item["Id"]: "Star:Staff"}})
+    (tmp_path / "icon.dds").write_bytes(b"fixture")
+    args.store_images = True
+    args.convert_images = "md5sum"
+
+    [page] = source.export(args, [item])
+    assert page.candidates[0].title == "Sceptre:Étoilé"
+    assert f"|inventory_icon = {icon}" in page.render()
+    assert (tmp_path / "img" / f"{icon} inventory icon.md5sum").is_file()
 
 
 def test_standalone_uniques_needs_no_game_data(exporter_cli):

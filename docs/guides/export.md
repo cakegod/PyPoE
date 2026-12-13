@@ -79,9 +79,19 @@ pypoe export table --all --compact -o all-tables.json
 
 `data tables` searches the built-in layouts offline. A specific game build
 can omit some of those tables. Use `--objects` for a field name on every
-value, or omit it for smaller rows with a separate header. `--all` exports
-all known tables present locally. Add `--compact` to save disk space by
-removing indentation and line breaks. It keeps all the same values.
+value, or omit it for smaller rows with a separate header. Add `--compact`
+to remove indentation and line breaks without changing values.
+
+`--all` skips schema tables absent from the selected data. If the index
+lists a table but its bundle is missing, the export stops rather than
+writing a partial result. Without an index, PyPoE cannot tell whether
+your loose files are complete.
+
+After a `--table` download, export the downloaded tables by name instead.
+To check a full cache offline, run `pypoe data download BUILD --check`
+with the same build, game and cache parent. If incomplete, the check
+prints a repair command. Run it without `--check` only when you want to
+download missing data.
 
 Each table has one output name. An exact client path takes precedence over
 a bare table name. To compare two versions of the same table, export each

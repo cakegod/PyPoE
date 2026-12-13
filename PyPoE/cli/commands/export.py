@@ -276,7 +276,9 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         help="Table names or exact client paths (one path per table)",
     )
     table.add_argument(
-        "--all", action="store_true", help="Export every schema table present locally"
+        "--all",
+        action="store_true",
+        help="Export all known tables in the build. Missing indexed bundles stop the export.",
     )
     table.add_argument(
         "--format",

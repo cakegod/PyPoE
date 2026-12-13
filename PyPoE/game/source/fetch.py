@@ -169,16 +169,36 @@ def read_index(path: Path) -> Index:
     return index
 
 
-def _incomplete(request: FetchRequest) -> ExitCode:
-    command = ["pypoe", "data", "download", request.patch.value]
-    if request.game is FetchGame.POE1:
+def _download_command(
+    game: FetchGame, patch: PatchVersion, cache_root: Path, tables: Iterable[str] = ()
+) -> str:
+    command = ["pypoe", "data", "download", patch.value]
+    if game is FetchGame.POE1:
         command.extend(["--game", "1"])
-    if request.cache_root.absolute() != request.game.cache_root.absolute():
-        command.extend(["--cache", str(request.cache_root)])
-    for name in request.tables or ():
+    if cache_root.absolute() != game.cache_root.absolute():
+        command.extend(["--cache", str(cache_root)])
+    for name in tables:
         command.extend(["--table", name])
+    return shlex.join(command)
+
+
+def cache_check_command(game: FetchGame, cache: Path) -> str | None:
+    """Only suggest a check if it will target this exact PyPoE cache."""
+    try:
+        manifest = load_manifest(cache / "manifest.json")
+    except OSError:
+        return None
+    if not manifest or manifest.patch.value != cache.name or Index.PATH not in manifest.files:
+        return None
+    return _download_command(game, manifest.patch, cache.parent) + " --check"
+
+
+def _incomplete(request: FetchRequest) -> ExitCode:
+    command = _download_command(
+        request.game, request.patch, request.cache_root, request.tables or ()
+    )
     print(
-        f"cache incomplete: {request.cache}\nRepair this build without --check:\n  {shlex.join(command)}",
+        f"cache incomplete: {request.cache}\nRepair this build without --check:\n  {command}",
         file=sys.stderr,
     )
     return ExitCode.FAILURE

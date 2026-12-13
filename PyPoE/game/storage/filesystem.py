@@ -9,7 +9,11 @@ from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.ggpk import FileRecord as GGPKFileRecord
 from PyPoE.game.storage.ggpk import GGPKFile
 
-__all__ = ["FileSystem"]
+__all__ = ["FileSystem", "MissingBundleError"]
+
+
+class MissingBundleError(OSError):
+    """The index lists a file but its bundle is unavailable, not a lookup miss."""
 
 
 class FileSystemNode(AbstractFileSystemNode):
@@ -120,7 +124,7 @@ class FileSystem:
                             source = os.path.join(self.root_path, fr.bundle.ggpk_path)
                         fr.bundle.read(source, decompress=False)
                 except FileNotFoundError as exc:
-                    raise OSError(
+                    raise MissingBundleError(
                         f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
                     ) from exc
                 return fr.get_file()

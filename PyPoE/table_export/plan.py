@@ -84,7 +84,7 @@ def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
     from tqdm import tqdm
 
     from PyPoE.game.formats.dat import DatFile
-    from PyPoE.game.storage.filesystem import FileSystem
+    from PyPoE.game.storage.filesystem import FileSystem, MissingBundleError
 
     console(f"Reading DAT tables from {data_root}")
     sequel = plan.specification.sequel
@@ -105,6 +105,20 @@ def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
                 raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
             skipped += 1
             continue
+        except MissingBundleError as exc:
+            if plan.require_all_tables:
+                raise
+            hint = (
+                "--all requires the bundles for every indexed table in the schema. "
+                "For a partial cache, export the downloaded tables by name."
+            )
+            # A full cache check covers default tables, not localized data or a GGPK.
+            if plan.language == "English" and file_system.ggpk is None:
+                from PyPoE.game.source.fetch import FetchGame, cache_check_command
+
+                if check := cache_check_command(FetchGame(sequel), data_root):
+                    hint += f"\nCheck this cache offline:\n  {check}"
+            raise DatExportError(f"{exc}. {hint}") from exc
         reader = DatFile(table.key, plan.specification).read(
             data, use_dat_value=False, x64=table_is_64bit(file_path)
         )

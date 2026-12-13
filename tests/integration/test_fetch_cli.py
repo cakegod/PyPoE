@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shlex
 import struct
 from unittest.mock import Mock
 
@@ -316,6 +317,114 @@ def retry_cache(fetch_fixture, monkeypatch):
 
     monkeypatch.setattr(fetch, "poe2_tables", sample)
     return fetch_fixture
+
+
+@pytest.fixture
+def partial_table_cache(fetch_fixture, monkeypatch):
+    """The index lists two tables, but only the first bundle was requested."""
+    from PyPoE.game import schemas
+    from PyPoE.game.schemas.fields import Specification
+    from PyPoE.game.storage.bundle import fnv1a_64
+
+    run, root, calls, downloads = fetch_fixture
+    # Keep one schema table absent from the index, without probing the whole game.
+    schema = schemas.load_for_poe2_patch(root.name)
+    sample = Specification(2, {k: schema[k] for k in ("ItemClasses.dat", "Stats.dat", "Words.dat")})
+    monkeypatch.setattr(schemas, "load_for_poe2_patch", lambda patch: sample)
+    downloads[STAT_BUNDLE] = _bundle(RAW_DAT)
+    downloads["_.index.bin"] = _bundle(
+        struct.pack("<II4sI", 2, 4, b"test", len(RAW_DAT))
+        + struct.pack("<I5sI", 5, b"stats", len(RAW_DAT))
+        + struct.pack("<IQIII", 2, 0xA6871C8FFA4A0449, 0, 0, len(RAW_DAT))
+        + struct.pack("<QIII", fnv1a_64(b"data/stats.datc64++"), 1, 0, len(RAW_DAT))
+        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
+        + _bundle(b"\0")
+    )
+    cache = root.parent / "custom cache"
+    assert run("--cache", str(cache), "--table", "ItemClasses") == 0
+    calls.clear()
+    return cache / root.name, calls
+
+
+@pytest.mark.parametrize("destination", ["stdout", "json", "parquet"])
+def test_bulk_export_stops_before_publishing_a_partial_table_set(
+    partial_table_cache, exporter_cli, tmp_path, destination
+):
+    root, calls = partial_table_cache
+    output = tmp_path / "output"
+    options = ()
+    if destination == "parquet":
+        pytest.importorskip("pyarrow.parquet")
+        output.mkdir()
+        (output / "ItemClasses.parquet").write_bytes(b"previous export")
+        options = ("--format", "parquet", "-o", output)
+    elif destination == "json":
+        output.write_bytes(b"previous export")
+        options = ("-o", output)
+
+    partial = exporter_cli("export", "table", "--data-dir", root, "--quiet", "--all", *options)
+    assert partial.returncode == 1 and not partial.stdout
+    assert STAT_BUNDLE in partial.stderr and "Stats.datc64" in partial.stderr
+    assert "--all" in partial.stderr and "by name" in partial.stderr
+    assert not calls
+    if destination == "parquet":
+        assert {file.name: file.read_bytes() for file in output.iterdir()} == {
+            "ItemClasses.parquet": b"previous export"
+        }
+    elif destination == "json":
+        assert output.read_bytes() == b"previous export"
+
+
+@pytest.mark.parametrize("case", ["relocated", "localized"])
+def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
+    partial_table_cache, exporter_cli, case
+):
+    root, calls = partial_table_cache
+    options = ()
+    if case == "relocated":
+        root = root.rename(root.with_name("relocated"))
+    else:
+        options = ("--language", "French")
+    result = exporter_cli("export", "table", "--all", "--data-dir", root, *options)
+    assert result.returncode == 1 and not result.stdout
+    assert "by name" in result.stderr and "pypoe data download" not in result.stderr
+    assert not calls
+
+
+def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
+    partial_table_cache, exporter_cli
+):
+    root, calls = partial_table_cache
+    args = ("export", "table", "--data-dir", root, "--quiet")
+    named = exporter_cli(*args, "ItemClasses")
+    assert named.returncode == 0 and not calls
+    assert [row["filename"] for row in json.loads(named.stdout)] == ["ItemClasses.dat"]
+
+    partial = exporter_cli(*args, "--all")
+    assert partial.returncode == 1 and not calls
+    command = shlex.split(partial.stderr.splitlines()[-1])
+    assert command == [
+        "pypoe",
+        "data",
+        "download",
+        root.name,
+        "--cache",
+        str(root.parent),
+        "--check",
+    ]
+    check = exporter_cli(*command[1:])
+    assert check.returncode == 1 and not calls
+    repair = shlex.split(check.stderr.splitlines()[-1])
+    assert repair == command[:-1]
+    assert exporter_cli(*repair[1:]).returncode == 0
+    assert calls == [STAT_BUNDLE]
+    complete = exporter_cli(*args, "--all")
+    assert complete.returncode == 0, complete.stderr
+    assert [row["filename"] for row in json.loads(complete.stdout)] == [
+        "ItemClasses.dat",
+        "Stats.dat",
+    ]
+    assert calls == [STAT_BUNDLE]
 
 
 @pytest.fixture

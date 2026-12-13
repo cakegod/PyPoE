@@ -408,6 +408,23 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
         return match.string.format_string(match.values, match.is_range, use_placeholder)
 
 
+def _show_plus(spec: str, value: QuantifiedScalar) -> bool:
+    return "+" in spec and isinstance(value, (int, float)) and value > 0
+
+
+@dataclass(slots=True)
+class _ClientRange:
+    """Let each ClientStrings placeholder choose its sign, not its own range notation."""
+
+    text: str
+    upper: QuantifiedScalar
+
+    def __format__(self, spec: str) -> str:
+        if spec not in ("", "d", "+", "+d"):
+            raise ValueError(f"Unsupported ClientStrings range format: {spec!r}")
+        return "+" + self.text if _show_plus(spec, self.upper) else self.text
+
+
 class TranslationString(TranslationReprMixin[TranslationLanguage]):
     """
     Representation of a single translation string. Each string comes with
@@ -554,11 +571,7 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
 
             pieces.append(self.strings[i])
             signed_value = value[1] if isinstance(value, tuple) else value
-            if (
-                "+" in self.tags_types[i]
-                and isinstance(signed_value, (int, float))
-                and signed_value > 0
-            ):
+            if _show_plus(self.tags_types[i], signed_value):
                 pieces.append("+")
 
             if use_placeholder is True:
@@ -582,9 +595,15 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
         # allows us to use a client string for the stat description.
         # This requires data dependent quantifiers to be installed.
         if "custom_client_string" in extra_strings:
-            # TODO: This error handling is not very useful for tracking down problems
+            # Keep scalar formatting and escaped braces, but never render a Python tuple.
+            arguments = [
+                _ClientRange(fmt.range_format(value, custom_formatter), value[1])
+                if isinstance(value, tuple)
+                else value
+                for value, fmt in zip(quantified, formats, strict=True)
+            ]
             try:
-                string = extra_strings["custom_client_string"].format(*quantified)
+                string = extra_strings["custom_client_string"].format(*arguments)
             except IndexError:
                 warnings.warn(
                     "Client string format expects more values than were given. Check custom descriptions file.",

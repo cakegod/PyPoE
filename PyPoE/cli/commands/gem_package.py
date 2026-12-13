@@ -124,12 +124,13 @@ def export_gem_package(args: argparse.Namespace) -> int:
 
         for data in selected:
             skill_id = data.get("skill_id")
+            # Bound gems omit the runtime ": {0}" suffix from their display name.
             variant = next(
                 (
                     v
                     for v in variants
                     if game_id(v["GrantedEffect"]) == skill_id
-                    and (v["Name"] or base["Name"]) == data["name"]
+                    and game_id(v) == data.get("gem_effect_id")
                 ),
                 None,
             )

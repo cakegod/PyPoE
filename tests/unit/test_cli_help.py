@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.data_paths import DEFAULT_BUILD
 from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.game.source.builds import DEFAULT_BUILD
 
 
 def test_guide_commands_parse_with_the_default_build():

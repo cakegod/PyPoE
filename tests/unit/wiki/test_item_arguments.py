@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.cli.export import _command
+from PyPoE.cli.commands.export import _command
 from PyPoE.cli.frontend import _parser
 from PyPoE.wiki.selection import ItemSelection
 

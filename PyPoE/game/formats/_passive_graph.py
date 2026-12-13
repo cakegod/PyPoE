@@ -4,9 +4,9 @@ import struct
 import warnings
 from collections.abc import Sequence
 
-from PyPoE.cli.console import console
 from PyPoE.game.formats.common import AbstractFileReadOnly
 from PyPoE.game.formats.dat import DatFile, IndexResult, RelationalReader, Table
+from PyPoE.support.diagnostics import console
 from PyPoE.support.mixins import ReprMixin
 
 PSG_COL = "PassiveSkillGraphId"

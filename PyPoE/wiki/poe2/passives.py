@@ -5,13 +5,13 @@ from argparse import Namespace
 from functools import cached_property
 from typing import ClassVar
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page import ExporterResult
+from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
 
 __all__ = []

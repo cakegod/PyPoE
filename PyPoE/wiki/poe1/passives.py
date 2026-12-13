@@ -3,9 +3,9 @@ import posixpath
 import re
 import warnings
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph import PSGFile
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser

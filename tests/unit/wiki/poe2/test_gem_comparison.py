@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.wiki.poe2.gem_comparison import (
+from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
     Record,
     compare_audits,
@@ -102,8 +102,8 @@ def test_bad_or_incompatible_baselines_fail_closed():
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets():
     from collections import Counter
 
-    from PyPoE.cli.gem_audit import GemBuild
-    from PyPoE.cli.release_build import Inventory
+    from PyPoE.cli.release_inventory import Inventory
+    from PyPoE.wiki.poe2.gems.projection import GemBuild
 
     prior = record()
     internal = record()

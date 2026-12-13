@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 from mwparserfromhell import parse
 
-from PyPoE.wiki.poe2.gem_comparison import projection_fields
-from PyPoE.wiki.poe2.gem_infobox import compact_gem
-from PyPoE.wiki.poe2.gem_review import merge_gem, review_article
+from PyPoE.wiki.poe2.gems.comparison import projection_fields
+from PyPoE.wiki.poe2.gems.infobox import compact_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.publishing.article_review import merge_gem, review_article
 
 FALLING_THUNDER = "Metadata/Items/Gems/SkillGemFallingThunder"
 FIXTURE = Path(__file__).parent / "fixtures" / "falling_thunder_legacy.wiki"

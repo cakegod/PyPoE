@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from PyPoE import __version__
-from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.storage.bundle import Index
 
 REPO = Path(__file__).resolve().parents[2]

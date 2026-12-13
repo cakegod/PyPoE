@@ -9,8 +9,6 @@ from functools import partial
 from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
-from PyPoE.cli.console import Msg, console
-from PyPoE.cli.data_paths import resolve_data_root
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
@@ -24,8 +22,10 @@ from PyPoE.game.formats.translations import (
 )
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id

@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from typing import cast
 
-from PyPoE.cli import card_art as command
+from PyPoE.cli import cdn_filesystem as command
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
 

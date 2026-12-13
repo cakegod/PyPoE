@@ -1,15 +1,15 @@
-from argparse import Namespace
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import Mock
 
-from PyPoE.cli import gem_audit
-from PyPoE.cli.gem_audit import _missing_fields, check_progression, check_stats
+from PyPoE.cli.commands import gem_audit
 from PyPoE.game.formats.dat import DatRecord
-from PyPoE.wiki.poe2.gem_review import article_fields
+from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.gems import checks, projection
+from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.items import ItemWikiCondition
-from PyPoE.wiki.poe2.page import PageResult
+from PyPoE.wiki.poe2.page_results import PageResult
 
 
 def row(**fields: object) -> DatRecord:
@@ -37,29 +37,43 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": {12: gems}}),
         "BaseItemTypes.dat64": [base],
     }
-    args = Namespace()
-    builder.build.return_value = [
-        PageResult(
-            ItemWikiCondition(
-                {
-                    "metadata_id": base["Id"],
-                    "name": "Shared",
-                    "class_id": cls,
-                    "skill_id": "SharedPlayer",
-                    "gem_format": 3,
-                    "gem_effect_id": key,
-                },
-                args,
+
+    def render(source, options, bases):
+        assert bases == [base]
+        assert options.gem_inventory and options.include_gems and not options.store_images
+        options.skill_diagnostics["test"] += 1
+        return [
+            PageResult(
+                ItemWikiCondition(
+                    {
+                        "metadata_id": base["Id"],
+                        "name": "Shared",
+                        "class_id": cls,
+                        "skill_id": "SharedPlayer",
+                        "gem_format": 3,
+                        "gem_effect_id": key,
+                    },
+                    options,
+                )
             )
-        )
-        for key in ("A", "B")
-    ]
-    monkeypatch.setattr(gem_audit, "BuilderCommand", lambda *a: builder)
-    monkeypatch.setattr(gem_audit, "_variant_findings", lambda *a: [])
-    build = gem_audit.project_gems(Mock(), args)
+            for key in ("A", "B")
+        ]
+
+    builder.build.side_effect = render
+    monkeypatch.setattr(projection, "BuilderCommand", lambda *a: builder)
+    monkeypatch.setattr(projection, "variant_findings", lambda *a: [])
+    on_export = Mock()
+    build = projection.project_gems(Mock(), on_export=on_export)
     builder.open.assert_called_once()
     builder.build.assert_called_once()
     assert build.counts == {"checked": 2}
+    assert build.rendering_warnings == 1
+    on_export.assert_called_once_with(
+        base["Id"],
+        "Shared",
+        {"shared"},
+        "\n\n".join(build.text[base["Id"], key] for key in ("A", "B")),
+    )
     for data in build.records:
         assert data["variant"] in {"A", "B"}
         text = build.text[data["id"], data["variant"]]
@@ -120,9 +134,9 @@ def test_audit_round_trips_aligned_rows_and_retains_zero():
         "gem_description": "Prototype [Attack|Attacks]",
     }
     fields = article_fields(format_item_infobox(record))
-    assert _missing_fields(record, fields) == []
+    assert missing_fields(record, fields) == []
     fields["gem_levels"] = fields["gem_levels"].replace("0", "")
-    assert _missing_fields(record, fields) == ["gem_levels"]
+    assert missing_fields(record, fields) == ["gem_levels"]
 
 
 def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions():
@@ -224,8 +238,8 @@ def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, caps
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(gem_audit, "pinned_index_sha256", lambda *_: "a" * 64)
-    build = gem_audit.GemBuild([], {}, Counter(error=1), 0)
-    monkeypatch.setattr(gem_audit, "project_gems", lambda *_: build)
+    build = projection.GemBuild([], {}, Counter(error=1), 0)
+    monkeypatch.setattr(gem_audit, "project_gems", lambda *_, **options: build)
     assert main_cli(["gem", "check", "--data-dir", ".", "-o", "-"]) == 1
     out, err = capsys.readouterr()
     assert json.loads(out)["counts"] == {"error": 1}
@@ -242,12 +256,12 @@ def test_internal_status_uses_client_identity_and_primary_text_only():
             AdditionalGrantedEffects=[row(ActiveSkill=row(Description="[DNT-UNUSED]"))],
         )
 
-    assert gem_audit._internal_reason(variant("DoLiterallyNothingPlayer")) == "Placeholder effect"
-    assert gem_audit._internal_reason(variant("UnusablePlayer")) == "Removed skill"
-    assert gem_audit._internal_reason(variant("PlaytestSpell")) == "Playtest skill"
-    assert gem_audit._internal_reason(variant(description="[DNT-UNUSED] Internal"))
-    assert gem_audit._internal_reason(variant(support_text="[DNT] Description"))
-    assert gem_audit._internal_reason(variant(description="Trigger a spell")) is None
+    assert checks.internal_reason(variant("DoLiterallyNothingPlayer")) == "Placeholder effect"
+    assert checks.internal_reason(variant("UnusablePlayer")) == "Removed skill"
+    assert checks.internal_reason(variant("PlaytestSpell")) == "Playtest skill"
+    assert checks.internal_reason(variant(description="[DNT-UNUSED] Internal"))
+    assert checks.internal_reason(variant(support_text="[DNT] Description"))
+    assert checks.internal_reason(variant(description="Trigger a spell")) is None
 
 
 def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values():
@@ -304,12 +318,12 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
 
 def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose():
     fields = {"skill_section1_text": "Supported Skills have 10% chance to Freeze"}
-    assert gem_audit.check_description(fields, "") == []
-    assert gem_audit.check_description({"skill_section1_name": "Support"}, "") == [
+    assert checks.check_description(fields, "") == []
+    assert checks.check_description({"skill_section1_name": "Support"}, "") == [
         {"severity": "review", "check": "no_description"}
     ]
-    (error,) = gem_audit.check_description(fields, "Supports any Skill.")
+    (error,) = checks.check_description(fields, "Supports any Skill.")
     assert error["severity"] == "error"
     assert error["check"] == "wrong_description"
     fields["gem_description"] = "One<br>Two"
-    assert gem_audit.check_description(fields, "One\r\nTwo") == []
+    assert checks.check_description(fields, "One\r\nTwo") == []

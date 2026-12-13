@@ -1,15 +1,14 @@
 """Batching must leave the public JSON shape, escaping and indentation unchanged."""
 
 import json
-from argparse import Namespace
 from io import StringIO
 
 import pytest
 
 from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
-from PyPoE.table_export.command import LoadedTable, TableRequest
-from PyPoE.table_export.json import _BATCH_ROWS, _write_tables
+from PyPoE.table_export.json import _BATCH_ROWS, JsonOptions, write_tables
+from PyPoE.table_export.plan import LoadedTable, TableRequest
 
 
 @pytest.mark.parametrize("by_name", [False, True])
@@ -44,14 +43,14 @@ def test_json_matches_standard_encoder_across_batches(by_name, ascii_only, compa
                 "record_length": 0,
             }
         )
-    args = Namespace(
+    args = JsonOptions(
         ascii=ascii_only,
         objects=by_name,
         compact=compact,
         virtual_fields=True,
         record_length=True,
     )
-    assert _write_tables(output.write, tables, args) == len(tables)
+    assert write_tables(output.write, tables, args) == len(tables)
     assert output.getvalue() == json.dumps(
         expected,
         ensure_ascii=ascii_only,

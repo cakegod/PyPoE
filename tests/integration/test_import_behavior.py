@@ -36,7 +36,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
                 assert warnings.filters == filters
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
 
-                from PyPoE.cli import settings
+                from PyPoE.support import settings
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
                 assert settings.config.filename is None
                 assert not settings.config.option
@@ -54,3 +54,26 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
     assert [path.read_bytes() for path in files if path.is_file()] == existing
     if not invalid_config:
         assert files == []
+
+
+def test_game_and_gem_libraries_do_not_load_cli_or_publisher():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            textwrap.dedent("""\
+                import sys
+                from PyPoE.game.source import builds, discovery, fetch, manifest
+                from PyPoE.table_export import json, parquet, plan
+                from PyPoE.wiki.poe2.gems import checks, comparison, projection, source
+
+                assert 'PyPoE.cli' not in sys.modules
+                assert 'PyPoE.wiki.poe2.publishing' not in sys.modules
+                assert 'pyarrow' not in sys.modules
+                """),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

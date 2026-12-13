@@ -4,18 +4,18 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.cli.settings import config
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.settings import config
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.builders import release_jobs
-from PyPoE.wiki.poe2.page import PageResult
+from PyPoE.wiki.poe2.page_results import PageResult
 
 
 class ItemRow(dict):
@@ -207,8 +207,9 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
 
 
 def test_uncut_gem_inventory_round_trips_without_progression(item_data):
-    from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT, GEM_TABLES
-    from PyPoE.wiki.poe2.gem_review import article_fields, review_article
+    from PyPoE.wiki.poe2.article import article_fields
+    from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
+    from PyPoE.wiki.poe2.publishing.article_review import review_article
 
     base = item_data.rr["BaseItemTypes.dat64"][0]
     base.update(

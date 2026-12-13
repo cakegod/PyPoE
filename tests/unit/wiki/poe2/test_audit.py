@@ -6,9 +6,9 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki.poe2 import audit
-from PyPoE.wiki.poe2.update_api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.poe2.wiki_snapshot import SnapshotWiki, import_wiki, read_snapshot
+from PyPoE.wiki.poe2.publishing import audit
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki, import_wiki, read_snapshot
 
 GEM = Snapshot(
     "Falling Thunder",

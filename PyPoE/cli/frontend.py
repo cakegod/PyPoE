@@ -12,7 +12,8 @@ from colorama import colorama_text
 from PyPoE import __version__
 from PyPoE.cli.arguments import CommandParser, Completion, Words, output_directory
 from PyPoE.cli.console import run
-from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion, add_data_arguments
+from PyPoE.cli.data_paths import add_data_arguments, parse_patch
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 
 
 def _start(args: argparse.Namespace) -> int:
@@ -22,7 +23,7 @@ def _start(args: argparse.Namespace) -> int:
 
 
 def _update(args: argparse.Namespace) -> int:
-    from PyPoE.cli.wiki_update import update
+    from PyPoE.cli.commands.wiki_update import update
 
     return update(args)
 
@@ -34,7 +35,7 @@ def _site(args: argparse.Namespace) -> int:
 
 
 def _parser() -> CommandParser:
-    from PyPoE.cli.settings import add_settings
+    from PyPoE.cli.commands.settings import add_settings
 
     parser = CommandParser(
         prog="pypoe",
@@ -110,31 +111,31 @@ def _parser() -> CommandParser:
 
 
 def _exports(export: CommandParser) -> None:
-    from PyPoE.cli.export import add_exports
+    from PyPoE.cli.commands.export import add_exports
 
     add_exports(export.commands())
 
 
 def _data(data: CommandParser) -> None:
-    from PyPoE.cli.data_commands import add_data_commands
+    from PyPoE.cli.commands.data import add_data_commands
 
     add_data_commands(data.commands())
 
 
 def _gem_check(task: CommandParser) -> None:
-    from PyPoE.cli.gem_audit import add_arguments
+    from PyPoE.cli.commands.gem_audit import add_arguments
 
     add_arguments(task)
 
 
 def _gem_export(task: CommandParser) -> None:
-    from PyPoE.cli.gem_package import add_arguments
+    from PyPoE.cli.commands.gem_package import add_arguments
 
     add_arguments(task)
 
 
 def _gems(gem: CommandParser) -> None:
-    from PyPoE.cli import gem_review
+    from PyPoE.cli.commands import gem_review
 
     tasks = gem.commands()
     for name, configure, help_text, example in (
@@ -169,7 +170,7 @@ def _gems(gem: CommandParser) -> None:
             )
         task.add_argument(
             "--patch",
-            type=PatchVersion.parse,
+            type=parse_patch,
             default=DEFAULT_BUILD,
             metavar="BUILD",
             help=f"Exact client build (default: {DEFAULT_BUILD.value})",
@@ -180,13 +181,13 @@ def _gems(gem: CommandParser) -> None:
 
 
 def _audit(args: argparse.Namespace) -> int:
-    from PyPoE.wiki.poe2.audit import audit_command
+    from PyPoE.wiki.poe2.publishing.audit import audit_command
 
     return audit_command(args)
 
 
 def _release(task: CommandParser) -> None:
-    from PyPoE.cli.wiki_release import add_arguments
+    from PyPoE.cli.commands.wiki_release import add_arguments
 
     add_arguments(task)
 
@@ -202,7 +203,7 @@ def _updates(update: CommandParser) -> None:
     preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
     preview.add_argument(
         "--patch",
-        type=PatchVersion.parse,
+        type=parse_patch,
         default=DEFAULT_BUILD,
         metavar="BUILD",
         help=f"Exact PoE 2 build (default: {DEFAULT_BUILD.value})",
@@ -331,7 +332,7 @@ def _execute(argv: Sequence[str]) -> int:
 
     def prepare() -> None:
         if getattr(args, "needs_config", False):
-            from PyPoE.cli.settings import config
+            from PyPoE.support.settings import config
 
             config.load(args.config)
 

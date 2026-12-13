@@ -24,6 +24,25 @@ For local Git hooks, run
 When changing dependencies, commit the updated `uv.lock` with `pyproject.toml`.
 Use `uv build` to build the wheel and source distribution.
 
+## Where code belongs
+
+- [CLI commands](PyPoE/cli/commands/) own arguments, progress, exit status and
+  output destinations. Both entry points use [frontend.py](PyPoE/cli/frontend.py).
+- [Game sources](PyPoE/game/source/) resolve installations, verify manifests
+  and fetch bundles. Keep build-specific layouts in [schemas](PyPoE/game/schemas/).
+- [Table exports](PyPoE/table_export/) share one selection plan and stream
+  records to the JSON or Parquet writer.
+- [Gem projections](PyPoE/wiki/poe2/gems/) serve both audits and releases.
+  Only the audit command stages local cache entries. A render is keyed by
+  metadata and variant; release matching also uses the granted effect.
+- [Publishing](PyPoE/wiki/poe2/publishing/) owns MediaWiki access, article
+  review and release reconciliation. Keep installable templates, Lua and CSS
+  in [site](PyPoE/wiki/poe2/site/).
+
+Keep command imports out of readers, builders and writers. The CLI loads
+parser modules by name from each game's wiki package, so moving a parser
+also requires checking dispatch for both games.
+
 ## Exercise a reader
 
 This export uses the [small PoE 1 fixture](tests/fixtures/minimal_data/README.md)

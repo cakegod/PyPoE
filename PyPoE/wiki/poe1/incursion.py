@@ -2,9 +2,9 @@
 
 import os
 
-from PyPoE.cli.console import Msg, console
-from PyPoE.cli.settings import config
 from PyPoE.game.formats.idl import IDLFile
+from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.settings import config
 from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds

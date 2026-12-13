@@ -7,7 +7,7 @@ from textwrap import indent
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Text
 
-from PyPoE.wiki.poe2.gem_infobox import GEM_TABLES, decode_gem, gem_table_rows
+from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_table_rows
 from PyPoE.wiki.wikitext import format_template
 
 

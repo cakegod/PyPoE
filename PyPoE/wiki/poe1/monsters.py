@@ -1,6 +1,6 @@
 """Build PoE Wiki monster pages from PoE 1 records."""
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser

@@ -10,8 +10,8 @@ from difflib import get_close_matches
 from pathlib import Path
 from typing import NoReturn, TextIO
 
-from PyPoE.cli.console import console
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.diagnostics import console
 
 
 class Words(argparse.Action):

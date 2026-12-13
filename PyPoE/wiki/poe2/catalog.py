@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from PyPoE.game.formats.dat import Table
-from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.wikitext import content_digest
 
 CATALOG = "Module:PyPoE/catalog"
 DATA_ROOT = "Module:PyPoE/data/"

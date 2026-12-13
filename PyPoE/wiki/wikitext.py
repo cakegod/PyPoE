@@ -2,6 +2,7 @@
 
 from collections import OrderedDict
 from collections.abc import Mapping
+from hashlib import sha256
 from typing import NewType, TypedDict
 
 from mwparserfromhell import parse
@@ -74,3 +75,7 @@ def format_template(
             out.append(f"{' ' * parameter_indent}{key}{space}{v}\n")
     out.append("}}")
     return "".join(out)
+
+
+def content_digest(text: str) -> str:
+    return sha256(text.encode("utf-8")).hexdigest()

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.fetch import poe2_build
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.installation import poe1_installation
 from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
 

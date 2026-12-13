@@ -8,7 +8,7 @@ import pytest
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import Field, TableSpec
 from PyPoE.wiki.poe2.catalog import Catalog, literal, read_manifest
-from PyPoE.wiki.poe2.gem_review import content_digest
+from PyPoE.wiki.wikitext import content_digest
 
 
 def table(fields, rows):

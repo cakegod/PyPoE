@@ -71,3 +71,7 @@ def replace_value(param: Parameter, value: str) -> None:
     leading = original[: len(original) - len(original.lstrip())]
     trailing = original[len(original.rstrip()) :] if original.strip() else ""
     param.value = leading + value + trailing
+
+
+def article_fields(text: str) -> dict[str, str]:
+    return ArticleTemplate.read(text).fields

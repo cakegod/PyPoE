@@ -8,10 +8,10 @@ from collections.abc import Mapping
 
 from PIL.Image import Image
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, id_words
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
@@ -20,7 +20,7 @@ from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.gem_infobox import (
+from PyPoE.wiki.poe2.gems.infobox import (
     GEM_CLASSES,
     GEM_ITEM_CLASSES,
     UNCUT_GEM_CLASSES,
@@ -40,7 +40,7 @@ from PyPoE.wiki.poe2.item_constants import (
     TITLES,
 )
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.page import ExporterResult
+from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 
 

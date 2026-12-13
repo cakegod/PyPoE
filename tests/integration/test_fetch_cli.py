@@ -4,10 +4,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import fetch
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
+from PyPoE.game.source import fetch
+from PyPoE.game.source import manifest as cache_manifest
 from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
 from PyPoE.game.storage.filesystem import FileSystem
 
@@ -114,13 +115,13 @@ def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
 def test_full_request_reuses_partial_download_then_clears_the_marker(fetch_fixture):
     run, root, calls, _ = fetch_fixture
     assert run("--table", "ItemClasses") == 0
-    assert fetch.download_needed(root)
+    assert cache_manifest.download_needed(root)
     calls.clear()
     assert run() == 0
-    assert not fetch.download_needed(root)
+    assert not cache_manifest.download_needed(root)
     assert not calls
     assert run("--table", "ItemClasses", "--force") == 0
-    assert not fetch.download_needed(root)
+    assert not cache_manifest.download_needed(root)
 
 
 def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
@@ -184,9 +185,9 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
             }
         )
     )
-    assert fetch.load_manifest(path) == fetch.CacheManifest(
+    assert cache_manifest.load_manifest(path) == cache_manifest.CacheManifest(
         fetch.PatchVersion("0.0.0"),
-        {"valid": fetch.FileDigest(20, "a" * 64)},
+        {"valid": cache_manifest.FileDigest(20, "a" * 64)},
         {"valid": "test.bundle.bin"},
     )
 
@@ -251,24 +252,26 @@ def test_full_cache_verifies_nested_stat_descriptions(fetch_fixture, nested_bund
     calls.clear()
     assert run("--check") == 0
     (root / "Bundles2" / translations).unlink()
-    assert fetch.download_needed(root)
+    assert cache_manifest.download_needed(root)
     assert run("--check") == 1
     assert calls == []
     assert run() == 0
     assert calls == [translations]
-    assert not fetch.download_needed(root)
+    assert not cache_manifest.download_needed(root)
 
 
 def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
     run, root, _, _ = fetch_fixture
     assert run() == 0
     patch = fetch.PatchVersion("0.0.0")
-    assert fetch.pinned_index_sha256(root, patch) == fetch.sha256(root / Index.PATH)
+    assert cache_manifest.pinned_index_sha256(root, patch) == cache_manifest.sha256(
+        root / Index.PATH
+    )
     with pytest.raises(ValueError, match="Requested build"):
-        fetch.pinned_index_sha256(root, fetch.PatchVersion("0.0.1"))
+        cache_manifest.pinned_index_sha256(root, fetch.PatchVersion("0.0.1"))
     (root / Index.PATH).write_bytes(b"not the pinned index")
     with pytest.raises(ValueError, match="does not match"):
-        fetch.pinned_index_sha256(root, patch)
+        cache_manifest.pinned_index_sha256(root, patch)
 
 
 def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_path):
@@ -337,7 +340,7 @@ def test_interrupted_download_resumes_only_verified_files(
     assert run() == (130 if interrupt else 1)
     manifest = json.loads((root / "manifest.json").read_text())
     assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + nested_bundle}
-    assert fetch.download_needed(root)
+    assert cache_manifest.download_needed(root)
     assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
     assert not list(root.rglob("*.part"))
@@ -348,7 +351,7 @@ def test_interrupted_download_resumes_only_verified_files(
     assert run() == 0
     assert calls == [BUNDLE]
     assert run("--check") == 0
-    assert not fetch.download_needed(root)
+    assert not cache_manifest.download_needed(root)
 
 
 @pytest.mark.parametrize("damaged", ["_.index.bin", BUNDLE])
@@ -367,12 +370,14 @@ def test_failed_force_keeps_the_last_verified_file(fetch_fixture, damaged):
 def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path):
     path = tmp_path / "manifest.json"
     build = fetch.PatchVersion("1.2.3")
-    first = fetch.FileDigest(12, "0" * 64)
-    second = fetch.FileDigest(14, "1" * 64)
-    fetch.save_manifest(path, fetch.CacheManifest(build, {Index.PATH: first}, {"a": BUNDLE}))
-    new = fetch.CacheManifest(build, {Index.PATH: second}, {"b": BUNDLE})
-    assert fetch.save_manifest(path, new) == new
-    assert fetch.load_manifest(path) == new
+    first = cache_manifest.FileDigest(12, "0" * 64)
+    second = cache_manifest.FileDigest(14, "1" * 64)
+    cache_manifest.save_manifest(
+        path, cache_manifest.CacheManifest(build, {Index.PATH: first}, {"a": BUNDLE})
+    )
+    new = cache_manifest.CacheManifest(build, {Index.PATH: second}, {"b": BUNDLE})
+    assert cache_manifest.save_manifest(path, new) == new
+    assert cache_manifest.load_manifest(path) == new
 
 
 @pytest.mark.parametrize(
@@ -380,7 +385,7 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path):
 )
 def test_bundle_filenames_must_stay_inside_the_cache(name):
     with pytest.raises(ValueError, match="Invalid bundle path"):
-        fetch.bundle_path(name)
+        cache_manifest.bundle_path(name)
 
 
 def test_download_supports_indexed_names_with_spaces(tmp_path, monkeypatch):
@@ -391,6 +396,6 @@ def test_download_supports_indexed_names_with_spaces(tmp_path, monkeypatch):
         return BytesIO(b"payload")
 
     monkeypatch.setattr(fetch.urllib.request, "urlopen", read)
-    name = fetch.bundle_path("folders/traditional chinese.bundle.bin")
+    name = cache_manifest.bundle_path("folders/traditional chinese.bundle.bin")
     fetch.download(f"https://example.org/Bundles2/{name}", tmp_path / name)
     assert (tmp_path / name).read_bytes() == b"payload"

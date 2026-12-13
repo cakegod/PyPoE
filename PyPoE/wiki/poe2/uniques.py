@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from PyPoE import DATA_DIR
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
@@ -81,7 +81,7 @@ class UniquesParser:
 
     def all(self, parsed_args):
         from PyPoE.wiki.poe2.items import ItemWikiCondition
-        from PyPoE.wiki.poe2.page import ExporterResult
+        from PyPoE.wiki.poe2.page_results import ExporterResult
 
         result = ExporterResult()
         rows = self._rows(parsed_args)

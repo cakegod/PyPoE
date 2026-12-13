@@ -11,8 +11,6 @@ from typing import ClassVar
 
 from PIL.Image import Image
 
-from PyPoE.cli.console import console
-from PyPoE.cli.settings import config
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import RelationalReader, RelationColumns
 from PyPoE.game.formats.identity import Language
@@ -27,6 +25,8 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.diagnostics import console
+from PyPoE.support.settings import config
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds

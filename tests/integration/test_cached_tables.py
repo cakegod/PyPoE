@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.data_paths import DEFAULT_BUILD
-from PyPoE.cli.fetch import download_needed
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.source.manifest import download_needed
 
 TABLES = ("BaseItemTypes.dat", "ItemClasses.dat", "SkillGems.dat", "Stats.dat")
 COUNTS = {

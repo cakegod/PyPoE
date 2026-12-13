@@ -4,12 +4,14 @@ import hashlib
 import json
 import os
 import sqlite3
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
 from PyPoE import DIR, __version__
-from PyPoE.cli.fetch import load_manifest
+from PyPoE.game.source.manifest import load_manifest
 from PyPoE.game.storage.bundle import Index
+from PyPoE.wiki.poe2.gems.infobox import gem_name
 
 
 def _stamp(folder: Path) -> bytes:
@@ -93,3 +95,23 @@ def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
             )
     except (sqlite3.Error, OSError):
         pass  # Read-only or busy cache: the client export still succeeds.
+
+
+class AuditCache:
+    """Stage successful renders until the full audit is known to be error-free."""
+
+    def __init__(self) -> None:
+        self.exports: dict[str, str] = {}
+        self.aliases: Counter[str] = Counter()
+
+    def collect(self, metadata: str, name: str, aliases: set[str], text: str) -> None:
+        self.aliases.update(query_key(alias) for alias in aliases)
+        for key in (metadata, name, gem_name(name)):
+            self.exports[query_key(key)] = text
+
+    def save(self, root: Path, version: str) -> None:
+        store(
+            root,
+            version,
+            {key: text for key, text in self.exports.items() if self.aliases[key] < 2},
+        )

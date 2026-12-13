@@ -8,9 +8,9 @@ from importlib.resources import files
 from pathlib import Path
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.gem_infobox import GEM_FORMAT
-from PyPoE.wiki.poe2.gem_review import content_digest
-from PyPoE.wiki.poe2.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.wikitext import content_digest
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,39 +1,15 @@
-"""Keep progress and diagnostics separate from command results."""
+"""Run a CLI command with resource limits and a consistent exit status."""
 
 import argparse
-import os
 import sys
 import traceback
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from enum import Enum
 
-from colorama import Fore, Style
-
+from PyPoE.support import diagnostics
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.exit_codes import ExitCode
-
-__all__ = ["Msg", "console", "run"]
-
-
-class Msg(Enum):
-    default = Style.RESET_ALL
-    error = Style.BRIGHT + Fore.RED
-    warning = Style.BRIGHT + Fore.YELLOW
-
-
-quiet: bool = False
-
-
-@contextmanager
-def quiet_mode(enabled: bool = True) -> Generator[bool, None, None]:
-    """Temporarily silence progress messages and yield the previous setting."""
-    global quiet
-    previous, quiet = quiet, enabled
-    try:
-        yield previous
-    finally:
-        quiet = previous
 
 
 @contextmanager
@@ -73,8 +49,8 @@ def run(
 ) -> int:
     """Run a parsed command with predictable exit status and diagnostics."""
     try:
-        with quiet_mode(args.quiet), _memory_limit(parser, args.mem):
-            if quiet:
+        with diagnostics.quiet_mode(args.quiet), _memory_limit(parser, args.mem):
+            if diagnostics.quiet:
                 warnings.simplefilter("ignore")
             prepare()
             code = args.func(args)
@@ -92,15 +68,3 @@ def run(
         else:
             console(_error_message(exc), msg=Msg.error)
         return ExitCode.FAILURE
-
-
-def console(message: object, msg: Msg = Msg.default) -> None:
-    """Write progress and diagnostics to stderr. Errors always reach the editor."""
-    if quiet and msg != Msg.error:
-        return
-    if msg != Msg.default:
-        label = "Warning:" if msg == Msg.warning else "Error:"
-        if sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb":
-            label = f"{msg.value}{label}{Style.RESET_ALL}"
-        message = f"{label} {message}"
-    print(message, file=sys.stderr, flush=True)

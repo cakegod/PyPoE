@@ -1,13 +1,16 @@
 import json
-from argparse import Namespace
-from types import SimpleNamespace
-from unittest.mock import Mock
+from dataclasses import asdict, replace
+from unittest.mock import Mock, call
 
 import pytest
 
 from PyPoE.cli.commands import wiki_update
+from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
+from PyPoE.wiki.poe2.items import ItemWikiCondition
+from PyPoE.wiki.poe2.page_results import PageResult
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.update_plan import Plan
 
@@ -25,37 +28,64 @@ Do not change this article prose.
 BASE = Snapshot("Example Gem", 10, 123, ARTICLE, "2026-12-11T12:00:00Z")
 CANDIDATE = article_fields(ARTICLE) | {"stat_text": "New text", "release_version": "2.0.0"}
 PATCH = PatchVersion("1.0.0.1")
-ITEM_ARTICLE = ARTICLE.replace("Support Skill Gem", "Bow").replace(
-    "stat_text = Old text", "physical_damage_min = 10"
-)
+ITEM_ARTICLE = """{{Item
+|class_id = Bow
+|metadata_id = Metadata/Items/Bows/Example
+|physical_damage_min = 10
+|physical_damage_max = 25
+|attack_speed = 1.30 <!-- editor verified it in game -->
+|release_version = 0.1.0
+|custom_editor_field = keep
+}}
+
+Do not change this article prose.
+"""
 ITEM = Snapshot("Example Bow", 11, 124, ITEM_ARTICLE, "2026-12-11T12:00:00Z")
-ITEM_CANDIDATE = article_fields(ITEM_ARTICLE) | {"physical_damage_min": "11"}
+ITEM_CANDIDATE = article_fields(ITEM_ARTICLE) | {
+    "physical_damage_min": 11,
+    "physical_damage_max": 26,
+    "attack_speed": "1.40",
+    "release_version": "2.0.0",
+    "custom_editor_field": "replace",
+}
+APPROVED_TEXT = ITEM_ARTICLE.replace("physical_damage_min = 10", "physical_damage_min = 11")
 
 
-def test_plan_round_trip_preserves_article_and_protects_revision(tmp_path):
-    edit = wiki_update._prepare_edit(BASE, CANDIDATE, ())
+def prepare_item_edit(base=ITEM):
+    edit = wiki_update._prepare_edit(base, ITEM_CANDIDATE, ("physical_damage_min",))
     assert edit is not None
-    plan = Plan(PATCH, (edit,))
+    return edit
+
+
+def test_plan_round_trip_never_replaces_an_existing_plan(tmp_path):
+    plan = Plan(PATCH, (prepare_item_edit(),))
     path = tmp_path / "plan.json"
     plan.write(path)
+    original = path.read_bytes()
     assert Plan.read(path) == plan
-    assert edit.fields == {"stat_text": "New text"}
-    assert edit.check(BASE) == ARTICLE.replace("Old text", "New text")
-    assert (
-        edit.check(
-            Snapshot(BASE.title, BASE.page_id, 124, ARTICLE.replace("Old text", "New text"), "")
-        )
-        is None
-    )
-    with pytest.raises(ValueError, match="changed since preview"):
-        edit.check(Snapshot(BASE.title, BASE.page_id, 125, ARTICLE + "Another editor", ""))
     with pytest.raises(ValueError, match="already exists"):
-        plan.write(path)
-    data = json.loads(path.read_text(encoding="utf-8"))
-    data["edits"][0]["fields"]["stat_text"] = "Different from reviewed text"
-    path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(ValueError, match="no longer reproduces"):
-        Plan.read(path).edits[0].check(BASE)
+        Plan(PATCH, ()).write(path)
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("changed", "error"),
+    [
+        pytest.param({"title": "Moved Bow"}, "moved or", id="same-id-moved-title"),
+        pytest.param(
+            {"page_id": 88, "text": APPROVED_TEXT}, "identity changed", id="replacement-page"
+        ),
+        pytest.param(
+            {"revision": 125}, "changed since preview", id="reverted-content-new-revision"
+        ),
+        pytest.param(
+            {"text": ITEM_ARTICLE + "Another editor"}, "changed since preview", id="body-mismatch"
+        ),
+    ],
+)
+def test_plan_rejects_moved_replaced_or_changed_pages(changed, error):
+    with pytest.raises(ValueError, match=error):
+        prepare_item_edit().check(replace(ITEM, **changed))
 
 
 def test_static_stat_id_and_value_are_not_split():
@@ -76,93 +106,172 @@ def test_quality_requires_explicit_review_of_the_whole_change():
     assert wiki_update._fields(before, after, [text, value]) == [value, text]
 
 
-def test_noninteractive_preview_never_needs_credentials(monkeypatch, tmp_path, capsys):
-    api = Mock()
-    api.snapshot.return_value = ITEM
-    monkeypatch.setattr(wiki_update, "WikiAPI", lambda: api)
-    monkeypatch.setattr(wiki_update, "_cached_patch", lambda _: tmp_path)
-    monkeypatch.setattr(
-        wiki_update, "BuilderCommand", lambda *_: SimpleNamespace(open=lambda *a, **k: None)
-    )
-    monkeypatch.setattr(wiki_update, "_projection", lambda *a: ITEM_CANDIDATE)
-    args = Namespace(
-        no_input=True,
-        plan=None,
-        pages=[ITEM.title],
-        patch=PATCH,
-        field=None,
-        output=tmp_path / "plan.json",
-        config=None,
-    )
-    assert wiki_update.update(args) == 0
-    assert "physical_damage_min = 11" in capsys.readouterr().out
-    assert Plan.read(args.output).edits[0].fields == {"physical_damage_min": "11"}
-    api.login.assert_not_called()
-    api.save.assert_not_called()
+@pytest.fixture
+def api(monkeypatch):
+    wiki = Mock(spec_set=WikiAPI)
+    monkeypatch.setattr(wiki_update, "WikiAPI", lambda: wiki)
+    return wiki
 
 
-def test_apply_checks_before_login_and_verifies_saved_text(monkeypatch):
-    edit = wiki_update._prepare_edit(ITEM, ITEM_CANDIDATE, ())
-    assert edit is not None
-    api = Mock()
+def set_credentials(monkeypatch):
     monkeypatch.setenv("PYPOE_BOT_USER", "Bot@PyPoE")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "fake-password")
-    changed = Snapshot(ITEM.title, ITEM.page_id, 124, ITEM_ARTICLE + "Another editor", "")
-    saved = Snapshot(ITEM.title, ITEM.page_id, 125, ITEM_ARTICLE.replace("= 10", "= 11"), "")
-    plan = Plan(PATCH, (edit,))
-    api.snapshot.return_value = changed
-    with pytest.raises(ValueError, match="changed since preview"):
-        wiki_update._apply(api, plan, False)
-    api.login.assert_not_called()
-    api.save.assert_not_called()
+
+
+def publish(path):
+    return main_cli(["update", "publish", str(path), "--no-input"])
+
+
+def test_cli_preview_then_publish_preserves_exactly_the_reviewed_scope(
+    api, monkeypatch, tmp_path, capsys
+):
+    api.snapshot.return_value = ITEM
+    monkeypatch.setattr(wiki_update, "_cached_patch", lambda _: tmp_path)
+    builder = Mock(spec_set=BuilderCommand)
+    monkeypatch.setattr(wiki_update, "BuilderCommand", lambda *_: builder)
+
+    def generated(_source, args):
+        assert args.id == ["Metadata/Items/Bows/Example"]
+        return [
+            PageResult(ItemWikiCondition(candidate, args))
+            for candidate in (
+                ITEM_CANDIDATE | {"metadata_id": "Metadata/Items/Bows/Foreign"},
+                ITEM_CANDIDATE | {"class_id": "Crossbow"},
+                ITEM_CANDIDATE | {"skill_id": "OtherSkill"},
+                ITEM_CANDIDATE,
+            )
+        ]
+
+    builder.build.side_effect = generated
+    path = tmp_path / "plan.json"
+    assert (
+        main_cli(
+            [
+                "update",
+                "preview",
+                ITEM.title,
+                "--patch",
+                PATCH.value,
+                "--field",
+                "physical_damage_min",
+                "-o",
+                str(path),
+            ]
+        )
+        == 0
+    )
+    assert "+|physical_damage_min = 11" in capsys.readouterr().out
+    assert api.mock_calls == [call.snapshot(ITEM.title)]
+    [edit] = Plan.read(path).edits
+    assert edit.fields == {"physical_damage_min": "11"}
+    assert edit.check(ITEM) == APPROVED_TEXT
+
+    api.reset_mock()
+    set_credentials(monkeypatch)
+    saved = replace(ITEM, revision=125, text=APPROVED_TEXT)
     api.snapshot.side_effect = [ITEM, saved]
-    wiki_update._apply(api, plan, False)
-    api.login.assert_called_once()
-    api.save.assert_called_once_with(ITEM, saved.text, PATCH.value)
+    assert publish(path) == 0
+    assert api.mock_calls == [
+        call.snapshot(ITEM.title),
+        call.login("Bot@PyPoE", "fake-password"),
+        call.save(ITEM, APPROVED_TEXT, PATCH.value),
+        call.snapshot(ITEM.title),
+    ]
+    assert "Published Example Bow: revision 124 → 125" in capsys.readouterr().out
+
+    api.reset_mock()
+    api.snapshot.side_effect = None
+    api.snapshot.return_value = saved
+    assert publish(path) == 0
+    assert api.mock_calls == [call.snapshot(ITEM.title)]
+    assert "Already up to date" in capsys.readouterr().out
 
 
-def test_old_gem_plan_cannot_publish_flat_fields():
+def test_cli_rejects_stale_second_page_before_any_login_or_write(
+    api, monkeypatch, tmp_path, capsys
+):
+    set_credentials(monkeypatch)
+    another = replace(ITEM, title="Another Bow", page_id=99, revision=200)
+    plan = tmp_path / "edits.json"
+    Plan(PATCH, (prepare_item_edit(), prepare_item_edit(another))).write(plan)
+    api.snapshot.side_effect = [ITEM, replace(another, revision=201)]
+
+    assert publish(plan) == 1
+
+    assert "Another Bow: changed since preview" in capsys.readouterr().err
+    assert api.mock_calls == [call.snapshot(ITEM.title), call.snapshot(another.title)]
+
+
+def test_cli_fails_when_wiki_acknowledges_edit_but_readback_is_unchanged(
+    api, monkeypatch, tmp_path, capsys
+):
+    set_credentials(monkeypatch)
+    plan = tmp_path / "edits.json"
+    Plan(PATCH, (prepare_item_edit(),)).write(plan)
+    api.save.return_value = 125
+    api.snapshot.return_value = ITEM
+
+    assert publish(plan) == 1
+
+    captured = capsys.readouterr()
+    assert "Could not verify Example Bow after saving" in captured.err
+    assert "Published Example Bow" not in captured.out
+    api.save.assert_called_once_with(ITEM, APPROVED_TEXT, PATCH.value)
+    assert api.snapshot.call_args_list == [call(ITEM.title), call(ITEM.title)]
+
+
+def test_cli_rejects_tampered_fields_even_when_other_fields_are_editable(api, tmp_path, capsys):
+    plan = tmp_path / "edits.json"
+    Plan(PATCH, (prepare_item_edit(),)).write(plan)
+    data = json.loads(plan.read_text(encoding="utf-8"))
+    data["edits"][0]["fields"] = {"physical_damage_max": "26"}
+    plan.write_text(json.dumps(data), encoding="utf-8")
+    api.snapshot.return_value = ITEM
+
+    assert publish(plan) == 1
+
+    assert "no longer reproduces the reviewed text" in capsys.readouterr().err
+    assert api.mock_calls == [call.snapshot(ITEM.title)]
+
+
+def test_old_gem_plan_cannot_publish_flat_fields(api, tmp_path, capsys):
+    plan = tmp_path / "edits.json"
     edit = wiki_update._prepare_edit(BASE, CANDIDATE, ())
     assert edit is not None
-    api = Mock()
+    assert edit.fields == {"stat_text": "New text"}
+    updated = ARTICLE.replace("Old text", "New text")
+    assert edit.check(BASE) == updated
+    assert edit.check(replace(BASE, revision=124, text=updated)) is None
+    Plan(PATCH, (edit,)).write(plan)
     api.snapshot.return_value = BASE
-    with pytest.raises(ValueError, match="regenerate with 'pypoe gem export'"):
-        wiki_update._apply(api, Plan(PATCH, (edit,)), False)
-    api.login.assert_not_called()
-    api.save.assert_not_called()
 
+    assert publish(plan) == 1
 
-def test_wiki_edit_pins_page_account_and_revision(monkeypatch):
-    api = WikiAPI()
-    api.account = "Wiki Bot"
-    api.csrf = "fake-token"
-    request = Mock(return_value={"edit": {"result": "Success"}})
-    monkeypatch.setattr(api, "_request", request)
-    api.save(BASE, "reviewed", PATCH.value)
-    args = request.call_args.kwargs
-    assert args["pageid"] == BASE.page_id
-    assert args["baserevid"] == BASE.revision
-    assert args["starttimestamp"] == BASE.server_time
-    assert args["assertuser"] == "Wiki Bot"
-    assert args["assert"] == "user" and args["nocreate"] == 1 and args["maxlag"] > 0
-    assert "basetimestamp" not in args
+    assert "regenerate with 'pypoe gem export'" in capsys.readouterr().err
+    assert api.mock_calls == [call.snapshot(BASE.title)]
 
 
 def test_empty_or_malformed_plan_never_contacts_the_wiki(monkeypatch, tmp_path, capsys):
-    api = Mock()
-    monkeypatch.setattr(wiki_update, "WikiAPI", api)
+    factory = Mock(side_effect=AssertionError("Should validate the plan before opening the wiki"))
+    monkeypatch.setattr(wiki_update, "WikiAPI", factory)
     path = tmp_path / "nested" / "edits.json"
     Plan(PATCH, ()).write(path)
-    args = Namespace(plan=path, no_input=True)
-    assert wiki_update.update(args) == 0
+    assert publish(path) == 0
     assert "No changes to publish" in capsys.readouterr().out
 
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     data["edits"] = [{"title": "Incomplete edit"}]
-    path.write_text(json.dumps(data))
-    with pytest.raises(ValueError, match="edit 1"):
-        wiki_update.update(args)
-    path.write_text("{")
-    with pytest.raises(ValueError, match="invalid plan JSON"):
-        wiki_update.update(args)
-    api.assert_not_called()
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert publish(path) == 1
+    assert "invalid fields in edit 1" in capsys.readouterr().err
+
+    entry = asdict(prepare_item_edit())
+    data["edits"] = [entry, entry | {"title": "Alias"}]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert publish(path) == 1
+    assert "duplicated edit 2" in capsys.readouterr().err
+
+    path.write_text("{", encoding="utf-8")
+    assert publish(path) == 1
+    assert "invalid plan JSON" in capsys.readouterr().err
+    factory.assert_not_called()

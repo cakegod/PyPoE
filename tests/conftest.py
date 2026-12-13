@@ -22,6 +22,25 @@ _argparse_versions = {
 }
 
 
+@pytest.fixture(scope="session", autouse=True)
+def offline_http():
+    """Don't let a missing test double reach the wiki or the game CDN."""
+    import urllib.request
+
+    import requests
+
+    def unexpected_request(*args, **kwargs):
+        # Unlike a transport exception, pytest.fail cannot become a CLI error code.
+        pytest.fail("Unexpected HTTP request; provide a fake response in this test")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delenv("PYPOE_BOT_USER", raising=False)
+        patch.delenv("PYPOE_BOT_PASSWORD", raising=False)
+        patch.setattr(requests.Session, "request", unexpected_request)
+        patch.setattr(urllib.request, "urlopen", unexpected_request)
+        yield
+
+
 @cache
 def get_version(config):
     option = config.getoption("--poe-version")

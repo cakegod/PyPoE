@@ -38,7 +38,10 @@ def test_defaults_make_an_offline_draft_without_overwriting(start):
     assert "pypoe export unique Widowhail" in result.err
 
 
-def test_select_number_fix_typo_and_choose_another_file(start):
+def test_select_number_fix_typo_and_choose_another_file(start, monkeypatch):
+    # The second match is part of this scripted dialogue, not the live catalogue's order.
+    names = {"Against the Darkness", "Belly of the Beast", "Widowhail"}
+    monkeypatch.setattr(guide, "available_names", lambda kind, args: names)
     existing = Path("notes.txt")
     existing.write_text("do not replace")
     result = start('bad\n1\nwidwhail\nthe\n2\nnotes.txt\n"my drafts/result.wiki"\n')
@@ -60,11 +63,21 @@ def test_decline_download_and_print_offline_instead(start, monkeypatch):
         raise FileNotFoundError
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
-    result = start("3\n\n1\nhail\n-\n")
+    result = start("3\n\n1\nWidowhail\n-\n")
     assert DEFAULT_BUILD.value in result.err
     assert "Download skipped" in result.err
     assert result.out.startswith("{{Item\n") and "Widowhail" in result.out
     assert not Path(".cache").exists()
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_partial_name_prompts_only_when_another_item_matches(start, monkeypatch, ambiguous):
+    names = {"Widowhail", "Spinehail"} if ambiguous else {"Widowhail", "Andvarius"}
+    monkeypatch.setattr(guide, "available_names", lambda kind, args: names)
+    result = start("1\nhail\n" + ("Widowhail\n" if ambiguous else "") + "-\n")
+    assert ("Pick a number" in result.err) is ambiguous
+    assert "|name = Widowhail" in result.out and "Spinehail" not in result.out
+    assert not list(Path.cwd().glob("*.wiki"))
 
 
 def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):

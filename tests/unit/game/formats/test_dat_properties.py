@@ -128,14 +128,21 @@ def test_alias_and_field_share_an_index_until_the_next_read():
     assert set(table.index["Score"]) == {7}
 
 
-def test_list_index_keeps_every_matching_row_and_skips_empty_lists():
+def test_list_index_returns_each_matching_row_once_without_changing_the_list():
     field = Field("ref|list|uint", name="Values", unique=True)
     spec = Specification(1, {_TABLE: TableSpec([field])})
     table = Table(_TABLE, specification=spec, x64=True, use_dat_value=False)
-    # Values by row: [0, 17], [], [17, 42]. A unique declaration must not hide a collision.
-    rows = struct.pack("<I6Q", 3, 2, 8, 0, 0, 2, 16)
-    table.read(rows + DAT_FILE_MAGIC_NUMBER + struct.pack("<4I", 0, 17, 17, 42))
+    # A key may occur twice in one row or belong to two genuinely different rows.
+    rows = struct.pack("<I6Q", 3, 4, 8, 0, 0, 3, 24)
+    values = struct.pack("<7I", 17, 0, 17, 0, 17, 42, 42)
+    table.read(rows + DAT_FILE_MAGIC_NUMBER + values)
     table.build_index()
 
-    owners = {key: [row.rowid for row in matches] for key, matches in table.index["Values"].items()}
-    assert owners == {0: [0], 17: [0, 2], 42: [2]}
+    index = table.index["Values"]
+    assert list(index) == [17, 0, 42]
+    assert index[0].only() is table[0]
+    assert index[42].only() is table[2]
+    assert [row.rowid for row in index[17]] == [0, 2]
+    with pytest.raises(KeyError, match="2 matches"):
+        index[17].only()
+    assert [row["Values"] for row in table] == [[17, 0, 17, 0], [], [17, 42, 42]]

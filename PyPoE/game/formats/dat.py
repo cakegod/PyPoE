@@ -410,7 +410,7 @@ class _DeferredDatRecord(DatRecord["Table"]):
 
 
 class IndexResult(list[DatRecord]):
-    """All rows matching an index key.
+    """All rows matching an index key, once each in table order.
 
     Iteration and integer indexes operate on the list. Column names and row
     attributes require exactly one result, independent of schema uniqueness.
@@ -570,7 +570,12 @@ class Table(ReprMixin):
             lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
             if is_list_field_type(self.specification.fields[name].type):
                 for row in self:
-                    for key in row[name]:
+                    values = row[name]
+                    if not values:
+                        continue
+                    # Preserve first occurrence order without changing the source list.
+                    keys = values if len(values) == 1 else dict.fromkeys(values)
+                    for key in keys:
                         lookup[key].append(row)
             else:
                 for row in self:

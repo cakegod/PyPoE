@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from json import JSONEncoder
+from math import isfinite
 
-from PyPoE.game.formats.dat import Table
+from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.schemas.fields import Field, VirtualField
-from PyPoE.table_export.plan import LoadedTable
+from PyPoE.table_export.plan import DatExportError, ExportPlan, LoadedTable
 
 _BATCH_ROWS = 512
 Write = Callable[[str], object]
@@ -31,6 +32,32 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object
     return columns if by_name else list(columns.values())
 
 
+def can_stream_directly(plan: ExportPlan) -> bool:
+    """A later table or a non-finite float could invalidate the entire document."""
+    if len(plan.tables) != 1:
+        return False
+    fields = plan.specification[plan.tables[0].key].fields
+    return not any(field.type.endswith(("float", "double")) for field in fields.values())
+
+
+def _finite(value: object) -> bool:
+    if isinstance(value, list):
+        return all(map(_finite, value))
+    return not isinstance(value, float) or isfinite(value)
+
+
+def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
+    # Only scan the batch that failed strict encoding, not every valid cell.
+    for row in batch:
+        for name, value in zip(reader.specification.columns_data, row, strict=True):
+            if not _finite(value):
+                raise DatExportError(
+                    f"{reader.file_name}: row {row.rowid}, column {name} contains a non-finite "
+                    "number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR "
+                    "to preserve these values."
+                )
+
+
 def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
     rows = reader.table_data
     write("[")
@@ -44,7 +71,11 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
         if start:
             write(",")
         # Strip the outer brackets so batches form a single array.
-        body = encoder.encode(data)[1:-1]
+        try:
+            body = encoder.encode(data)[1:-1]
+        except ValueError:
+            _check_numbers(reader, batch)
+            raise
         if encoder.indent:
             body = body.removesuffix("\n").replace("\n", "\n        ")
         write(body)
@@ -56,7 +87,10 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
     indent = "" if options.compact else "\n        "
     colon = ":" if options.compact else ": "
     encoder = JSONEncoder(
-        ensure_ascii=options.ascii, indent=None if options.compact else 4, separators=(",", colon)
+        ensure_ascii=options.ascii,
+        allow_nan=False,
+        indent=None if options.compact else 4,
+        separators=(",", colon),
     )
 
     def field(name: str, value: object, prefix: str = ",") -> None:

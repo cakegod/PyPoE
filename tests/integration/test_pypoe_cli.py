@@ -1,4 +1,4 @@
-"""Exercise the unified command with no user config or game installation."""
+"""Exercise public CLI contracts; spawn a process only for interpreter boundaries."""
 
 import json
 import os
@@ -13,77 +13,115 @@ import pytest
 from PyPoE import __version__
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
-from PyPoE.game.storage.bundle import Index
 
 REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def pypoe(tmp_path):
+def module_cli(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
-    env = dict(os.environ, HOME=str(home), APPDATA=str(home), PYTHONPATH=str(REPO))
-    env.pop("PYPOE2_DATA_DIR", None)
+    env = dict(
+        os.environ,
+        HOME=str(home),
+        APPDATA=str(home),
+        USERPROFILE=str(home),
+        PYTHONPATH=str(REPO),
+        PYTHONIOENCODING="utf-8",
+        COLUMNS="100",
+    )
+    for variable in ("PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
+        env.pop(variable, None)
 
-    def run(*args, **overrides):
+    def run(*args):
         return subprocess.run(
             [sys.executable, "-m", "PyPoE", *map(str, args)],
-            env=env | overrides,
+            env=env,
             cwd=tmp_path,
             capture_output=True,
-            text=True,
-            timeout=45,
+            encoding="utf-8",
+            stdin=subprocess.DEVNULL,
+            timeout=15,
         )
 
     return run
 
 
-def test_help_and_version_do_not_need_config(pypoe, tmp_path):
-    assert pypoe("--version").stdout.strip() == f"PyPoE {__version__}"
+def test_module_version_is_read_only(module_cli, tmp_path):
+    result = module_cli("--version")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"PyPoE {__version__}\n"
+    assert not result.stderr
     assert not list((tmp_path / "home").iterdir())
+
+
+@pytest.mark.parametrize(
+    ("arguments", "code", "reason"),
+    [
+        pytest.param(("settings", "--config", "."), 1, "Could not read config", id="runtime-error"),
+        pytest.param(
+            ("settings", "get", "langauge"), 2, "Did you mean 'language'?", id="parse-error"
+        ),
+    ],
+)
+def test_module_propagates_error_status_and_stderr(module_cli, arguments, code, reason):
+    result = module_cli(*arguments)
+    assert result.returncode == code and not result.stdout
+    assert reason in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_help_ignores_corrupt_profile_but_settings_reports_it(exporter_cli, tmp_path):
     corrupt = tmp_path / "bad.conf"
     corrupt.write_text("[Config\nbroken", encoding="utf-8")
-    result = pypoe("--config", corrupt, "export", "table", "--help")
+    result = exporter_cli("--config", corrupt, "export", "table", "--help")
     assert result.returncode == 0, result.stderr
-    assert "Parquet directory" in result.stdout
-    result = pypoe("--config", corrupt, "settings")
-    assert result.returncode == 1
+    assert result.stdout.startswith("Usage: pypoe export table")
+    assert not result.stderr
+    result = exporter_cli("--config", corrupt, "settings")
+    assert result.returncode == 1 and not result.stdout
     assert "Could not read config" in result.stderr
-    assert "--config PATH" in result.stderr
-    assert corrupt.read_text() == "[Config\nbroken"
+    assert str(corrupt) in result.stderr and "--config PATH" in result.stderr
+    assert corrupt.read_text(encoding="utf-8") == "[Config\nbroken"
 
 
-def test_read_only_config_set_get_and_unset(pypoe, tmp_path):
+def test_module_settings_persist_between_processes(module_cli, tmp_path):
     path = tmp_path / "profiles" / "local.conf"
-    result = pypoe("--config", path, "settings")
+    result = module_cli("--config", path, "settings")
     assert result.returncode == 0, result.stderr
     assert "English [default]" in result.stdout
     assert not path.parent.exists()
-    result = pypoe("--config", path, "settings", "set", "language", "French")
+    result = module_cli("--config", path, "settings", "set", "language", "French")
     assert result.returncode == 0, result.stderr
     before = path.read_bytes()
-    result = pypoe("--config", path, "settings", "get", "language")
+    result = module_cli("--config", path, "settings", "get", "language")
     assert result.returncode == 0, result.stderr
     assert result.stdout == "French\n"
     assert path.read_bytes() == before
-    result = pypoe("--config", path, "settings", "unset", "language")
+    result = module_cli("--config", path, "settings", "unset", "language")
     assert result.returncode == 0, result.stderr
-    assert pypoe("--config", path, "settings", "get", "language").stdout == "English\n"
+    restored = module_cli("--config", path, "settings", "get", "language")
+    assert restored.returncode == 0 and not restored.stderr
+    assert restored.stdout == "English\n"
     assert not list((tmp_path / "home").iterdir())
 
 
-def test_dat_discovery_and_explicit_source_overrides(pypoe, tmp_path):
+def test_dat_discovery_and_explicit_source_overrides(exporter_cli, tmp_path, monkeypatch):
     cfg = tmp_path / "stale.conf"
-    cfg.write_text("[Config]\npoe2_data_dir = /path/that/is/not/present\n", encoding="utf-8")
+    cfg.write_text(
+        f"[Config]\npoe2_data_dir = {tmp_path / 'absent-profile-data'}\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent-environment-data"))
     root = tmp_path / "game data"
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
     file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    result = pypoe("--config", cfg, "data", "tables", "itemclasses.dat")
+    result = exporter_cli("--config", cfg, "data", "tables", "itemclasses.dat")
     assert result.returncode == 0, result.stderr
-    assert "ItemClasses.dat" in result.stdout.splitlines()
+    assert result.stdout.splitlines().count("ItemClasses.dat") == 1
+    assert not result.stderr
     target = tmp_path / "new" / "outputs" / "items.json"
-    result = pypoe(
+    result = exporter_cli(
         "--config",
         cfg,
         "export",
@@ -93,24 +131,29 @@ def test_dat_discovery_and_explicit_source_overrides(pypoe, tmp_path):
         root,
         "-o",
         target,
-        PYPOE2_DATA_DIR="/invalid/environment/override",
     )
     assert result.returncode == 0, result.stderr
-    assert str(root) in result.stderr
+    assert str(root) in result.stderr and not result.stdout
     before = target.read_bytes()
-    assert json.loads(before)[0]["filename"] == "ItemClasses.dat"
-    result = pypoe("export", "table", "ItemClasess", "-o", target, "--data-dir", root)
-    assert result.returncode == 1 and "Did you mean ItemClasses.dat" in result.stderr
+    [table] = json.loads(before)
+    assert table["filename"] == "ItemClasses.dat"
+    assert table["data"] == []
+    result = exporter_cli("export", "table", "ItemClasess", "-o", target, "--data-dir", root)
+    assert result.returncode == 1 and not result.stdout
+    assert "Did you mean ItemClasses.dat?" in result.stderr
     assert target.read_bytes() == before
-    result = pypoe("export", "table")
-    assert result.returncode == 1 and "Give one or more table names" in result.stderr
+    result = exporter_cli("export", "table")
+    assert result.returncode == 1 and not result.stdout
+    assert "Give one or more table names" in result.stderr
 
 
-def test_fetch_check_is_config_free_and_offline(pypoe, tmp_path):
+def test_fetch_check_is_config_free_and_offline(exporter_cli, tmp_path):
     config = tmp_path / "broken.conf"
     config.write_text("invalid config file", encoding="utf-8")
     cache = tmp_path / "custom cache"
-    result = pypoe("--config", config, "data", "download", "0.5.5.10", "--cache", cache, "--check")
+    result = exporter_cli(
+        "--config", config, "data", "download", "0.5.5.10", "--cache", cache, "--check"
+    )
     assert result.returncode == 1
     assert "cache incomplete" in result.stderr and "without --check" in result.stderr
     assert shlex.split(result.stderr.splitlines()[-1]) == [
@@ -124,100 +167,141 @@ def test_fetch_check_is_config_free_and_offline(pypoe, tmp_path):
     assert not cache.exists()
 
 
-def test_wiki_pin_does_not_fall_back_to_saved_data(pypoe, tmp_path):
-    root = tmp_path / "data"
-    root.mkdir()
-    index = tmp_path / ".cache/pypoe2/99.0.0" / Index.PATH
-    index.parent.mkdir(parents=True)
-    index.touch()
-    result = pypoe("export", "all", "--patch", "99.0.1", PYPOE2_DATA_DIR=str(root))
-    assert result.returncode == 1
+@pytest.mark.parametrize("source", ["profile", "environment", "different-cache"])
+def test_wiki_export_requires_the_exact_pinned_build(exporter_cli, tmp_path, monkeypatch, source):
+    root = tmp_path / "local-client"
+    args = []
+    if source == "different-cache":
+        root = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
+    elif source == "environment":
+        monkeypatch.setenv("PYPOE2_DATA_DIR", str(root))
+    else:
+        config = tmp_path / "profile.conf"
+        config.write_text(f"[Config]\npoe2_data_dir = {root}\n", encoding="utf-8")
+        args = ["--config", config]
+    (root / "Data" / "Balance").mkdir(parents=True)
+
+    target = tmp_path / "release"
+    result = exporter_cli(*args, "export", "all", "--patch", "99.0.1", "-o", target)
+    assert result.returncode == 1 and not result.stdout
+    assert "Patch 99.0.1 not found" in result.stderr
     assert "pypoe data download 99.0.1" in result.stderr
+    assert not target.exists()
 
 
 @pytest.mark.parametrize(
     "command",
     ["advanced", "wiki", "poe2wiki", "dat", "fetch", "unique", "gem-review", "config", "setup"],
 )
-def test_old_commands_are_not_routes(pypoe, command):
-    result = pypoe(command, "--help")
+def test_old_commands_are_not_routes(exporter_cli, command):
+    result = exporter_cli(command, "--help")
     assert result.returncode == 2 and "invalid choice" in result.stderr
 
 
 @pytest.mark.parametrize("flag", ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"])
-def test_export_rejects_wiki_write_flags(pypoe, flag):
-    result = pypoe("export", "ascendancy", "Deadeye", flag)
+def test_export_rejects_wiki_write_flags(exporter_cli, flag):
+    result = exporter_cli("export", "ascendancy", "Deadeye", flag)
     assert result.returncode == 2 and f"unrecognized arguments: {flag}" in result.stderr
 
 
-def test_quick_unique_is_offline_and_has_clean_output(pypoe, tmp_path):
-    result = pypoe("export", "unique", "Widowhail")
+def test_quick_unique_is_offline_and_has_clean_output(exporter_cli, tmp_path):
+    result = exporter_cli("export", "unique", "Widowhail")
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("{{Item\n")
     assert "Widowhail" in result.stdout
     target = tmp_path / "export" / "widowhail.wiki"
-    saved = pypoe("export", "unique", "Widowhail", "-o", target)
+    saved = exporter_cli("export", "unique", "Widowhail", "-o", target)
     assert saved.returncode == 0, saved.stderr
     assert not saved.stdout
     assert str(target) in saved.stderr
-    quiet = pypoe("export", "unique", "Widowhail", "-o", target, "--quiet")
+    quiet = exporter_cli("export", "unique", "Widowhail", "-o", target, "--quiet")
     assert quiet.returncode == 0 and not quiet.stdout and not quiet.stderr
     assert target.read_text() == result.stdout
-    missing = pypoe("export", "unique", "No Such Unique", "-o", target, "--quiet")
+    missing = exporter_cli("export", "unique", "No Such Unique", "-o", target, "--quiet")
     assert missing.returncode == 1 and "No matching export" in missing.stderr
     assert target.read_text() == result.stdout
 
 
-def test_quick_table_prints_json_without_progress(pypoe, tmp_path):
+def test_quick_table_prints_json_without_progress(exporter_cli, tmp_path):
     root = tmp_path / "game"
     table = root / "Data" / "Balance" / "ItemClasses.datc64"
     table.parent.mkdir(parents=True)
     table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    result = pypoe("export", "table", "ItemClasses", "--data-dir", root)
+    result = exporter_cli("export", "table", "ItemClasses", "--data-dir", root)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[0]["filename"] == "ItemClasses.dat"
     assert "Reading DAT tables" in result.stderr
 
 
-def test_home_help_has_only_task_oriented_commands(pypoe):
-    result = pypoe()
+def test_module_without_args_shows_task_help_when_not_a_tty(module_cli, tmp_path):
+    result = module_cli()
     assert result.returncode == 0, result.stderr
-    for command in ("gem", "update", "export", "data", "settings"):
-        assert command in result.stdout
-    assert "poe2wiki" not in result.stdout and "gem-review" not in result.stdout
+    assert not result.stderr
+    _, heading, rest = result.stdout.partition("\nCommands:\n")
+    assert heading, result.stdout
+    commands = rest.split("\n\n", 1)[0]
+    assert {line.split()[0] for line in commands.splitlines()} == {
+        "start",
+        "export",
+        "data",
+        "gem",
+        "update",
+        "settings",
+    }
+    assert not list((tmp_path / "home").iterdir())
 
 
-def test_general_flags_work_after_the_task(pypoe, tmp_path):
+def test_general_flags_work_after_the_task(exporter_cli, tmp_path):
     path = tmp_path / "options.conf"
-    assert pypoe("settings", "set", "language", "French", "--config", path).returncode == 0
-    result = pypoe("settings", "get", "language", "--config", path)
+    saved = exporter_cli("settings", "set", "language", "French", "--config", path)
+    assert saved.returncode == 0, saved.stderr
+    assert path.is_file()
+    result = exporter_cli("settings", "get", "language", "--config", path)
+    assert result.returncode == 0 and not result.stderr
     assert result.stdout == "French\n"
+    assert not list((tmp_path / "home").iterdir())
 
 
-def test_update_requires_explicit_publication(pypoe):
-    result = pypoe("update")
-    assert result.returncode == 0 and "preview" in result.stdout and "publish" in result.stdout
-    assert pypoe("update", "preview").returncode == 2
-    assert pypoe("update", "publish").returncode == 2
-    assert pypoe("update", "publish", "plan.json", "--patch", "1.0.0.1").returncode == 2
+def test_update_without_a_subcommand_explains_preview_and_publish(exporter_cli):
+    result = exporter_cli("update")
+    assert result.returncode == 0 and not result.stderr
+    assert "preview" in result.stdout and "publish" in result.stdout
 
 
-def test_lua_export_keeps_records_in_separate_modules(pypoe, tmp_path):
+@pytest.mark.parametrize(
+    ("arguments", "reason"),
+    [
+        pytest.param(("preview",), "missing PAGE", id="preview-requires-page"),
+        pytest.param(("publish",), "missing FILE", id="publish-requires-plan"),
+        pytest.param(
+            ("publish", "plan.json", "--patch", "1.0.0.1"),
+            "unrecognized arguments: --patch",
+            id="publish-cannot-override-reviewed-build",
+        ),
+    ],
+)
+def test_update_rejects_incomplete_or_unreviewed_arguments(exporter_cli, arguments, reason):
+    result = exporter_cli("update", *arguments)
+    assert result.returncode == 2 and not result.stdout
+    assert reason in result.stderr
+
+
+def test_lua_export_keeps_records_in_separate_modules(exporter_cli, tmp_path):
     args = ("export", "unique", "Widowhail", "Andvarius", "--format", "lua")
-    result = pypoe(*args)
+    result = exporter_cli(*args)
     assert result.returncode == 1, result.stderr
     assert "--split -o DIR" in result.stderr
     assert not result.stdout
 
     out = tmp_path / "modules"
-    result = pypoe(*args, "--split", "-o", out)
+    result = exporter_cli(*args, "--split", "-o", out)
     assert result.returncode == 0, result.stderr
     assert {file.name for file in out.iterdir()} == {"unique_Widowhail.lua", "unique_Andvarius.lua"}
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
 
 
-def test_poe2_gem_skill_selector_points_to_the_canonical_export(pypoe):
-    result = pypoe("export", "skill", "--gem", "Falling Thunder")
+def test_poe2_gem_skill_selector_points_to_the_canonical_export(exporter_cli):
+    result = exporter_cli("export", "skill", "--gem", "Falling Thunder")
     assert result.returncode == 1, result.stderr
     assert "use 'pypoe gem export NAME'" in result.stderr
     assert not result.stdout
@@ -226,8 +310,8 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(pypoe):
 @pytest.mark.parametrize(
     ("old", "task"), [("gem", "export"), ("gem-audit", "check"), ("source", "inspect")]
 )
-def test_retired_gem_routes_explain_the_replacement(pypoe, old, task):
-    result = pypoe("export", old)
+def test_retired_gem_routes_explain_the_replacement(exporter_cli, old, task):
+    result = exporter_cli("export", old)
     assert result.returncode == 2
     assert f"Use: pypoe gem {task}" in result.stderr
     assert not result.stdout
@@ -244,42 +328,42 @@ def test_retired_gem_routes_explain_the_replacement(pypoe, old, task):
         (("gem", "check", "--ptach"), "--patch"),
     ],
 )
-def test_typo_suggestions_are_local_to_the_task(pypoe, words, hint):
-    result = pypoe(*words)
+def test_typo_suggestions_are_local_to_the_task(exporter_cli, words, hint):
+    result = exporter_cli(*words)
     assert result.returncode == 2
     assert f"Did you mean '{hint}'?" in result.stderr
     assert not result.stdout
 
 
-def test_gem_help_needs_no_client_or_config(pypoe, tmp_path):
-    result = pypoe("gem")
+def test_gem_help_needs_no_client_or_config(exporter_cli, tmp_path):
+    result = exporter_cli("gem")
     assert result.returncode == 0
     assert DEFAULT_BUILD.value in result.stdout
     assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
     assert not list((tmp_path / "home").iterdir())
 
 
-def test_find_and_export_snapshot_names_without_config(pypoe, tmp_path):
+def test_find_and_export_snapshot_names_without_config(exporter_cli, tmp_path):
     bad_config = tmp_path / "bad.conf"
     bad_config.write_text("[Config", encoding="utf-8")
-    result = pypoe("data", "uniques", "WiDoWh", "--config", bad_config)
+    result = exporter_cli("data", "uniques", "WiDoWh", "--config", bad_config)
     assert result.returncode == 0 and not result.stderr
     assert "Widowhail" in result.stdout.splitlines()
 
     target = tmp_path / "old.wiki"
     target.write_text("unchanged", encoding="utf-8")
-    typo = pypoe("export", "unique", "Andvarius", "widwhail", "-o", target, "--quiet")
+    typo = exporter_cli("export", "unique", "Andvarius", "widwhail", "-o", target, "--quiet")
     assert typo.returncode == 1 and not typo.stdout
     assert "Did you mean Widowhail?" in typo.stderr
     assert "pypoe data uniques" in typo.stderr
     assert target.read_text() == "unchanged"
 
 
-def test_bundled_agnar_is_discoverable_and_exportable_offline(pypoe):
-    search = pypoe("data", "uniques", "agnar")
+def test_bundled_agnar_is_discoverable_and_exportable_offline(exporter_cli):
+    search = exporter_cli("data", "uniques", "agnar")
     assert search.returncode == 0
     assert search.stdout.splitlines().count("Agnar") == 1
-    draft = pypoe("export", "unique", "Agnar")
+    draft = exporter_cli("export", "unique", "Agnar")
     assert draft.returncode == 0, draft.stderr
     text = " ".join(draft.stdout.split())
     assert "|name = Agnar" in text
@@ -289,7 +373,7 @@ def test_bundled_agnar_is_discoverable_and_exportable_offline(pypoe):
     assert "|explicit6_text =" in text
 
 
-def test_custom_snapshot_uses_the_same_names_for_search_and_export(pypoe, tmp_path):
+def test_custom_snapshot_uses_the_same_names_for_search_and_export(exporter_cli, tmp_path):
     snapshot = tmp_path / "snapshot.json"
     snapshot.write_text(
         json.dumps(
@@ -298,85 +382,112 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(pypoe, tmp_pa
         encoding="utf-8",
     )
     options = ["--snapshot", snapshot]
-    result = pypoe("data", "uniques", *options)
+    result = exporter_cli("data", "uniques", *options)
     assert result.stdout == "Custom Bow\n"
-    export = pypoe("export", "unique", result.stdout.strip(), *options)
+    export = exporter_cli("export", "unique", result.stdout.strip(), *options)
     assert export.returncode == 0 and "Custom Bow" in export.stdout
-    unquoted = pypoe("export", "unique", "custom", "BOW", *options)
+    unquoted = exporter_cli("export", "unique", "custom", "BOW", *options)
     assert unquoted.stdout == export.stdout
-    assert pypoe("data", "uniques", "Custom", "b", *options).stdout == result.stdout
+    assert exporter_cli("data", "uniques", "Custom", "b", *options).stdout == result.stdout
     snapshot.write_text("[]", encoding="utf-8")
-    invalid = pypoe("data", "uniques", *options)
+    invalid = exporter_cli("data", "uniques", *options)
     assert invalid.returncode == 1 and not invalid.stdout
     assert "no uniques list" in invalid.stderr
 
 
-def test_table_search_suggests_a_real_name(pypoe):
-    result = pypoe("data", "tables", "itemclases")
+def test_table_search_suggests_a_real_name(exporter_cli):
+    result = exporter_cli("data", "tables", "itemclases")
     assert result.returncode == 1 and not result.stdout
     assert "Did you mean ItemClasses.dat?" in result.stderr
     assert "DatExportError" not in result.stderr
-    export = pypoe("export", "table", "ItemClases", "--data-dir", "missing")
+    export = exporter_cli("export", "table", "ItemClases", "--data-dir", "missing")
     assert export.returncode == 1 and "Did you mean ItemClasses.dat?" in export.stderr
 
 
-def test_output_paths_checked_before_loading_or_fetching_data(pypoe, tmp_path):
+@pytest.mark.parametrize(
+    ("args", "target", "code", "reason"),
+    [
+        pytest.param(
+            ("export", "table", "ItemClasses"), ".", 1, "output file", id="table-needs-file"
+        ),
+        pytest.param(
+            ("export", "unique", "--all", "--split", "--snapshot", "missing.json"),
+            "existing",
+            1,
+            "expected a directory, found a file",
+            id="split-unique-needs-directory",
+        ),
+        pytest.param(
+            ("gem", "export", "Ice Nova"), "existing", 1, "already exists", id="gem-no-overwrite"
+        ),
+        pytest.param(
+            ("update", "preview", "Short Bow"),
+            "existing",
+            1,
+            "Plan already exists",
+            id="plan-no-overwrite",
+        ),
+        pytest.param(("update", "site"), "-", 2, "not stdout", id="site-cannot-stream"),
+        pytest.param(("export", "all"), "-", 2, "not stdout", id="batch-cannot-stream"),
+    ],
+)
+def test_output_paths_checked_before_loading_or_fetching_data(
+    exporter_cli, tmp_path, monkeypatch, args, target, code, reason
+):
     existing = tmp_path / "existing"
     existing.write_text("unchanged", encoding="utf-8")
-    for args, target, reason in (
-        (["export", "table", "ItemClasses"], tmp_path, "output file"),
-        (["export", "unique", "--all", "--split"], existing, "directory"),
-        (["gem", "export", "Ice Nova"], existing, "already exists"),
-        (["update", "preview", "Short Bow"], existing, "already exists"),
-        (["update", "site"], "-", "directory"),
-        (["export", "all"], "-", "directory"),
-    ):
-        result = pypoe(*args, "-o", target)
-        assert result.returncode in (1, 2) and not result.stdout
-        assert reason in result.stderr
-        assert "Traceback" not in result.stderr
-    assert existing.read_text() == "unchanged"
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent-client"))
+
+    result = exporter_cli(*args, "-o", target)
+    assert result.returncode == code and not result.stdout
+    assert reason in result.stderr
+    assert "Traceback" not in result.stderr
+    assert existing.read_text(encoding="utf-8") == "unchanged"
     assert not (tmp_path / "-").exists()
 
 
-def test_schema_stdout_and_nested_file_match_and_protect_source(pypoe, tmp_path):
+def test_schema_stdout_and_nested_file_match_and_protect_source(exporter_cli, tmp_path):
     source = tmp_path / "schema.json"
     original = '{"tables":[]}'
     source.write_text(original, encoding="utf-8")
     args = ["data", "schema", source, "-o"]
-    piped = pypoe(*args, "-")
-    assert piped.returncode == 0 and "Specification(" in piped.stdout
+    piped = exporter_cli(*args, "-")
+    assert piped.returncode == 0, piped.stderr
+    assert "Specification(" in piped.stdout
     assert not (tmp_path / "-").exists()
     output = tmp_path / "nested" / "schema.py"
-    assert pypoe(*args, output).returncode == 0
+    written = exporter_cli(*args, output)
+    assert written.returncode == 0 and not written.stdout
     assert output.read_text(encoding="utf-8") == piped.stdout
-    assert pypoe(*args, source).returncode == 1
-    assert source.read_text() == original
+    conflict = exporter_cli(*args, source)
+    assert conflict.returncode == 1 and not conflict.stdout
+    assert "separate from the schema source" in conflict.stderr
+    assert source.read_text(encoding="utf-8") == original
 
 
-def test_table_discovery_and_export_use_the_same_build(pypoe, tmp_path):
+def test_table_discovery_and_export_use_the_same_build(exporter_cli, tmp_path):
     root = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
     table = root / "Data/Balance/IndexableMonsterMods.datc64"
     table.parent.mkdir(parents=True)
     table.write_bytes(struct.pack("<6i", 1, 5, 8, 2, 12, 15) + DAT_FILE_MAGIC_NUMBER)
     name = "IndexableMonsterMods"
-    found = pypoe("data", "tables", name)
+    found = exporter_cli("data", "tables", name)
     assert found.returncode == 0 and found.stdout.strip() == f"{name}.dat"
     for extra in ((), ("--patch", DEFAULT_BUILD.value), ("--data-dir", root)):
-        result = pypoe("export", "table", name, "--objects", *extra)
+        result = exporter_cli("export", "table", name, "--objects", *extra)
         assert result.returncode == 0, result.stderr
         assert json.loads(result.stdout)[0]["data"] == [
             {"Index": 5, "ModsRow": 8, "Unknown0": 2, "Unknown1": 12, "Unknown2": 15}
         ]
 
     old = "0.5.5.10"
-    assert pypoe("data", "tables", name, "--patch", old).returncode == 1
+    assert exporter_cli("data", "tables", name, "--patch", old).returncode == 1
     args = ("export", "table", name, "--data-dir", root)
-    result = pypoe(*args, "--patch", old)
+    result = exporter_cli(*args, "--patch", old)
     assert result.returncode == 1 and "not in the specification" in result.stderr
 
 
-def test_table_export_checks_a_renamed_cache_manifest_before_writing(pypoe, tmp_path):
+def test_table_export_checks_a_renamed_cache_manifest_before_writing(exporter_cli, tmp_path):
     root = tmp_path / "local-client"
     table = root / "Data/Balance/GrantedEffects.datc64"
     table.parent.mkdir(parents=True)
@@ -385,36 +496,38 @@ def test_table_export_checks_a_renamed_cache_manifest_before_writing(pypoe, tmp_
     manifest.write_text(json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}}))
 
     args = ("export", "table", "GrantedEffects", "--data-dir", root, "--objects")
-    result = pypoe(*args)
+    result = exporter_cli(*args)
     assert result.returncode == 0, result.stderr
     assert "Unknown7" not in json.loads(result.stdout)[0]["header"]
     target = tmp_path / "keep.json"
     target.write_text("previous export")
-    conflict = pypoe(*args, "--patch", "1.0.0.1", "-o", target)
+    conflict = exporter_cli(*args, "--patch", "1.0.0.1", "-o", target)
     assert conflict.returncode == 1 and "cache contains 0.5.5.10" in conflict.stderr
     assert target.read_text() == "previous export"
     manifest.write_text("[]")
-    invalid = pypoe(*args)
+    invalid = exporter_cli(*args)
     assert invalid.returncode == 1 and "Invalid patch manifest" in invalid.stderr
 
 
-def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(pypoe, tmp_path):
-    options = [
-        "--cache",
-        str(tmp_path / "custom root"),
-        "--table",
-        "Stats",
-        "--table",
-        "ItemClasses",
+@pytest.mark.parametrize(
+    ("selection", "repair"),
+    [
+        pytest.param((), (DEFAULT_BUILD.value,), id="default-poe2"),
+        pytest.param(("3.2.1", "--game", "1"), ("3.2.1", "--game", "1"), id="explicit-poe1"),
+    ],
+)
+def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
+    exporter_cli, tmp_path, selection, repair
+):
+    cache = tmp_path / "custom root"
+    options = ["--cache", str(cache), "--table", "Stats", "--table", "ItemClasses"]
+    check = exporter_cli("data", "download", *selection, *options, "--check")
+    assert check.returncode == 1 and not check.stdout
+    assert shlex.split(check.stderr.splitlines()[-1]) == [
+        "pypoe",
+        "data",
+        "download",
+        *repair,
+        *options,
     ]
-    for build, extra in [(DEFAULT_BUILD.value, []), ("3.2.1", ["3.2.1", "--game", "1"])]:
-        check = pypoe("data", "download", *extra, *options, "--check")
-        assert check.returncode == 1 and not check.stdout
-        assert shlex.split(check.stderr.splitlines()[-1]) == [
-            "pypoe",
-            "data",
-            "download",
-            build,
-            *extra[1:],
-            *options,
-        ]
+    assert not cache.exists()

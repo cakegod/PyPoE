@@ -314,6 +314,33 @@ def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client,
             assert target.read_text() == "manual edits"
 
 
+def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(
+    exporter_cli, build_prism_client, tmp_path
+):
+    client = build_prism_client(vaal=True, cold_style=GEM_STYLES.DEFAULT)
+    check = ("gem", "check", "--data-dir", client)
+    baseline = tmp_path / "reviewed.json"
+    assert exporter_cli(*check, "-o", baseline).returncode == 0
+    report = json.loads(baseline.read_bytes())
+    assert report["counts"] == {"checked": 1, "review": 1}
+
+    build_prism_client(vaal=True)  # Only the hot variant still renders.
+    candidate = tmp_path / "candidate.json"
+    compare = (*check, "--baseline", baseline, "--fail-on-change", "-o", candidate)
+    assert exporter_cli(*compare).returncode == 1
+    saved = candidate.read_bytes()
+    diff = json.loads(saved)["comparison"]
+    assert [row["variant"] for row in diff["removed"]] == ["PrismCold"]
+    assert not diff["added"] and not diff["changed"]
+
+    # A review-only extract still claims it contains the checked variant.
+    report["records"] = [row for row in report["records"] if row["status"] == "review"]
+    baseline.write_text(json.dumps(report), encoding="utf-8")
+    rejected = exporter_cli(*compare)
+    assert rejected.returncode == 1 and "baseline counts" in rejected.stderr
+    assert candidate.read_bytes() == saved
+
+
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     exporter_cli, prism_client, monkeypatch
 ):

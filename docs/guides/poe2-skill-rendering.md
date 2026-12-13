@@ -30,8 +30,10 @@ primary skill. The report retains them with a reason and the release planner
 leaves them out. A passing check cannot establish obtainability,
 translation quality, artwork or the contents of a live article.
 
-Keep an error-free, reviewed report as `reviewed.json`. For the next build,
-download it and compare in the same language.
+Keep the complete, error-free report as `reviewed.json`. Filter a copy for
+review: dropping a record from the baseline can hide a removal. The command
+rejects reports whose status counts disagree with their records. Download
+the next build and compare in the same language.
 
 ```sh
 pypoe gem check --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json

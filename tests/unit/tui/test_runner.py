@@ -98,3 +98,39 @@ assert not any(key in os.environ for key in sys.argv[2:])
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     assert asyncio.run(runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")
+
+
+def test_cancel_waits_for_a_durable_child_to_finish(monkeypatch, tmp_path):
+    target = tmp_path / "completed"
+    spawn = asyncio.create_subprocess_exec
+    program = """
+import sys
+from pathlib import Path
+assert sys.stdin.buffer.read() == b"finish"
+Path(sys.argv[1]).write_bytes(b"complete")
+"""
+
+    async def exercise():
+        started = asyncio.Event()
+        children = []
+
+        async def child(*args, **kwargs):
+            kwargs["stdin"] = asyncio.subprocess.PIPE
+            process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
+            children.append(process)
+            started.set()
+            return process
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+        job = asyncio.create_task(runner.run_cli(("save-test",), durable=True))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        job.cancel()
+        await asyncio.sleep(0)
+        process = children[0]
+        process.stdin.write(b"finish")
+        process.stdin.close()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(job, timeout=5)
+        assert process.returncode == 0 and target.read_bytes() == b"complete"
+
+    asyncio.run(exercise())

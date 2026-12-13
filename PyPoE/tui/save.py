@@ -1,0 +1,121 @@
+"""Review a new local draft destination separately from committing the write."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+from textual.app import ComposeResult
+from textual.containers import VerticalScroll
+from textual.screen import ModalScreen
+from textual.widgets import Input, Static
+
+
+def _destination(value: str) -> Path:
+    portable = value.replace("\\", "/")
+    if (
+        not value.strip()
+        or not value.isprintable()
+        or portable.startswith("//")
+        or "://" in portable
+        or portable.rsplit("/", 1)[-1] in {"", ".", ".."}
+        or Path(value) == Path("-")
+    ):
+        raise ValueError("Choose a local file name, not a directory, URL or stdout.")
+    path = Path(value).expanduser()
+    # Resolve the folder shown for review, never a leaf symlink. The CLI must
+    # reject an existing link itself rather than write to whatever it points at.
+    target = path.parent.resolve() / path.name
+    if not str(target).isprintable():
+        raise ValueError("Choose a folder without control characters.")
+    return target
+
+
+class SaveNew(ModalScreen[None]):
+    """The input, review and result live above an unchanged preview."""
+
+    AUTO_FOCUS = "#destination"
+    BINDINGS = [("escape", "back", "Back"), ("ctrl+s", "confirm", "Create file")]
+
+    def __init__(self, name: str, start: Callable[[Path], None]) -> None:
+        super().__init__()
+        self._start = start
+        self._draft = f"Draft: {name}"
+        self._target: Path | None = None
+        self._phase = "edit"
+
+    def compose(self) -> ComposeResult:
+        yield Static("Save new · PoE 2 wikitext", id="source")
+        self.status = Static("New local file", id="status", markup=False)
+        yield self.status
+        self.destination = Input(
+            placeholder="Path to a new .wiki file", id="destination", select_on_focus=False
+        )
+        yield self.destination
+        self.text = Static(self._draft, markup=False)
+        self.messages = VerticalScroll(self.text, id="messages")
+        yield self.messages
+        self.keys = Static("Enter Review  Esc Back", id="keys")
+        yield self.keys
+
+    def _edit(self, error: str = "") -> None:
+        self._phase = "edit"
+        self._target = None
+        self.status.set_class(bool(error), "error")
+        self.status.update("Save not confirmed" if error else "New local file")
+        self.text.update(error or self._draft)
+        self.messages.scroll_home(animate=False)
+        self.keys.update("Enter Review  Tab Details  Esc Back")
+        self.destination.display = True
+        self.destination.focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        if self._phase != "edit" or event.value != self.destination.value:
+            return
+        try:
+            self._target = _destination(event.value)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._edit(str(exc))
+            return
+        self._phase = "review"
+        self.destination.display = False
+        self.status.set_class(False, "error")
+        self.status.update("Review · Never overwrite or publish")
+        self.text.update(
+            f"{self._draft}\nCreate: {self._target}\n\n"
+            "Export again from the bundled snapshot. Changes since preview will be included."
+            "\nCreates missing folders. No wiki requests or downloads."
+        )
+        self.messages.scroll_home(animate=False)
+        self.messages.focus()
+        self.keys.update("Ctrl+S Create file  ↑↓ Scroll  Esc Edit")
+
+    def action_confirm(self) -> None:
+        if self._phase != "review" or self._target is None:
+            return
+        try:
+            if _destination(self.destination.value) != self._target:
+                raise ValueError("The destination changed. Review it again.")
+            self._start(self._target)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._edit(str(exc))
+            return
+        self._phase = "saving"
+        self.status.update("Saving new file…")
+        self.keys.update("Please wait. Esc and quit won't cancel the save.")
+
+    def finish(self, error: str, diagnostics: str) -> None:
+        if error:
+            self._edit(error)
+            return
+        self._phase = "saved"
+        self.status.update("New draft saved")
+        log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
+        self.text.update(f"{self._draft}\nSaved to: {self._target}{log}")
+        self.messages.scroll_home(animate=False)
+        self.keys.update("↑↓ Scroll  Esc Back  Ctrl+Q Quit")
+
+    def action_back(self) -> None:
+        if self._phase == "review":
+            self._edit()
+        elif self._phase != "saving":
+            self.dismiss()

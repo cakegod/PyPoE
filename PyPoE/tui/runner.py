@@ -1,4 +1,4 @@
-"""Run a read-only PyPoE preview without sharing the terminal or app state."""
+"""Run a local PyPoE request without sharing the terminal or app state."""
 
 import asyncio
 import os
@@ -10,7 +10,7 @@ from typing import NamedTuple
 # Keep one extra byte as an overflow marker. Never use these previews to save files.
 LIMIT = 64 * 1024
 
-# This runner is for explicit local previews, not publishing or client discovery.
+# This runner is for explicit local previews and new draft files, not publishing or client discovery.
 # Inherit runtime paths, never credentials, profile overrides or game data paths.
 _RUNTIME_PATHS = (
     "SYSTEMROOT",
@@ -41,7 +41,7 @@ async def _drain(stream: asyncio.StreamReader | None) -> bytes:
     return bytes(data)
 
 
-async def run_cli(argv: tuple[str, ...]) -> Result:
+async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     process = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -62,11 +62,14 @@ async def run_cli(argv: tuple[str, ...]) -> Result:
     # for a child while either pipe is full can deadlock.
     done = asyncio.gather(process.wait(), _drain(process.stdout), _drain(process.stderr))
     try:
-        async with asyncio.timeout(30):
+        async with asyncio.timeout(None if durable else 30):
             status, stdout, stderr = await asyncio.shield(done)
     except (OSError, asyncio.CancelledError):
-        with suppress(ProcessLookupError):
-            process.kill()
+        # A writer may have an unpublished .part file. Let the CLI finish its
+        # atomic write or clean up on failure before reporting cancellation.
+        if not durable:
+            with suppress(ProcessLookupError):
+                process.kill()
         await asyncio.gather(done, process.wait(), return_exceptions=True)
         raise
     return Result(status, stdout, stderr)

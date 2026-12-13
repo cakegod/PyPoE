@@ -1,0 +1,200 @@
+"""Build a local, editable PoE 2 gem package without accessing the wiki."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PyPoE.cli import gem_cache
+from PyPoE.cli.arguments import file_or_stdout, write_output
+from PyPoE.cli.cdn_filesystem import CdnFileSystem
+from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.game.source.fetch import FetchGame
+from PyPoE.game.source.manifest import pinned_index_sha256
+from PyPoE.support.diagnostics import console
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.parser_base import decode_dds, get_language
+from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
+from PyPoE.wiki.poe2.card_art import asset_stem, card_images
+from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
+from PyPoE.wiki.poe2.gems.source import gem_name_matches, gem_variants, select_gem
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--effect", metavar="ID", help="Select a granted-effect variant by ID")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
+        "--text",
+        type=Path,
+        metavar="FILE",
+        help="Save just the wikitext offline (default: print it)",
+    )
+    output.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="DIR",
+        help="Save wikitext and art in a new folder. May download missing art.",
+    )
+    parser.set_defaults(func=export_gem_package, needs_config=True)
+
+
+def export_gem_package(args: argparse.Namespace) -> int:
+    target = file_or_stdout(args.text)
+    output = args.output.expanduser() if args.output and args.output != Path("-") else None
+    if output and (output.exists() or output.is_symlink()):
+        raise ValueError(f"Gem package output already exists: {output}")
+    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    language = get_language()
+    version = None
+    query = gem_cache.query_key(args.gem, args.effect)
+    if not (output or args.data_dir or args.debug):
+        version = gem_cache.fingerprint(root, args.patch.value, language)
+        if cached := gem_cache.read(root, version, query):
+            write_output(cached, target)
+            return 0
+    from PyPoE.wiki.poe2.items import ItemsParser
+
+    digest = pinned_index_sha256(root, args.patch)
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent if output else None) as temp:
+        temp = Path(temp)
+        context = DataContext(str(root), language, args.patch)
+        if output:
+            context.file_system = CdnFileSystem(
+                root, temp / "bundles", FetchGame.POE2.cdn_url(args.patch)
+            )
+        args.gem_inventory = True
+        args.include_gems = True
+        args.store_images = False
+        args.english_file_link = False
+        args.format = "template"
+        command = BuilderCommand(ItemsParser, ItemsParser.export)
+        source = command.open(".", args, context)
+        base, match_base = select_gem(source.rr, args.gem, args.effect)
+        pages = command.build(source, args, [base])
+        selected = []
+        for page in pages:
+            if not isinstance(page.text, WikiCondition):
+                raise ValueError("Gem builder did not produce Item arguments")
+            data = dict(page.text.data)
+            if args.effect and data.get("skill_id") != args.effect:
+                continue
+            if not match_base and not gem_name_matches(
+                args.gem.casefold(), str(data["name"]), base
+            ):
+                continue
+            selected.append(data)
+        if not selected:
+            raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+        if not output:
+            text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
+            gem_cache.store(root, version, {query: text})
+            write_output(text, target)
+            return 0
+        fs = context.file_system
+        package = temp / "package"
+        package.mkdir()
+        image_dir = package / "images"
+        image_dir.mkdir()
+        variants = gem_variants(source.rr, base)
+        index = fs.index
+        if index is None:
+            raise ValueError("Gem packages need the pinned build's Bundles2 index")
+        manifest = []
+        written = {}
+        filenames = set()
+
+        def save_image(asset, upload_name, role, owner=None):
+            key = upload_name.casefold()
+            if key in written and written[key] != asset:
+                raise ValueError(f"Multiple textures map to {upload_name!r}")
+            if key not in written:
+                decode_dds(fs.dds(asset)).save(image_dir / upload_name, format="PNG")
+                written[key] = asset
+            return {
+                "file": "images/" + upload_name,
+                "game_path": asset,
+                "role": role,
+                "effect": owner,
+            }
+
+        for data in selected:
+            skill_id = data.get("skill_id")
+            variant = next(
+                (
+                    v
+                    for v in variants
+                    if game_id(v["GrantedEffect"]) == skill_id
+                    and (v["Name"] or base["Name"]) == data["name"]
+                ),
+                None,
+            )
+            stem = asset_stem(str(data["name"]))
+            if (stem + ".wiki").casefold() in filenames:
+                stem = asset_stem(f"{stem} ({skill_id})")
+            filename = stem + ".wiki"
+            if filename.casefold() in filenames:
+                raise ValueError(f"Multiple gem variants map to {filename!r}")
+            filenames.add(filename.casefold())
+            images = []
+
+            visual = base["ItemVisualIdentity"]
+            if visual and (path := visual["DDSFile"]):
+                try:
+                    index.get_file_record(path)
+                except FileNotFoundError:
+                    console(f"Inventory texture is not in this build's index: {path}")
+                else:
+                    images.append(save_image(path, stem + " inventory icon.png", "inventory_icon"))
+                    data["inventory_icon"] = stem
+            if variant is not None:
+                effects = (variant["GrantedEffect"], *variant["AdditionalGrantedEffects"])
+                for i, effect in enumerate(effects):
+                    active = effect["ActiveSkill"]
+                    effect_id = game_id(effect)
+                    if not active:
+                        continue
+                    art_name = stem if i == 0 else asset_stem(f"{stem} ({effect_id})")
+                    for art in card_images(
+                        index,
+                        game_id(base) if i == 0 else "",
+                        art_name,
+                        active["Icon_DDSFile"],
+                        cover_ids=(game_id(active), effect_id),
+                    ):
+                        images.append(
+                            save_image(
+                                art.asset,
+                                art.filename,
+                                art.field.removeprefix("skill_card_"),
+                                effect_id,
+                            )
+                        )
+                        if i == 0 and art.field == "skill_card_icon":
+                            data["skill_icon"] = stem
+                        elif i == 0 and art.field == "skill_card_cover":
+                            data[art.field] = art.filename
+            (package / filename).write_text(format_item_infobox(data) + "\n", encoding="utf-8")
+            manifest.append({"infobox": filename, "effect": skill_id, "images": images})
+        (package / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "build": args.patch.value,
+                    "bundle_index_sha256": digest,
+                    "metadata_id": game_id(base),
+                    "gem_format": GEM_FORMAT,
+                    "variants": manifest,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        package.rename(output)
+    console(f"Gem package: {output}")
+    return 0

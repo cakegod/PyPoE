@@ -2,12 +2,12 @@
 
 from collections.abc import Mapping
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
-from PyPoE.wiki.poe2.page import ExporterResult, PageCandidate, PageResult
+from PyPoE.wiki.poe2.page_results import ExporterResult, PageCandidate, PageResult
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 
 

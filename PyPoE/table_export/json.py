@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
-import argparse
-import sys
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from json import JSONEncoder
-from pathlib import Path
-from shutil import copyfileobj
-from tempfile import SpooledTemporaryFile
 
-from PyPoE.cli.console import console
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import Field, VirtualField
-from PyPoE.support.atomic import atomic_output
-from PyPoE.table_export.command import DatExportHandler, LoadedTable
+from PyPoE.table_export.plan import LoadedTable
 
 _BATCH_ROWS = 512
 Write = Callable[[str], object]
+
+
+@dataclass(frozen=True, slots=True)
+class JsonOptions:
+    compact: bool = False
+    ascii: bool = False
+    objects: bool = False
+    virtual_fields: bool = False
+    record_length: bool = False
 
 
 def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object:
@@ -48,12 +51,12 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
     write("\n        ]" if rows and encoder.indent else "]")
 
 
-def _write_tables(write: Write, tables: Iterable[LoadedTable], args: argparse.Namespace) -> int:
-    line = "" if args.compact else "\n    "
-    indent = "" if args.compact else "\n        "
-    colon = ":" if args.compact else ": "
+def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptions) -> int:
+    line = "" if options.compact else "\n    "
+    indent = "" if options.compact else "\n        "
+    colon = ":" if options.compact else ": "
     encoder = JSONEncoder(
-        ensure_ascii=args.ascii, indent=None if args.compact else 4, separators=(",", colon)
+        ensure_ascii=options.ascii, indent=None if options.compact else 4, separators=(",", colon)
     )
 
     def field(name: str, value: object, prefix: str = ",") -> None:
@@ -66,40 +69,17 @@ def _write_tables(write: Write, tables: Iterable[LoadedTable], args: argparse.Na
         spec = reader.specification
         write("[" if not count else ",")
         field("filename", table.request.key, line + "{")
-        field("header", _header(spec.fields, args.objects))
+        field("header", _header(spec.fields, options.objects))
         write(f',{indent}"data"{colon}')
-        _write_rows(write, encoder, reader, args.objects)
-        if args.virtual_fields:
-            field("virtual_header", _header(spec.virtual_fields, args.objects))
-        if args.record_length:
+        _write_rows(write, encoder, reader, options.objects)
+        if options.virtual_fields:
+            field("virtual_header", _header(spec.virtual_fields, options.objects))
+        if options.record_length:
             field("record_length", reader.table_record_length)
         write(line + "}")
         count += 1
         # Drop the row -> table -> rows cycle before reading the next table.
         reader.table_data.clear()
-    end = "]" if args.compact else "\n]"
+    end = "]" if options.compact else "\n]"
     write(end if count else "[]")
     return count
-
-
-class JSONExportHandler(DatExportHandler):
-    def handle(self, args: argparse.Namespace) -> int:
-        plan, root = self._plan(args)
-        tables = self._iter_dat_files(plan, root)
-        if args.target is None:
-            # A missing later table must not leave a partial document on stdout.
-            if len(plan.tables) == 1:
-                _write_tables(sys.stdout.write, tables, args)
-            else:
-                with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:
-                    _write_tables(buffer.write, tables, args)
-                    buffer.seek(0)
-                    copyfileobj(buffer, sys.stdout)
-            print()
-        else:
-            target: Path = args.target.expanduser()
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with atomic_output(target) as temporary, temporary.open("w", encoding="utf-8") as file:
-                count = _write_tables(file.write, tables, args)
-            console(f'Wrote {count} table(s) to "{target}"')
-        return 0

@@ -10,9 +10,6 @@ from pathlib import Path
 from types import NotImplementedType
 from typing import ClassVar
 
-from PyPoE.cli.console import Msg, console
-from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
-from PyPoE.cli.fetch import poe2_build
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
 from PyPoE.game.formats.identity import Language
@@ -27,8 +24,12 @@ from PyPoE.game.formats.translations import (
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load_for_poe2_patch
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language, wiki_reader

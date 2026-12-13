@@ -4,7 +4,7 @@ import os.path
 import posixpath
 import warnings
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser

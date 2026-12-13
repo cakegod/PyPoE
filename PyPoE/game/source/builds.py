@@ -1,0 +1,33 @@
+"""Build numbers and cache defaults for the two games."""
+
+import re
+from dataclasses import dataclass
+from enum import IntEnum
+from pathlib import Path
+
+DEFAULT_CACHE_POE1 = Path(".cache/pypoe")
+DEFAULT_CACHE_POE2 = Path(".cache/pypoe2")
+
+
+class Sequel(IntEnum):
+    """Which Path of Exile game a data source or table path belongs to."""
+
+    POE1 = 1
+    POE2 = 2
+
+
+@dataclass(frozen=True, slots=True)
+class PatchVersion:
+    value: str
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value):
+            raise ValueError(f"Invalid patch version {self.value!r}; expected dotted numbers")
+
+    @property
+    def sort_key(self) -> tuple[int, ...]:
+        return tuple(int(part) for part in self.value.split("."))
+
+
+DEFAULT_BUILD = PatchVersion("1.0.0.2.8")
+DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")

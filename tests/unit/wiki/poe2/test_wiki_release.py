@@ -6,16 +6,18 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import fetch, release_build, wiki_update
-from PyPoE.cli.data_paths import DEFAULT_BUILD
+from PyPoE.cli import release_inventory
+from PyPoE.cli.commands import wiki_update
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki.poe2 import update_api, wiki_snapshot
+from PyPoE.game.source import manifest
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_manifest
-from PyPoE.wiki.poe2.gem_review import article_fields
-from PyPoE.wiki.poe2.release import ItemKey, Projection
-from PyPoE.wiki.poe2.release_writer import ReleaseWriter
+from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
+from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
+from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.site import ASSETS
-from PyPoE.wiki.poe2.update_api import Snapshot
 
 OLD = "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|level1=True|level1_cost_amounts=9|release_version=Early}}\nEditor text. {{Todo|verify boss}}\n"
 GEM = Projection(
@@ -51,7 +53,7 @@ class Wiki:
         self.login = Mock()
         self.writes = []
         self.renders = True
-        self.inventory = release_build.Inventory({"gems": [GEM], "items": [BOW]})
+        self.inventory = release_inventory.Inventory({"gems": [GEM], "items": [BOW]})
 
     def listings(self, kind, **kwargs):
         return [
@@ -98,8 +100,8 @@ def wiki(monkeypatch, tmp_path):
     monkeypatch.setattr(update_api, "WikiAPI", lambda: api)
     monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *args: api.pages.values())
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda patch: tmp_path)
-    monkeypatch.setattr(fetch, "pinned_index_sha256", lambda root, patch: "a" * 64)
-    monkeypatch.setattr(release_build, "build_inventory", lambda *a: api.inventory)
+    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
+    monkeypatch.setattr(release_inventory, "build_inventory", lambda *a: api.inventory)
     monkeypatch.setattr(ReleaseWriter, "pace", lambda _s: None)
     monkeypatch.setenv("PYPOE_BOT_USER", "Mock@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "example password")
@@ -220,7 +222,7 @@ def make_catalog(wiki, root, build="1.0.0.2.5"):
     for name in ("One", "Two"):
         digest = catalog.store('{"' + name + '"}')
         catalog.tables[name] = Dataset(name, digest, 1, "", build)
-    wiki.inventory = release_build.Inventory(catalog=catalog)
+    wiki.inventory = release_inventory.Inventory(catalog=catalog)
     return catalog
 
 

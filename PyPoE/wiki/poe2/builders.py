@@ -3,10 +3,10 @@
 from PyPoE.wiki.poe2 import lua
 from PyPoE.wiki.poe2.areas import AreaParser
 from PyPoE.wiki.poe2.ascendancies import AscendancyParser
+from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.poe2.mods import ModParser
 from PyPoE.wiki.poe2.passives import AlternatePassiveSkillParser, PassiveSkillParser
-from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
 

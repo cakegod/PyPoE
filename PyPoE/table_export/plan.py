@@ -1,0 +1,114 @@
+"""Select tables and stream client records independently of the output format."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.support import diagnostics
+from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.names import suggestion
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import Table
+
+
+class DatExportError(ValueError):
+    """A requested .dat table cannot be exported."""
+
+
+@dataclass(frozen=True, slots=True)
+class TableRequest:
+    key: str
+    requested: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExportPlan:
+    specification: Specification
+    tables: tuple[TableRequest, ...]
+    language: Language
+    require_all_tables: bool
+
+    @classmethod
+    def select(
+        cls, specification: Specification, names: Sequence[str] | None, language: Language
+    ) -> ExportPlan:
+        if names is None:
+            tables = tuple(TableRequest(name, name) for name in specification)
+        else:
+            selections: dict[str, TableRequest] = {}
+            unknown: list[str] = []
+            canonical = {key.casefold(): key for key in specification}
+            for name in names:
+                key = canonical.get(table_key(name).casefold())
+                if key is None:
+                    unknown.append(name)
+                elif key not in selections or "/" in name:
+                    requested = (
+                        name if "/" in name else key.removesuffix(".dat") + Path(name).suffix
+                    )
+                    selections[key] = TableRequest(key, requested)
+            if unknown:
+                hint = suggestion(table_key(unknown[0]), specification)
+                flag = " --game 1" if specification.sequel == 1 else ""
+                raise DatExportError(
+                    f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
+                    f"Run 'pypoe data tables{flag}' to see available names."
+                )
+            tables = tuple(selections[key] for key in sorted(selections))
+        if not tables:
+            raise DatExportError("No tables selected.")
+        return cls(specification, tables, language, require_all_tables=names is not None)
+
+
+@dataclass(frozen=True, slots=True)
+class LoadedTable:
+    request: TableRequest
+    reader: Table
+
+
+def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
+    from tqdm import tqdm
+
+    from PyPoE.game.formats.dat import DatFile
+    from PyPoE.game.storage.filesystem import FileSystem
+
+    console(f"Reading DAT tables from {data_root}")
+    sequel = plan.specification.sequel
+    file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
+    found = False
+    skipped = 0
+    for table in tqdm(plan.tables, desc="Tables", unit="table", disable=diagnostics.quiet or None):
+        try:
+            file_path, data = find_table(
+                table.requested,
+                file_system.get_file,
+                sequel=sequel,
+                language=plan.language,
+                prefer_x64=True,
+            )
+        except FileNotFoundError as exc:
+            if plan.require_all_tables:
+                raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
+            skipped += 1
+            continue
+        reader = DatFile(table.key, plan.specification).read(
+            data, use_dat_value=False, x64=table_is_64bit(file_path)
+        )
+        found = True
+        yield LoadedTable(table, reader)
+    if not found:
+        raise DatExportError(
+            f"No tables found in {file_system.root_path}. Check the selected game and data directory."
+        )
+    if skipped:
+        console(
+            f"Skipped {skipped} schema table(s) not present in the selected data.",
+            msg=Msg.warning,
+        )

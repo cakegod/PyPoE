@@ -8,11 +8,11 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Generic, NewType, TypeVar
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id, game_id_matches
 
 Row = DatRecord | IndexResult

@@ -1,4 +1,4 @@
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser

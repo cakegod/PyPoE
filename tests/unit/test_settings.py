@@ -3,7 +3,7 @@
 import pytest
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.cli.settings import Settings
+from PyPoE.support.settings import Settings
 
 
 @pytest.mark.parametrize(

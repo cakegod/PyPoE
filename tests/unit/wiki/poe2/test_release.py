@@ -2,12 +2,12 @@ from dataclasses import replace
 
 import pytest
 
-from PyPoE.cli.data_paths import DEFAULT_BUILD
-from PyPoE.cli.release_build import build_inventory
+from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.parser import DataContext
-from PyPoE.wiki.poe2.release import ItemIndex, ItemKey, Projection
-from PyPoE.wiki.poe2.update_api import Snapshot
+from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, ItemKey, Projection
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 
 @pytest.mark.parametrize(

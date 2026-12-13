@@ -3,8 +3,8 @@ from unittest.mock import Mock, call
 import pytest
 import requests
 
-from PyPoE.wiki.poe2 import update_api
-from PyPoE.wiki.poe2.update_api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.poe2.publishing import update_api
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, WikiRefusal
 
 
 def page(title, number):

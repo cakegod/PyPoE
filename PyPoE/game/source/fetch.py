@@ -1,0 +1,351 @@
+"""Download a Path of Exile data cache for PyPoE.
+
+The cache has the layout that FileSystem and the exporter already use:
+
+    <cache>/<patch>/Bundles2/_.index.bin
+    <cache>/<patch>/Bundles2/Folders/.../data.datc64.bundle.bin
+
+For PoE 2 the default is every data table in the specification, so one
+command is enough for a full catalogue run. For PoE 1 the default is every
+DAT table plus the translation, item and passive-graph files the builders read.
+A manifest records the SHA-256 of every file, so a second run checks the cache
+and skips the network.
+"""
+
+import json
+import shlex
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
+from enum import Enum
+from pathlib import Path
+from shutil import copyfileobj
+from urllib.parse import quote
+
+from PyPoE import __version__
+from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates
+from PyPoE.game.source.builds import (
+    DEFAULT_BUILD,
+    DEFAULT_BUILD_POE1,
+    DEFAULT_CACHE_POE1,
+    DEFAULT_CACHE_POE2,
+    PatchVersion,
+    Sequel,
+)
+from PyPoE.game.source.manifest import (
+    CacheManifest,
+    FileDigest,
+    bundle_path,
+    cache_is_valid,
+    file_matches,
+    load_manifest,
+    save_manifest,
+)
+from PyPoE.game.storage.bundle import Bundle, FileRecord, Index
+from PyPoE.support import diagnostics
+from PyPoE.support.atomic import atomic_output
+from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.exit_codes import ExitCode
+
+BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
+BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
+CURRENT_URL = "https://data.exiledata.dev/current.json"
+
+
+class FetchGame(Enum):
+    POE1 = 1
+    POE2 = 2
+
+    @property
+    def cache_root(self) -> Path:
+        return DEFAULT_CACHE_POE2 if self is FetchGame.POE2 else DEFAULT_CACHE_POE1
+
+    @property
+    def sequel(self) -> Sequel:
+        return Sequel.POE2 if self is FetchGame.POE2 else Sequel.POE1
+
+    def cdn_url(self, patch: PatchVersion) -> str:
+        base_url = BASE_URL_POE2 if self is FetchGame.POE2 else BASE_URL_POE1
+        return base_url.format(patch=patch.value)
+
+
+def latest_build(game: FetchGame) -> PatchVersion:
+    """Return the live build for ``game``, or the pinned default when offline."""
+    request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - Fixed HTTPS version service.
+            games = json.load(response)["games"]
+        return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        fallback = DEFAULT_BUILD if game is FetchGame.POE2 else DEFAULT_BUILD_POE1
+        console(
+            f"Could not check the live PoE {game.value} build ({exc}). Using {fallback.value}.",
+            msg=Msg.warning,
+        )
+        return fallback
+
+
+class FetchMode(Enum):
+    REUSE = "reuse"
+    FORCE = "force"
+    CHECK = "check"
+
+
+@dataclass(frozen=True, slots=True)
+class FetchRequest:
+    game: FetchGame
+    patch: PatchVersion
+    cache_root: Path
+    tables: tuple[str, ...] | None
+    mode: FetchMode
+
+    @property
+    def cache(self) -> Path:
+        return self.cache_root / self.patch.value
+
+
+def download(url: str, destination: Path) -> None:
+    """Stream into a temporary file. The caller validates it before installation."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
+            with destination.open("wb") as handle:
+                copyfileobj(response, handle, length=1024 * 1024)
+    except urllib.error.URLError as exc:
+        reason = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc.reason)
+        raise RuntimeError(f"Could not download {url.rsplit('/', 1)[-1]} ({reason}).") from exc
+    if destination.stat().st_size == 0:
+        raise RuntimeError(f"Empty download: {url}")
+
+
+def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
+    size = Bundle().verify_file(str(path))
+    for record in file_records:
+        if record.span.end > size:
+            raise RuntimeError(f"{path} is short: need {record.span.end} bytes, have {size}")
+    return size
+
+
+def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
+    """Return file records under ``path``, including subdirectories."""
+    path = path.lower().rstrip("/")
+    prefix = path + "/"
+    records: list[FileRecord] = []
+    for directory in index.directories.values():
+        if directory.path != path and not directory.path.startswith(prefix):
+            continue
+        for name in sorted(directory.files):
+            if not name.lower().endswith(suffix):
+                continue
+            records.append(index.get_file_record(f"{directory.path}/{name}"))
+    return records
+
+
+def all_poe1_tables(index: Index) -> list[str]:
+    """Every top-level DAT table in the PoE 1 client."""
+    try:
+        files = index.get_dir_record("Data").files
+    except FileNotFoundError:
+        return []
+    return sorted(f"Data/{name}" for name in files if name.endswith((".dat", ".dat64", ".datc64")))
+
+
+def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str]:
+    from PyPoE.game.schemas import load_for_poe2_patch
+
+    return sorted(
+        entry.path
+        for entry in poe2_tables(index, load_for_poe2_patch(patch))
+        if entry.known and entry.path
+    )
+
+
+def read_index(path: Path) -> Index:
+    index = Index()
+    index.read(str(path))
+    return index
+
+
+def _incomplete(request: FetchRequest) -> ExitCode:
+    command = ["pypoe", "data", "download", request.patch.value]
+    if request.game is FetchGame.POE1:
+        command.extend(["--game", "1"])
+    if request.cache_root.absolute() != request.game.cache_root.absolute():
+        command.extend(["--cache", str(request.cache_root)])
+    for name in request.tables or ():
+        command.extend(["--table", name])
+    print(
+        f"cache incomplete: {request.cache}\nRepair this build without --check:\n  {shlex.join(command)}",
+        file=sys.stderr,
+    )
+    return ExitCode.FAILURE
+
+
+def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> ExitCode:
+    started = time.perf_counter()
+    cache = request.cache
+    manifest_path = cache / "manifest.json"
+    manifest = load_manifest(manifest_path)
+    if manifest is not None and manifest.patch != request.patch:
+        manifest = None
+    names = request.tables
+    sequel = request.game.sequel
+    tables: dict[str, str] | None = None
+    if names is not None:
+        # Keep the primary candidate as a stable manifest key, even when the
+        # table is found at a fallback path inside the index.
+        tables = {table_candidates(name, sequel=sequel)[0]: name for name in names}
+
+    if (
+        manifest is not None
+        and tables is not None
+        and request.mode is not FetchMode.FORCE
+        and cache_is_valid(manifest, cache, tables)
+    ):
+        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+        return ExitCode.SUCCESS
+    index_path = cache / Index.PATH
+    if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
+        return _incomplete(request)
+
+    base_url = request.game.cdn_url(request.patch)
+    files: dict[str, FileDigest] = {}
+    table_bundles: dict[str, str] = {}
+    manifest_files = manifest.files if manifest is not None else {}
+
+    index_digest = manifest_files.get(Index.PATH)
+    if (
+        index_digest
+        and request.mode is not FetchMode.FORCE
+        and file_matches(index_path, index_digest)
+    ):
+        index = read_index(index_path)
+        files[Index.PATH] = index_digest
+    elif request.mode is FetchMode.CHECK:
+        return _incomplete(request)
+    else:
+        console(f"Getting the PoE {request.game.value} file list for build {request.patch.value}…")
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        with atomic_output(index_path) as temporary:
+            download(base_url + "/" + index_path.name, temporary)
+            index = read_index(temporary)
+            files[Index.PATH] = FileDigest.from_file(temporary)
+        if files[Index.PATH] != index_digest:
+            manifest = None
+            manifest_files = {}
+
+    if tables is None:
+        if request.game is FetchGame.POE2:
+            tables = {path: path for path in all_poe2_tables(index, request.patch)}
+        else:
+            tables = {path: path for path in all_poe1_tables(index)}
+        if not tables:
+            print(f"no PoE {request.game.value} data tables found in the index", file=sys.stderr)
+            return ExitCode.FAILURE
+
+    extra_paths = (
+        "Metadata/PassiveSkillGraph.psg",
+        "Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg",
+        "Metadata/LeagueSkillGraphs/ChayulaTreePassiveSkillGraph.psg",
+        "Metadata/Characters/Character.ot",
+        "Metadata/Monsters/Monster.ot",
+        "Metadata/Items/Currency/StackableCurrency.it",
+    )
+    extra_records: list[FileRecord] = []
+    if request.tables is None:
+        # Individual skill and stat-set translations live several directories deep.
+        descriptions = (
+            "Data/StatDescriptions"
+            if request.game is FetchGame.POE2
+            else "Metadata/StatDescriptions"
+        )
+        extra_records.extend(files_under(index, descriptions))
+        extra_records.extend(files_under(index, "Metadata/Items", ".it"))
+        if request.game is FetchGame.POE1:
+            extra_records.extend(files_under(index, "Metadata", ".psg"))
+        for path in extra_paths:
+            try:
+                extra_records.append(index.get_file_record(path))
+            except (FileNotFoundError, KeyError):
+                continue
+    extra_files = {f"Bundles2/{bundle_path(record.bundle.file_name)}" for record in extra_records}
+
+    if (
+        manifest is not None
+        and request.mode is not FetchMode.FORCE
+        and cache_is_valid(manifest, cache, tables, extra_files)
+    ):
+        if manifest.partial and request.tables is None and request.mode is FetchMode.REUSE:
+            save_manifest(manifest_path, replace(manifest, partial=False))
+        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+        return ExitCode.SUCCESS
+
+    if request.mode is FetchMode.CHECK:
+        # A bundle can finish downloading between the first validity check and
+        # here. Check once more before reporting an incomplete cache.
+        if manifest is not None and cache_is_valid(manifest, cache, tables, extra_files):
+            report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+            return ExitCode.SUCCESS
+        return _incomplete(request)
+
+    bundle_records: dict[str, list[FileRecord]] = {}
+    for record in extra_records:
+        bundle_records.setdefault(record.bundle.file_name, []).append(record)
+    for table, requested in tables.items():
+        try:
+            _, record = find_table(requested, index.get_file_record, sequel=sequel)
+        except FileNotFoundError as exc:
+            game_flag = " --game 1" if request.game is FetchGame.POE1 else ""
+            print(
+                f"{exc} Check the patch and game, or run 'pypoe data tables{game_flag}' for schema names.",
+                file=sys.stderr,
+            )
+            return ExitCode.FAILURE
+        table_bundles[table] = record.bundle.file_name
+        bundle_records.setdefault(record.bundle.file_name, []).append(record)
+
+    from tqdm import tqdm
+
+    console(f"Checking {len(bundle_records)} game files for build {request.patch.value}…")
+    try:
+        for name in tqdm(
+            sorted(bundle_records), desc="Game data", unit="file", disable=diagnostics.quiet or None
+        ):
+            relative = f"Bundles2/{bundle_path(name)}"
+            path = cache / relative
+            expected = manifest_files.get(relative)
+            if expected and request.mode is not FetchMode.FORCE and file_matches(path, expected):
+                files[relative] = expected
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with atomic_output(path) as temporary:
+                download(base_url + "/" + name, temporary)
+                verify_bundle(temporary, bundle_records[name])
+                digest = FileDigest.from_file(temporary)
+            files[relative] = digest
+    except (Exception, KeyboardInterrupt):
+        if len(files) > 1:
+            completed = {
+                table: name for table, name in table_bundles.items() if f"Bundles2/{name}" in files
+            }
+            save_manifest(
+                manifest_path, CacheManifest(request.patch, files, completed, partial=True)
+            )
+            console(
+                f"Kept {len(files) - 1} verified game files. Run the same command again to resume.",
+                msg=Msg.warning,
+            )
+        raise
+
+    manifest = save_manifest(
+        manifest_path, CacheManifest(request.patch, files, table_bundles, partial=names is not None)
+    )
+    total = manifest.size
+    report(
+        "cache ready: %s, %d files, %.1f MB, %.1f s"
+        % (cache, len(manifest.files), total / 1024 / 1024, time.perf_counter() - started)
+    )
+    return ExitCode.SUCCESS

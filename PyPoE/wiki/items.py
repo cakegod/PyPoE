@@ -6,11 +6,11 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Literal, TypeVar
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import wiki_reader

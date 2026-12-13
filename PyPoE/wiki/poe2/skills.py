@@ -6,16 +6,16 @@ import re
 import traceback
 from functools import cached_property
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
 )
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.gem_infobox import gem_name
+from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
-from PyPoE.wiki.poe2.page import ExporterResult
+from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.skill_properties import effect_properties
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,

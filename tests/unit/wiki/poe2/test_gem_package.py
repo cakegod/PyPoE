@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from PyPoE.wiki.poe2.gem_source import gem_names, select_gem
+from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 
 
@@ -71,7 +71,7 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
 def test_only_uncut_gems_can_have_no_skill_row():
     from PyPoE.game.formats.dat import DatRecord, RelationalReader
     from PyPoE.game.schemas.fields import Field, TableSpec
-    from PyPoE.wiki.poe2.gem_source import gem_source
+    from PyPoE.wiki.poe2.gems.source import gem_source
 
     base = SimpleNamespace(
         file_name="BaseItemTypes.dat",
@@ -95,7 +95,7 @@ def test_only_uncut_gems_can_have_no_skill_row():
 
 
 def test_unbound_monster_has_a_readable_name_and_both_lookup_forms():
-    from PyPoE.wiki.poe2.gem_infobox import gem_name
+    from PyPoE.wiki.poe2.gems.infobox import gem_name
 
     base = Record(7, Id="Metadata/Gem", Name="Spectre: {0}", ItemClass={"Id": "Active Skill Gem"})
     source = SimpleNamespace(

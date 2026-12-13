@@ -3,17 +3,18 @@ from argparse import ArgumentParser, Namespace
 
 import pytest
 
-from PyPoE.cli import console
+from PyPoE.cli.console import run
 from PyPoE.cli.frontend import main_cli
+from PyPoE.support import diagnostics
 from PyPoE.support.exit_codes import ExitCode
 
 
 def test_progress_uses_stderr_and_quiet_does_not_hide_errors(capsys):
-    console.console("Reading tables")
-    with console.quiet_mode():
-        console.console("Hidden progress")
-        console.console("Missing file", msg=console.Msg.error)
-    console.console("Skipped table", msg=console.Msg.warning)
+    diagnostics.console("Reading tables")
+    with diagnostics.quiet_mode():
+        diagnostics.console("Hidden progress")
+        diagnostics.console("Missing file", msg=diagnostics.Msg.error)
+    diagnostics.console("Skipped table", msg=diagnostics.Msg.warning)
     output = capsys.readouterr()
     assert not output.out
     assert output.err == "Reading tables\nError: Missing file\nWarning: Skipped table\n"
@@ -23,7 +24,7 @@ def test_terminal_colors_respect_no_color(monkeypatch, capsys):
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     monkeypatch.setenv("TERM", "xterm")
     monkeypatch.setenv("NO_COLOR", "1")
-    console.console("Missing file", msg=console.Msg.error)
+    diagnostics.console("Missing file", msg=diagnostics.Msg.error)
     assert capsys.readouterr().err == "Error: Missing file\n"
 
 
@@ -40,7 +41,7 @@ def test_memory_limit_restored_after_interruption(monkeypatch, capsys):
         raise KeyboardInterrupt
 
     args = Namespace(quiet=False, mem=1024, func=stop)
-    result = console.run(ArgumentParser(), args, lambda: None)
+    result = run(ArgumentParser(), args, lambda: None)
     assert result == ExitCode.INTERRUPTED
     assert changes == [(1024**3, original[1]), original]
     assert "Interrupted" in capsys.readouterr().err

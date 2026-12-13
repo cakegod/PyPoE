@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
-from PyPoE.wiki.poe2.update_api import Snapshot
 
 
 def test_offline_site_kit_contains_one_source_for_every_target(tmp_path):

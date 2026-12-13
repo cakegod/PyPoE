@@ -6,9 +6,9 @@ from collections import OrderedDict
 from collections.abc import Iterable, MutableMapping
 from functools import cached_property
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult

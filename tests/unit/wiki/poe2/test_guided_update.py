@@ -5,11 +5,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import wiki_update
-from PyPoE.cli.data_paths import PatchVersion
-from PyPoE.wiki.poe2.gem_review import article_fields
-from PyPoE.wiki.poe2.update_api import Snapshot, WikiAPI
-from PyPoE.wiki.poe2.update_plan import Plan
+from PyPoE.cli.commands import wiki_update
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.update_plan import Plan
 
 ARTICLE = """{{Item
 |class_id = Support Skill Gem

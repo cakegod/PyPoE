@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from argparse import Namespace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.dat import Table
 from PyPoE.support.atomic import atomic_output
-from PyPoE.table_export.command import DatExportError, DatExportHandler
+from PyPoE.table_export.plan import DatExportError
 
 if TYPE_CHECKING:
     from pyarrow import DataType
@@ -43,7 +42,7 @@ def _arrow_type(dat_type: str, x64: bool) -> DataType:
     return types[dat_type]()
 
 
-def _write_table(target: Path, reader: Table) -> None:
+def write_table(target: Path, reader: Table) -> None:
     import pyarrow as pa
     import pyarrow.parquet as parquet
 
@@ -67,27 +66,3 @@ def _write_table(target: Path, reader: Table) -> None:
                     for field, values in zip(list(schema)[1:], zip(*rows, strict=True), strict=True)
                 )
                 writer.write_batch(pa.RecordBatch.from_arrays(columns, schema=schema))
-
-
-class ParquetExportHandler(DatExportHandler):
-    def handle(self, args: Namespace) -> int:
-        try:
-            import pyarrow.parquet  # noqa: F401 - Check the optional dependency before loading data.
-        except ModuleNotFoundError as exc:
-            if exc.name != "pyarrow":
-                raise
-            raise DatExportError(
-                'Parquet needs PyArrow. Install PyPoE with the "parquet" extra '
-                "(from a checkout: uv sync --locked --extra parquet)."
-            ) from exc
-
-        plan, root = self._plan(args)
-        target_dir: Path = args.target.expanduser()
-        count = 0
-        for table in self._iter_dat_files(plan, root):
-            target_dir.mkdir(parents=True, exist_ok=True)
-            target = target_dir / Path(table.request.key).with_suffix(".parquet").name
-            _write_table(target, table.reader)
-            count += 1
-        print(f'Wrote {count} Parquet file(s) to "{target_dir}"')
-        return 0

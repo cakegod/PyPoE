@@ -22,14 +22,13 @@ try:
 except ImportError:  # Windows
     resource = None
 
-from PyPoE.cli import console as core
-from PyPoE.cli.arguments import output_directory
-from PyPoE.cli.console import Msg, console
+from PyPoE.support import diagnostics
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
-from PyPoE.wiki.poe2.page import PageResult
-from PyPoE.wiki.poe2.runner import BatchJob
+from PyPoE.wiki.poe2.batch_jobs import BatchJob
+from PyPoE.wiki.poe2.page_results import PageResult
 
 __all__ = ["AllCommandHandler", "PageDigest", "capture_pages", "encode_page"]
 
@@ -124,30 +123,6 @@ class MemorySampler:
     def stop(self) -> None:
         self._stop.set()
         self._thread.join(timeout=1)
-
-
-def add_batch_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
-    )
-    parser.add_argument(
-        "--fail-fast", action="store_true", help="Stop at the first builder or render failure"
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        dest="output_dir",
-        metavar="DIR",
-        type=output_directory,
-        help="Write pages and a manifest here (default: summary only)",
-    )
-    parser.set_defaults(func=run_batch, needs_config=True)
-
-
-def run_batch(args: argparse.Namespace) -> int:
-    from PyPoE.wiki.poe2.builders import release_jobs
-
-    return AllCommandHandler(release_jobs()).run(args)
 
 
 class AllCommandHandler:
@@ -258,7 +233,7 @@ class AllCommandHandler:
         debug = os.environ.get("PYPOE_ALL_DEBUG")
         trace = os.environ.get("PYPOE_ALL_TRACEMALLOC")
         started = time.perf_counter()
-        with core.quiet_mode() as quiet, ExitStack() as stack:
+        with diagnostics.quiet_mode() as quiet, ExitStack() as stack:
             files = PageFiles(directory, stack) if directory is not None else None
             sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
             if sampler:

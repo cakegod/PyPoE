@@ -8,9 +8,10 @@ import sys
 from pathlib import Path
 
 from PyPoE.cli.arguments import page_filename
-from PyPoE.cli.data_commands import available_names
-from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2, resolve_data_root
+from PyPoE.cli.commands.data import available_names
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.names import matching_names
 
 _CHOICES = {
@@ -83,8 +84,8 @@ def _destination(name: str) -> Path | None:
 
 
 def _local_data(args: argparse.Namespace) -> bool:
-    from PyPoE.cli.fetch import download_needed, poe2_build
-    from PyPoE.cli.settings import config
+    from PyPoE.game.source.manifest import download_needed, poe2_build
+    from PyPoE.support.settings import config
 
     config.load(args.config)
     patch = args.patch or DEFAULT_BUILD

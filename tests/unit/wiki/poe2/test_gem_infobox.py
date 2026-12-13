@@ -1,11 +1,7 @@
 import pytest
 
-from PyPoE.wiki.poe2.gem_comparison import projection_fields
-from PyPoE.wiki.poe2.gem_infobox import (
-    compact_gem,
-    decode_gem,
-    gem_table_rows,
-)
+from PyPoE.wiki.poe2.gems.comparison import projection_fields
+from PyPoE.wiki.poe2.gems.infobox import compact_gem, decode_gem, gem_table_rows
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.wikitext import find_template
 

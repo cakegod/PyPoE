@@ -1,7 +1,7 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,

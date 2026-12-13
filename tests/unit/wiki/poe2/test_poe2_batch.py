@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.wiki.poe2 import batch as batch
-from PyPoE.wiki.poe2.page import PageCandidate, PageResult
-from PyPoE.wiki.poe2.runner import BatchJob, BuilderCommand
+from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
+from PyPoE.wiki.poe2.page_results import PageCandidate, PageResult
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
@@ -154,8 +154,8 @@ def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, caps
 
 
 def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, monkeypatch):
-    monkeypatch.setattr(batch.core, "quiet", False)
+    monkeypatch.setattr(batch.diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
     args = Namespace(wiki_titles=None, output_dir=tmp_path, fail_fast=True)
     assert batch.AllCommandHandler([]).run(args) == 1
-    assert not batch.core.quiet
+    assert not batch.diagnostics.quiet

@@ -1,0 +1,208 @@
+"""Read and validate cached builds, and record verified downloads atomically."""
+
+import hashlib
+import json
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.storage.bundle import Index
+from PyPoE.support.atomic import atomic_output
+
+
+@dataclass(frozen=True, slots=True)
+class FileDigest:
+    size: int
+    sha256: str
+
+    def __post_init__(self) -> None:
+        if self.size < 0 or not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
+            raise ValueError("Invalid file size or SHA-256 digest")
+
+    @classmethod
+    def from_file(cls, path: Path) -> "FileDigest":
+        return cls(path.stat().st_size, sha256(path))
+
+    @classmethod
+    def from_json(cls, entry: object) -> "FileDigest | None":
+        if not isinstance(entry, dict):
+            return None
+        size = entry.get("size")
+        digest = entry.get("sha256")
+        if not isinstance(size, int) or isinstance(size, bool) or not isinstance(digest, str):
+            return None
+        try:
+            return cls(size, digest)
+        except ValueError:
+            return None
+
+
+@dataclass(frozen=True, slots=True)
+class CacheManifest:
+    patch: PatchVersion
+    files: dict[str, FileDigest]
+    tables: dict[str, str]
+    partial: bool = False
+
+    @property
+    def size(self) -> int:
+        return sum(entry.size for entry in self.files.values())
+
+
+def sha256(path: str | Path) -> str:
+    with open(path, "rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def bundle_path(name: str) -> PurePosixPath:
+    path = PurePosixPath(name)
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or path.as_posix() != name
+        or not re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name)
+    ):
+        raise ValueError(f"Invalid bundle path in index: {name!r}")
+    return path
+
+
+def load_manifest(path: Path) -> CacheManifest | None:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            manifest: object = json.load(handle)
+    except (FileNotFoundError, ValueError):
+        return None
+    if not isinstance(manifest, dict):
+        return None
+    patch = manifest.get("patch")
+    files = manifest.get("files")
+    tables = manifest.get("tables")
+    if not isinstance(patch, str) or not isinstance(files, dict) or not isinstance(tables, dict):
+        return None
+
+    try:
+        version = PatchVersion(patch)
+    except ValueError:
+        return None
+    valid_files: dict[str, FileDigest] = {}
+    for key, entry in files.items():
+        if isinstance(key, str):
+            digest = FileDigest.from_json(entry)
+            if digest is not None:
+                valid_files[key] = digest
+    valid_tables = {
+        key: value
+        for key, value in tables.items()
+        if isinstance(key, str) and isinstance(value, str)
+    }
+    return CacheManifest(version, valid_files, valid_tables, manifest.get("partial") is True)
+
+
+def _local_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
+    path = root / "manifest.json"
+    if not path.is_file():
+        return None
+    manifest = load_manifest(path)
+    if manifest is None:
+        raise ValueError(f"Invalid patch manifest: {path}")
+    if requested is not None and manifest.patch != requested:
+        raise ValueError(
+            f"Requested build {requested.value}, cache contains {manifest.patch.value}"
+        )
+    return manifest
+
+
+def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
+    """Choose a layout from the cache manifest, explicit build or versioned folder."""
+    if manifest := _local_manifest(root, requested):
+        return manifest.patch
+    if requested is not None:
+        return requested
+    try:
+        return PatchVersion(root.name)
+    except ValueError:
+        # Unversioned loose files historically use the base layout.
+        return None
+
+
+def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
+    """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
+    manifest = _local_manifest(root, patch)
+    digest = sha256(root / Index.PATH)
+    if manifest is not None:
+        index = manifest.files.get(Index.PATH)
+        if index is None or index.sha256 != digest:
+            raise ValueError(f"Bundle index does not match the manifest for {patch.value}")
+    return digest
+
+
+def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
+    previous = load_manifest(path)
+    if (
+        previous
+        and previous.patch == manifest.patch
+        and previous.files.get(Index.PATH) == manifest.files[Index.PATH]
+    ):
+        manifest = CacheManifest(
+            manifest.patch,
+            previous.files | manifest.files,
+            previous.tables | manifest.tables,
+            previous.partial and manifest.partial,
+        )
+    data = {
+        "patch": manifest.patch.value,
+        "files": {
+            name: {"size": entry.size, "sha256": entry.sha256}
+            for name, entry in manifest.files.items()
+        },
+        "tables": manifest.tables,
+    }
+    if manifest.partial:
+        data["partial"] = True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_output(path) as temporary:
+        temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return manifest
+
+
+def file_matches(path: Path, expected: FileDigest | None) -> bool:
+    return (
+        expected is not None
+        and path.is_file()
+        and path.stat().st_size == expected.size
+        and sha256(path) == expected.sha256
+    )
+
+
+def download_needed(cache: Path) -> bool:
+    """Spot partial downloads before a guided draft. Full hashes belong to --check."""
+    manifest = load_manifest(cache / "manifest.json")
+    if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
+        return True
+    for name, entry in manifest.files.items():
+        if name != Index.PATH:
+            bundle_path(name.removeprefix("Bundles2/"))
+        path = cache / name
+        if not path.is_file() or path.stat().st_size != entry.size:
+            return True
+    return False
+
+
+def cache_is_valid(
+    manifest: CacheManifest | None,
+    cache: Path,
+    tables: Iterable[str],
+    extra_files: Iterable[str] = (),
+) -> bool:
+    if manifest is None or manifest.patch.value != cache.name:
+        return False
+    entries = manifest.tables
+    files = {Index.PATH, *extra_files}
+    for table in tables:
+        bundle = entries.get(table)
+        if not bundle:
+            return False
+        files.add(f"Bundles2/{bundle_path(bundle)}")
+    return all(file_matches(cache / path, manifest.files.get(path)) for path in files)

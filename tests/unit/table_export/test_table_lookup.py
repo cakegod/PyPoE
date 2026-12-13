@@ -7,7 +7,7 @@ import pytest
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import Field, Specification, TableSpec
-from PyPoE.table_export.command import DatExportError, DatExportHandler, ExportPlan, TableRequest
+from PyPoE.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
 
 
 @pytest.fixture
@@ -33,9 +33,8 @@ def test_export_plan_keeps_explicit_path_over_logical_name(spec):
 
 
 def test_read_dat_files_keeps_zero_row_table(data_root, spec):
-    handler = DatExportHandler()
     plan = ExportPlan.select(spec, ["TestSpec.dat"], Language("English"))
-    (table,) = handler._iter_dat_files(plan, data_root)
+    (table,) = iter_dat_files(plan, data_root)
     assert table.request.key == "TestSpec.dat"
     reader = table.reader
     assert reader.table_data == []
@@ -44,12 +43,11 @@ def test_read_dat_files_keeps_zero_row_table(data_root, spec):
 
 
 def test_missing_table_raises_with_candidates(data_root, spec):
-    handler = DatExportHandler()
     plan = ExportPlan(
         spec, (TableRequest("Missing.dat", "Missing.dat"),), Language("English"), True
     )
     with pytest.raises(DatExportError) as exc:
-        list(handler._iter_dat_files(plan, data_root))
+        list(iter_dat_files(plan, data_root))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message

@@ -5,14 +5,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.cli.data_paths import DEFAULT_BUILD
-from PyPoE.cli.export import _SELECTORS, _command
+from PyPoE.cli.commands.export import _SELECTORS, _command
 from PyPoE.cli.frontend import _parser, main_cli
 from PyPoE.game.constants import poe1, poe2
 from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationWarning
 from PyPoE.game.simulation.mods import get_mod_translation_file
+from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
 from PyPoE.wiki.selection import TableSelection
 
@@ -127,7 +127,7 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
         print("{{Item}}")
         return 0
 
-    monkeypatch.setattr("PyPoE.cli.export._pages", export)
+    monkeypatch.setattr("PyPoE.cli.commands.export._pages", export)
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
         flags = ["--debug"] if debug else []
@@ -190,7 +190,7 @@ def test_bulk_page_exports_require_explicit_selection(kind):
 
 
 def test_default_download_matches_preview(monkeypatch):
-    from PyPoE.cli import fetch
+    from PyPoE.game.source import fetch
 
     requests = []
     monkeypatch.setattr(fetch, "fetch", requests.append)

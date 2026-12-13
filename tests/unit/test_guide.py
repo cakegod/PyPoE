@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli import guide
-from PyPoE.cli.data_paths import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 
 
 @pytest.fixture

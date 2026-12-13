@@ -13,10 +13,10 @@ from typing import ClassVar, Protocol, runtime_checkable
 from PIL import Image
 from PIL.Image import Image as PILImage
 
-from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id

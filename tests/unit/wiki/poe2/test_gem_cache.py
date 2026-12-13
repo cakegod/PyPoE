@@ -49,7 +49,7 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
 
 
 def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):
-    from PyPoE.cli import gem_package
+    from PyPoE.cli.commands import gem_package
     from PyPoE.cli.frontend import main_cli
 
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -65,3 +65,17 @@ def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):
     result = capsys.readouterr()
     assert not result.out and str(destination) in result.err
     assert destination.read_text(encoding="utf-8") == printed
+
+
+def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path):
+    cache = gem_cache.AuditCache()
+    cache.collect("Metadata/A", "Frost", {"frost"}, "base")
+    cache.collect("Metadata/B", "Nova", {"nova", "frost"}, "variant")
+    cache.save(tmp_path, "build")
+
+    def get(name):
+        return gem_cache.read(tmp_path, "build", gem_cache.query_key(name))
+
+    assert get("Frost") is None
+    assert get("Metadata/A") == "base"
+    assert get("Nova") == get("Metadata/B") == "variant"

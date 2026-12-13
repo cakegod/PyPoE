@@ -11,9 +11,11 @@ from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
-from PyPoE.cli.data_paths import PatchVersion, resolve_data_root
-from PyPoE.cli.fetch import FetchGame, latest_build
-from PyPoE.cli.settings import config
+from PyPoE.cli.data_paths import parse_patch
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.game.source.fetch import FetchGame, latest_build
+from PyPoE.support.settings import config
 from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
 
 JOBS: tuple[tuple[str, str, str, str], ...] = (
@@ -94,7 +96,7 @@ def _builders() -> list[tuple[str, tuple[type, str]]]:
 
 
 def _lua_class(module: str) -> str:
-    from PyPoE.cli.export import LUA_POE1
+    from PyPoE.cli.commands.export import LUA_POE1
 
     return LUA_POE1[module]
 
@@ -102,7 +104,7 @@ def _lua_class(module: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--patch", type=PatchVersion.parse, help="Exact PoE 1 build")
+    source.add_argument("--patch", type=parse_patch, help="Exact PoE 1 build")
     source.add_argument("--data-dir", type=Path, help="Read a local patch directory offline")
     parser.add_argument("--only", help="Comma-separated job names")
     args = parser.parse_args(argv)

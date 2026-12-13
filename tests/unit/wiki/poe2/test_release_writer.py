@@ -4,9 +4,9 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from PyPoE.wiki.poe2.release_log import Change, ReleaseLog
-from PyPoE.wiki.poe2.release_writer import ReleaseWriter
-from PyPoE.wiki.poe2.update_api import Snapshot, WikiRefusal
+from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
+from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 
 BUILD = "1.0.0.1"
 PAGES = [Snapshot(name, i, 100 + i, "old", "now") for i, name in enumerate(("A", "B", "C"), 1)]

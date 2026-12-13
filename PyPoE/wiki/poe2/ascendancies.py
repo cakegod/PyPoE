@@ -4,10 +4,10 @@ template and keeps the rest of the page, so a run cannot replace the article
 with an infobox-only stub.
 """
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page import ExporterResult
+from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import TableSelection
 
 __all__ = []

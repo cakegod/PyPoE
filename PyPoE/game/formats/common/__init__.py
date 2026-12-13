@@ -9,7 +9,7 @@ from time import sleep
 from typing import Generic, Literal, Protocol, TypeVar, Union, overload
 from urllib import parse, request
 
-from PyPoE.cli.console import Msg, console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.mixins import ReprMixin
 
 __all__ = [

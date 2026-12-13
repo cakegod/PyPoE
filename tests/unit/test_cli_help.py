@@ -91,7 +91,16 @@ def test_usage_includes_required_flags_and_names(capsys):
 
 @pytest.mark.parametrize(
     "path",
-    [(), ("build",), ("build", "download"), ("gem",), ("wiki",), ("release", "preview")],
+    [
+        (),
+        ("tui",),
+        ("tui", "table"),
+        ("build",),
+        ("build", "download"),
+        ("gem",),
+        ("wiki",),
+        ("release", "preview"),
+    ],
     ids=_command_id,
 )
 def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(monkeypatch, capsys, path):
@@ -128,12 +137,16 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path):
                     "numpy",
                     "pyarrow",
                     "requests",
+                    "textual",
+                    "PyPoE.tui",
                     "PyPoE.game.storage.bundle",
                     "PyPoE.wiki.poe2.publishing",
                 )
                 commands = (
                     [],
                     ["help", "table", "export"],
+                    ["help", "tui"],
+                    ["help", "tui", "table"],
                     ["gem"],
                     ["wiki"],
                     ["config", "get", "language"],
@@ -243,6 +256,7 @@ def test_completion_covers_lazy_commands_without_reading_config(shell, tmp_path,
     for word in (
         "pypoe",
         "ascendancy",
+        "tui",
         "unique",
         "parquet",
         "package",

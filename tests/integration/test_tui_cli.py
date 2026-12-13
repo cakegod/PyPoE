@@ -1,0 +1,183 @@
+"""Public terminal entry points, including a real terminal and CLI children on Linux."""
+
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+from pathlib import Path
+from shutil import copytree
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from PyPoE.cli import contract
+from PyPoE.cli.commands import terminal
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize(
+    ("words", "hint"),
+    [
+        (["table"], "--data-dir"),
+        (["table", "--data-dir", ""], "--data-dir"),
+        (["table", "--data-dir", "folder\x1b[2J"], "--data-dir"),
+        (["table", "--data-dir", ".", "--language", " \t"], "--language"),
+        (["table", "--data-dir", ".", "--game", "3"], "--game"),
+        (["table", "--data-dir", ".", "--data-dir", "other"], "only be supplied once"),
+        (["table", "--data-dir", ".", "--output", "file"], "unrecognized arguments"),
+        (["unique"], "invalid choice"),
+    ],
+)
+def test_invalid_views_never_probe_the_extra(exporter_cli, monkeypatch, words, hint):
+    monkeypatch.setattr(terminal, "find_spec", lambda _: pytest.fail("unexpected launch"))
+    result = exporter_cli("tui", *words)
+    assert result.returncode == 2 and not result.stdout
+    assert hint in result.stderr and "\x1b" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("words", "example"),
+    [
+        ([], "pypoe unique find hail"),
+        (["table", "--data-dir", "."], "pypoe table find Item --game 2"),
+        (["table", "--game", "1", "--data-dir", "."], "pypoe table find Item --game 1"),
+    ],
+)
+@pytest.mark.parametrize("installed", [False, True])
+def test_unavailable_browser_offers_a_direct_command(
+    exporter_cli, monkeypatch, words, example, installed
+):
+    monkeypatch.setattr(terminal, "find_spec", lambda _: object() if installed else None)
+    result = exporter_cli("tui", *words)
+    assert result.returncode == 1 and not result.stdout
+    assert example in result.stderr and "\x1b" not in result.stderr
+    if installed:
+        assert "interactive terminal" in result.stderr
+    else:
+        assert "--extra tui pypoe tui" in result.stderr and 'pip install ".[tui]"' in result.stderr
+
+
+@pytest.mark.parametrize(
+    "pipe", ["stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"]
+)
+def test_any_redirected_terminal_stream_disables_the_browser(monkeypatch, pipe):
+    with monkeypatch.context() as streams:
+        for name in ("stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"):
+            streams.setattr(sys, name, SimpleNamespace(isatty=lambda key=name: key != pipe))
+        ready = terminal._interactive()
+    assert not ready
+
+
+@pytest.fixture
+def apps(monkeypatch):
+    monkeypatch.setattr(terminal, "find_spec", lambda _: object())
+    monkeypatch.setattr(terminal, "_interactive", lambda: True)
+    unique, table = Mock(), Mock()
+    monkeypatch.setitem(sys.modules, "PyPoE.tui.app", SimpleNamespace(UniqueApp=unique))
+    monkeypatch.setitem(sys.modules, "PyPoE.tui.tables", SimpleNamespace(TableApp=table))
+    return unique, table
+
+
+def test_default_is_bundled_and_propagates_textual_failure(exporter_cli, apps):
+    unique, table = apps
+    unique.return_value.return_code = 7
+    result = exporter_cli("--offline", "tui", "--config", ".")
+    assert result.returncode == 7 and not result.stdout and not result.stderr
+    unique.assert_called_once_with(contract)
+    unique.return_value.run.assert_called_once_with()
+    table.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("flags", "game", "language"),
+    [([], 2, "English"), (["--game", "1", "--language", "fReNcH"], 1, "French")],
+)
+def test_table_launch_uses_only_explicit_directory_and_command_defaults(
+    exporter_cli, apps, monkeypatch, tmp_path, flags, game, language
+):
+    unique, table = apps
+    table.return_value.return_code = None
+    monkeypatch.setenv("PYPOE2_DATA_DIR", "absent")
+    root = tmp_path / "Fábio's game data"
+    root.mkdir()
+    result = exporter_cli("--config", ".", "tui", "table", "--data-dir", root.name, *flags)
+    assert result.returncode == 0 and not result.stdout and not result.stderr
+    table.assert_called_once_with(contract, game=game, data_dir=root, language=language)
+    table.return_value.run.assert_called_once_with()
+    unique.assert_not_called()
+
+
+def test_a_missing_root_never_opens_a_different_source(exporter_cli, apps, monkeypatch, tmp_path):
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
+    result = exporter_cli("tui", "table", "--data-dir", "missing")
+    assert result.returncode == 1 and "missing" in result.stderr and not result.stdout
+    for app in apps:
+        app.assert_not_called()
+
+
+def test_an_unrelated_import_error_is_not_a_missing_extra(exporter_cli, apps):
+    unique, _ = apps
+    unique.side_effect = ModuleNotFoundError("other dependency", name="other")
+    result = exporter_cli("tui")
+    assert result.returncode == 1 and "other dependency" in result.stderr
+    assert "--extra tui" not in result.stderr
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Native Linux PTY")
+@pytest.mark.parametrize("tables", [False, True], ids=["uniques", "tables"])
+def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
+    pytest.importorskip("textual")
+    import termios
+
+    command = [sys.executable, "-B", "-m", "PyPoE", "--offline", "tui"]
+    if tables:
+        root = tmp_path / "Fábio's game data"
+        copytree(REPO / "tests" / "fixtures" / "minimal_data", root)
+        command += ["table", "--game", "1", "--data-dir", root.name]
+    env = {
+        "PATH": os.environ["PATH"],
+        "TERM": "xterm-256color",
+        "HOME": str(tmp_path),
+        "PYTHONUTF8": "1",
+        "PYTHONPATH": str(REPO),
+    }
+    host, tty = os.openpty()
+    termios.tcsetwinsize(tty, (30, 120))
+    before = termios.tcgetattr(tty)
+    process = subprocess.Popen(command, cwd=tmp_path, env=env, stdin=tty, stdout=tty, stderr=tty)
+
+    def expect(marker):
+        # Wait on the terminal, not a sleep, so slow CI machines don't lose keystrokes.
+        data = bytearray()
+        deadline = time.monotonic() + 15
+        while marker not in data and marker not in re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]", b"", data):
+            if time.monotonic() > deadline:
+                pytest.fail(f"Timed out waiting for {marker!r}: {data[-500:]!r}")
+            if select.select([host], [], [], 0.1)[0]:
+                data.extend(os.read(host, 65536))
+            elif process.poll() is not None:
+                pytest.fail(f"Browser exited before {marker!r}: {data[-500:]!r}")
+
+    try:
+        expect(b"Find a bundled schema name" if tables else b"Bundled snapshot")
+        os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
+        expect(b"1 match")
+        os.write(host, b"\r")
+        expect(b"Row 1 of 105" if tables else b"Draft: Widowhail")
+        if tables:
+            os.write(host, b"\x1b[C")
+            expect(b"Row 2 of 105")
+        os.write(host, b"\x11")  # Ctrl+Q
+        expect(b"\x1b[?1049l")  # Leave the alternate screen.
+        assert process.wait(timeout=5) == 0
+        assert termios.tcgetattr(tty) == before
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        os.close(tty)
+        os.close(host)

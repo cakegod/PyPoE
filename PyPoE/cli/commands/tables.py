@@ -48,6 +48,13 @@ def _loose_language(root: Path, game: int, name: str) -> bool:
     return (data / name).is_dir() or (game == 2 and (data / "Balance" / name).is_dir())
 
 
+def table_language(root: Path, game: int, name: str) -> str:
+    """Resolve the same language for direct exports and explicit terminal previews."""
+    if name in LANGUAGES or _loose_language(root, game, name):
+        return name
+    return validate("language", name)
+
+
 def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
     language: object = config.get("language") if args.language is None else args.language
     names: object = args.files
@@ -71,8 +78,7 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
         if names:
             ExportPlan.select(_search_schema(args), names, Language(language))
         raise
-    if language not in LANGUAGES and not _loose_language(root, args.game, language):
-        language = validate("language", language)
+    language = table_language(root, args.game, language)
     if args.game == 2:
         from PyPoE.game.source.manifest import poe2_build
 

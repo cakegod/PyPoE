@@ -40,6 +40,24 @@ Prefer repeatable commands? Use `pypoe unique find hail` and
 [command guide](docs/guides/export.md#command-conventions) for the new
 resource-first syntax and how to migrate scripts.
 
+## Browse in the terminal
+
+To preview without saving a draft, run
+`uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
+Type `hail`, press **Enter**, use the arrow keys to select **Widowhail**,
+then press **Enter** again. **Esc** goes back and **Ctrl+Q** quits.
+
+The [optional terminal browser](docs/guides/export.md#terminal-browser)
+can also show rows from a local game table. Try it with the small PoE 1
+fixture included in the checkout:
+
+```sh
+uv run --locked --no-dev --extra tui pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data
+```
+
+Search for `ItemClasses`, preview it, then use **←** and **→** to move
+between the 105 rows. No game download or wiki login is needed.
+
 ## Review a draft
 
 Compare the values with the game. In the wiki source editor, merge only

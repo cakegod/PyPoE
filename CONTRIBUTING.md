@@ -15,7 +15,7 @@ wiki modules with the same language version as Scribunto.
 
 ```sh
 uv run --locked --extra parquet pytest -q
-uv run --locked --extra tui pytest -q tests/unit/tui
+uv run --locked --extra tui pytest -q tests/unit/tui tests/integration/test_tui_cli.py
 uv run --locked --extra parquet --extra tui ty check
 uv run --locked ruff check
 uv run --locked ruff format --check

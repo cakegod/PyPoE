@@ -242,6 +242,38 @@ def test_quick_unique_is_offline_and_has_clean_output(exporter_cli, tmp_path):
     assert target.read_text() == result.stdout
 
 
+@pytest.mark.parametrize(
+    ("complete", "incomplete", "missing"),
+    [
+        (("Invoker", "Deadeye"), ("DeadeyeX", "Invoker", "Wrong Name"), ("DeadeyeX", "Wrong Name")),
+        (("--id", "Monk1", "--id", "Ranger1"), ("--id", "Monk1", "--id", "Ranger9"), ("Ranger9",)),
+    ],
+    ids=["names", "ids"],
+)
+def test_incomplete_selection_cannot_replace_a_complete_draft(
+    poe2_tables, exporter_cli, tmp_path, complete, incomplete, missing
+):
+    root, table = poe2_tables
+    # Id, Name and FlavourText from two enabled ascendancies.
+    table(
+        "Ascendancy",
+        "Q36xQQ105x",
+        ("Ranger1", "Deadeye", "Aim true."),
+        ("Monk1", "Invoker", "Focus."),
+    )
+    target = tmp_path / "classes.wiki"
+    options = ("--patch", root.name, "--quiet", "-o", target)
+    first = exporter_cli("export", "ascendancy", *complete, *options)
+    assert first.returncode == 0, first.stderr
+    draft = target.read_bytes()
+    assert draft.index(b"Invoker") < draft.index(b"Deadeye")
+
+    repeat = exporter_cli("export", "ascendancy", *incomplete, *options)
+    assert repeat.returncode == 1 and not repeat.stdout
+    assert all(term in repeat.stderr for term in missing)
+    assert target.read_bytes() == draft
+
+
 def test_quick_table_prints_json_without_progress(exporter_cli, tmp_path):
     root = tmp_path / "game"
     table = root / "Data" / "Balance" / "ItemClasses.datc64"

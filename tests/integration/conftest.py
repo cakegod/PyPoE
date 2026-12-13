@@ -5,14 +5,24 @@ import struct
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.source.builds import DEFAULT_CACHE_POE1
+from PyPoE.game.source.builds import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
 
 
 @pytest.fixture
 def poe1_tables(tmp_path):
     """Populate a pinned PoE 1 cache using explicit DATC64 row layouts."""
     root = tmp_path / DEFAULT_CACHE_POE1 / "3.30.0.6"
-    data = root / "Data"
+    return root, _table_writer(root / "Data")
+
+
+@pytest.fixture
+def poe2_tables(tmp_path):
+    """Populate a pinned PoE 2 cache with the same binary writer."""
+    root = tmp_path / DEFAULT_CACHE_POE2 / "1.0.0.2.8"
+    return root, _table_writer(root / "Data" / "Balance")
+
+
+def _table_writer(data):
     data.mkdir(parents=True)
 
     def table(name, layout, *rows):
@@ -36,4 +46,4 @@ def poe1_tables(tmp_path):
         records = b"".join(struct.pack("<" + layout, *cells(row)) for row in rows)
         (data / f"{name}.datc64").write_bytes(struct.pack("<I", len(rows)) + records + payload)
 
-    return root, table
+    return table

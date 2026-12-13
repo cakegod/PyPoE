@@ -328,21 +328,13 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 
-            cond = WikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
+            cond = WikiCondition(data, parsed_args)
             if "skill_id" not in data:
                 continue
-            r.add_result(
-                text=cond,
+            r.add_template(
+                cond,
                 out_file="skill_%s.txt" % data["skill_id"],
-                wiki_page=[
-                    {
-                        "page": "Skill:" + self._format_wiki_title(data["skill_id"]),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Skill:" + self._format_wiki_title(data["skill_id"])],
                 wiki_message="Skill updater",
             )
 

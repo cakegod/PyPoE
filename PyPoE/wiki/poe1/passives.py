@@ -254,20 +254,10 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if infobox.get("tree1_connections"):
                 infobox["connections"] = infobox["tree1_connections"]
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
+            r.add_template(
+                WikiCondition(infobox, parsed_args),
                 out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(game_id(passive)),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Passive Skill:" + self._format_wiki_title(game_id(passive))],
                 wiki_message="Passive skill updater",
             )
 
@@ -349,20 +339,10 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             if infobox["stat_text"] == "":
                 infobox.pop("stat_text")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
+            r.add_template(
+                WikiCondition(infobox, parsed_args),
                 out_file="passive_skill_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Passive Skill:" + self._format_wiki_title(game_id(passive)),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Passive Skill:" + self._format_wiki_title(game_id(passive))],
                 wiki_message="Alternate passive skill updater",
             )
 

@@ -1276,25 +1276,11 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     infobox, base_item_type, cls_id, page, parsed_args
                 )
 
-                cond = ItemWikiCondition(
-                    data=infobox,
-                    cmdargs=parsed_args,
-                )
+                cond = ItemWikiCondition(infobox, parsed_args)
 
-                wiki_page = [
-                    {
-                        "page": page,
-                        "condition": cond,
-                    }
-                ]
-
-                if infobox.get("cosmetic_type", None) == "Armour Skin" and "Armour" not in page:
-                    wiki_page.append(
-                        {
-                            "page": page + " Armour",
-                            "condition": cond,
-                        }
-                    )
+                titles = [page]
+                if infobox.get("cosmetic_type") == "Armour Skin" and "Armour" not in page:
+                    titles.append(page + " Armour")
 
                 ddsfile = base_item_type["ItemVisualIdentityKey"]["DDSFile"]
                 if ddsfile and ddsfile in self._PLACEHOLDER_IMAGES:
@@ -1303,10 +1289,10 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     )
                     continue
 
-                r.add_result(
-                    text=cond,
+                r.add_template(
+                    cond,
                     out_file="item_%s.txt" % page,
-                    wiki_page=wiki_page,
+                    titles=titles,
                     wiki_message="Item exporter",
                 )
 

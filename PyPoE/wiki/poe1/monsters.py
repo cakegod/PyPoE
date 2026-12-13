@@ -65,20 +65,10 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             metadata_id = game_id(monster)
             data = {k: v for k, v in project(monster, self._COPY_KEYS, required=True).items() if v}
 
-            cond = MonsterWikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
+            r.add_template(
+                MonsterWikiCondition(data, parsed_args),
                 out_file="monster_%s.txt" % metadata_id.replace("/", "_"),
-                wiki_page=[
-                    {
-                        "page": "Monster:" + self._format_wiki_title(metadata_id),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Monster:" + self._format_wiki_title(metadata_id)],
                 wiki_message="Monster updater",
             )
 

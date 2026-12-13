@@ -112,20 +112,10 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
 
                 effect_index = effect_index + 1
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
+            r.add_template(
+                WikiCondition(infobox, parsed_args),
                 out_file=f"mastery_{infobox['id']}.txt",
-                wiki_page=[
-                    {
-                        "page": "Mastery:" + self._format_wiki_title(game_id(mastery)),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Mastery:" + self._format_wiki_title(game_id(mastery))],
                 wiki_message="Mastery updater",
             )
 

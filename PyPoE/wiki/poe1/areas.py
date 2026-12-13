@@ -149,20 +149,10 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
             if flavour_text:
                 infobox["flavour_text"] = flavour_text.replace("\n", "<br>").replace("\r", "")
 
-            cond = WikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-
-            r.add_result(
-                text=cond,
+            r.add_template(
+                WikiCondition(infobox, parsed_args),
                 out_file="area_%s.txt" % infobox["id"],
-                wiki_page=[
-                    {
-                        "page": "Area:" + self._format_wiki_title(game_id(area)),
-                        "condition": cond,
-                    },
-                ],
+                titles=["Area:" + self._format_wiki_title(game_id(area))],
                 wiki_message="Area updater",
             )
 

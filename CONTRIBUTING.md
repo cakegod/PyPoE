@@ -83,21 +83,61 @@ change or a median CPU time above the printed limit fails the check.
   the installed layouts. Verify row widths, relation targets and unique
   indexes against the client. The input schema marks some repeated keys unique.
   Column aliases live in [virtual_fields.py](PyPoE/game/schemas/generator/virtual_fields.py).
-- **PoE 2 uniques.** The offline snapshot comes from PoE2DB, not a game
-  build. To add or refresh an exact name without crawling every page, run
-  `uv run --locked python tools/release/fetch_unique_snapshot.py --name Agnar --out candidate.json`.
-  Repeat `--name` for several items. A new candidate starts from the bundled
-  snapshot; an existing one must be a valid version 1 snapshot. The tool
-  bypasses the HTML cache and fetches only the list and selected pages.
-  It keeps existing flavour text and adds no new flavour text. Check the
-  row's `source_url` and `fetched_at`; list metadata stays at the original date.
-  Missing or ambiguous names fail without replacing the file.
-  Review the diff and run `pypoe export unique Agnar --snapshot candidate.json`
-  before replacing the [snapshot](PyPoE/resources/poe2/poe2db_uniques.json).
-  For a full refresh, use a fresh HTML cache and a separate output:
-  `uv run --locked python tools/release/fetch_unique_snapshot.py --cache .cache/poe2db-new --out full.json`.
+- **PoE 2 uniques.** [Refresh and check a candidate](#refresh-poe-2-uniques)
+  without changing the bundled snapshot or publishing anything.
 - **Wiki changes.** Use the [review guide](docs/guides/release.md) to compare
   proposed edits without publishing. Test publishing code against a fake wiki.
+
+## Refresh PoE 2 uniques
+
+From the checkout, run this once per patch. It creates a candidate beside the
+checkout files, not a live edit. A new candidate starts from the
+[bundled snapshot](PyPoE/resources/poe2/poe2db_uniques.json); reusing a file
+requires a valid version 1 snapshot.
+
+```sh
+uv run --locked python tools/release/fetch_unique_snapshot.py --refresh --out candidate.json
+uv run --locked pypoe export unique --all --split --snapshot candidate.json -o drafts
+```
+
+The first command reads the [PoE2DB index](https://poe2db.tw/us/Unique_item)
+and reports additions, changes, missing names and review holds. It fetches
+details only for additions or changes to the base, class, requirements or
+modifiers. A card must agree with one exact name and base on its detail page.
+A failed or ambiguous fetch leaves the candidate untouched. For a large
+refresh, add `--cache .cache/poe2db-BUILD` with a **new directory per patch**.
+Reuse it to resume the same capture. Cached timestamps remain the original ones.
+
+- Review `unlisted` names instead of deleting them. To confirm a rename, repeat
+  the refresh with `--alias "Old Name" "Current Name"`. Both lookup names then
+  resolve to one draft. Don't infer a rename from shared art alone.
+- If the stash check finds an unlisted name, look up its exact PoE2DB page.
+  Add e.g. `--unlisted "Reins of the Lord" Reins_of_the_Lord` to the refresh
+  for a manually checked name and `/us/` slug. This requires a complete popup
+  including explicit modifiers. It cannot claim another item's URL. Check
+  availability separately: an explicit “Drop disabled” is preserved in the draft.
+- `review_note` holds a row out of automatic updates, for example when an
+  official hotfix disagrees with PoE2DB. Resolve the note before refreshing it.
+- To recheck details not visible in index cards (such as drop information),
+  replace `--refresh` with `--name Agnar` or repeat `--name` for several items.
+  This always fetches fresh pages. Merges retain existing same-name flavour
+  and don't import new flavour prose. Review retained drop lines explicitly.
+- Review the diff, the source dates and the drafts before replacing the
+  bundled file. A full rebuild (omit `--refresh` and `--name`, use a fresh
+  `--cache` and a new `--out`) is raw source data, **not** a safe merge:
+  it does not preserve holds, historical rows or aliases.
+
+Optionally cross-check current client names. Replace BUILD with the dotted
+PoE 2 version. The probe runs offline, reports gaps in both directions and
+lists repeated slots separately. A stash entry alone cannot supply item
+modifiers or prove a drop. The optional `--check-bases` step also checks
+each base/class pair exists, **not** that a particular unique uses that base.
+For a names-only check, omit this flag and the last two tables.
+
+```sh
+uv run --locked pypoe data download BUILD --table UniqueStashLayout --table Words --table BaseItemTypes --table ItemClasses
+uv run --locked python tools/release/probe_unique_data.py --data-dir .cache/pypoe2/BUILD --snapshot candidate.json --check-bases
+```
 
 ## Credits
 

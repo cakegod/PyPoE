@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Fetch the poe2db unique item pages into one offline JSON file.
 
-A full run reuses cached HTML. With --name, fetch a fresh list and just the
-named pages, then merge into --out or seed a new file from the bundled snapshot.
+Use --refresh --out candidate.json for a patch. Compare the index with a
+previous snapshot and fetch only added or changed details. Use --name for
+specific fresh pages. Without a selection, rebuild from the HTML cache.
 The exporter itself only reads JSON.
 """
 
@@ -12,11 +13,13 @@ import re
 import time
 import urllib.error
 import urllib.request
+from collections import defaultdict
 from datetime import UTC, datetime
 from html.parser import HTMLParser
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import unquote
 
 SNAPSHOT = Path(__file__).resolve().parents[2] / "PyPoE/resources/poe2/poe2db_uniques.json"
 LIST_URL = "https://poe2db.tw/us/Unique_item"
@@ -52,11 +55,14 @@ CLASS_BY_CATEGORY = {
     "Rings": "Ring",
     "Relics": "Relic",
     "Sceptres": "Sceptre",
+    "Tower Shields": "TowerShield",
+    "Crest Shields": "CrestShield",
     "Shields": "Shield",
     "Spears": "Spear",
     "Staves": "Staff",
     "Talismans": "Talisman",
     "Tablet": "TowerAugmentation",
+    "Targes": "Targe",
     "Two Hand Axes": "Two Hand Axe",
     "Vaal Staves": "Staff",
     "Two Hand Maces": "Two Hand Mace",
@@ -158,8 +164,8 @@ def fetch(url, cache_path, delay):
         )
         return cache_path.read_text(encoding="utf-8"), fetched_at
 
-    if urlsplit(url).scheme != "https":
-        raise ValueError("PoE2DB URL must use HTTPS")
+    if not _item_link(url):
+        raise ValueError("Expected an HTTPS PoE2DB item URL")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - HTTPS only.
     for attempt in range(1, 4):
         time.sleep(delay)
@@ -204,10 +210,93 @@ def count_list_cards(html):
     return sum(node.tag == "div" and node.attrs.get("class") == "col" for node in walk(root))
 
 
-def parse_list(html):
+def _item_link(url):
+    # A source change must not send requests to other sites or local cache paths.
+    slug = url.removeprefix(SITE_ROOT + "/us/")
+    return (
+        slug != url
+        and re.fullmatch(r"[a-zA-Z0-9_%.-]+", slug)
+        and unquote(slug) not in (".", "..")
+        and "/" not in unquote(slug)
+        and "\\" not in unquote(slug)
+    )
+
+
+def _modifiers(node, kind):
+    return [
+        clean(child.text())
+        for child in walk(node)
+        if child.tag == "div" and kind + "Mod" in classes(child)
+    ]
+
+
+def _card_fields(anchor):
+    """The index shows the normal base, unlike a page with several same-name variants."""
+    card = anchor.parent
+    while card is not None and "col" not in classes(card):
+        card = card.parent
+    base = first_text(anchor, "span", "uniqueTypeLine")
+    if card is None or not base or anchor.parent.parent is None:
+        return {}
+    # Category has no class; it is the sibling immediately after the title block.
+    blocks = [n for n in anchor.parent.parent.children if not isinstance(n, str)]
+    category = next((b for a, b in pairwise(blocks) if a is anchor.parent), None)
+    if category is None or category.tag != "div" or classes(category):
+        return {}
+    return {
+        "base_item": base,
+        "class_id": category_class(clean(category.text())),
+        "requirements": first_text(card, "div", "requirements"),
+        "implicit_mods": _modifiers(card, "implicit"),
+        "explicit_mods": _modifiers(card, "explicit"),
+    }
+
+
+def _check_sections(root):
+    """Reject partial captures and unrecognised variants before planning any requests."""
+    seen, titles, parents = set(), set(), set()
+    for tab in walk(root):
+        if "tab-pane" not in classes(tab):
+            continue
+        key = tab.attrs.get("id")
+        if not key or key in seen:
+            raise SystemExit(f"Missing or duplicate PoE2DB section id: {key!r}")
+        seen.add(key)
+        title = first_text(tab, "h5", "card-header")
+        count = re.search(r"/\s*(\d+)$", title)
+        cards = [n for n in walk(tab) if "col" in classes(n)]
+        if not count or int(count[1]) != len(cards):
+            raise SystemExit(f"Incomplete PoE2DB section: {title} ({len(cards)} cards)")
+        for card in cards:
+            if key == "CultivatedUniques":
+                links = {
+                    canonical_url(n.attrs.get("href", ""))
+                    for n in walk(card)
+                    if n.tag == "a" and "UniqueItem" in classes(n)
+                }
+                if len(links) != 1:
+                    raise SystemExit("Unrecognised PoE2DB variant card")
+                parents.update(links)
+                continue
+            anchors = [
+                n for n in walk(card) if n.tag == "a" and first_text(n, "span", "uniqueName")
+            ]
+            if len(anchors) != 1:
+                raise SystemExit(f"Unrecognised PoE2DB card in {title}")
+            titles.add(anchors[0])
+    missing = SECTION_NAMES.keys() - seen
+    if missing:
+        raise SystemExit("Missing PoE2DB sections: " + ", ".join(sorted(missing)))
+    return titles, parents
+
+
+def parse_list(html, *, strict=False):
     root = parse_html(html)
     rows = []
     seen = set()
+    seen_names = set()
+    if strict:
+        titles, parents = _check_sections(root)
     for anchor in walk(root):
         if anchor.tag != "a":
             continue
@@ -218,6 +307,8 @@ def parse_list(html):
             continue
         href = anchor.attrs.get("href", "")
         if not href:
+            if strict:
+                raise SystemExit("Missing PoE2DB item link")
             continue
         section = "Other"
         parent = anchor.parent
@@ -227,17 +318,32 @@ def parse_list(html):
                 break
             parent = parent.parent
         source = canonical_url(href)
+        name = clean(names[0].text())
+        fields = _card_fields(anchor)
+        if strict:
+            if anchor not in titles:
+                raise SystemExit(f"Unexpected PoE2DB item outside normal cards: {name!r}")
+            if len(names) != 1 or not name or not _item_link(source):
+                raise SystemExit(f"Unexpected PoE2DB item link for {name!r}: {source}")
+            if source in seen or name.casefold() in seen_names:
+                raise SystemExit(f"Ambiguous PoE2DB item: {name!r} ({source})")
+            if not fields or not fields["class_id"] or not any(fields["explicit_mods"]):
+                raise SystemExit(f"Incomplete PoE2DB card for {name!r}")
+            seen_names.add(name.casefold())
         if source in seen:
             continue
         seen.add(source)
         rows.append(
             {
-                "name": clean(names[0].text()),
+                "name": name,
                 "source_url": source,
                 "slug": source.rstrip("/").rsplit("/", 1)[-1],
                 "section": section,
+                **fields,
             }
         )
+    if strict and not parents <= seen:
+        raise SystemExit("PoE2DB variant links to an unknown item; review the index")
     return rows
 
 
@@ -329,6 +435,8 @@ def parse_drop_info(root):
         if value_node is None:
             continue
         value = clean(value_node.text())
+        if value.strip("「」") == "Drop disabled":
+            return "Drop disabled"
         if "Dropped by" not in value:
             continue
         value = value.replace("Dropped by", "").strip()
@@ -340,27 +448,31 @@ def parse_drop_info(root):
 
 def parse_item(html, row, fetched_at, *, require_single=False):
     root = parse_html(html)
-    popup = None
-    name = ""
-    for node in walk(root):
-        if node.tag != "div" or "newItemPopup" not in classes(node):
-            continue
-        if "UniquePopup" not in classes(node):
-            continue
-        item_names = [
-            child for child in walk(node) if child.tag == "div" and "itemName" in classes(child)
+    name = clean(row["name"])
+    matches = [
+        node
+        for node in walk(root)
+        if node.tag == "div"
+        and {"newItemPopup", "UniquePopup"} <= classes(node)
+        and first_text(node, "div", "itemName") == name
+        and (not row.get("base_item") or first_text(node, "div", "typeLine") == row["base_item"])
+    ]
+    if require_single and len(matches) > 1 and "base_item" in row:
+        # A Raven-Touched version can share both the name and the base.
+        # The normal card must identify exactly one complete set of mechanics.
+        matches = [
+            node
+            for node in matches
+            if _modifiers(node, "implicit") == row["implicit_mods"]
+            and _modifiers(node, "explicit") == row["explicit_mods"]
+            and first_text(node, "div", "requirements") == row["requirements"]
+            and category_class(first_text(node, "div", "property")) == row["class_id"]
         ]
-        candidate = clean(item_names[0].text()) if item_names else ""
-        if candidate == clean(row["name"]):
-            if popup is not None:
-                raise ValueError(f"multiple unique item popups for {candidate}")
-            popup = node
-            name = candidate
-            if not require_single:
-                break
-    if popup is None:
-        raise ValueError("no unique item popup for %s" % row["name"])
-
+    if not matches:
+        raise ValueError(f"no matching unique item popup for {name}")
+    if require_single and len(matches) != 1:
+        raise ValueError(f"multiple unique item popups for {name}")
+    popup = matches[0]
     item_names = [node for node in walk(popup) if node.tag == "div" and "itemName" in classes(node)]
     type_line = ""
     for node in item_names[1:]:
@@ -377,16 +489,8 @@ def parse_item(html, row, fetched_at, *, require_single=False):
         if node.tag == "div" and "property" in classes(node)
     ]
     requirements = first_text(popup, "div", "requirements")
-    implicit = [
-        clean(node.text())
-        for node in walk(popup)
-        if node.tag == "div" and "implicitMod" in classes(node)
-    ]
-    explicit = [
-        clean(node.text())
-        for node in walk(popup)
-        if node.tag == "div" and "explicitMod" in classes(node)
-    ]
+    implicit = _modifiers(popup, "implicit")
+    explicit = _modifiers(popup, "explicit")
     flavour = ""
     flavour_node = first_node(popup, "div", "FlavourText")
     if flavour_node is not None:
@@ -410,9 +514,26 @@ def parse_item(html, row, fetched_at, *, require_single=False):
         "flavour_text": flavour,
         "drop_info": parse_drop_info(root),
     }
+    if first_text(popup, "div", "corrupted") == "Corrupted":
+        data["is_corrupted"] = True
+    if class_id == "Jewel":
+        for prop in properties:
+            if limit := re.fullmatch(r"Limited To: (\d+)", prop):
+                data["jewel_limit"] = int(limit[1])
     data.update(parse_requirements(requirements))
     data.update(parse_properties(properties))
     return data
+
+
+def _timestamp(value):
+    """Cache mtimes and snapshot dates must refer to comparable instants."""
+    try:
+        stamp = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        stamp = None
+    if stamp is None or stamp.tzinfo is None:
+        raise SystemExit(f"Invalid unique capture timestamp: {value!r}")
+    return stamp
 
 
 def _merge_base(path):
@@ -436,8 +557,14 @@ def _merge_base(path):
         or any(
             not isinstance(row, dict)
             or not all(isinstance(row.get(key), str) and row[key].strip() for key in required)
-            or not row["source_url"].startswith(SITE_ROOT + "/us/")
-            or not all(isinstance(row.get(key, ""), str) for key in ("flavour_text", "drop_info"))
+            or not _item_link(row["source_url"])
+            or type(row.get("is_corrupted", False)) is not bool
+            or type(row.get("jewel_limit", 1)) is not int
+            or row.get("jewel_limit", 1) < 1
+            or not all(
+                isinstance(row.get(key, ""), str)
+                for key in ("flavour_text", "drop_info", "review_note")
+            )
             or not all(
                 isinstance(row.get(key), list) and all(isinstance(mod, str) for mod in row[key])
                 for key in ("implicit_mods", "explicit_mods")
@@ -449,22 +576,48 @@ def _merge_base(path):
     by_name = {row["name"].casefold(): row for row in rows}
     if len(by_name) != len(rows) or len({r["source_url"] for r in rows}) != len(rows):
         raise SystemExit(f"Duplicate unique names or URLs in {path}")
+    names = {row["name"] for row in rows}
+    _timestamp(snapshot["fetched_at"])
+    for row in rows:
+        _timestamp(row["fetched_at"])
+    unlisted = snapshot.get("unlisted", [])
+    if not isinstance(unlisted, list) or not all(
+        isinstance(n, str) and n in names for n in unlisted
+    ):
+        raise SystemExit(f"Invalid unlisted names in {path}")
+    if len({s.replace("/", "_").casefold() for s in names}) != len(rows):
+        raise SystemExit(f"Conflicting output filenames in {path}")
+    aliases = snapshot.get("aliases", {})
+    if (
+        not isinstance(aliases, dict)
+        or any(
+            not alias.strip() or not isinstance(target, str) or target not in names
+            for alias, target in aliases.items()
+        )
+        or len(by_name.keys() | {key.casefold() for key in aliases}) != len(rows) + len(aliases)
+    ):
+        raise SystemExit(f"Invalid unique aliases in {path}")
     return snapshot, by_name
 
 
-def _named_rows(rows, names, previous):
+def _named_rows(rows, names, previous, aliases=None):
     by_url = {row["source_url"]: row for row in previous.values()}
+    by_name = defaultdict(list)
+    for row in rows:
+        by_name[row["name"]].append(row)
     selected = {}
     for name in dict.fromkeys(names):
-        matches = [row for row in rows if row["name"] == name]
+        matches = by_name[name]
         if len(matches) != 1:
             raise SystemExit(f"Expected one exact PoE2DB link for {name!r}, found {len(matches)}")
         row = matches[0]
         url = row["source_url"]
-        if not url.startswith(SITE_ROOT + "/us/"):
+        if not _item_link(url):
             raise SystemExit(f"Unexpected PoE2DB link for {name!r}: {url}")
         old = previous.get(name.casefold())
-        if old is not by_url.get(url) or (old and old["name"] != name):
+        owner = by_url.get(url)
+        rename = old is None and owner and aliases and aliases.get(owner["name"]) == name
+        if not rename and (old is not owner or (old and old["name"] != name)):
             raise SystemExit(f"Name or URL changed for {name!r}; review the existing entry")
         if name.casefold() in selected:
             raise SystemExit(f"Duplicate unique name: {name}")
@@ -472,18 +625,106 @@ def _named_rows(rows, names, previous):
     return list(selected.values())
 
 
+# Only compare fields actually shown on both the index and individual pages.
+# Properties, drops and flavour cannot be inferred from index cards.
+CARD_FIELDS = ("base_item", "class_id", "requirements", "implicit_mods", "explicit_mods")
+
+
+def _differences(index, detail):
+    return [field for field in CARD_FIELDS if index[field] != detail.get(field)]
+
+
+def _report(title, names):
+    print(f"{title} ({len(names)}): " + ", ".join(sorted(names)))
+
+
+def _refresh_rows(rows, result, previous, new_aliases, unlisted=()):
+    """Plan a conservative merge. No fuzzy matching or automatic removals."""
+    cards = {row["name"]: row for row in rows}
+    links = {row["source_url"] for row in rows}
+    direct = set()
+    for name, slug in unlisted:
+        url = SITE_ROOT + "/us/" + slug
+        if not name.strip() or name in cards or not _item_link(url) or url in links:
+            raise SystemExit(f"Invalid or duplicate unlisted item: {name!r}, {slug!r}")
+        cards[name] = {"name": name, "section": "Unlisted", "source_url": url, "slug": slug}
+        links.add(url)
+        direct.add(name)
+    aliases = result.setdefault("aliases", {})
+    for old, new in new_aliases:
+        if old in aliases and aliases[old] != new:
+            raise SystemExit(f"Conflicting alias for {old!r}")
+        if new not in cards:
+            raise SystemExit(f"Alias target not in the index: {new!r}")
+        if previous.get(old.casefold(), {}).get("review_note"):
+            raise SystemExit(f"{old!r} is held for review; resolve its review_note first")
+        # A later rename of the current target must also update its older spellings.
+        for alias, target in aliases.items():
+            if target == old:
+                aliases[alias] = new
+        aliases[old] = new
+
+    known = {row["name"] for row in previous.values()} | cards.keys()
+    for old, new in aliases.items():
+        if not old.strip() or not isinstance(new, str) or new not in known or new in aliases:
+            raise SystemExit(f"Invalid alias {old!r} -> {new!r}")
+        # Reviewed old and current cards may list different level requirements.
+        # Do not silently hide different bases or different sets of modifiers.
+        if old in cards and (
+            old in direct
+            or new in direct
+            or new not in cards
+            or set(_differences(cards[old], cards[new])) - {"requirements"}
+        ):
+            raise SystemExit(f"Alias {old!r} and {new!r} have different cards; review both")
+    names = known | aliases.keys()
+    if len({s.casefold() for s in names}) != len(names):
+        raise SystemExit("Ambiguous item or alias capitalization; review the snapshot")
+
+    listed = [card for name, card in cards.items() if name not in aliases]
+    _named_rows(listed, [r["name"] for r in listed], previous, aliases)
+    missing = [
+        r["name"] for r in previous.values() if r["name"] not in cards and r["name"] not in aliases
+    ]
+    added, changed, selected = [], [], []
+    held = [r["name"] for r in previous.values() if r.get("review_note")]
+    for row in listed:
+        old = previous.get(row["name"].casefold())
+        if old and old.get("review_note"):
+            continue
+        if (
+            not old
+            or row["name"] in direct
+            or row["name"] in result.get("unlisted", ())
+            or _differences(row, old)
+        ):
+            selected.append(row)
+            (changed if old else added).append(row["name"])
+
+    _report("Added", added)
+    _report("Changed", changed)
+    _report("Missing from index, retained", missing)
+    _report("Held for manual review", held)
+    _report("Reviewed aliases", [f"{old} -> {new}" for old, new in aliases.items()])
+    if direct:
+        _report("Explicit unlisted details", direct)
+    result["unlisted"] = sorted(set(missing) | direct)
+    return selected
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out",
         type=Path,
-        help="JSON file to write (default for full runs: bundled snapshot).",
+        required=True,
+        help="Separate candidate JSON file. Never overwrites the bundled snapshot.",
     )
     parser.add_argument(
         "--cache",
         type=Path,
-        default=Path(".cache/poe2db"),
-        help="Raw HTML cache. Ignored by git.",
+        help="Reuse a capture directory. Use a new directory for each patch. "
+        "Only full rebuilds default to .cache/poe2db.",
     )
     parser.add_argument(
         "--delay",
@@ -498,23 +739,66 @@ def main(argv=None):
         action="append",
         help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
     )
+    selection.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Reconcile all index cards and fetch only new or changed details.",
+    )
+    parser.add_argument(
+        "--alias",
+        action="append",
+        nargs=2,
+        metavar=("OLD", "CURRENT"),
+        default=[],
+        help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
+    )
+    parser.add_argument(
+        "--unlisted",
+        action="append",
+        nargs=2,
+        metavar=("NAME", "SLUG"),
+        default=[],
+        help="With --refresh, check an exact unlisted PoE2DB name and /us/ slug. Repeatable.",
+    )
     args = parser.parse_args(argv)
-    if args.name and not args.out:
-        parser.error("--name requires --out FILE")
-    out = args.out or SNAPSHOT
-    if args.name:
+    if (args.alias or args.unlisted) and not args.refresh:
+        parser.error("--alias and --unlisted require --refresh")
+    if args.out.resolve() == SNAPSHOT.resolve():
+        parser.error("Choose an --out FILE distinct from the bundled snapshot")
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit needs a positive count")
+    if args.delay < 0:
+        parser.error("--delay must be non-negative")
+    out = args.out
+    merge = args.name or args.refresh
+    if not merge and out.exists():
+        parser.error("Use a new --out FILE for a raw full or limited rebuild")
+    if merge:
         if out.is_symlink() or (out.exists() and not out.is_file()):
-            parser.error("--name needs a regular output file")
+            parser.error("A merge needs a regular output file")
         result, previous = _merge_base(out if out.exists() else SNAPSHOT)
 
     cache = None if args.name else args.cache
+    if not merge and not cache:
+        cache = Path(".cache/poe2db")
     list_html, list_fetched_at = fetch(
         LIST_URL, cache / "Unique_item.html" if cache else None, args.delay
     )
-    rows = parse_list(list_html)
+    rows = parse_list(list_html, strict=args.refresh)
     if not rows:
         raise SystemExit("poe2db unique list had no unique links")
-    if args.name:
+    aliases = {}
+    if args.refresh:
+        if _timestamp(list_fetched_at) < _timestamp(result["fetched_at"]):
+            raise SystemExit("Index capture predates the snapshot; choose a fresh cache")
+        rows = _refresh_rows(rows, result, previous, args.alias, args.unlisted)
+        aliases = result["aliases"]
+    elif args.name:
+        for name in args.name:
+            if name in result.get("aliases", {}):
+                parser.error(f"{name!r} is an alias; use {result['aliases'][name]!r}")
+            if previous.get(name.casefold(), {}).get("review_note"):
+                parser.error(f"{name!r} is held for review; resolve its review_note first")
         rows = _named_rows(rows, args.name, previous)
     elif args.limit:
         rows = rows[: args.limit]
@@ -527,13 +811,24 @@ def main(argv=None):
             html, page_fetched_at = fetch(
                 row["source_url"], cache / "pages" / cache_name if cache else None, args.delay
             )
-            item = parse_item(html, row, page_fetched_at, require_single=bool(args.name))
-            if args.name:
-                if not item["class_id"] or not (item["implicit_mods"] or item["explicit_mods"]):
+            item = parse_item(html, row, page_fetched_at, require_single=bool(merge))
+            if merge:
+                if not item["class_id"] or not any(item["explicit_mods"]):
                     raise ValueError("missing item class or modifiers")
-                # A targeted mechanics refresh does not import new flavour prose.
+                if "base_item" in row and (fields := _differences(row, item)):
+                    raise ValueError("index and detail disagree on " + ", ".join(fields))
+                # A mechanics refresh does not import new flavour prose.
                 old = previous.get(item["name"].casefold(), {})
+                if (
+                    args.refresh
+                    and old
+                    and _timestamp(page_fetched_at) < _timestamp(old["fetched_at"])
+                ):
+                    raise ValueError("item capture predates the snapshot; choose a fresh cache")
                 item["flavour_text"] = old.get("flavour_text", "")
+                if not item["drop_info"] and old.get("drop_info"):
+                    item["drop_info"] = old["drop_info"]
+                    print(f"Review retained drop info: {item['name']}")
             uniques.append(item)
         except Exception as exc:
             errors.append("%s: %s" % (row["source_url"], exc))
@@ -543,14 +838,25 @@ def main(argv=None):
         print("\n".join(errors), flush=True)
         raise SystemExit("%d unique page(s) could not be parsed" % len(errors))
 
-    if args.name:
+    if merge:
         previous.update((row["name"].casefold(), row) for row in uniques)
+        for old in aliases:
+            previous.pop(old.casefold(), None)
         result["uniques"] = list(previous.values())
         result["count"] = len(previous)
-        result["coverage_note"] = (
-            "List date and card count refer to the original list, not a full refresh. "
-            "Individual pages may be newer; see each source_url and fetched_at."
-        )
+        if args.refresh:
+            result["fetched_at"] = list_fetched_at
+            result["list_cards"] = count_list_cards(list_html)
+            result["coverage_note"] = (
+                "Index date and card count include variants. Each row has its own detail URL "
+                "and capture date. Unlisted rows do not establish availability. "
+                "Reviewed aliases resolve to one draft; check review_note for held items."
+            )
+        elif "unlisted" not in result:
+            result["coverage_note"] = (
+                "List date and card count refer to the original list, not a full refresh. "
+                "Individual pages may be newer; see each source_url and fetched_at."
+            )
     else:
         result = {
             "schema_version": 1,
@@ -570,6 +876,8 @@ def main(argv=None):
         temporary.write_text(
             json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
+        if merge:
+            _merge_base(temporary)
         temporary.replace(out)
     print(f"Wrote {result['count']} unique pages to {out}")
 

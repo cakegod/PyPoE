@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PyPoE import DATA_DIR
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.support.names import exact_names
+from PyPoE.support.names import exact_names, matching_names
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
@@ -49,15 +49,50 @@ class UniquesParser:
                     f"{self.path}: unique item {index} needs a name, base_item and class_id."
                 )
 
+            if type(row.get("is_corrupted", False)) is not bool:
+                raise ValueError(f"{self.path}: unique item {index} needs a boolean is_corrupted.")
+            if type(row.get("jewel_limit", 1)) is not int or row.get("jewel_limit", 1) < 1:
+                raise ValueError(f"{self.path}: unique item {index} needs a positive jewel_limit.")
+            for key in ("flavour_text", "drop_info"):
+                if not isinstance(row.get(key, ""), str):
+                    raise ValueError(f"{self.path}: unique item {index} needs a string for {key}.")
+            for key in ("implicit_mods", "explicit_mods"):
+                mods = row.get(key, [])
+                if not isinstance(mods, list) or not all(isinstance(mod, str) for mod in mods):
+                    raise ValueError(
+                        f"{self.path}: unique item {index} needs a list of strings for {key}."
+                    )
+
+        self.aliases = data.get("aliases", {})
+        names = self.names
+        if not isinstance(self.aliases, dict) or any(
+            not alias.strip() or not isinstance(target, str) or target not in names
+            for alias, target in self.aliases.items()
+        ):
+            raise ValueError(f"{self.path}: invalid unique aliases or unknown targets.")
+        if len({s.casefold() for s in names | self.aliases.keys()}) != len(self.uniques) + len(
+            self.aliases
+        ):
+            raise ValueError(f"{self.path}: duplicate unique name or alias.")
+
     @property
     def names(self) -> set[str]:
         return {row["name"] for row in self.uniques}
+
+    def search(self, query):
+        """Aliases are lookup keys, not separate drafts or additional search results."""
+        choices = self.names | self.aliases.keys() if query else self.names
+        found = matching_names(choices, query, "unique item")
+        return list(dict.fromkeys(self.aliases.get(name, name) for name in found))
 
     def _rows(self, parsed_args):
         names = getattr(parsed_args, "name", None)
         if not names:
             return self.uniques
-        requested = set(exact_names(names, self.names, "Find names with pypoe data uniques TEXT."))
+        matches = exact_names(
+            names, self.names | self.aliases.keys(), "Find names with pypoe data uniques TEXT."
+        )
+        requested = {self.aliases.get(name, name) for name in matches}
         return [row for row in self.uniques if row["name"] in requested]
 
     @staticmethod
@@ -73,9 +108,15 @@ class UniquesParser:
             for index, text in enumerate(row.get(f"{kind}_mods") or (), 1):
                 infobox[f"{kind}{index}_text"] = text.replace("—", "-")
 
+        if row.get("is_corrupted"):
+            infobox["is_corrupted"] = "true"
+        if row.get("jewel_limit"):
+            infobox["jewel_limit"] = row["jewel_limit"]
         if row.get("flavour_text"):
             infobox["flavour_text"] = row["flavour_text"].replace("\n", "<br>")
-        if row.get("drop_info"):
+        if row.get("drop_info") == "Drop disabled":
+            infobox["drop_enabled"] = "false"
+        elif row.get("drop_info"):
             infobox["drop_text"] = row["drop_info"]
         return infobox
 

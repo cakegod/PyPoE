@@ -1,0 +1,433 @@
+"""A patch should cost one index request plus the distinct changed item pages."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.release import fetch_unique_snapshot as snapshot
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SEED = FIXTURES / "poe2db_uniques.json"
+PAGE = (FIXTURES / "poe2db" / "page.html").read_text(encoding="utf-8")
+STAMP = "2026-12-13T00:00:00+00:00"
+
+
+def _card(name="Test Unique", base="Test Base", mod="+(10—20) to maximum Mana"):
+    slug = name.replace(" ", "_").replace("'", "")
+    return f"""
+    <div class="col"><div><div>
+      <a href="/us/{slug}"><span class="uniqueName">{name}</span>
+      <span class="uniqueTypeLine">{base}</span></a>
+    </div><div>Wands</div>
+    <div class="requirements">Requires: Level 2, 14 Int</div>
+    <div class="implicitMod">Grants Skill: Test Skill</div>
+    <div class="explicitMod">{mod}</div></div></div>"""
+
+
+def _index(*cards):
+    return f"""<div class="tab-pane" id="WeaponUnique">
+    <h5 class="card-header">Weapon Unique /{len(cards)}</h5>
+    {"".join(cards)}</div>""" + "".join(
+        f'<div class="tab-pane" id="{key}"><h5 class="card-header">{title} /0</h5></div>'
+        for key, title in snapshot.SECTION_NAMES.items()
+        if key != "WeaponUnique"
+    )
+
+
+@pytest.fixture
+def capture(tmp_path, monkeypatch):
+    monkeypatch.setattr(snapshot, "SNAPSHOT", SEED)
+    calls = []
+    pages = {snapshot.LIST_URL: _index(_card()), "https://poe2db.tw/us/Test_Unique": PAGE}
+
+    def fetch(url, cache, delay):
+        calls.append(url)
+        return pages[url], STAMP
+
+    monkeypatch.setattr(snapshot, "fetch", fetch)
+    return tmp_path / "candidate.json", pages, calls
+
+
+def _refresh(out, *args):
+    snapshot.main(["--refresh", "--out", str(out), *args])
+
+
+def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(capture, capsys):
+    out, pages, calls = capture
+    original = json.loads(SEED.read_text())["uniques"]
+    pages[snapshot.LIST_URL] = _index(_card(), _card("Widowhail"))
+    # Another item with the same title but a different base must never win by order.
+    pages["https://poe2db.tw/us/Test_Unique"] = PAGE.replace("Test Base", "Fists of Stone") + PAGE
+    pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", "Widowhail")
+    _refresh(out)
+
+    first = out.read_bytes()
+    result = json.loads(first)
+    assert result["count"] == 3 and result["list_cards"] == 2
+    assert result["fetched_at"] == STAMP
+    assert result["unlisted"] == ["Atziri's Rule"]
+    changed, unchanged, new = result["uniques"]
+    assert unchanged == original[1]
+    assert changed["base_item"] == "Test Base"
+    assert changed["flavour_text"] == original[0]["flavour_text"]
+    assert new["base_item"] == "Test Base" and not new["flavour_text"]
+    assert new["explicit_mods"] == ["+(10—20) to maximum Mana"]
+    assert new["fetched_at"] == changed["fetched_at"] == STAMP
+    report = capsys.readouterr().out
+    assert "Added (1): Test Unique" in report
+    assert "Changed (1): Widowhail" in report
+    assert "Missing from index, retained (1): Atziri's Rule" in report
+    assert calls == [snapshot.LIST_URL, new["source_url"], changed["source_url"]]
+
+    calls.clear()
+    _refresh(out)
+    assert calls == [snapshot.LIST_URL]
+    assert out.read_bytes() == first
+
+
+def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(capture, exporter_cli):
+    out, pages, calls = capture
+    pages[snapshot.LIST_URL] = _index(_card("Test Former").replace("Level 2", "Level 1"), _card())
+    _refresh(out, "--alias", "Widowhail", "Test Unique", "--alias", "Test Former", "Test Unique")
+    result = json.loads(out.read_bytes())
+    assert result["count"] == 2
+    assert result["unlisted"] == ["Atziri's Rule"]
+    assert result["uniques"][-1]["flavour_text"] == ""  # Don't transfer old prose across titles.
+    assert calls == [snapshot.LIST_URL, "https://poe2db.tw/us/Test_Unique"]
+    _refresh(out)
+    assert calls[-1] == snapshot.LIST_URL
+    query = exporter_cli("data", "uniques", "widow", "--snapshot", out)
+    assert query.returncode == 0 and query.stdout == "Test Unique\n"
+    export = exporter_cli(
+        "export", "unique", "widowhail", "Test Former", "Test Unique", "--snapshot", out
+    )
+    assert export.returncode == 0 and export.stdout.count("{{Item") == 1
+    assert "|name = Test Unique" in " ".join(export.stdout.split())
+
+
+@pytest.mark.parametrize(
+    ("html", "message"),
+    [
+        (_index(_card()).replace("/1<", "/2<"), "Incomplete PoE2DB section"),
+        (_index(_card(), _card()), "Ambiguous PoE2DB"),
+        (
+            _index(_card().replace("/us/Test_Unique", "https://example.invalid/other")),
+            "Unexpected PoE2DB",
+        ),
+        (_index(_card().replace("/us/Test_Unique", "/us/%2e%2e")), "Unexpected PoE2DB"),
+        (_index(_card().replace("uniqueTypeLine", "unknown")), "Incomplete PoE2DB card"),
+        (_index(_card().replace("/us/Test_Unique", "/us/Atziris_Rule")), "URL changed"),
+        (_index(_card()).replace("ArmourUnique", "OtherTab"), "Missing PoE2DB sections"),
+        (_index(_card()).replace("/1<", "/?<"), "Incomplete PoE2DB section"),
+        (_index(_card()).replace("OtherUnique", "WeaponUnique"), "duplicate PoE2DB section"),
+        (_index(_card()) + _card("Loose"), "outside normal cards"),
+        (_index(_card()).replace("href=", "data-ref="), "Missing PoE2DB item link"),
+        (
+            _index(_card()).replace(
+                "Cultivated Uniques /0</h5>",
+                'Cultivated Uniques /1</h5><div class="col"><a class="UniqueItem" href="Absent_Yet"></a></div>',
+            ),
+            "unknown item",
+        ),
+        (_index(_card("Widowhail"), _card(mod="Different")), "different cards"),
+    ],
+)
+def test_incomplete_or_conflicting_index_leaves_candidate_untouched(capture, html, message):
+    out, pages, calls = capture
+    before = SEED.read_bytes()
+    out.write_bytes(before)
+    pages[snapshot.LIST_URL] = html
+    with pytest.raises(SystemExit, match=message):
+        _refresh(out, "--alias", "Widowhail", "Test Unique")
+    assert out.read_bytes() == before
+    assert calls == [snapshot.LIST_URL]
+
+
+@pytest.mark.parametrize(
+    "detail",
+    [
+        PAGE + PAGE,
+        PAGE.replace("Test Base", "Other Base"),
+        PAGE.replace("Test Unique", "Wrong Name"),
+        PAGE.replace("maximum Mana", "maximum Life"),
+        PAGE.replace("Level 2", "Level 5"),
+    ],
+)
+def test_disputed_or_ambiguous_details_do_not_replace_candidate(capture, detail):
+    out, pages, _ = capture
+    before = SEED.read_bytes()
+    out.write_bytes(before)
+    pages["https://poe2db.tw/us/Test_Unique"] = detail
+    with pytest.raises(SystemExit, match="could not be parsed"):
+        _refresh(out)
+    assert out.read_bytes() == before
+
+
+def test_review_hold_cannot_be_overwritten_by_the_scraper(capture, capsys):
+    out, pages, calls = capture
+    old = json.loads(SEED.read_bytes())
+    old["uniques"][0]["review_note"] = "Temporary official hotfix differs from source."
+    out.write_text(json.dumps(old))
+    pages[snapshot.LIST_URL] = _index(_card("Widowhail"))
+    _refresh(out)
+    assert json.loads(out.read_bytes())["uniques"] == old["uniques"]
+    assert calls == [snapshot.LIST_URL]
+    assert "Held for manual review (1): Widowhail" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        snapshot.main(["--name", "Widowhail", "--out", str(out)])
+
+
+def test_refresh_requires_a_separate_output_before_fetch(capture):
+    _, _, calls = capture
+    with pytest.raises(SystemExit):
+        snapshot.main(["--refresh"])
+    with pytest.raises(SystemExit):
+        _refresh(SEED)
+    for args in ([], ["--out", str(SEED)], ["--name", "Test Unique", "--out", str(SEED)]):
+        with pytest.raises(SystemExit):
+            snapshot.main(args)
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("bad_field", "bad_value"),
+    [
+        ("explicit_mods", "wrong"),
+        ("implicit_mods", [123]),
+        ("flavour_text", []),
+        ("drop_info", {}),
+        ("is_corrupted", "false"),
+        ("jewel_limit", True),
+    ],
+)
+def test_malformed_custom_snapshot_never_writes_a_draft(
+    exporter_cli, tmp_path, bad_field, bad_value
+):
+    path = tmp_path / "custom.json"
+    target = tmp_path / "draft.txt"
+    data = json.loads(SEED.read_bytes())
+    data["uniques"][0][bad_field] = bad_value
+    path.write_text(json.dumps(data))
+    result = exporter_cli("export", "unique", "Widowhail", "--snapshot", path, "-o", target)
+    assert result.returncode == 1 and bad_field in result.stderr
+    assert not target.exists()
+
+
+@pytest.mark.parametrize(
+    "aliases",
+    [
+        {"Widowhail": "Atziri's Rule"},
+        {"WIDOWHAIL": "Widowhail"},
+        {"Old": "Absent"},
+        {"A": "B", "B": "A"},
+    ],
+)
+def test_bad_aliases_fail_before_fetch_or_export(capture, aliases, exporter_cli):
+    out, _, calls = capture
+    before = json.loads(SEED.read_bytes())
+    before["aliases"] = aliases
+    out.write_text(json.dumps(before))
+    with pytest.raises(SystemExit, match="aliases"):
+        _refresh(out)
+    assert not calls
+    assert exporter_cli("data", "uniques", "--snapshot", out).returncode == 1
+
+
+def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(capsys):
+    from argparse import Namespace
+
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from tools.release.probe_unique_data import _compare, _stash_names
+
+    layout = [{"WordsKey": key} for key in (0, 0, None, 1)]
+    words = [{"Text": "Old Bow", "Text2": "Widowhail"}, {"Text": "Stash only", "Text2": ""}]
+    names, renames = _stash_names(layout, words)
+    assert names == {"Widowhail": 2, "Stash only": 1}
+    _compare(UniquesParser(None, Namespace(unique_file=SEED)), names, renames)
+    report = capsys.readouterr().out
+    assert "Exact matches: 1" in report
+    assert "Stash only (1): Stash only" in report
+    assert "Snapshot only (1): Atziri's Rule" in report
+    assert "Multiple slots: Widowhail (2)" in report
+    assert "Review name: Old Bow -> Widowhail" in report
+    with pytest.raises(ValueError, match="WordsKey"):
+        _stash_names([{"WordsKey": -1}], words)
+
+
+@pytest.mark.parametrize(
+    ("category", "expected"),
+    [
+        ("Ezomyte Tower Shields", "TowerShield"),
+        ("Kalguuran Crest Shields", "CrestShield"),
+        ("Targes", "Targe"),
+        ("Shields", "Shield"),
+    ],
+)
+def test_shield_class_matches_the_client_after_the_split(category, expected):
+    assert snapshot.category_class(category) == expected
+
+
+def test_old_index_capture_never_rolls_back_a_candidate(capture, monkeypatch):
+    out, pages, _ = capture
+    monkeypatch.setattr(snapshot, "fetch", lambda url, *_: (pages[url], "2026-01-01T00:00:00Z"))
+    with pytest.raises(SystemExit, match="predates"):
+        _refresh(out)
+    assert not out.exists()
+
+
+def test_failed_atomic_replacement_leaves_the_original(capture, monkeypatch):
+    out, _, _ = capture
+    before = SEED.read_bytes()
+    out.write_bytes(before)
+
+    def interrupted(source, dest):
+        assert source.parent.parent == dest.parent and dest == out
+        raise OSError("interrupted replacement")
+
+    monkeypatch.setattr(Path, "replace", interrupted)
+    with pytest.raises(OSError, match="interrupted"):
+        _refresh(out)
+    assert out.read_bytes() == before
+
+
+def test_explicit_rename_allows_a_retained_detail_url(capture):
+    out, pages, _ = capture
+    pages[snapshot.LIST_URL] = _index(_card().replace("/us/Test_Unique", "/us/Widowhail"))
+    pages["https://poe2db.tw/us/Widowhail"] = PAGE
+    _refresh(out, "--alias", "Widowhail", "Test Unique")
+    result = json.loads(out.read_bytes())
+    assert result["count"] == 2 and result["aliases"] == {"Widowhail": "Test Unique"}
+    assert result["uniques"][-1]["source_url"] == "https://poe2db.tw/us/Widowhail"
+
+
+def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, exporter_cli):
+    out, pages, calls = capture
+    slug = "Rare_Bow"
+    url = "https://poe2db.tw/us/" + slug
+    pages[url] = PAGE
+    with pytest.raises(SystemExit, match="could not be parsed"):
+        _refresh(out, "--unlisted", "Rare Bow", slug)
+    assert not out.exists()
+    pages[url] = PAGE.replace("Test Unique", "Rare Bow").replace(
+        "「Test Boss」Dropped by", "「Drop disabled」"
+    )
+    _refresh(out, "--unlisted", "Rare Bow", slug)
+    result = json.loads(out.read_bytes())
+    assert "Rare Bow" in result["unlisted"] and result["count"] == 4
+    draft = exporter_cli("export", "unique", "Rare Bow", "--snapshot", out)
+    assert draft.returncode == 0 and "|drop_enabled = false" in draft.stdout
+    assert "drop_text" not in draft.stdout
+    calls.clear()
+    _refresh(out)
+    assert calls == [snapshot.LIST_URL]
+    assert json.loads(out.read_bytes()) == result
+
+
+@pytest.mark.parametrize(
+    "slug", ["Test_Unique", "../Foo", "https://example.invalid", "Atziris_Rule"]
+)
+def test_unlisted_cannot_claim_another_url(capture, slug):
+    out, _, calls = capture
+    with pytest.raises(SystemExit):
+        _refresh(out, "--unlisted", "Other", slug)
+    assert calls == [snapshot.LIST_URL] and not out.exists()
+
+
+def test_same_base_special_variant_is_not_the_normal_draft(capture):
+    out, pages, _ = capture
+    special = PAGE.replace(
+        "to maximum Mana</div>", 'to maximum Mana</div><div class="explicitMod">Raven-Touched</div>'
+    )
+    pages["https://poe2db.tw/us/Test_Unique"] = special + PAGE
+    _refresh(out)
+    assert json.loads(out.read_bytes())["uniques"][-1]["explicit_mods"] == [
+        "+(10—20) to maximum Mana"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("field", "bad"),
+    [("unlisted", "Wrong"), ("unlisted", ["Absent"]), ("fetched_at", "2000-01-01")],
+)
+def test_bad_provenance_never_replaces_a_candidate(capture, field, bad):
+    out, _, calls = capture
+    old = json.loads(SEED.read_bytes())
+    old[field] = bad
+    before = json.dumps(old).encode()
+    out.write_bytes(before)
+    with pytest.raises(SystemExit):
+        _refresh(out)
+    assert not calls and out.read_bytes() == before
+
+
+def test_stale_detail_cannot_replace_a_newer_named_capture(capture, monkeypatch):
+    out, pages, _ = capture
+    before = SEED.read_bytes()
+    out.write_bytes(before)
+    pages[snapshot.LIST_URL] = _index(_card("Widowhail"))
+    pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", "Widowhail")
+    monkeypatch.setattr(
+        snapshot,
+        "fetch",
+        lambda url, *_: (pages[url], STAMP if url == snapshot.LIST_URL else "2025-11-02T00:00:00Z"),
+    )
+    with pytest.raises(SystemExit, match="could not be parsed"):
+        _refresh(out)
+    assert out.read_bytes() == before
+
+
+def test_a_second_rename_updates_older_lookup_names(capture):
+    out, pages, _ = capture
+    _refresh(out, "--alias", "Widowhail", "Test Unique")
+    pages[snapshot.LIST_URL] = _index(_card("Third"))
+    pages["https://poe2db.tw/us/Third"] = PAGE.replace("Test Unique", "Third")
+    _refresh(out, "--alias", "Test Unique", "Third")
+    result = json.loads(out.read_bytes())
+    assert result["count"] == 2
+    assert result["aliases"] == {"Widowhail": "Third", "Test Unique": "Third"}
+
+
+def test_jewel_limit_and_corruption_are_not_modifier_lines(capture, exporter_cli):
+    out, pages, _ = capture
+    pages[snapshot.LIST_URL] = _index(_card().replace("Wands", "Jewels"))
+    pages["https://poe2db.tw/us/Test_Unique"] = (
+        PAGE.replace("Wands", "Jewels")
+        .replace("Quality: +20%", "Limited To: 1")
+        .replace(
+            '<div class="FlavourText">',
+            '<div class="corrupted">Corrupted</div><div class="FlavourText">',
+        )
+    )
+    _refresh(out)
+    draft = exporter_cli("export", "unique", "Test Unique", "--snapshot", out)
+    assert draft.returncode == 0
+    assert "|jewel_limit = 1" in draft.stdout and "|is_corrupted = true" in draft.stdout
+    assert "|explicit2_text" not in draft.stdout
+
+
+def test_raw_rebuild_never_overwrites_a_reviewed_candidate(capture):
+    out, _, calls = capture
+    saved = SEED.read_bytes()
+    out.write_bytes(saved)
+    with pytest.raises(SystemExit):
+        snapshot.main(["--out", str(out)])
+    assert not calls and out.read_bytes() == saved
+
+
+def test_base_audit_checks_the_pair_not_two_independent_names(capsys):
+    from argparse import Namespace
+
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from tools.release.probe_unique_data import _check_bases
+
+    snapshot_data = UniquesParser(None, Namespace(unique_file=SEED))
+    classes = [{"Id": "Bow"}, {"Id": "Staff"}]
+    bases = [{"Name": "Crude Bow", "ItemClass": 0}, {"Name": "Reflecting Staff", "ItemClass": 1}]
+    assert _check_bases(snapshot_data, bases, classes)
+    bases[0]["ItemClass"] = 1
+    assert not _check_bases(snapshot_data, bases, classes)
+    assert "Review base: Widowhail -> Crude Bow (Bow)" in capsys.readouterr().out
+    bases[0]["ItemClass"] = -1
+    with pytest.raises(ValueError, match="ItemClass"):
+        _check_bases(snapshot_data, bases, classes)

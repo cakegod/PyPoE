@@ -154,15 +154,20 @@ def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypat
     assert calls == []
 
 
-def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixture, monkeypatch):
+def test_discovery_check_can_see_a_bundle_completed_during_validation(
+    fetch_fixture, monkeypatch, capsys
+):
     run, root, calls, downloads = fetch_fixture
     assert run() == 0
+    capsys.readouterr()
     bundle = root / "Bundles2" / BUNDLE
     bundle.unlink()
     cache_is_valid = fetch.cache_is_valid
+    attempts = []
 
     def finish_bundle_after_check(*args):
         valid = cache_is_valid(*args)
+        attempts.append(valid)
         if not valid:
             bundle.write_bytes(downloads[BUNDLE])
         return valid
@@ -170,7 +175,9 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(fetch_fixt
     monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
     calls.clear()
     assert run("--check") == 0
+    assert attempts == [False, True]
     assert calls == []
+    assert capsys.readouterr().out == f"cache complete: {root} (2 files)\n"
 
 
 def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):

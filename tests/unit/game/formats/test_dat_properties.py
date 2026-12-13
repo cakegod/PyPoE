@@ -111,3 +111,16 @@ def test_alias_and_field_share_an_index_until_the_next_read():
     table.read(struct.pack("<Ii", 1, 7) + DAT_FILE_MAGIC_NUMBER)
     table.ensure_index("Value")
     assert set(table.index["Score"]) == {7}
+
+
+def test_list_index_keeps_every_matching_row_and_skips_empty_lists():
+    field = Field("ref|list|uint", name="Values", unique=True)
+    spec = Specification(1, {_TABLE: TableSpec([field])})
+    table = Table(_TABLE, specification=spec, x64=True, use_dat_value=False)
+    # Values by row: [0, 17], [], [17, 42]. A unique declaration must not hide a collision.
+    rows = struct.pack("<I6Q", 3, 2, 8, 0, 0, 2, 16)
+    table.read(rows + DAT_FILE_MAGIC_NUMBER + struct.pack("<4I", 0, 17, 17, 42))
+    table.build_index()
+
+    owners = {key: [row.rowid for row in matches] for key, matches in table.index["Values"].items()}
+    assert owners == {0: [0], 17: [0, 2], 42: [2]}

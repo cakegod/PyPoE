@@ -2,39 +2,46 @@
 
 import pytest
 
-from PyPoE.game.formats.table_paths import table_key
+from PyPoE.game.formats.table_paths import find_table, table_key
+
+
+@pytest.fixture(scope="module")
+def schema_table(request, read_table):
+    """Reuse the current table for its layout and field checks, not the whole client."""
+    return read_table(request.param)
 
 
 @pytest.mark.slow
-def test_definitions(dat_file_name, read_table, game_build):
-    reader = read_table(dat_file_name)
-    assert reader.table_rows == len(reader.table_data)
-    assert reader.table_columns
-    if reader.table_rows:
-        assert reader.table_data[0] is not None
+def test_definitions(schema_table, game_build):
+    assert schema_table.table_rows == len(schema_table.table_data)
+    assert schema_table.table_columns
+    if schema_table.table_rows:
+        assert schema_table.table_data[0] is not None
         if game_build == "1.0.0.2.8":
-            assert reader.cast_size == reader.table_record_length
+            assert schema_table.cast_size == schema_table.table_record_length
 
 
 def test_known_base_item_type_values(read_table, game_specification):
     if game_specification.sequel != 2:
         pytest.skip("This example uses the PoE 2 Fireball gem")
     reader = read_table("BaseItemTypes.dat")
-    reader.build_index("Name")
-    rows = reader.index["Name"].get("Fireball")
+    rows = [row for row in reader if row["Name"] == "Fireball"]
     if not rows:
         pytest.skip("the BaseItemTypes table has no Fireball row in this patch")
-    row = rows[0] if isinstance(rows, list) else rows
-    assert row["Id"] == "Metadata/Items/Gem/SkillGemFireball"
-    assert row["DropLevel"] == 7
+    reader.build_index("Name")
+    assert reader.index["Name"].get("Fireball") == rows
+    gem_id = "Metadata/Items/Gem/SkillGemFireball"
+    assert [row["DropLevel"] for row in rows if row["Id"] == gem_id] == [7]
 
 
 def test_missing(file_system, game_specification):
+    index = file_system.index
+    assert index is not None, "A bundle index is required to compare client and schema tables"
     tables = set()
     for folder in ("Data/", "Data/Balance/") if game_specification.sequel == 2 else ("Data/",):
         try:
-            records = file_system.index.get_dir_record(folder).files
-        except KeyError:
+            records = index.get_dir_record(folder).files
+        except FileNotFoundError:
             continue
         tables.update(
             table_key(name).lower()
@@ -42,6 +49,15 @@ def test_missing(file_system, game_specification):
             if name.endswith((".dat", ".dat64", ".datc64")) and name.lower() != "languages.dat"
         )
 
+    # A hash-only index can resolve files that are absent from directory listings.
+    for name in game_specification:
+        if name.lower() not in tables:
+            try:
+                find_table(name, index.get_file_record, sequel=game_specification.sequel)
+            except FileNotFoundError:
+                continue
+            tables.add(name.lower())
+    assert tables, "No DAT tables found in the selected client index"
     schemas = {name.lower() for name in game_specification}
     if unexpected := sorted(tables - schemas):
         pytest.xfail(f"{len(unexpected)} tables have no layout: {', '.join(unexpected)}")
@@ -50,12 +66,22 @@ def test_missing(file_system, game_specification):
 
 
 @pytest.mark.slow
-def test_uniqueness(unique_field, read_table):
-    table, field = unique_field
-    reader = read_table(table)
-    reader.build_index(field)
-    # List-valued columns are indexed by their members. Nulls are not keys.
-    duplicates = [
-        key for key, rows in reader.index[field].items() if key is not None and len(rows) > 1
-    ]
-    assert not duplicates, f"{table}.{field}: repeated keys include {duplicates[:5]}"
+def test_uniqueness(schema_table, unique_field):
+    schema_table.build_index(unique_field)
+    index = schema_table.index[unique_field]
+    # Check every source key, not just the surviving entries in a possibly lossy index.
+    expected = 0
+    for row in schema_table:
+        value = row[unique_field]
+        for key in value if isinstance(value, list) else (value,):
+            if key is None:
+                continue
+            expected += 1
+            matches = index.get(key, ())
+            if len(matches) != 1 or matches[0] is not row:
+                pytest.fail(
+                    f"{schema_table.file_name}.{unique_field}: expected {key!r} only at row "
+                    f"{row.rowid}; indexed rows: {[other.rowid for other in matches[:5]]}"
+                )
+    # Also reject phantom entries and repeated values collapsed within a list.
+    assert len(index) - int(None in index) == expected

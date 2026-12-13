@@ -80,19 +80,24 @@ def pytest_addoption(parser):
 
 
 def pytest_generate_tests(metafunc):
-    if "dat_file_name" in metafunc.fixturenames:
-        metafunc.parametrize("dat_file_name", list(get_specification(metafunc.config)))
+    if "schema_table" not in metafunc.fixturenames:
+        return
+
+    schema = get_specification(metafunc.config)
     if "unique_field" in metafunc.fixturenames:
         metafunc.parametrize(
-            "unique_field",
+            ("unique_field", "schema_table"),
             [
-                (table, name)
-                for table, spec in get_specification(metafunc.config).items()
+                pytest.param(name, table, id=f"{table}.{name}")
+                for table, spec in schema.items()
                 for name, field in spec.fields.items()
                 if field.unique
             ],
-            ids=lambda pair: ".".join(pair),
+            indirect=["schema_table"],
+            scope="module",
         )
+    else:
+        metafunc.parametrize("schema_table", list(schema), indirect=True, scope="module")
 
 
 @pytest.fixture(scope="session")
@@ -113,14 +118,13 @@ def game_build(poe_path):
 
 @pytest.fixture(scope="session")
 def read_table(file_system, game_specification):
-    def read(name):
+    def read(name: str) -> dat.Table:
         try:
             path, raw = find_table(name, file_system.get_file, sequel=game_specification.sequel)
         except FileNotFoundError as e:
             pytest.skip(f"{e} (data root: {file_system.root_path})")
         table = dat.DatFile(name, specification=game_specification)
-        table.read(file_path_or_raw=raw, use_dat_value=False, x64=table_is_64bit(path))
-        return table.reader
+        return table.read(file_path_or_raw=raw, use_dat_value=False, x64=table_is_64bit(path))
 
     return read
 

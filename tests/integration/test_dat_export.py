@@ -17,7 +17,7 @@ TABLE = "ItemClasses.dat"
 FILE_PATH = "Data/ItemClasses.datc64"
 
 
-def test_reader_and_specification():
+def test_item_classes_fixture_decodes_and_indexes_every_row():
     data = FileSystem(str(ROOT)).get_file(FILE_PATH)
     specification = load(version=constants.VERSION.GENERATED)
     data_file = dat.DatFile(TABLE, specification)
@@ -25,7 +25,17 @@ def test_reader_and_specification():
         data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True), dat.Table
     )
 
-    assert len(reader.table_data) == 105
+    assert reader.table_rows == len(reader.table_data) == 105
+    assert reader.cast_size == reader.table_record_length == 153
+    assert (reader[0]["Id"], reader[0]["Name"]) == ("LifeFlask", "Life Flasks")
+    assert reader[25]["IdentifyAchievements"] == [9539]
+    assert (reader[-1]["Id"], reader[-1]["Name"]) == ("VisualBowArrow", "")
+
+    reader.build_index("Id")
+    lookup = reader.index["Id"]
+    assert set(lookup) == {row["Id"] for row in reader}
+    for row in reader:
+        assert lookup[row["Id"]].only() is row, row["Id"]
 
 
 def test_json_export_path(tmp_path, exporter_cli):

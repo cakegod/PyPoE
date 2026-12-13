@@ -74,8 +74,8 @@ def fetch_fixture(tmp_path, monkeypatch):
 
     monkeypatch.setattr(fetch, "download", download)
 
-    def run(*extra):
-        return main_cli(["data", "download", "0.0.0", "--cache", str(tmp_path), *extra])
+    def run(*extra, cache=tmp_path):
+        return main_cli(["data", "download", "0.0.0", "--cache", str(cache), *extra])
 
     return run, tmp_path / "0.0.0", calls, downloads
 
@@ -359,7 +359,7 @@ def partial_table_cache(fetch_fixture, monkeypatch):
         + _bundle(b"\0")
     )
     cache = root.parent / "custom cache"
-    assert run("--cache", str(cache), "--table", "ItemClasses") == 0
+    assert run("--table", "ItemClasses", cache=cache) == 0
     calls.clear()
     return cache / root.name, calls
 

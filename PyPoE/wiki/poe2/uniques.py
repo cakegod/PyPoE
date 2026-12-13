@@ -29,7 +29,7 @@ class UniquesParser:
                 data = json.load(handle)
         except FileNotFoundError as exc:
             raise FileNotFoundError(
-                f"Unique data file not found: {self.path}. Use --snapshot FILE to select another."
+                f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
             ) from exc
         except ValueError as exc:
             raise ValueError(
@@ -92,7 +92,10 @@ class UniquesParser:
         if not names:
             return self.uniques
         matches = exact_names(
-            names, self.names | self.aliases.keys(), "Find names with pypoe data uniques TEXT."
+            names,
+            self.names | self.aliases.keys(),
+            getattr(parsed_args, "find_hint", "Check the name in your unique snapshot."),
+            join_words=getattr(parsed_args, "join_words", False),
         )
         requested = {self.aliases.get(name, name) for name in matches}
         return [row for row in self.uniques if row["name"] in requested]

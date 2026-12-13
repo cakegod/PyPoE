@@ -5,6 +5,10 @@ from collections.abc import Iterable, Sequence
 from difflib import get_close_matches
 
 
+class NoNameMatches(ValueError):
+    """A search completed on a populated source but found no matching names."""
+
+
 def id_words(identifier: str) -> str:
     """Turn the last part of a client ID into a readable label."""
     stem = identifier.rsplit("/", 1)[-1]
@@ -41,12 +45,14 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
         if not choices:
             raise ValueError(f"No {label} names available.")
         hint = suggestion(needle, choices) or " Try a shorter search or omit it."
-        raise ValueError(f"No {label} names match {query!r}.{hint}")
+        raise NoNameMatches(f"No {label} names match {query!r}.{hint}")
     return sorted(matches, key=order)
 
 
-def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:
-    """Accept unambiguous capitalization and a single unquoted multi-word name."""
+def exact_names(
+    terms: Sequence[str], available: set[str], help_text: str, *, join_words: bool = True
+) -> list[str]:
+    """Match unambiguous capitalization; only legacy callers join bare words."""
     if all(term in available for term in terms):
         return list(terms)
     folded: dict[str, list[str]] = {}
@@ -65,7 +71,7 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
     for term in terms:
         name = match(term)
         if not name:
-            if len(terms) > 1 and all(" " not in word for word in terms):
+            if join_words and len(terms) > 1 and all(" " not in word for word in terms):
                 phrase = " ".join(terms)
                 if combined := match(phrase):
                     return [combined]

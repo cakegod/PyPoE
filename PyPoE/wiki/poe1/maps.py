@@ -224,31 +224,31 @@ class MapsParser(ItemsParser):
             name = f"{name} ({map_series['Name']})"
         return name
 
-    def _get_map_series(self) -> Row | Literal[False]:
-        parsed_args = self.parsed_args
-        if parsed_args.map_series_id is not None:
-            try:
-                map_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"][
-                    parsed_args.map_series_id
-                ]
-            except KeyError:
-                console("Invalid map series ID", msg=Msg.error)
-                return False
-        elif parsed_args.map_series is not None:
-            try:
-                map_series = self._index_for(self._MAPSERIES_FILE_NAME, "Name")[
-                    parsed_args.map_series
-                ][0]
-            except IndexError:
-                console("Invalid map series name", msg=Msg.error)
-                return False
+    def _get_map_series(self) -> Row:
+        args = self.parsed_args
+        if args.map_series_id is not None:
+            column, value, label = "Id", args.map_series_id, "ID"
+        elif args.map_series is not None:
+            column, value, label = "Name", args.map_series, "name"
         else:
             map_series = self.rr[self._MAPSERIES_FILE_NAME][-1]
             console(
                 'No map series specified. Using latest series "%s".' % (map_series["Name"],),
                 msg=Msg.warning,
             )
-        return map_series
+            return map_series
+
+        matches = self._index_for(self._MAPSERIES_FILE_NAME, column).get(value)
+        if not matches:
+            raise ValueError(
+                f"Unknown map series {label} {value!r}. List series with 'pypoe export map --kind series'."
+            )
+        if len(matches) > 1:
+            if column == "Id":
+                raise ValueError(f"Duplicate map series ID {value!r} in MapSeries.")
+            ids = ", ".join(game_id(row) for row in matches)
+            raise ValueError(f"Ambiguous map series {value!r}. Choose a --series-id: {ids}")
+        return matches[0]
 
     def _get_map_generation(self, series_id: str) -> int:
         for sid, gen in constants.MAP_SERIES_GENERATION_MAP.items():
@@ -532,11 +532,7 @@ class MapsParser(ItemsParser):
 
     def export_maps(self, parsed_args):
         self._parsed_args = parsed_args
-        r = ExporterResult()
-
         map_series = self._get_map_series()
-        if map_series is False:
-            return r
 
         # Path of Exile: Mirage significantly changed the Atlas system
         mirage_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Faridun"]
@@ -652,9 +648,6 @@ class MapsParser(ItemsParser):
         r = ExporterResult()
 
         map_series = self._get_map_series()
-        if map_series is False:
-            return r
-
         legacy = self._is_legacy_series(game_id(map_series))
         if legacy:
             console(

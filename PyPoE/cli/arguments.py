@@ -235,7 +235,9 @@ class CommandParser(argparse.ArgumentParser):
                         hint = f"Did you mean '{near[0]}'?"
                     break
         elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
-            if near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
+            if self.prog == "pypoe export map" and match[1] == "--all-series":
+                hint = "For the full series catalogue, use: pypoe export map --kind series"
+            elif near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
                 hint = f"Did you mean '{near[0]}'?"
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 

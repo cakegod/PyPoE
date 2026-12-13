@@ -167,6 +167,16 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         selectors.add_argument("--game-mode", type=_enum_name, help="PoE 1 only, e.g. ruthless")
 
 
+class _MapSeries(argparse.Action):
+    """Do not let argparse silently replace an earlier series selector."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        previous = getattr(namespace, self.dest, None)
+        if previous is not None and previous != values:
+            raise argparse.ArgumentError(self, "select one map series at a time")
+        setattr(namespace, self.dest, values)
+
+
 def add_exports(kinds: argparse._SubParsersAction) -> None:
     for kind, (help_text, _, _) in _SELECTORS.items():
         command = kinds.add_parser(
@@ -197,8 +207,15 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     maps = kinds.add_parser(
         "map",
         help="Maps, map series and atlas data (PoE 1)",
-        description="Export PoE 1 maps by name or with --all. For series or atlas data, use --kind alone.",
-        epilog="Example:\n  pypoe export map --kind atlas",
+        description=(
+            "Export PoE 1 map items by name or with --all. Use --kind atlas for atlas nodes "
+            "or --kind series for the complete series catalogue."
+        ),
+        epilog=(
+            "Examples:\n  pypoe export map --kind series"
+            "\n  pypoe export map --all --series Mirage"
+            "\n  pypoe export map --kind atlas --series-id Necropolis"
+        ),
     )
     maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
     maps.add_argument("--all", action="store_true", help="Export every map item")
@@ -211,10 +228,18 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     )
     series = maps.add_mutually_exclusive_group()
     series.add_argument(
-        "--series", dest="map_series", metavar="NAME", help="Select a map series by name"
+        "--series",
+        dest="map_series",
+        action=_MapSeries,
+        metavar="NAME",
+        help="Select a series by name (items or atlas only)",
     )
     series.add_argument(
-        "--series-id", dest="map_series_id", metavar="ID", help="Select a map series by ID"
+        "--series-id",
+        dest="map_series_id",
+        action=_MapSeries,
+        metavar="ID",
+        help="Select a series by ID (items or atlas only)",
     )
     maps.add_argument(
         "--no-english-file-links",
@@ -419,6 +444,13 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                 raise ValueError("--format only applies to map items")
             if args.name or args.all:
                 raise ValueError("Map names and --all are only accepted when exporting map items")
+        if args.map_kind == "series" and (
+            args.map_series is not None or args.map_series_id is not None
+        ):
+            raise ValueError(
+                "--kind series exports the complete catalogue. "
+                "Use --series or --series-id with map items or --kind atlas."
+            )
         module, cls = "maps", "MapsParser"
         action = {
             "item": "export_maps",

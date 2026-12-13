@@ -274,6 +274,57 @@ def test_incomplete_selection_cannot_replace_a_complete_draft(
     assert target.read_bytes() == draft
 
 
+@pytest.fixture
+def fragment_export(poe2_tables):
+    root, table = poe2_tables
+    # In 1.0, MapFragment and AtlasCurrency share their display name.
+    table(
+        "ItemClasses",
+        "QQ134x",
+        ("MapFragment", "Map Fragments"),
+        ("AtlasCurrency", "Map Fragments"),
+        ("Relic", "Relics"),
+    )
+    null = 0xFEFEFEFEFEFEFEFE
+    table(
+        "BaseItemTypes",
+        "QQ8xiiQQiQ8x297x",
+        ("Metadata/Items/Test/Bloom", 1, 1, 1, "Sacred Bloom", "Base", 1, null),
+        ("Metadata/Items/Test/Urn", 2, 1, 2, "Urn Relic", "Base", 1, null),
+        ("Metadata/Items/Test/King", 0, 1, 1, "Head of the King", "Base", 1, null),
+    )
+    table("CurrencyItems", "Q8xi12xQ16xQ161x", (2, 1, "", ""))
+    return "export", "item", "--patch", root.name, "--quiet"
+
+
+def test_class_name_matches_every_id_once_in_item_order(fragment_export, exporter_cli):
+    name = ("--class", "Map Fragments")
+    selected = exporter_cli(*fragment_export, *name, *name)
+    ids = exporter_cli(*fragment_export, "--class-id", "MapFragment", "--class-id", "AtlasCurrency")
+    assert selected.returncode == ids.returncode == 0, (selected.stderr, ids.stderr)
+    assert selected.stdout == ids.stdout
+    assert selected.stdout.count("{{Item") == 2 and "Urn Relic" not in selected.stdout
+    assert selected.stdout.index("Sacred Bloom") < selected.stdout.index("Head of the King")
+
+    filtered = exporter_cli(*fragment_export, *name, "--filter-name", "^Sacred Bloom$")
+    narrow = exporter_cli(*fragment_export, "--class-id", "AtlasCurrency")
+    assert filtered.returncode == narrow.returncode == 0
+    assert filtered.stdout == narrow.stdout and filtered.stdout.count("{{Item") == 1
+
+
+@pytest.mark.parametrize(("flag", "valid"), [("--class", "Relics"), ("--class-id", "Relic")])
+def test_unknown_class_cannot_broaden_or_truncate_export(
+    fragment_export, exporter_cli, tmp_path, flag, valid
+):
+    target = tmp_path / "items.wiki"
+    target.write_bytes(b"reviewed draft")
+    for args in [(), (flag, valid)]:
+        result = exporter_cli(*fragment_export, *args, flag, "MissingClass", "-o", target)
+        assert result.returncode == 1 and not result.stdout
+        assert "MissingClass" in result.stderr and "--debug" not in result.stderr
+        assert target.read_bytes() == b"reviewed draft"
+
+
 def test_quick_table_prints_json_without_progress(exporter_cli, tmp_path):
     root = tmp_path / "game"
     table = root / "Data" / "Balance" / "ItemClasses.datc64"

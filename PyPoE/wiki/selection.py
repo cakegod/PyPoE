@@ -229,14 +229,20 @@ class ItemSelection(TableSelection[_Result]):
         return self.export(parsed_args, items)
 
     def _parse_class_filter(self, parsed_args: Namespace) -> set[GameId]:
-        if parsed_args.item_class_id:
-            table = self.rr["ItemClasses.dat64"]
-            return {game_id(table.index["Id"][cls]) for cls in parsed_args.item_class_id}
-        if parsed_args.item_class:
-            table = self.rr["ItemClasses.dat64"]
-            table.ensure_index("Name")
-            return {game_id(table.index["Name"][cls][0]) for cls in parsed_args.item_class}
-        return set()
+        terms = parsed_args.item_class_id or parsed_args.item_class
+        if not terms:
+            return set()
+        column, flag = ("Id", "--class-id") if parsed_args.item_class_id else ("Name", "--class")
+        table = self.rr["ItemClasses.dat64"]
+        table.ensure_index(column)
+        ids: set[GameId] = set()
+        for term in terms:
+            matches = table.index[column].get(term)
+            if not matches:
+                raise ValueError(f"No matching item class for {flag} {term!r}.")
+            # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
+            ids.update(game_id(row) for row in matches)
+        return ids
 
     def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
         print_granularity = 1 if export_row_count <= 100 else 500

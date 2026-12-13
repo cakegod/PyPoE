@@ -123,3 +123,46 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     assert (
         render('"{0}" custom_client_string CountEN', '"{0}" custom_client_string CountFR') == direct
     )
+
+
+def test_mod_row_export_only_reads_selected_ids(
+    tablet_patch, poe2_tables, exporter_cli, monkeypatch
+):
+    from PyPoE.game.formats.dat import Table
+
+    _, table = poe2_tables
+    table("Stats", "Q98x", ("tablet_count",), ("other",))
+    table("ReminderText", "QQQ", ("TestReminder", "Details", ""))
+    description = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
+    description.write_text(
+        'description\n 1 tablet_count\n 1\n # "Tablets {0}" reminderstring TestReminder\n',
+        encoding="utf-16",
+    )
+    ids = {"Mods.dat64": set(), "Stats.dat64": set(), "ReminderText.dat64": set()}
+    raw_cell = Table.raw_cell
+
+    def track(reader, rowid, column):
+        if reader.file_name in ids and column == reader.table_columns["Id"]["index"]:
+            ids[reader.file_name].add(rowid)
+        return raw_cell(reader, rowid, column)
+
+    monkeypatch.setattr(Table, "raw_cell", track)
+    result = exporter_cli("export", "mod", "--rows", "0", "1", "--patch", tablet_patch.name)
+    assert result.returncode == 0, result.stderr
+    fields = ArticleTemplate.read(result.stdout, "Mod").fields
+    assert fields["id"] == "Sparse" and fields["stat_text"] == "Tablets (4-8)"
+    assert ids == {"Mods.dat64": {0}, "Stats.dat64": {0}, "ReminderText.dat64": {0}}
+
+
+def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch):
+    from PyPoE.game.formats.identity import Language
+    from PyPoE.wiki.poe2.builders import release_jobs
+    from PyPoE.wiki.poe2.parser import DataContext
+
+    context = DataContext(str(tablet_patch), Language("English"), tablet_patch.name)
+    job = next(job for job in release_jobs() if job.name == "mods")
+    source, args = job.open(context)
+    args.end = 1
+    assert len(job.command.build(source, args)) == 1
+    assert source.rr is context.rr
+    assert context.rr["Stats.dat64"].index["Id"]["tablet_count"].rowid == 0

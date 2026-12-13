@@ -148,6 +148,7 @@ def use_data_context(context):
 class BaseParser(ParserPrimitives):
     _constants = constants
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
+    _index_on_demand: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -162,6 +163,9 @@ class BaseParser(ParserPrimitives):
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
             shared = DataContext(root, get_language(), getattr(parsed_args, "patch", None))
+            # Never change the indexing policy of a caller's shared batch reader.
+            if self._index_on_demand:
+                shared.rr.read_options["auto_build_index"] = False
         self.data_context: DataContext = shared
         self.lang: LanguageKey = self.data_context.language
         self.specification = self.data_context.specification

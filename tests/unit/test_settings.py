@@ -12,6 +12,7 @@ from PyPoE.support.settings import Settings
         ("distributor", "2", "STEAM"),
         ("distributor", "DISTRIBUTOR.INTERNATIONAL", "INTERNATIONAL"),
         ("language", "french", "French"),
+        ("language", "japanese", "Japanese"),
     ],
 )
 def test_read_existing_values(tmp_path, key, value, expected):

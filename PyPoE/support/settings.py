@@ -23,6 +23,7 @@ LANGUAGES = (
     "Simplified Chinese",
     "Traditional Chinese",
     "Korean",
+    "Japanese",
 )
 
 

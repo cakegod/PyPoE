@@ -95,6 +95,12 @@ with the same build, game and cache parent. If incomplete, the check
 prints a repair command. Run it without `--check` only when you want to
 download missing data.
 
+Use `--language French` to override the saved language for one export.
+The language names in `pypoe settings set --help` are case-insensitive.
+For loose files, an exact translation folder name also works. If no
+localized file exists, PyPoE uses the base table. To require a particular
+file, use its exact client path.
+
 Each table has one output name. An exact client path takes precedence over
 a bare table name. To compare two versions of the same table, export each
 path separately. For example, if both languages are cached:

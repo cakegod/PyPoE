@@ -432,14 +432,10 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     )
 
     def _type_essence_extra(self, infobox, base_item_type, essence):
-        self.rr["EssenceMods.dat64"].ensure_index("Essence")
-
-        essence_mods = self.rr["EssenceMods.dat64"].index["Essence"][essence]
-        if len(essence_mods) == 0:
-            return True
-
-        results = []
-        for mod in essence_mods:
+        lines = []
+        if intro := infobox.get("description"):
+            lines.append(intro)
+        for mod in self._index_for("EssenceMods.dat64", "Essence").get(essence, ()):
             target_row = mod["TargetItemCategory"]
             if isinstance(target_row, int):
                 try:
@@ -457,12 +453,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                         desc = "<br>".join(stats)
                         break
 
-            results.append((target, parser.process_keywords(desc)))
+            text = parser.process_keywords(desc or "")
+            if line := ": ".join(filter(None, (target, text))):
+                lines.append(line)
 
-        # Append results to infobox
-        for target, desc in results:
-            infobox["description"] += f"<br>{target}: {desc}"
-
+        if lines:
+            infobox["description"] = "<br>".join(lines)
         return True
 
     _type_essence = poe2_component(

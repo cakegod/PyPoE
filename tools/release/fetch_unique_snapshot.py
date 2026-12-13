@@ -566,7 +566,8 @@ def _merge_base(path):
                 for key in ("flavour_text", "drop_info", "review_note")
             )
             or not all(
-                isinstance(row.get(key), list) and all(isinstance(mod, str) for mod in row[key])
+                isinstance(row.get(key), list)
+                and all(isinstance(mod, str) and mod.strip() for mod in row[key])
                 for key in ("implicit_mods", "explicit_mods")
             )
             for row in rows

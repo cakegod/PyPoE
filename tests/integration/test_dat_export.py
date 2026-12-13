@@ -98,6 +98,55 @@ def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli
     assert not target.exists()
 
 
+@pytest.mark.parametrize(
+    ("build", "folder_name", "has_second_passive"),
+    [("1.0.0.2.5", "1.0.0.2.6", False), ("1.0.0.2.6", "1.0.0.2.5", True)],
+)
+def test_reward_export_follows_manifest_not_folder_name(
+    tmp_path, exporter_cli, build, folder_name, has_second_passive
+):
+    root = tmp_path / folder_name
+    folder = root / "Data" / "Balance"
+    folder.mkdir(parents=True)
+    (root / "manifest.json").write_text(
+        json.dumps({"patch": build, "files": {}, "tables": {}}), encoding="utf-8"
+    )
+
+    # Encode independently of the schema. Foreign IDs occupy two words; the second
+    # passive was added in 1.0.0.2.6. An older reader can silently ignore this tail.
+    def foreign(value):
+        return struct.pack("<Q8x", value)
+
+    empty_text = struct.pack("<Q", 8)
+    row = foreign(0) + foreign(17) + empty_text + foreign(0xFEFEFEFEFEFEFEFE)
+    row += empty_text + bytes(1) + empty_text
+    if has_second_passive:
+        row += foreign(2**32 + 11)
+    name = "PassiveSkillQuestStaticRewards"
+    (folder / f"{name}.datc64").write_bytes(
+        struct.pack("<I", 1) + row + dat.DAT_FILE_MAGIC_NUMBER + bytes(4)
+    )
+
+    args = ("export", "table", name, "--data-dir", root, "--objects", "--record-length")
+    result = exporter_cli(*args)
+    assert result.returncode == 0, result.stderr
+    [table] = json.loads(result.stdout)
+    assert table["record_length"] == len(row)
+    [reward] = table["data"]
+    assert reward["PassiveSkill1"] == 0
+    assert reward["QuestFlag1"] == 17
+    assert reward["QuestFlag2"] is None
+    if has_second_passive:
+        assert reward["PassiveSkill2"] == 2**32 + 11
+    else:
+        assert "PassiveSkill2" not in reward
+
+    conflict = exporter_cli(*args, "--patch", folder_name)
+    assert conflict.returncode == 1
+    assert f"Requested build {folder_name}, cache contains {build}" in conflict.stderr
+    assert not conflict.stdout
+
+
 def test_missing_later_table_leaves_no_partial_json(tmp_path, exporter_cli):
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)

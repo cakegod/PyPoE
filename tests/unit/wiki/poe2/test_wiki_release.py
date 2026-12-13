@@ -201,6 +201,47 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     assert not rejected.exists()
 
 
+def _capture(page):
+    return gzip.compress((json.dumps(asdict(page)) + "\n").encode())
+
+
+def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(wiki, tmp_path):
+    wiki.inventory.pages["items"] = [replace(BOW, title="Silver Bow")]
+    saved = tmp_path / "pages.jsonl.gz"
+    # Separate gzip members are fine when they describe distinct pages.
+    saved.write_bytes(
+        _capture(Snapshot("Silver_Bow", 1, 10, BOW.text, "now"))
+        + _capture(Snapshot("Missing", 0, 0, "", "now"))
+        + _capture(Snapshot("Other", 0, 0, "", "now"))
+    )
+    for _ in range(2):
+        assert run(tmp_path, "--snapshot", str(saved), "--only", "items", "--create") == 0
+    assert [r["counts"] for r in reports(tmp_path)] == [{"items": {"current": 1}}] * 2
+    assert [p.read_bytes() for p in tmp_path.glob("*/*/plan.jsonl")] == [b"", b""]
+
+
+@pytest.mark.parametrize(
+    ("title", "page_id"),
+    [(None, None), ("Silver Bow", 1), ("Silver_Bow", 2), ("Moved Bow", 1)],
+    ids=["empty", "another-revision", "same-title", "same-id"],
+)
+def test_empty_or_overlapping_captures_fail_before_planning(wiki, tmp_path, capsys, title, page_id):
+    saved = tmp_path / "pages.jsonl.gz"
+    data = gzip.compress(b"")
+    if title:
+        current = Snapshot("Silver Bow", 1, 10, BOW.text, "now")
+        stale = Snapshot(title, page_id, 7, BOW.text.replace("1.2", "1.1"), "earlier")
+        data = _capture(current) + _capture(stale)
+    saved.write_bytes(data)
+    assert run(tmp_path, "--snapshot", str(saved), "--only", "items", "--create") == 1
+    error = capsys.readouterr().err
+    assert saved.name in error and ("line 2" if title else "Empty") in error
+    [report] = reports(tmp_path)
+    assert not report["completed"] and report["counts"] == {"run": {"error": 1}}
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes() and saved.read_bytes() == data
+
+
 def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(wiki, tmp_path):
     del wiki.pages[STYLESHEET]
     assert run(tmp_path, "--publish", "--install-site", "--create") == 0

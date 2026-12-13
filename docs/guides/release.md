@@ -74,7 +74,10 @@ pypoe update run --patch BUILD --data-dir CLIENT_DIR --snapshot audit/pages.json
 The audit reads the live wiki into an empty directory. See `report.json` and
 `issues.jsonl`. Keep the SQLite cache (`--cache FILE`) for incremental reads
 or recovery after an interrupted import. With the matching local client,
-the second command can preview offline. Snapshots cannot be published.
+the second command can preview offline. Use one complete capture, not
+concatenated runs. Replay rejects empty files, duplicate titles (including
+space/underscore variants) and repeated positive page IDs. Pages omitted
+from a partial capture can still look missing. Snapshots cannot be published.
 
 ## Credentials and recovery
 

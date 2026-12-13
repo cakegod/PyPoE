@@ -19,6 +19,9 @@ _REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.I)
 
 
 def read_snapshot(path: Path) -> Iterator[Snapshot]:
+    # A saved capture describes one revision per page, not a revision history.
+    titles: set[str] = set()
+    page_ids: set[int] = set()
     opener = gzip.open if path.suffix == ".gz" else open
     try:
         with opener(path, "rt", encoding="utf-8") as source:
@@ -27,7 +30,20 @@ def read_snapshot(path: Path) -> Iterator[Snapshot]:
                     page = Snapshot(**json.loads(line))
                 except (TypeError, json.JSONDecodeError) as exc:
                     raise ValueError(f"Invalid wiki snapshot {path} at line {number}.") from exc
+                title = normalize_title(page.title)[0] if isinstance(page.title, str) else ""
+                if not title or type(page.page_id) is not int or page.page_id < 0:
+                    raise ValueError(f"Invalid page identity in {path} at line {number}.")
+                if title in titles or page.page_id in page_ids:
+                    raise ValueError(
+                        f"Duplicate page title or ID ({title!r}, {page.page_id}) in {path} "
+                        f"at line {number}. Use a single wiki snapshot."
+                    )
+                titles.add(title)
+                if not page.missing:
+                    page_ids.add(page.page_id)
                 yield page
+        if not titles:
+            raise ValueError(f"Empty wiki snapshot {path}. Retry with a complete copy.")
     except (gzip.BadGzipFile, EOFError, zlib.error, UnicodeDecodeError) as exc:
         raise ValueError(f"Damaged wiki snapshot {path}. Retry with a complete copy.") from exc
 
@@ -115,7 +131,7 @@ class SnapshotWiki(WikiAPI):
     """Serve the updater's title and listing reads entirely from one import."""
 
     def __init__(self, pages: Iterable[Snapshot]) -> None:
-        self.pages = {p.title: p for p in pages}
+        self.pages = {normalize_title(p.title)[0]: p for p in pages}
         self.timestamp = max((p.server_time for p in self.pages.values()), default="")
 
     def _request(self, method: str, **values: str | int) -> dict:

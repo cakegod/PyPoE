@@ -250,3 +250,21 @@ def exporter_cli(tmp_path, monkeypatch, capsys):
         return CliResult(status, output.out, output.err)
 
     return run
+
+
+@pytest.fixture
+def ascii_pipe_cli(exporter_cli, monkeypatch):
+    """Use a real legacy stdout codec without altering the test runner's streams."""
+    from io import BytesIO, TextIOWrapper
+
+    def run(*args, errors="strict"):
+        with (
+            TextIOWrapper(BytesIO(), encoding="ascii", errors=errors) as pipe,
+            monkeypatch.context() as patch,
+        ):
+            patch.setattr("sys.stdout", pipe)
+            result = exporter_cli(*args)
+            pipe.flush()
+            return result, pipe.buffer.getvalue()
+
+    return run

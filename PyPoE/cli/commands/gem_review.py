@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import file_or_stdout, write_output
+from PyPoE.cli.arguments import file_or_stdout, json_needs_ascii, write_output
 from PyPoE.game.source.discovery import resolve_data_root
 
 
@@ -31,8 +31,14 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
     )
 
 
-def _json(value: object) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
+def _json(value: object, *, ensure_ascii: bool = False) -> str:
+    return json.dumps(value, ensure_ascii=ensure_ascii, sort_keys=True, indent=2, allow_nan=False)
+
+
+def _write_report(report: dict[str, object], path: Path | None) -> int:
+    # Only the final document may use escapes; the source digest is over canonical UTF-8.
+    write_output(_json(report, ensure_ascii=json_needs_ascii(path)), path)
+    return 0
 
 
 def _file_digest(path: Path) -> str:
@@ -78,8 +84,7 @@ def review(args: argparse.Namespace) -> int:
     if (manifest := data_root / "manifest.json").is_file():
         report["fetch_manifest_sha256"] = _file_digest(manifest)
     if article is None:
-        write_output(_json(report), args.output)
-        return 0
+        return _write_report(report, args.output)
 
     reference = archive["item"]
     if not isinstance(reference, dict):
@@ -104,6 +109,4 @@ def review(args: argparse.Namespace) -> int:
         "field_differences": review.changes,
         "diff": review.diff,
     }
-    output = _json(report)
-    write_output(output, args.output)
-    return 0
+    return _write_report(report, args.output)

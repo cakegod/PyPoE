@@ -8,6 +8,7 @@ from pathlib import Path
 from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
 
+from PyPoE.cli.arguments import json_needs_ascii
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import Specification
@@ -86,7 +87,7 @@ def export_json(args: Namespace) -> int:
     plan, root = _plan(args)
     options = JsonOptions(
         compact=args.compact,
-        ascii=args.ascii,
+        ascii=args.ascii or json_needs_ascii(args.target),
         objects=args.objects,
         virtual_fields=args.virtual_fields,
         record_length=args.record_length,

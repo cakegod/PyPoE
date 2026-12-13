@@ -1,6 +1,7 @@
 """Shared command-line conventions for PyPoE."""
 
 import argparse
+import codecs
 import re
 import sys
 import textwrap
@@ -37,6 +38,12 @@ def file_or_stdout(path: Path | None) -> Path | None:
     if path.is_dir():
         raise ValueError(f"Expected an output file, found a directory: {path}")
     return path
+
+
+def json_needs_ascii(path: Path | None) -> bool:
+    """Let JSON escape Unicode before a legacy stdout codec can lose or reject it."""
+    encoding = getattr(sys.stdout, "encoding", None)
+    return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
 
 
 def page_filename(name: str | None, fallback: str) -> str:

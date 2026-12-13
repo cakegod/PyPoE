@@ -12,7 +12,7 @@ from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, posi
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page import ExporterResult
-from PyPoE.wiki.selection import PassiveSelection, index_passive_graph, normalize
+from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
 
 __all__ = []
 
@@ -157,18 +157,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     def _connections(self, passive, fields) -> None:
         graph_id = normalize(passive["PassiveSkillGraphId"])
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
-        number = 0
-        for tree, nodes in self._skill_trees.items():
-            node = nodes.get(graph_id)
-            if not node or not node.connections:
-                continue
-            number += 1
-            fields[f"tree{number}_id"] = tree
-            fields[f"tree{number}_connections"] = ",".join(
-                game_id(by_id[normalize(target)]) for target in node.connections
-            )
-        if fields.get("tree1_connections"):
-            fields["connections"] = fields["tree1_connections"]
+        add_tree_links(fields, graph_id, self._skill_trees, by_id)
 
     def _grant_text(self, kind: str, amount: int) -> str:
         if not amount or amount <= 0:

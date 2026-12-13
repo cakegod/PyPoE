@@ -10,7 +10,7 @@ from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, posi
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
-from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
+from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
 
 __all__ = []
@@ -187,7 +187,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             )
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
-        self.rr[self.table_name].ensure_index("PassiveSkillGraphId")
+        by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
         console("Found %s passives, processing..." % len(passives))
 
         self._image_init(parsed_args)
@@ -216,25 +216,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
             self._write_stats(passive, infobox)
 
-            # Handle connections
-            tree_count = 0
-            for tree, node_index in skill_trees.items():
-                node = node_index.get(normalize(passive["PassiveSkillGraphId"]))
-                if node and node.connections:
-                    tree_count = tree_count + 1
-                    infobox["tree%s_id" % tree_count] = tree
-                    infobox["tree%s_connections" % tree_count] = ",".join(
-                        [
-                            game_id(
-                                self.rr[self.table_name].index["PassiveSkillGraphId"][
-                                    normalize(psg_id)
-                                ]
-                            )
-                            for psg_id in node.connections
-                        ]
-                    )
-            if infobox.get("tree1_connections"):
-                infobox["connections"] = infobox["tree1_connections"]
+            if skill_trees:
+                graph_id = normalize(passive["PassiveSkillGraphId"])
+                add_tree_links(infobox, graph_id, skill_trees, by_id)
 
             r.add_template(
                 WikiCondition(infobox, parsed_args),

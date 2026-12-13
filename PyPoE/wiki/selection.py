@@ -10,7 +10,7 @@ from typing import Generic, NewType, TypeVar
 
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
-from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader, Table
+from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.game_id import game_id, game_id_matches
@@ -123,6 +123,27 @@ def index_passive_graph(
             else:
                 console(f"Missing connection {connection} for {node_id}")
     return nodes
+
+
+def add_tree_links(
+    fields: dict[str, object],
+    graph_id: PassiveNodeId,
+    trees: Mapping[GameId, Mapping[PassiveNodeId, GraphGroupNodeBase]],
+    by_id: IndexMap,
+) -> None:
+    """Number connected trees in order. The first also supplies the unnumbered links."""
+    number = 0
+    for tree, nodes in trees.items():
+        node = nodes.get(graph_id)
+        if not node or not node.connections:
+            continue
+        number += 1
+        fields[f"tree{number}_id"] = tree
+        fields[f"tree{number}_connections"] = ",".join(
+            game_id(by_id[normalize(target)]) for target in node.connections
+        )
+    if fields.get("tree1_connections"):
+        fields["connections"] = fields["tree1_connections"]
 
 
 class PassiveSelection(TableSelection[_Result]):

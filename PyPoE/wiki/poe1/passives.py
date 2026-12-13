@@ -6,7 +6,7 @@ import warnings
 from PyPoE.cli.console import Msg, console
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.passive_graph import PSGFile
-from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
+from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
@@ -14,6 +14,18 @@ from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
 
 __all__ = []
+
+
+_PASSIVE_COLUMNS: ColumnMap = (
+    Column("Id", "id"),
+    Column("Name", "name", when=bool),
+    Column(
+        "FlavourText",
+        "flavour_text",
+        lambda v: v.replace("\n", "<br>").replace("\r", ""),
+        when=bool,
+    ),
+)
 
 
 class WikiCondition(parser.WikiCondition):
@@ -24,6 +36,16 @@ class WikiCondition(parser.WikiCondition):
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
+    _MAX_STAT_ID: int
+
+    def _stat_slots(self, passive, column):
+        for index in range(self._MAX_STAT_ID):
+            try:
+                stat = passive[column][index]
+            except IndexError:
+                break
+            yield index + 1, game_id(stat)
+
     def _handle_icon(self, infobox, passive):
         file_path = passive["Icon_DDSFile"]
         if not file_path:
@@ -53,14 +75,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 5
 
     _COPY_KEYS: ColumnMap = (
-        Column("Id", "id"),
-        Column("Name", "name", when=bool),
-        Column(
-            "FlavourText",
-            "flavour_text",
-            lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            when=bool,
-        ),
+        *_PASSIVE_COLUMNS,
         Column(
             "ReminderStrings",
             "reminder_text",
@@ -95,6 +110,53 @@ class PassiveSkillParser(BasePassiveSkillParser):
         Column("IsBrequelStartingNode", "is_genesis_starting_node", when=bool),
         Column("IsBrequelWomb", "is_genesis_womb", when=bool),
     )
+
+    def _write_stats(self, passive, fields):
+        for prefix, suffix, buffs in (
+            ("", "", "PassiveSkillBuffs"),
+            ("ruthless_", "Hardmode", "BuffsHardmode"),
+        ):
+            stat_ids, values = [], []
+            for slot, stat_id in self._stat_slots(passive, f"Stats{suffix}"):
+                value = passive[f"Stat{slot}Value{suffix}"]
+                stat_ids.append(stat_id)
+                values.append(value)
+                fields[f"{prefix}stat{slot}_id"] = stat_id
+                fields[f"{prefix}stat{slot}_value"] = value
+
+            text_key = f"{prefix}stat_text"
+            fields[text_key] = "<br>".join(
+                self._get_stats(
+                    stat_ids, values, translation_file=get_translation_file(game_id(passive))
+                )
+            )
+
+            # Buffs continue after the last client slot, including zero-valued stats.
+            slot = len(stat_ids)
+            for buff in passive[buffs]:
+                definition = buff["BuffDefinitionsKey"]
+                binary = definition["Binary_StatsKeys"]
+                stat_ids = [game_id(stat) for stat in binary or definition["StatsKeys"]]
+                values = [1] * len(stat_ids) if binary else buff["Buff_StatValues"]
+                for stat_id, value in zip(stat_ids, values, strict=False):
+                    slot += 1
+                    fields[f"{prefix}stat{slot}_id"] = stat_id
+                    fields[f"{prefix}stat{slot}_value"] = value
+
+                line = "<br>".join(
+                    self._get_stats(
+                        stat_ids,
+                        values,
+                        translation_file="passive_skill_aura_stat_descriptions.csd",
+                    )
+                )
+                if buff["AuraRadius"]:
+                    radius = buff["AuraRadius"] / 10
+                    line = re.sub(r"\[\[Nearby\|?([^]]*)]]", rf"{{{{Radius|\1|{radius}m}}}}", line)
+                previous = fields[text_key]
+                fields[text_key] = f"{previous}<br>{line}" if previous else line
+            if not fields[text_key]:
+                del fields[text_key]
 
     def export(self, parsed_args, passives):
         r = ExporterResult()
@@ -152,87 +214,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             # Handle icon
             self._handle_icon(infobox, passive)
 
-            # Handle stats
-            stat_modes = (
-                {
-                    "stats_key": "Stats",
-                    "stat_value_key": "Stat%sValue",
-                    "stat_buffs_key": "PassiveSkillBuffs",
-                },
-                {
-                    "pre": "ruthless_",
-                    "stats_key": "StatsHardmode",
-                    "stat_value_key": "Stat%sValueHardmode",
-                    "stat_buffs_key": "BuffsHardmode",
-                },
-            )
-            for mode in stat_modes:
-                prefix = mode.get("pre") or ""
-                keys = {
-                    "id": f"{prefix}stat%s_id",
-                    "value": f"{prefix}stat%s_value",
-                    "text": f"{prefix}stat_text",
-                }
-                stat_ids = []
-                values = []
-                j = 0
-                for i in range(0, self._MAX_STAT_ID):
-                    try:
-                        stat = passive[mode["stats_key"]][i]
-                    except IndexError:
-                        break
-                    j = i + 1
-                    stat_ids.append(game_id(stat))
-                    infobox[keys["id"] % j] = game_id(stat)
-                    values.append(passive[mode["stat_value_key"] % j])
-                    infobox[keys["value"] % j] = passive[mode["stat_value_key"] % j]
-
-                infobox[keys["text"]] = "<br>".join(
-                    self._get_stats(
-                        stat_ids, values, translation_file=get_translation_file(game_id(passive))
-                    )
-                )
-
-                # For now this is being added to the stat text
-                for ps_buff in passive[mode["stat_buffs_key"]]:
-                    buff_defs = ps_buff["BuffDefinitionsKey"]
-                    if buff_defs["Binary_StatsKeys"]:
-                        stat_ids = [game_id(stat) for stat in buff_defs["Binary_StatsKeys"]]
-                        values = [1 for _ in stat_ids]
-                    else:
-                        stat_ids = [game_id(stat) for stat in buff_defs["StatsKeys"]]
-                        values = ps_buff["Buff_StatValues"]
-
-                    for sid, val in zip(stat_ids, values, strict=False):
-                        j += 1
-                        infobox[keys["id"] % j] = sid
-                        infobox[keys["value"] % j] = val
-
-                    text = "<br>".join(
-                        self._get_stats(
-                            stat_ids,
-                            values,
-                            translation_file="passive_skill_aura_stat_descriptions.csd",
-                        )
-                    )
-
-                    if ps_buff["AuraRadius"]:
-                        radius = ps_buff["AuraRadius"] / 10
-                        text = re.sub(
-                            r"\[\[Nearby\|?([^]]*)]]",
-                            lambda match, radius=radius: (
-                                f"{{{{Radius|{match.group(1)}|{radius}m}}}}"
-                            ),
-                            text,
-                        )
-
-                    if infobox[keys["text"]]:
-                        infobox[keys["text"]] = f"{infobox[keys['text']]}<br>{text}"
-                    else:
-                        infobox[keys["text"]] = text
-
-                if infobox[keys["text"]] == "":
-                    infobox.pop(keys["text"])
+            self._write_stats(passive, infobox)
 
             # Handle connections
             tree_count = 0
@@ -269,14 +251,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
     _MAX_STAT_ID = 2
 
     _COPY_KEYS: ColumnMap = (
-        Column("Id", "id"),
-        Column("Name", "name", when=bool),
-        Column(
-            "FlavourText",
-            "flavour_text",
-            lambda v: v.replace("\n", "<br>").replace("\r", ""),
-            when=bool,
-        ),
+        *_PASSIVE_COLUMNS,
         Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),
         Column("RandomMin", "random_stats_min", when=positive),
         Column("RandomMax", "random_stats_max", when=positive),
@@ -305,39 +280,27 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
             infobox.update(project(passive, self._COPY_KEYS))
 
             # Set passive type flags
-            for i in range(len(passive["PassiveType"])):
-                if passive["PassiveType"][i] == constants.PASSIVE_SKILL_SIZES.KEYSTONE:
+            for size in passive["PassiveType"]:
+                if size == constants.PASSIVE_SKILL_SIZES.KEYSTONE:
                     infobox["is_keystone"] = True
-                elif passive["PassiveType"][i] == constants.PASSIVE_SKILL_SIZES.NOTABLE:
+                elif size == constants.PASSIVE_SKILL_SIZES.NOTABLE:
                     infobox["is_notable"] = True
 
             # Handle icon
             self._handle_icon(infobox, passive)
 
-            # Handle stats
-            stat_ids = []
-            values = []
-            j = 0
-            for i in range(0, self._MAX_STAT_ID):
-                try:
-                    stat = passive["StatsKeys"][i]
-                except IndexError:
-                    break
-                j = i + 1
-                stat_ids.append(game_id(stat))
-                infobox["stat%s_id" % j] = game_id(stat)
-                value = passive["Stat%sMin" % j], passive["Stat%sMax" % j]
-                values.append(value)
-                infobox["stat%s_min" % j] = passive["Stat%sMin" % j]
-                infobox["stat%s_max" % j] = passive["Stat%sMax" % j]
-
-            infobox["stat_text"] = "<br>".join(
+            stat_ids, values = [], []
+            for slot, stat_id in self._stat_slots(passive, "StatsKeys"):
+                stat_ids.append(stat_id)
+                values.append((passive[f"Stat{slot}Min"], passive[f"Stat{slot}Max"]))
+            add_stat_ranges(infobox, stat_ids, values)
+            text = "<br>".join(
                 self._get_stats(
                     stat_ids, values, translation_file=get_translation_file(game_id(passive))
                 )
             )
-            if infobox["stat_text"] == "":
-                infobox.pop("stat_text")
+            if text:
+                infobox["stat_text"] = text
 
             r.add_template(
                 WikiCondition(infobox, parsed_args),

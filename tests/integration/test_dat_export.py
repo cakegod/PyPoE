@@ -10,6 +10,7 @@ import pytest
 from PyPoE.game import constants
 from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
+from PyPoE.game.source.builds import DEFAULT_CACHE_POE1
 from PyPoE.game.storage.filesystem import FileSystem
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
@@ -52,6 +53,57 @@ def test_json_export_path(tmp_path, exporter_cli):
     assert len(output) == 1
     assert output[0]["filename"] == TABLE
     assert len(output[0]["data"]) == 105
+
+
+@pytest.fixture
+def poe1_cache(tmp_path):
+    root = tmp_path / DEFAULT_CACHE_POE1 / "3.30.0.6"
+    (root / "Data").mkdir(parents=True)
+    (root / FILE_PATH).write_bytes((ROOT / FILE_PATH).read_bytes())
+    return root
+
+
+def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(poe1_cache, exporter_cli):
+    args = ("export", "table", TABLE, "--game", "1", "--patch", poe1_cache.name)
+    loose = exporter_cli(*args)
+    assert loose.returncode == 0, loose.stderr
+    assert len(json.loads(loose.stdout)[0]["data"]) == 105
+
+    (poe1_cache / "manifest.json").write_text(
+        json.dumps({"patch": poe1_cache.name, "tables": {}, "files": {}})
+    )
+    pinned = exporter_cli(*args)
+    assert pinned.returncode == 0, pinned.stderr
+    assert pinned.stdout == loose.stdout
+
+
+@pytest.mark.parametrize(
+    "command", [("table", TABLE), ("item", "Crude Bow")], ids=["table", "item"]
+)
+def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
+    poe1_cache, exporter_cli, tmp_path, command
+):
+    (poe1_cache / "manifest.json").write_text(
+        json.dumps({"patch": "3.30.0.5", "tables": {}, "files": {}})
+    )
+    target = tmp_path / "existing"
+    target.write_bytes(b"previous export")
+    result = exporter_cli(
+        "export", *command, "--game", "1", "--patch", poe1_cache.name, "-o", target
+    )
+    assert result.returncode == 1 and not result.stdout
+    assert f"Requested build {poe1_cache.name}, cache contains 3.30.0.5" in result.stderr
+    assert target.read_bytes() == b"previous export"
+
+
+@pytest.mark.parametrize(
+    "invalid", ["{", '{"tables": {}, "files": {}}'], ids=["malformed", "missing-patch"]
+)
+def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(poe1_cache, exporter_cli, invalid):
+    (poe1_cache / "manifest.json").write_text(invalid)
+    result = exporter_cli("export", "table", TABLE, "--game", "1", "--patch", poe1_cache.name)
+    assert result.returncode == 1 and not result.stdout
+    assert "Invalid patch manifest" in result.stderr
 
 
 def test_compact_json_keeps_values_and_rejects_parquet(tmp_path, exporter_cli):

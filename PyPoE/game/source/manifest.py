@@ -100,7 +100,8 @@ def load_manifest(path: Path) -> CacheManifest | None:
     return CacheManifest(version, valid_files, valid_tables, manifest.get("partial") is True)
 
 
-def _local_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
+def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
+    """Allow a missing manifest, but reject invalid or conflicting build metadata."""
     path = root / "manifest.json"
     if not path.is_file():
         return None
@@ -116,7 +117,7 @@ def _local_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest
 
 def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
     """Choose a layout from the cache manifest, explicit build or versioned folder."""
-    if manifest := _local_manifest(root, requested):
+    if manifest := checked_manifest(root, requested):
         return manifest.patch
     if requested is not None:
         return requested
@@ -129,7 +130,7 @@ def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersio
 
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
-    manifest = _local_manifest(root, patch)
+    manifest = checked_manifest(root, patch)
     digest = sha256(root / Index.PATH)
     if manifest is not None:
         index = manifest.files.get(Index.PATH)

@@ -8,6 +8,7 @@ from typing import NamedTuple, Protocol
 from PyPoE.tui.app import Invocation, PreviewApp, Readout, Runner, plain_text
 from PyPoE.tui.runner import LIMIT, run_cli
 from PyPoE.tui.save import SaveSpec
+from PyPoE.tui.task_browser import TaskChoice
 
 
 class TableCommands(Protocol):
@@ -89,6 +90,8 @@ def _decode(name: str, data: bytes) -> Table:
 class TableApp(PreviewApp):
     """Schema discovery is independent of which tables exist in this local build."""
 
+    find_mode = TaskChoice("table-find", "schema")
+    preview_mode = TaskChoice("table-export", "rows")
     prompt = "Find a bundled schema name"
     kind = "Table"
     max_matches = 2048
@@ -129,11 +132,11 @@ class TableApp(PreviewApp):
             )
 
         super().__init__(partial(commands.table_find, game=game), export, runner)
-        self.heading = f"PoE {game} schema · Local JSON · F3 Source"
+        self.heading = f"PoE {game} schema · F3 Source"
         self.pick = (
-            "Schema matches may be missing locally. "
-            f"Preview one local table up to {LIMIT // 1024} KiB of compact JSON. "
-            "Ctrl+S saves a new file only after a full, nonempty preview and review."
+            "Some matches may be missing locally. "
+            f"Preview up to {LIMIT // 1024} KiB of compact JSON. "
+            "Ctrl+S starts Save new after a full, nonempty preview."
         )
         self.intro = "Enter part of a name or leave blank for all.\n\n" + self.pick
         self._format = f"PoE {game} compact JSON"
@@ -152,7 +155,7 @@ class TableApp(PreviewApp):
         self._index = 0
 
     def action_source(self) -> None:
-        if not self._job:
+        if self._host_ready():
             self.push_screen(Readout("Local table source", self._source))
 
     def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
@@ -200,7 +203,7 @@ class TableApp(PreviewApp):
         table = self._table
         if not (
             self._preview
-            and self.screen is self.details.screen
+            and self._host_ready()
             and self.details.has_focus
             and self.replay.content
             and table

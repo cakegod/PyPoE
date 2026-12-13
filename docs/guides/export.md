@@ -84,6 +84,11 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
   included. For tables this saves **all rows of one table** as compact JSON,
   not just the selected row. If the compact JSON or any formatted row
   exceeds 64 KiB, use the displayed command instead.
+- **F4 All tasks:** filter by name or command, then use **Enter** and **↑↓**
+  to choose a task and a mode. **Open** moves focus to the search or preview
+  for this session's source. Nothing runs automatically. **Help** shows the
+  CLI help command for other modes. From a unique session, use
+  `pypoe tui table --help` to see how to start a separate local table session.
 - **In either view:** **Esc** cancels a search or goes back. **F2** opens
   diagnostics when available. **End** in a preview shows commands to print
   the result in a POSIX shell. Use the installed example with the matching

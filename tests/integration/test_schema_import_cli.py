@@ -144,3 +144,63 @@ def test_regenerated_schema_ignores_stale_timestamp_bytecode(tmp_path, exporter_
         table = DatFile("Sample.dat", load(path=output, reload=reload))
         row = table.read(raw, use_dat_value=False, x64=True).table_data[0]
         assert (row["Hash"], row["Offset"]) == (0xF0000001, -7)
+
+
+def test_schema_reserves_authored_names_without_moving_anonymous_fields(tmp_path, exporter_cli):
+    source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
+    columns = [
+        _column(None, "i32"),
+        _column("Unknown0", "u32", unique=True),
+        _column(None, "i32", interval=True),
+        _column("Unknown2Max", "i32"),
+        _column("Flag0", "bool"),
+        _column(None, "bool"),
+    ]
+    tables = [
+        {"name": "Sample", "validFor": 1, "columns": [_column("Other", "u32")]},
+        {"name": "Sample", "validFor": 2, "columns": columns},
+    ]
+    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    result = exporter_cli("data", "schema", source, "--game", "2", "-o", output)
+    assert result.returncode == 0, result.stderr
+
+    spec = load(path=output)
+    assert list(spec["Sample.dat"].columns_unique) == ["Unknown0"]
+    raw = (
+        struct.pack("<IiIiii??", 1, -3, 0xF0000001, -7, 41, 9, False, True) + DAT_FILE_MAGIC_NUMBER
+    )
+    table = DatFile("Sample.dat", spec).read(raw, use_dat_value=False, x64=True)
+    row = table.table_data[0]
+    assert {name: row[name] for name in spec["Sample.dat"].fields} == {
+        "Unknown1": -3,
+        "Unknown0": 0xF0000001,
+        "Unknown3Min": -7,
+        "Unknown3Max": 41,
+        "Unknown2Max": 9,
+        "Flag0": False,
+        "Flag1": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("layouts", "reason"),
+    [
+        (
+            [[_column("WeightValue", "i32", interval=True), _column("WeightMin", "i32")]],
+            "WeightMin",
+        ),
+        ([[_column("Id", "i32"), _column("Id", "u32")]], "Id"),
+        ([[_column("Old", "i32")], [_column("New", "u32")]], "duplicate table"),
+    ],
+)
+def test_schema_rejects_ambiguous_names_before_output(tmp_path, exporter_cli, layouts, reason):
+    source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
+    tables = [{"name": "Sample", "validFor": 3, "columns": columns} for columns in layouts]
+    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    output.write_bytes(b"previous candidate")
+    for destination in (output, "-"):
+        result = exporter_cli("--quiet", "data", "schema", source, "--game", "2", "-o", destination)
+        assert result.returncode == 1
+        assert result.stdout == ""
+        assert "Sample.dat" in result.stderr and reason in result.stderr
+        assert output.read_bytes() == b"previous candidate"

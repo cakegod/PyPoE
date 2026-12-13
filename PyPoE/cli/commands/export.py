@@ -269,7 +269,12 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         description="Give one or more table names or use --all. Find names with pypoe data tables.",
         epilog="Examples:\n  pypoe export table ItemClasses -o items.json\n  pypoe export table ItemClasses --format parquet -o tables",
     )
-    table.add_argument("files", nargs="*", metavar="TABLE", help="Table names or client paths")
+    table.add_argument(
+        "files",
+        nargs="*",
+        metavar="TABLE",
+        help="Table names or exact client paths (one path per table)",
+    )
     table.add_argument(
         "--all", action="store_true", help="Export every schema table present locally"
     )

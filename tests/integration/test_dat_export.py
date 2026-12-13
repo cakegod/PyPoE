@@ -63,6 +63,30 @@ def poe1_cache(tmp_path):
     return root
 
 
+@pytest.mark.parametrize("output_format", ["json", "parquet"])
+def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
+    poe1_cache, exporter_cli, tmp_path, output_format
+):
+    french = "Data/French/ItemClasses.datc64"
+    (poe1_cache / french).parent.mkdir()
+    (poe1_cache / french).write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+
+    target = previous = tmp_path / "items.json"
+    if output_format == "parquet":
+        pytest.importorskip("pyarrow.parquet")
+        target = tmp_path / "tables"
+        target.mkdir()
+        previous = target / "ItemClasses.parquet"
+    previous.write_bytes(b"previous export")
+
+    args = ("--game", "1", "--patch", poe1_cache.name, "--format", output_format, "-o", target)
+    for first, last in ((FILE_PATH, french), (french, FILE_PATH)):
+        result = exporter_cli("export", "table", first, TABLE, last, *args)
+        assert result.returncode == 1 and not result.stdout
+        assert all(text in result.stderr for text in (first, last, "separately"))
+        assert previous.read_bytes() == b"previous export"
+
+
 def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(poe1_cache, exporter_cli):
     args = ("export", "table", TABLE, "--game", "1", "--patch", poe1_cache.name)
     loose = exporter_cli(*args)

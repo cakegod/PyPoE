@@ -26,7 +26,8 @@ def data_root(tmp_path):
 def test_export_plan_keeps_explicit_path_over_logical_name(spec):
     logical_name = "TestSpec.dat"
     exact_path = "Data/TestSpec.datc64"
-    plan = ExportPlan.select(spec, [logical_name, exact_path, logical_name], Language("English"))
+    names = [logical_name, exact_path, exact_path, logical_name]
+    plan = ExportPlan.select(spec, names, Language("English"))
     assert plan.tables == (TableRequest(logical_name, exact_path),)
     assert plan.require_all_tables
     assert not ExportPlan.select(spec, None, Language("English")).require_all_tables

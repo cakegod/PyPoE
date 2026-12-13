@@ -156,7 +156,7 @@ build such as 0.5.5.10, use `--patch 0.5.5.10`.
 | My computer cannot find `pypoe` | Open a terminal in the extracted folder and use `uv run --locked --no-dev pypoe start`. |
 | No matching item | Search `data uniques`, `data items` or `data gems`. A base item and a unique have different names. |
 | Missing file or incomplete download | Run `pypoe data download 1.0.0.2.8 --check` offline. Repeat the download without `--check` to repair the default build. |
-| Wrong language or game folder | Check `pypoe settings`. Use `pypoe settings unset language` to restore English. |
+| Wrong language or game folder | Check `pypoe settings`. To restore English, run `pypoe settings unset language`. For a separate profile, add `--config FILE` to both commands. |
 | I need to report a problem | Repeat with `--debug`. Include the command, game and build. Remove personal paths and credentials before sharing. |
 
 Run `pypoe --help` for every command, or `pypoe help gem export` for

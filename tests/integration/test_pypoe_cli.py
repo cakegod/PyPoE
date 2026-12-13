@@ -395,6 +395,50 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(exporter_cli,
     assert "no uniques list" in invalid.stderr
 
 
+@pytest.mark.parametrize(("fmt", "suffix"), [("wikitext", "txt"), ("lua", "lua")])
+@pytest.mark.parametrize("conflict", ["snapshot", "directory", "none"])
+def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
+    exporter_cli, tmp_path, fmt, suffix, conflict
+):
+    first = tmp_path / f"unique_First.{suffix}"
+    first.write_text("manual edits")
+    # Apply filename sanitization and the Lua extension before checking the destination.
+    last = tmp_path / f"unique_Last_One.{suffix}"
+    snapshot = last if conflict == "snapshot" else tmp_path / "input.json"
+    if conflict == "directory":
+        last.mkdir()
+    rows = [
+        {"name": name, "class_id": "Bow", "base_item": "Crude Bow"}
+        for name in ("First", "Last:One")
+    ]
+    original = json.dumps({"uniques": rows}).encode()
+    snapshot.write_bytes(original)
+
+    result = exporter_cli(
+        "export",
+        "unique",
+        "--all",
+        "--snapshot",
+        snapshot,
+        "--format",
+        fmt,
+        "--split",
+        "-o",
+        tmp_path,
+    )
+    assert snapshot.read_bytes() == original and not result.stdout
+    assert not list(tmp_path.glob("*.part"))
+    if conflict == "none":
+        assert result.returncode == 0, result.stderr
+        assert "First" in first.read_text() and "Last:One" in last.read_text()
+    else:
+        assert result.returncode == 1 and first.read_text() == "manual edits"
+        if conflict == "snapshot":
+            assert "separate from the unique snapshot" in result.stderr
+        else:
+            assert last.is_dir() and str(last) in result.stderr
+
+
 def test_table_search_suggests_a_real_name(exporter_cli):
     result = exporter_cli("data", "tables", "itemclases")
     assert result.returncode == 1 and not result.stdout

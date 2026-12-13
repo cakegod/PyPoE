@@ -86,6 +86,9 @@ removing indentation and line breaks. It keeps all the same values.
 For Parquet, run `uv tool install --force ".[parquet]"` from the project
 folder, or `python -m pip install ".[parquet]"` in your virtual environment.
 Then run `pypoe export table ItemClasses --format parquet -o tables`.
+PyPoE writes all selected tables to temporary storage before replacing any
+existing files, so leave room for both copies. In an existing directory,
+the final replacements happen one file at a time.
 
 ## Choose a build
 

@@ -20,6 +20,7 @@ from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
+from PyPoE.tui.task_browser import BrowserState, TaskBrowser, TaskChoice
 
 
 class Invocation(Protocol):
@@ -106,6 +107,8 @@ class PreviewApp(App[None]):
     intro: str
     pick: str
     kind: str
+    find_mode: TaskChoice
+    preview_mode: TaskChoice
     max_matches = 1024
 
     ENABLE_COMMAND_PALETTE = False
@@ -114,8 +117,12 @@ class PreviewApp(App[None]):
         ("escape", "back", "Back"),
         ("f2", "diagnostics", "Diagnostics"),
         ("ctrl+s", "save_new", "Save new"),
+        ("f4", "all_tasks", "All tasks"),
     ]
     CSS = """
+    #toolbar { height: auto; background: $primary-background; }
+    #toolbar #source { width: 1fr; }
+    #tasks-key { width: auto; padding: 0 1; text-style: bold; color: $accent; }
     #source { background: $primary-background; color: $text; text-style: bold; padding: 0 1; }
     #status { color: $accent; padding: 0 1; max-height: 2; }
     #status.error { color: $error; }
@@ -141,6 +148,12 @@ class PreviewApp(App[None]):
         self._find = find
         self._export = export
         self._runner = runner
+        self._task_state = BrowserState()
+        self._picker: TaskBrowser | None = None
+        self._task_views: dict[TaskChoice, Callable[[], None]] = {
+            self.find_mode: self._focus_search,
+            self.preview_mode: self._focus_preview,
+        }
         self._job: Worker[Reply] | None = None
         self._saving: asyncio.Task[None] | None = None
         self._preview: str | None = None
@@ -149,7 +162,10 @@ class PreviewApp(App[None]):
         self._stderr = ""
 
     def compose(self) -> ComposeResult:
-        yield Static(self.heading, id="source", markup=False)
+        with Horizontal(id="toolbar"):
+            yield Static(self.heading, id="source", markup=False)
+            self.task_hint = Static("F4 All tasks", id="tasks-key")
+            yield self.task_hint
         self.search_box = Input(placeholder="Name or part of a name", id="query")
         yield self.search_box
         self.status = Static(self.prompt, id="status", markup=False)
@@ -189,6 +205,7 @@ class PreviewApp(App[None]):
         self._hints()
 
     def _hints(self) -> None:
+        self.task_hint.display = self._job is None
         if self._job:
             hint = "Esc Cancel"
         elif self.matches.has_focus:
@@ -202,8 +219,47 @@ class PreviewApp(App[None]):
     def _preview_keys(self) -> str:
         return "↑↓ Scroll  End Commands  Esc Back"
 
+    def _host_ready(self) -> bool:
+        return (
+            self.is_running
+            and self.screen is self.search_box.screen
+            and self._job is None
+            and self._saving is None
+            and self._picker is None
+        )
+
+    def action_all_tasks(self) -> None:
+        if self._host_ready():
+            self._picker = TaskBrowser(self._task_state, available=self._task_views.keys())
+            self.push_screen(self._picker, partial(self._open_task, self._picker))
+
+    def _open_task(self, picker: TaskBrowser, choice: TaskChoice | None) -> None:
+        # A late dismissal must not reuse a newer picker or a revoked view.
+        if self._picker is not picker:
+            return
+        self._picker = None
+        if choice and choice == self._task_state.highlighted and self._host_ready():
+            view = self._task_views.get(choice)
+            if view:
+                view()
+
+    def _focus_search(self) -> None:
+        self.search_box.focus()
+
+    def _focus_preview(self) -> None:
+        if self._current_option() is not None:
+            self.details.focus()
+        elif (
+            self.matches.display
+            and self.matches.option_count
+            and self.search_box.value == self._submitted
+        ):
+            self.matches.focus()
+        else:
+            self.search_box.focus()
+
     def action_diagnostics(self) -> None:
-        if self._stderr:
+        if self._host_ready() and self._stderr:
             source = self.kind if self._preview else "Search"
             self.push_screen(Readout(f"{source} diagnostics · stderr", self._stderr))
 
@@ -256,7 +312,7 @@ class PreviewApp(App[None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if (
             event.input is self.search_box
-            and not self._job
+            and self._host_ready()
             and self.search_box.has_focus
             and event.value == self.search_box.value
         ):
@@ -266,7 +322,8 @@ class PreviewApp(App[None]):
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         # A queued event from an old list must never preview a new row at the same index.
         if (
-            not self._job
+            event.option_list is self.matches
+            and self._host_ready()
             and self.matches.has_focus
             and self.search_box.value == self._submitted
             and self.matches.highlighted == event.option_index
@@ -386,10 +443,10 @@ class PreviewApp(App[None]):
         return option if str(option.prompt) == self._preview else None
 
     def action_save_new(self) -> None:
-        if self.screen is not self.details.screen or not self.details.has_focus:
+        if not self._host_ready() or not self.details.has_focus:
             return
         option = self._current_option()
-        if option is not None and not self._saving:
+        if option is not None:
             spec = self._save_spec(str(option.prompt))
             if spec:
                 self.push_screen(SaveNew(spec, partial(self._begin_save, option)))
@@ -439,11 +496,14 @@ class PreviewApp(App[None]):
 class UniqueApp(PreviewApp):
     """Search the included PoE 2 uniques and preview one wiki draft at a time."""
 
+    find_mode = TaskChoice("unique-find", "bundled")
+    preview_mode = TaskChoice("unique-export", "draft")
     heading = "PoE 2 uniques · Bundled snapshot"
     prompt = "Preview a wiki draft"
     intro = (
-        "Search for part of a name, like hail, or press Enter with a blank search to browse all."
-        "\n\nPreview a wiki draft, then choose whether to save a new local file. No publishing."
+        "Enter part of a name, like hail, or leave blank for all."
+        "\nPreview a draft. Saving is optional. No publishing."
+        "\n\nLocal tables: pypoe tui table --help"
     )
     pick = "Preview a draft without saving it. Ctrl+S in the preview starts Save new."
     kind = "Draft"

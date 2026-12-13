@@ -22,7 +22,8 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
         help="Browse bundled uniques or local tables in a terminal",
         description=(
             "Open the included PoE 2 uniques. Search with Enter, select a match and press "
-            "Enter to preview. Esc goes back, Ctrl+Q quits. Requires the optional tui extra."
+            "Enter to preview. F4 lists all tasks. Esc goes back, Ctrl+Q quits. "
+            "Requires the optional tui extra."
         ),
         epilog=f"Examples (second from the checkout):\n  pypoe tui\n{example}",
     )
@@ -32,7 +33,8 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
         help="Preview local DAT rows or save a new JSON file",
         description=(
             "Search bundled schema names, then preview a table from the directory you supply. "
-            "No saved settings, installation discovery or downloads. Not all tables may be present."
+            "No saved settings, installation discovery or downloads. Not all tables may be present. "
+            "F4 lists all tasks."
         ),
         epilog=f"Example from the checkout:\n{example}",
     )

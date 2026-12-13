@@ -83,6 +83,36 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
     assert parser._get_stats(["x"], [(1, 2)], translation_file="mods.csd") == ["Different (1-2)"]
 
 
+@pytest.mark.parametrize(
+    ("game", "column", "orb", "spectrum", "corrupted"),
+    [
+        (poe1, "WordlistsKey", "{{iil|Orb}}", "[[Grand Spectrum]]", "Changed"),
+        (poe2, "Wordlist", "{{il|html=|Orb}}", "{{il|html=|Grand Spectrum}}", "[[Changed]]"),
+    ],
+)
+def test_description_tags_use_each_games_item_links(game, column, orb, spectrum, corrupted):
+    def indexed(key, values):
+        return SimpleNamespace(ensure_index=lambda _: None, index={key: values})
+
+    unique = [{column: game.constants.WORDLISTS.UNIQUE_ITEM}]
+    reader = {
+        "Words.dat64": indexed("Text", {"Grand Spectrum": unique, "Twin": unique}),
+        "BaseItemTypes.dat64": indexed(
+            "Name", {"Orb": [1], "Grand Spectrum": [], "Twin": [1], "Changed": []}
+        ),
+        "ItemClassCategories.dat64": [],
+    }
+    tags = game.TagHandler(reader).tag_handlers
+    text = parse_description_tags(
+        "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "
+        "<uniqueitem>{Twin} <corrupted>{Changed}"
+    )
+    assert text.handle_tags(tags) == (
+        "{{c|currency|3x %s}} {{c|unique|%s}} {{c|unique|[[Twin]]}} {{c|corrupted|%s}}"
+        % (orb, spectrum, corrupted)
+    )
+
+
 def test_harvest_tags_are_bound_and_regular_tags_still_work(monkeypatch, tmp_path):
     table = SimpleNamespace(ensure_index=lambda column: None)
     monkeypatch.setattr(RelationalReader, "__getitem__", lambda reader, name: table)

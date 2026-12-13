@@ -25,9 +25,9 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.game.text import TagHandler as TagHandlerCallable
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.arguments import BuilderOptions
+from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import (
     ParserPrimitives,
@@ -129,23 +129,9 @@ class BaseParser(ParserPrimitives):
         return strings[message]["Text"].format(link, effects[0]["Level"])
 
 
-class TagHandler:
-    """
-    Provides tag handlers for use with parse_description_tags
-
-    Parameters
-    ----------
-    tag_handlers : dict[str, callable]
-        dictionary containing tags and a callable function for passing to
-        parse_description_tags
-    """
-
-    _IL_FORMAT: ClassVar[str] = "{{il|%s|html=}}"
-    _IIL_FORMAT: ClassVar[str] = "{{iil|%s}}"
-    _C_FORMAT: ClassVar[str] = "{{c|%s|%s}}"
-
-    # Language should not be necessary as we are checking Words.dat['Text'],
-    # while the translated name is in Text2
+class TagHandler(DescriptionTags):
+    _ITEM_LINK = "{{iil|%s}}"
+    _WORDLIST_COLUMN = "WordlistsKey"
     UNIQ_FORMATS: ClassVar[dict[str, str]] = {
         "Grand Spectrum": "[[%s]]",
         "Precursor's Emblem": "[[%s]]",
@@ -163,87 +149,15 @@ class TagHandler:
         "Replica Item": "[[Replica Item]]",
     }
 
-    rr: RelationalReader
-    tag_handlers: dict[str, TagHandlerCallable]
-
     def __init__(self, rr: RelationalReader) -> None:
-        """
-        Parameters
-        ----------
-        rr : RelationalReader
-            RelationalReader instance to use when looking up whether items are
-            'real' for linking purposes
-        """
-        self.rr = rr
-        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
-        self.rr["Words.dat64"].ensure_index("Text")
-
-        self.tag_handlers = {}
-        for key, func in self._HANDLERS.items():
-            self.tag_handlers[key] = partial(func, self)
-
-    def _check_link(self, string: str) -> str:
-        if string in self.CUSTOM_LINKS:
-            return self.CUSTOM_LINKS[string]
-        if any(category["Text"] == string for category in self.rr["ItemClassCategories.dat64"]):
-            return "[[%s]]" % string
-        items = self.rr["BaseItemTypes.dat64"].index["Name"][string]
-        if items:
-            if len(items) > 1:
-                return "[[%s]]" % string
-            else:
-                string = self._IIL_FORMAT % string
-        return string
-
-    def _basic_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
-        return self._C_FORMAT % (tid, hstr)
-
-    def _default_handler(self, hstr: str, parameter: str | None, tid: str) -> str:
-        return self._C_FORMAT % (tid, self._check_link(hstr))
-
-    def _unique_handler(self, hstr: str, parameter: str | None) -> str:
-        words = self.rr["Words.dat64"].index["Text"][hstr]
-        if words and words[0]["WordlistsKey"] == constants.WORDLISTS.UNIQUE_ITEM:
-            # Check whether unique item name clashes with base item name
-            items = self.rr["BaseItemTypes.dat64"].index["Name"][hstr]
-            if len(items) > 0:
-                hstr = "[[%s]]" % hstr
-            elif hstr in self.UNIQ_FORMATS:
-                hstr = self.UNIQ_FORMATS[hstr] % hstr
-            else:
-                hstr = self._IIL_FORMAT % hstr
-        else:
-            hstr = self._check_link(hstr)
-        return self._C_FORMAT % ("unique", hstr)
-
-    def _currency_handler(self, hstr: str, parameter: str | None) -> str:
-        if "x " in hstr:
-            s = hstr.split("x ", maxsplit=1)
-            return self._C_FORMAT % ("currency", "%sx %s" % (s[0], self._check_link(s[1])))
-        else:
-            return self._default_handler(hstr, parameter, "currency")
-
-    def _pass_through_handler(self, hstr: str, parameter: str | None) -> str:
-        return hstr
+        super().__init__(rr, self._HANDLERS)
 
     _HANDLERS: ClassVar[Mapping[str, Callable[..., str]]] = {
-        "normal": partial(_default_handler, tid="normal"),
-        "default": partial(_default_handler, tid="default"),
-        "augmented": partial(_default_handler, tid="augmented"),
-        "enchanted": partial(_default_handler, tid="enchanted"),
-        "size": _pass_through_handler,
-        "smaller": _pass_through_handler,
-        "gemitem": partial(_default_handler, tid="gem"),
-        "currencyitem": _currency_handler,
-        "whiteitem": partial(_default_handler, tid="white"),
-        "magicitem": partial(_default_handler, tid="magic"),
-        "rareitem": partial(_default_handler, tid="rare"),
-        "uniqueitem": _unique_handler,
-        "divination": partial(_default_handler, tid="divination"),
-        "corrupted": partial(_default_handler, tid="corrupted"),
-        "fractured": partial(_default_handler, tid="fractured"),
-        "brequelmutated": partial(_default_handler, tid="foulborn"),
-        "legiondivergent": partial(_default_handler, tid="vestigial"),
+        **DescriptionTags.common_handlers(),
+        "corrupted": partial(DescriptionTags._default_handler, tid="corrupted"),
+        "fractured": partial(DescriptionTags._default_handler, tid="fractured"),
+        "brequelmutated": partial(DescriptionTags._default_handler, tid="foulborn"),
+        "legiondivergent": partial(DescriptionTags._default_handler, tid="vestigial"),
     }
 
 

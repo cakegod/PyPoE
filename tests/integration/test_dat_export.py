@@ -199,6 +199,59 @@ def test_reward_export_follows_manifest_not_folder_name(
     assert not conflict.stdout
 
 
+def _float_table(table, last):
+    # Independent 1.0.0.2.8 layouts. A literal "NaN" string is valid JSON;
+    # only the second row's numeric cell can invalidate the export.
+    header = struct.pack("<I", 2)
+    if table == "SurgeEffects":
+        # The only float column here is a list. Both rows share the same Id.
+        text = "NaN".encode("utf-16-le") + bytes(4)
+        start = len(dat.DAT_FILE_MAGIC_NUMBER) + len(text)
+        row = struct.Struct("<QQ8xQQ32x")
+        rows = row.pack(8, 0, 1, start) + row.pack(8, 0, 1, start + 4)
+        return header + rows + dat.DAT_FILE_MAGIC_NUMBER + text + struct.pack("<ff", 1.25, last)
+    row = struct.Struct("<Q8xif")
+    return header + row.pack(0, 1, 1.25) + row.pack(0, 2, last) + dat.DAT_FILE_MAGIC_NUMBER
+
+
+@pytest.mark.parametrize(
+    ("table", "column", "bad"),
+    [
+        ("AttackSkillDamageScalingValues", "Scaling", float("nan")),
+        ("SurgeEffects", "Data0", float("inf")),
+        ("AttackSkillDamageScalingValues", "Scaling", -float("inf")),
+    ],
+)
+def test_nonfinite_json_names_the_cell_before_writing(
+    tmp_path, exporter_cli, monkeypatch, table, column, bad
+):
+    from PyPoE.table_export import json as writer
+
+    monkeypatch.setattr(writer, "_BATCH_ROWS", 1)
+    path = tmp_path / "Data/Balance" / f"{table}.datc64"
+    path.parent.mkdir(parents=True)
+    args = ("export", "table", table, "--data-dir", tmp_path, "--patch", "1.0.0.2.8")
+    path.write_bytes(_float_table(table, -2.5))
+    valid = exporter_cli(*args, "--objects")
+    assert valid.returncode == 0, valid.stderr
+    last = json.loads(valid.stdout)[0]["data"][1]
+    if table == "SurgeEffects":
+        assert last["Id"] == "NaN" and last[column] == [-2.5]
+    else:
+        assert last[column] == -2.5
+
+    path.write_bytes(_float_table(table, bad))
+    target = tmp_path / "previous.json"
+    target.write_bytes(b"previous export")
+    for options in ((), ("--objects", "--compact", "-o", target)):
+        result = exporter_cli(*args, *options)
+        assert result.returncode == 1 and not result.stdout
+        assert f"{table}.dat: row 1, column {column}" in result.stderr
+        assert "JSON" in result.stderr and "non-finite" in result.stderr
+        assert target.read_bytes() == b"previous export"
+        assert not list(tmp_path.glob("*.part"))
+
+
 def test_missing_later_table_leaves_no_partial_json(tmp_path, exporter_cli):
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)

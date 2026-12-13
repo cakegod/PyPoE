@@ -83,6 +83,12 @@ value, or omit it for smaller rows with a separate header. `--all` exports
 all known tables present locally. Add `--compact` to save disk space by
 removing indentation and line breaks. It keeps all the same values.
 
+JSON cannot represent NaN or infinity. If a number is non-finite, PyPoE
+reports the table, zero-based row and column name. Use Parquet to preserve
+these values. When writing to stdout, PyPoE buffers multi-table exports
+and tables with floating-point columns so a late error cannot leave partial
+JSON in a pipe. Large buffers use temporary disk space.
+
 For Parquet, run `uv tool install --force ".[parquet]"` from the project
 folder, or `python -m pip install ".[parquet]"` in your virtual environment.
 Then run `pypoe export table ItemClasses --format parquet -o tables`.

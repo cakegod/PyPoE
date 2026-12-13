@@ -71,7 +71,7 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
 
 
 def export_json(args: Namespace) -> int:
-    from PyPoE.table_export.json import JsonOptions, write_tables
+    from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
     plan, root = _plan(args)
     options = JsonOptions(
@@ -83,8 +83,7 @@ def export_json(args: Namespace) -> int:
     )
     tables = iter_dat_files(plan, root)
     if args.target is None:
-        # A missing later table must not leave a partial document on stdout.
-        if len(plan.tables) == 1:
+        if can_stream_directly(plan):
             write_tables(sys.stdout.write, tables, options)
         else:
             with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:

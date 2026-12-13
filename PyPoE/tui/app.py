@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from functools import partial
 from pathlib import Path
-from typing import NamedTuple, Protocol
+from typing import Literal, NamedTuple, Protocol
 
 from textual import events
 from textual.app import App, ComposeResult
@@ -60,12 +60,10 @@ def _literal(data: bytes) -> str:
     return clean[:limit] + ("\n[Preview truncated]" if truncated else "")
 
 
-def _names(data: bytes, limit: int) -> list[str]:
+def _names(data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprintable) -> list[str]:
     if len(data) <= LIMIT:
         names = data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if data else []
-        if len(names) <= limit and all(
-            s.strip() and s.isprintable() and len(s) <= 256 for s in names
-        ):
+        if len(names) <= limit and all(s.strip() and len(s) <= 256 and valid(s) for s in names):
             return names
     raise ValueError("Invalid or oversized name list. Try a narrower search.")
 
@@ -148,12 +146,15 @@ class PreviewApp(App[None]):
         self._find = find
         self._export = export
         self._runner = runner
-        self._task_state = BrowserState()
+        self._task_state = BrowserState(highlighted=self.find_mode)
         self._picker: TaskBrowser | None = None
         self._task_views: dict[TaskChoice, Callable[[], None]] = {
             self.find_mode: self._focus_search,
             self.preview_mode: self._focus_preview,
             TaskChoice("build-verify", "verify"): self._open_verify,
+            TaskChoice("item-find", "search"): partial(self._open_discovery, "item-find"),
+            TaskChoice("gem-find", "search"): partial(self._open_discovery, "gem-find"),
+            TaskChoice("gem-inspect", "print"): partial(self._open_discovery, "gem-inspect"),
         }
         self._job: Worker[Reply] | None = None
         self._saving: asyncio.Task[None] | None = None
@@ -248,6 +249,11 @@ class PreviewApp(App[None]):
         from PyPoE.tui.build_verify import BuildVerify
 
         self.push_screen(BuildVerify(runner=self._runner))
+
+    def _open_discovery(self, task: Literal["item-find", "gem-find", "gem-inspect"]) -> None:
+        from PyPoE.tui.local_discovery import LocalDiscovery
+
+        self.push_screen(LocalDiscovery(task, runner=self._runner))
 
     def _focus_search(self) -> None:
         self.search_box.focus()

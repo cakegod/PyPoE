@@ -85,8 +85,14 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("q", "f4")
             picker = app.screen
             assert isinstance(picker, browser.TaskBrowser)
-            assert app._task_views.keys() == tasks | {browser.TaskChoice("build-verify", "verify")}
-            assert "3 open here" in _visible(app)
+            assert app._task_views.keys() == tasks | {
+                browser.TaskChoice("build-verify", "verify"),
+                browser.TaskChoice("item-find", "search"),
+                browser.TaskChoice("gem-find", "search"),
+                browser.TaskChoice("gem-inspect", "print"),
+            }
+            assert "6 open here" in _visible(app)
+            assert picker.rows.highlighted_option.id == app.find_mode.task_id
             await pilot.press("f4", "ctrl+s", "f2", "f3")
             assert app.screen is picker
             picker.search.value = "unique find" if table else "table find"
@@ -282,5 +288,53 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
             assert (app.body.content, app.replay.content, app.status.content) == original
             assert app.search_box.value == "q" and "Chosen" in _visible(app)
             assert calls[2:] == [request.argv] and not parent.exists()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("route", ["item find", "gem inspect"])
+def test_direct_discovery_never_inherits_a_table_or_runs_on_open(ui, tmp_path, route):
+    from PyPoE.tui.local_discovery import LocalDiscovery
+
+    _, tables, _ = ui
+    calls = []
+
+    async def run(argv, *, durable=False):
+        assert not durable
+        calls.append(argv)
+        return Result(1, b"", b"Local read failed")
+
+    app = tables.TableApp(contract, game=1, data_dir=tmp_path, language="French", runner=run)
+
+    async def exercise():
+        async with app.run_test(size=(40, 12)) as pilot:
+            host = app.screen
+            await pilot.press("q", "f4")
+            picker = app.screen
+            picker.search.value = route
+            await pilot.pause()
+            await pilot.press("enter", "enter", "enter")
+            screen = app.screen
+            assert isinstance(screen, LocalDiscovery) and screen.directory.has_focus
+            assert not screen.directory.value and not isinstance(screen.language.value, str)
+            assert not screen.term.value and not screen.patch.value
+            await pilot.press("ctrl+s", "f3", "f4")
+            assert app.screen is screen and not calls
+            screen.directory.value = str(tmp_path / "other")
+            screen.language.value = "English"
+            screen.term.value = "Arc"
+            if route == "gem inspect":
+                screen.selector.focus()
+                await pilot.press("space")
+                factory = contract.gem_inspect
+            else:
+                factory = contract.item_find
+            await pilot.press("f5")
+            assert not calls
+            await pilot.press("enter", "enter", "f4")
+            expected = factory("Arc", data_dir=tmp_path / "other", language="English")
+            assert calls == [expected.argv] and screen.status.has_class("error")
+            await pilot.press("escape", "escape")
+            assert app.screen is host and app.search_box.has_focus and app.search_box.value == "q"
 
     asyncio.run(exercise())

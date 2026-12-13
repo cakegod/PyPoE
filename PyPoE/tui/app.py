@@ -1,5 +1,6 @@
 """A keyboard-first find/preview flow for read-only CLI requests."""
 
+import json
 import shlex
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
@@ -35,15 +36,17 @@ Runner = Callable[[tuple[str, ...]], Awaitable[Result]]
 
 
 def plain_text(text: str) -> str:
-    """Keep terminal controls out of otherwise literal content."""
-    return "".join(c if c.isprintable() or c in "\n\t" else "�" for c in text)
+    """Escape nonprinting code points without changing accents or JSON string values."""
+    return "".join(c if c.isprintable() or c in "\n\t" else json.dumps(c)[1:-1] for c in text)
 
 
 def _literal(data: bytes) -> str:
     # Bound costly terminal layout separately from the captured CLI streams.
-    prefix = data[:16384]
-    text = prefix.decode("utf-8", "replace").replace("\r\n", "\n")
-    return plain_text(text) + ("\n[Preview truncated]" if len(data) > len(prefix) else "")
+    limit = 16384
+    text = data[:limit].decode("utf-8", "backslashreplace").replace("\r\n", "\n")
+    clean = plain_text(text)
+    truncated = len(data) > limit or len(clean) > limit
+    return clean[:limit] + ("\n[Preview truncated]" if truncated else "")
 
 
 def _names(data: bytes, limit: int) -> list[str]:

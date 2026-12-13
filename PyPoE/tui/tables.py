@@ -134,14 +134,14 @@ class TableApp(PreviewApp):
     def _row_content(self, name: str, table: Table) -> tuple[str, str]:
         title = f"Row {self._index + 1} of {len(table.rows)} · {name}"
         fields = zip(table.columns, table.rows[self._index], strict=True)
-        text = "\n".join(f"{key}: {value}" for key, value in fields)
+        text = plain_text("\n".join(f"{key}: {value}" for key, value in fields))
         # Formatting can expand compact JSON. Never display only part of a field.
-        if len(text.encode(errors="backslashreplace")) > LIMIT:
+        if len(text.encode()) > LIMIT:
             return (
                 f"Row {self._index + 1} exceeds {LIMIT // 1024} KiB when formatted",
                 "No partial fields are shown. Use the command below to print the complete JSON.",
             )
-        return title, plain_text(text)
+        return title, text
 
     def _preview_keys(self) -> str:
         if self._table and len(self._table.rows) > 1:

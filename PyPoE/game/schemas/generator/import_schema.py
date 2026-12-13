@@ -103,13 +103,17 @@ def generate(args: Namespace) -> None:
         f"    {args.game},",
         "    {",
     ]
+    seen_tables = set()
     for table in tables:
         name = f"{table.name}.dat"
+        if name in seen_tables:
+            raise ValueError(f"{name}: duplicate table definition for game {args.game}.")
+        seen_tables.add(name)
         lines.extend([f"        {name!r}: TableSpec(", "            fields=("])
         counts: Counter[str] = Counter()
-        source = set()
+        source = _declared_names(table)
         for column in table.columns:
-            for field in _column_names(column, counts):
+            for field in _column_names(column, counts, source):
                 source.add(field)
                 lines.append(f"                {_field(name, field, column)},")
         lines.append("            ),")
@@ -141,23 +145,44 @@ def _read_schema(source: str) -> SimpleNamespace:
     return json.loads(text, object_hook=lambda d: SimpleNamespace(**d))
 
 
-def _column_names(column: SimpleNamespace, counts: Counter[str]) -> Iterator[str]:
-    name = column.name
-    if not name:
-        if column.type == "bool":
-            prefix = "Flag"
-        elif column.type == "foreignrow":
-            prefix = "Keys" if column.array else "Key"
-        else:
-            prefix = "Data" if column.array else "Unknown"
-        name = f"{prefix}{counts[prefix]}"
-        counts[prefix] += 1
-    if column.interval:
+def _expand(name: str, interval: bool) -> tuple[str, ...]:
+    if interval:
         base = name.removesuffix("Value")
-        yield f"{base}Min"
-        yield f"{base}Max"
+        return f"{base}Min", f"{base}Max"
+    return (name,)
+
+
+def _declared_names(table: SimpleNamespace) -> set[str]:
+    """Reserve final names even when a named column follows an unnamed one."""
+    owners: dict[str, int] = {}
+    for index, column in enumerate(table.columns, 1):
+        if not column.name:
+            continue
+        for field in _expand(column.name, column.interval):
+            if field in owners:
+                raise ValueError(
+                    f"{table.name}.dat: columns {owners[field]} and {index} both define {field!r}."
+                )
+            owners[field] = index
+    return set(owners)
+
+
+def _column_names(
+    column: SimpleNamespace, counts: Counter[str], reserved: set[str]
+) -> tuple[str, ...]:
+    if column.name:
+        return _expand(column.name, column.interval)
+    if column.type == "bool":
+        prefix = "Flag"
+    elif column.type == "foreignrow":
+        prefix = "Keys" if column.array else "Key"
     else:
-        yield name
+        prefix = "Data" if column.array else "Unknown"
+    while True:
+        fields = _expand(f"{prefix}{counts[prefix]}", column.interval)
+        counts[prefix] += 1
+        if reserved.isdisjoint(fields):
+            return fields
 
 
 def _call(kind: str, options: dict[str, object]) -> str:

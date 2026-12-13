@@ -4,42 +4,18 @@ import json
 from argparse import Namespace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
-
-import pytest
 
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.mods import ModParser
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
-
-
-@pytest.fixture
-def custom_file():
-    previous = translations._custom_translation_file
-    translations.set_custom_translation_file(sequel=2)
-    try:
-        yield translations.get_custom_translation_file(sequel=2)
-    finally:
-        translations._custom_translation_file = previous
-
-
-class _KeywordTable:
-    index = {"Id": {}}
-
-
-class _TranslationCache:
-    def __init__(self, file):
-        self.file = file
-
-    def __getitem__(self, name):
-        assert name == "stat_descriptions.csd"
-        return self.file
 
 
 def _record(fixture):
@@ -59,16 +35,19 @@ def _record(fixture):
     return row
 
 
-def test_mod_with_custom_hidden_stat_renders_hidden_text(monkeypatch, custom_file):
+def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path):
     fixture = json.loads(FIXTURE.read_text())
-    mod_parser = object.__new__(ModParser)
-    mod_parser.tc = cast(translations.TranslationFileCache, _TranslationCache(custom_file))
-    mod_parser.lang = "English"
-    monkeypatch.setattr(parser, "get_language", lambda: "English")
+    # A previous PoE 1 export must not hide the bundled PoE 2 description.
+    translations.get_custom_translation_file(sequel=1)
+    descriptions = tmp_path / "Data" / "StatDescriptions"
+    descriptions.mkdir(parents=True)
+    (descriptions / "stat_descriptions.csd").write_text("", encoding="utf-16")
 
-    context = SimpleNamespace(quantifiers={}, keywords=_KeywordTable())
-    with parser.use_data_context(context):
-        result = mod_parser.export(Namespace(format="template"), [_record(fixture)])
+    context = parser.DataContext(str(tmp_path), Language("English"))
+    command = BuilderCommand(ModParser, ModParser.export)
+    args = Namespace(format="template")
+    source = command.open(str(tmp_path), args, context)
+    result = command.build(source, args, [_record(fixture)])
 
     assert len(result) == 1
     assert result[0].candidates[0].title == "Modifier:SwordImplicitFireDamage1"

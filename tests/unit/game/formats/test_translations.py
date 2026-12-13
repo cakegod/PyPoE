@@ -488,8 +488,15 @@ class TestTranslationString:
         assert placeholders.formatted_values == [None, None]
 
 
-def test_custom_file():
-    translations.get_custom_translation_file()
+@pytest.mark.parametrize(("game", "other"), [(1, 2), (2, 1)])
+def test_custom_translation_override_only_replaces_the_selected_game(dbase, game, other):
+    unchanged = translations.get_custom_translation_file(sequel=other)
+    try:
+        translations.set_custom_translation_file(dbase_path, sequel=game)
+        assert translations.get_custom_translation_file(sequel=game) == dbase
+        assert translations.get_custom_translation_file(sequel=other) is unchanged
+    finally:
+        translations.set_custom_translation_file(sequel=game)
 
 
 """def test_tag1_value1():

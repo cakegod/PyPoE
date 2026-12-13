@@ -119,9 +119,6 @@ def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -
     return int(member.value)
 
 
-_custom_translation_file: "TranslationFile | None" = None
-
-
 class TranslationWarning(ParserWarning):
     pass
 
@@ -1868,53 +1865,24 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         return tf
 
 
-def get_custom_translation_file(sequel=1) -> TranslationFile:
-    """
-    Returns the currently loaded custom translation file.
+_custom_translation_files: dict[int, TranslationFile] = {}
 
-    Loads the default file if none is loaded.
 
-    Parameters
-    ----------
-    sequel : int
-        Should use poe1 or poe2 files?
-        default to poe1
-
-    Returns
-    -------
-    TranslationFile
-        the currently loaded custom translation file
-    """
-    global _custom_translation_file
-    if _custom_translation_file is None:
+def get_custom_translation_file(sequel: int = 1) -> TranslationFile:
+    """Load each game's bundled stat descriptions once, unless explicitly overridden."""
+    if sequel not in _custom_translation_files:
         set_custom_translation_file(sequel=sequel)
-    translation_file = _custom_translation_file
-    if translation_file is None:
-        raise RuntimeError("Custom translation file could not be loaded")
-    return translation_file
+    return _custom_translation_files[sequel]
 
 
-def set_custom_translation_file(file: str | None = None, sequel=1):
-    """
-    Sets the custom translation file.
-
-    Parameters
-    ----------
-    file : str
-        Path where the custom translation file is located. If None,
-        the default file will be loaded
-
-    sequel : int
-        Should use poe1 or poe2 files?
-        default to poe1
-    """
-    global _custom_translation_file
+def set_custom_translation_file(file: str | None = None, sequel: int = 1) -> None:
+    """Set one game's custom descriptions, or restore its bundled file if omitted."""
     wiki = "poe1" if sequel == 1 else "poe2"
 
     custom_file = os.path.join(
         os.path.dirname(CUSTOM_TRANSLATION_FILE), wiki, os.path.basename(CUSTOM_TRANSLATION_FILE)
     )
-    _custom_translation_file = TranslationFile(file_path=file or custom_file)
+    _custom_translation_files[sequel] = TranslationFile(file_path=file or custom_file)
 
 
 custom_translation_file = property(

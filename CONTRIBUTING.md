@@ -64,12 +64,19 @@ change or a median CPU time above the printed limit fails the check.
   the installed layouts. Verify row widths, relation targets and unique
   indexes against the client. The input schema marks some repeated keys unique.
   Column aliases live in [virtual_fields.py](PyPoE/game/schemas/generator/virtual_fields.py).
-- **PoE 2 uniques.** Client tables alone do not link every unique to its base,
-  mods and flavour text. To refresh the PoE2DB snapshot, run
-  `uv run --locked python tools/release/fetch_unique_snapshot.py --cache .cache/poe2db-new --out candidate.json`.
-  Choose a fresh cache to fetch new HTML. Review errors and compare
-  `pypoe export unique Widowhail --snapshot candidate.json` with the bundled
-  export before replacing the [snapshot](PyPoE/resources/poe2/poe2db_uniques.json).
+- **PoE 2 uniques.** The offline snapshot comes from PoE2DB, not a game
+  build. To add or refresh an exact name without crawling every page, run
+  `uv run --locked python tools/release/fetch_unique_snapshot.py --name Agnar --out candidate.json`.
+  Repeat `--name` for several items. A new candidate starts from the bundled
+  snapshot; an existing one must be a valid version 1 snapshot. The tool
+  bypasses the HTML cache and fetches only the list and selected pages.
+  It keeps existing flavour text and adds no new flavour text. Check the
+  row's `source_url` and `fetched_at`; list metadata stays at the original date.
+  Missing or ambiguous names fail without replacing the file.
+  Review the diff and run `pypoe export unique Agnar --snapshot candidate.json`
+  before replacing the [snapshot](PyPoE/resources/poe2/poe2db_uniques.json).
+  For a full refresh, use a fresh HTML cache and a separate output:
+  `uv run --locked python tools/release/fetch_unique_snapshot.py --cache .cache/poe2db-new --out full.json`.
 - **Wiki changes.** Use the [review guide](docs/guides/release.md) to compare
   proposed edits without publishing. Test publishing code against a fake wiki.
 

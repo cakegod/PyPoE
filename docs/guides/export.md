@@ -24,6 +24,17 @@ pypoe data uniques hail
 pypoe export unique Widowhail -o Widowhail.wiki
 ```
 
+Unique names and drafts come from the included PoE2DB snapshot. Downloading
+a new game build does not update it. Skill levels in the draft reflect the
+source popup, not necessarily every copy of the item. For a newer snapshot,
+[refresh selected names](../../CONTRIBUTING.md#update-a-data-source) and use
+the same file for both commands:
+
+```sh
+pypoe data uniques agnar --snapshot candidate.json
+pypoe export unique Agnar --snapshot candidate.json
+```
+
 For other items and gems, get the default PoE 2 build once. The files go
 into `.cache/pypoe2/1.0.0.2.8`. If interrupted, restart `pypoe start`
 or repeat the download command. Both reuse verified files.

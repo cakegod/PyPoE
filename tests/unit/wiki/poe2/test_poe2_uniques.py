@@ -1,12 +1,15 @@
 """Fast tests for the offline unique page builder."""
 
+import json
 import os
 from argparse import Namespace
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 
 from PyPoE.wiki.poe2.uniques import UniquesParser
+from tools.release import fetch_unique_snapshot as snapshot
 from tools.release.fetch_unique_snapshot import fetch, parse_item, parse_list
 
 FIXTURE = Path(__file__).parent / "fixtures" / "poe2db_uniques.json"
@@ -82,3 +85,95 @@ def test_poe2db_html_parser_reads_page_and_list():
     assert data["flavour_text"] == "First line\nSecond line"
     assert data["drop_info"] == "Dropped by Test Boss"
     assert data["fetched_at"] == "2026-12-10T00:00:00+00:00"
+
+
+def test_named_refresh_merges_fresh_pages_without_recrawling(monkeypatch, tmp_path):
+    out = tmp_path / "candidate.json"
+    old = json.loads(FIXTURE.read_text())
+    monkeypatch.setattr(snapshot, "SNAPSHOT", FIXTURE)
+    cache = tmp_path / "cache"
+    (cache / "pages").mkdir(parents=True)
+    (cache / "Unique_item.html").write_text("stale list")
+    (cache / "pages" / "Test_Unique.html").write_text("stale item")
+    links = (HTML_FIXTURES / "list.html").read_text()
+    page = (HTML_FIXTURES / "page.html").read_text()
+    pages = {
+        snapshot.LIST_URL: links
+        + links.replace("Test_Unique", "Widowhail").replace("Test Unique", "Widowhail"),
+        "https://poe2db.tw/us/Test_Unique": page,
+        "https://poe2db.tw/us/Widowhail": page.replace("Test Unique", "Widowhail"),
+    }
+    requests = []
+
+    class Response(BytesIO):
+        headers = {"content-type": "text/html"}
+
+    def fetch_page(request, timeout):
+        requests.append(request.full_url)
+        return Response(pages[request.full_url].encode())
+
+    monkeypatch.setattr(snapshot.urllib.request, "urlopen", fetch_page)
+    options = ["--out", str(out), "--cache", str(cache), "--delay", "0"]
+    snapshot.main([*options, "--name", "Test Unique", "--name", "Test Unique"])
+    first = json.loads(out.read_text())
+    assert first["uniques"][:2] == old["uniques"]
+    snapshot.main([*options, "--name", "Widowhail"])
+    merged = json.loads(out.read_text())
+    assert merged["count"] == 3
+    assert merged["fetched_at"] == old["fetched_at"]
+    updated, untouched, added = merged["uniques"]
+    assert updated["name"] == "Widowhail" and updated["base_item"] == "Test Base"
+    assert updated["flavour_text"] == old["uniques"][0]["flavour_text"]
+    assert untouched == old["uniques"][1]
+    assert added == first["uniques"][2]
+    assert added["source_url"] == "https://poe2db.tw/us/Test_Unique"
+    assert added["flavour_text"] == ""
+    assert requests == [
+        snapshot.LIST_URL,
+        added["source_url"],
+        snapshot.LIST_URL,
+        updated["source_url"],
+    ]
+    assert (cache / "Unique_item.html").read_text() == "stale list"
+
+
+def test_named_refresh_never_replaces_output_on_failure(monkeypatch, tmp_path):
+    out = tmp_path / "candidate.json"
+    original = FIXTURE.read_bytes()
+    out.write_bytes(original)
+    links = (HTML_FIXTURES / "list.html").read_text()
+    page = (HTML_FIXTURES / "page.html").read_text()
+    options = ["--out", str(out), "--name", "Test Unique"]
+    pages = {snapshot.LIST_URL: links, "https://poe2db.tw/us/Test_Unique": page}
+    monkeypatch.setattr(snapshot, "fetch", lambda url, *_: (pages[url], "2026-12-13T00:00:00Z"))
+    with pytest.raises(SystemExit, match="found 0"):
+        snapshot.main([*options, "--name", "Absent"])
+    with pytest.raises(SystemExit):
+        snapshot.main(["--name", "Test Unique"])
+    with pytest.raises(SystemExit):
+        snapshot.main([*options, "--limit", "1"])
+    pages[snapshot.LIST_URL] = links + links.replace("Test_Unique", "Other_Page")
+    with pytest.raises(SystemExit, match="found 2"):
+        snapshot.main(options)
+    pages[snapshot.LIST_URL] = links.replace("Test_Unique", "Widowhail")
+    with pytest.raises(SystemExit, match="URL changed"):
+        snapshot.main(options)
+    pages[snapshot.LIST_URL] = links + links.replace("Test_Unique", "Widowhail").replace(
+        "Test Unique", "Widowhail"
+    )
+    pages["https://poe2db.tw/us/Widowhail"] = page.replace("Test Unique", "Widowhail")
+    pages["https://poe2db.tw/us/Test_Unique"] = page + page
+    with pytest.raises(SystemExit, match="could not be parsed"):
+        snapshot.main(["--name", "Widowhail", *options])
+    assert out.read_bytes() == original
+    out.write_text('{"schema_version": 2, "uniques": []}')
+    with pytest.raises(SystemExit, match="version 1"):
+        snapshot.main(options)
+    assert out.read_text() == '{"schema_version": 2, "uniques": []}'
+
+    invalid = json.loads(original)
+    invalid["uniques"][0]["flavour_text"] = []
+    out.write_text(json.dumps(invalid))
+    with pytest.raises(SystemExit, match="version 1"):
+        snapshot.main(options)
+    assert json.loads(out.read_text()) == invalid

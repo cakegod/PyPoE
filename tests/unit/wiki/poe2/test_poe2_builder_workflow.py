@@ -301,6 +301,54 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert not capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("class_id", "patch"),
+    [
+        ("Shield", "0.5.5.10"),
+        ("Buckler", "1.0.0.2.8"),
+        ("TowerShield", "1.0.0.2.8"),
+        ("Targe", "1.0.0.2.8"),
+        ("CrestShield", "1.0.0.2.8"),
+    ],
+)
+def test_shield_classes_keep_their_own_id_and_all_components(
+    tmp_path, monkeypatch, exporter_cli, item_context, class_id, patch
+):
+    shield = item_row("Fixture Shield", "Shield", class_id, drop_level=17)
+    context = item_context(shield, patch=patch)
+    skill = {"GemEffects": [{"GrantedEffect": {"Id": "ShieldBlockPlayer"}}]}
+    context.rr.add("ItemInherentSkills.dat64", {"BaseItemType": 0, "SkillsGranted": [skill]})
+    context.rr.add(
+        "AttributeRequirements.dat64", {"BaseItemType": 0, "ReqStr": 31, "ReqDex": 0, "ReqInt": 0}
+    )
+    context.rr.add(
+        "ArmourTypes.dat64",
+        {
+            "BaseItemType": 0,
+            "Armour": 87,
+            "Evasion": 0,
+            "EnergyShield": 0,
+            "IncreasedMovementSpeed": 0,
+        },
+    )
+    context.rr.add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26})
+    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+
+    result = exporter_cli("export", "item", shield["Name"], "--data-dir", tmp_path, "--quiet")
+    assert result.returncode == 0, result.stderr
+    fields = article_fields(result.stdout)
+    expected = {
+        "class_id": class_id,
+        "required_level": "17",
+        "required_strength": "31",
+        "armour_min": "87",
+        "armour_max": "87",
+        "block": "26",
+        "inherent_skill1_id": "ShieldBlockPlayer",
+    }
+    assert {key: fields.get(key) for key in expected} == expected
+
+
 def test_flask_export_joins_recovery_and_charges_to_the_same_base(
     tmp_path, monkeypatch, exporter_cli, item_context
 ):

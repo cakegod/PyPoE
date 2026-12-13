@@ -582,8 +582,10 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             ("Gloves", "Boots", "Body Armour", "Helmet", "Focus"),
             (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
         ),
-        "Shield": (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
-        "Buckler": (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
+        **dict.fromkeys(
+            ("Shield", "Buckler", "TowerShield", "Targe", "CrestShield"),
+            (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
+        ),
         **dict.fromkeys(
             (
                 "Claw",

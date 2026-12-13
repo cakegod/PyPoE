@@ -36,3 +36,9 @@ class TestDDSExtract:
         target.write_bytes(DDS_STUB)
         file_system = FileSystem(str(tmp_path))
         assert file_system.extract_dds(b"*reference.dds") == DDS_STUB
+
+    def test_reference_chain_can_change_only_case(self, tmp_path, monkeypatch):
+        file_system = FileSystem(str(tmp_path))
+        files = {"Icon.dds": b"*icon.dds", "icon.dds": DDS_STUB}
+        monkeypatch.setattr(file_system, "get_file", files.__getitem__)
+        assert file_system.extract_dds(b"*Icon.dds") == DDS_STUB

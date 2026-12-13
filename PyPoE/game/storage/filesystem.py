@@ -146,53 +146,29 @@ class FileSystem:
                 f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
             ) from None
 
+    def _dds_target(self, path: str) -> bytes:
+        """Follow aliases until a raw or Brotli-compressed texture is reached."""
+        seen = set()
+        # A loose directory can contain distinct files differing only in case.
+        while path not in seen:
+            seen.add(path)
+            data = self.get_file(path)
+            if data[:1] != b"*":
+                return data
+            path = data[1:].decode("utf-8")
+        raise ValueError(f"Cyclic DDS alias: {path}")
+
     def extract_dds(self, data: bytes) -> bytes:
-        """
-        Attempts to extract a .dds from the given data bytes.
-
-        .dds files in the content.ggpk may be compressed with brotli or may be
-        a reference to another .dds file.
-
-        This function will take of those kind of files accordingly and try to return
-        a file instead.
-        If any problems arise an error will be raised instead.
-
-        Parameters
-        ----------
-        data
-            The raw data to extract the dds from.
-
-        Returns
-        -------
-        bytes
-            the uncompressed, dereferenced .dds file data
-
-        Raises
-        -------
-        ValueError
-            If the file data contains a reference, but path_or_ggpk is not specified
-        TypeError
-            If the file data contains a reference, but path_or_ggpk is of invalid
-            type (i.e. not str or GGPKFile
-        ParserError
-            If the uncompressed size does not match the size in the header
-        brotli.error
-            If whatever bytes were read were not brotli compressed
-        """
-        # Already a DDS file, so return it
+        """Resolve DDS references and unpack compressed textures without converting pixels."""
+        if data[:1] == b"*":
+            data = self._dds_target(data[1:].decode("utf-8"))
         if data[:4] == b"DDS ":
             return data
-        # Is this a reference?
-        elif data[:1] == b"*":
-            path = data[1:].decode()
-            data = self.get_file(path)
-            return self.extract_dds(data)
-        else:
-            size = int.from_bytes(data[:4], "little")
-            dec = brotli.decompress(data[4:])
-            if len(dec) != size:
-                raise ParserError("Decompressed size does not match size in the header")
-            return dec
+        size = int.from_bytes(data[:4], "little")
+        dec = brotli.decompress(data[4:])
+        if len(dec) != size:
+            raise ParserError("Decompressed size does not match size in the header")
+        return dec
 
     def build_directory(self) -> FileSystemNode:
         """

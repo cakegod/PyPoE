@@ -13,6 +13,7 @@ from PyPoE.game.formats import translations
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.mods import ModParser
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
@@ -71,7 +72,9 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(monkeypatch, custom_fil
 
     assert len(result) == 1
     assert result[0].candidates[0].title == "Modifier:SwordImplicitFireDamage1"
-    text = " ".join(result[0].render().split())
-    assert "|stat1_id = local_weapon_implicit_hidden_%_base_damage_is_fire" in text
-    assert "Converted to" in text
-    assert "(Hidden)" in text
+    fields = ArticleTemplate.read(result[0].render(), "Mod").fields
+    assert fields["stat1_id"] == "local_weapon_implicit_hidden_%_base_damage_is_fire"
+    assert fields["stat1_min"] == fields["stat1_max"] == "100"
+    assert fields["stat_text"] == (
+        "100% of this Weapon's base Physical Damage Converted to Fire Damage (Hidden)"
+    )

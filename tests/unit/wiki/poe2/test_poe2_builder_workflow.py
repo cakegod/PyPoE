@@ -1,21 +1,18 @@
 from argparse import Namespace
-from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
-from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.settings import config
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.builders import release_jobs
-from PyPoE.wiki.poe2.page_results import PageResult
 
 
 class ItemRow(dict):
@@ -47,42 +44,48 @@ class Table(list):
             self.build_index(column)
 
 
-@pytest.fixture
-def item_data(tmp_path):
+def item_row(name, path, item_class, *, rowid=0, drop_level=14):
     item = ItemRow(
-        Name="Fixture Sceptre",
-        Id="Metadata/Items/Test/Sceptre",
-        ItemClass={"Id": "Sceptre"},
+        Name=name,
+        Id="Metadata/Items/Test/" + path,
+        ItemClass={"Id": item_class},
         Width=1,
         Height=3,
         FlavourText=None,
-        DropLevel=14,
-        InheritsFrom="Metadata/Items/Test/SceptreBase",
+        DropLevel=drop_level,
+        InheritsFrom="Metadata/Items/Test/Base",
         TagsKeys=[],
         Implicit_Mods=[],
     )
+    item.rowid = rowid
+    return item
+
+
+@pytest.fixture
+def item_context(tmp_path, dat_tables):
+    def make(*items, patch=None):
+        context = parser.DataContext(str(tmp_path), Language("English"), patch)
+        context.rr = dat_tables(context.specification)
+        context.rr["BaseItemTypes.dat64"] = Table(items)
+        context.rr.add("ItemInherentSkills.dat64")
+        context.it = {item["Id"] + ".it": {} for item in items}
+        context.quantifiers = {}
+        return context
+
+    return make
+
+
+@pytest.fixture
+def item_data(item_context, request):
+    item = item_row("Fixture Sceptre", "Sceptre", "Sceptre")
+    context = item_context(item, patch=getattr(request, "param", None))
     effect = ItemRow(Id="FixtureSpellPlayer")
-    spirit = DatRecord(
-        SimpleNamespace(
-            file_name="ItemSpirit.dat64",
-            table_columns={"SpiritGranted": {"index": 0}},
-            specification=TableSpec(),
-        ),
-        0,
+    context.rr.add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": 0})
+    context.rr.add(
+        "ItemInherentSkills.dat64",
+        {"BaseItemType": 0, "SkillsGranted": [{"GemEffects": [{"GrantedEffect": effect}]}]},
     )
-    spirit.append(0)
-    context = parser.DataContext(str(tmp_path), Language("English"))
-    context.file_system = FileSystem(str(tmp_path))
-    context.rr = {
-        "BaseItemTypes.dat64": Table([item]),
-        "ItemSpirit.dat64": Table(BaseItemType={0: [spirit]}),
-        "ItemInherentSkills.dat64": Table(
-            BaseItemType={0: [{"SkillsGranted": [{"GemEffects": [{"GrantedEffect": effect}]}]}]}
-        ),
-        "GrantedEffectsPerLevel.dat64": Table([{"GrantedEffect": effect, "Level": 40}]),
-    }
-    context.it = {item["Id"] + ".it": {}}
-    context.quantifiers = {}
+    context.rr.add("GrantedEffectsPerLevel.dat64", {"GrantedEffect": effect, "Level": 40})
     return context
 
 
@@ -115,7 +118,18 @@ def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsy
     assert "|flavour_text = ''Aim true.''" in result
 
 
-def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("item_data", "required_intelligence"),
+    [("0.5.5.10", None), ("1.0.0.1", "18")],
+    indirect=["item_data"],
+)
+def test_single_and_batch_item_builders_render_same_page(
+    tmp_path, monkeypatch, item_data, required_intelligence, exporter_cli
+):
+    item_data.rr.add(
+        "AttributeRequirements.dat64",
+        {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
+    )
     job = release_jobs()[0]
     command = batch.AllCommandHandler([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
@@ -125,25 +139,21 @@ def test_single_and_batch_item_builders_render_same_page(item_data, tmp_path, mo
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]
     item_data.rr["BaseItemTypes.dat"] = item_data.rr["BaseItemTypes.dat64"]
     target = tmp_path / "item.wiki"
-    assert main_cli(["export", "item", "--rows", "0", "1", "-o", str(target)]) == 0
-    single = target.read_text().rstrip("\n")
+    result = exporter_cli("export", "item", "--rows", "0", "1", "-o", target)
+    assert result.returncode == 0, result.stderr
+    single = target.read_text(encoding="utf-8").rstrip("\n")
 
-    rendered = []
-    original_render = PageResult.render
-
-    def record_render(result, *args, **kwargs):
-        text = original_render(result, *args, **kwargs)
-        rendered.append(text)
-        return text
-
-    monkeypatch.setattr(PageResult, "render", record_render)
-    assert command.run(Namespace(wiki_titles=None, fail_fast=True)) == 0
-    assert rendered == [single]
-    normalized = " ".join(single.split())
-    assert "|spirit = 0" in normalized
-    assert "|inherent_skill1_id = FixtureSpellPlayer" in normalized
-    assert "|inherent_skill1_max_level = 20" in normalized
-    assert "inherent_skill1_min_level" not in normalized
+    output = tmp_path / "batch"
+    assert command.run(Namespace(wiki_titles=None, fail_fast=True, output_dir=output)) == 0
+    [page] = output.glob("*.wiki")
+    assert page.read_text(encoding="utf-8") == single
+    fields = article_fields(single)
+    assert fields["spirit"] == "0"
+    assert fields["inherent_skill1_id"] == "FixtureSpellPlayer"
+    assert fields["inherent_skill1_max_level"] == "20"
+    assert "inherent_skill1_min_level" not in fields
+    assert fields.get("required_intelligence") == required_intelligence
+    assert not fields.keys() & {"required_strength", "required_dexterity"}
 
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
@@ -207,7 +217,6 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
 
 
 def test_uncut_gem_inventory_round_trips_without_progression(item_data):
-    from PyPoE.wiki.poe2.article import article_fields
     from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
     from PyPoE.wiki.poe2.publishing.article_review import review_article
 
@@ -290,3 +299,118 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     # A local choice must never become an automatic wiki page title.
     assert main_cli(["export", "item", "--all", *options]) == 1
     assert not capsys.readouterr().out
+
+
+def test_flask_export_joins_recovery_and_charges_to_the_same_base(
+    tmp_path, monkeypatch, exporter_cli, item_context
+):
+    life = item_row("Fixture Life Flask", "LifeFlask", "LifeFlask", drop_level=16)
+    mana = item_row("Fixture Mana Flask", "ManaFlask", "ManaFlask", rowid=1, drop_level=23)
+    item_data = item_context(life, mana)
+    item_data.rr.add(
+        "Flasks.dat64",
+        # Recovery is keyed by numeric BaseItemTypes row; order is deliberately reversed.
+        {
+            "BaseItemType": 1,
+            "LifePerUse": 0,
+            "ManaPerUse": 240,
+            "RecoveryTime": 50,
+            "UtilityBuff": [],
+        },
+        {
+            "BaseItemType": 0,
+            "LifePerUse": 300,
+            "ManaPerUse": 0,
+            "RecoveryTime": 40,
+            "UtilityBuff": [],
+        },
+    )
+    item_data.rr.add(
+        "ComponentCharges.dat64",
+        # Charges have a string metadata key, not a row number.
+        {"BaseItemTypesKey": life["Id"], "MaxCharges": 70, "PerCharge": 7},
+        {"BaseItemTypesKey": mana["Id"], "MaxCharges": 75, "PerCharge": 5},
+    )
+    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+
+    for item, recovery, duration, maximum, per_use in (
+        (life, {"flask_life": "300"}, "4", "70", "7"),
+        (mana, {"flask_mana": "240"}, "5", "75", "5"),
+    ):
+        result = exporter_cli("export", "item", item["Name"], "--data-dir", tmp_path, "--quiet")
+        assert result.returncode == 0, result.stderr
+        fields = article_fields(result.stdout)
+        assert fields["metadata_id"] == item["Id"]
+        assert fields["class_id"] == item["ItemClass"]["Id"]
+        assert {k: fields[k] for k in ("flask_life", "flask_mana") if k in fields} == recovery
+        assert fields["flask_duration"] == duration
+        assert fields["charges_max"] == maximum
+        assert fields["charges_per_use"] == per_use
+
+
+def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon(
+    tmp_path, monkeypatch, exporter_cli, item_context
+):
+    valid = item_row("Valid Crossbow", "ValidCrossbow", "Crossbow")
+    duplicate = item_row("Ambiguous Crossbow", "AmbiguousCrossbow", "Crossbow", rowid=1)
+    item_data = item_context(valid, duplicate)
+    weapon = {
+        "CritChance": 700,
+        "Speed": 1250,
+        "DamageMin": 12,
+        "DamageMax": 35,
+        "RangeMax": 120,
+        "ReloadTime": 850,
+    }
+    item_data.rr.add(
+        "WeaponTypes.dat64",
+        {"BaseItemType": 1, **weapon},
+        {"BaseItemType": 0, **weapon},
+        weapon | {"BaseItemType": 1, "DamageMax": 100},
+    )
+    item_data.rr.add(
+        "AttributeRequirements.dat64",
+        {"BaseItemType": 0, "ReqStr": 5, "ReqDex": 23, "ReqInt": 0},
+        {"BaseItemType": 1, "ReqStr": 1, "ReqDex": 2, "ReqInt": 0},
+    )
+    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    options = ["--data-dir", str(tmp_path)]
+
+    result = exporter_cli("export", "item", "--all", *options)
+    assert result.returncode == 0, result.stderr
+    fields = article_fields(result.stdout)
+    assert "Multiple WeaponTypes.dat64 matches found for " + duplicate["Id"] in result.stderr
+    expected = {
+        "metadata_id": valid["Id"],
+        "attack_speed": "0.8",
+        "critical_strike_chance": "7",
+        "physical_damage_min": "12",
+        "physical_damage_max": "35",
+        "reload_time": "0.85",
+        "weapon_range": "12",
+        "required_strength": "5",
+        "required_dexterity": "23",
+    }
+    assert {key: fields.get(key) for key in expected} == expected
+    assert "required_intelligence" not in fields
+
+    dest = tmp_path / "existing.wiki"
+    dest.write_text("unchanged", encoding="utf-8")
+    assert exporter_cli("export", "item", duplicate["Name"], "-o", dest, *options).returncode == 1
+    assert dest.read_text(encoding="utf-8") == "unchanged"
+
+
+def test_belt_adds_charm_slots_once_without_mutating_the_client_row(item_context):
+    belt = item_row("Fixture Belt", "Belt", "Belt")
+    belt["Implicit_Mods"] = [{"Id": "LocalBeltImplicitResistance"}]
+    item_data = item_context(belt)
+    item_data.rr.add("Mods.dat64", {"Id": "BeltImplicitCharmSlots3"})
+    source, args = release_jobs()[0].open(item_data)
+
+    for _ in range(2):
+        [page] = source.export(args, [belt])
+        fields = article_fields(page.render())
+        assert fields["implicit1"] == "BeltImplicitCharmSlots3"
+        assert fields["implicit2"] == "LocalBeltImplicitResistance"
+        assert "implicit3" not in fields
+    assert belt["Implicit_Mods"] == [{"Id": "LocalBeltImplicitResistance"}]

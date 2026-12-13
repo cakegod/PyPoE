@@ -1,0 +1,163 @@
+"""Map export cases that don't require an installed game."""
+
+from argparse import Namespace
+from types import SimpleNamespace
+
+import pytest
+
+from PyPoE.wiki.poe1.maps import MapItemLegacyWikiCondition, MapKeyWikiCondition, MapsParser
+
+
+@pytest.fixture
+def parser():
+    return object.__new__(MapsParser)
+
+
+@pytest.mark.parametrize(
+    ("mode", "item_id", "tier", "color", "composite"),
+    [
+        ("legacy", "example", 1, False, False),
+        ("series", "example", 12, True, True),
+        ("series", "Metadata/Items/Maps/MapWorldsSynthesisedWorld", 12, False, False),
+        ("map_key", "example", 16, False, True),
+        ("map_key", "Metadata/Items/Maps/MapKeyVaalTemple", 16, False, False),
+    ],
+)
+@pytest.mark.parametrize("store_images", [True, False])
+def test_map_export(
+    parser, monkeypatch, tmp_path, mode, item_id, tier, color, composite, store_images
+):
+    parser.parsed_args = Namespace(store_images=store_images)
+    parser.lang = "English"
+    parser._img_path = tmp_path
+
+    series = {"Id": "Sample", "Name": "Sample Series"}
+    item = {"Id": item_id, "Name": "Example"}
+    if store_images:
+        item["ItemVisualIdentity"] = {"DDSFile": "example.dds"}
+    missing_icon = {"Id": "missing", "Name": "Missing"}
+    if store_images:
+        missing_icon["ItemVisualIdentity"] = {"DDSFile": ""}
+    events = []
+    tablets = {"Base": None}
+
+    def file_data(path):
+        events.append(("read", path))
+        return b"dds"
+
+    def write_dds(**kwargs):
+        assert kwargs["parsed_args"] is parser.parsed_args
+        events.append(("write", kwargs["out_path"], kwargs["data"], kwargs["process"]))
+
+    def icon_process(*args):
+        events.append(("process", *args))
+        return "icon processor"
+
+    parser.file_system = SimpleNamespace(get_file=file_data)
+    monkeypatch.setattr(parser, "_image_init", lambda args: events.append(("init", args)))
+    monkeypatch.setattr(
+        parser, "_get_map_tablet_images", lambda row: events.append(("tablets", row)) or tablets
+    )
+    monkeypatch.setattr(parser, "_get_map_icon_process", icon_process)
+    monkeypatch.setattr(parser, "_write_dds", write_dds)
+    monkeypatch.setattr(parser, "_process_base_item_type", lambda *_: None)
+    if mode == "map_key":
+        export = parser._export_map_keys
+        key = {"BaseItemType": item}
+        if store_images:
+            key["MapTier"] = 16
+        parser.rr = {
+            "MapKeys.dat64": [
+                key,
+                {"BaseItemType": missing_icon},  # No icon means no extra MapTier read.
+                {"BaseItemType": {"Id": "skipped", "Name": "Skipped"}},
+            ],
+        }
+        monkeypatch.setattr(parser, "_in_skip_list", lambda item: item["Id"] == "skipped")
+        monkeypatch.setattr(
+            parser, "_type_map_key", lambda data, _: data.update(map_tier=16, map_area_level=83)
+        )
+        expected_title = "Example"
+        expected_type = MapKeyWikiCondition
+    else:
+        export = parser._export_legacy_maps
+        legacy_rows = [
+            {"BaseItemTypesKey": item, "Tier": 1, "Unique_WorldAreasKey": {"Id": "unique"}},
+            {"BaseItemTypesKey": missing_icon, "Tier": 1, "Unique_WorldAreasKey": None},
+            {"BaseItemTypesKey": {"Id": "duplicate", "Name": "Duplicate"}, "Tier": 1},
+        ]
+        monkeypatch.setattr(parser, "_is_legacy_series", lambda _: mode == "legacy")
+        monkeypatch.setattr(parser, "_get_maps_in_series", lambda _: legacy_rows)
+        monkeypatch.setattr(parser, "_get_map_series_tier", lambda *_: 12)
+        monkeypatch.setattr(parser, "_type_map", lambda *_: None)
+        monkeypatch.setattr(
+            parser,
+            "_process_name_conflicts",
+            lambda _, row, _lang: None if row["Id"] == "duplicate" else row["Name"] + " page",
+        )
+        expected_title = "Map:Example page"
+        expected_type = MapItemLegacyWikiCondition
+
+    if store_images:
+        with pytest.warns(UserWarning, match='Missing inventory icon for "Missing"'):
+            result = export(series)
+    else:
+        result = export(series)
+
+    assert [page["out_file"] for page in result] == ["map_Example.txt", "map_Missing.txt"]
+    page = result[0]
+    assert isinstance(page["text"], expected_type)
+    assert page["wiki_page"] == [{"page": expected_title, "condition": page["text"]}]
+    is_skipped = item_id in parser._MAPS_TO_SKIP_COMPOSITING
+    icon_name = "Example" if is_skipped else "Example (Sample Series)"
+    icon_field = "inventory_icon" if is_skipped else "map_series_icon"
+    fields = page["text"].data
+    assert (fields["map_tier"], fields["map_area_level"]) == (tier, 67 + tier)
+    assert fields["map_series"] == "Sample Series"
+    assert fields[icon_field] == icon_name
+    if mode != "map_key":
+        assert fields["unique_map_area_level"] == 67 + tier
+        assert fields["drop_level"] == (58 if tier == 1 else 66 + tier)
+    if not store_images:
+        assert events == []
+        return
+    prefix = [("init", parser.parsed_args)]
+    if mode != "legacy":
+        prefix.append(("tablets", series))
+    assert events == [
+        *prefix,
+        ("read", "example.dds"),
+        ("process", tier, item, color, composite, None if mode == "legacy" else tablets),
+        ("write", str(tmp_path / f"{icon_name} inventory icon.dds"), b"dds", "icon processor"),
+    ]
+
+
+def test_map_series_tier_checks_index_and_reads_base_item_only_for_overrides(parser, monkeypatch):
+    class Row(dict):
+        rowid = 42
+
+    monkeypatch.setattr(parser, "_MAP_SERIES_TIERS_OVERRIDE", {"Override": {"example": 0}})
+    index = {42: {"OrdinaryTier": 0, "OverrideTier": 12}}
+    lookups = []
+
+    def index_for(table, column):
+        lookups.append((table, column))
+        return index
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
+
+    assert parser._get_map_series_tier(Row(), {"Id": "Ordinary"}) == 0
+    assert (
+        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "example"}), {"Id": "Override"})
+        == 0
+    )
+    assert (
+        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "other"}), {"Id": "Override"}) == 12
+    )
+    # A missing row wins even if a series would override its tier.
+    index.clear()
+    assert (
+        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "example"}), {"Id": "Override"})
+        == 0
+    )
+    assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 4

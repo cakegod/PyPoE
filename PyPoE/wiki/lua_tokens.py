@@ -3,6 +3,31 @@
 import re
 from collections.abc import Mapping
 
+_LUA_KEYWORDS = frozenset(
+    "and break do else elseif end false for function goto if in local nil not or repeat "
+    "return then true until while".split()
+)
+
+
+def _quoted(text: str, quote: str) -> str:
+    text = text.replace("\\", "\\\\").replace(quote, "\\" + quote)
+    return quote + text.replace("\n", r"\n").replace("\r", r"\r") + quote
+
+
+def module_key(key: object, quote: str) -> str:
+    """Only portable Lua identifiers can be used as bare table keys."""
+    text = str(key)
+    if text.isascii() and text.isidentifier() and text not in _LUA_KEYWORDS:
+        return text
+    return f"[{_quoted(text, quote)}]"
+
+
+def module_string(text: str, quote: str, *, br: bool) -> str:
+    """Apply wiki line breaks to display values, never to lookup keys."""
+    if br:
+        text = text.replace("\n", "<br>")
+    return _quoted(text.replace("\r", ""), quote)
+
 
 def format_template_module(fields: Mapping[str, object]) -> str:
     """Export template arguments as strings in a loadable Lua 5.1 data module."""

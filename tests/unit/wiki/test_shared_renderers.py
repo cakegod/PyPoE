@@ -64,6 +64,20 @@ def test_template_lua_executes_and_returns_literal_fields(tmp_path, lua):
     subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
 
 
+@pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
+def test_lua_data_module_round_trips_lookup_keys_and_values(module, tmp_path, lua):
+    labels = ("end", "Dextérité", "l'arc", 'a"b', r"Path\new\tag")
+    text = module.LuaFormatter.format_module({key: key for key in labels})
+    (tmp_path / "lookup.lua").write_text(text, encoding="utf-8")
+    # Lua long strings don't interpret the escapes we're testing.
+    checks = ["local rows = dofile('lookup.lua')"]
+    for key in labels:
+        literal = f"[=[{key}]=]"
+        checks.append(f"assert(rows[ {literal} ] == {literal})")
+    (tmp_path / "check.lua").write_text("\n".join(checks), encoding="utf-8")
+    subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
+
+
 @pytest.fixture
 def texture():
     image = Image.new("RGBA", (2, 1))

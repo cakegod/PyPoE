@@ -8,6 +8,7 @@ from functools import partial
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
+from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
 
@@ -20,9 +21,7 @@ class LuaFormatter:
 
     @classmethod
     def format_key(self, key):
-        if not isinstance(key, str):
-            key = str(key)
-        return key if key.isidentifier() else '["%s"]' % key
+        return module_key(key, '"')
 
     @classmethod
     def format_value(self, value, indent=2, newline=True, br=True):
@@ -52,9 +51,7 @@ class LuaFormatter:
             outer = "\t" * (indent - 1)
             return "%s{\n%s\n%s}" % (outer, "\n".join(fields), outer)
         if isinstance(value, str):
-            value = (
-                value.replace('"', '\\"').replace("\n", "<br>" if br else "\\n").replace("\r", "")
-            )
+            return module_string(value, '"', br=br)
         return '"%s"' % value
 
 

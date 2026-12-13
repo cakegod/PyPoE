@@ -322,7 +322,7 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
 def make_catalog(wiki, root, build="1.0.0.2.5"):
     catalog = Catalog(root / "datasets", build)
     for name in ("One", "Two"):
-        digest = catalog.store('{"' + name + '"}')
+        digest = catalog.store('{\n"' + name + '"}')
         catalog.tables[name] = Dataset(name, digest, 1, "", build)
     wiki.inventory = release_inventory.Inventory(catalog=catalog)
     return catalog
@@ -334,6 +334,37 @@ def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(w
     assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
     assert run(tmp_path, "--only", "data", "--create") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["create"] == 3
+    assert not wiki.writes and not wiki.login.called
+
+
+@pytest.mark.parametrize("damage", ["same-size", "bad-utf8", "line-endings"])
+def test_catalog_preview_rejects_a_changed_local_shard(wiki, tmp_path, capsys, damage):
+    catalog = make_catalog(wiki, tmp_path)
+    digest = catalog.tables["Two"].digest
+    path = catalog.shards[digest]
+    original = path.read_bytes()
+    altered = {
+        "same-size": original.replace(b"Two", b"Six"),
+        "bad-utf8": b"\xff",
+        "line-endings": original.replace(b"\n", b"\r\n"),
+    }
+    path.write_bytes(altered[damage])
+
+    flags = ("--only", "data", "--create")
+    assert run(tmp_path, *flags) == 1
+    assert "--publish" not in capsys.readouterr().out
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    titles = {json.loads(row)["title"] for row in plan.read_text().splitlines()}
+    assert DATA_ROOT + digest not in titles and CATALOG not in titles
+    tasks = map(json.loads, plan.with_name("todos.jsonl").read_text().splitlines())
+    by_title = {t["title"]: t for t in tasks}
+    error = by_title[DATA_ROOT + digest]
+    assert error["status"] == "error" and "SHA-256" in error["reason"]
+    assert by_title[CATALOG]["status"] == "blocked"
+
+    path.write_bytes(original)
+    assert run(tmp_path, *flags) == 0
+    assert reports(tmp_path)[-1]["counts"]["data"] == {"create": 3}
     assert not wiki.writes and not wiki.login.called
 
 

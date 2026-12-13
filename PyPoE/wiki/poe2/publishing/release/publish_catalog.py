@@ -1,6 +1,7 @@
 """Stage immutable Scribunto pages before switching the site's table index."""
 
 from dataclasses import replace
+from hashlib import sha256
 
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, FORMAT, Catalog, read_manifest
 from PyPoE.wiki.poe2.publishing.release.log import Change
@@ -37,8 +38,17 @@ def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
                     raise ValueError(f"Existing data does not match its hash at {title}")
                 log.note("data", "current", title, revision=base.revision)
                 continue
-            text = catalog.shards[digest].read_text(encoding="utf-8")
-            change = Change("data", base, text)
+            # Verify the exact bytes we will propose, before decoding or normalizing newlines.
+            payload = catalog.shards[digest].read_bytes()
+            if sha256(payload).hexdigest() != digest:
+                log.note(
+                    "data",
+                    "error",
+                    title,
+                    "Generated module does not match its SHA-256. Regenerate the catalog.",
+                )
+                return False
+            change = Change("data", base, payload.decode("utf-8"))
             if not log.propose(change):
                 return False
             changes.append(change)

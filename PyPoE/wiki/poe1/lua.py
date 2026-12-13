@@ -15,85 +15,78 @@ from PyPoE.wiki.poe1.publisher import ExporterResult
 class LuaFormatter:
     @classmethod
     def format_module(self, data, indent=0, newline=True, br=True):
-        out = []
-        out.append(
-            "local data = %s" % self.format_value(data, indent=indent + 1, newline=newline, br=br)
-        )
-        out.append("\n")
-        out.append("return data")
-
-        return "".join(out)
+        value = self.format_value(data, indent=indent + 1, newline=newline, br=br)
+        return f"local data = {value}\nreturn data"
 
     @classmethod
     def format_key(self, key):
         if not isinstance(key, str):
             key = str(key)
-
-        if not key.isidentifier():
-            return '["%s"]' % key
-
-        return key
+        return key if key.isidentifier() else '["%s"]' % key
 
     @classmethod
     def format_value(self, value, indent=2, newline=True, br=True):
         if isinstance(value, (int, float)):
-            if isinstance(value, bool):
-                return str(value).lower()
-            return str(value)
-        elif isinstance(value, (tuple, set, list)):
-            values = []
-            for v in value:
-                values.append(self.format_value(v, indent=indent + 1, newline=newline, br=br))
-            if newline:
-                join = ",\n"
-            else:
-                join = ", "
-            return "{%s}" % (join.join(values))
-        elif isinstance(value, dict):
-            values = []
-            if newline:
-                fmt = "%s%%s = %%s, " % ("\t" * indent)
-            else:
-                fmt = "%s = %s"
-            for k, v in value.items():
-                values.append(
-                    fmt
-                    % (
-                        self.format_key(k),
-                        self.format_value(v, indent=indent + 1, newline=newline, br=br),
-                    )
+            return str(value).lower() if isinstance(value, bool) else str(value)
+        if isinstance(value, (tuple, set, list)):
+            separator = ",\n" if newline else ", "
+            values = [
+                self.format_value(v, indent=indent + 1, newline=newline, br=br) for v in value
+            ]
+            return "{%s}" % separator.join(values)
+        if isinstance(value, dict):
+            pad = "\t" * indent if newline else ""
+            suffix = ", " if newline else ""
+            fields = [
+                "%s%s = %s%s"
+                % (
+                    pad,
+                    self.format_key(k),
+                    self.format_value(v, indent=indent + 1, newline=newline, br=br),
+                    suffix,
                 )
-
-            if newline:
-                fmt = "%(indent)s{\n%%s\n%(indent)s}" % {
-                    "indent": "\t" * (indent - 1),
-                }
-                join = "\n"
-            else:
-                fmt = "{%s}"
-                join = ""
-
-            return fmt % join.join(values)
-        elif isinstance(value, str):
-            return '"%s"' % value.replace('"', '\\"').replace(
-                "\n", "<br>" if br else "\\n"
-            ).replace("\r", "")
-        else:
-            return '"%s"' % value
+                for k, v in value.items()
+            ]
+            if not newline:
+                return "{%s}" % "".join(fields)
+            outer = "\t" * (indent - 1)
+            return "%s{\n%s\n%s}" % (outer, "\n".join(fields), outer)
+        if isinstance(value, str):
+            value = (
+                value.replace('"', '\\"').replace("\n", "<br>" if br else "\\n").replace("\r", "")
+            )
+        return '"%s"' % value
 
 
-def _add_modules(result, data, page, message, *, file_prefix="", extra_pages=()):
-    """Add one formatted Lua module for each key in ``data``."""
+def _add_module(result, data, title, out_file, message, *, data_pages=None, br=True):
+    wiki_page = {"page": f"Module:{title}", "condition": None}
+    if data_pages is not None:
+        wiki_page["data_pages"] = data_pages
+    result.add_result(
+        text=LuaFormatter.format_module(data, br=br),
+        out_file=out_file,
+        wiki_page=[wiki_page],
+        wiki_message=message,
+    )
+
+
+def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
+    """Build the result for an exporter whose tables are subpages of one module."""
+    result = ExporterResult()
     for key, module_data in data.items():
-        wiki_page = {"page": f"Module:{page}/{key}", "condition": None}
-        if extra_pages:
-            wiki_page["data_pages"] = [item % key for item in extra_pages]
-        result.add_result(
-            text=LuaFormatter.format_module(module_data),
-            out_file=f"{file_prefix}{key}.lua",
-            wiki_page=[wiki_page],
-            wiki_message=message,
+        _add_module(
+            result,
+            module_data,
+            f"{page}/{key}",
+            f"{file_prefix}{key}.lua",
+            f"{page} data exporter",
+            data_pages=[item % key for item in extra_pages] if extra_pages else None,
         )
+    return result
+
+
+def _project_table(reader, table, columns):
+    return [project(row, columns) for row in reader[table]]
 
 
 class MinimapIconsParser(parser.BaseParser):
@@ -111,9 +104,7 @@ class MinimapIconsParser(parser.BaseParser):
             # Lua starts offsets at 1
             data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
 
-        r = ExporterResult()
-        _add_modules(r, data, "Minimap", "Minimap data exporter")
-        return r
+        return _lua_modules(data, "Minimap")
 
 
 class OTStatsParser(parser.BaseParser):
@@ -166,16 +157,12 @@ class OTStatsParser(parser.BaseParser):
                     )
                 )
 
-            r.add_result(
-                text=LuaFormatter.format_module(stats),
-                out_file="%s_stats.lua" % data["fn"],
-                wiki_page=[
-                    {
-                        "page": "Module:Data tables/%s_stats" % data["fn"],
-                        "condition": None,
-                    }
-                ],
-                wiki_message="OT stats exporter",
+            _add_module(
+                r,
+                stats,
+                f"Data tables/{data['fn']}_stats",
+                f"{data['fn']}_stats.lua",
+                "OT stats exporter",
             )
 
         return r
@@ -234,9 +221,7 @@ class BestiaryParser(parser.BaseParser):
                     }
                 )
 
-        r = ExporterResult()
-        _add_modules(r, data, "Bestiary", "Bestiary data exporter", file_prefix="bestiary_")
-        return r
+        return _lua_modules(data, "Bestiary", file_prefix="bestiary_")
 
 
 class BlightParser(parser.BaseParser):
@@ -299,9 +284,7 @@ class BlightParser(parser.BaseParser):
             per_level = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")[row]
             row_data["cost"] = per_level[0]["Cost"]
 
-        r = ExporterResult()
-        _add_modules(r, data, "Blight", "Blight data exporter")
-        return r
+        return _lua_modules(data, "Blight")
 
 
 class DelveParser(parser.BaseParser):
@@ -349,21 +332,17 @@ class DelveParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "delve_level_scaling": [],
-            "delve_resources_per_level": [],
+            "delve_level_scaling": _project_table(
+                self.rr, "DelveLevelScaling.dat64", self._DELVE_LEVEL_SCALING_COLUMN_MAP
+            ),
+            "delve_resources_per_level": _project_table(
+                self.rr, "DelveResourcePerLevel.dat64", self._DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP
+            ),
             "delve_upgrades": [],
             "delve_upgrade_stats": [],
             "fossils": [],
             "fossil_weights": [],
         }
-
-        for row in self.rr["DelveLevelScaling.dat64"]:
-            data["delve_level_scaling"].append(project(row, self._DELVE_LEVEL_SCALING_COLUMN_MAP))
-
-        for row in self.rr["DelveResourcePerLevel.dat64"]:
-            data["delve_resources_per_level"].append(
-                project(row, self._DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP)
-            )
 
         for row in self.rr["DelveUpgrades.dat64"]:
             row_data = project(row, self._DELVE_UPGRADES_COLUMN_MAP)
@@ -394,9 +373,7 @@ class DelveParser(parser.BaseParser):
                     }
                     data["fossil_weights"].append(weight_data)
 
-        r = ExporterResult()
-        _add_modules(r, data, "Delve", "Delve data exporter")
-        return r
+        return _lua_modules(data, "Delve")
 
 
 class HarvestTagHandler(parser.TagHandler):
@@ -450,15 +427,11 @@ class HarvestParser(parser.BaseParser):
             for lf_type, lf_cost in row["Lifeforce"]:
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
 
-        r = ExporterResult()
-        _add_modules(
-            r,
+        return _lua_modules(
             data,
             "Harvest",
-            "Harvest data exporter",
             extra_pages=("Template:Harvest/cargo/%s/store_data_1",),
         )
-        return r
 
 
 class HeistParser(parser.BaseParser):
@@ -485,18 +458,14 @@ class HeistParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "heist_areas": [],
-            "heist_jobs": [],
+            "heist_areas": _project_table(
+                self.rr, "HeistAreas.dat64", self._HEIST_AREAS_COLUMN_MAP
+            ),
+            "heist_jobs": _project_table(self.rr, "HeistJobs.dat64", self._HEIST_JOBS_COLUMN_MAP),
             "heist_npcs": [],
             "heist_npc_skills": [],
             "heist_npc_stats": [],
         }
-
-        for row in self.rr["HeistAreas.dat64"]:
-            data["heist_areas"].append(project(row, self._HEIST_AREAS_COLUMN_MAP))
-
-        for row in self.rr["HeistJobs.dat64"]:
-            data["heist_jobs"].append(project(row, self._HEIST_JOBS_COLUMN_MAP))
 
         for row in self.rr["HeistNPCs.dat64"]:
             row_data = project(row, self._HEIST_NPCS_COLUMN_MAP)
@@ -529,9 +498,7 @@ class HeistParser(parser.BaseParser):
                     )
                 )
 
-        r = ExporterResult()
-        _add_modules(r, data, "Heist", "Heist data exporter")
-        return r
+        return _lua_modules(data, "Heist")
 
 
 class PantheonParser(parser.BaseParser):
@@ -587,9 +554,7 @@ class PantheonParser(parser.BaseParser):
                     }
                     data["pantheon_stats"].append(stat_data)
 
-        r = ExporterResult()
-        _add_modules(r, data, "Pantheon", "Pantheon data exporter")
-        return r
+        return _lua_modules(data, "Pantheon")
 
 
 class SynthesisParser(parser.BaseParser):
@@ -611,21 +576,15 @@ class SynthesisParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "synthesis_areas": [],
-            "synthesis_global_mods": [],
+            "synthesis_areas": _project_table(
+                self.rr, "SynthesisAreas.dat64", self._SYNTHESIS_AREAS_COLUMN_MAP
+            ),
+            "synthesis_global_mods": _project_table(
+                self.rr, "SynthesisGlobalMods.dat64", self._SYNTHESIS_GLOBAL_MODS_COLUMN_MAP
+            ),
         }
 
-        for row in self.rr["SynthesisAreas.dat64"]:
-            data["synthesis_areas"].append(project(row, self._SYNTHESIS_AREAS_COLUMN_MAP))
-
-        for row in self.rr["SynthesisGlobalMods.dat64"]:
-            data["synthesis_global_mods"].append(
-                project(row, self._SYNTHESIS_GLOBAL_MODS_COLUMN_MAP)
-            )
-
-        r = ExporterResult()
-        _add_modules(r, data, "Synthesis", "Synthesis data exporter")
-        return r
+        return _lua_modules(data, "Synthesis")
 
 
 class MonsterParser(parser.BaseParser):
@@ -695,28 +654,23 @@ class MonsterParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "monster_types": [],
-            "monster_resistances": [],
-            "monster_base_stats": [],
+            "monster_types": _project_table(
+                self.rr, "MonsterTypes.dat64", self._MONSTER_TYPES_COLUMN_MAP
+            ),
+            "monster_resistances": _project_table(
+                self.rr, "MonsterResistances.dat64", self._MONSTER_RESISTANCES_COLUMN_MAP
+            ),
+            "monster_base_stats": _project_table(
+                self.rr, "DefaultMonsterStats.dat64", self._MONSTER_BASE_STATS_COLUMN_MAP
+            ),
             "monster_map_multipliers": [],
             "monster_life_scaling": [],
         }
 
-        for row in self.rr["MonsterTypes.dat64"]:
-            data["monster_types"].append(project(row, self._MONSTER_TYPES_COLUMN_MAP))
-
-        for row in self.rr["MonsterResistances.dat64"]:
-            data["monster_resistances"].append(project(row, self._MONSTER_RESISTANCES_COLUMN_MAP))
-
-        for row in self.rr["DefaultMonsterStats.dat64"]:
-            data["monster_base_stats"].append(project(row, self._MONSTER_BASE_STATS_COLUMN_MAP))
-
         for key, tables in self._ENUM_DATA.items():
             data[key] = merge_rows(self.rr, tables, required=True)
 
-        r = ExporterResult()
-        _add_modules(r, data, "Monster", "Monster data exporter")
-        return r
+        return _lua_modules(data, "Monster")
 
 
 class CraftingBenchParser(parser.BaseParser):
@@ -781,9 +735,7 @@ class CraftingBenchParser(parser.BaseParser):
                 }
                 data["crafting_bench_options_costs"].append(costs_data)
 
-        r = ExporterResult()
-        _add_modules(r, data, "Crafting bench", "Crafting bench data exporter")
-        return r
+        return _lua_modules(data, "Crafting bench")
 
 
 class MonsterPackParser(parser.BaseParser):
@@ -868,16 +820,8 @@ class MonsterPackParser(parser.BaseParser):
             ("Necropolis_packs", necro_data),
             ("Necropolis_pack_lookup", ember_data),
         ]:
-            r.add_result(
-                text=LuaFormatter.format_module(data, br=False),
-                out_file=f"{key.lower()}.lua",
-                wiki_page=[
-                    {
-                        "page": f"Module:{key}/data",
-                        "condition": None,
-                    }
-                ],
-                wiki_message="Monster pack data exporter",
+            _add_module(
+                r, data, f"{key}/data", f"{key.lower()}.lua", "Monster pack data exporter", br=False
             )
 
         return r
@@ -941,22 +885,21 @@ class MercenariesParser(parser.BaseParser):
         self._image_init(parsed_args)
 
         data = {
-            "classes": [],
-            "builds": [],
-            "build_stats": [],
+            "classes": _project_table(
+                self.rr, "MercenaryClasses.dat64", self._MERCENARY_CLASSES_COLUMN_MAP
+            ),
+            "builds": _project_table(
+                self.rr, "MercenaryBuilds.dat64", self._MERCENARY_BUILDS_COLUMN_MAP
+            ),
+            "build_stats": _project_table(
+                self.rr,
+                "MercenaryBuildExtraStats.dat64",
+                self._MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP,
+            ),
             "skills": [],
             "supports": [],
             "support_stats": [],
         }
-
-        for row in self.rr["MercenaryClasses.dat64"]:
-            data["classes"].append(project(row, self._MERCENARY_CLASSES_COLUMN_MAP))
-
-        for row in self.rr["MercenaryBuilds.dat64"]:
-            data["builds"].append(project(row, self._MERCENARY_BUILDS_COLUMN_MAP))
-
-        for row in self.rr["MercenaryBuildExtraStats.dat64"]:
-            data["build_stats"].append(project(row, self._MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP))
 
         for row in self.rr["MercenarySkills.dat64"]:
             row_data = project(row, self._MERCENARY_SKILLS_COLUMN_MAP)
@@ -1005,13 +948,9 @@ class MercenariesParser(parser.BaseParser):
                         parsed_args=parsed_args,
                     )
 
-        r = ExporterResult()
-        _add_modules(
-            r,
+        return _lua_modules(
             data,
             "Mercenaries",
-            "Mercenaries data exporter",
             file_prefix="mercenaries_",
             extra_pages=("Template:Mercenaries/cargo/%s/store_data_1",),
         )
-        return r

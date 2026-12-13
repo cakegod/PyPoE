@@ -665,6 +665,25 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path):
     assert result.extra_strings == [OrderedDict(), OrderedDict()]
 
 
+@pytest.mark.parametrize(
+    ("name", "divisor"),
+    [
+        ("divide_by_one_hundred", 100),
+        ("milliseconds_to_seconds", 1000),
+        ("per_minute_to_per_second", 60),
+    ],
+)
+def test_fixed_and_optional_quantifier_decimals(name, divisor):
+    source = (
+        'description\n 4 a b c d\n 1\n # # # # "{0}/{1}/{2}/{3}" '
+        f"{name}_0dp 1 {name}_1dp 2 {name}_2dp 3 {name}_2dp_if_required 4\n"
+    )
+    file = translations.TranslationFile()
+    file.read(source.encode("utf-16"))
+    values = [divisor * 3 // 2, divisor, divisor // 2, divisor // 2]
+    assert file.get_translation(["a", "b", "c", "d"], values) == ["1/1.0/0.50/0.5"]
+
+
 def test_marker_and_text_quantifiers_are_handled_differently():
     # The default keeps the result constructor compatible for existing callers.
     assert translations.TranslationStringFormatResult("x", [], [], {}, []).markers == frozenset()

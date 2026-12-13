@@ -274,22 +274,13 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     TranslationQuantifierHandler.init()
 
 
-#
+def _precision_variants(name: str, *, divisor: int) -> None:
+    """Register the four client suffixes in parser order, keeping fixed trailing zeros."""
+    TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0)
+    for dp in (1, 2):
+        TQNumberFormat(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True)
+    TQNumberFormat(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)
 
-
-# Translation Quantifiers
-#
-
-# Notes:
-# * It's hardly possible to reverse rounding accurately
-
-
-"""
-TranslationQuantifier(
-    id='',
-    handler=lambda v: ,
-)
-"""
 
 TQNumberFormat(
     id="30%_of_value",
@@ -328,30 +319,7 @@ TQNumberFormat(
     divisor=-100,
 )
 
-TQNumberFormat(
-    id="divide_by_one_hundred_0dp",
-    divisor=100,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="divide_by_one_hundred_1dp",
-    divisor=100,
-    dp=1,
-    fixed=True,
-)
-TQNumberFormat(
-    id="divide_by_one_hundred_2dp",
-    divisor=100,
-    dp=2,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="divide_by_one_hundred_2dp_if_required",
-    divisor=100,
-    dp=2,
-)
+_precision_variants("divide_by_one_hundred", divisor=100)
 
 TQNumberFormat(
     id="divide_by_two_0dp",
@@ -405,30 +373,7 @@ TQNumberFormat(
     divisor=500,
 )
 
-TQNumberFormat(
-    id="milliseconds_to_seconds_0dp",
-    divisor=1000,
-    dp=0,
-)
-TQNumberFormat(
-    id="milliseconds_to_seconds_1dp",
-    divisor=1000,
-    dp=1,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="milliseconds_to_seconds_2dp",
-    divisor=1000,
-    dp=2,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="milliseconds_to_seconds_2dp_if_required",
-    divisor=1000,
-    dp=2,
-)
+_precision_variants("milliseconds_to_seconds", divisor=1000)
 
 TQNumberFormat(
     id="multiplicative_damage_modifier",
@@ -472,31 +417,7 @@ TQNumberFormat(
     dp=1,
 )
 
-TQNumberFormat(
-    id="per_minute_to_per_second_0dp",
-    divisor=60,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="per_minute_to_per_second_1dp",
-    divisor=60,
-    dp=1,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="per_minute_to_per_second_2dp",
-    divisor=60,
-    dp=2,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="per_minute_to_per_second_2dp_if_required",
-    divisor=60,
-    dp=2,
-)
+_precision_variants("per_minute_to_per_second", divisor=60)
 
 TQNumberFormat(
     id="permyriad_per_minute_to_%_per_second",

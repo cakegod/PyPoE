@@ -1,0 +1,100 @@
+"""Real, controlled children exercise both pipe drains and cancellation."""
+
+import asyncio
+import sys
+from pathlib import Path
+
+import pytest
+
+from PyPoE.tui import runner
+
+
+def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
+    spoof = tmp_path / "PyPoE"
+    spoof.mkdir()
+    (spoof / "__main__.py").write_text("raise SystemExit(51)")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    result = asyncio.run(runner.run_cli(("--version",)))
+    assert result.returncode == 0 and result.stdout.startswith(b"PyPoE ")
+
+
+def test_process_gets_literal_argv_and_bounded_separate_streams(monkeypatch):
+    spawn = asyncio.create_subprocess_exec
+    operand = "--it's [literal]; $HOME"
+    program = """
+import sys
+assert sys.stdin.read() == ""
+sys.stdout.buffer.write(sys.argv[1].encode() + b'O' * 300000)
+sys.stderr.buffer.write(b'E' * 300000)
+sys.exit(2)
+"""
+
+    async def child(*args, **kwargs):
+        assert args[0] == sys.executable
+        assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
+        assert Path(kwargs["cwd"]) == Path(runner.__file__).resolve().parents[2]
+        return await spawn(sys.executable, "-B", "-c", program, args[-1], **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    result = asyncio.run(runner.run_cli(("find-test", "--", operand)))
+    assert result.returncode == 2
+    assert result.stdout == operand.encode().ljust(runner.LIMIT + 1, b"O")
+    assert result.stderr == b"E" * (runner.LIMIT + 1)
+
+
+def test_cancel_reaps_the_child(monkeypatch):
+    spawn = asyncio.create_subprocess_exec
+    children = []
+
+    async def exercise():
+        started = asyncio.Event()
+
+        async def child(*args, **kwargs):
+            process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
+            children.append(process)
+            started.set()
+            return process
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+        job = asyncio.create_task(runner.run_cli(("find-test",)))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        job.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(job, timeout=5)
+        assert children[0].returncode is not None
+
+    asyncio.run(exercise())
+
+
+def test_bundled_child_has_no_credentials_or_profile_and_data_overrides(monkeypatch, tmp_path):
+    blocked = (
+        "PYPOE_BOT_USER",
+        "PYPOE_BOT_PASSWORD",
+        "PYPOE_DATA_DIR",
+        "PYPOE2_DATA_DIR",
+        "PYPOE_ALL_DEBUG",
+        "PYTHONPATH",
+        "HOME",
+        "USERPROFILE",
+        "APPDATA",
+        "UNRELATED_TOKEN",
+    )
+    for key in blocked:
+        monkeypatch.setenv(key, "synthetic-only")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    spawn = asyncio.create_subprocess_exec
+    # Observe only key presence in a real child, never private values.
+    program = """
+import os, sys
+assert os.environ["TMPDIR"] == sys.argv[1]
+assert not any(key in os.environ for key in sys.argv[2:])
+"""
+
+    async def child(*args, **kwargs):
+        return await spawn(
+            sys.executable, "-B", "-E", "-c", program, str(tmp_path), *blocked, **kwargs
+        )
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    assert asyncio.run(runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")

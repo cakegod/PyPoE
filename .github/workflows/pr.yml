@@ -27,7 +27,7 @@ jobs:
         run: uv run --locked pre-commit run --all-files
       - name: Type-check the repository
         if: matrix.python-version == '3.15'
-        run: uv run --locked --extra parquet ty check
+        run: uv run --locked --extra parquet --extra tui ty check
       - name: Test optional Parquet export
         if: matrix.python-version == '3.15'
         run: uv run --locked --extra parquet pytest -q tests/integration/test_parquet_export.py
@@ -38,6 +38,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends lua5.1
       - name: Run offline tests
         run: uv run --locked pytest -q
+      - name: Test optional terminal UI
+        run: uv run --locked --extra tui pytest -q tests/unit/tui
 
   wheel-smoke:
     runs-on: ubuntu-latest
@@ -56,6 +58,7 @@ jobs:
           export PATH="$VIRTUAL_ENV/bin:$PATH"
           uv pip install dist/*.whl
           cd "$RUNNER_TEMP"
+          python -I -c "from importlib.util import find_spec; assert find_spec('textual') is None"
           python -I "$GITHUB_WORKSPACE/tools/ci/smoke_install.py"
 
   image-smoke:

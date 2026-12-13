@@ -8,15 +8,16 @@ from pathlib import Path
 from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
 
-from PyPoE.cli.arguments import json_needs_ascii
+from PyPoE.cli.arguments import UsageError, json_needs_ascii
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.table_paths import table_candidates
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
-from PyPoE.support.names import matching_names
+from PyPoE.support.names import NoNameMatches, matching_names
 from PyPoE.support.settings import LANGUAGES, config, validate
 from PyPoE.table_export.plan import DatExportError, ExportPlan, iter_dat_files
 
@@ -29,9 +30,13 @@ def _search_schema(args: Namespace) -> Specification:
 
 def list_tables(args: Namespace) -> int:
     if args.patch and args.game != 2:
-        raise DatExportError("Table names vary by patch only for PoE 2.")
+        raise UsageError("Table names vary by patch only for PoE 2.")
     specification = _search_schema(args)
-    print("\n".join(matching_names(specification, args.query, "table")))
+    try:
+        names = matching_names(specification, args.query, "table")
+    except NoNameMatches:
+        return 0
+    print("\n".join(names))
     return 0
 
 
@@ -53,7 +58,7 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
     ):
         raise DatExportError("Expected a list of DAT table names")
     # Older configurations stored PoE 2 installations under ggpk_path.
-    legacy_path: object = config.option.get("ggpk_path")
+    legacy_path: object = None if args.data_dir else config.option.get("ggpk_path")
     try:
         root = resolve_data_root(
             poe2=args.game == 2,
@@ -81,6 +86,36 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
     return ExportPlan.select(spec, names, Language(language)), root
 
 
+def _check_destination(target: Path, plan: ExportPlan, root: Path, *, directory: bool) -> None:
+    if target.exists() or target.is_symlink():
+        kind = "directory" if directory else "file"
+        raise DatExportError(f"{target} already exists. Choose a new {kind}.")
+
+    from PyPoE.game.storage.bundle import Index
+
+    # A fresh JSON file can still change what the next lookup reads: for
+    # example a missing French table currently falling back to English.
+    resolved = target.resolve()
+
+    def protect(name: str) -> None:
+        source = (root / name).resolve()
+        if resolved.is_relative_to(source) or (not directory and source.is_relative_to(resolved)):
+            raise DatExportError(
+                f"Output would shadow game data at {name}. Choose a separate destination."
+            )
+
+    for name in ("manifest.json", "Content.ggpk", Index.PATH):
+        protect(name)
+    for table in plan.tables:
+        for name in table_candidates(
+            table.requested,
+            sequel=plan.specification.sequel,
+            language=plan.language,
+            prefer_x64=True,
+        ):
+            protect(name)
+
+
 def export_json(args: Namespace) -> int:
     from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
@@ -104,9 +139,14 @@ def export_json(args: Namespace) -> int:
         print()
     else:
         target: Path = args.target.expanduser()
+        _check_destination(target, plan, root, directory=False)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with atomic_output(target) as temporary, temporary.open("w", encoding="utf-8") as file:
+        with (
+            atomic_output(target, overwrite=False) as temporary,
+            temporary.open("w", encoding="utf-8") as file,
+        ):
             count = write_tables(file.write, tables, options)
+            file.write("\n")
         console(f'Wrote {count} table(s) to "{target}"')
     return 0
 
@@ -130,8 +170,8 @@ def export_parquet(args: Namespace) -> int:
     target_dir: Path = args.target.expanduser()
     # Stream to the destination filesystem, but don't publish early tables if a later
     # table is missing, malformed or fails to write.
-    existing = target_dir.is_dir()
-    parent = target_dir if existing else target_dir.parent
+    _check_destination(target_dir, plan, root, directory=True)
+    parent = target_dir.parent
     parent.mkdir(parents=True, exist_ok=True)
     targets = []
     with TemporaryDirectory(prefix=".pypoe-", dir=parent) as temp:
@@ -139,17 +179,13 @@ def export_parquet(args: Namespace) -> int:
         staged.mkdir()
         for table in iter_dat_files(plan, root):
             target = target_dir / Path(table.request.key).with_suffix(".parquet").name
-            if target.is_dir():
-                raise DatExportError(f"Expected an output file, found a directory: {target}")
+            if (staged / target.name).exists():
+                raise DatExportError(f"Multiple tables would write {target.name}")
             write_table(staged / target.name, table.reader)
             # Rows point back to their table. Drop them before decoding the next one.
             table.reader.table_data.clear()
             targets.append(target)
 
-        if existing:
-            for target in targets:
-                (staged / target.name).replace(target)
-        else:
-            staged.rename(target_dir)
-    print(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
+        staged.rename(target_dir)
+    console(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
     return 0

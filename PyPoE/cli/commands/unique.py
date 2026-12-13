@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from PyPoE.cli.arguments import CommandParser, UsageError, output_directory
+from PyPoE.cli.arguments import CommandParser, UsageError, add_destination
 from PyPoE.cli.contract import validate_unique_name
 from PyPoE.support.names import NoNameMatches
 
@@ -19,7 +19,7 @@ def add_unique(commands: argparse._SubParsersAction) -> None:
 
 
 def _configure(resource: CommandParser) -> None:
-    actions = resource.commands()
+    actions = resource.commands("action")
     find = actions.add_parser(
         "find",
         help="List matching unique names",
@@ -42,16 +42,7 @@ def _configure(resource: CommandParser) -> None:
         default="wikitext",
         help="Draft format (default: wikitext)",
     )
-    target = export.add_mutually_exclusive_group()
-    target.add_argument(
-        "-o", "--output", type=Path, metavar="FILE", help="New file or - for stdout"
-    )
-    target.add_argument(
-        "--output-dir",
-        type=output_directory,
-        metavar="DIR",
-        help="New directory for one file per draft",
-    )
+    add_destination(export, directory=True)
     export.set_defaults(
         func=_export, kind="unique", game=2, find_hint="Find names with pypoe unique find TEXT."
     )
@@ -85,7 +76,4 @@ def _export(args: argparse.Namespace) -> int:
             validate_unique_name(name)
     except ValueError as exc:
         raise UsageError(str(exc)) from exc
-    args.split = args.output_dir is not None
-    if args.split:
-        args.output = args.output_dir
-    return _pages(args, overwrite=False)
+    return _pages(args)

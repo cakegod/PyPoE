@@ -112,7 +112,7 @@ def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsy
         )
     }
     monkeypatch.setattr(parser, "DataContext", lambda *_: context)
-    assert main_cli(["export", "ascendancy", "--all", "--data-dir", str(tmp_path)]) == 0
+    assert main_cli(["ascendancy", "export", "--all", "--data-dir", str(tmp_path)]) == 0
     result = capsys.readouterr().out
     assert "|name = Deadeye" in result
     assert "|flavour_text = ''Aim true.''" in result
@@ -139,7 +139,7 @@ def test_single_and_batch_item_builders_render_same_page(
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]
     item_data.rr["BaseItemTypes.dat"] = item_data.rr["BaseItemTypes.dat64"]
     target = tmp_path / "item.wiki"
-    result = exporter_cli("export", "item", "--rows", "0", "1", "-o", target)
+    result = exporter_cli("item", "export", "--rows", "0", "1", "-o", target)
     assert result.returncode == 0, result.stderr
     single = target.read_text(encoding="utf-8").rstrip("\n")
 
@@ -176,7 +176,7 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
 
 
 def test_standalone_uniques_needs_no_game_data(exporter_cli):
-    result = exporter_cli("export", "unique", "Widowhail")
+    result = exporter_cli("unique", "export", "Widowhail")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "|name" in result.stdout and "Widowhail" in result.stdout
 
@@ -249,21 +249,19 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     assert not source.export(args, [base])
 
 
-def test_find_and_export_an_item_without_exact_case_or_quotes(
-    item_data, tmp_path, monkeypatch, capsys
-):
+def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
     options = ["--data-dir", str(tmp_path), "--quiet"]
-    assert main_cli(["data", "items", "FIXTURE", "scep", *options]) == 0
+    assert main_cli(["item", "find", "FIXTURE scep", *options]) == 0
     assert capsys.readouterr().out == "Fixture Sceptre\n"
-    assert main_cli(["export", "item", "fixture", "SCEPTRE", *options]) == 0
+    assert main_cli(["item", "export", "fixture SCEPTRE", *options]) == 0
     assert "Fixture Sceptre" in capsys.readouterr().out
 
     target = tmp_path / "existing.wiki"
     target.write_text("unchanged", encoding="utf-8")
     assert (
         main_cli(
-            ["export", "item", "Fixture Sceptre", "Fixtur Sceptre", "-o", str(target), *options]
+            ["item", "export", "Fixture Sceptre", "Fixtur Sceptre", "-o", str(target), *options]
         )
         == 1
     )
@@ -286,18 +284,18 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
         item["Id"] = "Metadata/Items/Rings/FourRing13" + "abc"[i]
         item_data.it[item["Id"] + ".it"] = {}
     options = ["--data-dir", str(tmp_path), "--quiet"]
-    assert main_cli(["data", "items", *options]) == 0
+    assert main_cli(["item", "find", *options]) == 0
     names = ["Two-Stone Ring (Fire and Cold)", "Two-Stone Ring (Fire and Lightning)"]
     assert capsys.readouterr().out.splitlines() == names
-    assert main_cli(["export", "item", "Two-Stone Ring", *options]) == 1
+    assert main_cli(["item", "export", "Two-Stone Ring", *options]) == 1
     message = capsys.readouterr().err
     assert all(name in message for name in names)
-    assert main_cli(["export", "item", names[1], *options]) == 0
+    assert main_cli(["item", "export", names[1], *options]) == 0
     draft = capsys.readouterr().out
     assert "|name = Two-Stone Ring\n" in draft
     assert "FourRing13b" in draft and "FourRing13a" not in draft
     # A local choice must never become an automatic wiki page title.
-    assert main_cli(["export", "item", "--all", *options]) == 1
+    assert main_cli(["item", "export", "--all", *options]) == 1
     assert not capsys.readouterr().out
 
 
@@ -317,11 +315,11 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     monkeypatch.setattr(parser, "DataContext", lambda *_: context)
 
     options = ("--data-dir", tmp_path, "--quiet")
-    named = exporter_cli("export", "item", name, *options)
+    named = exporter_cli("item", "export", name, *options)
     assert named.returncode == 0, named.stderr
     assert article_fields(named.stdout)["metadata_id"] == current["Id"]
     for selection in (("--id", current["Id"]), ("--all",)):
-        result = exporter_cli("export", "item", *selection, *options)
+        result = exporter_cli("item", "export", *selection, *options)
         assert result.returncode == 0, result.stderr
         assert result.stdout == named.stdout
 
@@ -359,7 +357,7 @@ def test_shield_classes_keep_their_own_id_and_all_components(
     context.rr.add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26})
     monkeypatch.setattr(parser, "DataContext", lambda *_: context)
 
-    result = exporter_cli("export", "item", shield["Name"], "--data-dir", tmp_path, "--quiet")
+    result = exporter_cli("item", "export", shield["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
     fields = article_fields(result.stdout)
     expected = {
@@ -410,7 +408,7 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         (life, {"flask_life": "300"}, "4", "70", "7"),
         (mana, {"flask_mana": "240"}, "5", "75", "5"),
     ):
-        result = exporter_cli("export", "item", item["Name"], "--data-dir", tmp_path, "--quiet")
+        result = exporter_cli("item", "export", item["Name"], "--data-dir", tmp_path, "--quiet")
         assert result.returncode == 0, result.stderr
         fields = article_fields(result.stdout)
         assert fields["metadata_id"] == item["Id"]
@@ -443,7 +441,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     )
     monkeypatch.setattr(parser, "DataContext", lambda *_: context)
 
-    result = exporter_cli("export", "item", base["Name"], "--data-dir", tmp_path, "--quiet")
+    result = exporter_cli("item", "export", base["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
     fields = article_fields(result.stdout)
     expected = "Rings: Add 7<br>Add 3<br>Gloves: Add 5"
@@ -492,7 +490,7 @@ def test_charm_keeps_each_translated_buff_in_client_order(
     )
     monkeypatch.setattr(parser, "DataContext", lambda *_: context)
 
-    result = exporter_cli("export", "item", charm["Name"], "--data-dir", tmp_path, "--quiet")
+    result = exporter_cli("item", "export", charm["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
     fields = article_fields(result.stdout)
     assert (
@@ -528,7 +526,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
     monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
     options = ["--data-dir", str(tmp_path)]
 
-    result = exporter_cli("export", "item", "--all", *options)
+    result = exporter_cli("item", "export", "--all", *options)
     assert result.returncode == 0, result.stderr
     fields = article_fields(result.stdout)
     assert "Multiple WeaponTypes.dat64 matches found for " + duplicate["Id"] in result.stderr
@@ -548,7 +546,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
 
     dest = tmp_path / "existing.wiki"
     dest.write_text("unchanged", encoding="utf-8")
-    assert exporter_cli("export", "item", duplicate["Name"], "-o", dest, *options).returncode == 1
+    assert exporter_cli("item", "export", duplicate["Name"], "-o", dest, *options).returncode == 1
     assert dest.read_text(encoding="utf-8") == "unchanged"
 
 

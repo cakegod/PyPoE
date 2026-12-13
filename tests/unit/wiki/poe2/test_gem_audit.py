@@ -249,7 +249,12 @@ def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, caps
     monkeypatch.setattr(gem_audit, "pinned_index_sha256", lambda *_: "a" * 64)
     build = projection.GemBuild([], {}, Counter(error=1), 0)
     monkeypatch.setattr(gem_audit, "project_gems", lambda *_, **options: build)
-    assert main_cli(["gem", "check", "--data-dir", ".", "-o", "-"]) == 1
+    assert (
+        main_cli(
+            ["gem", "check", "--data-dir", ".", "--patch", "1.0.0.1", "--format", "json", "-o", "-"]
+        )
+        == 1
+    )
     out, err = capsys.readouterr()
     assert json.loads(out)["counts"] == {"error": 1}
     assert "Checking PoE 2 gems" in err

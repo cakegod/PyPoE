@@ -73,16 +73,48 @@ def main():
         version = run("--version")
         assert version.stdout == f"PyPoE {dist.version}\n" and not version.stderr
         with chdir(work), patch.dict(os.environ, env, clear=True):
-            for task in ("start", "update", "data", "export", "settings"):
+            for task in ("start", "wiki", "build", "unique", "config", "table", "release"):
                 stdout, stderr = StringIO(), StringIO()
                 with redirect_stdout(stdout), redirect_stderr(stderr):
                     assert entrypoint(["help", task]) == 0, task
                 assert stdout.getvalue().startswith(f"Usage: pypoe {task}"), stdout.getvalue()
                 assert not stderr.getvalue(), stderr.getvalue()
 
+        for words, hint in (
+            (("gem", "check", "--fail-on-change"), "requires --baseline"),
+            (("gem", "inspect", "Spark", "--base-revision", "123"), "requires --article"),
+            (
+                (
+                    "item",
+                    "export",
+                    "Crude Bow",
+                    "--game",
+                    "1",
+                    "--patch",
+                    "3.30.0.9",
+                    "--data-dir",
+                    ".",
+                ),
+                "use --patch or --data-dir",
+            ),
+            (("item", "find", "bow", "--game", "1"), "PoE 2 only"),
+            (("help", "--offline"), "help expects command names"),
+        ):
+            rejected = run(*words, expected_status=2)
+            assert not rejected.stdout and hint in rejected.stderr, rejected
+            assert "Did you mean" not in rejected.stderr, rejected
+
         # A base install should explain how to add Parquet before looking for game data.
         if find_spec("pyarrow") is None:
-            parquet = ("export", "table", "ItemClasses", "--format", "parquet", "-o", "tables")
+            parquet = (
+                "table",
+                "export",
+                "ItemClasses",
+                "--format",
+                "parquet",
+                "--output-dir",
+                "tables",
+            )
             missing = run(*parquet, expected_status=1)
             assert not missing.stdout and not (work / "tables").exists()
             for command in (
@@ -92,7 +124,7 @@ def main():
             ):
                 assert command in missing.stderr, missing.stderr
 
-        run("update", "site")
+        run("site", "export")
         site = work / "poe2wiki-site"
         manifest = json.loads((site / "site.json").read_text(encoding="utf-8"))
         entries = {entry["path"]: entry for entry in manifest["assets"]}
@@ -105,10 +137,10 @@ def main():
             source = packaged_site.joinpath(name).read_text(encoding="utf-8").rstrip()
             assert payload == source.encode("utf-8"), name
 
-        run("data", "schema", "schema.json", "-o", "schema.py")
+        run("schema", "generate", "schema.json", "-o", "schema.py")
         assert "Specification(" in (work / "schema.py").read_text(encoding="utf-8")
 
-        export = ("--quiet", "export", "unique", "Widowhail")
+        export = ("--quiet", "unique", "export", "Widowhail")
         draft = run(*export)
         module = run(*export, launcher=(sys.executable, "-I", "-m", "PyPoE"))
         assert (module.stdout, module.stderr) == (draft.stdout, draft.stderr)

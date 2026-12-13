@@ -28,8 +28,6 @@ from urllib.parse import quote
 from PyPoE import __version__
 from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates, table_is_64bit
 from PyPoE.game.source.builds import (
-    DEFAULT_BUILD,
-    DEFAULT_BUILD_POE1,
     DEFAULT_CACHE_POE1,
     DEFAULT_CACHE_POE2,
     PatchVersion,
@@ -73,19 +71,16 @@ class FetchGame(Enum):
 
 
 def latest_build(game: FetchGame) -> PatchVersion:
-    """Return the live build for ``game``, or the pinned default when offline."""
+    """Return the live build for ``game``, or fail without substituting a different build."""
     request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
     try:
         with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - Fixed HTTPS version service.
             games = json.load(response)["games"]
         return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        fallback = DEFAULT_BUILD if game is FetchGame.POE2 else DEFAULT_BUILD_POE1
-        console(
-            f"Could not check the live PoE {game.value} build ({exc}). Using {fallback.value}.",
-            msg=Msg.warning,
-        )
-        return fallback
+        raise RuntimeError(
+            f"Could not check the live PoE {game.value} build ({exc}). Try again or specify --patch BUILD."
+        ) from exc
 
 
 class FetchMode(Enum):
@@ -170,13 +165,18 @@ def read_index(path: Path, *, sparse_lookup: bool = False) -> Index:
 
 
 def _download_command(
-    game: FetchGame, patch: PatchVersion, cache_root: Path, tables: Iterable[str] = ()
+    game: FetchGame,
+    patch: PatchVersion,
+    cache_root: Path,
+    tables: Iterable[str] = (),
+    *,
+    verify: bool = False,
 ) -> str:
-    command = ["pypoe", "data", "download", patch.value]
+    command = ["pypoe", "build", "verify" if verify else "download", "--patch", patch.value]
     if game is FetchGame.POE1:
         command.extend(["--game", "1"])
     if cache_root.absolute() != game.cache_root.absolute():
-        command.extend(["--cache", str(cache_root)])
+        command.extend(["--cache-dir", str(cache_root)])
     for name in tables:
         command.extend(["--table", name])
     return shlex.join(command)
@@ -190,7 +190,7 @@ def cache_check_command(game: FetchGame, cache: Path) -> str | None:
         return None
     if not manifest or manifest.patch.value != cache.name or Index.PATH not in manifest.files:
         return None
-    return _download_command(game, manifest.patch, cache.parent) + " --check"
+    return _download_command(game, manifest.patch, cache.parent, verify=True)
 
 
 def _incomplete(request: FetchRequest) -> ExitCode:
@@ -198,7 +198,7 @@ def _incomplete(request: FetchRequest) -> ExitCode:
         request.game, request.patch, request.cache_root, request.tables or ()
     )
     print(
-        f"cache incomplete: {request.cache}\nRepair this build without --check:\n  {command}",
+        f"cache incomplete: {request.cache}\nRepair this build:\n  {command}",
         file=sys.stderr,
     )
     return ExitCode.FAILURE
@@ -309,7 +309,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         except FileNotFoundError as exc:
             game_flag = " --game 1" if game is FetchGame.POE1 else ""
             print(
-                f"{exc} Check the patch and game, or run 'pypoe data tables{game_flag}' for schema names.",
+                f"{exc} Check the patch and game, or run 'pypoe table find{game_flag}' for schema names.",
                 file=sys.stderr,
             )
             return ExitCode.FAILURE

@@ -1,4 +1,4 @@
-"""Generated from poe-tool-dev/dat-schema with pypoe data schema."""
+"""Generated from poe-tool-dev/dat-schema with pypoe schema generate."""
 
 from PyPoE.game.schemas.fields import Field, Specification, TableSpec, VirtualField
 

@@ -172,5 +172,7 @@ class ReleaseLog(ExitStack):
             if "snapshot" in self.metadata:
                 print("Snapshot preview only. Publishing requires fresh wiki revisions.")
             else:
-                print("Preview only. Add --publish to write eligible changes.")
+                print(
+                    "Preview only. 'pypoe release publish' compares again before writing eligible changes."
+                )
         return int(failed)

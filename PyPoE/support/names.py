@@ -49,10 +49,8 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
     return sorted(matches, key=order)
 
 
-def exact_names(
-    terms: Sequence[str], available: set[str], help_text: str, *, join_words: bool = True
-) -> list[str]:
-    """Match unambiguous capitalization; only legacy callers join bare words."""
+def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:
+    """Match each operand independently, allowing unambiguous capitalization."""
     if all(term in available for term in terms):
         return list(terms)
     folded: dict[str, list[str]] = {}
@@ -71,12 +69,6 @@ def exact_names(
     for term in terms:
         name = match(term)
         if not name:
-            if join_words and len(terms) > 1 and all(" " not in word for word in terms):
-                phrase = " ".join(terms)
-                if combined := match(phrase):
-                    return [combined]
-                if not any(word.casefold() in folded for word in terms):
-                    term = phrase
             variants = sorted(
                 n for n in available if n.casefold().startswith(term.casefold() + " (")
             )

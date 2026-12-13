@@ -6,14 +6,12 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import file_or_stdout, json_needs_ascii, write_output
-from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
+from PyPoE.cli.data_paths import gem_source
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
-    command.add_argument(
-        "-o", "--output", type=Path, metavar="FILE", help="Write the JSON report to a file"
-    )
+    add_destination(command)
     command.add_argument(
         "--article", type=Path, metavar="FILE", help="Unmodified UTF-8 article wikitext"
     )
@@ -37,7 +35,7 @@ def _json(value: object, *, ensure_ascii: bool = False) -> str:
 
 def _write_report(report: dict[str, object], path: Path | None) -> int:
     # Only the final document may use escapes; the source digest is over canonical UTF-8.
-    write_output(_json(report, ensure_ascii=json_needs_ascii(path)), path)
+    write_output(_json(report, ensure_ascii=json_needs_ascii(path)), path, overwrite=False)
     return 0
 
 
@@ -61,14 +59,9 @@ def review(args: argparse.Namespace) -> int:
         args.article = args.article.expanduser()
         if args.output and args.article.resolve() == args.output.resolve():
             raise ValueError("The report output must be separate from the article")
-    if args.base_revision is not None:
-        if not args.article:
-            raise ValueError("--base-revision requires --article")
-        if args.base_revision <= 0:
-            raise ValueError("--base-revision must be positive")
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
-    data_root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    data_root, args.patch = gem_source(args)
     digest = pinned_index_sha256(data_root, args.patch)
     context = DataContext(str(data_root), get_language(), args.patch)
     archive = read_gem_source(context, args.gem)

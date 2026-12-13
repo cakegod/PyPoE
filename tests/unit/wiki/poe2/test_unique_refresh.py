@@ -97,10 +97,10 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(capture, export
     assert calls == [snapshot.LIST_URL, "https://poe2db.tw/us/Test_Unique"]
     _refresh(out)
     assert calls[-1] == snapshot.LIST_URL
-    query = exporter_cli("data", "uniques", "widow", "--snapshot", out)
+    query = exporter_cli("unique", "find", "widow", "--unique-snapshot", out)
     assert query.returncode == 0 and query.stdout == "Test Unique\n"
     export = exporter_cli(
-        "export", "unique", "widowhail", "Test Former", "Test Unique", "--snapshot", out
+        "unique", "export", "widowhail", "Test Former", "Test Unique", "--unique-snapshot", out
     )
     assert export.returncode == 0 and export.stdout.count("{{Item") == 1
     assert "|name = Test Unique" in " ".join(export.stdout.split())
@@ -209,7 +209,7 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
     data = json.loads(SEED.read_bytes())
     data["uniques"][0][bad_field] = bad_value
     path.write_text(json.dumps(data))
-    result = exporter_cli("export", "unique", "Widowhail", "--snapshot", path, "-o", target)
+    result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path, "-o", target)
     assert result.returncode == 1 and bad_field in result.stderr
     assert not target.exists()
 
@@ -237,7 +237,9 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     existing = drafts / "unique_Widowhail.txt"
     existing.write_text("manual edits")
 
-    result = exporter_cli("export", "unique", "--all", "--snapshot", out, "--split", "-o", drafts)
+    result = exporter_cli(
+        "unique", "export", "--all", "--unique-snapshot", out, "--output-dir", drafts
+    )
     assert result.returncode == 1 and not result.stdout
     assert "unique item 2" in result.stderr and field in result.stderr
     assert list(drafts.iterdir()) == [existing] and existing.read_text() == "manual edits"
@@ -253,7 +255,7 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(exporter_cli, tmp_p
     row.pop("implicit_mods")
     row["explicit_mods"] = []
     path.write_text(json.dumps(data))
-    result = exporter_cli("export", "unique", "Widowhail", "--snapshot", path)
+    result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path)
     assert result.returncode == 0 and "|name = Widowhail" in result.stdout
     assert "|implicit" not in result.stdout and "|explicit" not in result.stdout
 
@@ -275,7 +277,7 @@ def test_bad_aliases_fail_before_fetch_or_export(capture, aliases, exporter_cli)
     with pytest.raises(SystemExit, match="aliases"):
         _refresh(out)
     assert not calls
-    assert exporter_cli("data", "uniques", "--snapshot", out).returncode == 1
+    assert exporter_cli("unique", "find", "--unique-snapshot", out).returncode == 1
 
 
 def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(capsys):
@@ -362,7 +364,7 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     assert renamed["drop_info"] == expected
     assert renamed["flavour_text"] == ""
     assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (not detail)
-    draft = exporter_cli("export", "unique", "Widowhail", "--snapshot", out)
+    draft = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", out)
     assert draft.returncode == 0 and "|name = Test Unique" in draft.stdout
     assert "|flavour_text" not in draft.stdout
     if expected == "Drop disabled":
@@ -385,7 +387,7 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, ex
     _refresh(out, "--unlisted", "Rare Bow", slug)
     result = json.loads(out.read_bytes())
     assert "Rare Bow" in result["unlisted"] and result["count"] == 4
-    draft = exporter_cli("export", "unique", "Rare Bow", "--snapshot", out)
+    draft = exporter_cli("unique", "export", "Rare Bow", "--unique-snapshot", out)
     assert draft.returncode == 0 and "|drop_enabled = false" in draft.stdout
     assert "drop_text" not in draft.stdout
     calls.clear()
@@ -476,7 +478,7 @@ def test_jewel_limit_and_corruption_are_not_modifier_lines(capture, exporter_cli
         )
     )
     _refresh(out)
-    draft = exporter_cli("export", "unique", "Test Unique", "--snapshot", out)
+    draft = exporter_cli("unique", "export", "Test Unique", "--unique-snapshot", out)
     assert draft.returncode == 0
     assert "|jewel_limit = 1" in draft.stdout and "|is_corrupted = true" in draft.stdout
     assert "|explicit2_text" not in draft.stdout

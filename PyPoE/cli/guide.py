@@ -15,8 +15,8 @@ from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
 
 _CHOICES = {
-    "1": ("uniques", "Unique item", "Widowhail", ["export", "unique"]),
-    "2": ("items", "Base item", "Crude Bow", ["export", "item"]),
+    "1": ("uniques", "Unique item", "Widowhail", ["unique", "export"]),
+    "2": ("items", "Base item", "Crude Bow", ["item", "export"]),
     "3": ("gems", "Gem", "Ice Nova", ["gem", "export"]),
 }
 
@@ -83,7 +83,7 @@ def _destination(name: str) -> Path | None:
         _show(f"{path} already exists. Choose a new name to keep your old draft.")
 
 
-def _local_data(args: argparse.Namespace) -> bool:
+def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
     from PyPoE.game.source.manifest import download_needed, poe2_build
     from PyPoE.support.settings import config
 
@@ -93,7 +93,10 @@ def _local_data(args: argparse.Namespace) -> bool:
     try:
         root = resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch)
     except FileNotFoundError:
-        if args.data_dir:
+        if args.data_dir or (
+            args.patch is None
+            and (os.environ.get("PYPOE2_DATA_DIR") or config.get("poe2_data_dir"))
+        ):
             raise
         root = cache
     if (
@@ -102,6 +105,9 @@ def _local_data(args: argparse.Namespace) -> bool:
         and not (root / "Data/Balance").is_dir()
         and download_needed(cache)
     ):
+        if args.offline:
+            _show(f"No complete local build {patch.value}. Downloads are disabled by --offline.")
+            return False
         _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {cache}.")
         prompt = (
             "Resume downloading the missing game files? [y/N]"
@@ -110,12 +116,27 @@ def _local_data(args: argparse.Namespace) -> bool:
         )
         if _ask(prompt).casefold() not in {"y", "yes"}:
             return False
-        if main_cli(["data", "download", patch.value]):
+        from PyPoE.game.source import fetch
+
+        # A standalone download prints its result. In the guide stdout belongs
+        # exclusively to the requested draft, even if the user later cancels.
+        request = fetch.FetchRequest(
+            fetch.FetchGame.POE2, patch, cache.parent, None, fetch.FetchMode.REUSE
+        )
+        if fetch.fetch(request, report=_show):
             raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None
-    args.patch = poe2_build(root, args.patch) or DEFAULT_BUILD
-    cached = (DEFAULT_CACHE_POE2 / args.patch.value).absolute()
-    args.data_dir = None if root == cached else str(root)
-    _show(f"Reading PoE 2 build {args.patch.value}…")
+    args.patch = poe2_build(root, args.patch)
+    if args.patch is None:
+        if needs_build:
+            raise ValueError(
+                f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files."
+            )
+        args.data_dir = str(root)
+        _show("Reading local PoE 2 files with the base layout…")
+    else:
+        cached = (DEFAULT_CACHE_POE2 / args.patch.value).absolute()
+        args.data_dir = None if root == cached else str(root)
+        _show(f"Reading PoE 2 build {args.patch.value}…")
     return True
 
 
@@ -133,10 +154,11 @@ def start(args: argparse.Namespace) -> int:
             kind, label, example, command = _CHOICES[choice]
             if kind == "uniques":
                 break
-            if not _local_data(args):
+            if not _local_data(args, needs_build=kind == "gems"):
                 _show("Download skipped. Choose 1 to try an included item offline.")
                 continue
-            options = ["--patch", args.patch.value]
+            if args.patch:
+                options = ["--patch", args.patch.value]
             if args.data_dir:
                 options.extend(["--data-dir", args.data_dir])
             if args.config:
@@ -148,7 +170,7 @@ def start(args: argparse.Namespace) -> int:
         _show("Cancelled. No draft saved.")
         return 0
 
-    output = ["--text" if kind == "gems" else "-o", str(path)] if path else []
+    output = ["-o", str(path)] if path else []
     flags = ["--debug"] if args.debug else ["--quiet"]
     status = main_cli([*command, *options, *flags, *output, "--", name])
     if not status:
@@ -156,7 +178,7 @@ def start(args: argparse.Namespace) -> int:
             _show(
                 f"Saved {path}\nOpen it in a text editor. Copy the text into the wiki editor and choose Show preview."
             )
-        shortcut = ["pypoe", *command, *options, name]
+        shortcut = ["pypoe", *command, *options, *(["--"] if name.startswith("-") else []), name]
         if os.environ.get("UV_RUN_RECURSION_DEPTH"):
             shortcut = ["uv", "run", "--locked", "--no-dev", *shortcut]
         _show(

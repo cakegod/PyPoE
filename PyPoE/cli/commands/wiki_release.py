@@ -5,7 +5,7 @@ import sys
 from itertools import chain
 from pathlib import Path
 
-from PyPoE.cli.arguments import output_directory
+from PyPoE.cli.arguments import nonblank, output_directory
 from PyPoE.cli.data_paths import parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
@@ -15,30 +15,82 @@ from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 
+_TOPICS = {
+    "gem": "gems",
+    "item": "items",
+    "mod": "mods",
+    "passive": "passives",
+    "area": "areas",
+    "ascendancy": "ascendancies",
+    "unique": "uniques",
+    "module": "modules",
+    "todo": "todos",
+    "data": "data",
+}
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
+
+def _positive(value: str) -> int:
+    result = int(value)
+    if result < 1:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return result
+
+
+def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
     parser.add_argument(
         "--patch",
         type=parse_patch,
-        default=DEFAULT_BUILD,
+        default=None if publish else DEFAULT_BUILD,
+        required=publish,
         metavar="BUILD",
-        help=f"Exact client build (default: {DEFAULT_BUILD.value})",
+        help="Exact local build" + ("" if publish else f" (default: {DEFAULT_BUILD.value})"),
     )
     parser.add_argument(
-        "--data-dir", metavar="DIR", help="Use an existing client cache instead of downloading"
+        "--data-dir", type=nonblank, metavar="DIR", help="Use this local game directory"
     )
-    parser.add_argument(
-        "--snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Preview against pages.jsonl.gz from update audit without contacting the wiki",
-    )
-    parser.add_argument(
-        "--only",
-        nargs="+",
-        choices=TOPICS,
+    if publish:
+        parser.add_argument(
+            "--limit",
+            type=_positive,
+            required=True,
+            metavar="N",
+            help="Maximum submitted edits, including site changes",
+        )
+        parser.add_argument(
+            "--batch-size",
+            type=_positive,
+            choices=range(1, 51),
+            default=25,
+            metavar="N",
+            help="Verify every N saves (1-50, default: 25)",
+        )
+        parser.add_argument(
+            "--no-input", action="store_true", help="Require bot credentials from the environment"
+        )
+        parser.set_defaults(live=True, snapshot=None)
+    else:
+        source = parser.add_mutually_exclusive_group(required=True)
+        source.add_argument(
+            "--live", action="store_true", help="Compare against live wiki revisions"
+        )
+        source.add_argument(
+            "--wiki-snapshot",
+            dest="snapshot",
+            type=Path,
+            metavar="FILE",
+            help="Compare with pages.jsonl.gz from wiki audit without contacting the wiki",
+        )
+        parser.set_defaults(no_input=True, limit=None, batch_size=25)
+    scope = parser.add_mutually_exclusive_group(required=publish)
+    scope.add_argument(
+        "--topic",
+        action="append",
+        choices=tuple(_TOPICS),
         metavar="TOPIC",
-        help="Limit the run to " + ", ".join(TOPICS),
+        help="Repeat to select topics: " + ", ".join(_TOPICS),
+    )
+    scope.add_argument(
+        "--all", action="store_true", help="Include every topic" + ("" if publish else " (default)")
     )
     parser.add_argument(
         "--create",
@@ -51,34 +103,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Include missing readers and known upstream upgrades for the selected topics",
     )
     parser.add_argument(
-        "-o",
-        "--output",
+        "--state-dir",
+        dest="output",
         type=output_directory,
         default=DEFAULT_CACHE_POE2 / "releases",
         metavar="DIR",
-        help="Reports, plans and logs (default: %(default)s)",
+        help="Reports, baselines and logs (default: %(default)s)",
     )
-    publishing = parser.add_argument_group("Publishing")
-    publishing.add_argument(
-        "--publish", action="store_true", help="Apply eligible changes to the live wiki as a bot"
-    )
-    publishing.add_argument(
-        "--limit",
-        type=int,
-        metavar="N",
-        help="Cap the number of submitted edits, including site changes",
-    )
-    publishing.add_argument(
-        "--batch-size",
-        type=int,
-        default=25,
-        metavar="N",
-        help="Verify every N saves (1-50, default: 25)",
-    )
-    publishing.add_argument(
-        "--no-input", action="store_true", help="Require bot credentials from the environment"
-    )
-    parser.set_defaults(func=run, needs_config=True)
+    parser.set_defaults(func=run, needs_config=True, publish=publish)
 
 
 def _site(writer: ReleaseWriter, install: bool, assets: tuple[Asset, ...] = GEM_ASSETS) -> bool:
@@ -93,7 +125,7 @@ def _site(writer: ReleaseWriter, install: bool, assets: tuple[Asset, ...] = GEM_
                 "site",
                 "review",
                 asset.title,
-                "Site-specific edits retained. Compare with 'pypoe update site --check'.",
+                "Site-specific edits retained. Compare with 'pypoe site export --live'.",
             )
             # Customized modules can support the contract. The live render probe decides.
             if (
@@ -176,12 +208,14 @@ def run(args: argparse.Namespace) -> int:
     )
 
     if args.snapshot and args.publish:
-        raise ValueError("--snapshot is for previews. Publishing requires fresh wiki revisions.")
+        raise ValueError(
+            "--wiki-snapshot is for previews. Publishing requires fresh wiki revisions."
+        )
     if args.limit is not None and args.limit < 1:
         raise ValueError("--limit must be a positive number of edits")
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
-    topics = set(args.only or TOPICS)
+    topics = {_TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS)
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
     with ReleaseLog(args.output.expanduser(), args.patch.value, args.publish) as log:
         complete = False

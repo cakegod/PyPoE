@@ -24,7 +24,7 @@ def test_bestiary_export_counts_each_component_per_recipe(poe1_tables, exporter_
 
     output = tmp_path / "modules"
     result = exporter_cli(
-        "export", "lua", "bestiary", "--game", "1", "--patch", root.name, "--split", "-o", output
+        "module", "export", "bestiary", "--game", "1", "--patch", root.name, "--output-dir", output
     )
     assert result.returncode == 0, result.stderr
 

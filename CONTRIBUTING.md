@@ -9,12 +9,14 @@ Keep credentials and personal configuration out of logs and fixtures.
 
 From the checkout, use [uv](https://docs.astral.sh/uv/getting-started/installation/)
 to run the same checks as CI. The Parquet extra enables the optional export
-tests and supplies PyArrow for type checking. Install Lua 5.1 to run the
+tests and supplies PyArrow for type checking. The TUI extra adds Textual
+for the optional interface tests and type checking. Install Lua 5.1 to run the
 wiki modules with the same language version as Scribunto.
 
 ```sh
 uv run --locked --extra parquet pytest -q
-uv run --locked --extra parquet ty check
+uv run --locked --extra tui pytest -q tests/unit/tui
+uv run --locked --extra parquet --extra tui ty check
 uv run --locked ruff check
 uv run --locked ruff format --check
 ```
@@ -49,7 +51,7 @@ This export uses the [small PoE 1 fixture](tests/fixtures/minimal_data/README.md
 and works without a game install.
 
 ```sh
-uv run --locked pypoe export table ItemClasses --game 1 --data-dir tests/fixtures/minimal_data -o items.json
+uv run --locked pypoe table export ItemClasses --game 1 --data-dir tests/fixtures/minimal_data -o items.json
 ```
 
 In a POSIX shell, check the same fixture's layout, unique ID index and rows
@@ -72,7 +74,7 @@ containing `Bundles2/_.index.bin`. PyPoE reads the PoE 2 build from
 download in a POSIX shell.
 
 ```sh
-uv run --locked pypoe data download 1.0.0.2.8
+uv run --locked pypoe build download --patch 1.0.0.2.8
 export PYPOE_DATA_DIR="$PWD/.cache/pypoe2/1.0.0.2.8"
 uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_specifications.py tests/integration/test_cached_tables.py
 ```
@@ -89,7 +91,7 @@ change or a median CPU time above the printed limit fails the check.
 
 - **DAT schemas.** Generate a candidate from
   [dat-schema](https://github.com/poe-tool-dev/dat-schema) with
-  `uv run --locked pypoe data schema --game 1 -o candidate.py`.
+  `uv run --locked pypoe schema generate --upstream --game 1 -o candidate.py`.
   The generator carries forward aliases for the selected game when the
   corresponding fields are still present. Unnamed columns skip numbers that
   would collide with named fields, including interval endpoints. Duplicate
@@ -113,7 +115,7 @@ requires a valid version 1 snapshot.
 
 ```sh
 uv run --locked python tools/release/fetch_unique_snapshot.py --refresh --out candidate.json
-uv run --locked pypoe export unique --all --split --snapshot candidate.json -o drafts
+uv run --locked pypoe unique export --all --unique-snapshot candidate.json --output-dir drafts
 ```
 
 The first command reads the [PoE2DB index](https://poe2db.tw/us/Unique_item)
@@ -151,7 +153,7 @@ each base/class pair exists, **not** that a particular unique uses that base.
 For a names-only check, omit this flag and the last two tables.
 
 ```sh
-uv run --locked pypoe data download BUILD --table UniqueStashLayout --table Words --table BaseItemTypes --table ItemClasses
+uv run --locked pypoe build download --patch BUILD --table UniqueStashLayout --table Words --table BaseItemTypes --table ItemClasses
 uv run --locked python tools/release/probe_unique_data.py --data-dir .cache/pypoe2/BUILD --snapshot candidate.json --check-bases
 ```
 

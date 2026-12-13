@@ -35,6 +35,11 @@ or type `q` to quit. For choices
 2 and 3, PyPoE asks before downloading the game data if you need it
 (about 710 MiB for the default build). Keep the folder to reuse the download.
 
+Prefer repeatable commands? Use `pypoe unique find hail` and
+`pypoe unique export Widowhail` to print the same draft offline. See the
+[command guide](docs/guides/export.md#command-conventions) for the new
+resource-first syntax and how to migrate scripts.
+
 ## Review a draft
 
 Compare the values with the game. In the wiki source editor, merge only

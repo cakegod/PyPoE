@@ -11,9 +11,9 @@ TABLE = "ItemClasses.dat"
 
 
 def test_parquet_cli_help_explains_the_required_output_directory(exporter_cli):
-    result = exporter_cli("export", "table", "--help")
+    result = exporter_cli("table", "export", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Parquet directory (required)" in " ".join(result.stdout.split())
+    assert "Parquet requires --output-dir DIR" in " ".join(result.stdout.split())
     assert not result.stderr
 
 
@@ -22,15 +22,15 @@ def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli, 
     parquet = pytest.importorskip("pyarrow.parquet")
     # Exercise multiple full batches and one short tail with just 105 real rows.
     monkeypatch.setattr(writer, "_BATCH_ROWS", 32)
-    assert exporter_cli("settings", "set", "ggpk_path", ROOT).returncode == 0
+    assert exporter_cli("config", "set", "ggpk_path", ROOT).returncode == 0
     json_target = tmp_path / "json"
-    result = exporter_cli("export", "table", TABLE, "--game", "1", "-o", json_target, "--objects")
+    result = exporter_cli("table", "export", TABLE, "--game", "1", "-o", json_target, "--objects")
     assert result.returncode == 0, result.stdout + result.stderr
     expected_rows = json.loads(json_target.read_text())[0]["data"]
 
     target = tmp_path / "table-exports"
     result = exporter_cli(
-        "export", "table", TABLE, "--game", "1", "--format", "parquet", "-o", target
+        "table", "export", TABLE, "--game", "1", "--format", "parquet", "--output-dir", target
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert [p.name for p in target.iterdir()] == ["ItemClasses.parquet"]
@@ -49,11 +49,17 @@ def test_parquet_writes_typed_empty_tables(tmp_path, exporter_cli):
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
     file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    assert exporter_cli("settings", "set", "poe2_data_dir", root).returncode == 0
+    assert exporter_cli("config", "set", "poe2_data_dir", root).returncode == 0
 
     target = tmp_path / "empty"
     result = exporter_cli(
-        "export", "table", "Data/Balance/ItemClasses.datc64", "--format", "parquet", "-o", target
+        "table",
+        "export",
+        "Data/Balance/ItemClasses.datc64",
+        "--format",
+        "parquet",
+        "--output-dir",
+        target,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     table = parquet.read_table(target / "ItemClasses.parquet")
@@ -76,8 +82,8 @@ def test_interrupted_parquet_export_preserves_previous_file(tmp_path, exporter_c
     existing = target / "ItemClasses.parquet"
     existing.write_bytes(b"previous export")
     result = exporter_cli(
-        "export",
         "table",
+        "export",
         TABLE,
         "--game",
         "1",
@@ -85,11 +91,11 @@ def test_interrupted_parquet_export_preserves_previous_file(tmp_path, exporter_c
         ROOT,
         "--format",
         "parquet",
-        "-o",
-        target,
+        "--output-dir",
+        tmp_path / "candidate",
     )
     assert result.returncode == 1
-    assert "no space left" in result.stderr
+    assert "no space left" in result.stderr and not (tmp_path / "candidate").exists()
     assert not result.stdout
     assert existing.read_bytes() == b"previous export"
     assert list(target.iterdir()) == [existing]
@@ -102,8 +108,8 @@ def parquet_batch(tmp_path):
     folder.mkdir()
     (folder / "ItemClasses.datc64").write_bytes((ROOT / "Data/ItemClasses.datc64").read_bytes())
     return (
-        "export",
         "table",
+        "export",
         "ItemClasses",
         "Stats",
         "--game",
@@ -130,17 +136,22 @@ def test_late_parquet_failure_preserves_the_previous_batch(
         (tmp_path / "Data/Stats.datc64").write_bytes(b"bad")
 
     original = set(target.iterdir())
-    result = exporter_cli(*parquet_batch, "-o", target)
+    result = exporter_cli(*parquet_batch, "--output-dir", target)
     assert result.returncode == 1 and not result.stdout
+    assert "already exists" in result.stderr
+    if problem != "directory":
+        failed = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "candidate")
+        assert failed.returncode == 1 and "Stats" in failed.stderr
+        assert not (tmp_path / "candidate").exists()
     assert set(target.iterdir()) == original
     assert first.read_bytes() == b"previous export"
     if problem == "directory":
-        assert last.is_dir() and str(last) in result.stderr
+        assert last.is_dir() and str(target) in result.stderr
 
 
 def test_failed_parquet_batch_leaves_no_new_directory(tmp_path, exporter_cli, parquet_batch):
     original = set(tmp_path.iterdir())
-    result = exporter_cli(*parquet_batch, "-o", tmp_path / "tables")
+    result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 1 and "Stats" in result.stderr
     assert set(tmp_path.iterdir()) == original
 
@@ -160,13 +171,17 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
         notes.write_text("keep")
     (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
 
-    result = exporter_cli(*parquet_batch, "-o", target)
+    result = exporter_cli(*parquet_batch, "--output-dir", target)
+    assert not result.stdout
+    if existing:
+        assert result.returncode == 1 and "already exists" in result.stderr
+        assert first.read_bytes() == last.read_bytes() == b"old"
+        assert notes.read_text() == "keep"
+        return
     assert result.returncode == 0, result.stderr
-    assert "Wrote 2 Parquet file(s)" in result.stdout
+    assert "Wrote 2 Parquet file(s)" in result.stderr
     assert parquet.read_table(first).num_rows == 105
     assert parquet.read_table(last).num_rows == 0
-    if existing:
-        assert notes.read_text() == "keep"
 
 
 def test_parquet_releases_finished_rows_before_loading_next_table(
@@ -187,6 +202,6 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
         return read(reader, raw)
 
     monkeypatch.setattr(Table, "read", track)
-    result = exporter_cli(*parquet_batch, "-o", tmp_path / "tables")
+    result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 0, result.stderr
     assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]

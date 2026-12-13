@@ -67,7 +67,7 @@ def test_map_export_joins_the_selected_series_and_tier(
     map_patch, exporter_cli, series, name, base, tier, level
 ):
     result = exporter_cli(
-        "export", "map", name, "--patch", map_patch, "--series", series, "--quiet"
+        "map", "export", name, "--patch", map_patch, "--series", series, "--quiet"
     )
     assert result.returncode == 0, result.stderr
     [item] = parse(result.stdout).filter_templates()
@@ -80,7 +80,7 @@ def test_map_export_joins_the_selected_series_and_tier(
 
 def test_complete_map_selection_keeps_each_requested_key_once(map_patch, exporter_cli):
     names = ("Vaal Temple Map", "Beach Map", "Vaal Temple Map")
-    result = exporter_cli("export", "map", *names, "--patch", map_patch, "--quiet")
+    result = exporter_cli("map", "export", *names, "--patch", map_patch, "--quiet")
     assert result.returncode == 0, result.stderr
     items = parse(result.stdout).filter_templates()
     assert sorted(str(item.get("name").value).strip() for item in items) == sorted(set(names))
@@ -100,7 +100,7 @@ def test_incomplete_map_selection_preserves_the_previous_draft(
     target = tmp_path / "maps.wiki"
     target.write_text("complete draft", encoding="utf-8")
     args = ("--patch", map_patch, "--series", series, "--quiet")
-    result = exporter_cli("export", "map", valid, missing, *args, "-o", target)
+    result = exporter_cli("map", "export", valid, missing, *args, "-o", target)
     assert result.returncode == 1 and not result.stdout
     assert missing in result.stderr and series in result.stderr
     assert target.read_text(encoding="utf-8") == "complete draft"
@@ -111,8 +111,8 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
 ):
     output = tmp_path / "drafts"
     images = tmp_path / "images"
-    args = ("--images", images, "--split", "-o", output, "--patch", map_patch, "--quiet")
-    result = exporter_cli("export", "map", "Vaal Temple Map", "Absent Map", *args)
+    args = ("--images-dir", images, "--output-dir", output, "--patch", map_patch, "--quiet")
+    result = exporter_cli("map", "export", "Vaal Temple Map", "Absent Map", *args)
     assert result.returncode == 1 and not result.stdout
     assert "Absent Map" in result.stderr
     assert not images.exists() and not output.exists()
@@ -121,12 +121,12 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
 @pytest.mark.parametrize(
     ("selection", "status", "hint"),
     [
-        (("--series-id", "Unknown"), 1, "--kind series"),
-        (("--series", "Mirage"), 1, "--kind series"),
-        (("--series-id", ""), 1, "--kind series"),
+        (("--series-id", "Unknown"), 2, "--kind series"),
+        (("--series", "Mirage"), 2, "--kind series"),
+        (("--series-id", ""), 2, "--kind series"),
         (("--all-series",), 2, "--kind series"),
-        (("Beach Map",), 1, "map items"),
-        (("--all",), 1, "map items"),
+        (("Beach Map",), 2, "map items"),
+        (("--all",), 2, "map items"),
     ],
 )
 def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
@@ -134,7 +134,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
 ):
     target = tmp_path / "map_series.lua"
     target.write_text("existing draft", encoding="utf-8")
-    args = ("export", "map", "--kind", "series", "--patch", map_patch, "--quiet")
+    args = ("map", "export", "--kind", "series", "--patch", map_patch, "--quiet")
     result = exporter_cli(*args, *selection, "-o", target)
     assert result.returncode == status and not result.stdout
     assert hint in result.stderr
@@ -142,7 +142,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
 
 
 def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch, exporter_cli):
-    args = ("export", "map", "--patch", map_patch, "--quiet", "--kind")
+    args = ("map", "export", "--patch", map_patch, "--quiet", "--kind")
     catalogue = exporter_cli(*args, "series")
     assert catalogue.returncode == 0, catalogue.stderr
     assert re.findall(r'id = "([^"]+)"', catalogue.stdout) == [
@@ -177,7 +177,7 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch
 def test_invalid_map_series_points_to_the_selector(
     map_patch, exporter_cli, selection, status, hint
 ):
-    result = exporter_cli("export", "map", *selection, "--patch", map_patch, "--quiet")
+    result = exporter_cli("map", "export", *selection, "--patch", map_patch, "--quiet")
     assert result.returncode == status and not result.stdout
     assert hint in result.stderr and "KeyError" not in result.stderr
     if status == 1:
@@ -185,7 +185,7 @@ def test_invalid_map_series_points_to_the_selector(
 
 
 def test_series_id_disambiguates_maps_with_the_same_series_name(map_patch, exporter_cli):
-    args = ("export", "map", "Arcade Map", "--patch", map_patch, "--quiet")
+    args = ("map", "export", "Arcade Map", "--patch", map_patch, "--quiet")
     ambiguous = exporter_cli(*args, "--series", "Archive")
     assert ambiguous.returncode == 1 and not ambiguous.stdout
     assert all(word in ambiguous.stderr for word in ("Archive", "--series-id", "Map2", "MapAtlas"))
@@ -217,16 +217,20 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     (root / "second.dds").write_bytes(b"*icon.dds")
     target = root / "target.dds"
     target.write_bytes(b"DDS " + bytes(124))
-    args = ("export", "map", "Arcade Map", "--series-id", "Map", "--patch", map_patch)
+    args = ("map", "export", "Arcade Map", "--series-id", "Map", "--patch", map_patch)
     images = tmp_path / "images"
-    first = exporter_cli(*args, "--images", images)
+    first = exporter_cli(*args, "--images-dir", images)
     assert first.returncode == 0, first.stderr
-    [image] = (images / "img").glob("*.dds")
+    [image] = images.glob("*.dds")
     original = image.read_bytes()
     assert original == target.read_bytes()
 
     (root / "icon.dds").write_bytes(replacement)
-    repeat = exporter_cli(*args, "--images", images, "--quiet")
+    collision = exporter_cli(*args, "--images-dir", images, "--quiet")
+    assert collision.returncode == 1 and "already exists" in collision.stderr
+    retry = tmp_path / "new artwork"
+    repeat = exporter_cli(*args, "--images-dir", retry, "--quiet")
+    assert not retry.exists()
     assert repeat.returncode == 1 and not repeat.stdout
     assert image.read_bytes() == original
     assert error in repeat.stderr and "recursion" not in repeat.stderr

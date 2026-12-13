@@ -7,16 +7,18 @@ import shlex
 from PyPoE.support.settings import SETTINGS, config, validate
 
 
-def add_settings(commands: argparse._SubParsersAction) -> None:
+def add_config(commands: argparse._SubParsersAction) -> None:
     settings = commands.add_parser(
-        "settings",
+        "config",
         help="View or change preferences",
-        usage="pypoe settings [OPTIONS] [COMMAND ...]",
         description="Show your preferences and where they are saved. No setup is required.",
-        epilog="Examples:\n  pypoe settings\n  pypoe settings set language French\n  pypoe settings unset language",
+        epilog="Examples:\n  pypoe config show\n  pypoe config set language French\n  pypoe config unset language",
     )
-    settings.set_defaults(func=_show, needs_config=True)
-    actions = settings.commands()
+    actions = settings.commands("action")
+    show = actions.add_parser(
+        "show", help="Show preferences and the profile path", epilog="Example:\n  pypoe config show"
+    )
+    show.set_defaults(func=_show, needs_config=True)
     for name, description, callback in (
         ("get", "Print the value of one setting", _get),
         ("set", "Save a setting", _set),
@@ -27,9 +29,9 @@ def add_settings(commands: argparse._SubParsersAction) -> None:
             name,
             help=description,
             description=description,
-            epilog=f"Example:\n  pypoe settings {name} {example}",
+            epilog=f"Example:\n  pypoe config {name} {example}",
         )
-        task.set_defaults(func=callback)
+        task.set_defaults(func=callback, needs_config=True)
         task.add_argument("key", metavar="KEY", choices=tuple(SETTINGS), help=", ".join(SETTINGS))
         if name == "set":
             task.add_argument("value", metavar="VALUE", help="New value")
@@ -53,8 +55,8 @@ def _show(args: argparse.Namespace) -> None:
             source = "saved" if key in config.option else "default"
             print(f"  {key:<14} {value} [{source}]  — {setting.description}")
         except ValueError as exc:
-            print(f"  {key:<14} {exc}\n  Reset with {command} settings unset {key}")
-    print("\nRun pypoe settings set --help for accepted values.")
+            print(f"  {key:<14} {exc}\n  Reset with {command} config unset {key}")
+    print("\nRun pypoe config set --help for accepted values.")
 
 
 def _get(args: argparse.Namespace) -> None:

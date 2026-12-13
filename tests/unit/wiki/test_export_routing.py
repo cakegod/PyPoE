@@ -5,19 +5,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.cli.commands.export import _SELECTORS, _command
+from PyPoE.cli.commands.export import SELECTORS, _command
 from PyPoE.cli.frontend import _parser, main_cli
 from PyPoE.game.constants import poe1, poe2
 from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationWarning
 from PyPoE.game.simulation.mods import get_mod_translation_file
-from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
 from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
 from PyPoE.wiki.selection import TableSelection
 
 
-@pytest.mark.parametrize("kind", _SELECTORS)
+@pytest.mark.parametrize("kind", SELECTORS)
 def test_common_selections(kind):
     parser = _parser()
     for selection, action in (
@@ -26,7 +26,7 @@ def test_common_selections(kind):
         (["--rows", "5", "10"], "by_rowid"),
         (["--all"], "by_rowid"),
     ):
-        args = parser.parse_args(["export", kind, *selection])
+        args = parser.parse_args([kind, "export", *selection])
         builder = _command(args)
         assert builder.action is getattr(builder.parser_class, action)
         assert builder.parser_class.__module__.startswith(f"PyPoE.wiki.poe{args.game}.")
@@ -34,7 +34,7 @@ def test_common_selections(kind):
 
 @pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
 def test_indexed_selection_uses_the_cli_ids_in_order(kind):
-    args = _parser().parse_args(["export", kind, "--id", "B", "--id", "A"])
+    args = _parser().parse_args([kind, "export", "--id", "B", "--id", "A"])
     builder = _command(args)
     table = SimpleNamespace(
         ensure_index=lambda column: None,
@@ -48,7 +48,7 @@ def test_indexed_selection_uses_the_cli_ids_in_order(kind):
 
 
 def _filter_mods(rows, *options):
-    args = _parser().parse_args(["export", "mod", *options])
+    args = _parser().parse_args(["mod", "export", *options])
     builder = _command(args)
     assert issubclass(builder.parser_class, TableSelection)
     name = builder.parser_class.table_name
@@ -106,13 +106,13 @@ def test_chart_translation_depends_on_generation():
             "by_rowid",
         ),
         (["map", "--kind", "atlas"], "MapsParser", "export_atlas_nodes"),
-        (["lua", "crafting-bench", "--game", "1"], "CraftingBenchParser", "main"),
-        (["lua", "gemtags"], "GemTagsParser", "main"),
+        (["module", "crafting-bench", "--game", "1"], "CraftingBenchParser", "main"),
+        (["module", "gemtags"], "GemTagsParser", "main"),
         (["unique", "Widowhail"], "UniquesParser", "all"),
     ],
 )
 def test_special_selections(selection, builder_name, action):
-    builder = _command(_parser().parse_args(["export", *selection]))
+    builder = _command(_parser().parse_args([selection[0], "export", *selection[1:]]))
     assert builder.parser_class.__name__ == builder_name
     assert builder.action is getattr(builder.parser_class, action)
 
@@ -131,7 +131,7 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
         flags = ["--debug"] if debug else []
-        assert main_cli(["export", "unique", "Fixture", *flags]) == 0
+        assert main_cli(["unique", "export", "Fixture", *flags]) == 0
     assert capsys.readouterr().out == "{{Item}}\n"
     assert [str(warning.message) for warning in seen] == (
         ["duplicate", "partial", "untranslated", "broken relation"]
@@ -143,14 +143,14 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
 @pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
 def test_poe2_gems_use_the_compact_item_export(selection):
     with pytest.raises(ValueError, match="pypoe gem export NAME"):
-        _command(_parser().parse_args(["export", "skill", *selection]))
+        _command(_parser().parse_args(["skill", "export", *selection]))
 
 
 @pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
-def test_gem_tasks_pin_the_same_build_without_requiring_output(words):
+def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words):
     parser = _parser()
     args = parser.parse_args(["gem", *words])
-    assert args.patch == DEFAULT_BUILD
+    assert args.patch is None  # Resolve configured data before pinning the effective build.
     assert args.output is None
     args = parser.parse_args(["gem", *words, "--patch", "2.0.0.1", "-o", "target"])
     assert args.patch.value == "2.0.0.1"
@@ -166,6 +166,10 @@ def test_every_leaf_has_a_parseable_example():
         if parser.children:
             for child in parser.children.values():
                 check(child)
+            return
+        if parser.prog in {"pypoe wiki apply", "pypoe release publish"}:
+            # Never provide a copy-and-paste submission example.
+            assert not parser.epilog
             return
         assert parser.epilog, parser.prog
         examples = [
@@ -185,8 +189,8 @@ def test_bulk_page_exports_require_explicit_selection(kind):
     parser = _parser()
     for selection in ([], ["Name", "--all"]):
         with pytest.raises(ValueError, match="--all"):
-            _command(parser.parse_args(["export", kind, *selection]))
-    assert _command(parser.parse_args(["export", kind, "--all"]))
+            _command(parser.parse_args([kind, "export", *selection]))
+    assert _command(parser.parse_args([kind, "export", "--all"]))
 
 
 def test_default_download_matches_preview(monkeypatch):
@@ -194,9 +198,9 @@ def test_default_download_matches_preview(monkeypatch):
 
     requests = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
-    assert main_cli(["data", "download", "--check"]) == 0
-    preview = _parser().parse_args(["update", "preview", "Short Bow"])
+    assert main_cli(["build", "verify"]) == 0
+    preview = _parser().parse_args(["wiki", "preview", "--live", "Short Bow"])
     assert requests[0].patch == preview.patch
     assert preview.patch == DEFAULT_BUILD
-    assert main_cli(["data", "download", "--game", "1"]) == 1
-    assert len(requests) == 1
+    assert main_cli(["build", "download", "--game", "1"]) == 0
+    assert requests[1].patch == DEFAULT_BUILD_POE1

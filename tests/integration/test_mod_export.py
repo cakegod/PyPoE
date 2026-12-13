@@ -33,7 +33,7 @@ def tablet_patch(poe2_tables):
 
 
 def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(tablet_patch, exporter_cli):
-    result = exporter_cli("export", "mod", "--id", "Sparse", "--patch", tablet_patch.name)
+    result = exporter_cli("mod", "export", "--id", "Sparse", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
     assert fields["stat1_id"] == "tablet_count"
@@ -55,7 +55,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     output = tmp_path / "tablets.wiki"
     output.write_text("complete draft", encoding="utf-8")
     result = exporter_cli(
-        "export", "mod", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
+        "mod", "export", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
     )
     assert result.returncode == 1 and not result.stdout
     assert name in result.stderr and slot in result.stderr
@@ -71,7 +71,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, expo
     source.write_text('include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
     output = tmp_path / "draft.wiki"
     patch = tablet_patch.name
-    args = ("export", "mod", "--id", "Sparse", "--patch", patch, "--quiet", "-o", output)
+    args = ("mod", "export", "--id", "Sparse", "--patch", patch, "--quiet", "-o", output)
 
     child.write_bytes(text.encode("utf-16-le"))  # Valid without a byte-order mark.
     assert exporter_cli(*args).returncode == 0
@@ -86,8 +86,10 @@ def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, expo
     assert output.read_bytes() == draft
 
     child.write_text("no_description tablet_count\n", encoding="utf-16")
-    assert exporter_cli(*args).returncode == 0
-    fields = ArticleTemplate.read(output.read_text(encoding="utf-8"), "Mod").fields
+    replacement = tmp_path / "next.wiki"
+    assert exporter_cli(*args[:-1], replacement).returncode == 0
+    assert output.read_bytes() == draft
+    fields = ArticleTemplate.read(replacement.read_text(encoding="utf-8"), "Mod").fields
     assert fields["stat1_id"] == "tablet_count" and fields["stat_text"] == ""
 
 
@@ -106,7 +108,7 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     plain = "Count {0}, again {0}"
     signed = "Nombre {0:+d}, encore {0}"
     table("ClientStrings", "QQ36x", ("CountEN", plain), ("CountFR", signed))
-    assert exporter_cli("settings", "set", "language", language).returncode == 0
+    assert exporter_cli("config", "set", "language", language).returncode == 0
     file = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
 
     def render(english, french):
@@ -114,7 +116,7 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
             f'description\n 1 tablet_count\n 1\n # {english}\nlang "French"\n 1\n # {french}\n',
             encoding="utf-16",
         )
-        result = exporter_cli("export", "mod", "--id", "Sparse", "--patch", tablet_patch.name)
+        result = exporter_cli("mod", "export", "--id", "Sparse", "--patch", tablet_patch.name)
         assert result.returncode == 0, result.stderr
         return ArticleTemplate.read(result.stdout, "Mod").fields
 
@@ -147,7 +149,7 @@ def test_mod_row_export_only_reads_selected_ids(
         return raw_cell(reader, rowid, column)
 
     monkeypatch.setattr(Table, "raw_cell", track)
-    result = exporter_cli("export", "mod", "--rows", "0", "1", "--patch", tablet_patch.name)
+    result = exporter_cli("mod", "export", "--rows", "0", "1", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
     assert fields["id"] == "Sparse" and fields["stat_text"] == "Tablets (4-8)"

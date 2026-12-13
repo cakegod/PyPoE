@@ -24,15 +24,38 @@ class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
 
 
-class Words(argparse.Action):
-    """Accept a single name or phrase with or without shell quotes."""
+def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False) -> None:
+    """One document goes to stdout or a file. Multi-file exports require a directory."""
+    target = parser.add_mutually_exclusive_group() if directory else parser
+    target.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="FILE",
+        help="Write one new file (default: stdout; - also means stdout)",
+    )
+    if directory:
+        target.add_argument(
+            "--output-dir",
+            type=output_directory,
+            metavar="DIR",
+            help="Write separate files in a new directory",
+        )
 
-    def __call__(self, parser, namespace, values, option_string=None):
-        setattr(namespace, self.dest, " ".join(values))
+
+def nonblank(value: str) -> str:
+    """An explicitly empty selector or path must not silently choose a default."""
+    if not value.strip():
+        raise argparse.ArgumentTypeError("expected a non-blank value")
+    return value
+
+
+def directory_path(value: str) -> Path:
+    return Path(nonblank(value))
 
 
 def output_directory(value: str | Path) -> Path:
-    path = Path(value).expanduser()
+    path = directory_path(str(value)).expanduser()
     if path == Path("-"):
         raise argparse.ArgumentTypeError("this command needs an output directory, not stdout")
     if path.exists() and not path.is_dir():
@@ -96,22 +119,45 @@ class HelpFormatter(argparse.HelpFormatter):
             parts = [self._prog]
             if any(a.option_strings and a.help != argparse.SUPPRESS for a in actions):
                 parts.append("[OPTIONS]")
+
+            def label(action):
+                if not action.option_strings:
+                    return action.metavar or action.dest
+                option = action.option_strings[0]
+                if action.nargs != 0:
+                    option += " " + self._format_args(action, action.dest)
+                return option
+
+            required = {
+                action: group
+                for group in groups
+                if group.required
+                for action in group._group_actions
+            }
             for action in actions:
-                if isinstance(action, argparse._SubParsersAction):
+                if group := required.get(action):
+                    if action is group._group_actions[0]:
+                        parts.append("(" + " | ".join(map(label, group._group_actions)) + ")")
+                elif isinstance(action, argparse._SubParsersAction):
                     parts.append("COMMAND ...")
-                elif isinstance(action, Words):
-                    parts.append(f"[{action.metavar}]" if action.nargs == "*" else action.metavar)
                 elif not action.option_strings:
                     parts.append(self._format_args(action, action.dest))
                 elif action.required:
-                    parts.extend([action.option_strings[0], self._format_args(action, action.dest)])
+                    parts.append(label(action))
             usage = " ".join(parts)
         super().add_usage(usage, actions, groups, prefix="Usage: ")
 
     def add_argument(self, action):
         # Align subcommands like options, without argparse's extra COMMAND row.
         if isinstance(action, argparse._SubParsersAction):
-            self.add_arguments(action._get_subactions())
+            if groups := getattr(action, "display_groups", None):
+                choices = {item.dest: item for item in action._get_subactions()}
+                for heading, names in groups.items():
+                    self.start_section(heading)
+                    self.add_arguments(choices[name] for name in names)
+                    self.end_section()
+            else:
+                self.add_arguments(action._get_subactions())
         else:
             super().add_argument(action)
 
@@ -206,6 +252,12 @@ class CommandParser(argparse.ArgumentParser):
             help=general("Hide progress messages"),
         )
         self.add_argument(
+            "--offline",
+            default=argparse.SUPPRESS,
+            action="store_true",
+            help=general("Reject network operations, including optional downloads"),
+        )
+        self.add_argument(
             "--mem",
             default=argparse.SUPPRESS,
             type=int,
@@ -215,10 +267,11 @@ class CommandParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         hint = f"Try: {self.prog} --help"
-        if message.startswith("the following arguments are required: "):
-            message = "missing " + message.split(": ", 1)[1]
+        if message.startswith(("the following arguments are required: ", "one of the arguments ")):
+            if message.startswith("the following"):
+                message = "missing " + message.split(": ", 1)[1]
             # Do not suggest a write command as a shortcut for a missing plan.
-            if self.epilog and self.prog != "pypoe update publish":
+            if self.epilog and self.prog not in {"pypoe wiki apply", "pypoe release publish"}:
                 example = next(
                     (
                         line.strip()
@@ -229,16 +282,12 @@ class CommandParser(argparse.ArgumentParser):
                 )
                 if example:
                     hint = f"Example: {example}"
+        elif "ignored explicit argument" in message:
+            message = message.partition(": ignored explicit argument")[0] + ": no value expected"
         elif match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
             value = match[1]
-            moved = {"gem": "export", "gem-audit": "check", "source": "inspect"}
-            choices = self.children
             message = f"invalid choice: {value!r}"
-            if self.prog == "pypoe export" and value in moved:
-                hint = f"Use: pypoe gem {moved[value]}"
-            elif self.prog == "pypoe update" and not get_close_matches(value, choices, n=1):
-                hint = 'Use: pypoe update preview "PAGE" -o edits.json'
-            elif near := get_close_matches(value, choices, n=1):
+            if near := get_close_matches(value, self.children, n=1):
                 hint = f"Did you mean '{self.prog} {near[0]}'?"
         elif match := re.search(r"argument [^:]+: invalid choice: '([^']+)'", message):
             value = match[1]
@@ -254,10 +303,15 @@ class CommandParser(argparse.ArgumentParser):
                         hint = f"Did you mean '{near[0]}'?"
                     break
         elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
-            if self.prog == "pypoe export map" and match[1] == "--all-series":
-                hint = "For the full series catalogue, use: pypoe export map --kind series"
-            elif near := get_close_matches(match[1], self._option_string_actions, n=1, cutoff=0.7):
-                hint = f"Did you mean '{near[0]}'?"
+            if self.prog == "pypoe map export" and match[1] == "--all-series":
+                hint = "For the full series catalogue, use: pypoe map export --kind series"
+            elif match[1] == "--game" and self.prog in {"pypoe item find", "pypoe gem find"}:
+                hint = "This search supports PoE 2 only. Omit --game for PoE 2."
+            else:
+                # The shared '--' prefix makes unrelated short names look similar.
+                flags = (flag[2:] for flag in self._option_string_actions if flag.startswith("--"))
+                if near := get_close_matches(match[1][2:], flags, n=1, cutoff=0.75):
+                    hint = f"Did you mean '--{near[0]}'?"
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 
     def _load(self) -> None:
@@ -278,6 +332,16 @@ class CommandParser(argparse.ArgumentParser):
             if not word.startswith("--"):
                 if self._commands and not word.startswith("-"):
                     break
+                if word.startswith("-") and not self._negative_number_matcher.match(word):
+                    # In -qoFILE, q is a switch and FILE is a value. An unknown
+                    # switch in -qwVALUE must not expose the rest of the token.
+                    for char in word[1:]:
+                        flag = "-" + char
+                        short = self._option_string_actions.get(flag)
+                        if short is None:
+                            self.error(f"unrecognized arguments: {flag}")
+                        if short.nargs != 0:
+                            break
                 continue
             flag, equals, _ = word.partition("=")
             action = self._option_string_actions.get(flag)
@@ -323,8 +387,12 @@ class CommandParser(argparse.ArgumentParser):
         self._load()
         return self._commands.choices if self._commands else {}
 
-    def commands(self, dest: str = argparse.SUPPRESS) -> argparse._SubParsersAction:
+    def commands(
+        self, dest: str = argparse.SUPPRESS, *, groups: Mapping[str, Sequence[str]] | None = None
+    ) -> argparse._SubParsersAction:
         tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND", dest=dest)
+        if groups:
+            vars(tasks)["display_groups"] = groups
         self._commands = tasks
         self._action_groups.insert(0, self._action_groups.pop())
         return tasks
@@ -335,8 +403,9 @@ class CommandParser(argparse.ArgumentParser):
         for word in path:
             if word in ("-h", "--help"):
                 break
-            if word.startswith("--"):
-                task.error(f"unrecognized arguments: {word.partition('=')[0]}")
+            if word.startswith("-"):
+                flag = word.partition("=")[0] if word.startswith("--") else word[:2]
+                task.error(f"help expects command names, not options: {flag}")
             choices = task.children
             if word not in choices:
                 task.error(f"argument COMMAND: invalid choice: {word!r}")

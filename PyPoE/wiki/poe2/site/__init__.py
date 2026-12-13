@@ -121,9 +121,7 @@ def site_command(args) -> int:
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError(f"Use an empty output directory: {output}")
-    rows = (
-        inspect_site(WikiAPI()) if args.check else [(asset, None, "packaged") for asset in ASSETS]
-    )
+    rows = inspect_site(WikiAPI()) if args.live else [(asset, None, "packaged") for asset in ASSETS]
     manifest = []
     for asset, page, status in rows:
         path = output / asset.filename
@@ -204,5 +202,5 @@ def preview_gem(api: WikiAPI, title: str, article: str) -> None:
     ):
         raise ValueError(
             f"{title}: live Item preview did not render the expected format-{GEM_FORMAT} gem. "
-            "Run 'pypoe update site --check' to compare the installed readers."
+            "Run 'pypoe site export --live' to compare the installed readers."
         )

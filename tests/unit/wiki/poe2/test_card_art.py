@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 from typing import cast
 
+import pytest
+
 from PyPoE.cli import cdn_filesystem as command
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
@@ -57,7 +59,11 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(tmp_path, monk
     fs.root_path = str(tmp_path)
     fs.ggpk = None
     fs.temp = tmp_path / "temp"
-    fs.cdn = cdn
+    fs.cdn = None
     monkeypatch.setattr(command.FileSystem, "get_file", lambda _, path: records[path].get_file())
+    with pytest.raises(FileNotFoundError, match="--allow-download"):
+        fs.dds("alias.dds")
+    assert not fetched and not fs.temp.exists()
+    fs.cdn = cdn
     assert fs.dds("alias.dds") == b"DDS example"
     assert fetched == [cdn + "/Streaming/UI.bundle.bin"]

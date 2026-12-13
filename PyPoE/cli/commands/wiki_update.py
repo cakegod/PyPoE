@@ -33,7 +33,7 @@ from PyPoE.wiki.poe2.publishing.update_plan import Edit, Plan
 def _cached_patch(patch: PatchVersion) -> Path:
     game = fetch.FetchGame.POE2
     request = fetch.FetchRequest(
-        game, patch, game.cache_root.absolute(), None, fetch.FetchMode.REUSE
+        game, patch, game.cache_root.absolute(), None, fetch.FetchMode.CHECK
     )
     if fetch.fetch(request, report=console) != 0:
         raise ValueError(
@@ -197,7 +197,7 @@ def update(args: argparse.Namespace) -> int:
         args.output = file_or_stdout(args.output)
         if not args.output:
             raise ValueError(
-                "Save the plan to a new file with -o FILE, or omit -o to preview only."
+                "Save the plan to a new file with --save-plan FILE, or omit --save-plan to preview only."
             )
         if args.output.exists() or args.output.is_symlink():
             raise ValueError(f"Plan already exists: {args.output}. Choose a new file.")
@@ -206,7 +206,7 @@ def update(args: argparse.Namespace) -> int:
     snapshots = [api.snapshot(title) for title in pages]
     if len({base.page_id for base in snapshots}) != len(snapshots):
         raise ValueError("The page list contains duplicate titles or aliases")
-    # Fail before fetching large game data for obviously unsupported article shapes.
+    # Fail before checking the game data for obviously unsupported article shapes.
     for base in snapshots:
         try:
             existing = article_fields(base.text)
@@ -236,5 +236,7 @@ def update(args: argparse.Namespace) -> int:
         plan.write(args.output)
         print(f"Plan saved to {args.output}; nothing published.")
     else:
-        print("Nothing published." + (" Add -o edits.json to save a plan." if edits else ""))
+        print(
+            "Nothing published." + (" Add --save-plan edits.json to save a plan." if edits else "")
+        )
     return 0

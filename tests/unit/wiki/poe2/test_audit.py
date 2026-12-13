@@ -50,7 +50,7 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_
     monkeypatch.setattr(audit, "WikiAPI", lambda: api)
     monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM, ALIAS]))
     output = tmp_path / "live"
-    assert main_cli(["update", "audit", "-o", str(output)]) == 0
+    assert main_cli(["wiki", "audit", "--live", "--output-dir", str(output)]) == 0
     stats = json.loads((output / "report.json").read_text())
     assert stats["topics"] == {"gems": 1, "redirects": 1}
     assert stats["issues"]["Wantedpages"] == 1 and len(stats["unavailable"]) == 1
@@ -58,7 +58,10 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_
     assert list(read_snapshot(snapshot)) == [GEM, ALIAS]
     monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
     other = tmp_path / "offline"
-    assert main_cli(["update", "audit", "--snapshot", str(snapshot), "-o", str(other)]) == 0
+    assert (
+        main_cli(["wiki", "audit", "--wiki-snapshot", str(snapshot), "--output-dir", str(other)])
+        == 0
+    )
     report = json.loads((other / "report.json").read_text())
     assert (
         report["topics"] == stats["topics"] and report["missing_fields"] == stats["missing_fields"]
@@ -78,7 +81,7 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     complete = gzip.compress(raw) if suffix == ".jsonl.gz" else raw
     broken = complete[:-8]
     source.write_bytes(broken)
-    args = ("update", "audit", "--snapshot", source, "-o", output)
+    args = ("wiki", "audit", "--wiki-snapshot", source, "--output-dir", output)
     failed = exporter_cli(*args)
     assert failed.returncode == 1 and not failed.stdout
     assert not list(output.iterdir())
@@ -153,20 +156,21 @@ def test_no_publish_from_an_archive(tmp_path, capsys):
     path = tmp_path / "saved.jsonl"
     path.write_text(json.dumps(asdict(GEM)))
     args = [
-        "update",
-        "run",
-        "--only",
-        "todos",
-        "--snapshot",
+        "release",
+        "preview",
+        "--topic",
+        "todo",
+        "--wiki-snapshot",
         str(path),
-        "-o",
+        "--state-dir",
         str(tmp_path / "out"),
     ]
     assert main_cli(args) == 0
     preview = capsys.readouterr()
     assert "Snapshot preview only" in preview.out and "--publish" not in preview.out
-    assert main_cli([*args, "--publish"]) != 0
-    assert "Publishing requires fresh wiki revisions" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as exc:
+        main_cli(["release", "publish", "--patch", "1.0.0.1", "--limit", "2", *args[2:]])
+    assert exc.value.code == 2 and "--wiki-snapshot" in capsys.readouterr().err
 
     path.write_text("{")
     assert main_cli(args) == 1

@@ -775,7 +775,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         names = exact_names(
             parsed_args.name,
             set(choices),
-            "Find base items with pypoe data items TEXT. For gems use pypoe gem export NAME.",
+            "Find base items with pypoe item find TEXT. For gems use pypoe gem export NAME.",
         )
         drafts = {game_id(choices[name]): name for name in names}
         return self.export(parsed_args, [choices[name] for name in names], drafts=drafts)

@@ -15,13 +15,50 @@ You can skip that step by replacing `pypoe` in each command with
 `uv run --locked --no-dev pypoe`. The launchers use this form.
 Run commands from the same folder to reuse downloads and find your drafts.
 
+## Command conventions
+
+Use **resource then action**: `pypoe unique find`, `pypoe unique export`.
+Quote each full name or search phrase as one argument. To pass a name
+starting with a dash, put it last after `--`. A successful search with no
+matches prints nothing; an exact export fails if any name is missing.
+Use `--offline` to reject network operations, including optional downloads.
+
+Use `-o FILE` or `--output FILE` for one document. Omit it or use `-o -` for
+stdout. Use `--output-dir DIR` for multiple files and `--images-dir DIR` for
+separate artwork. Use fresh destinations. Progress and errors go to stderr.
+Repeat a filter like `--id` or `--class` for multiple values, not a scalar
+like `--game`. Exit status 2 means invalid syntax; 1 means the task failed.
+
+**Upgrading scripts:** the old command groups are not aliases. Replace
+`data uniques`, `data items`, `data tables` and `data gems` with the singular
+resource and `find`. Reverse `export RESOURCE`; use `module export` for Lua
+modules and `batch export` for the whole suite. Replace `--split -o DIR` with
+`--output-dir DIR`. Use `config show` instead of `settings`. The old `update`
+group is split into [wiki, site and release actions](release.md). Regenerate
+shell completion scripts after upgrading.
+
+Two old gem commands still parse **but produce different output**:
+
+- `gem export NAME -o DIR` used to create an artwork folder. Now `-o` writes
+  one text file, even if the name looks like a folder. For text and art use
+  `pypoe gem package NAME --output-dir DIR`. Add `--allow-download` only if
+  missing artwork may be downloaded.
+- `gem check -o audit.json` and `gem check -o -` used to select JSON. The
+  default is now a readable summary, regardless of destination. Use
+  `pypoe gem check --format json -o audit.json` or `--format json -o -`.
+
+To generate a schema, pass a local JSON file to `pypoe schema generate schema.json`
+or explicitly request an HTTP(S) URL or `--upstream`. Only `build download` gets
+game data; gem packages can fetch missing artwork with `--allow-download`.
+The guide always asks before starting a game download.
+
 ## Search and save
 
 Try the included unique items without a game install or wiki login.
 
 ```sh
-pypoe data uniques hail
-pypoe export unique Widowhail -o Widowhail.wiki
+pypoe unique find hail
+pypoe unique export Widowhail -o Widowhail.wiki
 ```
 
 Unique names and drafts come from the included PoE2DB snapshot. Downloading
@@ -33,8 +70,8 @@ name and never create duplicate drafts in `--all`. See the
 [1.0 launch review](poe2-uniques-1.0.md) for aliases, variants and unresolved names.
 
 ```sh
-pypoe data uniques agnar --snapshot candidate.json
-pypoe export unique Agnar --snapshot candidate.json
+pypoe unique find agnar --unique-snapshot candidate.json
+pypoe unique export Agnar --unique-snapshot candidate.json
 ```
 
 For other items and gems, get the default PoE 2 build once. The files go
@@ -43,42 +80,43 @@ or repeat the download command. Both reuse verified files.
 PyPoE checks completed files and continues with any missing ones.
 
 ```sh
-pypoe data download 1.0.0.2.8
-pypoe data items bow
-pypoe export item "Crude Bow" -o "Crude Bow.wiki"
-pypoe data gems ice
-pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
+pypoe build download --patch 1.0.0.2.8
+pypoe item find bow
+pypoe item export "Crude Bow" -o "Crude Bow.wiki"
+pypoe gem find ice
+pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
 ```
 
 - Search by part of a name, or omit the search text for the full list.
-  Try `pypoe data items two stone`. Searching for `ringmail` also finds
+  Try `pypoe item find "two stone"`. Searching for `ringmail` also finds
   `Ring Mail` alongside `Ornate Ringmail`. Use the displayed spelling for
   export. If a name has several versions, copy the full label, including
   parentheses. For example, run
-  `pypoe export item "Two-Stone Ring (Fire and Cold)"` or
+  `pypoe item export "Two-Stone Ring (Fire and Cold)"` or
   `pypoe gem export "Spark (Skill Gem)"`. The label helps you choose the
   right item. The draft keeps its in-game name.
-- Omit the output option to print the text. A direct file export can replace
-  an existing file. The guided exporter always suggests an unused name.
-- To save gem text **and artwork**, use `pypoe gem export "Ice Nova" -o ice-nova`.
-  Choose a new folder. Missing artwork may download from the game servers.
+- Omit the output option to print the text. A file export refuses to replace
+  existing files. The guided exporter suggests an unused name.
+- To save gem text **and artwork**, use `pypoe gem package "Ice Nova" --output-dir ice-nova`.
+  Choose a new folder. Add `--allow-download` only if you want to fetch
+  missing artwork from the matching game build.
 - To save separate drafts, quote each name and use
-  `pypoe export item "Crude Bow" "Shortbow" --split -o bows`.
+  `pypoe item export "Crude Bow" "Shortbow" --output-dir bows`.
   For exact names or repeated `--id` options, an unmatched entry stops the
-  export before it replaces your drafts. The same applies if a required
+  export before it saves any drafts. The same applies if a required
   item component's bundle is missing, even with `--quiet`.
 - A class name includes every matching class ID. On PoE 2 1.0,
-  `pypoe export item --class "Map Fragments"` groups both
+  `pypoe item export --class "Map Fragments"` groups both
   `MapFragment` and `AtlasCurrency`. Use `--class-id AtlasCurrency` to narrow it to one ID.
-- To save modifiers for one group, use `pypoe export mod --domain tablet -o tablets.wiki`.
+- To save modifiers for one group, use `pypoe mod export --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.
 - A Lua export that produces multiple modules needs a separate file for each.
-  For example, use `pypoe export lua keywords --split -o keywords` to save
+  For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as
-  `pypoe export lua tags -o tags.lua` can still go directly to a file or stdout.
-- For a local batch, use `pypoe export all -o pages` with an empty folder.
-  This writes thousands of files. Omit `-o pages` to render and print a summary.
+  `pypoe module export tags -o tags.lua` can still go directly to a file or stdout.
+- For a local batch, use `pypoe batch export --output-dir pages` with an empty folder.
+  This writes thousands of files. Omit `--output-dir pages` to render and print a summary.
   Add `--wiki-titles titles.json` with a JSON list of existing titles, such as
   `["Aegis Aurora", "Module:Game/gem_tags"]`, to count new and existing
   pages. Spaces and underscores match. **Update** means the title exists,
@@ -87,13 +125,13 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 ## Read tables
 
 ```sh
-pypoe data tables Item
-pypoe export table ItemClasses --objects -o items.json
-pypoe export table BaseItemTypes ItemClasses -o tables.json
-pypoe export table --all --compact -o all-tables.json
+pypoe table find Item
+pypoe table export ItemClasses --objects -o items.json
+pypoe table export BaseItemTypes ItemClasses -o tables.json
+pypoe table export --all --compact -o all-tables.json
 ```
 
-`data tables` searches the built-in layouts offline. A specific game build
+`table find` searches the built-in layouts offline. A specific game build
 can omit some of those tables. Use `--objects` for a field name on every
 value, or omit it for smaller rows with a separate header. Add `--compact`
 to remove indentation and line breaks without changing values.
@@ -104,24 +142,26 @@ writing a partial result. Without an index, PyPoE cannot tell whether
 your loose files are complete.
 
 After a `--table` download, export the downloaded tables by name instead.
-To check a full cache offline, run `pypoe data download BUILD --check`
+To check a full cache offline, run `pypoe build verify --patch BUILD`
 with the same build, game and cache parent. If incomplete, the check
-prints a repair command. Run it without `--check` only when you want to
-download missing data.
+prints a `build download` repair command. Run it only when you want to
+download missing data. Use `--cache-dir DIR` for a custom cache parent.
 
 Use `--language French` to override the saved language for one export.
-The language names in `pypoe settings set --help` are case-insensitive.
+The language names in `pypoe config set --help` are case-insensitive.
 For loose files, an exact translation folder name also works. If no
 localized file exists, PyPoE uses the base table. To require a particular
-file, use its exact client path.
+file, use its exact client path. A new `.json` next to a table is fine.
+Do not use a game metadata path or a possible input name for the selected
+table as your destination, even if the localized file doesn't exist yet.
 
 Each table has one output name. An exact client path takes precedence over
 a bare table name. To compare two versions of the same table, export each
 path separately. For example, if both languages are cached:
 
 ```sh
-pypoe export table Data/Balance/ItemClasses.datc64 --patch 1.0.0.2.8 -o english.json
-pypoe export table Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.2.8 -o french.json
+pypoe table export Data/Balance/ItemClasses.datc64 --patch 1.0.0.2.8 -o english.json
+pypoe table export Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.2.8 -o french.json
 ```
 
 For Parquet, use separate output directories instead.
@@ -143,16 +183,15 @@ folder, choose the method you used to install PyPoE:
   changes the project environment, not the installed tool.
 - **pip:** `python -m pip install ".[parquet]"` in the active virtual environment.
 
-Then run `pypoe export table ItemClasses --format parquet -o tables`. To run
+Then run `pypoe table export ItemClasses --format parquet --output-dir tables`. To run
 from the checkout instead, use:
 
 ```sh
-uv run --locked --no-dev --extra parquet pypoe export table ItemClasses --format parquet -o tables
+uv run --locked --no-dev --extra parquet pypoe table export ItemClasses --format parquet --output-dir tables
 ```
 
-PyPoE writes all selected tables to temporary storage before replacing any
-existing files, so leave room for both copies. In an existing directory,
-the final replacements happen one file at a time.
+Choose a new output directory. PyPoE stages every selected table before
+publishing the directory. A missing or malformed table leaves no partial set.
 
 ## Choose a build
 
@@ -160,18 +199,21 @@ PyPoE chooses the table layout from the game and build. If you have an older
 command, remove `--schema`. The old `version` setting is ignored. For a PoE 2
 build such as 0.5.5.10, use `--patch 0.5.5.10`.
 
-- **PoE 2** · `pypoe gem` shows the current default. `pypoe data download`
-  without a number looks up the live build. A newer layout may need a PyPoE
-  update. Repeat the exact build with `--patch` when searching and exporting.
+- **PoE 2** · `pypoe gem` shows the current default. `pypoe build download`
+  and `pypoe build verify` use the same pinned build. Only
+  `build download --latest` looks up the live build, and it fails rather than falling back.
+  Repeat the exact build with `--patch` when searching and exporting.
 - **Your own files** · Use `pypoe start --data-dir "My game folder"` or
   add `--data-dir` to the relevant search and export commands. Select the folder
-  containing `Bundles2`. Give `--patch` for an unversioned folder. Gem exports
-  require its index. For loose files and older layouts see `pypoe help export table`.
+  containing `Bundles2`. `gem find` can search an unversioned folder; to export,
+  package, inspect or check those gems, supply the matching `--patch BUILD` as
+  well. These commands need the index to pin the source. For loose files
+  and older layouts see `pypoe help table export`.
 - **PoE 1** · Use `--game 1`. Without a saved folder or download, PyPoE looks
   for a local Steam installation or a registered Windows client. To choose
   a specific build, run
-  `pypoe data download 3.30.0.9 --game 1` and then
-  `pypoe export table ItemClasses --game 1 --patch 3.30.0.9 -o classes.json`.
+  `pypoe build download --patch 3.30.0.9 --game 1` and then
+  `pypoe table export ItemClasses --game 1 --patch 3.30.0.9 -o classes.json`.
   If the cache has a `manifest.json`, it must be valid and match `--patch`.
   Older caches without a manifest still work, but verify their build yourself.
 
@@ -180,9 +222,9 @@ build such as 0.5.5.10, use `--patch 0.5.5.10`.
 | What happened | What to try |
 | --- | --- |
 | My computer cannot find `pypoe` | Open a terminal in the extracted folder and use `uv run --locked --no-dev pypoe start`. |
-| No matching item | Search `data uniques`, `data items` or `data gems`. A base item and a unique have different names. |
-| Missing file or incomplete download | Run `pypoe data download 1.0.0.2.8 --check` offline. Repeat the download without `--check` to repair the default build. |
-| Wrong language or game folder | Check `pypoe settings`. To restore English, run `pypoe settings unset language`. For a separate profile, add `--config FILE` to both commands. |
+| No matching item | Search `unique find`, `item find` or `gem find`. A base item and a unique have different names. |
+| Missing file or incomplete download | Run `pypoe build verify --patch 1.0.0.2.8` offline. Run the suggested `build download` command to repair the default build. |
+| Wrong language or game folder | Check `pypoe config show`. To restore English, run `pypoe config unset language`. For a separate profile, add `--config FILE` to both commands. |
 | I need to report a problem | Repeat with `--debug`. Include the command, game and build. Remove personal paths and credentials before sharing. |
 
 Run `pypoe --help` for every command, or `pypoe help gem export` for

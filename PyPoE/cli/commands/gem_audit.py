@@ -7,10 +7,9 @@ from collections import Counter
 from pathlib import Path
 
 from PyPoE.cli import gem_cache
-from PyPoE.cli.arguments import file_or_stdout, json_needs_ascii
-from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
+from PyPoE.cli.data_paths import gem_source
 from PyPoE.game.source.manifest import pinned_index_sha256
-from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.gems.comparison import (
@@ -22,12 +21,12 @@ from PyPoE.wiki.poe2.parser import DataContext
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
+    add_destination(parser)
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="FILE",
-        help="Save JSON or use -o - for JSON on stdout (default: summary)",
+        "--format",
+        choices=("summary", "json"),
+        default="summary",
+        help="Output format (default: summary)",
     )
     parser.add_argument(
         "--baseline",
@@ -53,9 +52,7 @@ def audit(args: argparse.Namespace) -> int:
             raise ValueError("The audit output must be separate from --baseline")
         baseline = json.loads(previous.read_text(encoding="utf-8"))
         validate_baseline(baseline, language)
-    elif args.fail_on_change:
-        raise ValueError("--fail-on-change requires --baseline")
-    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    root, args.patch = gem_source(args)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)
     version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
@@ -81,16 +78,13 @@ def audit(args: argparse.Namespace) -> int:
             f"Since {diff['build']}: {len(diff['added'])} added, {len(diff['removed'])} removed, {len(diff['changed'])} changed."
         )
     status = int(bool(counts["error"]) or (args.fail_on_change and changed))
-    if args.output == Path("-"):
-        print(json.dumps(report, ensure_ascii=json_needs_ascii(path), indent=2))
+    if args.format == "json":
+        write_output(
+            json.dumps(report, ensure_ascii=json_needs_ascii(path), indent=2), path, overwrite=False
+        )
         return status
-    if path:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with atomic_output(path) as output:
-            output.write_text(
-                json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
-    summary_line(
+    lines = []
+    lines.append(
         f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
     )
     reasons = Counter(
@@ -106,9 +100,9 @@ def audit(args: argparse.Namespace) -> int:
         "repeated_section_lines": "Repeated lines across sections",
     }
     if reasons:
-        print("Most common findings (may overlap):")
+        lines.append("Most common findings (may overlap):")
         for reason, count in reasons.most_common(3):
-            summary_line(
+            lines.append(
                 f"  {count:>4}  {labels.get(reason, reason.replace('_', ' ').capitalize())}"
             )
     if build.rendering_warnings and not args.debug:
@@ -116,11 +110,14 @@ def audit(args: argparse.Namespace) -> int:
     for item in records:
         for finding in item["findings"]:
             if finding["severity"] == "error":
-                summary_line(
+                lines.append(
                     f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
                 )
+    if counts["review"]:
+        lines.append("Add --format json -o audit.json to save all findings.")
     if path:
-        summary_line(f"Report: {path}")
-    elif counts["review"]:
-        print("Add -o audit.json to save all findings.")
+        write_output("\n".join(lines), path, overwrite=False)
+    else:
+        for line in lines:
+            summary_line(line)
     return status

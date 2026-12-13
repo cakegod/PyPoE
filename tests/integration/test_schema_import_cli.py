@@ -58,8 +58,8 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
             sys.executable,
             "-m",
             "PyPoE",
-            "data",
             "schema",
+            "generate",
             str(source),
             "--output",
             str(output),
@@ -126,7 +126,7 @@ def test_regenerated_schema_ignores_stale_timestamp_bytecode(tmp_path, exporter_
         columns = [_column("Hash", hash_type), _column("Offset", offset_type)]
         table = {"name": "Sample", "validFor": 2, "columns": columns}
         source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
-        result = exporter_cli("data", "schema", source, "--game", "2", "-o", output)
+        result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
         assert result.returncode == 0, result.stderr
 
     regenerate("i32", "u32")
@@ -135,6 +135,7 @@ def test_regenerated_schema_ignores_stale_timestamp_bytecode(tmp_path, exporter_
     py_compile.compile(
         str(output), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP
     )
+    output.unlink()  # A fresh export refuses to replace an existing file.
     regenerate("u32", "i32")
     assert output.stat().st_size == stamp.st_size
     os.utime(output, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
@@ -161,7 +162,7 @@ def test_schema_reserves_authored_names_without_moving_anonymous_fields(tmp_path
         {"name": "Sample", "validFor": 2, "columns": columns},
     ]
     source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
-    result = exporter_cli("data", "schema", source, "--game", "2", "-o", output)
+    result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
     assert result.returncode == 0, result.stderr
 
     spec = load(path=output)
@@ -199,7 +200,9 @@ def test_schema_rejects_ambiguous_names_before_output(tmp_path, exporter_cli, la
     source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
     output.write_bytes(b"previous candidate")
     for destination in (output, "-"):
-        result = exporter_cli("--quiet", "data", "schema", source, "--game", "2", "-o", destination)
+        result = exporter_cli(
+            "--quiet", "schema", "generate", source, "--game", "2", "-o", destination
+        )
         assert result.returncode == 1
         assert result.stdout == ""
         assert "Sample.dat" in result.stderr and reason in result.stderr

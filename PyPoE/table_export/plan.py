@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from struct import error as StructError
 from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.identity import Language
@@ -66,7 +67,7 @@ class ExportPlan:
                 flag = " --game 1" if specification.sequel == 1 else ""
                 raise DatExportError(
                     f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
-                    f"Run 'pypoe data tables{flag}' to see available names."
+                    f"Run 'pypoe table find{flag}' to see available names."
                 )
             tables = tuple(selections[key] for key in sorted(selections))
         if not tables:
@@ -119,9 +120,12 @@ def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
                 if check := cache_check_command(FetchGame(sequel), data_root):
                     hint += f"\nCheck this cache offline:\n  {check}"
             raise DatExportError(f"{exc}. {hint}") from exc
-        reader = DatFile(table.key, plan.specification).read(
-            data, use_dat_value=False, x64=table_is_64bit(file_path)
-        )
+        try:
+            reader = DatFile(table.key, plan.specification).read(
+                data, use_dat_value=False, x64=table_is_64bit(file_path)
+            )
+        except StructError as exc:
+            raise DatExportError(f"Cannot decode {file_path}: {exc}") from exc
         found = True
         yield LoadedTable(table, reader)
     if not found:

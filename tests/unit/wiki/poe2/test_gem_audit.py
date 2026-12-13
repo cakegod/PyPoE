@@ -7,6 +7,7 @@ from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems import checks, projection
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
+from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.items import ItemWikiCondition
 from PyPoE.wiki.poe2.page_results import PageResult
@@ -139,8 +140,12 @@ def test_audit_round_trips_aligned_rows_and_retains_zero():
     }
     fields = article_fields(format_item_infobox(record))
     assert missing_fields(record, fields) == []
+    fields["skill_section1_text"] = "  [[Attack{{!}}Attacks]]\r\n    with a Weapon  "
+    assert missing_fields(record, fields) == []
+    assert projection_fields(fields) == projection_fields(record)
     fields["gem_levels"] = fields["gem_levels"].replace("0", "")
     assert missing_fields(record, fields) == ["gem_levels"]
+    assert "gem_levels[1].cost_amounts" not in projection_fields(fields)
 
 
 def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions():

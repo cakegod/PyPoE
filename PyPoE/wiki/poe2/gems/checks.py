@@ -9,24 +9,16 @@ from itertools import takewhile
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.gems.comparison import normalize_stat_text
-from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, gem_table_rows
+from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
+from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import process_keywords, use_data_context
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
 
-_SECTIONS = re.compile(r"skill_section[1-9]\d*_text\Z")
-
 
 def _canonical(value: str, key: str) -> object:
-    # MediaWiki expands this escape back to a literal pipe after separating arguments.
-    value = value.replace("{{!}}", "|")
-    if key in GEM_TABLES:
-        rows = gem_table_rows(key, value)
-        return sorted(rows) if key == "gem_stats" else rows
-    if _SECTIONS.fullmatch(key):
-        return [line.strip() for line in value.strip().splitlines()]
-    return normalize_stat_text(key, value.strip())
+    field = normalized_field(key, value)
+    return sorted(field) if key == "gem_stats" else field
 
 
 def missing_fields(data: Mapping[str, object], arguments: Mapping[str, str]) -> list[str]:
@@ -317,7 +309,7 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
             }
         ]
     if not expected and not any(
-        _SECTIONS.fullmatch(key) and text.strip() for key, text in arguments.items()
+        SECTION_TEXT.fullmatch(key) and text.strip() for key, text in arguments.items()
     ):
         return [{"severity": "review", "check": "no_description"}]
     return []
@@ -404,7 +396,7 @@ def variant_findings(source, arguments, gem, variant):
         findings.extend(check_description(arguments, description))
     if re.search(r"\{\d+\}", arguments["name"]):
         flag("review", "unresolved_name_placeholder")
-    sections = [text for key, text in arguments.items() if _SECTIONS.fullmatch(key)]
+    sections = [text for key, text in arguments.items() if SECTION_TEXT.fullmatch(key)]
     if any(
         "[DNT" in value or "[UNUSED" in value or "<<" in value
         for key, value in arguments.items()

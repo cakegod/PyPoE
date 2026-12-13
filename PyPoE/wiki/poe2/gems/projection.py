@@ -14,6 +14,7 @@ from PyPoE.wiki.poe2.gems.checks import internal_reason, missing_fields, variant
 from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
     Record,
+    decoded_fields,
     projection_fields,
 )
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -113,7 +114,8 @@ def project_gems(
                     raise ValueError("Expected an Item infobox")
                 packed = page.text.data
                 text = page.render()
-                rendered.append(text.rstrip())
+                rendered_text = text.rstrip()
+                rendered.append(rendered_text)
                 arguments = article_fields(text)
                 if arguments.get("gem_format") != str(GEM_FORMAT):
                     raise ValueError("Expected the compact gem format")
@@ -130,6 +132,7 @@ def project_gems(
                     )
                 variant_id = None
                 internal = None
+                decoded = None
                 if cls in GEM_CLASSES:
                     if effect is None:
                         raise ValueError("Missing skill_id")
@@ -141,17 +144,20 @@ def project_gems(
                         raise ValueError(f"Wrong granted effect or name for {variant_id}")
                     seen.add(variant_id)
                     internal = internal_reason(variant)
-                    findings.extend(variant_findings(source, decode_gem(arguments), gem, variant))
+                    decoded = decode_gem(arguments)
+                    findings.extend(variant_findings(source, decoded, gem, variant))
                 identity_key = (metadata, variant_id)
                 if identity_key in text_by_variant:
                     raise ValueError(f"Duplicate export {identity_key}")
-                text_by_variant[identity_key] = text.rstrip()
+                text_by_variant[identity_key] = rendered_text
                 record: Record = {
                     "name": arguments["name"],
                     "id": metadata,
                     "effect": effect,
                     "variant": variant_id,
-                    "fields": projection_fields(arguments),
+                    "fields": (
+                        projection_fields(arguments) if decoded is None else decoded_fields(decoded)
+                    ),
                     "game_class": cls,
                     "findings": findings,
                 }

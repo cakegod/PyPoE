@@ -7,6 +7,7 @@ from typing import NotRequired, TypedDict
 from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_table_rows
 
 AUDIT_VERSION = 2
+SECTION_TEXT = re.compile(r"skill_section[1-9]\d*_text\Z")
 
 
 class Record(TypedDict):
@@ -27,17 +28,30 @@ def normalize_stat_text(key: str, value: str) -> str:
     return value
 
 
+def normalized_field(key: str, value: str) -> str | list[list[str]]:
+    """Ignore presentation-only whitespace and expand MediaWiki's escaped pipes."""
+    value = value.strip().replace("{{!}}", "|")
+    if key in GEM_TABLES:
+        return gem_table_rows(key, value)
+    if SECTION_TEXT.fullmatch(key):
+        return "\n".join(line.strip() for line in value.splitlines())
+    return normalize_stat_text(key, value)
+
+
 def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
+    """Validate raw Item arguments before comparing them to an audit or an article."""
+    return decoded_fields(decode_gem(arguments))
+
+
+def decoded_fields(decoded: Mapping[str, str]) -> dict[str, str]:
     """Use cell addresses for diffs so alignment and stat slot shifts don't cause churn."""
     fields: dict[str, str] = {}
-    for key, value in decode_gem(arguments).items():
-        value = value.strip().replace("{{!}}", "|")
-        if key not in GEM_TABLES:
-            if re.fullmatch(r"skill_section[1-9]\d*_text", key):
-                value = "\n".join(line.strip() for line in value.splitlines())
-            fields[key] = normalize_stat_text(key, value)
+    for key, value in decoded.items():
+        field = normalized_field(key, value)
+        if isinstance(field, str):
+            fields[key] = field
             continue
-        header, *rows = gem_table_rows(key, value)
+        header, *rows = field
         for row in rows:
             address = f"{key}[{row[0]}]"
             if key == "gem_levels":

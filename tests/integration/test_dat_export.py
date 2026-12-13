@@ -65,6 +65,40 @@ def poe1_cache(tmp_path):
     return root
 
 
+@pytest.mark.parametrize(
+    ("folder", "option"),
+    [("French", " frEnCh "), ("Japanese", "japanese"), ("french", "french"), ("Custom", "Custom")],
+)
+def test_language_override_prefers_the_requested_loose_table(
+    poe2_tables, exporter_cli, folder, option
+):
+    root, table = poe2_tables
+    data = root / "Data" / "Balance"
+    (data / folder).mkdir()
+    table("ClientStrings", "QQ36x", ("Test", "base"))
+    table(f"{folder}/ClientStrings", "QQ36x", ("Test", "localized"))
+    args = ("export", "table", "ClientStrings", "--data-dir", root, "--objects")
+
+    result = exporter_cli(*args, "--language", option)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[0]["data"][0]["Text"] == "localized"
+    # A one-command override must not change the saved language.
+    assert json.loads(exporter_cli(*args).stdout)[0]["data"][0]["Text"] == "base"
+
+
+@pytest.mark.parametrize("language", ["Frnech", ""])
+def test_invalid_language_cannot_replace_a_table_with_english(
+    poe1_cache, exporter_cli, tmp_path, language
+):
+    target = tmp_path / "items.json"
+    target.write_bytes(b"previous export")
+    args = ("export", "table", TABLE, "--game", "1", "--data-dir", poe1_cache)
+    result = exporter_cli(*args, "--language", language, "--quiet", "-o", target)
+    assert result.returncode == 1 and not result.stdout
+    assert "Invalid language" in result.stderr
+    assert target.read_bytes() == b"previous export"
+
+
 @pytest.mark.parametrize("output_format", ["json", "parquet"])
 def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
     poe1_cache, exporter_cli, tmp_path, output_format

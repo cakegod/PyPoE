@@ -16,7 +16,7 @@ from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
 from PyPoE.support.names import matching_names
-from PyPoE.support.settings import config
+from PyPoE.support.settings import LANGUAGES, config, validate
 from PyPoE.table_export.plan import DatExportError, ExportPlan, iter_dat_files
 
 
@@ -34,8 +34,16 @@ def list_tables(args: Namespace) -> int:
     return 0
 
 
+def _loose_language(root: Path, game: int, name: str) -> bool:
+    """Preserve exact local folder names, including custom translations."""
+    if name == ".." or Path(name).name != name:
+        return False
+    data = root / "Data"
+    return (data / name).is_dir() or (game == 2 and (data / "Balance" / name).is_dir())
+
+
 def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
-    language: object = args.language or config.get("language")
+    language: object = config.get("language") if args.language is None else args.language
     names: object = args.files
     if not isinstance(language, str) or not language:
         raise DatExportError("Invalid language")
@@ -57,6 +65,8 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
         if names:
             ExportPlan.select(_search_schema(args), names, Language(language))
         raise
+    if language not in LANGUAGES and not _loose_language(root, args.game, language):
+        language = validate("language", language)
     if args.game == 2:
         from PyPoE.game.source.manifest import poe2_build
 

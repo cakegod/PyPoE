@@ -460,16 +460,22 @@ def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, 
             yield page["out_file"], text() if callable(text) else text
 
 
+def _protect_snapshot(target: Path | None, snapshot: Path | None) -> None:
+    if target and snapshot and target.resolve() == snapshot:
+        raise ValueError("Choose an output file separate from the unique snapshot.")
+
+
 def _pages(args: argparse.Namespace) -> int:
+    snapshot = getattr(args, "unique_file", None)
+    if snapshot is not None:
+        snapshot = snapshot.expanduser().resolve()
     if args.split:
         if args.output in (None, Path("-")):
             raise ValueError("--split needs a directory: -o DIR")
         args.output = output_directory(args.output)
     else:
         args.output = file_or_stdout(args.output)
-        snapshot = getattr(args, "unique_file", None)
-        if args.output and snapshot and args.output.resolve() == snapshot.expanduser().resolve():
-            raise ValueError("Choose an output file separate from the unique snapshot.")
+        _protect_snapshot(args.output, snapshot)
     command = _command(args)
     image_dir = getattr(args, "images", None)
     image_format = getattr(args, "image_format", None)
@@ -514,9 +520,14 @@ def _pages(args: argparse.Namespace) -> int:
             key = name.casefold()
             if key in files:
                 raise ValueError(f"Multiple pages map to {name!r}; export them separately")
-            files[key] = (name, text)
-        for name, text in files.values():
-            with text_output(args.output / name) as stream:
+            # Check every final filename before replacing the first draft.
+            target = args.output / name
+            _protect_snapshot(target, snapshot)
+            if target.is_dir():
+                raise ValueError(f"Expected an output file, found a directory: {target}")
+            files[key] = (target, text)
+        for target, text in files.values():
+            with text_output(target) as stream:
                 stream.write(text)
         console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
     else:

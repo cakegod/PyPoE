@@ -73,17 +73,25 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
   or `Bundles2`. The directory is required. Defaults are **game 2** and
   **English**; no saved profile or installation is selected automatically.
   Search shows bundled schema names, not a list of installed tables.
-  Choose one for a read-only preview. **←→** changes rows; **Ctrl+←→**
-  jumps to the first or last row. **F3** shows the source. If the compact
-  JSON exceeds 64 KiB, use the displayed command for the whole table.
+  Choose one to preview it. **←→** changes rows; **Ctrl+←→** jumps to
+  the first or last row. **F3** shows the resolved directory and requested
+  language. Missing translations may fall back to English.
+- **Save new:** from a draft or a complete, nonempty table preview, press
+  **Ctrl+S** and enter a new local path (`.json` for tables). **Enter**
+  reviews the destination. Press **Ctrl+S** again to create the file.
+  PyPoE creates missing folders and never overwrites an existing file.
+  It exports again from the current source, so changes since preview are
+  included. For tables this saves **all rows of one table** as compact JSON,
+  not just the selected row. If the compact JSON or any formatted row
+  exceeds 64 KiB, use the displayed command instead.
 - **In either view:** **Esc** cancels a search or goes back. **F2** opens
   diagnostics when available. **End** in a preview shows commands to print
   the result in a POSIX shell. Use the installed example with the matching
   PyPoE on your path, or the `uv` example from the checkout. **Ctrl+Q** quits.
+  Neither **Esc** nor **Ctrl+Q** interrupts a save in progress.
 
 For pipes and scripts use `unique find`, `unique export`, `table find`
-or `table export` directly. Neither browser contacts the wiki or downloads
-game files.
+or `table export` directly. Neither browser contacts the wiki or CDN.
 
 ## Search and save
 

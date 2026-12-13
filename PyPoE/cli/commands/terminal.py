@@ -29,7 +29,7 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
     tui.set_defaults(func=launch)
     table = tui.commands("view").add_parser(
         "table",
-        help="Preview local DAT rows without changing files",
+        help="Preview local DAT rows or save a new JSON file",
         description=(
             "Search bundled schema names, then preview a table from the directory you supply. "
             "No saved settings, installation discovery or downloads. Not all tables may be present."

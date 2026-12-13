@@ -19,12 +19,16 @@ from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.runner import LIMIT, Result, run_cli
-from PyPoE.tui.save import SaveNew
+from PyPoE.tui.save import SaveNew, SaveSpec
 
 
 class Invocation(Protocol):
     @property
     def argv(self) -> tuple[str, ...]: ...
+
+
+class ExportCommand(Protocol):
+    def __call__(self, name: str, /, *, output: Path | None = None) -> Invocation: ...
 
 
 class UniqueCommands(Protocol):
@@ -106,7 +110,11 @@ class PreviewApp(App[None]):
 
     ENABLE_COMMAND_PALETTE = False
     AUTO_FOCUS = "#query"
-    BINDINGS = [("escape", "back", "Back"), ("f2", "diagnostics", "Diagnostics")]
+    BINDINGS = [
+        ("escape", "back", "Back"),
+        ("f2", "diagnostics", "Diagnostics"),
+        ("ctrl+s", "save_new", "Save new"),
+    ]
     CSS = """
     #source { background: $primary-background; color: $text; text-style: bold; padding: 0 1; }
     #status { color: $accent; padding: 0 1; max-height: 2; }
@@ -126,7 +134,7 @@ class PreviewApp(App[None]):
     def __init__(
         self,
         find: Callable[[str], Invocation],
-        export: Callable[[str], Invocation],
+        export: ExportCommand,
         runner: Runner,
     ) -> None:
         super().__init__()
@@ -134,6 +142,7 @@ class PreviewApp(App[None]):
         self._export = export
         self._runner = runner
         self._job: Worker[Reply] | None = None
+        self._saving: asyncio.Task[None] | None = None
         self._preview: str | None = None
         self._submitted = ""
         self._search_stderr = ""
@@ -356,33 +365,11 @@ class PreviewApp(App[None]):
         if self._job:
             with suppress(WorkerCancelled, WorkerFailed):
                 await self._job.wait()
+        if self._saving:
+            await asyncio.shield(self._saving)
 
-
-class UniqueApp(PreviewApp):
-    """Search the included PoE 2 uniques and preview one wiki draft at a time."""
-
-    BINDINGS = [("ctrl+s", "save_new", "Save new")]
-    heading = "PoE 2 uniques · Bundled snapshot"
-    prompt = "Preview a wiki draft"
-    intro = (
-        "Search for part of a name, like hail, or press Enter with a blank search to browse all."
-        "\n\nPreview a wiki draft, then choose whether to save a new local file. No publishing."
-    )
-    pick = "Preview a draft without saving it. Ctrl+S in the preview starts Save new."
-    kind = "Draft"
-
-    def __init__(self, commands: UniqueCommands, runner: Runner = run_cli) -> None:
-        super().__init__(commands.unique_find, commands.unique_export, runner)
-        self._save_command = commands.unique_export
-        self._saving: asyncio.Task[None] | None = None
-
-    def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
-        if not data.strip():
-            raise ValueError("The export returned an empty draft.")
-        return f"Draft: {name}", _literal(data)
-
-    def _preview_keys(self) -> str:
-        return "↑↓ Scroll  End Commands\nCtrl+S Save new  Esc Back"
+    def _save_spec(self, name: str) -> SaveSpec | None:
+        raise NotImplementedError
 
     def _current_option(self) -> Option | None:
         index = self.matches.highlighted
@@ -403,13 +390,21 @@ class UniqueApp(PreviewApp):
             return
         option = self._current_option()
         if option is not None and not self._saving:
-            self.push_screen(SaveNew(str(option.prompt), partial(self._begin_save, option)))
+            spec = self._save_spec(str(option.prompt))
+            if spec:
+                self.push_screen(SaveNew(spec, partial(self._begin_save, option)))
 
     def _begin_save(self, option: Option, target: Path) -> None:
         dialog = self.screen
-        if not isinstance(dialog, SaveNew) or self._saving or self._current_option() is not option:
-            raise ValueError("This selection changed. Go back and preview the draft again.")
-        argv = self._save_command(str(option.prompt), output=target).argv
+        name = str(option.prompt)
+        if (
+            not isinstance(dialog, SaveNew)
+            or self._saving
+            or self._current_option() is not option
+            or self._save_spec(name) != dialog.spec
+        ):
+            raise ValueError("This selection changed. Go back and preview it again.")
+        argv = self._export(name, output=target).argv
         # Textual cancels screen workers on dismissal and shutdown. Own a durable
         # export separately so normal navigation cannot leave an unfinished file.
         self._saving = asyncio.create_task(self._save(dialog, target, argv))
@@ -426,7 +421,7 @@ class UniqueApp(PreviewApp):
                 info = target.stat(follow_symlinks=False)
                 if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
                     raise ValueError(
-                        "No new draft was verified. Check the destination before retrying."
+                        "No new file was verified. Check the destination before retrying."
                     )
                 error = ""
         except (ValueError, OSError, RuntimeError) as exc:
@@ -440,6 +435,31 @@ class UniqueApp(PreviewApp):
         if not self._saving:
             await super().action_quit()
 
-    async def on_unmount(self) -> None:
-        if self._saving:
-            await asyncio.shield(self._saving)
+
+class UniqueApp(PreviewApp):
+    """Search the included PoE 2 uniques and preview one wiki draft at a time."""
+
+    heading = "PoE 2 uniques · Bundled snapshot"
+    prompt = "Preview a wiki draft"
+    intro = (
+        "Search for part of a name, like hail, or press Enter with a blank search to browse all."
+        "\n\nPreview a wiki draft, then choose whether to save a new local file. No publishing."
+    )
+    pick = "Preview a draft without saving it. Ctrl+S in the preview starts Save new."
+    kind = "Draft"
+
+    def __init__(self, commands: UniqueCommands, runner: Runner = run_cli) -> None:
+        super().__init__(commands.unique_find, commands.unique_export, runner)
+
+    def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
+        if not data.strip():
+            raise ValueError("The export returned an empty draft.")
+        return f"Draft: {name}", _literal(data)
+
+    def _preview_keys(self) -> str:
+        return "↑↓ Scroll  End Commands\nCtrl+S Save new  Esc Back"
+
+    def _save_spec(self, name: str) -> SaveSpec:
+        return SaveSpec(
+            "PoE 2 wikitext", f"Draft: {name}", "Export again from the bundled snapshot."
+        )

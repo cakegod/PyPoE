@@ -72,7 +72,13 @@ regex_tokens = re.compile(
     re.MULTILINE,
 )
 
-# Warnings
+
+def _decode_descriptions(raw: bytes) -> str:
+    # Even-length UTF-8 can decode as unrelated UTF-16 text, losing every stat.
+    # ASCII directives in real UTF-16 contain NULs, even without a byte-order mark.
+    if b"\0" not in raw and (b"description" in raw or b'include "' in raw):
+        raise UnicodeError("Expected UTF-16 stat descriptions, found single-byte directives")
+    return raw.decode("utf-16")
 
 
 # Inputs are numeric. Quantifiers can turn them into client strings or return
@@ -1510,7 +1516,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self._hash.clear()
         self._included = None
         self._removed.clear()
-        data = buffer.read().decode("utf-16")
+        data = _decode_descriptions(buffer.read())
 
         match = regex_tokens.search(data)
         while match is not None:
@@ -1878,7 +1884,10 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         return {"parent": self}
 
     def _create_instance(self, file_name: str) -> TranslationFile:
-        tf = super()._create_instance(file_name)
+        try:
+            tf = super()._create_instance(file_name)
+        except UnicodeError as exc:
+            raise ValueError(f"{file_name}: {exc}") from exc
         if self._custom_file:
             tf.merge(self._custom_file)
         return tf

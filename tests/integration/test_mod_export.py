@@ -63,6 +63,34 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     assert output.read_text(encoding="utf-8") == "complete draft"
 
 
+def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, exporter_cli, tmp_path):
+    folder = tablet_patch / "Data" / "StatDescriptions"
+    source = folder / "tablet_stat_descriptions.csd"
+    child = folder / "extra.csd"
+    text = source.read_text(encoding="utf-16")
+    source.write_text('include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
+    output = tmp_path / "draft.wiki"
+    patch = tablet_patch.name
+    args = ("export", "mod", "--id", "Sparse", "--patch", patch, "--quiet", "-o", output)
+
+    child.write_bytes(text.encode("utf-16-le"))  # Valid without a byte-order mark.
+    assert exporter_cli(*args).returncode == 0
+    draft = output.read_bytes()
+    assert b"Tablets (4-8)" in draft
+
+    # An even-length UTF-8 file can decode as UTF-16 without a codec error.
+    child.write_bytes(text.encode("utf-8"))
+    failed = exporter_cli(*args)
+    assert failed.returncode == 1 and not failed.stdout
+    assert "extra.csd" in failed.stderr and "UTF-16" in failed.stderr
+    assert output.read_bytes() == draft
+
+    child.write_text("no_description tablet_count\n", encoding="utf-16")
+    assert exporter_cli(*args).returncode == 0
+    fields = ArticleTemplate.read(output.read_text(encoding="utf-8"), "Mod").fields
+    assert fields["stat1_id"] == "tablet_count" and fields["stat_text"] == ""
+
+
 @pytest.mark.parametrize(
     ("language", "expected"),
     [

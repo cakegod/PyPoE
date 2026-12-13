@@ -184,50 +184,48 @@ def _incomplete(request: FetchRequest) -> ExitCode:
     return ExitCode.FAILURE
 
 
+def _report_complete(
+    cache: Path, manifest: CacheManifest, report: Callable[[str], object]
+) -> ExitCode:
+    report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+    return ExitCode.SUCCESS
+
+
 def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> ExitCode:
     started = time.perf_counter()
+    game, patch, mode = request.game, request.patch, request.mode
     cache = request.cache
     manifest_path = cache / "manifest.json"
     manifest = load_manifest(manifest_path)
-    if manifest is not None and manifest.patch != request.patch:
+    if manifest is not None and manifest.patch != patch:
         manifest = None
     names = request.tables
-    sequel = request.game.sequel
+    force = mode is FetchMode.FORCE
+    check = mode is FetchMode.CHECK
+    sequel = game.sequel
     tables: dict[str, str] | None = None
     if names is not None:
         # Keep the primary candidate as a stable manifest key, even when the
         # table is found at a fallback path inside the index.
         tables = {table_candidates(name, sequel=sequel)[0]: name for name in names}
 
-    if (
-        manifest is not None
-        and tables is not None
-        and request.mode is not FetchMode.FORCE
-        and cache_is_valid(manifest, cache, tables)
-    ):
-        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
-        return ExitCode.SUCCESS
+    if manifest and tables is not None and not force and cache_is_valid(manifest, cache, tables):
+        return _report_complete(cache, manifest, report)
     index_path = cache / Index.PATH
-    if request.mode is FetchMode.CHECK and tables is None and not index_path.is_file():
+    if check and tables is None and not index_path.is_file():
         return _incomplete(request)
 
-    base_url = request.game.cdn_url(request.patch)
+    base_url = game.cdn_url(patch)
     files: dict[str, FileDigest] = {}
     table_bundles: dict[str, str] = {}
-    manifest_files = manifest.files if manifest is not None else {}
-
-    index_digest = manifest_files.get(Index.PATH)
-    if (
-        index_digest
-        and request.mode is not FetchMode.FORCE
-        and file_matches(index_path, index_digest)
-    ):
+    index_digest = manifest.files.get(Index.PATH) if manifest else None
+    if not force and index_digest and file_matches(index_path, index_digest):
         index = read_index(index_path)
         files[Index.PATH] = index_digest
-    elif request.mode is FetchMode.CHECK:
+    elif check:
         return _incomplete(request)
     else:
-        console(f"Getting the PoE {request.game.value} file list for build {request.patch.value}…")
+        console(f"Getting the PoE {game.value} file list for build {patch.value}…")
         index_path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(index_path) as temporary:
             download(base_url + "/" + index_path.name, temporary)
@@ -235,15 +233,16 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             files[Index.PATH] = FileDigest.from_file(temporary)
         if files[Index.PATH] != index_digest:
             manifest = None
-            manifest_files = {}
 
     if tables is None:
-        if request.game is FetchGame.POE2:
-            tables = {path: path for path in all_poe2_tables(index, request.patch)}
-        else:
-            tables = {path: path for path in all_poe1_tables(index)}
+        tables = {
+            path: path
+            for path in (
+                all_poe2_tables(index, patch) if game is FetchGame.POE2 else all_poe1_tables(index)
+            )
+        }
         if not tables:
-            print(f"no PoE {request.game.value} data tables found in the index", file=sys.stderr)
+            print(f"no PoE {game.value} data tables found in the index", file=sys.stderr)
             return ExitCode.FAILURE
 
     extra_paths = (
@@ -255,16 +254,14 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         "Metadata/Items/Currency/StackableCurrency.it",
     )
     extra_records: list[FileRecord] = []
-    if request.tables is None:
+    if names is None:
         # Individual skill and stat-set translations live several directories deep.
         descriptions = (
-            "Data/StatDescriptions"
-            if request.game is FetchGame.POE2
-            else "Metadata/StatDescriptions"
+            "Data/StatDescriptions" if game is FetchGame.POE2 else "Metadata/StatDescriptions"
         )
         extra_records.extend(files_under(index, descriptions))
         extra_records.extend(files_under(index, "Metadata/Items", ".it"))
-        if request.game is FetchGame.POE1:
+        if game is FetchGame.POE1:
             extra_records.extend(files_under(index, "Metadata", ".psg"))
         for path in extra_paths:
             try:
@@ -273,22 +270,16 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 continue
     extra_files = {f"Bundles2/{bundle_path(record.bundle.file_name)}" for record in extra_records}
 
-    if (
-        manifest is not None
-        and request.mode is not FetchMode.FORCE
-        and cache_is_valid(manifest, cache, tables, extra_files)
-    ):
-        if manifest.partial and request.tables is None and request.mode is FetchMode.REUSE:
-            save_manifest(manifest_path, replace(manifest, partial=False))
-        report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
-        return ExitCode.SUCCESS
-
-    if request.mode is FetchMode.CHECK:
-        # A bundle can finish downloading between the first validity check and
-        # here. Check once more before reporting an incomplete cache.
-        if manifest is not None and cache_is_valid(manifest, cache, tables, extra_files):
-            report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
-            return ExitCode.SUCCESS
+    if manifest is not None and not force:
+        complete = cache_is_valid(manifest, cache, tables, extra_files)
+        if not complete and check:
+            # A bundle can finish downloading during validation. Check once more.
+            complete = cache_is_valid(manifest, cache, tables, extra_files)
+        if complete:
+            if manifest.partial and names is None and mode is FetchMode.REUSE:
+                save_manifest(manifest_path, replace(manifest, partial=False))
+            return _report_complete(cache, manifest, report)
+    if check:
         return _incomplete(request)
 
     bundle_records: dict[str, list[FileRecord]] = {}
@@ -298,7 +289,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)
         except FileNotFoundError as exc:
-            game_flag = " --game 1" if request.game is FetchGame.POE1 else ""
+            game_flag = " --game 1" if game is FetchGame.POE1 else ""
             print(
                 f"{exc} Check the patch and game, or run 'pypoe data tables{game_flag}' for schema names.",
                 file=sys.stderr,
@@ -309,7 +300,8 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
 
     from tqdm import tqdm
 
-    console(f"Checking {len(bundle_records)} game files for build {request.patch.value}…")
+    manifest_files = manifest.files if manifest and not force else {}
+    console(f"Checking {len(bundle_records)} game files for build {patch.value}…")
     try:
         for name in tqdm(
             sorted(bundle_records), desc="Game data", unit="file", disable=diagnostics.quiet or None
@@ -317,7 +309,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             relative = f"Bundles2/{bundle_path(name)}"
             path = cache / relative
             expected = manifest_files.get(relative)
-            if expected and request.mode is not FetchMode.FORCE and file_matches(path, expected):
+            if expected and file_matches(path, expected):
                 files[relative] = expected
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -331,9 +323,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             completed = {
                 table: name for table, name in table_bundles.items() if f"Bundles2/{name}" in files
             }
-            save_manifest(
-                manifest_path, CacheManifest(request.patch, files, completed, partial=True)
-            )
+            save_manifest(manifest_path, CacheManifest(patch, files, completed, partial=True))
             console(
                 f"Kept {len(files) - 1} verified game files. Run the same command again to resume.",
                 msg=Msg.warning,
@@ -341,7 +331,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         raise
 
     manifest = save_manifest(
-        manifest_path, CacheManifest(request.patch, files, table_bundles, partial=names is not None)
+        manifest_path, CacheManifest(patch, files, table_bundles, partial=names is not None)
     )
     total = manifest.size
     report(

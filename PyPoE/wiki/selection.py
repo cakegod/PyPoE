@@ -51,6 +51,11 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         else:
             rows.extend(match)
     if missing:
+        # Builders already report empty selections. A partial match, however,
+        # would overwrite a complete draft and report success, even in quiet mode.
+        if rows:
+            unmatched = ", ".join(map(repr, missing))
+            raise ValueError(f"No match for {unmatched}. Refusing a partial export.")
         console(f"No match for {', '.join(missing)}.", msg=Msg.warning)
     return rows
 

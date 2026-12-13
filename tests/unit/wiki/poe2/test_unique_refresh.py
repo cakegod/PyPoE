@@ -431,3 +431,14 @@ def test_base_audit_checks_the_pair_not_two_independent_names(capsys):
     bases[0]["ItemClass"] = -1
     with pytest.raises(ValueError, match="ItemClass"):
         _check_bases(snapshot_data, bases, classes)
+
+
+def test_bundled_snapshot_is_a_valid_next_patch_input():
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+
+    data, previous = snapshot._merge_base(snapshot.SNAPSHOT)
+    bundled = UniquesParser(None)
+    assert len(previous) == len(bundled.names) == data["count"]
+    assert all(any(row["explicit_mods"]) for row in previous.values())
+    assert bundled.aliases == data.get("aliases", {})
+    assert set(bundled.search(None)) == bundled.names

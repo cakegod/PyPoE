@@ -29,7 +29,8 @@ a new game build does not update it. Skill levels in the draft reflect the
 source popup, not necessarily every copy of the item. For a newer snapshot,
 [refresh the index or selected names](../../CONTRIBUTING.md#refresh-poe-2-uniques) and use
 the same file for both commands. Reviewed aliases resolve to the current
-name and never create duplicate drafts in `--all`:
+name and never create duplicate drafts in `--all`. See the
+[1.0 launch review](poe2-uniques-1.0.md) for aliases, variants and unresolved names.
 
 ```sh
 pypoe data uniques agnar --snapshot candidate.json

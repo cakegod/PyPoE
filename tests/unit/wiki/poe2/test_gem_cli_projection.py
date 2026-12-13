@@ -2,14 +2,18 @@
 
 import hashlib
 import json
+from io import BytesIO
+from types import SimpleNamespace
 
 import mwparserfromhell
 import pytest
+from PIL import Image
 
 from PyPoE.cli.commands import gem_audit, gem_package
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
@@ -25,6 +29,7 @@ def _effect(name, description, cast, path, stat_set):
         "ActiveSkill": {
             "Id": name,
             "DisplayedName": name,
+            "Icon_DDSFile": f"Art/{name}.dds",
             "Description": description,
             "StatDescription": path,
             "WeaponRequirements": None,
@@ -280,6 +285,37 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         selected = exporter_cli(*args, query, *options)
         assert selected.returncode == 0, selected.stderr
         assert _pages(selected.stdout) == expected
+
+
+def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
+    exporter_cli, build_prism_client, tmp_path, monkeypatch
+):
+    client = build_prism_client(base_name="Prism: {0}")
+    out = tmp_path / "package"
+    texture = BytesIO()
+    Image.new("RGBA", (4, 4), "red").save(texture, format="DDS")
+
+    def lookup(_, path):
+        if path not in {"Art/HotPrism.dds", "Art/ColdPrism.dds", "Art/Pulse.dds"}:
+            raise FileNotFoundError(path)
+        return SimpleNamespace(bundle=SimpleNamespace(contents=b""), get_file=texture.getvalue)
+
+    monkeypatch.setattr(Index, "read_local", lambda *_: None)
+    monkeypatch.setattr(Index, "get_file_record", lookup)
+    result = exporter_cli("gem", "export", "Prism", "--data-dir", client, "-o", out)
+    assert result.returncode == 0, result.stderr
+    variants = json.loads((out / "manifest.json").read_bytes())["variants"]
+    icons = {
+        row["infobox"]: [(art["effect"], art["game_path"]) for art in row["images"]]
+        for row in variants
+    }
+    assert icons == {
+        "Prism.wiki": [("HotPrismPlayer", "Art/HotPrism.dds"), ("PulsePlayer", "Art/Pulse.dds")],
+        "Cold Prism.wiki": [("ColdPrismPlayer", "Art/ColdPrism.dds")],
+    }
+    assert all((out / art["file"]).is_file() for row in variants for art in row["images"])
+    hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
+    assert hot["skill_icon"] == "Prism"
 
 
 @pytest.mark.parametrize(

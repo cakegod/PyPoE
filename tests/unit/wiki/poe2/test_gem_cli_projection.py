@@ -1,5 +1,6 @@
 """Follow a multi-effect gem from keyed client rows through export and audit."""
 
+import hashlib
 import json
 
 import mwparserfromhell
@@ -53,7 +54,12 @@ def _timing(effect, level, mana, life):
 
 
 def _add_prism_variants(
-    rr, *, vaal=False, cold_style=GEM_STYLES.UNUSED_1, hot_style=GEM_STYLES.DEFAULT
+    rr,
+    *,
+    vaal=False,
+    cold_style=GEM_STYLES.UNUSED_1,
+    hot_style=GEM_STYLES.DEFAULT,
+    base_name="Prism",
 ):
     stats = rr.add(
         "GrantedEffectStatSets.dat64",
@@ -97,7 +103,7 @@ def _add_prism_variants(
         {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
         {
             "Id": BASE_ID,
-            "Name": "Prism",
+            "Name": base_name,
             "ItemClass": {"Id": "Active Skill Gem"},
             "Width": 1,
             "Height": 1,
@@ -380,3 +386,29 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
             "rows": [{"level": 2, "expected": [11, 7], "actual": "9,2"}],
         },
     ]
+
+
+def test_gem_inspect_pipe_preserves_the_hashed_source(tmp_path, ascii_pipe_cli, monkeypatch):
+    (tmp_path / "Bundles2").mkdir()
+    (tmp_path / "Bundles2" / "_.index.bin").write_bytes(b"fixture")
+    source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
+    monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", lambda *_: source)
+    result, output = ascii_pipe_cli(
+        "gem", "inspect", BASE_ID, "--data-dir", tmp_path, errors="replace"
+    )
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output)
+    assert report["source"] == source
+    canonical = json.dumps(source, ensure_ascii=False, sort_keys=True, indent=2)
+    assert report["source_sha256"] == hashlib.sha256(canonical.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("destination", ["-", "report.json"])
+def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
+    ascii_pipe_cli, build_prism_client, tmp_path, destination
+):
+    client = build_prism_client(base_name="Prï雪m")
+    result, output = ascii_pipe_cli("gem", "check", "--data-dir", client, "-o", destination)
+    assert result.returncode == 0, result.stderr
+    payload = output if destination == "-" else (tmp_path / destination).read_bytes()
+    assert "Prï雪m" in {row["name"] for row in json.loads(payload)["records"]}

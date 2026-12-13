@@ -116,6 +116,10 @@ pypoe export table Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.2.8 -o f
 
 For Parquet, use separate output directories instead.
 
+When a terminal or pipe uses a legacy encoding, JSON on stdout escapes
+non-ASCII characters so names survive a round trip. Saved JSON files
+still use UTF-8. To force the escapes for a table, add `--ascii`.
+
 JSON cannot represent NaN or infinity. If a number is non-finite, PyPoE
 reports the table, zero-based row and column name. Use Parquet to preserve
 these values. When writing to stdout, PyPoE buffers multi-table exports

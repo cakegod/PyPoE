@@ -201,6 +201,22 @@ def test_json_pipe_does_not_flush_partial_chunks(poe1_cache, exporter_cli, monke
     assert not [position for position in flushed if 0 < position < len(output)]
 
 
+@pytest.mark.parametrize(
+    ("extra", "errors"), [((), "replace"), (("Stats",), "strict")], ids=["direct", "spooled"]
+)
+def test_json_pipe_preserves_unicode_across_legacy_encodings(
+    poe2_tables, ascii_pipe_cli, extra, errors
+):
+    root, table = poe2_tables
+    text = "Maelström 雪 🌊"
+    table("ClientStrings", "QQ36x", ("Sample", text))
+    table("Stats", "")
+    args = ("export", "table", "ClientStrings", *extra, "--objects", "--data-dir", root)
+    result, output = ascii_pipe_cli(*args, errors=errors)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(output)[0]["data"][0]["Text"] == text
+
+
 def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli):
     root = tmp_path / "poe2"
     client_path = "Data/Balance/ItemClasses.datc64"

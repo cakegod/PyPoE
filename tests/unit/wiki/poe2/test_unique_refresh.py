@@ -291,14 +291,40 @@ def test_failed_atomic_replacement_leaves_the_original(capture, monkeypatch):
     assert out.read_bytes() == before
 
 
-def test_explicit_rename_allows_a_retained_detail_url(capture):
+@pytest.mark.parametrize(
+    ("prior", "detail", "expected"),
+    [
+        ("Drop disabled", "", "Drop disabled"),
+        ("Dropped by Previous Boss", "", "Dropped by Previous Boss"),
+        ("Drop disabled", "「Test Boss」Dropped by", "Dropped by Test Boss"),
+    ],
+)
+def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
+    capture, capsys, exporter_cli, prior, detail, expected
+):
     out, pages, _ = capture
+    seed = json.loads(SEED.read_bytes())
+    original = seed["uniques"][0]
+    original["drop_info"] = prior
+    out.write_text(json.dumps(seed))
     pages[snapshot.LIST_URL] = _index(_card().replace("/us/Test_Unique", "/us/Widowhail"))
-    pages["https://poe2db.tw/us/Widowhail"] = PAGE
+    pages[original["source_url"]] = PAGE.replace("「Test Boss」Dropped by", detail)
     _refresh(out, "--alias", "Widowhail", "Test Unique")
+
     result = json.loads(out.read_bytes())
     assert result["count"] == 2 and result["aliases"] == {"Widowhail": "Test Unique"}
-    assert result["uniques"][-1]["source_url"] == "https://poe2db.tw/us/Widowhail"
+    renamed = result["uniques"][-1]
+    assert renamed["source_url"] == original["source_url"]
+    assert renamed["drop_info"] == expected
+    assert renamed["flavour_text"] == ""
+    assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (not detail)
+    draft = exporter_cli("export", "unique", "Widowhail", "--snapshot", out)
+    assert draft.returncode == 0 and "|name = Test Unique" in draft.stdout
+    assert "|flavour_text" not in draft.stdout
+    if expected == "Drop disabled":
+        assert "|drop_enabled = false" in draft.stdout and "|drop_text" not in draft.stdout
+    else:
+        assert f"|drop_text = {expected}" in draft.stdout and "|drop_enabled" not in draft.stdout
 
 
 def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, exporter_cli):
@@ -361,19 +387,25 @@ def test_bad_provenance_never_replaces_a_candidate(capture, field, bad):
     assert not calls and out.read_bytes() == before
 
 
-def test_stale_detail_cannot_replace_a_newer_named_capture(capture, monkeypatch):
+@pytest.mark.parametrize("name", ["Widowhail", "Test Unique"])
+def test_stale_detail_cannot_replace_a_newer_named_capture(capture, monkeypatch, capsys, name):
     out, pages, _ = capture
-    before = SEED.read_bytes()
+    seed = json.loads(SEED.read_bytes())
+    # The detail is newer than the old index, but older than the last named capture.
+    seed["uniques"][0]["fetched_at"] = "2026-12-12T00:00:00Z"
+    before = json.dumps(seed).encode()
     out.write_bytes(before)
-    pages[snapshot.LIST_URL] = _index(_card("Widowhail"))
-    pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", "Widowhail")
+    pages[snapshot.LIST_URL] = _index(_card(name).replace("/us/Test_Unique", "/us/Widowhail"))
+    pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", name)
     monkeypatch.setattr(
         snapshot,
         "fetch",
-        lambda url, *_: (pages[url], STAMP if url == snapshot.LIST_URL else "2025-11-02T00:00:00Z"),
+        lambda url, *_: (pages[url], STAMP if url == snapshot.LIST_URL else "2026-12-11T00:00:00Z"),
     )
+    alias = ["--alias", "Widowhail", name] if name != "Widowhail" else []
     with pytest.raises(SystemExit, match="could not be parsed"):
-        _refresh(out)
+        _refresh(out, *alias)
+    assert "item capture predates the snapshot" in capsys.readouterr().out
     assert out.read_bytes() == before
 
 

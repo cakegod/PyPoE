@@ -777,6 +777,7 @@ def main(argv=None):
         if out.is_symlink() or (out.exists() and not out.is_file()):
             parser.error("A merge needs a regular output file")
         result, previous = _merge_base(out if out.exists() else SNAPSHOT)
+        previous_by_url = {row["source_url"]: row for row in previous.values()}
 
     cache = None if args.name else args.cache
     if not merge and not cache:
@@ -817,15 +818,18 @@ def main(argv=None):
                     raise ValueError("missing item class or modifiers")
                 if "base_item" in row and (fields := _differences(row, item)):
                     raise ValueError("index and detail disagree on " + ", ".join(fields))
-                # A mechanics refresh does not import new flavour prose.
-                old = previous.get(item["name"].casefold(), {})
+                # _named_rows verified URL ownership, including reviewed renames.
+                # Check freshness and drops by URL, but retain prose only by title.
+                old = previous_by_url.get(item["source_url"], {})
                 if (
                     args.refresh
                     and old
                     and _timestamp(page_fetched_at) < _timestamp(old["fetched_at"])
                 ):
                     raise ValueError("item capture predates the snapshot; choose a fresh cache")
-                item["flavour_text"] = old.get("flavour_text", "")
+                item["flavour_text"] = (
+                    old.get("flavour_text", "") if old.get("name") == item["name"] else ""
+                )
                 if not item["drop_info"] and old.get("drop_info"):
                     item["drop_info"] = old["drop_info"]
                     print(f"Review retained drop info: {item['name']}")

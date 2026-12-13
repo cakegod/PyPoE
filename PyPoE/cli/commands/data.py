@@ -70,8 +70,13 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
 
 
 def _search(args: argparse.Namespace) -> None:
-    names = available_names(args.kind, args)
-    print("\n".join(matching_names(names, args.query, args.label)))
+    if args.kind == "uniques":
+        from PyPoE.wiki.poe2.uniques import UniquesParser
+
+        matches = UniquesParser(None, args).search(args.query)
+    else:
+        matches = matching_names(available_names(args.kind, args), args.query, args.label)
+    print("\n".join(matches))
 
 
 def add_snapshot(parser: argparse.ArgumentParser) -> None:

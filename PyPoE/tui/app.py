@@ -1,10 +1,13 @@
-"""A keyboard-first find/preview flow for read-only CLI requests."""
+"""A keyboard-first find/preview flow for local CLI requests."""
 
+import asyncio
 import json
 import shlex
+import stat
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from functools import partial
+from pathlib import Path
 from typing import NamedTuple, Protocol
 
 from textual import events
@@ -12,9 +15,11 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
+from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.runner import LIMIT, Result, run_cli
+from PyPoE.tui.save import SaveNew
 
 
 class Invocation(Protocol):
@@ -24,7 +29,7 @@ class Invocation(Protocol):
 
 class UniqueCommands(Protocol):
     def unique_find(self, query: str, /) -> Invocation: ...
-    def unique_export(self, name: str, /) -> Invocation: ...
+    def unique_export(self, name: str, /, *, output: Path | None = None) -> Invocation: ...
 
 
 class Reply(NamedTuple):
@@ -32,7 +37,8 @@ class Reply(NamedTuple):
     result: Result
 
 
-Runner = Callable[[tuple[str, ...]], Awaitable[Result]]
+class Runner(Protocol):
+    def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
 
 
 def plain_text(text: str) -> str:
@@ -225,7 +231,11 @@ class PreviewApp(App[None]):
         self.matches.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        if not self._job and event.value == self.search_box.value:
+        if (
+            event.input is self.search_box
+            and not self._job
+            and event.value == self.search_box.value
+        ):
             self._reset_search()
 
     def _reset_search(self) -> None:
@@ -235,7 +245,12 @@ class PreviewApp(App[None]):
         self.search_box.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        if not self._job and self.search_box.has_focus and event.value == self.search_box.value:
+        if (
+            event.input is self.search_box
+            and not self._job
+            and self.search_box.has_focus
+            and event.value == self.search_box.value
+        ):
             self.matches.clear_options()
             self._start(None)
 
@@ -346,19 +361,85 @@ class PreviewApp(App[None]):
 class UniqueApp(PreviewApp):
     """Search the included PoE 2 uniques and preview one wiki draft at a time."""
 
-    heading = "PoE 2 uniques · Bundled snapshot · Read only"
+    BINDINGS = [("ctrl+s", "save_new", "Save new")]
+    heading = "PoE 2 uniques · Bundled snapshot"
     prompt = "Preview a wiki draft"
     intro = (
         "Search for part of a name, like hail, or press Enter with a blank search to browse all."
-        "\n\nChoose an item to preview its wiki draft. Nothing is saved or published."
+        "\n\nPreview a wiki draft, then choose whether to save a new local file. No publishing."
     )
-    pick = "Select a match to preview its wiki draft. Nothing is saved or published."
+    pick = "Preview a draft without saving it. Ctrl+S in the preview starts Save new."
     kind = "Draft"
 
     def __init__(self, commands: UniqueCommands, runner: Runner = run_cli) -> None:
         super().__init__(commands.unique_find, commands.unique_export, runner)
+        self._save_command = commands.unique_export
+        self._saving: asyncio.Task[None] | None = None
 
     def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
         if not data.strip():
             raise ValueError("The export returned an empty draft.")
         return f"Draft: {name}", _literal(data)
+
+    def _preview_keys(self) -> str:
+        return "↑↓ Scroll  End Commands\nCtrl+S Save new  Esc Back"
+
+    def _current_option(self) -> Option | None:
+        index = self.matches.highlighted
+        if (
+            self._job
+            or not self.replay.content
+            or not self._preview
+            or self.search_box.value != self._submitted
+            or index is None
+            or not 0 <= index < self.matches.option_count
+        ):
+            return None
+        option = self.matches.get_option_at_index(index)
+        return option if str(option.prompt) == self._preview else None
+
+    def action_save_new(self) -> None:
+        if self.screen is not self.details.screen or not self.details.has_focus:
+            return
+        option = self._current_option()
+        if option is not None and not self._saving:
+            self.push_screen(SaveNew(str(option.prompt), partial(self._begin_save, option)))
+
+    def _begin_save(self, option: Option, target: Path) -> None:
+        dialog = self.screen
+        if not isinstance(dialog, SaveNew) or self._saving or self._current_option() is not option:
+            raise ValueError("This selection changed. Go back and preview the draft again.")
+        argv = self._save_command(str(option.prompt), output=target).argv
+        # Textual cancels screen workers on dismissal and shutdown. Own a durable
+        # export separately so normal navigation cannot leave an unfinished file.
+        self._saving = asyncio.create_task(self._save(dialog, target, argv))
+
+    async def _save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
+        error = "Save interrupted. Check the destination before retrying."
+        diagnostics = ""
+        try:
+            result = await self._runner(argv, durable=True)
+            diagnostics = _literal(result.stderr)
+            if result.returncode:
+                error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
+            else:
+                info = target.stat(follow_symlinks=False)
+                if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
+                    raise ValueError(
+                        "No new draft was verified. Check the destination before retrying."
+                    )
+                error = ""
+        except (ValueError, OSError, RuntimeError) as exc:
+            error = _literal(str(exc).encode(errors="replace")) or "Check the destination."
+        finally:
+            self._saving = None
+            if self.is_running and dialog.is_mounted:
+                dialog.finish(error, diagnostics)
+
+    async def action_quit(self) -> None:
+        if not self._saving:
+            await super().action_quit()
+
+    async def on_unmount(self) -> None:
+        if self._saving:
+            await asyncio.shield(self._saving)

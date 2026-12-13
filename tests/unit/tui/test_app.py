@@ -20,7 +20,8 @@ class FakeCommands:
     def unique_find(self, query: str) -> Request:
         return Request(("find-test", query))
 
-    def unique_export(self, name: str) -> Request:
+    def unique_export(self, name: str, *, output=None) -> Request:
+        assert output is None
         return Request(("draft-test", name))
 
 

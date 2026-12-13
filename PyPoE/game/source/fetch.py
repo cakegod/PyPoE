@@ -26,7 +26,7 @@ from shutil import copyfileobj
 from urllib.parse import quote
 
 from PyPoE import __version__
-from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates
+from PyPoE.game.formats.table_paths import find_table, poe2_tables, table_candidates, table_is_64bit
 from PyPoE.game.source.builds import (
     DEFAULT_BUILD,
     DEFAULT_BUILD_POE1,
@@ -191,6 +191,21 @@ def _report_complete(
     return ExitCode.SUCCESS
 
 
+def _manifest_keys(names: tuple[str, ...], sequel: Sequel) -> list[str] | None:
+    """A bare request records its first candidate, not necessarily its actual path."""
+    keys = []
+    for name in names:
+        if "/" in name:
+            # An exact path can coincide with a logical name's fallback key.
+            if name == table_candidates(name.rsplit("/", 1)[-1], sequel=sequel)[0]:
+                return None
+        elif table_is_64bit(name):
+            # A bare name with the same key may have resolved to a 32-bit file.
+            return None
+        keys.append(table_candidates(name, sequel=sequel)[0])
+    return keys
+
+
 def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> ExitCode:
     started = time.perf_counter()
     game, patch, mode = request.game, request.patch, request.mode
@@ -203,16 +218,12 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     force = mode is FetchMode.FORCE
     check = mode is FetchMode.CHECK
     sequel = game.sequel
-    tables: dict[str, str] | None = None
-    if names is not None:
-        # Keep the primary candidate as a stable manifest key, even when the
-        # table is found at a fallback path inside the index.
-        tables = {table_candidates(name, sequel=sequel)[0]: name for name in names}
-
-    if manifest and tables is not None and not force and cache_is_valid(manifest, cache, tables):
-        return _report_complete(cache, manifest, report)
+    if manifest and names is not None and not force:
+        keys = _manifest_keys(names, sequel)
+        if keys is not None and cache_is_valid(manifest, cache, keys):
+            return _report_complete(cache, manifest, report)
     index_path = cache / Index.PATH
-    if check and tables is None and not index_path.is_file():
+    if check and names is None and not index_path.is_file():
         return _incomplete(request)
 
     base_url = game.cdn_url(patch)
@@ -234,16 +245,14 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         if files[Index.PATH] != index_digest:
             manifest = None
 
-    if tables is None:
-        tables = {
-            path: path
-            for path in (
-                all_poe2_tables(index, patch) if game is FetchGame.POE2 else all_poe1_tables(index)
-            )
-        }
+    if names is None:
+        tables = all_poe2_tables(index, patch) if game is FetchGame.POE2 else all_poe1_tables(index)
         if not tables:
             print(f"no PoE {game.value} data tables found in the index", file=sys.stderr)
             return ExitCode.FAILURE
+    else:
+        # Do not coalesce an exact request with a logical name sharing its cache key.
+        tables = list(dict.fromkeys(names))
 
     extra_paths = (
         "Metadata/PassiveSkillGraph.psg",
@@ -268,24 +277,10 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 extra_records.append(index.get_file_record(path))
             except (FileNotFoundError, KeyError):
                 continue
-    extra_files = {f"Bundles2/{bundle_path(record.bundle.file_name)}" for record in extra_records}
-
-    if manifest is not None and not force:
-        complete = cache_is_valid(manifest, cache, tables, extra_files)
-        if not complete and check:
-            # A bundle can finish downloading during validation. Check once more.
-            complete = cache_is_valid(manifest, cache, tables, extra_files)
-        if complete:
-            if manifest.partial and names is None and mode is FetchMode.REUSE:
-                save_manifest(manifest_path, replace(manifest, partial=False))
-            return _report_complete(cache, manifest, report)
-    if check:
-        return _incomplete(request)
-
     bundle_records: dict[str, list[FileRecord]] = {}
     for record in extra_records:
         bundle_records.setdefault(record.bundle.file_name, []).append(record)
-    for table, requested in tables.items():
+    for requested in tables:
         try:
             _, record = find_table(requested, index.get_file_record, sequel=sequel)
         except FileNotFoundError as exc:
@@ -295,8 +290,23 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 file=sys.stderr,
             )
             return ExitCode.FAILURE
-        table_bundles[table] = record.bundle.file_name
+        key = table_candidates(requested, sequel=sequel)[0]
+        table_bundles[key] = record.bundle.file_name
         bundle_records.setdefault(record.bundle.file_name, []).append(record)
+
+    if manifest is not None and not force:
+        # Once the index is known, check its actual files, not a previous request's spelling.
+        required = {f"Bundles2/{bundle_path(name)}" for name in bundle_records}
+        complete = cache_is_valid(manifest, cache, (), required)
+        if not complete and check:
+            # A bundle can finish downloading during validation. Check once more.
+            complete = cache_is_valid(manifest, cache, (), required)
+        if complete:
+            if manifest.partial and names is None and mode is FetchMode.REUSE:
+                save_manifest(manifest_path, replace(manifest, tables=table_bundles, partial=False))
+            return _report_complete(cache, manifest, report)
+    if check:
+        return _incomplete(request)
 
     from tqdm import tqdm
 

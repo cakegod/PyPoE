@@ -50,15 +50,18 @@ def _bundle(data):
     )
 
 
-@pytest.fixture
-def fetch_fixture(tmp_path, monkeypatch):
-    table_hash = 0xA6871C8FFA4A0449  # FNV-1a of b"data/itemclasses.datc64++".
-    index = _bundle(
+def _single_table_index(table_hash):
+    return _bundle(
         struct.pack("<II4sII", 1, 4, b"test", len(RAW_DAT), 1)
         + struct.pack("<QIII", table_hash, 0, 0, len(RAW_DAT))
         + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, 0, 0)
         + _bundle(b"\0")
     )
+
+
+@pytest.fixture
+def fetch_fixture(tmp_path, monkeypatch):
+    index = _single_table_index(0xA6871C8FFA4A0449)  # FNV-1a of b"data/itemclasses.datc64++".
     downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
     calls = []
 
@@ -98,6 +101,51 @@ def test_fetch_cache_hit_and_refetch(fetch_fixture):
 
     assert run("--table", "ItemClasses", "--force") == 0
     assert calls == ["_.index.bin", BUNDLE]
+
+
+@pytest.mark.parametrize("initial", [(), ("--table", "ItemClasses")], ids=["full", "named"])
+def test_check_matches_export_for_cached_fallback_paths(fetch_fixture, exporter_cli, initial):
+    run, root, calls, _ = fetch_fixture
+    assert run(*initial) == 0
+    calls.clear()
+    saved = (root / "manifest.json").read_bytes()
+    for name in ("ItemClasses", "itemclasses", TABLE, TABLE.lower()):
+        exported = exporter_cli("export", "table", name, "--data-dir", root)
+        assert exported.returncode == 0, exported.stderr
+        assert run("--check", "--table", name) == 0, name
+    # This fixture has no other tables or extra files, even for the full check.
+    assert run("--check") == 0
+    assert (root / "manifest.json").read_bytes() == saved
+    assert not calls
+
+
+@pytest.mark.parametrize("mode", [("--check",), ()], ids=["offline", "reuse"])
+def test_fallback_hit_does_not_certify_an_absent_exact_path(fetch_fixture, mode, capsys):
+    run, root, calls, _ = fetch_fixture
+    assert run("--table", "ItemClasses") == 0
+    calls.clear()
+    capsys.readouterr()
+    saved = (root / "manifest.json").read_bytes()
+    missing = "Data/Balance/ItemClasses.datc64"
+    for extra in ((), ("--table", "ItemClasses")):
+        assert run(*mode, "--table", missing, *extra) == 1
+        output = capsys.readouterr()
+        assert missing in output.err and "not found" in output.err
+        assert "cache complete" not in output.out
+    assert (root / "manifest.json").read_bytes() == saved
+    assert not calls
+
+
+def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(fetch_fixture):
+    from PyPoE.game.storage.bundle import fnv1a_64
+
+    run, _, calls, downloads = fetch_fixture
+    downloads["_.index.bin"] = _single_table_index(fnv1a_64(b"data/itemclasses.dat++"))
+    assert run("--table", "ItemClasses") == 0
+    calls.clear()
+    assert run("--check", "--table", "ItemClasses") == 0
+    assert run("--check", "--table", "ItemClasses.dat64") == 1
+    assert not calls
 
 
 @pytest.mark.parametrize(

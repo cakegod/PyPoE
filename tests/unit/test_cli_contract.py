@@ -10,6 +10,9 @@ from PyPoE.cli.contract import (
     BuildVerification,
     UniqueInvocation,
     build_verify,
+    gem_find,
+    gem_inspect,
+    item_find,
     table_export,
     table_find,
     unique_export,
@@ -35,8 +38,8 @@ _ROUTES = {
     "build verify": _BUILD,
     "table find": "query? --game --patch",
     "unique find": "query? --unique-snapshot",
-    "item find": f"query? {_SOURCE}",
-    "gem find": f"query? {_SOURCE}",
+    "item find": f"query? {_SOURCE} --language",
+    "gem find": f"query? {_SOURCE} --language",
     "schema generate": "source? --game --upstream:0 -o/--output",
     "item export": f"{_PAGE} --game --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
     "skill export": f"{_PAGE} --game --gem[] {_IMAGES}",
@@ -53,7 +56,7 @@ _ROUTES = {
     "table export": f"files* --all:0 --format {_OUTPUT} --language --objects:0 --compact:0 --virtual-fields:0 --record-length:0 --ascii:0 --game {_SOURCE}",
     "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
-    "gem inspect": f"{_GEM} -o/--output --article --base-revision",
+    "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
     "gem export": f"{_GEM} --effect -o/--output",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
@@ -254,6 +257,69 @@ def test_unresolvable_cache_parent_is_a_form_error(monkeypatch):
     monkeypatch.setattr(Path, "expanduser", no_home)
     with pytest.raises(ValueError, match="absolute path"):
         build_verify(game=2, patch="1.2", cache_dir="~/cache")
+
+
+def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / "Fábio's #data"
+    lookup = gem_find("--help", data_dir=root.name, language=" frEnCh ", patch="1.0.0.2.8")
+    monkeypatch.chdir(tmp_path.parent)
+    assert lookup.data_dir == root and not root.exists()
+    assert lookup.language == "French" and lookup.patch == "1.0.0.2.8"
+    assert lookup.argv == (
+        "gem",
+        "find",
+        "--offline",
+        "--data-dir",
+        str(root),
+        "--language",
+        "French",
+        "--patch",
+        "1.0.0.2.8",
+        "--",
+        "--help",
+    )
+    args = _parser().parse_args(lookup.argv)
+    assert args.query == "--help" and args.offline and "--config" not in lookup.argv
+    assert item_find("", data_dir=root, language="English").argv == (
+        "item",
+        "find",
+        "--offline",
+        "--data-dir",
+        str(root),
+        "--language",
+        "English",
+    )
+    inspect = gem_inspect("--output", data_dir=root, language="English")
+    assert inspect.argv[-2:] == ("--", "--output")
+    assert _parser().parse_args(inspect.argv).output is None
+
+
+@pytest.mark.parametrize(
+    ("data_dir", "language", "patch", "query", "message"),
+    [
+        ("", "English", None, "", "directory"),
+        ("  ", "English", None, "", "directory"),
+        ("https://example.invalid", "English", None, "", "directory"),
+        ("dir\npath", "English", None, "", "control"),
+        (".", "", None, "", "language"),
+        (".", "french/..", None, "", "language"),
+        (".", "English", "latest", "", "patch"),
+        (".", "English", None, "A\x00B", "control"),
+    ],
+)
+def test_invalid_local_reads_never_choose_defaults(data_dir, language, patch, query, message):
+    with pytest.raises(ValueError, match=message):
+        item_find(query, data_dir=data_dir, language=language, patch=patch)
+
+
+@pytest.mark.parametrize(
+    ("name", "gem_id"),
+    [(None, None), (" ", None), ("Metadata/Gem", None), ("Spark", "Metadata/Gem"), (None, "bad")],
+)
+def test_gem_inspection_requires_one_typed_selector(name, gem_id):
+    with pytest.raises(ValueError, match="--id"):
+        gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
 
 
 def test_table_requests_keep_names_and_sources_literal():

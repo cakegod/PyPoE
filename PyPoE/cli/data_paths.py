@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from PyPoE.cli.arguments import nonblank
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 
 
@@ -12,6 +13,33 @@ def parse_patch(value: str) -> PatchVersion:
         return PatchVersion(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def _parse_language(value: str) -> Language:
+    from PyPoE.support.settings import validate
+
+    try:
+        return Language(validate("language", value))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def add_read_language(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--language",
+        type=_parse_language,
+        metavar="NAME",
+        help="Override the saved language. With --data-dir, skip the default profile.",
+    )
+
+
+def read_language(args: argparse.Namespace) -> Language:
+    # The numbered guide uses the saved language and has no override option.
+    if (language := getattr(args, "language", None)) is not None:
+        return language
+    from PyPoE.wiki.parser_base import get_language
+
+    return get_language()
 
 
 def add_data_arguments(parser: argparse.ArgumentParser, *, poe1_only: bool = False) -> None:

@@ -7,11 +7,12 @@ from pathlib import Path
 
 from PyPoE import __version__
 from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
-from PyPoE.cli.data_paths import gem_source
+from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
     add_destination(command)
+    add_read_language(command)
     command.add_argument(
         "--article", type=Path, metavar="FILE", help="Unmodified UTF-8 article wikitext"
     )
@@ -46,7 +47,6 @@ def _file_digest(path: Path) -> str:
 
 def review(args: argparse.Namespace) -> int:
     from PyPoE.game.source.manifest import pinned_index_sha256
-    from PyPoE.wiki.parser_base import get_language
     from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
     from PyPoE.wiki.poe2.gems.source import read_gem_source
     from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
@@ -63,7 +63,7 @@ def review(args: argparse.Namespace) -> int:
 
     data_root, args.patch = gem_source(args)
     digest = pinned_index_sha256(data_root, args.patch)
-    context = DataContext(str(data_root), get_language(), args.patch)
+    context = DataContext(str(data_root), read_language(args), args.patch)
     archive = read_gem_source(context, args.gem)
     report: dict[str, object] = {
         "report_version": 1,

@@ -205,12 +205,12 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
             task.error("--base-revision requires --article")
         if args.base_revision <= 0:
             task.error("--base-revision must be positive")
-    if args.gem_id is not None:
-        if not args.gem_id.startswith("Metadata/"):
-            task.error("--id needs the exact Metadata/... identifier.")
-        args.gem = args.gem_id
-    elif not args.gem or not args.gem.strip() or args.gem.casefold().startswith("metadata/"):
-        task.error("Give one gem name or use --id Metadata/… for an exact game ID.")
+    from PyPoE.cli.contract import gem_selector
+
+    try:
+        args.gem = gem_selector(args.gem, args.gem_id)
+    except ValueError as exc:
+        task.error(str(exc))
 
 
 def _update(args: argparse.Namespace) -> int:
@@ -401,13 +401,12 @@ def _execute(argv: Sequence[str]) -> int:
         _validate_gem(task, args)
 
     def prepare() -> None:
-        explicit_table = (
-            args.task == "table"
+        explicit_source = (
+            args.config is None
             and getattr(args, "data_dir", None)
-            and args.language
-            and args.config is None
+            and getattr(args, "language", None)
         )
-        if getattr(args, "needs_config", False) and not explicit_table:
+        if getattr(args, "needs_config", False) and not explicit_source:
             from PyPoE.support.settings import config
 
             config.load(args.config)

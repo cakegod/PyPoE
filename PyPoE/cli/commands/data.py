@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from PyPoE.cli.arguments import CommandParser, UsageError, directory_path, nonblank
 from PyPoE.cli.commands.tables import list_tables
-from PyPoE.cli.data_paths import add_data_arguments, parse_patch
+from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
 from PyPoE.game.source.discovery import resolve_data_root
@@ -44,11 +44,10 @@ def _download(args: argparse.Namespace) -> int:
 
 
 def available_names(kind: str, args: argparse.Namespace) -> set[str]:
-    from PyPoE.wiki.parser_base import get_language
     from PyPoE.wiki.poe2.parser import DataContext
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    data = DataContext(str(root), get_language(), args.patch)
+    data = DataContext(str(root), read_language(args), args.patch)
     if kind == "gems":
         from PyPoE.wiki.poe2.gems.source import gem_names
 
@@ -158,6 +157,7 @@ def add_find(actions: argparse._SubParsersAction, kind: str) -> None:
         search.set_defaults(func=list_tables)
     else:
         add_data_arguments(search)
+        add_read_language(search)
         search.set_defaults(func=_search, kind=f"{kind}s", label=label, needs_config=True)
 
 

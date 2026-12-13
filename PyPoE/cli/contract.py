@@ -149,6 +149,97 @@ def build_verify(
     return BuildVerification(game, patch, cache_dir, tables)
 
 
+@dataclass(frozen=True, slots=True)
+class _LocalRead:
+    """One explicit, read-only PoE 2 source and its canonical command."""
+
+    data_dir: Path
+    language: str
+    patch: str | None
+    argv: tuple[str, ...]
+
+
+def _local_read(
+    resource: str,
+    action: str,
+    value: str,
+    data_dir: str | Path,
+    language: str,
+    patch: str | None,
+    *,
+    by_id: bool = False,
+) -> _LocalRead:
+    from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.support.settings import validate
+
+    if not isinstance(data_dir, (str, Path)) or not str(data_dir).strip() or "://" in str(data_dir):
+        raise ValueError("Choose a local data directory.")
+    try:
+        root = Path(data_dir).expanduser().absolute()
+    except (OSError, RuntimeError) as exc:
+        raise ValueError("Could not resolve the data directory. Use an absolute path.") from exc
+    if not isinstance(value, str) or not value.isprintable() or not str(root).isprintable():
+        raise ValueError("Names and directories cannot contain control characters.")
+    language = validate("language", language)
+    if patch is not None:
+        if not isinstance(patch, str):
+            raise ValueError("Choose an exact patch.")
+        PatchVersion(patch)
+    argv = (
+        resource,
+        action,
+        "--offline",
+        "--data-dir",
+        str(root),
+        "--language",
+        language,
+        *_option("--patch", patch),
+        *(_option("--id", value) if by_id else _operand(value)),
+    )
+    return _LocalRead(root, language, patch, argv)
+
+
+def item_find(
+    query: str, *, data_dir: str | Path, language: str, patch: str | None = None
+) -> _LocalRead:
+    return _local_read("item", "find", query, data_dir, language, patch)
+
+
+def gem_find(
+    query: str, *, data_dir: str | Path, language: str, patch: str | None = None
+) -> _LocalRead:
+    return _local_read("gem", "find", query, data_dir, language, patch)
+
+
+def gem_selector(name: str | None, gem_id: str | None) -> str:
+    """The CLI and local forms accept one exact name or an explicit metadata ID."""
+    if name is None and gem_id is not None:
+        if not isinstance(gem_id, str) or not gem_id.startswith("Metadata/"):
+            raise ValueError("--id needs the exact Metadata/... identifier.")
+        return gem_id
+    if (
+        gem_id is not None
+        or not isinstance(name, str)
+        or not name.strip()
+        or name.casefold().startswith("metadata/")
+    ):
+        raise ValueError("Give one gem name or use --id Metadata/… for an exact game ID.")
+    return name
+
+
+def gem_inspect(
+    name: str | None = None,
+    *,
+    gem_id: str | None = None,
+    data_dir: str | Path,
+    language: str,
+    patch: str | None = None,
+) -> _LocalRead:
+    """Request source JSON on stdout; the CLI still requires a pinned local index."""
+    value = gem_selector(name, gem_id)
+    return _local_read("gem", "inspect", value, data_dir, language, patch, by_id=gem_id is not None)
+
+
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:
     """Look up bundled schema labels, not the contents of a game installation."""
     if patch is not None:

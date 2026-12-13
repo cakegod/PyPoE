@@ -244,6 +244,19 @@ publishing the directory. A missing or malformed table leaves no partial set.
 
 ## Choose a build
 
+For PoE 2 `item find`, `gem find` and `gem inspect`, give both the folder
+and the language to skip your default profile:
+
+```sh
+pypoe item find bow --data-dir "My game folder" --language English
+pypoe gem find glace --data-dir "My game folder" --language French
+pypoe gem inspect "Ice Nova" --data-dir "My game folder" --language English --patch 1.0.0.2.8
+```
+
+This override does not change saved preferences. An explicit `--config FILE`
+is still read. If a translation is missing, a table can fall back to English.
+Use the build matching your files for inspection.
+
 PyPoE chooses the table layout from the game and build. If you have an older
 command, remove `--schema`. The old `version` setting is ignored. For a PoE 2
 build such as 0.5.5.10, use `--patch 0.5.5.10`.

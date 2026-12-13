@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli.contract import build_verify
+from PyPoE.cli.contract import build_verify, gem_find, gem_inspect, item_find
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
@@ -462,6 +462,99 @@ def test_repair_hint_preserves_literal_flag_like_table_names(exporter_cli, tmp_p
     result = exporter_cli(*check.argv)
     assert result.returncode == 1 and not result.stdout
     assert shlex.split(result.stderr.splitlines()[-1])[-1] == "--table=--force"
+
+
+@pytest.fixture
+def local_discovery_source(poe2_tables):
+    """Synthetic DAT rows in two languages and a minimal index; no game client or CDN."""
+    root, table = poe2_tables
+    table(
+        "ItemClasses", "QQ134x", ("Relic", "Relics"), ("UncutSkillGemStackable", "Uncut Skill Gems")
+    )
+    table("SkillGems", "")  # Uncut gems have no skill row.
+    (root / "Data" / "Balance" / "French").mkdir()
+    null = 0xFEFEFEFEFEFEFEFE
+    for folder, item, gem in (
+        ("", "Urn Relic", "Uncut Skill Gem"),
+        ("French/", "Relique d'urne", "Gemme brute"),
+    ):
+        table(
+            folder + "BaseItemTypes",
+            "QQ8xiiQQiQ8x297x",
+            ("Metadata/Items/Test/Urn", 0, 1, 2, item, "Metadata/Test", 1, null),
+            ("Metadata/Items/Test/Gem", 1, 1, 1, gem, "Metadata/Test", 1, null),
+        )
+    index = root / Index.PATH
+    index.parent.mkdir()
+    index.write_bytes(_single_table_index(0))  # Other tables resolve from the loose files.
+    return root
+
+
+def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
+    local_discovery_source, exporter_cli, monkeypatch, tmp_path
+):
+    from PyPoE.support.settings import default_path
+
+    root = local_discovery_source
+    profile = default_path()
+    profile.parent.mkdir()
+    profile.write_bytes(b"[Config\nbroken")
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "missing"))
+    item = item_find("urne", data_dir=root, language="French")
+    gem = gem_find("", data_dir=root, language="french")
+    inspect = gem_inspect("Gemme brute", data_dir=root, language="French")
+    by_id = gem_inspect(gem_id="Metadata/Items/Test/Gem", data_dir=root, language="French")
+    assert exporter_cli(*item.argv) == (0, "Relique d'urne\n", "")
+    assert exporter_cli(*gem.argv) == (0, "Gemme brute\n", "")
+    report = exporter_cli(*inspect.argv)
+    assert report.returncode == 0 and not report.stderr
+    assert exporter_cli(*by_id.argv) == report
+    data = json.loads(report.stdout)
+    assert data["language"] == "French" and data["patch"] == root.name
+    assert data["source"]["tables"]["BaseItemTypes.dat64"][0]["fields"]["Name"] == "Gemme brute"
+    assert (
+        data["bundle_index_sha256"] == hashlib.sha256((root / Index.PATH).read_bytes()).hexdigest()
+    )
+
+    for request in (item, gem, inspect):
+        rejected = exporter_cli("--config", profile, *request.argv)
+        assert rejected.returncode == 1 and not rejected.stdout
+        assert "Could not read config" in rejected.stderr
+    missing_language = exporter_cli("gem", "find", "--data-dir", root)
+    assert missing_language.returncode == 1 and "Could not read config" in missing_language.stderr
+    assert profile.read_bytes() == b"[Config\nbroken"
+
+
+def test_language_override_does_not_replace_a_selected_profile(
+    local_discovery_source, exporter_cli, tmp_path
+):
+    root = local_discovery_source
+    profile = tmp_path / "user.conf"
+    saved = f'[Config]\npoe2_data_dir = "{root}"\nlanguage = French\n'
+    profile.write_text(saved, encoding="utf-8")
+    args = ("gem", "find", "--config", profile)
+    assert exporter_cli(*args, "--language", "English") == (0, "Uncut Skill Gem\n", "")
+    assert exporter_cli(*args, "--data-dir", root) == (0, "Gemme brute\n", "")
+    assert profile.read_text(encoding="utf-8") == saved
+
+
+def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index(
+    local_discovery_source, exporter_cli, tmp_path
+):
+    build = local_discovery_source.name
+    root = local_discovery_source.rename(tmp_path / "loose")
+    assert (
+        exporter_cli(*gem_find("", data_dir=root, language="English").argv).stdout
+        == "Uncut Skill Gem\n"
+    )
+    inspect = gem_inspect("Uncut Skill Gem", data_dir=root, language="English")
+    unknown = exporter_cli(*inspect.argv)
+    assert unknown.returncode == 1 and not unknown.stdout and "--patch" in unknown.stderr
+    pinned = gem_inspect("Uncut Skill Gem", data_dir=root, language="English", patch=build)
+    assert json.loads(exporter_cli(*pinned.argv).stdout)["patch"] == build
+    (root / Index.PATH).unlink()
+    missing = exporter_cli(*pinned.argv)
+    assert missing.returncode == 1 and not missing.stdout and "_.index.bin" in missing.stderr
 
 
 def test_missing_item_component_bundle_cannot_replace_a_complete_draft(

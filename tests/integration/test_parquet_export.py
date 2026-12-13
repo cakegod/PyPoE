@@ -9,10 +9,11 @@ ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
 
 
-def test_parquet_cli_help_without_loading_pyarrow(exporter_cli):
+def test_parquet_cli_help_explains_the_required_output_directory(exporter_cli):
     result = exporter_cli("export", "table", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Parquet directory" in result.stdout
+    assert "Parquet directory (required)" in " ".join(result.stdout.split())
+    assert not result.stderr
 
 
 def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli):

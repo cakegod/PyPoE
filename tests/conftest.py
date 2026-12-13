@@ -1,8 +1,7 @@
 import os
-import subprocess
-import sys
 from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -178,21 +177,42 @@ def poe1_data(poe_version):
     return root
 
 
+class CliResult(NamedTuple):
+    returncode: int
+    stdout: str
+    stderr: str
+
+
 @pytest.fixture
-def exporter_cli(tmp_path):
-    """Run the actual exporter CLI with a fresh, writable application directory."""
+def exporter_cli(tmp_path, monkeypatch, capsys):
+    """Run the public CLI against synthetic paths and fresh settings."""
+    from PyPoE.cli.frontend import main_cli
+    from PyPoE.game.source import discovery
+    from PyPoE.support.settings import Settings, config
+
     home = tmp_path / "home"
     home.mkdir()
-    env = dict(os.environ, HOME=str(home), APPDATA=str(home))
-    env.pop("PYPOE2_DATA_DIR", None)
+    for variable in ("HOME", "APPDATA", "USERPROFILE"):
+        monkeypatch.setenv(variable, str(home))
+    monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    # Keep normal lookup order without seeing a developer's checkout-local cache.
+    monkeypatch.setattr(discovery, "DIR", str(tmp_path / "checkout" / "PyPoE"))
 
     def run(*args):
-        return subprocess.run(
-            [sys.executable, "-m", "PyPoE", *map(str, args)],
-            cwd=Path(__file__).resolve().parents[1],
-            env=env,
-            capture_output=True,
-            text=True,
-        )
+        capsys.readouterr()
+        with monkeypatch.context() as invocation:
+            # Give each invocation the same settings state as a fresh process.
+            # Reset fields rather than replacing the singleton imported by CLI modules.
+            invocation.setattr(config, "filename", None)
+            invocation.setattr(config, "document", Settings().document)
+            try:
+                status = main_cli(list(map(str, args)))
+            except SystemExit as exc:
+                if not isinstance(exc.code, int):
+                    raise
+                status = exc.code
+        output = capsys.readouterr()
+        return CliResult(status, output.out, output.err)
 
     return run

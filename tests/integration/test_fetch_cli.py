@@ -364,6 +364,38 @@ def partial_table_cache(fetch_fixture, monkeypatch):
     return cache / root.name, calls
 
 
+def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
+    poe2_tables, exporter_cli, tmp_path
+):
+    from PyPoE.game.storage.bundle import fnv1a_64
+
+    root, table = poe2_tables
+    # The loose base rows are readable, but the shield needs an indexed table.
+    table("ItemClasses", "QQ134x", ("Relic", "Relics"), ("TowerShield", "Tower Shields"))
+    null = 0xFEFEFEFEFEFEFEFE
+    table(
+        "BaseItemTypes",
+        "QQ8xiiQQiQ8x297x",
+        ("Metadata/Items/Test/Urn", 0, 1, 2, "Urn Relic", "Metadata/Test", 1, null),
+        ("Metadata/Items/Test/Shield", 1, 2, 3, "Painted Tower Shield", "Metadata/Test", 5, null),
+    )
+    index = root / Index.PATH
+    index.parent.mkdir()
+    index.write_bytes(_single_table_index(fnv1a_64(b"data/balance/iteminherentskills.datc64++")))
+
+    args = ("export", "item", "--data-dir", root, "--quiet")
+    good = exporter_cli(*args, "Urn Relic")
+    assert good.returncode == 0 and "Metadata/Items/Test/Urn" in good.stdout, good.stderr
+
+    output = tmp_path / "items.wiki"
+    output.write_bytes(b"reviewed draft")
+    result = exporter_cli(*args, "Urn Relic", "Painted Tower Shield", "-o", output)
+    assert result.returncode == 1 and not result.stdout
+    assert BUNDLE in result.stderr and "ItemInherentSkills.datc64" in result.stderr
+    assert "Painted Tower Shield" in result.stderr
+    assert output.read_bytes() == b"reviewed draft"
+
+
 @pytest.mark.parametrize("destination", ["stdout", "json", "parquet"])
 def test_bulk_export_stops_before_publishing_a_partial_table_set(
     partial_table_cache, exporter_cli, tmp_path, destination

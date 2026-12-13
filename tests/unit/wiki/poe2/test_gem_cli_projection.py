@@ -1,0 +1,299 @@
+"""Follow a multi-effect gem from keyed client rows through export and audit."""
+
+import json
+
+import mwparserfromhell
+import pytest
+
+from PyPoE.cli.commands import gem_audit, gem_package
+from PyPoE.game.schemas import load_for_poe2_patch
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.wiki.poe2 import items
+from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
+from PyPoE.wiki.poe2.parser import DataContext
+
+BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
+
+
+def _effect(name, description, cast, path, stat_set):
+    return {
+        "Id": name + "Player",
+        "IsSupport": False,
+        "ActiveSkill": {
+            "Id": name,
+            "DisplayedName": name,
+            "Description": description,
+            "StatDescription": path,
+            "WeaponRequirements": None,
+        },
+        "CastTime": cast,
+        "CostTypes": [{"Id": "Mana"}, {"Id": "Life"}],
+        "StatSet": stat_set,
+        "AdditionalStatSets": [],
+    }
+
+
+def _timing(effect, level, mana, life):
+    return {
+        "GrantedEffect": effect,
+        "Level": level,
+        "CostAmounts": [mana, life],
+        "CostMultiplier": 0,
+        "StoredUses": 0,
+        "Cooldown": 0,
+        "VaalSouls": 0,
+        "VaalStoredUses": 0,
+        "SoulGainPreventionDuration": 0,
+        "AttackSpeedMultiplier": 0,
+        "Reservation": 0,
+        "AttackTime": 0,
+    }
+
+
+def _add_prism_variants(rr):
+    stats = rr.add(
+        "GrantedEffectStatSets.dat64",
+        *(
+            {
+                "Id": name,
+                "ConstantStats": [],
+                "ConstantStatsValues": [],
+                "ImplicitStats": [],
+                "IgnoredStats": [],
+            }
+            for name in ("HotStats", "ColdStats", "PulseStats")
+        ),
+    )
+    hot, cold, pulse = rr.add(
+        "GrantedEffects.dat64",
+        _effect("HotPrism", "A rushing flame.", 650, "hot.csd", stats[0]),
+        _effect("ColdPrism", "A sheet of frost.", 950, "cold.csd", stats[1]),
+        _effect("Pulse", "Creates a pulse.", 1000, "pulse.csd", stats[2]),
+    )
+    variants = rr.add(
+        "GemEffects.dat64",
+        *(
+            {
+                "Id": key,
+                "Name": name,
+                "GrantedEffect": effect,
+                "AdditionalGrantedEffects": extra,
+                "GemTags": [],
+                "SupportText": "",
+            }
+            for key, name, effect, extra in (
+                ("PrismCold", "Cold Prism", cold, []),
+                ("PrismHot", "", hot, [pulse]),
+            )
+        ),
+    )
+    rr.add(
+        "BaseItemTypes.dat64",
+        {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
+        {
+            "Id": BASE_ID,
+            "Name": "Prism",
+            "ItemClass": {"Id": "Active Skill Gem"},
+            "Width": 1,
+            "Height": 1,
+            "DropLevel": 1,
+            "InheritsFrom": "Metadata/Gem",
+            "Tags": [],
+            "Implicit_Mods": [],
+        },
+    )
+    (xp,) = rr.add("ItemExperienceTypes.dat64", {"Id": "PrismProgression"})
+    rr.add(
+        "SkillGems.dat64",
+        {
+            "BaseItemType": 1,
+            "GemEffects": list(variants),
+            "ItemExperienceType": xp,
+            "CraftingLevel": 2,
+            "GemType": 0,
+            "IsVaalVariant": False,
+            "StrengthRequirementPercent": 0,
+            "DexterityRequirementPercent": 0,
+            "IntelligenceRequirementPercent": 100,
+        },
+    )
+    return hot, cold, pulse, xp
+
+
+def _add_progression(rr, hot, cold, pulse, xp):
+    # Each source deliberately has a different order. Level 5 has stats but no timing.
+    rr.add(
+        "ItemExperiencePerLevel.dat64",
+        *(
+            {"ItemExperienceType": xp, "ItemCurrentLevel": n, "Level": req}
+            for n, req in [(2, 13), (3, 21), (1, 0)]
+        ),
+    )
+    rr.add(
+        "GrantedEffectsPerLevel.dat64",
+        _timing(hot, 3, 16, 9),
+        _timing(cold, 2, 9, 2),
+        _timing(hot, 1, 0, 3),
+        _timing(cold, 3, 13, 4),
+        _timing(hot, 2, 11, 7),
+        _timing(cold, 1, 5, 1),
+    )
+    rr.add(
+        "GrantedEffectStatSetsPerLevel.dat64",
+        *(
+            {
+                "StatSet": effect["StatSet"],
+                "GemLevel": level,
+                "BaseMultiplier": 0,
+                "AttackCritChance": 0,
+                "SpellCritChance": 0,
+                "FloatStats": [{"Id": "test_prism_power"}],
+                "BaseResolvedValues": [power],
+                "AdditionalStats": [],
+                "AdditionalStatsValues": [],
+            }
+            for effect, levels in (
+                (hot, [(2, 12), (5, 60), (1, 9), (3, 16)]),
+                (cold, [(3, 55), (1, 21), (2, 34)]),
+                (pulse, [(3, 4), (2, 2)]),
+            )
+            for level, power in levels
+        ),
+    )
+    rr.add(
+        "GrantedEffectQualityStats.dat64",
+        {
+            "GrantedEffect": hot,
+            "Stats": [{"Id": "test_prism_quality"}],
+            "StatsValuesPermille": [250],
+            "AltStats": [{"Id": "test_prism_alt_quality"}],
+            "AltStatValuesPermille": [500],
+        },
+    )
+
+
+@pytest.fixture
+def prism_client(tmp_path, monkeypatch, dat_tables):
+    rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
+    _add_progression(rr, *_add_prism_variants(rr))
+    client = tmp_path / "synthetic-client"
+    descriptions = client / "Data" / "StatDescriptions"
+    descriptions.mkdir(parents=True)
+    for name in ("hot", "cold", "pulse"):
+        text = f'description\n 1 test_prism_power\n 1\n # "{name} power {{0}}"\n'
+        if name == "hot":
+            text += (
+                'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% bonus damage"\n'
+                'description\n 1 test_prism_alt_quality\n 1\n # "{0}% bonus pulse damage"\n'
+            )
+        (descriptions / f"{name}.csd").write_text(text, encoding="utf-16")
+    (client / "Metadata").mkdir()
+    (client / "Metadata" / "Gem.it").write_text('version 1\nextends "nothing"\n', encoding="utf-16")
+
+    # Stub only the binary DAT/archive boundary; keep the actual builder, translations and codecs.
+    monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
+    for command in (gem_package, gem_audit):
+        monkeypatch.setattr(command, "pinned_index_sha256", lambda *_: "a" * 64)
+    return client
+
+
+def _pages(text):
+    templates = mwparserfromhell.parse(text).filter_templates(recursive=False)
+    pages = [article_fields(str(template)) for template in templates]
+    by_variant = {fields["gem_effect_id"]: fields for fields in pages}
+    assert len(by_variant) == len(pages), "duplicate emitted gem variant"
+    return by_variant
+
+
+def _row_values(page, field):
+    return [
+        (int(level), value)
+        for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
+        if name == field
+    ]
+
+
+def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cli, prism_client):
+    args = ("gem", "export", "--data-dir", prism_client)
+    result = exporter_cli(*args, "Prism")
+    assert result.returncode == 0, result.stderr
+    pages = _pages(result.stdout)
+    assert set(pages) == {"PrismHot", "PrismCold"}
+
+    hot, cold = pages["PrismHot"], pages["PrismCold"]
+    assert (hot["name"], hot["metadata_id"], hot["skill_id"], hot["cast_time"]) == (
+        "Prism",
+        BASE_ID,
+        "HotPrismPlayer",
+        "0.65",
+    )
+    assert (cold["name"], cold["base_item_id"], cold["skill_id"], cold["cast_time"]) == (
+        "Cold Prism",
+        BASE_ID,
+        "ColdPrismPlayer",
+        "0.95",
+    )
+    assert hot["additional_skill_ids"] == "PulsePlayer"
+    assert "additional_skill_ids" not in cold
+    assert hot["skill_section1_text"] == "hot power (12-16)"
+    assert hot["skill_section2_text"] == "pulse power (2-4)"
+    assert cold["skill_section1_text"] == "cold power (34-55)"
+    assert "skill_section2_text" not in cold
+    assert gem_table_rows("gem_quality_stats", hot["gem_quality_stats"])[1:] == [
+        ["1", "1", "250", "test_prism_quality"]
+    ]
+    assert [float(value) for value in hot["quality_type1_breakpoints"].split(",")] == [4]
+    assert "(0-5)% bonus damage" in hot["quality_type1_stat_text"]
+    assert "(0-10)% bonus pulse damage" in hot["quality_type1_stat_text"]
+    assert "gem_quality_stats" not in cold and "quality_type1_stat_text" not in cold
+    for page in (hot, cold):
+        assert page["gem_min_level"] == "2"
+        assert page["gem_level_count"] == "3"
+        assert _row_values(page, "level_requirement") == [(1, "0"), (2, "13"), (3, "21")]
+    assert _row_values(hot, "cost_amounts") == [(1, "0,3"), (2, "11,7"), (3, "16,9")]
+    assert _row_values(cold, "cost_amounts") == [(1, "5,1"), (2, "9,2"), (3, "13,4")]
+
+    for query, options, expected in (
+        ("Cold Prism", (), {"PrismCold": cold}),
+        (BASE_ID, ("--effect", "HotPrismPlayer"), {"PrismHot": hot}),
+    ):
+        selected = exporter_cli(*args, query, *options)
+        assert selected.returncode == 0, selected.stderr
+        assert _pages(selected.stdout) == expected
+
+
+def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
+    exporter_cli, prism_client, monkeypatch
+):
+    def audit(status, counts):
+        result = exporter_cli("gem", "check", "--data-dir", prism_client, "-o", "-")
+        assert result.returncode == status, result.stdout + result.stderr
+        report = json.loads(result.stdout)
+        assert report["counts"] == counts
+        return {record["variant"]: record for record in report["records"]}
+
+    records = audit(0, {"review": 1, "checked": 1})
+    assert records["PrismHot"]["findings"] == [
+        {"severity": "review", "check": "unprojected_primary_levels", "levels": [5]}
+    ]
+    assert records["PrismCold"]["findings"] == []
+
+    pack = items.compact_gem
+
+    def crosswire(fields):
+        if fields["gem_effect_id"] == "PrismHot":
+            fields = fields | {"level2_cost_amounts": "9,2"}  # Cold Prism's level 2 cost.
+        return pack(fields)
+
+    monkeypatch.setattr(items, "compact_gem", crosswire)
+    records = audit(1, {"error": 1, "checked": 1})
+    assert records["PrismCold"]["findings"] == []
+    assert [f for f in records["PrismHot"]["findings"] if f["severity"] == "error"] == [
+        {
+            "severity": "error",
+            "check": "wrong_progression_value",
+            "field": "cost_amounts",
+            "rows": [{"level": 2, "expected": [11, 7], "actual": "9,2"}],
+        },
+    ]

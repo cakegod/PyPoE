@@ -49,10 +49,17 @@ class ExportPlan:
                 key = canonical.get(table_key(name).casefold())
                 if key is None:
                     unknown.append(name)
-                elif key not in selections or "/" in name:
-                    requested = (
-                        name if "/" in name else key.removesuffix(".dat") + Path(name).suffix
-                    )
+                elif "/" in name:
+                    # Both formats identify output by schema key, not client path.
+                    previous = selections.get(key)
+                    if previous and "/" in previous.requested and previous.requested != name:
+                        raise DatExportError(
+                            f"Conflicting paths for {key}: {previous.requested!r} and {name!r}. "
+                            "Export them separately to different files or directories."
+                        )
+                    selections[key] = TableRequest(key, name)
+                elif key not in selections:
+                    requested = key.removesuffix(".dat") + Path(name).suffix
                     selections[key] = TableRequest(key, requested)
             if unknown:
                 hint = suggestion(table_key(unknown[0]), specification)

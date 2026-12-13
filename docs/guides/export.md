@@ -83,6 +83,17 @@ value, or omit it for smaller rows with a separate header. `--all` exports
 all known tables present locally. Add `--compact` to save disk space by
 removing indentation and line breaks. It keeps all the same values.
 
+Each table has one output name. An exact client path takes precedence over
+a bare table name. To compare two versions of the same table, export each
+path separately. For example, if both languages are cached:
+
+```sh
+pypoe export table Data/Balance/ItemClasses.datc64 --patch 1.0.0.2.8 -o english.json
+pypoe export table Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.2.8 -o french.json
+```
+
+For Parquet, use separate output directories instead.
+
 JSON cannot represent NaN or infinity. If a number is non-finite, PyPoE
 reports the table, zero-based row and column name. Use Parquet to preserve
 these values. When writing to stdout, PyPoE buffers multi-table exports

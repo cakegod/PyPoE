@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 
+from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.support.names import id_words, suggestion
 from PyPoE.wiki.game_id import game_id
@@ -41,7 +42,8 @@ _RELATIONS = _RENDER_RELATIONS | {
 
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
     rr = context.relational_reader(relation_columns=_RELATIONS)
-    item, _ = select_gem(rr, item_id, None)
+    # Inspection covers source rows, even when a style has no standalone draft.
+    item, _ = select_gem(rr, item_id, None, include_unrendered=True)
     return gem_source(rr, item)
 
 
@@ -70,25 +72,40 @@ def _indexed(rr: RelationalReader, table: str, column: str, value: object) -> tu
     return tuple(reader.index[column].get(value, ()))
 
 
-def gem_variants(rr: RelationalReader, base: DatRecord) -> tuple[DatRecord, ...]:
+def renders_gem_style(gem: DatRecord, variant: DatRecord) -> bool:
+    """Vaal gems have a draft only for their default item colour."""
+    return not gem["IsVaalVariant"] or variant["ItemColor"] == GEM_STYLES.DEFAULT
+
+
+def gem_variants(
+    rr: RelationalReader, base: DatRecord, *, include_unrendered: bool = False
+) -> tuple[DatRecord, ...]:
     found = rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
     return tuple(
         v
         for entry in found
         for v in entry["GemEffects"]
-        if v is not None and v["GrantedEffect"] is not None and "[DNT" not in v["Name"]
+        if v is not None
+        and v["GrantedEffect"] is not None
+        and "[DNT" not in v["Name"]
+        and (include_unrendered or renders_gem_style(entry, v))
     )
 
 
-def _gem_bases(rr: RelationalReader) -> Iterable[DatRecord]:
+def _gem_choices(
+    rr: RelationalReader, *, item_id: str | None = None, include_unrendered: bool = False
+) -> Iterable[tuple[DatRecord, tuple[DatRecord, ...]]]:
     rr["SkillGems.dat64"].ensure_index("BaseItemType")
     for base in rr["BaseItemTypes.dat64"]:
-        if game_id(base["ItemClass"]) not in GEM_ITEM_CLASSES:
+        cls = game_id(base["ItemClass"])
+        if cls not in GEM_ITEM_CLASSES or (item_id is not None and game_id(base) != item_id):
             continue
         name = base["Name"]
         if not name or "[DNT" in name or "[UNUSED" in name:
             continue
-        yield base
+        variants = gem_variants(rr, base, include_unrendered=include_unrendered)
+        if variants or cls in UNCUT_GEM_CLASSES or include_unrendered:
+            yield base, variants
 
 
 def _qualified(name: str, base: DatRecord) -> str:
@@ -108,9 +125,9 @@ def gem_name_matches(query: str, name: str, base: DatRecord) -> bool:
 
 def gem_names(rr: RelationalReader) -> set[str]:
     groups = defaultdict(list)
-    for base in _gem_bases(rr):
+    for base, variants in _gem_choices(rr):
         names = {gem_name(base["Name"])}
-        names.update(gem_name(v["Name"]) for v in gem_variants(rr, base) if v["Name"])
+        names.update(gem_name(v["Name"]) for v in variants if v["Name"])
         for name in names:
             groups[name.casefold()].append((name, base))
     return {
@@ -120,18 +137,16 @@ def gem_names(rr: RelationalReader) -> set[str]:
     }
 
 
-def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[DatRecord, bool]:
+def select_gem(
+    rr: RelationalReader, query: str, effect: str | None, *, include_unrendered: bool = False
+) -> tuple[DatRecord, bool]:
     folded = query.casefold()
     by_id = folded.startswith("metadata/")
     matches = []
     names = set()
-    for base in _gem_bases(rr):
-        if by_id and game_id(base) != query:
-            continue
-        if by_id and not effect:
-            matches.append((base, True))
-            continue
-        variants = gem_variants(rr, base)
+    for base, variants in _gem_choices(
+        rr, item_id=query if by_id else None, include_unrendered=include_unrendered
+    ):
         if effect:
             variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
             if not variants:
@@ -146,7 +161,12 @@ def select_gem(rr: RelationalReader, query: str, effect: str | None) -> tuple[Da
         if primary or any(gem_name_matches(folded, alias, base) for alias in aliases):
             matches.append((base, primary))
     if not matches:
-        hint = suggestion(query, names) if not by_id and not effect else ""
+        if effect:
+            raise ValueError(
+                f"No matching PoE 2 gem: {query!r} with granted effect {effect!r}.\n"
+                "Check the granted effects with pypoe gem inspect NAME_OR_ID."
+            )
+        hint = suggestion(query, names) if not by_id else ""
         raise ValueError(
             f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe data gems TEXT."
         )

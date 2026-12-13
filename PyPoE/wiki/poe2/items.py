@@ -27,6 +27,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     compact_gem,
     gem_name,
 )
+from PyPoE.wiki.poe2.gems.source import renders_gem_style
 from PyPoE.wiki.poe2.item_constants import (
     DRAFT_SUFFIXES,
     DROP_LEVEL_BY_ID,
@@ -158,12 +159,10 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     def _skill_gem_type(self, infobox: OrderedDict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]
-        if "[DNT" in name:
+        if "[DNT" in name or not renders_gem_style(skill_gem, gem_type):
             return False
         if skill_gem["IsVaalVariant"]:
             infobox["is_vaal_skill_gem"] = True
-            if gem_type["ItemColor"] != constants.GEM_STYLES.DEFAULT:
-                return False
         if skill_gem["VaalVariant_BaseItemType"]:
             infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemType"])
         infobox["name"] = gem_name(name or base_item_type["Name"])

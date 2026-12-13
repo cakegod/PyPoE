@@ -31,7 +31,11 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         }
         for key in ("A", "B")
     ]
-    gems = [{"GemEffects": variants, "IsVaalVariant": False}]
+    hidden = variants[0] | {"Id": "C", "Name": "Hidden", "ItemColor": 1}
+    gems = [
+        {"GemEffects": variants, "IsVaalVariant": False},
+        {"GemEffects": [hidden], "IsVaalVariant": True},
+    ]
     builder = Mock()
     builder.open.return_value.rr = {
         "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": {12: gems}}),

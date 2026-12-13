@@ -4,14 +4,27 @@ from typing import cast
 
 import pytest
 
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
-from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
+from PyPoE.wiki.poe2.items import ItemWikiCondition
 
 
 class Record(dict):
     def __init__(self, rowid, **fields):
         super().__init__(fields)
         self.rowid = rowid
+
+
+def _reader(bases, variant_index):
+    return cast(
+        RelationalReader,
+        {
+            "BaseItemTypes.dat64": bases,
+            "SkillGems.dat64": SimpleNamespace(
+                index={"BaseItemType": variant_index}, ensure_index=lambda _: None
+            ),
+        },
+    )
 
 
 def test_selects_distinct_gem_ids_and_named_variants():
@@ -21,27 +34,24 @@ def test_selects_distinct_gem_ids_and_named_variants():
     match = {"Name": "Named Variant", "GrantedEffect": {"Id": "VariantPlayer"}}
     base_effect = {"Name": "", "GrantedEffect": {"Id": "BasePlayer"}}
     variant_index = {
-        1: [{"GemEffects": [base_effect, match, None]}],
-        2: [{"GemEffects": [{"Name": "", "GrantedEffect": {"Id": "OtherPlayer"}}]}],
+        1: [{"IsVaalVariant": False, "GemEffects": [base_effect, match, None]}],
+        2: [
+            {
+                "IsVaalVariant": False,
+                "GemEffects": [{"Name": "", "GrantedEffect": {"Id": "OtherPlayer"}}],
+            }
+        ],
     }
-    source = SimpleNamespace(
-        rr={
-            "BaseItemTypes.dat64": [first, second],
-            "SkillGems.dat64": SimpleNamespace(
-                index={"BaseItemType": variant_index}, ensure_index=lambda _: None
-            ),
-        }
-    )
-    source = cast(ItemsParser, source)
+    rr = _reader([first, second], variant_index)
     with pytest.raises(ValueError, match=r"Ambiguous gem name.*Metadata/Gem1, Metadata/Gem2"):
-        select_gem(source.rr, "gem", None)
-    assert gem_names(source.rr) == {"Gem (Gem 1)", "Gem (Gem 2)", "Named Variant"}
-    assert select_gem(source.rr, "gem (Gem 1)", None) == (first, True)
-    assert select_gem(source.rr, "Metadata/Gem2", None) == (second, True)
-    assert select_gem(source.rr, "named variant", None) == (first, False)
-    assert select_gem(source.rr, "Gem", "VariantPlayer") == (first, True)
+        select_gem(rr, "gem", None)
+    assert gem_names(rr) == {"Gem (Gem 1)", "Gem (Gem 2)", "Named Variant"}
+    assert select_gem(rr, "gem (Gem 1)", None) == (first, True)
+    assert select_gem(rr, "Metadata/Gem2", None) == (second, True)
+    assert select_gem(rr, "named variant", None) == (first, False)
+    assert select_gem(rr, "Gem", "VariantPlayer") == (first, True)
     with pytest.raises(ValueError, match="No matching"):
-        select_gem(source.rr, "Named Variant", "BasePlayer")
+        select_gem(rr, "Named Variant", "BasePlayer")
 
 
 def test_gem_item_condition_renders_compact_wikitext():
@@ -69,7 +79,6 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
 
 
 def test_only_uncut_gems_can_have_no_skill_row():
-    from PyPoE.game.formats.dat import DatRecord, RelationalReader
     from PyPoE.game.schemas.fields import Field, TableSpec
     from PyPoE.wiki.poe2.gems.source import gem_source
 
@@ -98,16 +107,27 @@ def test_unbound_monster_has_a_readable_name_and_both_lookup_forms():
     from PyPoE.wiki.poe2.gems.infobox import gem_name
 
     base = Record(7, Id="Metadata/Gem", Name="Spectre: {0}", ItemClass={"Id": "Active Skill Gem"})
-    source = SimpleNamespace(
-        rr={
-            "BaseItemTypes.dat64": [base],
-            "SkillGems.dat64": SimpleNamespace(
-                index={"BaseItemType": {}}, ensure_index=lambda _: None
-            ),
-        }
-    )
+    gem = {
+        "IsVaalVariant": False,
+        "GemEffects": [{"Name": "", "GrantedEffect": {"Id": "SpectrePlayer"}}],
+    }
+    rr = _reader([base], {7: [gem]})
     for name in ("spectre", "Spectre: {0}", "Metadata/Gem"):
-        assert select_gem(source.rr, name, None) == (base, True)
+        assert select_gem(rr, name, None) == (base, True)
     assert gem_name("Spectre: {0} ") == "Spectre"
     assert gem_name("Other: {1}") == "Other: {1}"
     assert gem_name("Gem {0} Power") == "Gem {0} Power"
+
+
+def test_unrendered_bases_and_aliases_do_not_shadow_an_uncut_gem():
+    bases = [
+        Record(1, Id="Metadata/Cut", Name="Prism", ItemClass={"Id": "Active Skill Gem"}),
+        Record(2, Id="Metadata/Uncut", Name="Prism", ItemClass={"Id": "UncutSkillGemStackable"}),
+        Record(3, Id="Metadata/Vaal", Name="Vaal", ItemClass={"Id": "Active Skill Gem"}),
+    ]
+    hidden = {"Name": "Prism", "GrantedEffect": {"Id": "VaalPlayer"}, "ItemColor": 1}
+    rr = _reader(bases, {3: [{"IsVaalVariant": True, "GemEffects": [hidden]}]})
+    assert gem_names(rr) == {"Prism"}
+    assert select_gem(rr, "Prism", None) == (bases[1], True)
+    assert select_gem(rr, "Vaal", None, include_unrendered=True) == (bases[2], True)
+    assert select_gem(rr, "Prism", "VaalPlayer", include_unrendered=True) == (bases[2], False)

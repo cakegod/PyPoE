@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fetch the poe2db unique item pages into one offline JSON file.
 
-The list page links each unique to a page. Pages are cached as raw HTML. A
-rerun uses the cache and does not contact poe2db. The committed JSON is the
-only input the exporter needs.
+A full run reuses cached HTML. With --name, fetch a fresh list and just the
+named pages, then merge into --out or seed a new file from the bundled snapshot.
+The exporter itself only reads JSON.
 """
 
 import argparse
@@ -15,8 +15,10 @@ import urllib.request
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+SNAPSHOT = Path(__file__).resolve().parents[2] / "PyPoE/resources/poe2/poe2db_uniques.json"
 LIST_URL = "https://poe2db.tw/us/Unique_item"
 SITE_ROOT = "https://poe2db.tw"
 USER_AGENT = "PyPoE-poe2wiki-uniques/1.1 (offline unique cache; https://github.com/cakegod/PyPoE)"
@@ -146,7 +148,7 @@ def parse_html(text):
 
 
 def fetch(url, cache_path, delay):
-    if cache_path.exists():
+    if cache_path is not None and cache_path.exists():
         # A cache hit did not contact the site now. Report when the cached
         # file was written, so the snapshot does not claim a newer fetch.
         fetched_at = (
@@ -181,8 +183,9 @@ def fetch(url, cache_path, delay):
             continue
         if not body or "text/html" not in content_type:
             raise SystemExit("poe2db returned no HTML for %s (type %s)" % (url, content_type))
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_bytes(body)
+        if cache_path is not None:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_bytes(body)
         fetched_at = datetime.now(UTC).replace(microsecond=0).isoformat()
         return body.decode("utf-8", errors="replace"), fetched_at
     raise AssertionError("unreachable")
@@ -335,7 +338,7 @@ def parse_drop_info(root):
     return ""
 
 
-def parse_item(html, row, fetched_at):
+def parse_item(html, row, fetched_at, *, require_single=False):
     root = parse_html(html)
     popup = None
     name = ""
@@ -349,9 +352,12 @@ def parse_item(html, row, fetched_at):
         ]
         candidate = clean(item_names[0].text()) if item_names else ""
         if candidate == clean(row["name"]):
+            if popup is not None:
+                raise ValueError(f"multiple unique item popups for {candidate}")
             popup = node
             name = candidate
-            break
+            if not require_single:
+                break
     if popup is None:
         raise ValueError("no unique item popup for %s" % row["name"])
 
@@ -409,13 +415,69 @@ def parse_item(html, row, fetched_at):
     return data
 
 
-def main():
+def _merge_base(path):
+    """Refuse to replace an unrelated file or silently discard duplicate records."""
+    try:
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Cannot read unique snapshot {path}: {exc}") from exc
+    rows = snapshot.get("uniques") if isinstance(snapshot, dict) else None
+    required = ("name", "base_item", "class_id", "source_url", "fetched_at")
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or type(snapshot.get("schema_version")) is not int
+        or snapshot.get("schema_version") != 1
+        or snapshot.get("source") != LIST_URL
+        or not isinstance(snapshot.get("fetched_at"), str)
+        or not snapshot["fetched_at"]
+        or type(snapshot.get("count")) is not int
+        or snapshot.get("count") != len(rows)
+        or any(
+            not isinstance(row, dict)
+            or not all(isinstance(row.get(key), str) and row[key].strip() for key in required)
+            or not row["source_url"].startswith(SITE_ROOT + "/us/")
+            or not all(isinstance(row.get(key, ""), str) for key in ("flavour_text", "drop_info"))
+            or not all(
+                isinstance(row.get(key), list) and all(isinstance(mod, str) for mod in row[key])
+                for key in ("implicit_mods", "explicit_mods")
+            )
+            for row in rows
+        )
+    ):
+        raise SystemExit(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
+    by_name = {row["name"].casefold(): row for row in rows}
+    if len(by_name) != len(rows) or len({r["source_url"] for r in rows}) != len(rows):
+        raise SystemExit(f"Duplicate unique names or URLs in {path}")
+    return snapshot, by_name
+
+
+def _named_rows(rows, names, previous):
+    by_url = {row["source_url"]: row for row in previous.values()}
+    selected = {}
+    for name in dict.fromkeys(names):
+        matches = [row for row in rows if row["name"] == name]
+        if len(matches) != 1:
+            raise SystemExit(f"Expected one exact PoE2DB link for {name!r}, found {len(matches)}")
+        row = matches[0]
+        url = row["source_url"]
+        if not url.startswith(SITE_ROOT + "/us/"):
+            raise SystemExit(f"Unexpected PoE2DB link for {name!r}: {url}")
+        old = previous.get(name.casefold())
+        if old is not by_url.get(url) or (old and old["name"] != name):
+            raise SystemExit(f"Name or URL changed for {name!r}; review the existing entry")
+        if name.casefold() in selected:
+            raise SystemExit(f"Duplicate unique name: {name}")
+        selected[name.casefold()] = row
+    return list(selected.values())
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("PyPoE/resources/poe2/poe2db_uniques.json"),
-        help="Committed JSON data file.",
+        help="JSON file to write (default for full runs: bundled snapshot).",
     )
     parser.add_argument(
         "--cache",
@@ -429,14 +491,32 @@ def main():
         default=0.5,
         help="Seconds between network requests. The default is 2 requests per second.",
     )
-    parser.add_argument("--limit", type=int, help="Fetch only the first N pages, for a test.")
-    args = parser.parse_args()
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--limit", type=int, help="Fetch only the first N pages, for a test.")
+    selection.add_argument(
+        "--name",
+        action="append",
+        help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
+    )
+    args = parser.parse_args(argv)
+    if args.name and not args.out:
+        parser.error("--name requires --out FILE")
+    out = args.out or SNAPSHOT
+    if args.name:
+        if out.is_symlink() or (out.exists() and not out.is_file()):
+            parser.error("--name needs a regular output file")
+        result, previous = _merge_base(out if out.exists() else SNAPSHOT)
 
-    list_html, list_fetched_at = fetch(LIST_URL, args.cache / "Unique_item.html", args.delay)
+    cache = None if args.name else args.cache
+    list_html, list_fetched_at = fetch(
+        LIST_URL, cache / "Unique_item.html" if cache else None, args.delay
+    )
     rows = parse_list(list_html)
     if not rows:
         raise SystemExit("poe2db unique list had no unique links")
-    if args.limit:
+    if args.name:
+        rows = _named_rows(rows, args.name, previous)
+    elif args.limit:
         rows = rows[: args.limit]
 
     uniques = []
@@ -445,9 +525,16 @@ def main():
         cache_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", row["slug"]) + ".html"
         try:
             html, page_fetched_at = fetch(
-                row["source_url"], args.cache / "pages" / cache_name, args.delay
+                row["source_url"], cache / "pages" / cache_name if cache else None, args.delay
             )
-            uniques.append(parse_item(html, row, page_fetched_at))
+            item = parse_item(html, row, page_fetched_at, require_single=bool(args.name))
+            if args.name:
+                if not item["class_id"] or not (item["implicit_mods"] or item["explicit_mods"]):
+                    raise ValueError("missing item class or modifiers")
+                # A targeted mechanics refresh does not import new flavour prose.
+                old = previous.get(item["name"].casefold(), {})
+                item["flavour_text"] = old.get("flavour_text", "")
+            uniques.append(item)
         except Exception as exc:
             errors.append("%s: %s" % (row["source_url"], exc))
         print("%4d/%d %s" % (index, len(rows), row["name"]), flush=True)
@@ -456,21 +543,35 @@ def main():
         print("\n".join(errors), flush=True)
         raise SystemExit("%d unique page(s) could not be parsed" % len(errors))
 
-    result = {
-        "schema_version": 1,
-        "source": LIST_URL,
-        "fetched_at": list_fetched_at,
-        "list_cards": count_list_cards(list_html),
-        "count": len(uniques),
-        "coverage_note": (
-            "The list has variant cards that point to existing unique pages. "
-            "Pages that are not linked from the list are not included."
-        ),
-        "uniques": uniques,
-    }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("Wrote %s unique pages to %s" % (len(uniques), args.out))
+    if args.name:
+        previous.update((row["name"].casefold(), row) for row in uniques)
+        result["uniques"] = list(previous.values())
+        result["count"] = len(previous)
+        result["coverage_note"] = (
+            "List date and card count refer to the original list, not a full refresh. "
+            "Individual pages may be newer; see each source_url and fetched_at."
+        )
+    else:
+        result = {
+            "schema_version": 1,
+            "source": LIST_URL,
+            "fetched_at": list_fetched_at,
+            "list_cards": count_list_cards(list_html),
+            "count": len(uniques),
+            "coverage_note": (
+                "The list has variant cards that point to existing unique pages. "
+                "Pages that are not linked from the list are not included."
+            ),
+            "uniques": uniques,
+        }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as workdir:
+        temporary = Path(workdir) / out.name
+        temporary.write_text(
+            json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+        temporary.replace(out)
+    print(f"Wrote {result['count']} unique pages to {out}")
 
 
 if __name__ == "__main__":

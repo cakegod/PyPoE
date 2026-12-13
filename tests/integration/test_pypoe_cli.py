@@ -275,6 +275,20 @@ def test_find_and_export_snapshot_names_without_config(pypoe, tmp_path):
     assert target.read_text() == "unchanged"
 
 
+def test_bundled_agnar_is_discoverable_and_exportable_offline(pypoe):
+    search = pypoe("data", "uniques", "agnar")
+    assert search.returncode == 0
+    assert search.stdout.splitlines().count("Agnar") == 1
+    draft = pypoe("export", "unique", "Agnar")
+    assert draft.returncode == 0, draft.stderr
+    text = " ".join(draft.stdout.split())
+    assert "|name = Agnar" in text
+    assert "|base_item = Vampiric Longsword" in text
+    assert "|class_id = Two Hand Sword" in text
+    assert "Fangs of Agnar" in text
+    assert "|explicit6_text =" in text
+
+
 def test_custom_snapshot_uses_the_same_names_for_search_and_export(pypoe, tmp_path):
     snapshot = tmp_path / "snapshot.json"
     snapshot.write_text(

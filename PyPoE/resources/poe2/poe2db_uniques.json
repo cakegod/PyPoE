@@ -3,8 +3,8 @@
  "source": "https://poe2db.tw/us/Unique_item",
  "fetched_at": "2026-12-10T15:23:40+00:00",
  "list_cards": 495,
- "count": 432,
- "coverage_note": "The list has variant cards that point to existing unique pages. Pages that are not linked from the list are not included.",
+ "count": 433,
+ "coverage_note": "List date and card count refer to the original list, not a full refresh. Individual pages may be newer; see each source_url and fetched_at.",
  "uniques": [
   {
    "name": "The Wicked Quill",
@@ -13007,6 +13007,46 @@
    ],
    "flavour_text": "For a brief shining time, the Precursors\ncould resculpt the world as they saw fit.",
    "drop_info": ""
+  },
+  {
+   "name": "Agnar",
+   "source_url": "https://poe2db.tw/us/Agnar",
+   "fetched_at": "2026-12-13T02:23:26+00:00",
+   "section": "Weapon Unique",
+   "class_id": "Two Hand Sword",
+   "base_item": "Vampiric Longsword",
+   "item_class_category": "Two Hand Swords",
+   "requirements": "Requires: Level 9, 14 Str, 11 Dex",
+   "properties": [
+    "Two Hand Swords",
+    "Quality: +20%",
+    "Physical Damage: 15-25",
+    "Critical Hit Chance: 5%",
+    "Attacks per Second: 1.25",
+    "Weapon Range: 1.6"
+   ],
+   "implicit_mods": [
+    "Grants Skill: Level 3 Fangs of Agnar",
+    "Leeches (8—12)% of Physical Damage as Life"
+   ],
+   "explicit_mods": [
+    "Hits with this Weapon have (2—4) to (5—7) Added Cold Damage per Player Level",
+    "+(5—8)% to Critical Hit Chance",
+    "+(10—20)% to Critical Damage Bonus",
+    "Hits with this Weapon Penetrate 50% Cold Resistance against Frozen Enemies",
+    "(50—100)% increased Immobilisation Buildup",
+    "Life Leech recovers based on your Cold damage as well as Physical damage"
+   ],
+   "flavour_text": "",
+   "drop_info": "",
+   "required_level": 9,
+   "required_strength": 14,
+   "required_dexterity": 11,
+   "quality": 20.0,
+   "physical_damage_min": 15,
+   "physical_damage_max": 25,
+   "critical_strike_chance": 5.0,
+   "attack_speed": 1.25
   }
  ]
 }

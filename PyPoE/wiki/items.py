@@ -136,6 +136,19 @@ class ItemBuilder(ItemSelection[_Result]):
             infobox["inventory_icon"] = titles.icons[metadata_id]
         return name
 
+    def _inventory_icon_name(self, infobox, item, class_id, page, parsed_args):
+        """Set the wiki art fields and return the inventory icon's file stem."""
+        if self.lang != "English" and parsed_args.english_file_link:
+            icon = self._process_name_conflicts(infobox, item, "English")
+            key = "card_art" if class_id == "DivinationCard" else "inventory_icon"
+            infobox[key] = icon or self.english_reader[self.table_name][item.rowid]["Name"]
+
+        name = infobox.get("inventory_icon") or page
+        if ":" in name:
+            name = name.replace(":", "")
+            infobox["inventory_icon"] = name
+        return name or page
+
     def _item_variants(self, fields, item, components, *, strict=True):
         """Components can enrich one item, omit it or expand it into several variants."""
         variants = [fields]

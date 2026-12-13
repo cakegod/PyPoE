@@ -9,7 +9,7 @@ from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_pa
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.names import NoNameMatches, matching_names
+from PyPoE.support.names import NoNameMatches, checked_local_name, matching_names
 
 
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
@@ -55,7 +55,11 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
 
     from PyPoE.wiki.poe2.items import item_choices
 
-    return set(item_choices(data.rr, data.language))
+    choices = item_choices(data.rr, data.language)
+    # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
+    for row in choices.values():
+        checked_local_name(row["Name"])
+    return set(choices)
 
 
 def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[str], list[str]]:
@@ -65,6 +69,9 @@ def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[st
 
         return UniquesParser(None, args).search
     names = available_names(kind, args)
+    # A line break in a single DAT label must never become two selectable names.
+    for name in names:
+        checked_local_name(name)
     return lambda query: matching_names(names, query, label)
 
 

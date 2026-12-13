@@ -13,6 +13,8 @@ from PyPoE.cli.contract import (
     gem_export,
     gem_find,
     gem_inspect,
+    is_local_label,
+    is_local_literal,
     item_export,
     item_find,
     table_export,
@@ -259,6 +261,23 @@ def test_unresolvable_cache_parent_is_a_form_error(monkeypatch):
     monkeypatch.setattr(Path, "expanduser", no_home)
     with pytest.raises(ValueError, match="absolute path"):
         build_verify(game=2, patch="1.2", cache_dir="~/cache")
+
+
+@pytest.mark.parametrize("char", ["\r", "\n", "\x1b", "\u202e", "\u200b", "\u2009"])
+def test_local_literals_still_reject_controls_and_other_hidden_spaces(char):
+    with pytest.raises(ValueError, match="control"):
+        gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")
+    with pytest.raises(ValueError, match="control"):
+        item_find("", data_dir=f"Jeu\u202f{char}local", language="French")
+
+
+def test_only_selectable_labels_need_a_base_character(tmp_path):
+    mark = "\u034f"
+    root = tmp_path / f"Jeu{mark}"
+    assert is_local_literal(mark) and not is_local_label(mark)
+    assert is_local_label(f"É{mark}") and is_local_label("E\u0301")
+    query = item_find(mark, data_dir=root, language="French")
+    assert query.data_dir == root and query.argv[-1] == mark
 
 
 def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(tmp_path, monkeypatch):

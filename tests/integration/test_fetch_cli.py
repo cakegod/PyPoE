@@ -473,6 +473,18 @@ def test_repair_hint_preserves_literal_flag_like_table_names(exporter_cli, tmp_p
     assert shlex.split(result.stderr.splitlines()[-1])[-1] == "--table=--force"
 
 
+def _local_names(table, folder, item, gem, *, extra=None):
+    null = 0xFEFEFEFEFEFEFEFE
+    rows = [
+        ("Metadata/Items/Test/Urn", 0, 1, 2, item, "Metadata/Test", 1, null),
+        ("Metadata/Items/Test/Gem", 1, 1, 1, gem, "Metadata/Test", 1, null),
+    ]
+    if extra is not None:
+        rows.append(("Metadata/Items/Test/Urn2", 0, 1, 2, extra, "Metadata/Test", 8, null))
+        rows.append(("Metadata/Items/Test/Gem2", 1, 1, 1, extra, "Metadata/Test", 1, null))
+    table(folder + "BaseItemTypes", "QQ8xiiQQiQ8x297x", *rows)
+
+
 @pytest.fixture
 def local_discovery_source(poe2_tables):
     """Synthetic DAT rows in two languages and a minimal index; no game client or CDN."""
@@ -482,17 +494,8 @@ def local_discovery_source(poe2_tables):
     )
     table("SkillGems", "")  # Uncut gems have no skill row.
     (root / "Data" / "Balance" / "French").mkdir()
-    null = 0xFEFEFEFEFEFEFEFE
-    for folder, item, gem in (
-        ("", "Urn Relic", "Uncut Skill Gem"),
-        ("French/", "Relique d'urne", "Gemme brute"),
-    ):
-        table(
-            folder + "BaseItemTypes",
-            "QQ8xiiQQiQ8x297x",
-            ("Metadata/Items/Test/Urn", 0, 1, 2, item, "Metadata/Test", 1, null),
-            ("Metadata/Items/Test/Gem", 1, 1, 1, gem, "Metadata/Test", 1, null),
-        )
+    _local_names(table, "", "Urn Relic", "Uncut Skill Gem")
+    _local_names(table, "French/", "Relique d'urne", "Gemme brute")
     for folder, description, help_text in (
         ("", "Grants a level {0} gem.", "Choose a skill."),
         ("French/", "Confère une gemme de niveau {0}.", "Choisissez une compétence."),
@@ -509,6 +512,65 @@ def local_discovery_source(poe2_tables):
     index.parent.mkdir()
     index.write_bytes(_single_table_index(0))  # Other tables resolve from the loose files.
     return root
+
+
+@pytest.mark.parametrize("space", ["\u00a0", "\u202f"])
+def test_french_labels_and_paths_round_trip_exactly(
+    local_discovery_source, poe2_tables, exporter_cli, tmp_path, space
+):
+    from PyPoE.tui.runner import run_cli
+
+    _, table = poe2_tables
+    item, gem = f"Éclat{space}d'urne", f"E\u0301clat{space}brut"
+    _local_names(table, "French/", item, gem)
+    folder = tmp_path / f"Jeu{space}local"
+    folder.mkdir()
+    root = local_discovery_source.rename(folder / local_discovery_source.name)
+    source = {"data_dir": root, "language": "French"}
+    for kind, name, find, draft in (
+        ("item", item, item_find, item_export),
+        ("gem", gem, gem_find, gem_export),
+    ):
+        query = find(name, **source)
+        assert query.argv[-1] == name and str(root) in query.argv
+        assert exporter_cli(*query.argv) == (0, name + "\n", "")
+        raw = exporter_cli(kind, "export", name, "--language", "French", "--data-dir", root)
+        assert raw.returncode == 0 and name in raw.stdout
+        assert exporter_cli(*draft(name, **source).argv) == raw
+    inspected = asyncio.run(run_cli(gem_inspect(gem, **source).argv))
+    assert inspected.returncode == 0 and not inspected.stderr
+    tables = json.loads(inspected.stdout)["source"]["tables"]
+    assert tables["BaseItemTypes.dat64"][0]["fields"]["Name"] == gem
+
+
+@pytest.mark.parametrize(
+    "control", ["\nnext", "\r\nnext", "\r", "\n", "\r\n", "\x1b", "\u202e", "\u200b"]
+)
+def test_malformed_local_label_never_becomes_a_result_line(
+    local_discovery_source, poe2_tables, exporter_cli, control
+):
+    root, table = poe2_tables
+    bad = f"Hidden{control}"
+    _local_names(table, "French/", "Relique", "Gemme", extra=bad)
+    for find, visible in ((item_find, "Relique"), (gem_find, "Gemme")):
+        for query in ("", visible):
+            result = exporter_cli(*find(query, data_dir=root, language="French").argv)
+            assert result.returncode == 1 and not result.stdout
+            assert (
+                "Check the selected game files" in result.stderr and "Hidden" not in result.stderr
+            )
+
+
+@pytest.mark.parametrize("blank", [" ", "\u00a0", "\u202f", "\u034f", "\u0301\u202f\u034f"])
+def test_disambiguating_suffixes_cannot_hide_blank_local_names(
+    local_discovery_source, poe2_tables, exporter_cli, blank
+):
+    root, table = poe2_tables
+    _local_names(table, "French/", blank, blank, extra=blank)
+    for find in (item_find, gem_find):
+        result = exporter_cli(*find("", data_dir=root, language="French").argv)
+        assert result.returncode == 1 and not result.stdout
+        assert "blank" in result.stderr and "drop level" not in result.stderr
 
 
 def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(

@@ -53,6 +53,12 @@ def test_selects_distinct_gem_ids_and_named_variants():
     with pytest.raises(ValueError, match="No matching"):
         select_gem(rr, "Named Variant", "BasePlayer")
 
+    match["Name"] = "Named Variant "
+    assert "Named Variant" in gem_names(rr)
+    match["Name"] = "Named Variant\r\n"
+    with pytest.raises(ValueError, match="unsafe characters"):
+        gem_names(rr)
+
 
 def test_gem_item_condition_renders_compact_wikitext():
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}

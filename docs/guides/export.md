@@ -69,6 +69,10 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
   list with `--generation-type prefix` or `--generation-type suffix`.
 - For a local batch, use `pypoe export all -o pages` with an empty folder.
   This writes thousands of files. Omit `-o pages` to render and print a summary.
+  Add `--wiki-titles titles.json` with a JSON list of existing titles, such as
+  `["Aegis Aurora", "Module:Game/gem_tags"]`, to count new and existing
+  pages. Spaces and underscores match. **Update** means the title exists,
+  not that the page text changed.
 
 ## Read tables
 

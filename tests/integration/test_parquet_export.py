@@ -167,3 +167,26 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
     assert parquet.read_table(last).num_rows == 0
     if existing:
         assert notes.read_text() == "keep"
+
+
+def test_parquet_releases_finished_rows_before_loading_next_table(
+    tmp_path, exporter_cli, parquet_batch, monkeypatch
+):
+    from weakref import WeakSet
+
+    from PyPoE.game.formats.dat import Table
+
+    (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    readers = WeakSet()
+    retained = []
+    read = Table.read
+
+    def track(reader, raw):
+        retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))
+        readers.add(reader)
+        return read(reader, raw)
+
+    monkeypatch.setattr(Table, "read", track)
+    result = exporter_cli(*parquet_batch, "-o", tmp_path / "tables")
+    assert result.returncode == 0, result.stderr
+    assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]

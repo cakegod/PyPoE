@@ -142,6 +142,8 @@ def export_parquet(args: Namespace) -> int:
             if target.is_dir():
                 raise DatExportError(f"Expected an output file, found a directory: {target}")
             write_table(staged / target.name, table.reader)
+            # Rows point back to their table. Drop them before decoding the next one.
+            table.reader.table_data.clear()
             targets.append(target)
 
         if existing:

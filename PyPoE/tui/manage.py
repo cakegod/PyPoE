@@ -42,6 +42,7 @@ class Manage(ModalScreen[None]):
         self.info = Static(markup=False, id="info")
         yield self.info
         self.actions = OptionList(id="actions", markup=False)
+        self.actions.border_title = "Language" if self.settings else "Builds and actions"
         yield self.actions
         self.field = Input(select_on_focus=True)
         self.field.display = False

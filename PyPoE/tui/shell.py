@@ -5,13 +5,15 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+from textual import events
 from textual.app import App, ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from PyPoE.tui.app import PreviewApp, Runner, plain_text, save_result
+from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
+from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.runner import run_cli
 from PyPoE.tui.save import SaveNew
@@ -32,15 +34,23 @@ class Palette(ModalScreen[str | None]):
     BINDINGS = [("escape", "dismiss", "Close"), ("down", "browse", "Browse")]
 
     def compose(self) -> ComposeResult:
-        yield Static("Go to", id="source")
-        yield Input(placeholder="Filter commands")
-        self.items = OptionList(*(Option(v, id=k) for k, v in ACTIONS.items()))
+        self.items = OptionList(
+            *(Option(resource_label(k, v), id=k) for k, v in ACTIONS.items()), id="commands"
+        )
+        self.items.border_title = "Go to"
         yield self.items
+        search = Input(placeholder="Filter commands")
+        search.border_title = "Search"
+        yield search
         yield Static("Enter Open  Esc Back", id="keys")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         self.items.set_options(
-            [Option(v, id=k) for k, v in ACTIONS.items() if event.value.casefold() in v.casefold()]
+            [
+                Option(resource_label(k, v), id=k)
+                for k, v in ACTIONS.items()
+                if event.value.casefold() in v.casefold()
+            ]
         )
 
         self.items.highlighted = 0
@@ -67,20 +77,10 @@ class Shell(App[None]):
         ("2", "recent_resource(1)", "Recent"),
         ("3", "recent_resource(2)", "Recent"),
     ]
-    CSS = (
-        PreviewApp.CSS
-        + """
-    Browser, ModalScreen { background: $surface; }
-    #home { height: 1fr; margin: 0 2; }
-    #welcome { color: $accent; margin: 1 3 0 3; text-style: bold; }
-    #recent, #info { padding: 1 2; }
-    #context { padding: 0 2; color: $accent; max-height: 3; }
-    #keys { color: $text-muted; }
-    Browser #details { width: 1fr; }
-    Browser.narrow #matches { width: 1fr; }
-    #actions { height: 1fr; }
-    """
-    )
+    CSS = SHELL_CSS
+
+    def on_resize(self, event: events.Resize) -> None:
+        self.screen.set_class(event.size.height < 19, "compact")
 
     def __init__(
         self,
@@ -92,6 +92,8 @@ class Shell(App[None]):
         initial: str | None = None,
     ) -> None:
         super().__init__()
+        self.register_theme(POE_THEME)
+        self.theme = POE_THEME.name
         self.session = session or Session(config_path, offline=offline)
         if session is None:
             self.session.discover()
@@ -100,16 +102,43 @@ class Shell(App[None]):
         self.write_task: asyncio.Task[None] | None = None
         self.reference = BrowserState()
         self.pending_resource: str | None = None
+        self.image_widget = None
+        self.cell_pixels = 8
+        self.published = False
+        self.wiki_cards: dict[str, bytes] = {}
+
+    def prepare_graphics(self) -> None:
+        """Probe before Textual takes over stdin; never display text as pixel art."""
+        if self.session.offline:
+            return
+        try:
+            from textual_image import renderable, widget
+        except (ImportError, OSError):
+            return
+        if renderable.Image in (renderable.SixelImage, renderable.TGPImage):
+            self.cell_pixels = max(1, widget.get_cell_size().width)
+            self.image_widget = widget.Image
+            self.published = True
 
     def compose(self) -> ComposeResult:
-        yield Static("PyPoE   /   Home", id="source")
-        yield Static("Browse game data", id="welcome")
+        header = HeaderLine("Home")
+        self.context = header.context
+        yield header
         self.home = OptionList(id="home", markup=False)
+        self.home.border_title = "Browse game data"
         yield self.home
         self.recent = Static(id="recent")
         yield self.recent
-        self.context = Static(id="context", markup=False)
-        yield self.context
+        self.warning = Static(id="warning", markup=False)
+        yield self.warning
+        self.search = Input(
+            placeholder="Search all resources",
+            id="home-search",
+            select_on_focus=False,
+            max_length=512,
+        )
+        self.search.border_title = "Search"
+        yield self.search
         yield Static(
             "↑↓ Browse  Enter Open  / Search all  F3 Game Data  F4 Menu  Ctrl+Q Quit", id="keys"
         )
@@ -137,7 +166,7 @@ class Shell(App[None]):
             hint = descriptions[key]
             if key in ("gem", "item") and (not source.root or source.game != 2):
                 hint = "Requires local PoE 2 data"
-            options.append(Option(f"{label:<23} {hint}", id=key))
+            options.append(Option(resource_label(key, f"{label:<23}", f" {hint}"), id=key))
         self.home.set_options(options)
         self.home.highlighted = pos
         self.recent.display = bool(self.session.recent)
@@ -145,16 +174,33 @@ class Shell(App[None]):
             "Recent: "
             + "   ·   ".join(f"{i} {RESOURCES[k]}" for i, k in enumerate(self.session.recent, 1))
         )
-        summary = source.summary
-        if source.root:
-            summary += (
-                " · Local cache"
-                if source.root.parent.name in {"pypoe", "pypoe2"}
-                else " · Local folder"
-            )
-        self.context.update(
-            plain_text(summary + ("\n" + self.session.warning if self.session.warning else ""))
-        )
+        self.context.update(source.summary + (" · Live wiki" if self.published else ""))
+        self.warning.display = bool(self.session.warning)
+        self.warning.update(plain_text(self.session.warning))
+
+    def on_key(self, event: events.Key) -> None:
+        if self.screen is not self.home.screen:
+            return
+        if self.search.has_focus and event.key == "escape":
+            self.search.value = ""
+            self.home.focus()
+            event.stop()
+        elif (
+            self.home.has_focus
+            and event.is_printable
+            and event.character
+            and event.character not in "/123"
+        ):
+            self.search.focus()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        if event.input is self.search and self.screen is self.home.screen:
+            self.session.positions[self.session.source, "all"] = (event.value, 0)
+            self.search.value = ""
+            self.home.focus()
+            self.navigate("all")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (

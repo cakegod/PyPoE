@@ -48,6 +48,9 @@ Select **Uniques**, type `Widowhail` and press **Enter**. **F5** shows the
 wiki draft. **Esc** goes back and **Ctrl+Q** quits. For gems and base items,
 PyPoE looks for local game data automatically. **F3** lets you select a
 cached build, add a folder, or review a download. **F4** switches views.
+On Sixel or Kitty graphics terminals PyPoE can show published wiki cards
+by title. **F8** toggles the local draft, **F7** opens the wiki in a browser.
+Use `pypoe --offline tui` to keep browsing entirely local.
 
 The [optional terminal browser](docs/guides/export.md#terminal-browser)
 can also show rows from a local game table. Try it with the small PoE 1

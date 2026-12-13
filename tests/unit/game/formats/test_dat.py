@@ -229,6 +229,54 @@ def test_comparison_dereferences_values(left, right, compare, expected):
     assert compare(left, right) is expected
 
 
+def _assert_comparison(first, second, *, equal):
+    for left, right in ((first, second), (second, first)):
+        assert (left == right) is equal
+        assert (left != right) is (not equal)
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+def test_record_identity_is_independent_of_loaded_cells(rr_temp_dir, deferred):
+    reader = _reader(rr_temp_dir, defer_cells=deferred, defer_relations=deferred)
+    first, second = reader["Other.dat"][:2]
+    same = _reader(rr_temp_dir, defer_cells=not deferred)["Other.dat"][0]
+    # Compare before any deferred value is read, and again after indexing.
+    _assert_comparison(first, second, equal=False)
+    _assert_comparison(first, same, equal=True)
+
+    main = reader["Main.dat"]
+    missing = main[-1]["ForeignKeyNone"]
+    lookup = main[0]["ForeignKeyCellValue"]
+    assert missing is None and main[0]["ForeignKey"] is first and first.rowid == 0
+    _assert_comparison(first, main[0], equal=False)
+    _assert_comparison(first, second, equal=False)
+    _assert_comparison(first, same, equal=True)
+    _assert_comparison(first, lookup, equal=True)
+    assert hash(first) == hash(lookup) == hash(same)
+    _assert_comparison(second, lookup, equal=False)
+    _assert_comparison(lookup, [first], equal=True)
+    for unrelated in (missing, 0, "10", [10], object()):
+        _assert_comparison(first, unrelated, equal=False)
+        _assert_comparison(lookup, unrelated, equal=False)
+
+
+def test_non_singleton_index_results_compare_as_lists_but_not_as_records():
+    spec = TableSpec([Field("int", name="Value")])
+    raw = struct.pack("<Iii", 2, 7, 7) + dat.DAT_FILE_MAGIC_NUMBER
+    table = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(raw)
+    table.build_index("Value")
+    index = table.index["Value"]
+    first, second = table
+    _assert_comparison(first, second, equal=False)
+    for result, rows in ((index[0], []), (index[7], [first, second])):
+        _assert_comparison(result, rows, equal=True)
+        _assert_comparison(result, [first], equal=False)
+        for compare in (operator.eq, operator.ne):
+            for left, right in ((result, first), (first, result)):
+                with pytest.raises(KeyError, match=f"{len(rows)} matches"):
+                    compare(left, right)
+
+
 def test_ensure_index_does_not_rebuild_an_existing_index(rr_instance):
     table = rr_instance["Other.dat"]
     table.ensure_index("Value")

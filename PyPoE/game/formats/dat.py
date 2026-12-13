@@ -355,6 +355,9 @@ class DatRecord(list, Generic[_Parent]):
             return other.only() == self
         return False
 
+    # Invert row identity, not list's comparison of possibly unread cells.
+    __ne__ = object.__ne__
+
     def iter(self):
         """Yield column name, dereferenced value and positional index."""
         for index, key in enumerate(self.keys()):
@@ -436,6 +439,9 @@ class IndexResult(list[DatRecord]):
             return self.only() == other
         else:
             return super().__eq__(other)
+
+    # Delegate to __eq__ so both operators require one match only for records.
+    __ne__ = object.__ne__
 
     def __hash__(self):
         return hash(self.only())

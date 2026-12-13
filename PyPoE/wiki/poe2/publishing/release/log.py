@@ -162,14 +162,15 @@ class ReleaseLog(ExitStack):
             totals.update(counts)
             print(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
         print(f"PoE 2 {self.build} · {totals['saved']:,} saved · {self.directory}")
-        if not self.publish and completed:
-            if "snapshot" in self.metadata:
-                print("Snapshot preview only. Publishing requires fresh wiki revisions.")
-            else:
-                print("Preview only. Add --publish to write eligible changes.")
-        return int(
+        failed = (
             not completed
             or totals["error"] > 0
             or totals["conflict"] > 0
             or (self.publish and totals["blocked"] > 0)
         )
+        if not self.publish and not failed:
+            if "snapshot" in self.metadata:
+                print("Snapshot preview only. Publishing requires fresh wiki revisions.")
+            else:
+                print("Preview only. Add --publish to write eligible changes.")
+        return int(failed)

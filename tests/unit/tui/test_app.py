@@ -278,3 +278,18 @@ def test_last_result_stays_visible_when_layout_changes(new_app):
             assert runner.calls == [("find-test", ""), ("draft-test", "Zerphi's Serape")]
 
     asyncio.run(exercise())
+
+
+def test_unicode_draft_keeps_text_and_exposes_invisible_characters(new_app):
+    text = "Épée\u00a0d'éclat\u202f\ufffd\u202e"
+    runner = Script(Result(0, b"One\n", b""), Result(0, text.encode(), b"bad \xff\x1b"))
+    app = new_app(runner)
+
+    async def exercise():
+        async with app.run_test(size=(50, 16)) as pilot:
+            await pilot.press("enter", "enter")
+            assert app.body.content == "Épée\\u00a0d'éclat\\u202f\ufffd\\u202e"
+            assert r"\u00a0" in app.export_screenshot() and r"\u202f" in app.export_screenshot()
+            assert r"bad \xff\u001b" in str(app.diagnostics.content)
+
+    asyncio.run(exercise())

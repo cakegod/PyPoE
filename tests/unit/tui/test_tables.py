@@ -219,3 +219,11 @@ def test_large_complete_row_keeps_its_last_field_and_replay(ui, tmp_path, size, 
             assert "LastField" in app.export_screenshot() and "TailValue" in app.export_screenshot()
 
     asyncio.run(exercise())
+
+
+def test_displayed_unicode_cell_round_trips_as_json(ui, tmp_path):
+    app = ui.TableApp(Commands(), game=1, data_dir=tmp_path, language="French")
+    value = "Épée\u00a0e\u0301\u202f\ufffd\u202e"
+    _, text = app._preview_content(TABLE, _response([[value]]))
+    assert "Épée" in text and r"\u00a0" in text and r"\u202f" in text
+    assert json.loads(text.removeprefix("Id: ")) == value

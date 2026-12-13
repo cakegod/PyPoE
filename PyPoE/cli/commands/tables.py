@@ -107,8 +107,10 @@ def export_parquet(args: Namespace) -> int:
         if exc.name != "pyarrow":
             raise
         raise DatExportError(
-            'Parquet needs PyArrow. Install PyPoE with the "parquet" extra '
-            "(from a checkout: uv sync --locked --extra parquet)."
+            "Parquet needs PyArrow. From the PyPoE project folder, choose your install method:\n"
+            '  uv tool: uv tool install --force ".[parquet]"\n'
+            '  pip (active virtual environment): python -m pip install ".[parquet]"\n'
+            "  From source: replace pypoe with uv run --locked --no-dev --extra parquet pypoe"
         ) from exc
 
     from PyPoE.table_export.parquet import write_table

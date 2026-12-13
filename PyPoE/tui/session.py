@@ -1,0 +1,203 @@
+"""One local source shared by every browser. Nothing here contacts the network."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from PyPoE.cli import contract
+from PyPoE.game.source.builds import (
+    DEFAULT_BUILD,
+    DEFAULT_BUILD_POE1,
+    DEFAULT_CACHE_POE1,
+    DEFAULT_CACHE_POE2,
+    PatchVersion,
+)
+from PyPoE.game.source.discovery import cached_roots, resolve_data_root
+from PyPoE.game.source.manifest import poe2_build
+from PyPoE.support.settings import Settings, validate
+
+RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
+
+
+@dataclass(frozen=True)
+class Source:
+    game: int = 2
+    root: Path | None = None
+    build: str | None = None
+    language: str = "English"
+    selected: Path | None = None
+
+    @property
+    def summary(self) -> str:
+        if not self.root:
+            return f"PoE {self.game} · No local data · {self.language}"
+        return f"PoE {self.game} · {self.build or 'Unknown build'} · {self.language}"
+
+    @property
+    def label(self) -> str:
+        return f"{self.summary} · {self.root}" if self.root else self.summary
+
+    def directory(self) -> Path:
+        if not self.root:
+            raise ValueError("Choose a game folder or cached build in Game Data (F3).")
+        if (self.selected or self.root).resolve() != self.root or not self.root.is_dir():
+            raise ValueError("The game folder changed. Select it again in Game Data (F3).")
+        return self.root
+
+    def find(self, kind: str) -> tuple[str, ...]:
+        if kind == "unique":
+            return contract.unique_find("").argv
+        if kind == "table":
+            return contract.table_find(
+                "", game=self.game, patch=self.build if self.game == 2 else None
+            ).argv
+        find = contract.gem_find if kind == "gem" else contract.item_find
+        return find("", data_dir=self.directory(), language=self.language, patch=self.build).argv
+
+    def gem_report(self, name: str) -> contract.LocalRequest:
+        by_id = name.startswith("Metadata/")
+        return contract.gem_inspect(
+            None if by_id else name,
+            gem_id=name if by_id else None,
+            data_dir=self.directory(),
+            language=self.language,
+            patch=self.build,
+        )
+
+    def export(self, kind: str, name: str, output: Path | None = None) -> tuple[str, ...]:
+        if kind == "unique":
+            return contract.unique_export(name, output=output).argv
+        root = self.directory()
+        if kind == "table":
+            return contract.table_export(
+                name,
+                game=self.game,
+                data_dir=root,
+                language=self.language,
+                patch=self.build if self.game == 2 else None,
+                compact=True,
+                output=output,
+            ).argv
+        by_id = name.startswith("Metadata/")
+        if kind == "gem":
+            if not self.build:
+                raise ValueError(
+                    "Gem details need a known build. Use Game Data (F3) to select a build or identify this folder."
+                )
+            return contract.gem_export(
+                None if by_id else name,
+                gem_id=name if by_id else None,
+                data_dir=root,
+                language=self.language,
+                patch=self.build,
+                output=output,
+            ).argv
+        return contract.item_export(
+            None if by_id else name,
+            item_id=name if by_id else None,
+            data_dir=root,
+            language=self.language,
+            patch=self.build,
+            output=output,
+        ).argv
+
+
+class Session:
+    def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
+        self.path = path
+        self.offline = offline
+        self.source = Source()
+        self.warning = ""
+        self.names: dict[tuple[Source, str], list[str]] = {}
+        self.recent: list[str] = []
+        self.aliases: dict[str, str] = {}
+        self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
+
+    @property
+    def cache(self) -> Path:
+        return (DEFAULT_CACHE_POE2 if self.source.game == 2 else DEFAULT_CACHE_POE1).absolute()
+
+    @property
+    def default(self) -> str:
+        return (DEFAULT_BUILD if self.source.game == 2 else DEFAULT_BUILD_POE1).value
+
+    def select(self, path: str, build: str | None = None) -> None:
+        if (
+            not path.strip()
+            or not contract.is_local_literal(path)
+            or path.replace("\\", "/").startswith("//")
+        ):
+            raise ValueError("Choose a local folder.")
+        game = self.source.game
+        selected = resolve_data_root(poe2=game == 2, data_dir=path)
+        root = selected.resolve()
+        detected = poe2_build(root)
+        if build:
+            if detected and detected.value != build:
+                raise ValueError(f"This folder identifies build {detected.value}, not {build}.")
+            detected = PatchVersion(build)
+        self.source = Source(
+            game, root, detected.value if detected else None, self.source.language, selected
+        )
+        self.warning = ""
+
+    def discover(self, game: int | None = None) -> None:
+        """Keep the CLI's priorities. Never silently replace an explicit broken path."""
+        try:
+            config = Settings()
+            config.load(self.path)
+            saved = config.document.get("Terminal", {})
+            if not isinstance(saved, dict):
+                saved = {}
+            switching = game is not None
+            game = game or (1 if saved.get("game") == "1" else 2)
+            language = (
+                self.source.language
+                if switching
+                else validate("language", saved.get("language") or config.get("language"))
+            )
+            self.source = Source(game, language=language)
+            self.recent = (
+                self.recent
+                or [k for k in str(saved.get("recent", "")).split() if k in RESOURCES][:3]
+            )
+            key = f"folder{game}"
+            if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and saved.get(key):
+                self.select(str(saved[key]), str(saved.get(f"build{game}", "")) or None)
+                return
+            try:
+                root = resolve_data_root(poe2=game == 2, settings=config)
+            except FileNotFoundError:
+                if game == 2 and os.getenv("PYPOE2_DATA_DIR"):
+                    raise
+                roots = cached_roots(poe2=game == 2)
+                root = next(
+                    (
+                        p
+                        for p in roots
+                        if (p / "Bundles2/_.index.bin").is_file() or (p / "Data/Balance").is_dir()
+                    ),
+                    None,
+                )
+                if not root:
+                    self.warning = "No game data found. Open Game Data (F3) to add a folder or download a build."
+                    return
+            self.select(str(root))
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.warning = str(exc)
+
+    def persist(self) -> None:
+        profile = Settings()
+        profile.load(self.path)
+        source = self.source
+        section = profile.document.setdefault("Terminal", {})
+        if not isinstance(section, dict):
+            raise ValueError("Expected a [Terminal] section in settings.")
+        section["game"] = str(source.game)
+        section["language"] = source.language
+        section["recent"] = " ".join(self.recent)
+        section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
+        section[f"build{source.game}"] = source.build or ""
+        profile.save()

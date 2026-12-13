@@ -59,14 +59,14 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(value)
 
 
-def _inspect(data: bytes, request: LocalRead, gem_id: str | None) -> str:
+def _inspect(data: bytes, request: LocalRead, gem_id: str | None, *, limit: int = LIMIT) -> str:
     """Summarize only a complete CLI report. Digests are reported, not attested."""
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.tui.tables import _object
 
-    if len(data) > LIMIT:
+    if len(data) > limit:
         raise ValueError(
-            f"Over the {LIMIT // 1024} KiB limit. No partial report shown. F2 for CLI."
+            f"Over the {limit // 1024} KiB limit. No partial report shown. F2 for CLI."
         )
     try:
         report = json.loads(

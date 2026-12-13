@@ -479,26 +479,12 @@ class PreviewApp(App[None]):
         self._saving = asyncio.create_task(self._save(dialog, target, argv))
 
     async def _save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
-        error = "Save interrupted. Check the destination before retrying."
-        diagnostics = ""
         try:
-            result = await self._runner(argv, durable=True)
-            diagnostics = _literal(result.stderr)
-            if result.returncode:
-                error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
-            else:
-                info = target.stat(follow_symlinks=False)
-                if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
-                    raise ValueError(
-                        "No new file was verified. Check the destination before retrying."
-                    )
-                error = ""
-        except (ValueError, OSError, RuntimeError) as exc:
-            error = _literal(str(exc).encode(errors="replace")) or "Check the destination."
-        finally:
-            self._saving = None
+            error, diagnostics = await save_result(self._runner, target, argv)
             if self.is_running and dialog.is_mounted:
                 dialog.finish(error, diagnostics)
+        finally:
+            self._saving = None
 
     async def action_quit(self) -> None:
         if not self._saving:
@@ -535,3 +521,23 @@ class UniqueApp(PreviewApp):
         return SaveSpec(
             "PoE 2 wikitext", f"Draft: {name}", "Export again from the bundled snapshot."
         )
+
+
+async def save_result(runner: Runner, target: Path, argv: tuple[str, ...]) -> tuple[str, str]:
+    error = "Save interrupted. Check the destination before retrying."
+    diagnostics = ""
+    try:
+        result = await runner(argv, durable=True)
+        diagnostics = _literal(result.stderr)
+        if result.returncode:
+            error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
+        else:
+            info = target.stat(follow_symlinks=False)
+            if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
+                raise ValueError("No new file was verified. Check the destination before retrying.")
+            error = ""
+    except asyncio.CancelledError:
+        return error, diagnostics
+    except (ValueError, OSError, RuntimeError) as exc:
+        error = _literal(str(exc).encode(errors="replace")) or "Check the destination."
+    return error, diagnostics

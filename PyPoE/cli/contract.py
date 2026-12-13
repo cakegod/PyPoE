@@ -153,8 +153,8 @@ def build_verify(
 
 
 @dataclass(frozen=True, slots=True)
-class _LocalRead:
-    """One explicit, read-only PoE 2 source and its canonical command."""
+class LocalRequest:
+    """One explicit offline PoE 2 source and its canonical command."""
 
     data_dir: Path
     language: str
@@ -162,7 +162,7 @@ class _LocalRead:
     argv: tuple[str, ...]
 
 
-def _local_read(
+def _local_request(
     resource: Literal["item", "gem"],
     action: Literal["find", "inspect", "export"],
     value: str,
@@ -172,7 +172,8 @@ def _local_read(
     *,
     by_id: bool = False,
     effect: str | None = None,
-) -> _LocalRead:
+    output: Path | None = None,
+) -> LocalRequest:
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
 
@@ -204,21 +205,22 @@ def _local_read(
         *_option("--patch", patch),
         *item_options,
         *_option("--effect", effect),
+        *_option("--output", output),
         *(_option("--id", value) if by_id else _operand(value)),
     )
-    return _LocalRead(root, language, patch, argv)
+    return LocalRequest(root, language, patch, argv)
 
 
 def item_find(
     query: str, *, data_dir: str | Path, language: str, patch: str | None = None
-) -> _LocalRead:
-    return _local_read("item", "find", query, data_dir, language, patch)
+) -> LocalRequest:
+    return _local_request("item", "find", query, data_dir, language, patch)
 
 
 def gem_find(
     query: str, *, data_dir: str | Path, language: str, patch: str | None = None
-) -> _LocalRead:
-    return _local_read("gem", "find", query, data_dir, language, patch)
+) -> LocalRequest:
+    return _local_request("gem", "find", query, data_dir, language, patch)
 
 
 def _selector(kind: str, name: str | None, metadata_id: str | None) -> str:
@@ -252,24 +254,27 @@ def gem_inspect(
     data_dir: str | Path,
     language: str,
     patch: str | None = None,
-) -> _LocalRead:
+) -> LocalRequest:
     """Request source JSON on stdout; the CLI still requires a pinned local index."""
     value = gem_selector(name, gem_id)
-    return _local_read("gem", "inspect", value, data_dir, language, patch, by_id=gem_id is not None)
+    return _local_request(
+        "gem", "inspect", value, data_dir, language, patch, by_id=gem_id is not None
+    )
 
 
 def item_export(
     name: str | None = None,
     *,
     item_id: str | None = None,
+    output: Path | None = None,
     data_dir: str | Path,
     language: str,
     patch: str | None = None,
-) -> _LocalRead:
-    """Print one PoE 2 base-item draft without exporting images or files."""
+) -> LocalRequest:
+    """Print or save one PoE 2 base-item draft without exporting images."""
     value = _selector("item", name, item_id)
-    return _local_read(
-        "item", "export", value, data_dir, language, patch, by_id=item_id is not None
+    return _local_request(
+        "item", "export", value, data_dir, language, patch, by_id=item_id is not None, output=output
     )
 
 
@@ -278,18 +283,27 @@ def gem_export(
     *,
     gem_id: str | None = None,
     effect: str | None = None,
+    output: Path | None = None,
     data_dir: str | Path,
     language: str,
     patch: str | None = None,
-) -> _LocalRead:
-    """Print the matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
+) -> LocalRequest:
+    """Print or save matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
     value = gem_selector(name, gem_id)
     if effect is not None and (
         not isinstance(effect, str) or not effect.strip() or not effect.isprintable()
     ):
         raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
-    return _local_read(
-        "gem", "export", value, data_dir, language, patch, by_id=gem_id is not None, effect=effect
+    return _local_request(
+        "gem",
+        "export",
+        value,
+        data_dir,
+        language,
+        patch,
+        by_id=gem_id is not None,
+        effect=effect,
+        output=output,
     )
 
 
@@ -314,6 +328,7 @@ def table_export(
     language: str,
     compact: bool = False,
     objects: bool = False,
+    patch: str | None = None,
     output: Path | None = None,
 ) -> TableInvocation:
     """Request JSON for exactly one table without consulting saved preferences."""
@@ -329,6 +344,12 @@ def table_export(
         *_option("--data-dir", data_dir),
         *_option("--language", language),
     ]
+    if patch is not None:
+        from PyPoE.game.source.builds import PatchVersion
+
+        if game != 2:
+            raise ValueError("An explicit layout requires PoE 2.")
+        args.extend(_option("--patch", PatchVersion(patch).value))
     if compact:
         args.append("--compact")
     if objects:

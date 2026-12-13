@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from dataclasses import replace
 from importlib.util import find_spec
 
 from PyPoE.cli.arguments import nonblank
@@ -19,10 +20,10 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
     tui = commands.add_parser(
         "tui",
         usage="%(prog)s [table --data-dir DIR [OPTIONS]]",
-        help="Browse bundled uniques or local tables in a terminal",
+        help="Browse gems, items, uniques and tables in a terminal",
         description=(
-            "Open the included PoE 2 uniques. Search with Enter, select a match and press "
-            "Enter to preview. F4 lists all tasks. Esc goes back, Ctrl+Q quits. "
+            "Browse local data or bundled uniques. F3 manages builds, F4 opens the menu. "
+            "Esc goes back, Ctrl+Q quits. "
             "Requires the optional tui extra."
         ),
         epilog=f"Examples (second from the checkout):\n  pypoe tui\n{example}",
@@ -34,7 +35,7 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
         description=(
             "Search bundled schema names, then preview a table from the directory you supply. "
             "No saved settings, installation discovery or downloads. Not all tables may be present. "
-            "F4 lists all tasks."
+            "F4 opens the menu."
         ),
         epilog=f"Example from the checkout:\n{example}",
     )
@@ -90,19 +91,26 @@ def launch(args: argparse.Namespace) -> int:
             f"For scripts or pipes, try: {fallback}"
         )
 
-    from PyPoE.cli import contract
+    from PyPoE.tui.session import Session
+    from PyPoE.tui.shell import Shell
 
+    session = None
     if tables:
         from PyPoE.cli.commands.tables import table_language
-        from PyPoE.game.source.discovery import resolve_data_root
-        from PyPoE.tui.tables import TableApp
+        from PyPoE.tui.session import Source
 
-        root = resolve_data_root(poe2=args.game == 2, data_dir=args.data_dir)
+        session = Session(args.config, offline=args.offline)
+        session.source = Source(game=args.game)
+        session.select(args.data_dir)
+        root = session.source.directory()
         language = table_language(root, args.game, args.language)
-        app = TableApp(contract, game=args.game, data_dir=root, language=language)
-    else:
-        from PyPoE.tui.app import UniqueApp
 
-        app = UniqueApp(contract)
+        session.source = replace(session.source, language=language)
+    app = Shell(
+        config_path=args.config,
+        offline=args.offline,
+        session=session,
+        initial="table" if tables else None,
+    )
     app.run()
     return app.return_code or 0

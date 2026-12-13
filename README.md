@@ -44,8 +44,10 @@ resource-first syntax and how to migrate scripts.
 
 To preview without saving a draft, run
 `uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
-Type `hail`, press **Enter**, use the arrow keys to select **Widowhail**,
-then press **Enter** again. **Esc** goes back and **Ctrl+Q** quits.
+Select **Uniques**, type `Widowhail` and press **Enter**. **F5** shows the
+wiki draft. **Esc** goes back and **Ctrl+Q** quits. For gems and base items,
+PyPoE looks for local game data automatically. **F3** lets you select a
+cached build, add a folder, or review a download. **F4** switches views.
 
 The [optional terminal browser](docs/guides/export.md#terminal-browser)
 can also show rows from a local game table. Try it with the small PoE 1

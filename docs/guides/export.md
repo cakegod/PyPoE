@@ -65,56 +65,55 @@ pypoe tui
 pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language English
 ```
 
-- **Uniques:** `pypoe tui` opens the bundled PoE 2 snapshot. Type part
-  of a name and press **Enter**, or just press **Enter** to list all names.
-  Use **↑↓** and **Enter** to preview a wiki draft.
-- **Tables:** the second example uses a small fixture from the checkout.
-  For your own data, replace the path with the folder containing `Data`
-  or `Bundles2`. The directory is required. Defaults are **game 2** and
-  **English**; no saved profile or installation is selected automatically.
-  Search shows bundled schema names, not a list of installed tables.
-  Choose one to preview it. **←→** changes rows; **Ctrl+←→** jumps to
-  the first or last row. **F3** shows the resolved directory and requested
-  language. Missing translations may fall back to English.
-- **Save new:** from a draft or a complete, nonempty table preview, press
-  **Ctrl+S** and enter a new local path (`.json` for tables). **Enter**
-  reviews the destination. Press **Ctrl+S** again to create the file.
-  PyPoE creates missing folders and never overwrites an existing file.
-  It exports again from the current source, so changes since preview are
-  included. For tables this saves **all rows of one table** as compact JSON,
-  not just the selected row. If the compact JSON or any formatted row
-  exceeds 64 KiB, use the displayed command instead.
-- **F4 All tasks:** filter by name or command, then use **Enter** and **↑↓**
-  to choose a task and a mode. **Open** focuses this session's search or
-  preview, or opens a form. Nothing runs automatically. **Help** shows the
-  CLI help command for other modes. From a unique session, use
-  `pypoe tui table --help` to see how to start a separate local table session.
-- **Local PoE 2 searches:** filter **F4** for `item find` or `gem find`.
-  Choose a local game folder and language. The optional schema field takes
-  a patch number. It selects a layout but does not verify the installed build.
-  Press **F5** to review and **Enter** to run. **F2** shows the source,
-  command and any warnings. Missing translations may fall back to English.
-  Results show nonbreaking spaces as escapes. Selecting a name preserves it
-  exactly, including those spaces.
-- **Gem source:** press **Enter** on a gem result or open `gem inspect`
-  from **F4**. Choose **Name** or **Metadata ID**, review with **F5**,
-  then press **Enter** for a JSON preview. This needs a known patch and
-  local index. The reported digests do not verify the whole build. Use the
-  CLI to compare a local article or save a report.
-- **Verify a build:** in either session, filter **F4** for `build verify`.
-  Enter the game, exact patch and parent folder containing your build folders.
-  Use **←→** and **Space** to select **Tables only** (one per line) or
-  **Whole build** (required files). **F5** reviews the check; **Enter** runs
-  it. **Esc** cancels a running check. This compares local files to the local
-  manifest, not an independent source. It never downloads or repairs anything.
-- **In either view:** **Esc** cancels a search or goes back. **F2** opens
-  diagnostics when available. **End** in a preview shows commands to print
-  the result in a POSIX shell. Use the installed example with the matching
-  PyPoE on your path, or the `uv` example from the checkout. **Ctrl+Q** quits.
-  Neither **Esc** nor **Ctrl+Q** interrupts a save in progress.
+**Home.** Choose Gems, Base items, Uniques or Tables with **↑↓** and
+**Enter**. Press **/** to search across resources. **F4** or **Ctrl+P**
+opens a searchable menu. Press a number on Home to reopen a recent resource.
+The separate CLI reference shows commands without
+running them. **Esc** goes back and **Ctrl+Q** quits.
 
-For pipes and scripts use the corresponding CLI commands directly.
-Neither browser contacts the wiki or CDN.
+**Search and preview.** Start typing to filter. Use **↓** to focus the
+results, **↑↓** to browse, **Enter** for details, and **/** from the list to
+return to the query. On wide terminals the preview appears beside the list.
+Changing resources preserves the last search and selection for each source
+in this session. **F2** shows the source, CLI commands and diagnostics.
+
+- Uniques use the bundled PoE 2 snapshot, even without local data.
+- Gems and base items use local PoE 2 files. You can paste an exact
+  `Metadata/…` ID instead of searching by name. **F5** shows the wiki
+  draft. **F6** on a gem opens its source JSON (up to 4 MiB; **←→** changes
+  pages). Gem details require a known build and a local bundle index.
+- Tables search bundled schema names, not a list of installed tables.
+  **←→** in details changes rows; **Ctrl+←→** jumps to the first or last
+  row. The second launch example opens Tables directly with an explicit
+  directory, game and language instead of discovering a source.
+
+**Game Data (F3).** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
+or the CLI's configured folder and local cache discovery. If the default
+build isn't present, other versioned caches can be used. PyPoE reads the
+build from the manifest or versioned folder, not the latest remote version.
+For loose files with an unknown build, choose **Identify unknown build**
+only if you know the version. Selecting a build is not verification.
+Choose a cached build to switch immediately, or **Verify active build**
+to check its required files against the local manifest. You can also check
+specific tables. **Esc** cancels a check. Neither check repairs files.
+
+Browsing is local. **Download latest build** contacts the version service
+on request. You can also enter a specific version. Review the build and
+cache destination, then **Ctrl+D** to download missing or damaged files.
+`pypoe --offline tui` disables both network actions. No wiki changes are made.
+
+**Settings.** Choose the language with **Enter**. Missing translations may
+fall back to English. Changes apply to the session; **Ctrl+S** in Settings
+saves the current game, folder, build, language and recent resources to
+`[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
+
+**Save new.** Press **Ctrl+S** on a draft or complete, nonempty table preview,
+enter a new local file name (`.json` for tables) and press **Enter** to review.
+**Ctrl+S** creates the file, including missing folders, without overwriting
+existing files. PyPoE exports again, so changes since preview are included.
+Table exports contain all rows. For tables or formatted rows over 64 KiB,
+use the command under **F2**. Neither **Esc** nor **Ctrl+Q** interrupts a
+confirmed save or download. For scripts and pipes use the CLI directly.
 
 ## Search and save
 

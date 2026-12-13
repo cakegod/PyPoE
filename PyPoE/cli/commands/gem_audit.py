@@ -11,7 +11,7 @@ from PyPoE.cli.arguments import file_or_stdout, json_needs_ascii
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.atomic import atomic_output
-from PyPoE.support.diagnostics import console
+from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.gems.comparison import (
     compare_audits,
@@ -41,14 +41,6 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Exit nonzero on any difference from --baseline",
     )
     parser.set_defaults(func=audit, needs_config=True)
-
-
-def _summary_line(line: str) -> None:
-    try:
-        print(line)
-    except UnicodeEncodeError:
-        # The report may already be saved. Do not turn a display failure into a failed audit.
-        print(line.replace(" · ", " | ").encode("ascii", "backslashreplace").decode())
 
 
 def audit(args: argparse.Namespace) -> int:
@@ -98,7 +90,7 @@ def audit(args: argparse.Namespace) -> int:
             output.write_text(
                 json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
-    _summary_line(
+    summary_line(
         f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
     )
     reasons = Counter(
@@ -116,7 +108,7 @@ def audit(args: argparse.Namespace) -> int:
     if reasons:
         print("Most common findings (may overlap):")
         for reason, count in reasons.most_common(3):
-            _summary_line(
+            summary_line(
                 f"  {count:>4}  {labels.get(reason, reason.replace('_', ' ').capitalize())}"
             )
     if build.rendering_warnings and not args.debug:
@@ -124,11 +116,11 @@ def audit(args: argparse.Namespace) -> int:
     for item in records:
         for finding in item["findings"]:
             if finding["severity"] == "error":
-                _summary_line(
+                summary_line(
                     f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
                 )
     if path:
-        _summary_line(f"Report: {path}")
+        summary_line(f"Report: {path}")
     elif counts["review"]:
         print("Add -o audit.json to save all findings.")
     return status

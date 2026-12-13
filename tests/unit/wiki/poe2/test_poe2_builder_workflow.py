@@ -421,6 +421,55 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         assert fields["charges_per_use"] == per_use
 
 
+def test_charm_keeps_each_translated_buff_in_client_order(
+    tmp_path, monkeypatch, exporter_cli, item_context
+):
+    charm = item_row("Fixture Charm", "Charm", "UtilityFlask")
+    context = item_context(charm, patch="1.0.0.2.8")
+    resistance, speed, hidden = context.rr.add(
+        "BuffDefinitions.dat64",
+        {"Stats": [{"Id": "resist"}], "GrantedFlags": []},
+        {"Stats": [{"Id": "speed"}], "GrantedFlags": [{"Id": "ward"}]},
+        {"Stats": [{"Id": "untranslated"}], "GrantedFlags": []},
+    )
+    buffs = [
+        {"BuffDefinition": speed, "StatValues": [13]},
+        {"BuffDefinition": hidden, "StatValues": [57]},
+        {"BuffDefinition": resistance, "StatValues": [37]},
+        {"BuffDefinition": resistance, "StatValues": [41]},
+    ]
+    context.rr.add(
+        "Flasks.dat64",
+        {
+            "BaseItemType": 0,
+            "LifePerUse": 0,
+            "ManaPerUse": 0,
+            "RecoveryTime": 40,
+            "UtilityBuff": buffs,
+        },
+    )
+    context.rr.add(
+        "ComponentCharges.dat64",
+        {"BaseItemTypesKey": charm["Id"], "MaxCharges": 70, "PerCharge": 7},
+    )
+    path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        'description\n 1 resist\n 1\n # "Resistance {0}%"\n'
+        'description\n 1 speed\n 1\n # "Speed {0}%"\n'
+        'description\n 1 ward\n 1\n # "Ward active {0}"\n',
+        encoding="utf-16",
+    )
+    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+
+    result = exporter_cli("export", "item", charm["Name"], "--data-dir", tmp_path, "--quiet")
+    assert result.returncode == 0, result.stderr
+    fields = article_fields(result.stdout)
+    assert (
+        fields["buff_stat_text"] == "Speed 13%<br>Ward active 1<br>Resistance 37%<br>Resistance 41%"
+    )
+
+
 def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon(
     tmp_path, monkeypatch, exporter_cli, item_context
 ):

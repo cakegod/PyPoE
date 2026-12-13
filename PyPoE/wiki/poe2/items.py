@@ -312,18 +312,22 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
-        for buff in flasks["UtilityBuff"]:
-            stats = [game_id(s) for s in buff["BuffDefinition"]["StatsKeys"]] + [
-                game_id(s) for s in buff["BuffDefinition"]["GrantedFlags"]
-            ]
-            values = buff["StatValues"] + [1 for _ in buff["BuffDefinition"]["GrantedFlags"]]
-            tr = self.tc["stat_descriptions.csd"].get_translation(
-                stats,
-                values,
-                full_result=True,
-                lang=self.lang,
-            )
-            infobox["buff_stat_text"] = parser.process_keywords(self._format_lines(tr.lines))
+        buffs = flasks["UtilityBuff"]
+        if not buffs:
+            return
+
+        descriptions = self.tc["stat_descriptions.csd"]
+        parts = []
+        for buff in buffs:
+            # Each buff owns its values, even when two buffs use the same stat.
+            definition = buff["BuffDefinition"]
+            flags = definition["GrantedFlags"]
+            stats = [game_id(stat) for stat in (*definition["StatsKeys"], *flags)]
+            values = buff["StatValues"] + [1] * len(flags)
+            lines = descriptions.get_translation(stats, values, lang=self.lang)
+            if text := parser.process_keywords(self._format_lines(lines)):
+                parts.append(text)
+        infobox["buff_stat_text"] = "<br>".join(parts)
 
     _type_flask = poe2_component(
         "Flasks.dat64",

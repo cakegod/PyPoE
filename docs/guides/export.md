@@ -51,8 +51,10 @@ pypoe gem export "Ice Nova" --text "Ice Nova.wiki"
 ```
 
 - Search by part of a name, or omit the search text for the full list.
-  Try `pypoe data items two stone`. If a name has several versions, copy
-  the full label, including parentheses. For example, run
+  Try `pypoe data items two stone`. Searching for `ringmail` also finds
+  `Ring Mail` alongside `Ornate Ringmail`. Use the displayed spelling for
+  export. If a name has several versions, copy the full label, including
+  parentheses. For example, run
   `pypoe export item "Two-Stone Ring (Fire and Cold)"` or
   `pypoe gem export "Spark (Skill Gem)"`. The label helps you choose the
   right item. The draft keeps its in-game name.

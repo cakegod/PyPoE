@@ -6,6 +6,8 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -115,6 +117,21 @@ def audit_command(args) -> int:
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError(f"Use an empty output directory: {output}")
+    # Closing gzip after a late input error would turn a partial scan into a
+    # valid, replayable archive. Expose it last, after all reports succeed.
+    with TemporaryDirectory(prefix=".pypoe-", dir=output) as temp:
+        staged = Path(temp)
+        summary = _write_audit(args, staged)
+        names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
+        if any((output / name).exists() for name in names):
+            raise ValueError(f"Audit output files already exist in {output}")
+        for name in names:
+            (staged / name).replace(output / name)
+    print(f"{summary} · {output}")
+    return 0
+
+
+def _write_audit(args, output: Path) -> str:
     api = WikiAPI() if not args.snapshot else None
     pages = list(import_wiki(api, args.cache, NAMESPACES)) if api else read_snapshot(args.snapshot)
     topics: Counter[str] = Counter()
@@ -192,7 +209,4 @@ def audit_command(args) -> int:
     (output / "report.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(
-        f"{topics.total():,} pages · {issues['missing_fields']:,} with field gaps · {issues['todo']:,} TODOs · {output}"
-    )
-    return 0
+    return f"{topics.total():,} pages · {issues['missing_fields']:,} with field gaps · {issues['todo']:,} TODOs"

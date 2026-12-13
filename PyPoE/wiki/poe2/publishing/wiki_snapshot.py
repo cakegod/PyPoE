@@ -4,6 +4,7 @@ import gzip
 import json
 import re
 import sqlite3
+import zlib
 from collections.abc import Iterable, Iterator
 from contextlib import closing
 from dataclasses import asdict, replace
@@ -39,9 +40,16 @@ _REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.I)
 
 def read_snapshot(path: Path) -> Iterator[Snapshot]:
     opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt", encoding="utf-8") as source:
-        for line in source:
-            yield Snapshot(**json.loads(line))
+    try:
+        with opener(path, "rt", encoding="utf-8") as source:
+            for number, line in enumerate(source, 1):
+                try:
+                    page = Snapshot(**json.loads(line))
+                except (TypeError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"Invalid wiki snapshot {path} at line {number}.") from exc
+                yield page
+    except (gzip.BadGzipFile, EOFError, zlib.error, UnicodeDecodeError) as exc:
+        raise ValueError(f"Damaged wiki snapshot {path}. Retry with a complete copy.") from exc
 
 
 def _query(api: WikiAPI, **values: str | int) -> Iterator[tuple[list[dict], str]]:

@@ -42,6 +42,21 @@ def test_dat_integer_and_pointer_round_trip(rows, x64):
     assert [tuple(row) for row in _reader(x64).read(_table(rows, x64))] == rows
 
 
+@pytest.mark.parametrize("x64", [False, True])
+def test_separator_can_overlap_numeric_values_on_both_sides(x64):
+    fields = [Field("ref|int", name="Target"), Field("float", name="Scale")]
+    reader = Table(_TABLE, specification=Specification(1, {_TABLE: TableSpec(fields)}), x64=x64)
+    # The float ends in 0xbb and the target starts with 0xbb. Neither the first
+    # nor the last run of eight 0xbb bytes marks the real pointer origin.
+    row = struct.pack("<Qf" if x64 else "<If", 8, -1 / 256)
+    payload = struct.pack("<i", 0x12BB)
+    (record,) = reader.read(struct.pack("<I", 1) + row + DAT_FILE_MAGIC_NUMBER + payload)
+
+    assert reader.table_record_length == len(row)
+    assert record["Scale"] == -1 / 256
+    assert record["Target"] == 0x12BB
+
+
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))
 def test_dat_rejects_out_of_range_numeric_pointer(x64, offset, tail_size):
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)

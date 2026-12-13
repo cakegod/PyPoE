@@ -690,11 +690,13 @@ class Table(ReprMixin):
         return row
 
     def _data_start(self) -> DatSeparatorOffset:
-        """Find the first separator aligned to a whole number of rows."""
+        """Prefer the schema boundary; fall back to aligned separators for wider rows."""
         start = self._table_offset
+        # A numeric cell can end in 0xbb, overlapping the eight-byte separator.
+        expected = start + self.cast_size * self.table_rows
+        if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, expected):
+            return DatSeparatorOffset(expected)
         if not self.table_rows:
-            if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, start):
-                return DatSeparatorOffset(start)
             raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
         offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, start)
         while offset >= 0:

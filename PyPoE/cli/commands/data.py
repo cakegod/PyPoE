@@ -1,6 +1,7 @@
 """Commands for acquiring and locating game data, and generating schemas."""
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 
 from PyPoE.cli.arguments import Words
@@ -69,14 +70,19 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
     return set(item_choices(data.rr, data.language))
 
 
-def _search(args: argparse.Namespace) -> None:
-    if args.kind == "uniques":
+def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[str], list[str]]:
+    """Load once for either a single command or repeated searches in the guide."""
+    if kind == "uniques":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
-        matches = UniquesParser(None, args).search(args.query)
-    else:
-        matches = matching_names(available_names(args.kind, args), args.query, args.label)
-    print("\n".join(matches))
+        return UniquesParser(None, args).search
+    names = available_names(kind, args)
+    return lambda query: matching_names(names, query, label)
+
+
+def _search(args: argparse.Namespace) -> None:
+    search = name_search(args.kind, args, args.label)
+    print("\n".join(search(args.query)))
 
 
 def add_snapshot(parser: argparse.ArgumentParser) -> None:

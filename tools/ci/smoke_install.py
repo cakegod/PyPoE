@@ -7,6 +7,7 @@ import sys
 from contextlib import chdir, redirect_stderr, redirect_stdout
 from importlib.metadata import distribution
 from importlib.resources import files
+from importlib.util import find_spec
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -54,7 +55,7 @@ def main():
             env.pop(variable, None)
         env.update(PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8")
 
-        def run(*args, stdin="", launcher=(wrapper,)):
+        def run(*args, stdin="", launcher=(wrapper,), expected_status=0):
             result = subprocess.run(
                 [*launcher, *args],
                 cwd=work,
@@ -64,7 +65,7 @@ def main():
                 encoding="utf-8",
                 timeout=30,
             )
-            assert result.returncode == 0, (args, result.stdout, result.stderr)
+            assert result.returncode == expected_status, (args, result.stdout, result.stderr)
             return result
 
         # Exercise the actual wrapper, plus the installed entry point's lazy routes.
@@ -77,6 +78,18 @@ def main():
                     assert entrypoint(["help", task]) == 0, task
                 assert stdout.getvalue().startswith(f"Usage: pypoe {task}"), stdout.getvalue()
                 assert not stderr.getvalue(), stderr.getvalue()
+
+        # A base install should explain how to add Parquet before looking for game data.
+        if find_spec("pyarrow") is None:
+            parquet = ("export", "table", "ItemClasses", "--format", "parquet", "-o", "tables")
+            missing = run(*parquet, expected_status=1)
+            assert not missing.stdout and not (work / "tables").exists()
+            for command in (
+                'uv tool install --force ".[parquet]"',
+                'python -m pip install ".[parquet]"',
+                "uv run --locked --no-dev --extra parquet pypoe",
+            ):
+                assert command in missing.stderr, missing.stderr
 
         run("update", "site")
         site = work / "poe2wiki-site"

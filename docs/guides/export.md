@@ -110,9 +110,20 @@ these values. When writing to stdout, PyPoE buffers multi-table exports
 and tables with floating-point columns so a late error cannot leave partial
 JSON in a pipe. Large buffers use temporary disk space.
 
-For Parquet, run `uv tool install --force ".[parquet]"` from the project
-folder, or `python -m pip install ".[parquet]"` in your virtual environment.
-Then run `pypoe export table ItemClasses --format parquet -o tables`.
+Parquet needs PyArrow in the same environment as `pypoe`. From the project
+folder, choose the method you used to install PyPoE:
+
+- **uv tool:** `uv tool install --force ".[parquet]"`. Running `uv sync` only
+  changes the project environment, not the installed tool.
+- **pip:** `python -m pip install ".[parquet]"` in the active virtual environment.
+
+Then run `pypoe export table ItemClasses --format parquet -o tables`. To run
+from the checkout instead, use:
+
+```sh
+uv run --locked --no-dev --extra parquet pypoe export table ItemClasses --format parquet -o tables
+```
+
 PyPoE writes all selected tables to temporary storage before replacing any
 existing files, so leave room for both copies. In an existing directory,
 the final replacements happen one file at a time.

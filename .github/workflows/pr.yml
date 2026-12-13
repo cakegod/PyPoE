@@ -39,7 +39,7 @@ jobs:
       - name: Run offline tests
         run: uv run --locked pytest -q
       - name: Test optional terminal UI
-        run: uv run --locked --extra tui pytest -q tests/unit/tui
+        run: uv run --locked --extra tui pytest -q tests/unit/tui tests/integration/test_tui_cli.py
 
   wheel-smoke:
     runs-on: ubuntu-latest

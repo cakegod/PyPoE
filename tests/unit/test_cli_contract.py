@@ -23,10 +23,12 @@ _GEM = f"gem? --id {_SOURCE}"
 _RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0"
 _BUILD = "--game --cache-dir --table[] --patch"
 
-# Local argument spellings and cardinality. The old 33 commands became 36:
-# build verification, gem packaging, and release submissions are separate tasks.
+# Local argument spellings and cardinality. The old 33 commands became 36
+# tasks, plus two interactive entry points for the optional terminal browser.
 _ROUTES = {
     "start": _SOURCE,
+    "tui": "",
+    "tui table": "--game --data-dir! --language",
     "build download": f"{_BUILD} --latest:0 --force:0",
     "build verify": _BUILD,
     "table find": "query? --game --patch",
@@ -105,8 +107,8 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 36
-    assert all(len(route.split()) == 2 for route in _ROUTES if route != "start")
+    assert len(_ROUTES) == 38
+    assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
 
 
 @pytest.mark.parametrize(
@@ -118,6 +120,8 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         ("map export", "--kind", ("item", "series", "atlas"), "item"),
         ("build verify", "--game", (1, 2), 2),
         ("table find", "--game", (1, 2), 2),
+        ("tui table", "--game", (1, 2), 2),
+        ("tui table", "--language", None, "English"),
         ("release publish", "--batch-size", range(1, 51), 25),
     ],
 )

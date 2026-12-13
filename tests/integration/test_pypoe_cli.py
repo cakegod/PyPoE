@@ -392,6 +392,7 @@ def test_module_without_args_shows_task_help_when_not_a_tty(module_cli, tmp_path
     commands = rest.partition("\nOptions:\n")[0]
     assert {line.split()[0] for line in commands.splitlines() if line.startswith("    ")} == {
         "start",
+        "tui",
         "config",
         "unique",
         "item",

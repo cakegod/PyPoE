@@ -26,6 +26,7 @@ def _start(args: argparse.Namespace) -> int:
 def _parser() -> CommandParser:
     from PyPoE.cli.commands import data, export
     from PyPoE.cli.commands.settings import add_config
+    from PyPoE.cli.commands.terminal import add_tui
     from PyPoE.cli.commands.unique import add_unique
 
     parser = CommandParser(
@@ -56,7 +57,7 @@ def _parser() -> CommandParser:
     commands = parser.commands(
         "task",
         groups={
-            "Get started": ("start", "config"),
+            "Get started": ("start", "tui", "config"),
             "Find and export": ("unique", "item", "gem", "table"),
             "Other exports": (
                 *[kind for kind in export.SELECTORS if kind != "item"],
@@ -76,6 +77,7 @@ def _parser() -> CommandParser:
     )
     add_data_arguments(start)
     start.set_defaults(func=_start)
+    add_tui(commands)
     add_config(commands)
     add_unique(commands)
     for kind, (summary, _, _) in export.SELECTORS.items():
@@ -389,7 +391,11 @@ def _execute(argv: Sequence[str]) -> int:
         or (args.task == "schema" and "://" in (args.source or ""))
     ):
         task.error("This operation needs network access and cannot run with --offline.")
-    if getattr(args, "game", None) == 1 and getattr(args, "data_dir", None) and args.patch:
+    if (
+        getattr(args, "game", None) == 1
+        and getattr(args, "data_dir", None)
+        and getattr(args, "patch", None)
+    ):
         task.error("For PoE 1, use --patch or --data-dir, not both.")
     if args.task == "gem":
         _validate_gem(task, args)

@@ -52,6 +52,39 @@ or explicitly request an HTTP(S) URL or `--upstream`. Only `build download` gets
 game data; gem packages can fetch missing artwork with `--allow-download`.
 The guide always asks before starting a game download.
 
+## Terminal browser
+
+The optional browser needs an interactive terminal. From the checkout, run
+`uv run --locked --no-dev --extra tui pypoe tui`. To install the extra instead,
+use `uv tool install --force ".[tui]"` or `python -m pip install ".[tui]"`
+in your virtual environment. The ordinary commands and the numbered `start`
+guide do not require Textual.
+
+```sh
+pypoe tui
+pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language English
+```
+
+- **Uniques:** `pypoe tui` opens the bundled PoE 2 snapshot. Type part
+  of a name and press **Enter**, or just press **Enter** to list all names.
+  Use **↑↓** and **Enter** to preview a wiki draft.
+- **Tables:** the second example uses a small fixture from the checkout.
+  For your own data, replace the path with the folder containing `Data`
+  or `Bundles2`. The directory is required. Defaults are **game 2** and
+  **English**; no saved profile or installation is selected automatically.
+  Search shows bundled schema names, not a list of installed tables.
+  Choose one for a read-only preview. **←→** changes rows; **Ctrl+←→**
+  jumps to the first or last row. **F3** shows the source. If the compact
+  JSON exceeds 64 KiB, use the displayed command for the whole table.
+- **In either view:** **Esc** cancels a search or goes back. **F2** opens
+  diagnostics when available. **End** in a preview shows commands to print
+  the result in a POSIX shell. Use the installed example with the matching
+  PyPoE on your path, or the `uv` example from the checkout. **Ctrl+Q** quits.
+
+For pipes and scripts use `unique find`, `unique export`, `table find`
+or `table export` directly. Neither browser contacts the wiki or downloads
+game files.
+
 ## Search and save
 
 Try the included unique items without a game install or wiki login.

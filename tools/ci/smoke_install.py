@@ -73,7 +73,7 @@ def main():
         version = run("--version")
         assert version.stdout == f"PyPoE {dist.version}\n" and not version.stderr
         with chdir(work), patch.dict(os.environ, env, clear=True):
-            for task in ("start", "wiki", "build", "unique", "config", "table", "release"):
+            for task in ("start", "tui", "wiki", "build", "unique", "config", "table", "release"):
                 stdout, stderr = StringIO(), StringIO()
                 with redirect_stdout(stdout), redirect_stderr(stderr):
                     assert entrypoint(["help", task]) == 0, task
@@ -103,6 +103,17 @@ def main():
             rejected = run(*words, expected_status=2)
             assert not rejected.stdout and hint in rejected.stderr, rejected
             assert "Did you mean" not in rejected.stderr, rejected
+
+        assert "tui table" in run("tui", "--help").stdout
+        assert "--data-dir DIR" in run("help", "tui", "table").stdout
+        for view in ((), ("table", "--data-dir", ".")):
+            rejected = run("tui", *view, expected_status=1)
+            assert not rejected.stdout and "Traceback" not in rejected.stderr, rejected
+            if find_spec("textual") is None:
+                assert "uv run --locked --no-dev --extra tui pypoe tui" in rejected.stderr
+                assert 'python -m pip install ".[tui]"' in rejected.stderr
+            else:
+                assert "interactive terminal" in rejected.stderr
 
         # A base install should explain how to add Parquet before looking for game data.
         if find_spec("pyarrow") is None:

@@ -1,0 +1,235 @@
+"""Exercise the shared application through its public keyboard controls."""
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+
+from PyPoE.game.source import discovery
+from PyPoE.tui.runner import Result
+from PyPoE.tui.session import Session
+
+
+@pytest.fixture
+def session(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
+    monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
+    root = tmp_path / ".cache/pypoe2/1.2.3"
+    (root / "Data/Balance").mkdir(parents=True)
+    profile = tmp_path / "preferences.conf"
+    profile.write_text("[Config]\nlanguage = French\n")
+    session = Session(profile)
+    session.discover()
+    return session
+
+
+def test_discover_and_persist_without_writing_on_startup(session, tmp_path, monkeypatch):
+    assert session.source.build == "1.2.3" and session.source.language == "French"
+    assert "Terminal" not in session.path.read_text()
+    custom = tmp_path / "custom"
+    custom.mkdir()
+    (custom / "manifest.json").write_text(json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
+    session.select(str(custom))
+    session.recent = ["item", "gem"]
+    session.persist()
+    restored = Session(session.path)
+    restored.discover()
+    assert restored.source == session.source and restored.source.build == "1.0.2"
+    assert restored.recent == session.recent
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent"))
+    restored.discover()
+    assert restored.source.root is None and "absent" in restored.warning
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
+    restored.discover()
+    assert restored.source.root == tmp_path and restored.source.build is None
+    assert "--patch" not in restored.source.find("gem")
+    with pytest.raises(ValueError, match="known build"):
+        restored.source.export("gem", "Ice Nova")
+    restored.select(str(tmp_path), "2.1")
+    assert "2.1" in restored.source.export("table", "ItemClasses")
+
+
+@pytest.fixture
+def ui(session):
+    pytest.importorskip("textual")
+    from PyPoE.tui.shell import Shell
+
+    calls = []
+
+    async def runner(argv, *, durable=False):
+        calls.append((argv, durable))
+        if argv[1] == "find":
+            return Result(0, b"Ice Nova\nIce Wall\nFireball\n", b"")
+        if argv[1] == "inspect":
+            report = {
+                "report_version": 1,
+                "language": "French",
+                "patch": "1.2.3",
+                "source": {
+                    "item": {"Id": "Metadata/IceNova"},
+                    "tables": {"Skills": [{"text": "abc" * 30000}]},
+                },
+                "source_sha256": "a" * 64,
+                "bundle_index_sha256": "b" * 64,
+            }
+            return Result(0, json.dumps(report).encode(), b"")
+        if argv[:2] == ("build", "download"):
+            (Path(argv[-1]) / argv[argv.index("--patch") + 1]).mkdir(parents=True, exist_ok=True)
+        if "--output" in argv:
+            Path(argv[argv.index("--output") + 1]).write_text("draft")
+            return Result(0, b"", b"")
+        return Result(0, b"{{Item\n |name = Ice Nova\n |gem_description = [[Cold]] damage\n}}", b"")
+
+    return Shell(session=session, runner=runner), calls
+
+
+async def settle(app, pilot):
+    await pilot.pause()
+    await app.workers.wait_for_complete()
+    await pilot.pause()
+
+
+@pytest.mark.parametrize("size", [(48, 14), (100, 32)])
+def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=size) as p:
+            assert not calls and app.home.has_focus
+            await p.press("enter")
+            await settle(app, p)
+            browser = app.screen
+            assert browser.search.has_focus
+            await p.press(*"nova", "enter")
+            await settle(app, p)
+            assert browser.details.has_focus and browser.details.display
+            assert "Cold damage" in str(browser.body.content)
+            assert [argv[1] for argv, _ in calls] == ["find", "export"]
+            for argv, durable in calls:
+                assert not durable and "--offline" in argv and "French" in argv and "1.2.3" in argv
+            await p.press("f6")
+            await settle(app, p)
+            assert len(app.screen.pages) > 2
+            await p.press("right")
+            assert app.screen.index == 1
+            await p.press("escape", "f5")
+            assert "{{Item" in app.screen._text
+            await p.press("escape", "ctrl+s")
+            target = tmp_path / "draft.wiki"
+            app.screen.destination.value = str(target)
+            await p.press("enter")
+            assert not target.exists()
+            await p.press("ctrl+s")
+            assert calls[-1][1] and target.read_text() == "draft"
+            await p.press("escape", "escape", "escape")
+            assert app.home.has_focus
+            await p.press("enter")
+            await settle(app, p)
+            assert app.screen.search.value == "nova"
+            assert sum(argv[1] == "find" for argv, _ in calls) == 1
+
+    asyncio.run(exercise())
+
+
+def test_palette_global_search_and_language_switch(ui):
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test() as p:
+            await p.press("slash")
+            await settle(app, p)
+            assert len(app.screen.filtered) == 12
+            await p.press("f4", *"settings", "enter", "down", "enter", "ctrl+s", "escape")
+            await settle(app, p)
+            assert app.screen.source.language == "German"
+            assert "German" in app.session.path.read_text()
+            await p.press("f4", *"base", "enter")
+            await settle(app, p)
+            assert app.screen.kind == "item"
+            app.screen.search.value = "Metadata/Items/Test"
+            await settle(app, p)
+            assert "--id" in calls[-1][0] and "German" in calls[-1][0]
+
+    asyncio.run(exercise())
+
+
+def test_verify_is_immediate_download_requires_confirmation(ui):
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test() as p:
+            await p.press("f3")
+            data = app.screen
+            data.actions.highlighted = data.actions.get_option_index("verify")
+            await p.press("enter")
+            await settle(app, p)
+            argv, durable = calls.pop()
+            assert not durable and argv[:3] == ("build", "verify", "--offline") and "1.2.3" in argv
+            await p.press("escape")
+            data.actions.highlighted = data.actions.get_option_index("specific")
+            await p.press("enter")
+            data.field.value = "1.3.0"
+            await p.press("enter")
+            assert data.mode == "confirm" and not calls
+            await p.press("ctrl+d")
+            await settle(app, p)
+            argv, durable = calls.pop()
+            assert durable and argv[:2] == ("build", "download")
+            assert app.session.source.build == "1.3.0"
+            await p.press("escape", "escape")
+            app.session.offline = True
+            await p.press("f3")
+            assert not {"latest", "specific"}.intersection(o.id for o in app.screen.actions.options)
+
+    asyncio.run(exercise())
+
+
+def test_first_run_and_source_change_return_to_search(ui, tmp_path):
+    from PyPoE.tui.session import Source
+
+    app, calls = ui
+    app.session.source = Source()
+    second = tmp_path / ".cache/pypoe2/1.2.4"
+    (second / "Data/Balance").mkdir(parents=True)
+
+    async def exercise():
+        async with app.run_test() as p:
+            await p.press("enter")
+            assert not calls and app.screen.actions.has_focus
+            await p.press("enter")
+            await settle(app, p)
+            assert app.screen.kind == "gem" and "1.2.4" in calls[-1][0]
+            await p.press(*"ice", "f3", "down", "enter")
+            await settle(app, p)
+            assert app.screen.search.value == "ice"
+            assert app.screen.source.build == "1.2.3" and "1.2.3" in calls[-1][0]
+            await p.press("f2")
+            assert "1.2.3" in app.screen._text
+
+    asyncio.run(exercise())
+
+
+def test_no_data_bundled_alias_search_works_offline(session):
+    pytest.importorskip("textual")
+    from PyPoE.tui.browser import Browser
+    from PyPoE.tui.session import Source
+    from PyPoE.tui.shell import Shell
+
+    session.source = Source()
+    session.offline = True
+    app = Shell(session=session)
+
+    async def exercise():
+        async with app.run_test() as p:
+            await p.press("down", "down", "enter")
+            await settle(app, p)
+            browser = app.screen
+            assert isinstance(browser, Browser)
+            browser.search.value = "Aerisvane's Wings"
+            await settle(app, p)
+            assert browser.current == ("unique", "Pledge of Absolution")
+            assert browser.ready
+
+    asyncio.run(exercise())

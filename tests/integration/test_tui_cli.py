@@ -13,7 +13,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import contract
 from PyPoE.cli.commands import terminal
 
 REPO = Path(__file__).resolve().parents[2]
@@ -76,20 +75,17 @@ def test_any_redirected_terminal_stream_disables_the_browser(monkeypatch, pipe):
 def apps(monkeypatch):
     monkeypatch.setattr(terminal, "find_spec", lambda _: object())
     monkeypatch.setattr(terminal, "_interactive", lambda: True)
-    unique, table = Mock(), Mock()
-    monkeypatch.setitem(sys.modules, "PyPoE.tui.app", SimpleNamespace(UniqueApp=unique))
-    monkeypatch.setitem(sys.modules, "PyPoE.tui.tables", SimpleNamespace(TableApp=table))
-    return unique, table
+    shell = Mock()
+    monkeypatch.setitem(sys.modules, "PyPoE.tui.shell", SimpleNamespace(Shell=shell))
+    return shell
 
 
-def test_default_is_bundled_and_propagates_textual_failure(exporter_cli, apps):
-    unique, table = apps
-    unique.return_value.return_code = 7
+def test_default_opens_home_and_propagates_textual_failure(exporter_cli, apps):
+    apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
     assert result.returncode == 7 and not result.stdout and not result.stderr
-    unique.assert_called_once_with(contract)
-    unique.return_value.run.assert_called_once_with()
-    table.assert_not_called()
+    apps.assert_called_once_with(config_path=Path("."), offline=True, session=None, initial=None)
+    apps.return_value.run.assert_called_once_with()
 
 
 @pytest.mark.parametrize(
@@ -99,29 +95,28 @@ def test_default_is_bundled_and_propagates_textual_failure(exporter_cli, apps):
 def test_table_launch_uses_only_explicit_directory_and_command_defaults(
     exporter_cli, apps, monkeypatch, tmp_path, flags, game, language
 ):
-    unique, table = apps
-    table.return_value.return_code = None
+    apps.return_value.return_code = None
     monkeypatch.setenv("PYPOE2_DATA_DIR", "absent")
     root = tmp_path / "Fábio's game data"
     root.mkdir()
     result = exporter_cli("--config", ".", "tui", "table", "--data-dir", root.name, *flags)
     assert result.returncode == 0 and not result.stdout and not result.stderr
-    table.assert_called_once_with(contract, game=game, data_dir=root, language=language)
-    table.return_value.run.assert_called_once_with()
-    unique.assert_not_called()
+    kwargs = apps.call_args.kwargs
+    assert kwargs["initial"] == "table"
+    source = kwargs["session"].source
+    assert (source.game, source.root, source.language) == (game, root, language)
+    apps.return_value.run.assert_called_once_with()
 
 
 def test_a_missing_root_never_opens_a_different_source(exporter_cli, apps, monkeypatch, tmp_path):
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
     result = exporter_cli("tui", "table", "--data-dir", "missing")
     assert result.returncode == 1 and "missing" in result.stderr and not result.stdout
-    for app in apps:
-        app.assert_not_called()
+    apps.assert_not_called()
 
 
 def test_an_unrelated_import_error_is_not_a_missing_extra(exporter_cli, apps):
-    unique, _ = apps
-    unique.side_effect = ModuleNotFoundError("other dependency", name="other")
+    apps.side_effect = ModuleNotFoundError("other dependency", name="other")
     result = exporter_cli("tui")
     assert result.returncode == 1 and "other dependency" in result.stderr
     assert "--extra tui" not in result.stderr
@@ -163,7 +158,10 @@ def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
                 pytest.fail(f"Browser exited before {marker!r}: {data[-500:]!r}")
 
     try:
-        expect(b"Find a bundled schema name" if tables else b"Bundled snapshot")
+        if not tables:
+            expect(b"Browse game data")
+            os.write(host, b"\x1b[B\x1b[B\r")
+        expect(b"Find a bundled schema name" if tables else b"Search by name")
         os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
         expect(b"1 match")
         os.write(host, b"\r")

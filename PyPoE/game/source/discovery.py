@@ -15,7 +15,7 @@ from PyPoE.game.source.builds import (
     DEFAULT_CACHE_POE2,
     PatchVersion,
 )
-from PyPoE.support.settings import config
+from PyPoE.support.settings import Settings, config
 
 
 def _cached_roots(cache: Path, patch: PatchVersion | None) -> Iterator[Path]:
@@ -31,6 +31,16 @@ def _cached_roots(cache: Path, patch: PatchVersion | None) -> Iterator[Path]:
                 if path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name):
                     candidates.append((PatchVersion(path.name).sort_key, path))
             yield from (path for _, path in sorted(candidates, reverse=True))
+
+
+def cached_roots(*, poe2: bool) -> tuple[Path, ...]:
+    """List local versioned folders, newest first, keeping cwd precedence on ties."""
+    cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
+    return tuple(
+        sorted(
+            _cached_roots(cache, None), key=lambda p: PatchVersion(p.name).sort_key, reverse=True
+        )
+    )
 
 
 def _local_path(value: str) -> Path:
@@ -74,6 +84,7 @@ def resolve_data_root(
     data_dir: str | None = None,
     patch: PatchVersion | None = None,
     base_path: str | None = None,
+    settings: Settings = config,
 ) -> Path:
     from PyPoE.game.storage.bundle import Index
 
@@ -109,11 +120,11 @@ def resolve_data_root(
     if poe2:
         if env_path := os.environ.get("PYPOE2_DATA_DIR"):
             return _local_path(env_path)
-        if data_dir := config.get("poe2_data_dir"):
+        if data_dir := settings.get("poe2_data_dir"):
             return _local_path(data_dir)
         if base_path and _is_poe2_root(base_path):
             return _local_path(base_path)
-    elif ggpk_path := config.get("ggpk_path"):
+    elif ggpk_path := settings.get("ggpk_path"):
         return _local_path(ggpk_path)
 
     for path in _cached_roots(cache, DEFAULT_BUILD if poe2 else None):
@@ -121,11 +132,11 @@ def resolve_data_root(
             return path
 
     if poe2:
-        fallback = config.option.get("ggpk_path")
+        fallback = settings.option.get("ggpk_path")
         if isinstance(fallback, str) and _is_poe2_root(fallback):
             return _local_path(fallback)
     else:
-        distributor = DISTRIBUTOR[config.get("distributor")]
+        distributor = DISTRIBUTOR[settings.get("distributor")]
         if folder := poe1_installation(distributor):
             return folder
 

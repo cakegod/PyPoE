@@ -94,8 +94,11 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
     TaskBrowser.short Input { height: 1; }
     """
 
-    def __init__(self, state: BrowserState, *, available: Set[TaskChoice]) -> None:
+    def __init__(
+        self, state: BrowserState, *, available: Set[TaskChoice], reference: bool = False
+    ) -> None:
         super().__init__()
+        self.reference = reference
         self._state = state
         self._available = available
         self._shown: frozenset[TaskChoice] = frozenset()
@@ -180,7 +183,11 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self._tasks = tuple(
             sorted(tasks, key=lambda t: (t.label.casefold() != exact, t.id not in first))
         )
-        self.heading.update(f"All tasks · {len(tasks)} found · {len(first)} open here")
+        self.heading.update(
+            f"CLI reference · {len(tasks)} commands"
+            if self.reference
+            else f"All tasks · {len(tasks)} found · {len(first)} open here"
+        )
         options: list[Option | None] = [
             Option(f"{'Open' if task.id in first else 'Help'}  {task.label}", id=task.id)
             for task in self._tasks
@@ -230,7 +237,13 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self._state.highlighted = TaskChoice(task.id, mode.id)
         offered = _can_open(task, mode, self._shown)
         self.note.set_class(offered, "open")
-        self.note.update("Opens a view only. Nothing runs." if offered else _reason(mode))
+        self.note.update(
+            "Reference only · Run commands in a terminal."
+            if self.reference
+            else "Opens a view only. Nothing runs."
+            if offered
+            else _reason(mode)
+        )
         self._hints()
 
     def on_input_changed(self, event: Input.Changed) -> None:

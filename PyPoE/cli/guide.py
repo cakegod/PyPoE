@@ -5,14 +5,14 @@ import os
 import shlex
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from PyPoE.cli.arguments import page_filename
-from PyPoE.cli.commands.data import available_names
+from PyPoE.cli.commands.data import name_search
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.names import matching_names
 
 _CHOICES = {
     "1": ("uniques", "Unique item", "Widowhail", ["export", "unique"]),
@@ -33,11 +33,11 @@ def _ask(prompt: str, default: str = "") -> str:
     return line.strip() or default
 
 
-def _pick(names: set[str], label: str, example: str) -> str:
+def _pick(search: Callable[[str], list[str]], example: str) -> str:
     query = _ask(f"Name or part of a name [{example}]", example)
     while True:
         try:
-            matches = matching_names(names, query, label.lower())
+            matches = search(query)
         except ValueError as exc:
             _show(str(exc))
             query = _ask("Search again")
@@ -142,7 +142,7 @@ def start(args: argparse.Namespace) -> int:
             if args.config:
                 options.extend(["--config", str(args.config)])
             break
-        name = _pick(available_names(kind, args), label, example)
+        name = _pick(name_search(kind, args, label.lower()), example)
         path = _destination(name)
     except EOFError:
         _show("Cancelled. No draft saved.")

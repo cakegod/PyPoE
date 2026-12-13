@@ -1,12 +1,14 @@
 """Editor workflows should be safe even on the first run."""
 
 import io
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 from PyPoE.cli import guide
+from PyPoE.cli.commands import data
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 
@@ -38,10 +40,45 @@ def test_defaults_make_an_offline_draft_without_overwriting(start):
     assert "pypoe export unique Widowhail" in result.err
 
 
-def test_select_number_fix_typo_and_choose_another_file(start, monkeypatch):
+@pytest.fixture
+def unique_catalogue(tmp_path, monkeypatch):
+    from PyPoE.wiki.poe2 import uniques
+
+    def install(*names, aliases=None):
+        path = tmp_path / "uniques.json"
+        rows = [{"name": name, "base_item": "Crude Bow", "class_id": "Bow"} for name in names]
+        path.write_text(json.dumps({"uniques": rows, "aliases": aliases or {}}), encoding="utf-8")
+        monkeypatch.setattr(uniques, "DATA_FILE", path)
+
+    return install
+
+
+@pytest.mark.parametrize("query", ["Old Relic", "old re", "relic"])
+def test_guide_resolves_old_names_to_one_current_draft(start, unique_catalogue, query):
+    unique_catalogue("New Relic", aliases={"Old Relic": "New Relic"})
+    result = start(f"1\n{query}\n\n")
+    assert "Selected New Relic" in result.err
+    assert "Pick a number" not in result.err and "Search again" not in result.err
+    assert "New Relic" in result.err.partition("Print this draft again with ")[2]
+    assert [path.name for path in Path.cwd().glob("*.wiki")] == ["New Relic.wiki"]
+    assert "|name = New Relic" in Path("New Relic.wiki").read_text(encoding="utf-8")
+
+
+def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(start, unique_catalogue):
+    unique_catalogue(
+        "First",
+        "Second",
+        aliases={"Old A": "First", "Old B": "First", "Old C": "Second"},
+    )
+    result = start("1\nold\n2\n-\n")
+    assert "  1  First\n  2  Second\n" in result.err
+    assert "|name = Second" in result.out
+    assert not list(Path.cwd().glob("*.wiki"))
+
+
+def test_select_number_fix_typo_and_choose_another_file(start, unique_catalogue):
     # The second match is part of this scripted dialogue, not the live catalogue's order.
-    names = {"Against the Darkness", "Belly of the Beast", "Widowhail"}
-    monkeypatch.setattr(guide, "available_names", lambda kind, args: names)
+    unique_catalogue("Against the Darkness", "Belly of the Beast", "Widowhail")
     existing = Path("notes.txt")
     existing.write_text("do not replace")
     result = start('bad\n1\nwidwhail\nthe\n2\nnotes.txt\n"my drafts/result.wiki"\n')
@@ -71,9 +108,8 @@ def test_decline_download_and_print_offline_instead(start, monkeypatch):
 
 
 @pytest.mark.parametrize("ambiguous", [False, True])
-def test_partial_name_prompts_only_when_another_item_matches(start, monkeypatch, ambiguous):
-    names = {"Widowhail", "Spinehail"} if ambiguous else {"Widowhail", "Andvarius"}
-    monkeypatch.setattr(guide, "available_names", lambda kind, args: names)
+def test_partial_name_prompts_only_when_another_item_matches(start, unique_catalogue, ambiguous):
+    unique_catalogue("Widowhail", "Spinehail" if ambiguous else "Andvarius")
     result = start("1\nhail\n" + ("Widowhail\n" if ambiguous else "") + "-\n")
     assert ("Pick a number" in result.err) is ambiguous
     assert "|name = Widowhail" in result.out and "Spinehail" not in result.out
@@ -96,7 +132,7 @@ def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
     monkeypatch.setattr(guide, "main_cli", execute)
-    monkeypatch.setattr(guide, "available_names", search)
+    monkeypatch.setattr(data, "available_names", search)
     start("3\nyes\nice\n\n")
     download, export = calls
     assert download == ["data", "download", DEFAULT_BUILD.value]
@@ -115,7 +151,7 @@ def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypat
         return 0
 
     monkeypatch.setattr(guide, "main_cli", execute)
-    monkeypatch.setattr(guide, "available_names", lambda *args: {"Crude Bow"})
+    monkeypatch.setattr(data, "available_names", lambda *args: {"Crude Bow"})
     assert "Resume downloading" in start("2\nn\nq\n").err
     assert not calls
     start("2\ny\n\n-\n")

@@ -1063,7 +1063,9 @@ class TQReminderString(TranslationQuantifier):
         )
 
     def handle(self, *args):
-        return self.relational_reader["ReminderText.dat64"].index["Id"][args[0].strip()]["Text"]
+        table = self.relational_reader["ReminderText.dat64"]
+        table.ensure_index("Id")
+        return table.index["Id"][args[0].strip()]["Text"]
 
 
 class TQNumberFormat(TranslationQuantifier):

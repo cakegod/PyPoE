@@ -1,4 +1,4 @@
-"""Typed, shell-independent requests for the offline unique and table workflows.
+"""Typed, shell-independent requests for the offline CLI workflows.
 
 Building a request does not read settings, access a snapshot, or run the task.
 """
@@ -87,6 +87,66 @@ def _game(game: int) -> str:
     if type(game) is not int or game not in (1, 2):
         raise ValueError("Choose game 1 or 2.")
     return str(game)
+
+
+@dataclass(frozen=True, slots=True)
+class BuildVerification:
+    """One read-only build check, independent of the child process's cwd."""
+
+    game: int
+    patch: str
+    cache_dir: Path
+    tables: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        from PyPoE.game.source.builds import PatchVersion
+
+        _game(self.game)
+        if not isinstance(self.patch, str):
+            raise ValueError("Choose an exact patch.")
+        PatchVersion(self.patch)
+        if not isinstance(self.cache_dir, Path) or not str(self.cache_dir).strip():
+            raise ValueError("Choose a local cache parent.")
+        try:
+            parent = self.cache_dir.expanduser().absolute()
+        except (OSError, RuntimeError) as exc:
+            raise ValueError("Could not resolve the cache parent. Use an absolute path.") from exc
+        if not str(parent).isprintable():
+            raise ValueError("Choose a cache parent without control characters.")
+        object.__setattr__(self, "cache_dir", parent)
+        if not isinstance(self.tables, tuple) or any(
+            not isinstance(name, str) or not name.strip() or not name.isprintable()
+            for name in self.tables
+        ):
+            raise ValueError("Give each table name as a separate non-blank value.")
+
+    @property
+    def argv(self) -> tuple[str, ...]:
+        options = [word for name in self.tables for word in _option("--table", name)]
+        return (
+            "build",
+            "verify",
+            "--offline",
+            "--game",
+            str(self.game),
+            "--patch",
+            self.patch,
+            "--cache-dir",
+            str(self.cache_dir),
+            *options,
+        )
+
+
+def build_verify(
+    *, game: int, patch: str, cache_dir: str | Path, tables: tuple[str, ...] = ()
+) -> BuildVerification:
+    """Check CACHE_DIR/PATCH. Omit table filters to verify the whole build."""
+    if isinstance(cache_dir, str):
+        # Path("") would silently turn a blank form field into the current directory.
+        if not cache_dir.strip() or "://" in cache_dir:
+            raise ValueError("Choose a local cache parent.")
+        cache_dir = Path(cache_dir)
+    return BuildVerification(game, patch, cache_dir, tables)
 
 
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:

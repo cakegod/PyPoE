@@ -7,7 +7,9 @@ import pytest
 
 from PyPoE.cli.arguments import CommandParser
 from PyPoE.cli.contract import (
+    BuildVerification,
     UniqueInvocation,
+    build_verify,
     table_export,
     table_find,
     unique_export,
@@ -189,6 +191,69 @@ def test_invalid_arguments_fail_before_launch():
         unique_find("bad\x00query")
     with pytest.raises(ValueError, match="NUL"):
         unique_export("Widowhail", output=Path("bad\x00path"))
+
+
+def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / "Fábio's cache"
+    tables = ("Data/Balance/ItemClasses.datc64", "--force", "--latest")
+    request = build_verify(game=1, patch="3.30.0.9", cache_dir=root.name, tables=tables)
+    monkeypatch.chdir(tmp_path.parent)
+    assert request == BuildVerification(1, "3.30.0.9", root, tables)
+    assert request.cache_dir == root and not root.exists()
+    assert request.argv == (
+        "build",
+        "verify",
+        "--offline",
+        "--game",
+        "1",
+        "--patch",
+        "3.30.0.9",
+        "--cache-dir",
+        str(root),
+        "--table",
+        tables[0],
+        "--table=--force",
+        "--table=--latest",
+    )
+    args = _parser().parse_args(request.argv)
+    assert args.check and args.offline and not args.latest and not args.force
+    assert args.game == 1 and args.table == list(tables) and args.cache == root
+    assert build_verify(game=1, patch="3.30.0.9", cache_dir=root).argv == request.argv[:9]
+
+
+@pytest.mark.parametrize(
+    ("game", "patch", "cache_dir", "tables", "message"),
+    [
+        (True, "1.2", ".", (), "game"),
+        (3, "1.2", ".", (), "game"),
+        (2, "latest", ".", (), "patch"),
+        (2, "1.2/../3.4", ".", (), "patch"),
+        (2, "1.2", "", (), "cache"),
+        (2, "1.2", "  ", (), "cache"),
+        (2, "1.2", "https://example.invalid", (), "cache"),
+        (2, "1.2", "cache\nparent", (), "cache"),
+        (2, "1.2", ".", "ItemClasses", "table"),
+        (2, "1.2", ".", ["ItemClasses"], "table"),
+        (2, "1.2", ".", ("Stats", ""), "table"),
+        (2, "1.2", ".", ("  ",), "table"),
+        (2, "1.2", ".", ("a\0b",), "table"),
+    ],
+)
+def test_build_verification_never_defaults_missing_or_invalid_fields(
+    game, patch, cache_dir, tables, message
+):
+    with pytest.raises(ValueError, match=message):
+        build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)
+
+
+def test_unresolvable_cache_parent_is_a_form_error(monkeypatch):
+    def no_home(_):
+        raise RuntimeError("could not find home directory")
+
+    monkeypatch.setattr(Path, "expanduser", no_home)
+    with pytest.raises(ValueError, match="absolute path"):
+        build_verify(game=2, patch="1.2", cache_dir="~/cache")
 
 
 def test_table_requests_keep_names_and_sources_literal():

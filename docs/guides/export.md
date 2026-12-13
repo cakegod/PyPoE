@@ -174,11 +174,19 @@ lists a table but its bundle is missing, the export stops rather than
 writing a partial result. Without an index, PyPoE cannot tell whether
 your loose files are complete.
 
-After a `--table` download, export the downloaded tables by name instead.
-To check a full cache offline, run `pypoe build verify --patch BUILD`
-with the same build, game and cache parent. If incomplete, the check
-prints a `build download` repair command. Run it only when you want to
-download missing data. Use `--cache-dir DIR` for a custom cache parent.
+After a `--table` download, export the downloaded tables by name. To check
+the selected bundles and index **without downloading or changing files**:
+
+```sh
+pypoe build verify --offline --game 2 --patch 1.0.0.2.8 --cache-dir .cache/pypoe2 --table ItemClasses
+```
+
+`--cache-dir` is the parent of the build folder, not the numbered folder
+itself. Repeat `--table` to check more tables. A successful named check
+reports `selected tables verified`, even if other files are missing.
+Omit all `--table` filters to check the full build and get a `cache complete`
+summary. If incomplete, the check prints a separate `build download` repair
+command. Run it only when you want to download missing data.
 
 Use `--language French` to override the saved language for one export.
 The language names in `pypoe config set --help` are case-insensitive.

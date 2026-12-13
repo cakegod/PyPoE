@@ -40,6 +40,32 @@ def offline_http():
         yield
 
 
+def _loose_version(root: Path) -> VERSION | None:
+    for folder, version in (("Data/Balance", VERSION.POE2), ("Data", VERSION.GENERATED)):
+        if any(
+            path.suffix in {".dat", ".dat64", ".datc64"} and path.is_file()
+            for path in (root / folder).glob("*.dat*")
+        ):
+            return version
+    return None
+
+
+def pytest_collection_finish(session):
+    """Report one bad explicit source, not a successful run of only skipped tests."""
+    if session.config.option.collectonly or not (root := os.environ.get("PYPOE_DATA_DIR")):
+        return
+    if not any(
+        {"poe_path", "poe1_data"}.intersection(getattr(item, "fixturenames", ()))
+        for item in session.items
+    ):
+        return
+    if not (Path(root) / Index.PATH).is_file() and _loose_version(Path(root)) is None:
+        raise pytest.UsageError(
+            f"PYPOE_DATA_DIR={root} has neither {Index.PATH} nor loose DAT tables "
+            "under Data/ or Data/Balance/. Fix the path or unset it for offline tests."
+        )
+
+
 @cache
 def get_version(config):
     option = config.getoption("--poe-version")
@@ -55,6 +81,8 @@ def get_version(config):
             pass
         else:
             return VERSION.POE2
+    elif root and (version := _loose_version(Path(root))) is not None:
+        return version
     return VERSION.GENERATED
 
 
@@ -117,12 +145,12 @@ def game_build(poe_path):
 
 
 @pytest.fixture(scope="session")
-def read_table(file_system, game_specification):
+def read_table(table_files, game_specification):
     def read(name: str) -> dat.Table:
         try:
-            path, raw = find_table(name, file_system.get_file, sequel=game_specification.sequel)
+            path, raw = find_table(name, table_files.get_file, sequel=game_specification.sequel)
         except FileNotFoundError as e:
-            pytest.skip(f"{e} (data root: {file_system.root_path})")
+            pytest.skip(f"{e} (data root: {table_files.root_path})")
         table = dat.DatFile(name, specification=game_specification)
         return table.read(file_path_or_raw=raw, use_dat_value=False, x64=table_is_64bit(path))
 
@@ -133,12 +161,6 @@ def read_table(file_system, game_specification):
 def poe_path(poe_version: VERSION) -> str:
     data_dir = os.environ.get("PYPOE_DATA_DIR")
     if data_dir:
-        index_path = os.path.join(data_dir, "Bundles2", "_.index.bin")
-        if not os.path.isfile(index_path):
-            pytest.skip(
-                "PYPOE_DATA_DIR=%s does not contain Bundles2/_.index.bin. "
-                "Set PYPOE_DATA_DIR to a directory containing Bundles2/_.index.bin." % data_dir
-            )
         return data_dir
 
     if poe_version != VERSION.POE2 and (path := poe1_installation(DISTRIBUTOR.INTERNATIONAL)):
@@ -152,8 +174,16 @@ def poe_path(poe_version: VERSION) -> str:
 
 
 @pytest.fixture(scope="session")
-def file_system(poe_path) -> FileSystem:
+def table_files(poe_path) -> FileSystem:
     return FileSystem(poe_path)
+
+
+@pytest.fixture(scope="session")
+def file_system(table_files: FileSystem) -> FileSystem:
+    """Archive-wide tests still require a client index, unlike individual DAT reads."""
+    if (root := os.environ.get("PYPOE_DATA_DIR")) and not (Path(root) / Index.PATH).is_file():
+        pytest.skip(f"This check requires {Index.PATH}, not just loose DAT tables.")
+    return table_files
 
 
 @pytest.fixture(scope="session")

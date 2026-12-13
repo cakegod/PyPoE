@@ -1,9 +1,11 @@
-"""Save a fresh local draft only after reviewing one exact destination."""
+"""Save a fresh local export only after reviewing one exact destination."""
 
 import asyncio
 import json
 import subprocess
 import sys
+from pathlib import Path
+from shutil import copytree
 
 import pytest
 
@@ -25,17 +27,31 @@ _CHILD = """
 import sys
 from pathlib import Path
 from PyPoE.cli import frontend
-from PyPoE.wiki.poe2 import uniques
-uniques.DATA_FILE = Path(sys.argv.pop(1))
+snapshot = sys.argv.pop(1)
+if snapshot:
+    from PyPoE.wiki.poe2 import uniques
+    uniques.DATA_FILE = Path(snapshot)
 link = Path.hardlink_to
 def race(target, temporary):
-    if target.name == "occupied.wiki":
-        assert not target.exists() and temporary.stat().st_size > 65536
+    if target.name in {"occupied.wiki", "occupied.json"}:
+        assert not target.exists() and temporary.stat().st_size > (65536 if snapshot else 16384)
         target.write_bytes(b"manual edits")
     link(target, temporary)
 Path.hardlink_to = race
 raise SystemExit(frontend.main_cli())
 """
+
+
+def _compete_at_publication(monkeypatch, tmp_path, snapshot=""):
+    spawn = asyncio.create_subprocess_exec
+
+    async def child(*args, **kwargs):
+        if not snapshot and str(tmp_path / "occupied.json") not in args:
+            return await spawn(*args, **kwargs)
+        assert args[4:7] == ("utf8", "-m", "PyPoE")
+        return await spawn(*args[:5], "-c", _CHILD, str(snapshot), *args[7:], **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
 
 
 def test_real_child_collision_retries_same_source_without_saving_preview(
@@ -50,14 +66,8 @@ def test_real_child_collision_retries_same_source_without_saving_preview(
         snapshot.write_text(json.dumps({"uniques": [row], "aliases": {"Old bow": name}}))
 
     refresh()
-    spawn = asyncio.create_subprocess_exec
+    _compete_at_publication(monkeypatch, tmp_path, snapshot)
     calls = []
-
-    async def child(*args, **kwargs):
-        assert args[4:7] == ("utf8", "-m", "PyPoE")
-        return await spawn(*args[:5], "-c", _CHILD, str(snapshot), *args[7:], **kwargs)
-
-    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
 
     async def run(argv, *, durable=False):
         calls.append((argv, durable))
@@ -274,3 +284,130 @@ def test_teardown_does_not_cancel_an_inflight_save(view, tmp_path):
         assert target.read_bytes() == b"finished" and app._saving is None
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=10))
+
+
+def test_table_save_refuses_source_shadow_and_late_collision_then_exports_fresh_json(
+    monkeypatch, tmp_path
+):
+    pytest.importorskip("textual")
+    from PyPoE.tui.save import SaveNew
+    from PyPoE.tui.tables import TableApp
+
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / "Local game"
+    copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
+    alias = tmp_path / "alias"
+    alias.symlink_to(root, target_is_directory=True)
+    other = tmp_path / "Other game"
+    copytree(root, other)
+    source = root / "Data" / "ItemClasses.datc64"
+    original = source.read_bytes()
+    localized = root / "Data" / "French" / source.name
+    shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
+    occupied = tmp_path / "occupied.json"
+    target = tmp_path / "Fábio's exports" / "fresh table.JSON"
+    _compete_at_publication(monkeypatch, tmp_path)
+    calls = []
+
+    async def run(argv, *, durable=False):
+        calls.append((argv, durable))
+        return await run_cli(argv, durable=durable)
+
+    app = TableApp(contract, game=1, data_dir=alias, language="French", runner=run)
+
+    def export(output=None):
+        return contract.table_export(
+            "ItemClasses.dat", game=1, data_dir=root, language="French", compact=True, output=output
+        ).argv
+
+    async def exercise():
+        async with app.run_test(size=(80, 24)) as pilot:
+            app.search_box.value = "ItemClasses"
+            for _ in range(2):
+                await pilot.press("enter")
+                await app.workers.wait_for_complete()
+                await pilot.pause()
+            await pilot.press("right", "f3")
+            details = app.export_screenshot()
+            assert "French" in details and "English" in details
+            assert "Resolved" in details and "Selected" in details
+            await pilot.press("escape", "ctrl+s")
+            dialog = app.screen
+            assert isinstance(dialog, SaveNew)
+            preview = app.body.content, app.replay.content
+            assert "ManaFlask" in str(app.body.content)
+
+            # A Unicode long s case-folds to s but is not a JSON extension.
+            lookalike = tmp_path / "blocked.j\u017fon"
+            dialog.destination.value = lookalike.name
+            await pilot.press("enter", "ctrl+s")
+            assert dialog.destination.has_focus and ".json file" in str(dialog.text.content)
+            assert not lookalike.exists() and len(calls) == 2
+
+            # Changing what the selected symlink means must never silently
+            # switch the source. Refreshes within the same root remain allowed.
+            wrong = tmp_path / "wrong.json"
+            dialog.destination.value = wrong.name
+            await pilot.press("enter")
+            assert f"Resolved directory: {root}" in str(dialog.text.content)
+            assert f"Selected path: {alias}" in str(dialog.text.content)
+            alias.unlink()
+            alias.symlink_to(other, target_is_directory=True)
+            await pilot.press("ctrl+s")
+            assert "directory changed" in str(dialog.text.content)
+            assert dialog.destination.has_focus and dialog.destination.value == wrong.name
+            assert not wrong.exists() and len(calls) == 2
+            alias.unlink()
+            alias.symlink_to(root, target_is_directory=True)
+
+            for path, error in (
+                (shadow, "shadow game data"),
+                (occupied, "already exists"),
+                (target, ""),
+            ):
+                dialog.destination.value = str(path.relative_to(tmp_path))
+                await pilot.press("enter", "enter")
+                assert not path.exists() and str(path.resolve()) in str(dialog.text.content)
+                assert "all rows" in str(dialog.text.content)
+                if path == target:
+                    # A new translation appeared after preview. Its equal-length replacement
+                    # preserves the DAT layout and proves we are exporting again.
+                    localized.parent.mkdir()
+                    localized.write_bytes(
+                        original.replace(
+                            "ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le")
+                        )
+                    )
+                await pilot.press("ctrl+s")
+                if app._saving:
+                    await app._saving
+                await pilot.pause()
+                assert not list(tmp_path.rglob("*.part")) and source.read_bytes() == original
+                assert app.search_box.value == "ItemClasses" and app.matches.highlighted == 0
+                assert (app.body.content, app.replay.content) == preview
+                if error:
+                    assert dialog.destination.has_focus and error in str(dialog.text.content)
+                    assert dialog.destination.value == str(path.relative_to(tmp_path))
+                    assert not localized.parent.exists()
+                else:
+                    assert "saved" in app.export_screenshot()
+            assert calls == [
+                (contract.table_find("ItemClasses", game=1).argv, False),
+                (export(), False),
+                (export(shadow.resolve()), True),
+                (export(occupied), True),
+                (export(target), True),
+            ]
+            assert occupied.read_bytes() == b"manual edits"
+            direct = await run_cli(export())
+            assert direct.returncode == 0 and b"TestFlask" in direct.stdout
+            assert (
+                target.read_bytes() == direct.stdout
+                and len(json.loads(direct.stdout)[0]["data"]) == 105
+            )
+            await pilot.press("escape")
+            assert app.details.has_focus and "ManaFlask" in app.export_screenshot()
+            await pilot.press("ctrl+q")
+        assert app._saving is None
+
+    asyncio.run(exercise())

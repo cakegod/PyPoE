@@ -7,18 +7,36 @@ from typing import NamedTuple, Protocol
 
 from PyPoE.tui.app import Invocation, PreviewApp, Readout, Runner, plain_text
 from PyPoE.tui.runner import LIMIT, run_cli
+from PyPoE.tui.save import SaveSpec
 
 
 class TableCommands(Protocol):
     def table_find(self, query: str, /, *, game: int) -> Invocation: ...
     def table_export(
-        self, name: str, /, *, game: int, data_dir: Path, language: str, compact: bool
+        self,
+        name: str,
+        /,
+        *,
+        game: int,
+        data_dir: Path,
+        language: str,
+        compact: bool,
+        output: Path | None = None,
     ) -> Invocation: ...
 
 
 class Table(NamedTuple):
     columns: list[str]
     rows: list[list[str]]
+
+    @property
+    def previewable(self) -> bool:
+        # Count the repeated labels once, not once per row. Refuse a whole-table
+        # save even when the oversized row isn't the one currently on screen.
+        labels = sum(len(key.encode()) + 3 for key in self.columns) - 1  # ': ' and line breaks
+        return bool(self.rows) and all(
+            labels + sum(len(value.encode()) for value in row) <= LIMIT for row in self.rows
+        )
 
 
 def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -57,7 +75,10 @@ def _decode(name: str, data: bytes) -> Table:
         return Table(
             columns,
             [
-                [json.dumps(value, ensure_ascii=False, allow_nan=False) for value in row]
+                [
+                    plain_text(json.dumps(value, ensure_ascii=False, allow_nan=False))
+                    for value in row
+                ]
                 for row in rows
             ],
         )
@@ -88,27 +109,44 @@ class TableApp(PreviewApp):
         language: str,
         runner: Runner = run_cli,
     ) -> None:
-        # The child runs from the installed package, not the caller's directory.
-        root = data_dir.expanduser().absolute()
-        if not str(root).isprintable() or not language.isprintable():
+        # Pass the canonical directory to every child, not a mutable alias.
+        selected = data_dir.expanduser().absolute()
+        root = selected.resolve()
+        if not all(value.isprintable() for value in (str(selected), str(root), language)):
             raise ValueError("Choose a local path and language without control characters.")
-        super().__init__(
-            partial(commands.table_find, game=game),
-            partial(
-                commands.table_export, game=game, data_dir=root, language=language, compact=True
-            ),
-            runner,
-        )
-        self.heading = f"PoE {game} schema · Read only · F3 Source"
+
+        def export(name: str, *, output: Path | None = None) -> Invocation:
+            try:
+                changed = selected.resolve() != root
+            except RuntimeError:  # Python < 3.13 can raise this for a new symlink loop.
+                changed = True
+            if changed:
+                raise ValueError(
+                    "The data directory changed. Reopen the browser to select a source."
+                )
+            return commands.table_export(
+                name, game=game, data_dir=root, language=language, compact=True, output=output
+            )
+
+        super().__init__(partial(commands.table_find, game=game), export, runner)
+        self.heading = f"PoE {game} schema · Local JSON · F3 Source"
         self.pick = (
             "Schema matches may be missing locally. "
-            f"Preview one local table up to {LIMIT // 1024} KiB of compact JSON."
+            f"Preview one local table up to {LIMIT // 1024} KiB of compact JSON. "
+            "Ctrl+S saves a new file only after a full, nonempty preview and review."
         )
         self.intro = "Enter part of a name or leave blank for all.\n\n" + self.pick
+        self._format = f"PoE {game} compact JSON"
+        self._source_info = f"Requested language: {language}"
+        if language != "English":
+            self._source_info += "\nA missing translation may fall back to English."
+        self._source_info += f"\nResolved directory: {root}"
+        if selected != root:
+            self._source_info += f"\nSelected path: {selected}"
         self._source = (
             "Search uses the bundled schema, not a scan of this directory. "
             "Preview reads local data only."
-            f"\n\nLanguage: {language}\nDirectory: {root}"
+            f"\n\n{self._source_info}"
         )
         self._table: Table | None = None
         self._index = 0
@@ -134,7 +172,7 @@ class TableApp(PreviewApp):
     def _row_content(self, name: str, table: Table) -> tuple[str, str]:
         title = f"Row {self._index + 1} of {len(table.rows)} · {name}"
         fields = zip(table.columns, table.rows[self._index], strict=True)
-        text = plain_text("\n".join(f"{key}: {value}" for key, value in fields))
+        text = "\n".join(f"{key}: {value}" for key, value in fields)
         # Formatting can expand compact JSON. Never display only part of a field.
         if len(text.encode()) > LIMIT:
             return (
@@ -143,15 +181,26 @@ class TableApp(PreviewApp):
             )
         return title, text
 
+    def _save_spec(self, name: str) -> SaveSpec | None:
+        if not self._table or not self._table.previewable:
+            return None
+        return SaveSpec(
+            self._format,
+            f"Table: {name}\n{self._source_info}",
+            "Export all rows again from local data.",
+            required_suffix=".json",
+        )
+
     def _preview_keys(self) -> str:
-        if self._table and len(self._table.rows) > 1:
-            return "←→ Row  Ctrl+←→ First/last  ↑↓ Scroll\nEnd Commands  Esc Back"
-        return super()._preview_keys()
+        rows = "←→ Row  Ctrl+←→ First/last  " if self._table and len(self._table.rows) > 1 else ""
+        save = "Ctrl+S Save new  " if self._table and self._table.previewable else ""
+        return f"{rows}↑↓ Scroll\nEnd Commands  {save}Esc Back"
 
     def action_row(self, target: str) -> None:
         table = self._table
         if not (
             self._preview
+            and self.screen is self.details.screen
             and self.details.has_focus
             and self.replay.content
             and table

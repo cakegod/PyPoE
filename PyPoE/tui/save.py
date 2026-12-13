@@ -1,7 +1,8 @@
-"""Review a new local draft destination separately from committing the write."""
+"""Review a new local file destination separately from committing the write."""
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
@@ -29,28 +30,37 @@ def _destination(value: str) -> Path:
     return target
 
 
+class SaveSpec(NamedTuple):
+    title: str
+    subject: str
+    effect: str
+    required_suffix: str = ""
+
+
 class SaveNew(ModalScreen[None]):
     """The input, review and result live above an unchanged preview."""
 
     AUTO_FOCUS = "#destination"
     BINDINGS = [("escape", "back", "Back"), ("ctrl+s", "confirm", "Create file")]
 
-    def __init__(self, name: str, start: Callable[[Path], None]) -> None:
+    def __init__(self, spec: SaveSpec, start: Callable[[Path], None]) -> None:
         super().__init__()
         self._start = start
-        self._draft = f"Draft: {name}"
+        self.spec = spec
         self._target: Path | None = None
         self._phase = "edit"
 
     def compose(self) -> ComposeResult:
-        yield Static("Save new · PoE 2 wikitext", id="source")
+        yield Static(f"Save new · {self.spec.title}", id="source", markup=False)
         self.status = Static("New local file", id="status", markup=False)
         yield self.status
         self.destination = Input(
-            placeholder="Path to a new .wiki file", id="destination", select_on_focus=False
+            placeholder=f"Path to a new {self.spec.required_suffix or '.wiki'} file",
+            id="destination",
+            select_on_focus=False,
         )
         yield self.destination
-        self.text = Static(self._draft, markup=False)
+        self.text = Static(self.spec.subject, markup=False)
         self.messages = VerticalScroll(self.text, id="messages")
         yield self.messages
         self.keys = Static("Enter Review  Esc Back", id="keys")
@@ -61,7 +71,7 @@ class SaveNew(ModalScreen[None]):
         self._target = None
         self.status.set_class(bool(error), "error")
         self.status.update("Save not confirmed" if error else "New local file")
-        self.text.update(error or self._draft)
+        self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
         self.keys.update("Enter Review  Tab Details  Esc Back")
         self.destination.display = True
@@ -73,6 +83,9 @@ class SaveNew(ModalScreen[None]):
             return
         try:
             self._target = _destination(event.value)
+            suffix = self.spec.required_suffix
+            if suffix and self._target.suffix.lower() != suffix:
+                raise ValueError(f"Choose a new {suffix} file.")
         except (ValueError, OSError, RuntimeError) as exc:
             self._edit(str(exc))
             return
@@ -81,8 +94,8 @@ class SaveNew(ModalScreen[None]):
         self.status.set_class(False, "error")
         self.status.update("Review · Never overwrite or publish")
         self.text.update(
-            f"{self._draft}\nCreate: {self._target}\n\n"
-            "Export again from the bundled snapshot. Changes since preview will be included."
+            f"{self.spec.subject}\nCreate: {self._target}\n\n"
+            f"{self.spec.effect} Changes since preview will be included."
             "\nCreates missing folders. No wiki requests or downloads."
         )
         self.messages.scroll_home(animate=False)
@@ -108,9 +121,9 @@ class SaveNew(ModalScreen[None]):
             self._edit(error)
             return
         self._phase = "saved"
-        self.status.update("New draft saved")
+        self.status.update("New file saved")
         log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
-        self.text.update(f"{self._draft}\nSaved to: {self._target}{log}")
+        self.text.update(f"{self.spec.subject}\nSaved to: {self._target}{log}")
         self.messages.scroll_home(animate=False)
         self.keys.update("↑↓ Scroll  Esc Back  Ctrl+Q Quit")
 

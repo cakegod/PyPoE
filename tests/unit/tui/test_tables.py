@@ -27,10 +27,13 @@ class Commands:
     def table_find(self, query, *, game):
         return Request(("schema-test", str(game), query))
 
-    def table_export(self, name, *, game, data_dir, language, compact):
+    def table_export(self, name, *, game, data_dir, language, compact, output=None):
         assert isinstance(data_dir, Path) and data_dir.is_absolute()
         assert compact is True
-        return Request(("rows-test", str(game), str(data_dir), language, name))
+        args = (str(game), str(data_dir), language, name)
+        if output is not None:
+            return Request(("save-test", *args, str(output)))
+        return Request(("rows-test", *args))
 
 
 @pytest.fixture
@@ -104,7 +107,7 @@ def _response(rows, **changes):
 
 def test_large_schema_and_non_previewable_tables_never_reuse_previous_rows(ui, tmp_path):
     names = [f"Other{i}.dat" for i in range(1397)] + [TABLE]
-    expanded = _response([[None]]).replace(b"null", b"[" + b"1e15," * 5000 + b"0]")
+    expanded = _response([["Small"], [None]]).replace(b"null", b"[" + b"1e15," * 5000 + b"0]")
     assert len(expanded) < LIMIT
     script = iter(
         [
@@ -154,7 +157,13 @@ def test_large_schema_and_non_previewable_tables_never_reuse_previous_rows(ui, t
                 ("No partial fields", False),
                 ("Columns:", False),
             ):
-                await pilot.press("escape", "enter", "right")
+                await pilot.press("escape", "enter", "ctrl+s")
+                assert app.screen is app.details.screen and "Ctrl+S" not in str(app.keys.content)
+                # The small first row must not enable Save when another row can't be displayed.
+                if expected == "No partial fields":
+                    assert "Small" in app.export_screenshot()
+                await pilot.press("right", "ctrl+s")
+                assert app.screen is app.details.screen
                 assert expected in str(app.body.content)
                 assert "Last" not in app.export_screenshot()
                 assert app.status.has_class("error") is error
@@ -227,3 +236,66 @@ def test_displayed_unicode_cell_round_trips_as_json(ui, tmp_path):
     _, text = app._preview_content(TABLE, _response([[value]]))
     assert "Épée" in text and r"\u00a0" in text and r"\u202f" in text
     assert json.loads(text.removeprefix("Id: ")) == value
+
+
+def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, tmp_path):
+    source = tmp_path / "Fábio's local data"
+    target = tmp_path / "output.json"
+    calls = []
+
+    async def run(argv, *, durable=False):
+        calls.append((argv, durable))
+        if durable:
+            return Result(1, b"", b"Source not found")
+        if argv[0] == "schema-test":
+            return Result(0, b"Another.dat\nItemClasses.dat\n", b"")
+        return Result(0, _response([["First"], ["Chosen"]]), b"LocalNote")
+
+    app = ui.TableApp(Commands(), game=2, data_dir=source, language="French", runner=run)
+
+    async def exercise():
+        async with app.run_test(size=(50, 16)) as pilot:
+            await pilot.press("q", "enter", "down", "enter", "right")
+            assert "Chosen" in app.export_screenshot() and "Ctrl+S" in app.export_screenshot()
+            await pilot.press("f2", "ctrl+s")
+            assert "LocalNote" in app.export_screenshot()
+            await pilot.press("escape", "ctrl+s")
+            dialog = app.screen
+            dialog.destination.value = "not-a-table.parquet"
+            await pilot.press("enter", "ctrl+s")
+            assert dialog.destination.has_focus and ".json" in app.export_screenshot()
+            dialog.destination.value = str(target)
+            await pilot.press("enter", "enter", "left", "f3")
+            assert len(calls) == 2 and app.screen is dialog and not target.exists()
+            assert "French" in app.export_screenshot() and "JSON" in app.export_screenshot()
+            assert str(source) in str(dialog.text.content) and TABLE in str(dialog.text.content)
+            await pilot.resize_terminal(40, 12)
+            await pilot.press("end")
+            await pilot.wait_for_scheduled_animations()
+            assert "Changes" in app.export_screenshot()
+            await pilot.press("ctrl+s")
+            assert "Source" in app.export_screenshot() and dialog.destination.has_focus
+            assert calls[-1] == (
+                ("save-test", "2", str(source), "French", TABLE, str(target)),
+                True,
+            )
+            await pilot.press("enter")
+            app.matches.highlighted = 0
+            await pilot.press("ctrl+s")
+            assert "selection changed" in str(dialog.text.content) and len(calls) == 3
+            app.matches.highlighted = 1
+            await pilot.press("escape")
+            assert app.details.has_focus and app.search_box.value == "q"
+            assert "Chosen" in app.export_screenshot() and not list(tmp_path.iterdir())
+
+    asyncio.run(exercise())
+
+
+def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit(ui):
+    # Repeating the header for each row must neither clip nor miscount a multibyte label.
+    labels = ["Épée", "Last"]
+    size = len("Épée: \nLast: ".encode())
+    exact = ["x" * (LIMIT - size), ""]
+    too_large = [exact[0], "1"]
+    assert ui.Table(labels, [exact]).previewable
+    assert not ui.Table(labels, [exact, too_large]).previewable

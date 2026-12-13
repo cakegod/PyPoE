@@ -25,18 +25,24 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
             for i, part in enumerate(re.split(r"(\d+)", name))
         ], name
 
-    choices = sorted(set(names), key=order)
+    def compact(name: str) -> str:
+        return re.sub(r"[\W_]", "", name.casefold())
+
+    choices = set(names)
     needle = (query or "").casefold()
-    matches = [name for name in choices if needle in name.casefold()]
-    # Accept a missing apostrophe, hyphen or space when searching.
-    if not matches and (plain := re.sub(r"[\W_]", "", needle)):
-        matches = [name for name in choices if plain in re.sub(r"[\W_]", "", name.casefold())]
+    matches = {name for name in choices if needle in name.casefold()}
+    if plain := compact(needle):
+        if matches:
+            # Don't let an unrelated substring hide the full name, e.g. Bleed I.
+            matches.update(name for name in choices if compact(name) == plain)
+        else:
+            matches = {name for name in choices if plain in compact(name)}
     if not matches:
         if not choices:
             raise ValueError(f"No {label} names available.")
         hint = suggestion(needle, choices) or " Try a shorter search or omit it."
         raise ValueError(f"No {label} names match {query!r}.{hint}")
-    return matches
+    return sorted(matches, key=order)
 
 
 def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:

@@ -25,6 +25,15 @@ def test_search_ignores_punctuation_and_spaces_when_needed():
     assert matching_names(names, "prosperos", "item") == ["Prospero's Coin"]
 
 
+def test_full_name_without_spaces_is_not_hidden_by_unrelated_substrings():
+    names = {"Bleed I", "Bleed II", "Bleeding Concoction"}
+    assert matching_names(names, "BleedI", "gem") == ["Bleed I", "Bleeding Concoction"]
+    # With no literal matches, keep the broader punctuation-insensitive fallback.
+    assert matching_names(names, "bleed-i", "gem") == ["Bleed I", "Bleed II", "Bleeding Concoction"]
+    with pytest.raises(ValueError, match="No matching export"):
+        exact_names(["BleedI"], names, "")
+
+
 def test_case_insensitive_lookup_never_guesses_between_variants():
     names = {"First", "FIRST"}
     assert exact_names(["First"], names, "") == ["First"]

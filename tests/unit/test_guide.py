@@ -116,6 +116,17 @@ def test_partial_name_prompts_only_when_another_item_matches(start, unique_catal
     assert not list(Path.cwd().glob("*.wiki"))
 
 
+def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
+    start, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(data, "available_names", lambda *_: {"Bleed I", "Bleeding Concoction"})
+    options = ("--data-dir", str(tmp_path))
+    result = start("3\nBleedI\nq\n", *options)
+    assert "  1  Bleed I\n  2  Bleeding Concoction\n" in result.err
+    assert "Selected" not in result.err
+    assert "Selected Bleed I\n" in start("3\nBleedI\n1\nq\n", *options).err
+
+
 def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
     calls = []
 

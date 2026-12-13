@@ -44,6 +44,10 @@ records before treating anything as removed. A missing value differs from zero.
 
 ## Review an article
 
+`pypoe data gems` lists draft choices. For Vaal gems it shows only default-colour
+variants. Use `pypoe gem inspect` with the base metadata ID to see the raw
+source, including variants that do not produce a draft.
+
 For ambiguous names, copy the full label from `pypoe data gems` or use the
 exact base metadata ID. Add `--effect ID` to
 `gem export` to select a granted effect. Compare an unmodified UTF-8 article

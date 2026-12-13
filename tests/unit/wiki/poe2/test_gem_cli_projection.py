@@ -6,6 +6,7 @@ import mwparserfromhell
 import pytest
 
 from PyPoE.cli.commands import gem_audit, gem_package
+from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2 import items
@@ -51,7 +52,9 @@ def _timing(effect, level, mana, life):
     }
 
 
-def _add_prism_variants(rr):
+def _add_prism_variants(
+    rr, *, vaal=False, cold_style=GEM_STYLES.UNUSED_1, hot_style=GEM_STYLES.DEFAULT
+):
     stats = rr.add(
         "GrantedEffectStatSets.dat64",
         *(
@@ -78,13 +81,14 @@ def _add_prism_variants(rr):
                 "Id": key,
                 "Name": name,
                 "GrantedEffect": effect,
+                "ItemColor": style,
                 "AdditionalGrantedEffects": extra,
                 "GemTags": [],
                 "SupportText": "",
             }
-            for key, name, effect, extra in (
-                ("PrismCold", "Cold Prism", cold, []),
-                ("PrismHot", "", hot, [pulse]),
+            for key, name, effect, extra, style in (
+                ("PrismCold", "Cold Prism", cold, [], cold_style),
+                ("PrismHot", "", hot, [pulse], hot_style),
             )
         ),
     )
@@ -112,7 +116,7 @@ def _add_prism_variants(rr):
             "ItemExperienceType": xp,
             "CraftingLevel": 2,
             "GemType": 0,
-            "IsVaalVariant": False,
+            "IsVaalVariant": vaal,
             "StrengthRequirementPercent": 0,
             "DexterityRequirementPercent": 0,
             "IntelligenceRequirementPercent": 100,
@@ -174,9 +178,7 @@ def _add_progression(rr, hot, cold, pulse, xp):
 
 
 @pytest.fixture
-def prism_client(tmp_path, monkeypatch, dat_tables):
-    rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
-    _add_progression(rr, *_add_prism_variants(rr))
+def build_prism_client(tmp_path, monkeypatch, dat_tables):
     client = tmp_path / "synthetic-client"
     descriptions = client / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
@@ -192,10 +194,21 @@ def prism_client(tmp_path, monkeypatch, dat_tables):
     (client / "Metadata" / "Gem.it").write_text('version 1\nextends "nothing"\n', encoding="utf-16")
 
     # Stub only the binary DAT/archive boundary; keep the actual builder, translations and codecs.
-    monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
     for command in (gem_package, gem_audit):
         monkeypatch.setattr(command, "pinned_index_sha256", lambda *_: "a" * 64)
-    return client
+
+    def build(**styles):
+        rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
+        _add_progression(rr, *_add_prism_variants(rr, **styles))
+        monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
+        return client
+
+    return build
+
+
+@pytest.fixture
+def prism_client(build_prism_client):
+    return build_prism_client()
 
 
 def _pages(text):
@@ -261,6 +274,44 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         selected = exporter_cli(*args, query, *options)
         assert selected.returncode == 0, selected.stderr
         assert _pages(selected.stdout) == expected
+
+
+@pytest.mark.parametrize(
+    ("styles", "expected"),
+    [
+        pytest.param({}, {"PrismHot", "PrismCold"}, id="regular-includes-other-colours"),
+        pytest.param({"vaal": True}, {"PrismHot"}, id="vaal-unnamed-only"),
+        pytest.param(
+            {"vaal": True, "cold_style": GEM_STYLES.DEFAULT, "hot_style": GEM_STYLES.UNUSED_2},
+            {"PrismCold"},
+            id="vaal-named-only",
+        ),
+        pytest.param({"vaal": True, "hot_style": GEM_STYLES.UNUSED_2}, set(), id="vaal-no-draft"),
+    ],
+)
+def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client, styles, expected):
+    client = build_prism_client(**styles)
+    args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
+    result = exporter_cli("data", "gems", *args)
+    if not expected:
+        assert result.returncode == 1 and "No gem names available" in result.stderr
+        assert not result.stdout
+        return
+
+    names = ["Cold Prism", "Prism"] if "PrismCold" in expected else ["Prism"]
+    assert result.returncode == 0 and result.stdout.splitlines() == names
+    for name in names:
+        draft = exporter_cli("gem", "export", name, *args)
+        assert draft.returncode == 0, draft.stderr
+        assert set(_pages(draft.stdout)) == (expected if name == "Prism" else {"PrismCold"})
+    if "PrismCold" not in expected:
+        target = client / "draft.wiki"
+        target.write_text("manual edits")
+        for query in (("Cold Prism",), (BASE_ID, "--effect", "ColdPrismPlayer")):
+            rejected = exporter_cli("gem", "export", *query, *args, "--text", target)
+            assert rejected.returncode == 1 and "No matching PoE 2 gem" in rejected.stderr
+            assert query[-1] in rejected.stderr and not rejected.stdout
+            assert target.read_text() == "manual edits"
 
 
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(

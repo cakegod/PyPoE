@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from PyPoE import __version__
-from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import article_fields
@@ -24,6 +23,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     decode_gem,
     gem_name,
 )
+from PyPoE.wiki.poe2.gems.source import renders_gem_style
 from PyPoE.wiki.poe2.parser import DataContext
 
 
@@ -97,9 +97,7 @@ def project_gems(
                 for variant in gem["GemEffects"]:
                     if variant is None or variant["GrantedEffect"] is None:
                         raise ValueError("Unresolved gem variant or granted effect")
-                    if "[DNT" in variant["Name"]:
-                        continue
-                    if gem["IsVaalVariant"] and variant["ItemColor"] != GEM_STYLES.DEFAULT:
+                    if "[DNT" in variant["Name"] or not renders_gem_style(gem, variant):
                         continue
                     key = game_id(variant)
                     if key in variants:
@@ -161,12 +159,11 @@ def project_gems(
                     record["internal_reason"] = internal
                 records.append(record)
             if on_export is not None:
-                # A variant can shadow another base name, even if it is not exported.
+                # Only a selectable variant can shadow another base name in the export cache.
                 names = {name.casefold(), gem_name(name).casefold()}
-                for gem in gems:
-                    names.update(
-                        gem_name(v["Name"]).casefold() for v in gem["GemEffects"] if v and v["Name"]
-                    )
+                names.update(
+                    gem_name(v["Name"]).casefold() for _, v in variants.values() if v["Name"]
+                )
                 on_export(metadata, name, names, "\n\n".join(rendered))
             if missing := variants.keys() - seen:
                 raise ValueError(f"Missing variants: {sorted(missing)}")

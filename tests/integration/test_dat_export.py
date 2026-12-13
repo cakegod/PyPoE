@@ -2,6 +2,8 @@
 
 import json
 import struct
+import sys
+from io import StringIO
 from pathlib import Path
 from typing import assert_type
 
@@ -143,6 +145,26 @@ def test_compact_json_keeps_values_and_rejects_parquet(tmp_path, exporter_cli):
     assert result.returncode == 1
     assert "JSON output options" in result.stderr
     assert not folder.exists()
+
+
+@pytest.mark.parametrize("extra", [(), ("BaseItemTypes",)], ids=["direct", "spooled"])
+def test_json_pipe_does_not_flush_partial_chunks(poe1_cache, exporter_cli, monkeypatch, extra):
+    expected = {TABLE: 105}
+    if extra:
+        (poe1_cache / "Data/BaseItemTypes.datc64").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+        expected["BaseItemTypes.dat"] = 0
+    pipe = StringIO()
+    flushed = []
+    monkeypatch.setattr(pipe, "flush", lambda: flushed.append(pipe.tell()))
+    monkeypatch.setattr(sys, "stdout", pipe)
+    result = exporter_cli(
+        "export", "table", TABLE, *extra, "--game", "1", "--patch", poe1_cache.name
+    )
+    assert result.returncode == 0, result.stderr
+    output = pipe.getvalue()
+    assert sys.stdout is pipe
+    assert {t["filename"]: len(t["data"]) for t in json.loads(output)} == expected
+    assert not [position for position in flushed if 0 < position < len(output)]
 
 
 def test_json_export_poe2_resolves_name_and_explicit_path(tmp_path, exporter_cli):

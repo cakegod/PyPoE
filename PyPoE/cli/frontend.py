@@ -4,7 +4,7 @@ import argparse
 import sys
 import warnings
 from collections.abc import Sequence
-from contextlib import suppress
+from contextlib import nullcontext, redirect_stdout, suppress
 from pathlib import Path
 
 from colorama import colorama_text
@@ -336,7 +336,12 @@ def _execute(argv: Sequence[str]) -> int:
 
             config.load(args.config)
 
-    with colorama_text(), warnings.catch_warnings():
+    # JSON escapes all control characters. Keep Colorama on stderr but send
+    # the document to the original stream, without ANSI scans or per-chunk flushes.
+    output = (
+        redirect_stdout(sys.stdout) if getattr(args, "format", None) == "json" else nullcontext()
+    )
+    with colorama_text(), output, warnings.catch_warnings():
         if not args.debug and args.task in {"export", "gem", "update"}:
             from PyPoE.game.formats.translations import (
                 DuplicateIdentifierWarning,

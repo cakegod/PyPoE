@@ -95,7 +95,6 @@ class UniquesParser:
             names,
             self.names | self.aliases.keys(),
             getattr(parsed_args, "find_hint", "Check the name in your unique snapshot."),
-            join_words=getattr(parsed_args, "join_words", False),
         )
         requested = {self.aliases.get(name, name) for name in matches}
         return [row for row in self.uniques if row["name"] in requested]

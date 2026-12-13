@@ -6,6 +6,7 @@ import subprocess
 import sys
 import textwrap
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -40,7 +41,7 @@ def _command_id(path):
 
 
 @pytest.mark.parametrize(
-    "path", [(), ("settings",), ("update", "publish"), ("export", "table")], ids=_command_id
+    "path", [(), ("config",), ("wiki", "apply"), ("table", "export")], ids=_command_id
 )
 @pytest.mark.parametrize("profile", [None, b"[Config\nbroken"], ids=["absent", "corrupt"])
 def test_help_paths_match_flags_without_loading_settings(
@@ -71,23 +72,26 @@ def test_help_paths_match_flags_without_loading_settings(
 @pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
 def test_help_cannot_execute_an_action(extra, capsys):
     with pytest.raises(SystemExit) as exit_info:
-        main_cli(["help", "update", "publish", extra])
+        main_cli(["help", "wiki", "apply", extra])
     assert exit_info.value.code == 2
-    assert "pypoe update publish --help" in capsys.readouterr().err
+    assert "pypoe wiki apply --help" in capsys.readouterr().err
 
 
 def test_usage_includes_required_flags_and_names(capsys):
-    main_cli(["help", "data", "schema"])
+    main_cli(["help", "schema", "generate"])
     usage = capsys.readouterr().out.splitlines()[0]
-    assert "[SOURCE]" in usage and "-o FILE" in usage
-    main_cli(["help", "update", "preview"])
+    assert "(--upstream | SOURCE)" in usage and "-o FILE" not in usage
+    main_cli(["help", "wiki", "preview"])
     usage = capsys.readouterr().out.splitlines()[0]
-    assert "PAGE [PAGE ...]" in usage
+    assert "PAGE [PAGE ...]" in usage and "--live" in usage
+    main_cli(["help", "release", "publish"])
+    usage = capsys.readouterr().out.splitlines()[0]
+    assert "(--topic TOPIC | --all)" in usage and "--patch BUILD" in usage and "--limit N" in usage
 
 
 @pytest.mark.parametrize(
     "path",
-    [(), ("data",), ("data", "download"), ("gem",), ("update",), ("update", "run")],
+    [(), ("build",), ("build", "download"), ("gem",), ("wiki",), ("release", "preview")],
     ids=_command_id,
 )
 def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(monkeypatch, capsys, path):
@@ -102,7 +106,7 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(monkeypatch, c
         args = parser.parse_args(shlex.split(line)[1:])
         assert callable(args.func), line
         assert not getattr(args, "publish", False), line
-        if line.startswith("pypoe data download"):
+        if line.startswith("pypoe build download --patch"):
             assert args.patch == DEFAULT_BUILD, line
 
 
@@ -129,10 +133,10 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path):
                 )
                 commands = (
                     [],
-                    ["help", "export", "table"],
+                    ["help", "table", "export"],
                     ["gem"],
-                    ["update"],
-                    ["settings", "get", "language"],
+                    ["wiki"],
+                    ["config", "get", "language"],
                 )
                 for command in commands:
                     assert main_cli(command) == 0, command
@@ -158,11 +162,11 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path):
 @pytest.mark.parametrize(
     ("words", "hint"),
     [
-        (["--confing", "file", "settings"], "--config"),
+        (["--confing", "file", "config"], "--config"),
         (["gem", "inspect"], 'pypoe gem inspect "Ice Nova"'),
-        (["export", "item", "--filter-name", "["], "invalid regular expression"),
-        (["export", "item", "--filter-id", ""], "give a pattern"),
-        (["update", "publish"], "pypoe update publish --help"),
+        (["item", "export", "--filter-name", "["], "invalid regular expression"),
+        (["item", "export", "--filter-id", ""], "give a pattern"),
+        (["wiki", "apply"], "pypoe wiki apply --help"),
     ],
 )
 def test_input_errors_offer_a_local_fix(words, hint, capsys):
@@ -179,13 +183,13 @@ def test_input_errors_offer_a_local_fix(words, hint, capsys):
     [
         (),
         ("--debug",),
-        ("--config", "my.conf", "export"),
-        ("export", "--quiet"),
-        ("export", "unique", "Widowhail"),
-        ("settings", "get"),
+        ("--config", "my.conf", "unique"),
+        ("unique", "--quiet"),
+        ("unique", "export", "Widowhail"),
+        ("config", "get"),
         ("help",),
-        ("help", "export"),
-        ("help", "export", "unique"),
+        ("help", "unique"),
+        ("help", "unique", "export"),
     ],
 )
 @pytest.mark.parametrize("args", [["--wiki-password", "private"], ["--wiki-password=private"]])
@@ -201,11 +205,11 @@ def test_unknown_flag_values_are_not_repeated(prefix, args, capsys):
 @pytest.mark.parametrize(
     "words",
     [
-        ["--config", "a", "settings", "get", "language", "--config=b"],
-        ["--quiet", "data", "-q", "uniques", "hail"],
-        ["export", "unique", "-oone", "--output=two", "Widowhail"],
-        ["update", "run", "--limit", "1", "--limit=50"],
-        ["update", "run", "--only", "items", "mods", "--only", "gems"],
+        ["--config", "a", "config", "get", "language", "--config=b"],
+        ["--quiet", "unique", "-q", "find", "hail"],
+        ["unique", "export", "-oone", "--output=two", "Widowhail"],
+        ["release", "publish", "--limit", "1", "--limit=50"],
+        ["release", "preview", "--live", "--state-dir", "a", "--state-dir", "b"],
     ],
 )
 def test_duplicate_options_stop_before_dispatch(words, monkeypatch, capsys):
@@ -223,7 +227,7 @@ def test_duplicate_options_stop_before_dispatch(words, monkeypatch, capsys):
 def test_repeated_selectors_still_accumulate_and_parser_state_resets():
     parser = _parser()
     for _ in range(2):
-        args = parser.parse_args(["-q", "export", "item", "--id", "A", "--id=B"])
+        args = parser.parse_args(["-q", "item", "export", "--id", "A", "--id=B"])
         assert args.quiet and args.id == ["A", "B"]
 
 
@@ -236,16 +240,28 @@ def test_completion_covers_lazy_commands_without_reading_config(shell, tmp_path,
     assert result.value.code == 0
     script = capsys.readouterr()
     assert not script.err
-    for word in ("pypoe", "ascendancy", "uniques", "parquet", "poe2_data_dir", "--patch"):
+    for word in (
+        "pypoe",
+        "ascendancy",
+        "unique",
+        "parquet",
+        "package",
+        "verify",
+        "--wiki-snapshot",
+        "poe2_data_dir",
+        "--patch",
+    ):
         assert word in script.out
     assert str(config) not in script.out
 
 
 @pytest.mark.parametrize("command", ["export", "inspect"])
-@pytest.mark.parametrize("name", [["Ice Nova"], ["Ice", "Nova"]])
-def test_gem_names_accept_ordinary_spaces(command, name):
-    args = _parser().parse_args(["gem", command, *name])
-    assert args.gem == "Ice Nova"
+def test_gem_names_are_one_operand(command):
+    parser = _parser()
+    assert parser.parse_args(["gem", command, "Ice Nova"]).gem == "Ice Nova"
+    with pytest.raises(SystemExit) as exc:
+        main_cli(["gem", command, "Ice", "Nova"])
+    assert exc.value.code == 2
 
 
 def test_gem_text_and_art_are_separate_destinations(capsys):
@@ -253,3 +269,127 @@ def test_gem_text_and_art_are_separate_destinations(capsys):
         main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"])
     assert exc.value.code == 2
     assert "--text" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("prefix", [(), ("gem",), ("help", "gem"), ("module", "export")])
+@pytest.mark.parametrize("option", [("-w", "private"), ("-wprivate",), ("-w=private",)])
+def test_unknown_short_flags_do_not_disclose_their_values(prefix, option, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*prefix, *option])
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and "-w" in output.err and "private" not in output.err
+
+
+@pytest.mark.parametrize("prefix", [(), ("unique",), ("unique", "export", "Widowhail")])
+@pytest.mark.parametrize("option", [("-qw", "private"), ("-qwprivate",), ("-qw=private",)])
+def test_unknown_short_flag_in_cluster_cannot_disclose_value(prefix, option, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*prefix, *option])
+    output = capsys.readouterr()
+    assert exc.value.code == 2 and not output.out
+    assert "-w" in output.err and "private" not in output.err
+
+
+def test_clusters_stop_at_a_value_or_literal_operand():
+    args = _parser().parse_args(["unique", "export", "-qodraft.wiki", "--", "-qwLITERAL"])
+    assert args.quiet and args.output == Path("draft.wiki") and args.name == ["-qwLITERAL"]
+
+
+@pytest.mark.parametrize("blank", ["", " \t"])
+@pytest.mark.parametrize(
+    ("words", "option"),
+    [
+        (["build", "download", "--latest"], "--cache-dir"),
+        (["start"], "--data-dir"),
+        (["site", "export", "--live"], "--output-dir"),
+        (
+            ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+            "--data-dir",
+        ),
+        (
+            ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+            "--state-dir",
+        ),
+    ],
+)
+def test_blank_directory_rejected_before_any_effect(words, option, blank, monkeypatch, capsys):
+    effect = Mock(side_effect=AssertionError("unexpected side effect"))
+    for name in (
+        "PyPoE.cli.commands.wiki_release.ReleaseLog",
+        "PyPoE.wiki.poe2.publishing.update_api.WikiAPI",
+        "PyPoE.game.source.fetch.latest_build",
+        "PyPoE.game.source.fetch.fetch",
+    ):
+        monkeypatch.setattr(name, effect)
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*words, option, blank])
+    effect.assert_not_called()
+    output = capsys.readouterr()
+    assert exc.value.code == 2 and not output.out
+    assert option in output.err and "non-blank" in output.err
+
+
+def test_explicit_current_directory_and_empty_search_are_valid():
+    parser = _parser()
+    search = parser.parse_args(["item", "find", "", "--data-dir", "."])
+    assert search.query == "" and search.data_dir == "."
+    assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path(".")
+    preview = parser.parse_args(["release", "preview", "--live", "--state-dir", "."])
+    assert preview.output == Path(".")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["build", "download"],
+        ["build", "download", "--latest"],
+        ["wiki", "preview", "--live", "Crude Bow"],
+        ["wiki", "apply", "plan.json"],
+        ["wiki", "audit", "--live"],
+        ["site", "export", "--live"],
+        ["release", "preview", "--live"],
+        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+        ["schema", "generate", "--upstream", "-o", "schema.py"],
+        ["schema", "generate", "https://example.invalid/schema", "-o", "schema.py"],
+        ["gem", "package", "--allow-download", "--output-dir", "art", "Ice Nova"],
+    ],
+)
+def test_offline_rejects_all_network_modes_before_dispatch(args, monkeypatch, capsys):
+    monkeypatch.setattr("PyPoE.cli.frontend.run", lambda *_: pytest.fail("unexpected dispatch"))
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*args, "--offline"])
+    output = capsys.readouterr()
+    assert exc.value.code == 2 and "--offline" in output.err and not output.out
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["wiki", "preview", "Crude Bow"],
+        ["wiki", "audit"],
+        ["release", "preview"],
+        ["release", "publish", "--patch", "1.0.0.1", "--limit", "1"],
+        ["release", "publish", "--patch", "1.0.0.1", "--all"],
+        ["release", "publish", "--topic", "gem", "--limit", "1"],
+        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "0"],
+        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--all", "--limit", "1"],
+        ["release", "publish", "--patch", "1.0.0.1", "--all", "--limit", "1", "--batch-size", "51"],
+        ["release", "preview", "--wiki-snapshot", "saved.jsonl", "--live"],
+        ["schema", "generate", "-o", "schema.py"],
+        ["build", "verify", "--latest"],
+        ["build", "verify", "--force"],
+        ["build", "download", "--latest", "--patch", "1.0"],
+        ["gem", "package", "Ice Nova"],
+        ["gem", "export", "--allow-download", "Ice Nova"],
+        ["gem", "export", "Metadata/Items/Test"],
+        ["gem", "export", "--id", "Ice Nova"],
+        ["gem", "inspect", "--id", "Metadata/Items/Test", "Ice Nova"],
+    ],
+)
+def test_missing_or_conflicting_intent_cannot_dispatch(args, monkeypatch, capsys):
+    monkeypatch.setattr("PyPoE.cli.frontend.run", lambda *_: pytest.fail("unexpected dispatch"))
+    with pytest.raises(SystemExit) as exc:
+        main_cli(args)
+    output = capsys.readouterr()
+    assert exc.value.code == 2 and output.err and not output.out

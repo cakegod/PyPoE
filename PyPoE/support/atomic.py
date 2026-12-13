@@ -1,5 +1,6 @@
 """Write complete files without destroying an existing result on failure."""
 
+import errno
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -23,6 +24,12 @@ def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
             except FileExistsError as exc:
                 raise ValueError(f"{target} already exists. Choose a new file.") from exc
             except OSError as exc:
+                if exc.errno in {errno.ENOTSUP, errno.EPERM, errno.ENOSYS}:
+                    raise OSError(
+                        exc.errno,
+                        "Cannot save safely here. Choose a writable folder that supports hard links",
+                        target,
+                    ) from exc
                 raise OSError(exc.errno, exc.strerror, target) from exc
     finally:
         temporary.unlink(missing_ok=True)

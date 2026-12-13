@@ -1,28 +1,31 @@
 # Checking PoE 2 gems
 
 For one draft, run `pypoe start` and choose **3**. For repeat work,
-[set up the command](export.md#set-up-the-command), then use `pypoe data gems ice`
+[set up the command](export.md#set-up-the-command), then use `pypoe gem find ice`
 to find the exact name. Save an offline copy with
-`pypoe gem export "Ice Nova" --text ice-nova.wiki`.
+`pypoe gem export "Ice Nova" -o ice-nova.wiki`.
 
 Use the full client download for gem work. A single-table download can omit
 skill descriptions and stat sets. Replace `BUILD` with the dotted client
 version, or use `pypoe gem` to find the default build.
 
 ```sh
-pypoe data download BUILD
-pypoe gem check --patch BUILD -o candidate.json
+pypoe build download --patch BUILD
+pypoe gem check --format json --patch BUILD -o candidate.json
 pypoe gem inspect "Ice Nova" --patch BUILD
 pypoe gem export "Ice Nova" --patch BUILD
 ```
 
 Add `--data-dir DIR` to the gem commands to use a local client. Verify its
 build independently if it has no cache manifest. Keep the build, index hash,
-language and exporter revision with the review.
+language and exporter revision with the review. For verified downloaded builds,
+`gem export` and `gem check` can update a disposable `gem-exports.sqlite3`
+cache alongside the manifest. An explicit `--data-dir` skips this cache.
 
 ## Compare patches
 
-`gem check` renders and reparses each named variant. It checks projected
+`gem check` prints a summary by default. Choose `--format json` for the
+complete report, whether printing or saving to a file. It renders and reparses each named variant. It checks projected
 mechanics against client records. An **error** means the export failed or a
 value disagreed. Investigate **review** findings against the client tooltip.
 **Internal** records have a placeholder, playtest, removed or untranslated
@@ -36,7 +39,7 @@ rejects reports whose status counts disagree with their records. Download
 the next build and compare in the same language.
 
 ```sh
-pypoe gem check --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json
+pypoe gem check --format json --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json
 ```
 
 This still writes the report when changes cause a nonzero exit. The comparison
@@ -46,23 +49,24 @@ records before treating anything as removed. A missing value differs from zero.
 
 ## Review an article
 
-`pypoe data gems` lists draft choices. For Vaal gems it shows only default-colour
-variants. Use `pypoe gem inspect` with the base metadata ID to see the raw
+`pypoe gem find` lists draft choices. For Vaal gems it shows only default-colour
+variants. Use `pypoe gem inspect --id Metadata/...` with the base metadata ID to see the raw
 source, including variants that do not produce a draft.
 
-For ambiguous names, copy the full label from `pypoe data gems` or use the
-exact base metadata ID. Add `--effect ID` to
+For ambiguous names, copy the full label from `pypoe gem find` or use the
+exact base metadata ID with `--id`. Add `--effect ID` to
 `gem export` to select a granted effect. Compare an unmodified UTF-8 article
 with the same build and supply the revision you copied.
 
 ```sh
 pypoe gem inspect "Ice Nova" --patch BUILD --article article.txt --base-revision 12345
-pypoe gem export "Ice Nova" --patch BUILD -o ice-nova
+pypoe gem package "Ice Nova" --patch BUILD --output-dir ice-nova
 ```
 
 Choose a new directory. The package includes an infobox per selected variant,
-PNGs and a manifest of source assets. Missing artwork may be fetched from
-GGG's CDN. Omit `-o` to print the wikitext offline. Preserve article prose,
+PNGs and a manifest of source assets. Missing artwork fails the package unless
+you explicitly add `--allow-download` to fetch it from GGG's CDN. Use
+`gem export` to print the wikitext offline. Preserve article prose,
 navigation, release information, quality metadata and icon overrides when
 merging an infobox. For batch review, use the [release workflow](release.md).
 
@@ -94,7 +98,7 @@ Compare the translated text and numeric stats against the same build.
 
 ## Verify the readers
 
-Use `pypoe update site --check -o site` and test the Item and Skill modules
+Use `pypoe site export --live --output-dir site` and test the Item and Skill modules
 together in a sandbox with the matching stylesheet. Compare active, support,
 meta and multi-effect cards on narrow screens, in lists and in hover previews.
 Check legacy articles too. Deploy the readers before converting articles.

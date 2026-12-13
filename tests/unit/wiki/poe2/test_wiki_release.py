@@ -144,8 +144,19 @@ def wiki(monkeypatch, tmp_path):
     return api
 
 
-def run(root, *flags):
-    return main_cli(["update", "run", "-o", str(root), "--no-input", *flags])
+def run(root, action, *flags):
+    options = ["--state-dir", str(root)]
+    if action == "publish":
+        options.append("--no-input")
+        if "--patch" not in flags:
+            options.extend(["--patch", DEFAULT_BUILD.value])
+        if "--limit" not in flags:
+            options.extend(["--limit", "1000"])
+        if "--topic" not in flags:
+            options.append("--all")
+    elif "--wiki-snapshot" not in flags:
+        options.append("--live")
+    return main_cli(["release", action, *options, *flags])
 
 
 def reports(root):
@@ -153,8 +164,8 @@ def reports(root):
 
 
 def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp_path, capsys):
-    assert run(tmp_path) == 0
-    assert "Add --publish" in capsys.readouterr().out
+    assert run(tmp_path, "preview") == 0
+    assert "Preview only." in capsys.readouterr().out
     assert not wiki.writes and not wiki.login.called
     [report] = reports(tmp_path)
     assert report["counts"]["gems"]["update"] == 1
@@ -187,15 +198,16 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     monkeypatch.setattr(wiki_snapshot, "import_wiki", import_live)
 
     preview = tmp_path / "preview"
-    assert run(preview, "--snapshot", str(snapshot_file), "--only", "gems") == 0
+    assert run(preview, "preview", "--wiki-snapshot", str(snapshot_file), "--topic", "gem") == 0
     [report] = reports(preview)
     assert report["mode"] == "preview"
     assert report["counts"]["gems"]["update"] == 1
     assert "items" not in report["counts"]
 
     rejected = tmp_path / "rejected"
-    assert run(rejected, "--snapshot", str(snapshot_file), "--publish") == 1
-    assert "Publishing requires fresh wiki revisions." in capsys.readouterr().err
+    with pytest.raises(SystemExit) as exc:
+        run(rejected, "publish", "--wiki-snapshot", str(snapshot_file))
+    assert exc.value.code == 2 and "--wiki-snapshot" in capsys.readouterr().err
     open_live.assert_not_called()
     import_live.assert_not_called()
     assert not rejected.exists()
@@ -215,7 +227,10 @@ def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(wiki
         + _capture(Snapshot("Other", 0, 0, "", "now"))
     )
     for _ in range(2):
-        assert run(tmp_path, "--snapshot", str(saved), "--only", "items", "--create") == 0
+        assert (
+            run(tmp_path, "preview", "--wiki-snapshot", str(saved), "--topic", "item", "--create")
+            == 0
+        )
     assert [r["counts"] for r in reports(tmp_path)] == [{"items": {"current": 1}}] * 2
     assert [p.read_bytes() for p in tmp_path.glob("*/*/plan.jsonl")] == [b"", b""]
 
@@ -233,7 +248,9 @@ def test_empty_or_overlapping_captures_fail_before_planning(wiki, tmp_path, caps
         stale = Snapshot(title, page_id, 7, BOW.text.replace("1.2", "1.1"), "earlier")
         data = _capture(current) + _capture(stale)
     saved.write_bytes(data)
-    assert run(tmp_path, "--snapshot", str(saved), "--only", "items", "--create") == 1
+    assert (
+        run(tmp_path, "preview", "--wiki-snapshot", str(saved), "--topic", "item", "--create") == 1
+    )
     error = capsys.readouterr().err
     assert saved.name in error and ("line 2" if title else "Empty") in error
     [report] = reports(tmp_path)
@@ -244,7 +261,7 @@ def test_empty_or_overlapping_captures_fail_before_planning(wiki, tmp_path, caps
 
 def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(wiki, tmp_path):
     del wiki.pages[STYLESHEET]
-    assert run(tmp_path, "--publish", "--install-site", "--create") == 0
+    assert run(tmp_path, "publish", "--install-site", "--create") == 0
     assert wiki.writes == [
         (STYLESHEET, DEFAULT_BUILD.value),
         ("Old Spark", DEFAULT_BUILD.value),
@@ -262,7 +279,7 @@ def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(
     fields = article_fields(result)
     assert fields["release_version"] == "Early" and "level1" not in fields
     assert "Editor text" in result and "12" in fields["gem_levels"]
-    assert run(tmp_path, "--publish", "--create") == 0
+    assert run(tmp_path, "publish", "--create") == 0
     assert len(wiki.writes) == 3 and wiki.login.call_count == 1
     assert reports(tmp_path)[-1]["counts"]["gems"]["current"] == 1
 
@@ -277,7 +294,7 @@ def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(
 )
 def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path, rendered):
     wiki.card_html = rendered
-    assert run(tmp_path, "--publish", "--create") == 1
+    assert run(tmp_path, "publish", "--create") == 1
     assert wiki.writes == [("Bow", DEFAULT_BUILD.value)]
     assert wiki.pages["Old Spark"].text == OLD
     assert reports(tmp_path)[0]["counts"]["gems"]["blocked"] == 1
@@ -288,24 +305,24 @@ def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path
 
 def test_site_fork_is_not_overwritten(wiki, tmp_path):
     wiki.pages["Module:Skill"] = replace(wiki.pages["Module:Skill"], text="-- Custom reader")
-    assert run(tmp_path, "--publish", "--install-site") == 1
+    assert run(tmp_path, "publish", "--install-site") == 1
     assert not wiki.writes and not wiki.login.called
     assert wiki.events == []
     assert wiki.pages["Module:Skill"].text == "-- Custom reader"
 
 
 def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
-    assert run(tmp_path, "--publish", "--limit", "1", "--create") == 0
+    assert run(tmp_path, "publish", "--limit", "1", "--create") == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
     assert "Bow" not in wiki.pages
     [limited] = reports(tmp_path)
     assert limited["counts"]["items"]["deferred"] == 1
-    assert run(tmp_path, "--publish", "--create") == 0
+    assert run(tmp_path, "publish", "--create") == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
 
 
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
-    assert run(tmp_path, "--publish", "--create") == 0
+    assert run(tmp_path, "publish", "--create") == 0
     gem = wiki.pages["Old Spark"]
     bow = wiki.pages["Bow"]
     wiki.pages["Old Spark"] = replace(gem, text=gem.text + "Editor guide", revision=55)
@@ -313,7 +330,7 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     updated_gem = replace(GEM, text=GEM.text.replace("; 12", "; 17"))
     updated_bow = replace(BOW, text=BOW.text.replace("1.2", "1.4"))
     wiki.inventory.pages = {"gems": [updated_gem], "items": [updated_bow]}
-    assert run(tmp_path, "--publish", "--patch", "1.1.0.7") == 1
+    assert run(tmp_path, "publish", "--patch", "1.1.0.7") == 1
     assert wiki.writes[2:] == [("Old Spark", "1.1.0.7")]
     assert "Editor guide" in wiki.pages["Old Spark"].text
     assert "; 17" in wiki.pages["Old Spark"].text
@@ -322,12 +339,12 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     assert report["client_delta"] == {"gems": {"changed": 1}, "items": {"changed": 1}}
     [todo] = tmp_path.glob("1.1.0.7/*/todos.jsonl")
     assert f"Edited since {DEFAULT_BUILD.value}: attack_speed" in todo.read_text()
-    assert run(tmp_path, "--patch", "1.1.0.8") == 1
+    assert run(tmp_path, "preview", "--patch", "1.1.0.8") == 1
     assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
 
 
 def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_path):
-    assert run(tmp_path, "--publish", "--create") == 0
+    assert run(tmp_path, "publish", "--create") == 0
     wiki.inventory.pages["items"] = [
         Projection(
             "items",
@@ -340,7 +357,7 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
     history = journal.read_bytes()
     pages = wiki.pages.copy()
     for patch in ("1.0.0.3", "1.2.0.1"):
-        assert run(tmp_path, "--patch", patch, "--create") == 0
+        assert run(tmp_path, "preview", "--patch", patch, "--create") == 0
         [report_path] = (tmp_path / patch).glob("*/report.json")
         assert json.loads(report_path.read_text())["client_delta"]["items"] == {
             "new": 1,
@@ -353,9 +370,9 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
 
 
 def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
-    assert run(tmp_path, "--publish", "--create") == 0
+    assert run(tmp_path, "publish", "--create") == 0
     del wiki.pages["Bow"]
-    assert run(tmp_path, "--patch", "2.0.0.7", "--publish", "--create") == 1
+    assert run(tmp_path, "publish", "--patch", "2.0.0.7", "--create") == 1
     assert "Bow" not in wiki.pages
     assert len(wiki.writes) == 2
 
@@ -371,9 +388,9 @@ def make_catalog(wiki, root, build="1.0.0.2.5"):
 
 def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(wiki, tmp_path):
     make_catalog(wiki, tmp_path)
-    assert run(tmp_path, "--only", "data", "--publish") == 0
+    assert run(tmp_path, "publish", "--topic", "data") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
-    assert run(tmp_path, "--only", "data", "--create") == 0
+    assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["create"] == 3
     assert not wiki.writes and not wiki.login.called
 
@@ -391,7 +408,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(wiki, tmp_path, capsys, d
     }
     path.write_bytes(altered[damage])
 
-    flags = ("--only", "data", "--create")
+    flags = ("preview", "--topic", "data", "--create")
     assert run(tmp_path, *flags) == 1
     assert "--publish" not in capsys.readouterr().out
     [plan] = tmp_path.glob("*/*/plan.jsonl")
@@ -411,7 +428,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(wiki, tmp_path, capsys, d
 
 def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     catalog = make_catalog(wiki, tmp_path)
-    flags = ("--only", "data", "--publish", "--create")
+    flags = ("publish", "--topic", "data", "--create")
     assert run(tmp_path, *flags, "--limit", "1") == 0
     assert CATALOG not in wiki.pages and len(wiki.writes) == 1
     assert run(tmp_path, *flags) == 0
@@ -423,7 +440,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     next_version = make_catalog(wiki, tmp_path, build="1.2.0.1")
     del next_version.tables["Two"]
     next_version.failures.add("Two")
-    assert run(tmp_path, "--only", "data", "--publish", "--patch", "1.2.0.1") == 0
+    assert run(tmp_path, "publish", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
     assert active["Two"].build == "1.0.0.2.5" and active["One"].build == "1.2.0.1"
     assert len(wiki.writes) == 4 and wiki.writes[-1][0] == CATALOG
@@ -431,7 +448,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
 
 def test_catalog_blocks_foreign_or_unverifiable_modules(wiki, tmp_path):
     catalog = make_catalog(wiki, tmp_path)
-    flags = ("--only", "data", "--publish", "--create")
+    flags = ("publish", "--topic", "data", "--create")
     for unknown in ("", "99"):
         wiki.reader_version = unknown
         assert run(tmp_path, *flags) == 1
@@ -462,7 +479,7 @@ def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verifi
 
     monkeypatch.setattr(wiki, "snapshots", mismatched_readback)
 
-    assert run(tmp_path, "--only", "data", "--publish", "--create") == 1
+    assert run(tmp_path, "publish", "--topic", "data", "--create") == 1
     assert [title for title, _ in wiki.writes] == [DATA_ROOT + digest for digest in catalog.shards]
     assert CATALOG not in wiki.pages
     [report] = reports(tmp_path)
@@ -482,7 +499,7 @@ def test_concurrent_article_creation_is_left_untouched(wiki, monkeypatch, tmp_pa
 
     monkeypatch.setattr(wiki, "save", concurrent_create)
 
-    assert run(tmp_path, "--only", "items", "--publish", "--create") == 1
+    assert run(tmp_path, "publish", "--topic", "item", "--create") == 1
     assert wiki.pages["Bow"] == other
     [report] = reports(tmp_path)
     assert report["counts"]["items"] == {"create": 1, "conflict": 1}

@@ -69,7 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     pages = PageList()
     with capture_pages(pages) as result:
-        rc = main_cli(["export", "all", *args])
+        rc = main_cli(["batch", "export", *args])
     print(
         f"PAGE_HASH {result.sha256} BYTES {result.byte_count} PAGES {result.pages}",
         flush=True,

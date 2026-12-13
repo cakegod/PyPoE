@@ -178,7 +178,7 @@ def file_matches(path: Path, expected: FileDigest | None) -> bool:
 
 
 def download_needed(cache: Path) -> bool:
-    """Spot partial downloads before a guided draft. Full hashes belong to --check."""
+    """Spot partial downloads before a guided draft. Full hashes belong to build verify."""
     manifest = load_manifest(cache / "manifest.json")
     if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
         return True

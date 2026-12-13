@@ -29,7 +29,7 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path):
     profile.write_text(old, encoding="utf-8")
     folder = tmp_path / "Path of Exile, 100% #2"
     folder.mkdir()
-    command = ["--config", str(profile), "settings"]
+    command = ["--config", str(profile), "config"]
     assert main_cli([*command, "set", "poe2_data_dir", str(folder)]) == 0
     settings = Settings()
     settings.load(profile)
@@ -54,6 +54,6 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path):
 )
 def test_invalid_setting_suggests_a_fix_without_saving(tmp_path, capsys, key, value, hint):
     path = tmp_path / "profile.conf"
-    assert main_cli(["settings", "set", key, value, "--config", str(path)]) == 1
+    assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
     assert hint in capsys.readouterr().err
     assert not path.exists()

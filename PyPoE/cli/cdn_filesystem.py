@@ -10,7 +10,7 @@ from PyPoE.game.storage.filesystem import FileSystem
 class CdnFileSystem(FileSystem):
     """Use local files first; fetch only needed bundles into temporary storage."""
 
-    def __init__(self, root: Path, temp: Path, cdn: str) -> None:
+    def __init__(self, root: Path, temp: Path, cdn: str | None) -> None:
         super().__init__(root_path=str(root), sparse_lookup=True)
         self.temp = temp
         self.cdn = cdn
@@ -30,6 +30,10 @@ class CdnFileSystem(FileSystem):
                     if not local.is_file():
                         local = self.temp / relative
                         if not local.is_file():
+                            if self.cdn is None:
+                                raise FileNotFoundError(
+                                    f"Missing local artwork bundle {relative}. Use --allow-download to fetch it."
+                                )
                             download(self.cdn + "/" + relative.as_posix(), local)
                         record.bundle.read(str(local), decompress=False)
         return super().get_file(path)

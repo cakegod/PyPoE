@@ -35,7 +35,7 @@ def _run_once(args: list[str]) -> _Run:
     try:
         # Keep errors visible even when the summary goes to the benchmark.
         with batch.capture_pages() as digest, redirect_stdout(io.StringIO()):
-            rc = main_cli(["--quiet", "export", "all", *args])
+            rc = main_cli(["--quiet", "batch", "export", *args])
         wall = time.perf_counter() - wall_start
         cpu = time.process_time() - cpu_start
         return _Run(wall, cpu, rss.peak, digest, rc)
@@ -46,7 +46,7 @@ def _run_once(args: list[str]) -> _Run:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Other options go to pypoe export all. Use --patch BUILD or --data-dir DIR.",
+        epilog="Other options go to pypoe batch export. Use --patch BUILD or --data-dir DIR.",
         allow_abbrev=False,
     )
     parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")

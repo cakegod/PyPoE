@@ -21,7 +21,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path, monkeyp
         return write_text(path, data, **options)
 
     monkeypatch.setattr(Path, "write_text", crlf_default)
-    site_command(Namespace(output=tmp_path, check=False))
+    site_command(Namespace(output=tmp_path, live=False))
     manifest = json.loads((tmp_path / "site.json").read_text())
     assert manifest["gem_format"] == 3
     assert [row["title"] for row in manifest["assets"]] == [
@@ -40,12 +40,12 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path, monkeyp
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
-        site_command(Namespace(output=tmp_path, check=False))
+        site_command(Namespace(output=tmp_path, live=False))
 
 
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(tmp_path, ascii_pipe_cli):
     target = tmp_path / "kit-雪"
-    result, output = ascii_pipe_cli("update", "site", "-o", target)
+    result, output = ascii_pipe_cli("site", "export", "--output-dir", target)
     assert result.returncode == 0, result.stderr
     manifest = json.loads((target / "site.json").read_bytes())
     lines = output.decode("ascii").splitlines()
@@ -58,7 +58,7 @@ def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path):
     pipe = Mock()
     pipe.write.side_effect = BrokenPipeError
     with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
-        site_command(Namespace(output=tmp_path, check=False))
+        site_command(Namespace(output=tmp_path, live=False))
     manifest = json.loads((tmp_path / "site.json").read_bytes())
     assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
 

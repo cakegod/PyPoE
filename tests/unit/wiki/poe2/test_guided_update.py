@@ -119,7 +119,7 @@ def set_credentials(monkeypatch):
 
 
 def publish(path):
-    return main_cli(["update", "publish", str(path), "--no-input"])
+    return main_cli(["wiki", "apply", str(path), "--no-input"])
 
 
 def test_cli_preview_then_publish_preserves_exactly_the_reviewed_scope(
@@ -147,14 +147,15 @@ def test_cli_preview_then_publish_preserves_exactly_the_reviewed_scope(
     assert (
         main_cli(
             [
-                "update",
+                "wiki",
                 "preview",
+                "--live",
                 ITEM.title,
                 "--patch",
                 PATCH.value,
                 "--field",
                 "physical_damage_min",
-                "-o",
+                "--save-plan",
                 str(path),
             ]
         )

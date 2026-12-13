@@ -39,10 +39,10 @@ def test_each_item_choice_renders_one_distinct_draft(poe_path, game_build, capsy
     if game_build != DEFAULT_BUILD.value or download_needed(Path(poe_path)):
         pytest.skip("Needs the complete default PoE 2 build.")
     options = ["--quiet", "--data-dir", str(poe_path), "--config", str(tmp_path / "config.ini")]
-    assert main_cli(["data", "items", *options]) == 0
+    assert main_cli(["item", "find", *options]) == 0
     names = capsys.readouterr().out.splitlines()
     assert names
     # Pass the entire list in process, avoiding platform command length limits.
-    assert main_cli(["export", "item", *options, "--", *names]) == 0
+    assert main_cli(["item", "export", *options, "--", *names]) == 0
     ids = re.findall(r"(?m)^\s*\|metadata_id = (.+)$", capsys.readouterr().out)
     assert len(names) == len(ids) == len(set(ids))

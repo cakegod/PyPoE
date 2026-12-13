@@ -239,7 +239,7 @@ def _row_values(page, field):
 
 
 def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cli, prism_client):
-    args = ("gem", "export", "--data-dir", prism_client)
+    args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli(*args, "Prism")
     assert result.returncode == 0, result.stderr
     pages = _pages(result.stdout)
@@ -282,9 +282,34 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         ("Cold Prism", (), {"PrismCold": cold}),
         (BASE_ID, ("--effect", "HotPrismPlayer"), {"PrismHot": hot}),
     ):
-        selected = exporter_cli(*args, query, *options)
+        selected = exporter_cli(*args, *(["--id"] if query == BASE_ID else []), query, *options)
         assert selected.returncode == 0, selected.stderr
         assert _pages(selected.stdout) == expected
+
+
+@pytest.mark.parametrize("effect", ["", " \t"])
+@pytest.mark.parametrize("action", ["export", "package"])
+def test_empty_effect_does_not_expand_to_every_variant(
+    exporter_cli, prism_client, action, effect, tmp_path
+):
+    target = tmp_path / "draft"
+    destination = "--output-dir" if action == "package" else "-o"
+    result = exporter_cli(
+        "gem",
+        action,
+        "Prism",
+        "--data-dir",
+        prism_client,
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--effect",
+        effect,
+        destination,
+        target,
+    )
+    assert result.returncode == 2 and not result.stdout
+    assert "--effect" in result.stderr and "non-blank" in result.stderr
+    assert not target.exists()
 
 
 def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
@@ -302,7 +327,17 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
 
     monkeypatch.setattr(Index, "read_local", lambda *_: None)
     monkeypatch.setattr(Index, "get_file_record", lookup)
-    result = exporter_cli("gem", "export", "Prism", "--data-dir", client, "-o", out)
+    result = exporter_cli(
+        "gem",
+        "package",
+        "Prism",
+        "--data-dir",
+        client,
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--output-dir",
+        out,
+    )
     assert result.returncode == 0, result.stderr
     variants = json.loads((out / "manifest.json").read_bytes())["variants"]
     icons = {
@@ -334,7 +369,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
 def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client, styles, expected):
     client = build_prism_client(**styles)
     args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
-    result = exporter_cli("data", "gems", *args)
+    result = exporter_cli("gem", "find", *args)
     if not expected:
         assert result.returncode == 1 and "No gem names available" in result.stderr
         assert not result.stdout
@@ -349,8 +384,8 @@ def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client,
     if "PrismCold" not in expected:
         target = client / "draft.wiki"
         target.write_text("manual edits")
-        for query in (("Cold Prism",), (BASE_ID, "--effect", "ColdPrismPlayer")):
-            rejected = exporter_cli("gem", "export", *query, *args, "--text", target)
+        for query in (("Cold Prism",), ("--id", BASE_ID, "--effect", "ColdPrismPlayer")):
+            rejected = exporter_cli("gem", "export", *query, *args, "-o", target)
             assert rejected.returncode == 1 and "No matching PoE 2 gem" in rejected.stderr
             assert query[-1] in rejected.stderr and not rejected.stdout
             assert target.read_text() == "manual edits"
@@ -360,7 +395,16 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     exporter_cli, build_prism_client, tmp_path
 ):
     client = build_prism_client(vaal=True, cold_style=GEM_STYLES.DEFAULT)
-    check = ("gem", "check", "--data-dir", client)
+    check = (
+        "gem",
+        "check",
+        "--data-dir",
+        client,
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--format",
+        "json",
+    )
     baseline = tmp_path / "reviewed.json"
     assert exporter_cli(*check, "-o", baseline).returncode == 0
     report = json.loads(baseline.read_bytes())
@@ -387,7 +431,18 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     exporter_cli, prism_client, monkeypatch
 ):
     def audit(status, counts):
-        result = exporter_cli("gem", "check", "--data-dir", prism_client, "-o", "-")
+        result = exporter_cli(
+            "gem",
+            "check",
+            "--data-dir",
+            prism_client,
+            "--patch",
+            DEFAULT_BUILD.value,
+            "--format",
+            "json",
+            "-o",
+            "-",
+        )
         assert result.returncode == status, result.stdout + result.stderr
         report = json.loads(result.stdout)
         assert report["counts"] == counts
@@ -430,7 +485,15 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(tmp_path, ascii_pipe_cli, 
     source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
     monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", lambda *_: source)
     result, output = ascii_pipe_cli(
-        "gem", "inspect", BASE_ID, "--data-dir", tmp_path, errors="replace"
+        "gem",
+        "inspect",
+        "--id",
+        BASE_ID,
+        "--data-dir",
+        tmp_path,
+        "--patch",
+        DEFAULT_BUILD.value,
+        errors="replace",
     )
     assert result.returncode == 0, result.stderr
     report = json.loads(output)
@@ -444,7 +507,18 @@ def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
     ascii_pipe_cli, build_prism_client, tmp_path, destination
 ):
     client = build_prism_client(base_name="Prï雪m")
-    result, output = ascii_pipe_cli("gem", "check", "--data-dir", client, "-o", destination)
+    result, output = ascii_pipe_cli(
+        "gem",
+        "check",
+        "--data-dir",
+        client,
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--format",
+        "json",
+        "-o",
+        destination,
+    )
     assert result.returncode == 0, result.stderr
     payload = output if destination == "-" else (tmp_path / destination).read_bytes()
     assert "Prï雪m" in {row["name"] for row in json.loads(payload)["records"]}

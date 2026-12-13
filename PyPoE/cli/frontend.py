@@ -1,16 +1,17 @@
-"""The PyPoE command line: one parser, organized by task."""
+"""Resource-first command tree and shared console runner."""
 
 import argparse
 import sys
 import warnings
 from collections.abc import Sequence
 from contextlib import nullcontext, redirect_stdout, suppress
+from functools import partial
 from pathlib import Path
 
 from colorama import colorama_text
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import CommandParser, Completion, Words, output_directory
+from PyPoE.cli.arguments import CommandParser, Completion, output_directory
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import add_data_arguments, parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
@@ -22,29 +23,20 @@ def _start(args: argparse.Namespace) -> int:
     return start(args)
 
 
-def _update(args: argparse.Namespace) -> int:
-    from PyPoE.cli.commands.wiki_update import update
-
-    return update(args)
-
-
-def _site(args: argparse.Namespace) -> int:
-    from PyPoE.wiki.poe2.site import site_command
-
-    return site_command(args)
-
-
 def _parser() -> CommandParser:
-    from PyPoE.cli.commands.settings import add_settings
+    from PyPoE.cli.commands import data, export
+    from PyPoE.cli.commands.settings import add_config
+    from PyPoE.cli.commands.unique import add_unique
 
     parser = CommandParser(
         prog="pypoe",
         description="Read Path of Exile game data and prepare wiki edits.",
         epilog=(
             "First time? Run pypoe start for a guided draft.\n\nTry it offline:\n"
-            "  pypoe export unique Widowhail\n"
-            "  pypoe data tables Item\n\n"
-            "Run pypoe help COMMAND or pypoe COMMAND --help for examples."
+            "  pypoe unique find hail\n"
+            "  pypoe unique export Widowhail\n"
+            "  pypoe table find Item\n\n"
+            "Run pypoe help RESOURCE ACTION for examples."
         ),
     )
     parser.add_argument(
@@ -61,7 +53,21 @@ def _parser() -> CommandParser:
         metavar="SHELL",
         help="Print completions for %(choices)s",
     )
-    commands = parser.commands("task")
+    commands = parser.commands(
+        "task",
+        groups={
+            "Get started": ("start", "config"),
+            "Find and export": ("unique", "item", "gem", "table"),
+            "Other exports": (
+                *[kind for kind in export.SELECTORS if kind != "item"],
+                "map",
+                "module",
+                "batch",
+            ),
+            "Game data": ("build", "schema"),
+            "Wiki review and publishing": ("wiki", "site", "release"),
+        },
+    )
     start = commands.add_parser(
         "start",
         help="Make a wiki draft step by step",
@@ -70,56 +76,57 @@ def _parser() -> CommandParser:
     )
     add_data_arguments(start)
     start.set_defaults(func=_start)
-    commands.add_parser(
-        "export",
-        configure=_exports,
-        help="Export tables, wiki pages or Lua modules locally",
-        description="Write to stdout or save with -o. No wiki edits. For PoE 2 gems, use pypoe gem export.",
-        epilog=(
-            'Examples:\n  pypoe export item "Crude Bow"\n'
-            "  pypoe export table ItemClasses BaseItemTypes -o tables.json\n"
-            "  pypoe export unique Widowhail"
-        ),
-    )
-    commands.add_parser(
-        "data",
-        configure=_data,
-        help="Find names and tables or download game data",
-        description="Search offline, download a client build or generate a schema.",
-        epilog=(
-            "Examples:\n  pypoe data uniques hail\n  pypoe data items bow\n  pypoe data gems ice\n  pypoe data tables Item\n"
-            f"  pypoe data download {DEFAULT_BUILD.value} --table ItemClasses\n"
-            "  pypoe export table ItemClasses"
-        ),
-    )
+    add_config(commands)
+    add_unique(commands)
+    for kind, (summary, _, _) in export.SELECTORS.items():
+        commands.add_parser(kind, help=summary, configure=partial(_local, kind))
+    for kind, summary in (
+        ("table", "Look up table names or export DAT records"),
+        ("map", "Maps, map series and atlas nodes (PoE 1)"),
+        ("module", "Named wiki Lua modules"),
+        ("batch", "Local PoE 2 release export suite"),
+    ):
+        commands.add_parser(kind, help=summary, configure=partial(_local, kind))
     commands.add_parser(
         "gem",
         configure=_gems,
-        help="Export, inspect or check PoE 2 gems",
-        description=f"Use a local PoE 2 build. Download the default build with\n  pypoe data download {DEFAULT_BUILD.value}",
-        epilog='Examples:\n  pypoe gem check -o audit.json\n  pypoe gem inspect "Ice Nova"\n  pypoe gem export "Ice Nova" -o ice-nova',
+        help="Find, export, package or check PoE 2 gems",
+        description=f"Use a local PoE 2 build. To download the default build:\n  pypoe build download --patch {DEFAULT_BUILD.value}",
+        epilog='Examples:\n  pypoe gem find ice\n  pypoe gem export "Ice Nova"\n  pypoe gem inspect "Ice Nova"\n  pypoe gem check --format json -o audit.json',
+    )
+    data.add_build(commands)
+    data.add_schema(commands)
+    commands.add_parser(
+        "wiki",
+        configure=_wiki,
+        help="Preview or apply an item plan, or audit the wiki",
+        description="Only apply can write to the wiki. It checks the original revisions before signing in.",
+        epilog='Examples:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"\n  pypoe wiki audit --live --output-dir audit',
     )
     commands.add_parser(
-        "update",
-        configure=_updates,
-        help="Preview changes to PoE2Wiki or publish edits",
-        description="Preview changes without signing in. Only publish FILE and run --publish write to PoE2Wiki.",
-        epilog='Examples:\n  pypoe update preview "Crude Bow" -o edits.json\n  pypoe update run --only gems\n  pypoe update audit -o audit',
+        "site",
+        configure=_site,
+        help="Export the wiki modules, templates and CSS",
+        epilog="Example:\n  pypoe site export --output-dir readers",
     )
-    add_settings(commands)
+    commands.add_parser(
+        "release",
+        configure=_release,
+        help="Compare a build or publish a fresh, scoped comparison",
+        description="Preview writes local reports. Publish performs a new live comparison and can edit pages. Preview reports are not approval files.",
+        epilog="Examples:\n  pypoe release preview --live --topic gem\n  pypoe release preview --wiki-snapshot pages.jsonl.gz --topic todo",
+    )
     return parser
 
 
-def _exports(export: CommandParser) -> None:
-    from PyPoE.cli.commands.export import add_exports
+def _local(kind: str, resource: CommandParser) -> None:
+    from PyPoE.cli.commands.data import add_find
+    from PyPoE.cli.commands.export import add_export
 
-    add_exports(export.commands())
-
-
-def _data(data: CommandParser) -> None:
-    from PyPoE.cli.commands.data import add_data_commands
-
-    add_data_commands(data.commands())
+    actions = resource.commands("action")
+    if kind in {"item", "table"}:
+        add_find(actions, kind)
+    add_export(actions, kind)
 
 
 def _gem_check(task: CommandParser) -> None:
@@ -128,18 +135,25 @@ def _gem_check(task: CommandParser) -> None:
     add_arguments(task)
 
 
-def _gem_export(task: CommandParser) -> None:
+def _gem_export(task: CommandParser, *, package: bool) -> None:
     from PyPoE.cli.commands.gem_package import add_arguments
 
-    add_arguments(task)
+    add_arguments(task, package=package)
 
 
 def _gems(gem: CommandParser) -> None:
     from PyPoE.cli.commands import gem_review
+    from PyPoE.cli.commands.data import add_find
 
-    tasks = gem.commands()
-    for name, configure, help_text, example in (
-        ("check", _gem_check, "Check every gem against the game data", "check -o audit.json"),
+    actions = gem.commands("action")
+    add_find(actions, "gem")
+    for name, configure, summary, example in (
+        (
+            "check",
+            _gem_check,
+            "Check every gem against game data",
+            "check --format json -o audit.json",
+        ),
         (
             "inspect",
             gem_review.add_arguments,
@@ -148,36 +162,59 @@ def _gems(gem: CommandParser) -> None:
         ),
         (
             "export",
-            _gem_export,
-            "Print or save an infobox, optionally with artwork",
-            'export "Ice Nova"\n  pypoe gem export "Ice Nova" --text ice-nova.wiki\n  pypoe gem export "Ice Nova" -o ice-nova',
+            partial(_gem_export, package=False),
+            "Print or save a gem infobox",
+            'export -o ice.wiki "Ice Nova"',
+        ),
+        (
+            "package",
+            partial(_gem_export, package=True),
+            "Save an infobox and artwork in a new directory",
+            'package --output-dir ice "Ice Nova"',
         ),
     ):
-        task = tasks.add_parser(
+        task = actions.add_parser(
             name,
             configure=configure,
-            help=help_text,
-            description=help_text,
+            help=summary,
+            description=summary,
             epilog=f"Example:\n  pypoe gem {example}",
         )
         if name != "check":
-            task.add_argument(
-                "gem",
-                action=Words,
-                nargs="+",
-                metavar="NAME_OR_ID",
-                help="Gem name or base metadata ID",
+            selection = task.add_mutually_exclusive_group(required=True)
+            selection.add_argument(
+                "gem", nargs="?", metavar="NAME", help="One exact gem name (quote spaces)"
             )
-        task.add_argument(
-            "--patch",
-            type=parse_patch,
-            default=DEFAULT_BUILD,
-            metavar="BUILD",
-            help=f"Exact client build (default: {DEFAULT_BUILD.value})",
-        )
-        task.add_argument(
-            "--data-dir", metavar="DIR", help="Read this build from a local game folder"
-        )
+            selection.add_argument(
+                "--id", dest="gem_id", metavar="ID", help="Exact base metadata ID"
+            )
+        add_data_arguments(task)
+
+
+def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
+    if args.action == "find":
+        return
+    if args.action == "check":
+        if args.fail_on_change and args.baseline is None:
+            task.error("--fail-on-change requires --baseline")
+        return
+    if args.action == "inspect" and args.base_revision is not None:
+        if args.article is None:
+            task.error("--base-revision requires --article")
+        if args.base_revision <= 0:
+            task.error("--base-revision must be positive")
+    if args.gem_id is not None:
+        if not args.gem_id.startswith("Metadata/"):
+            task.error("--id needs the exact Metadata/... identifier.")
+        args.gem = args.gem_id
+    elif not args.gem or not args.gem.strip() or args.gem.casefold().startswith("metadata/"):
+        task.error("Give one gem name or use --id Metadata/… for an exact game ID.")
+
+
+def _update(args: argparse.Namespace) -> int:
+    from PyPoE.cli.commands.wiki_update import update
+
+    return update(args)
 
 
 def _audit(args: argparse.Namespace) -> int:
@@ -186,108 +223,123 @@ def _audit(args: argparse.Namespace) -> int:
     return audit_command(args)
 
 
-def _release(task: CommandParser) -> None:
-    from PyPoE.cli.commands.wiki_release import add_arguments
-
-    add_arguments(task)
-
-
-def _updates(update: CommandParser) -> None:
-    actions = update.commands()
+def _wiki(wiki: CommandParser) -> None:
+    actions = wiki.commands("action")
     preview = actions.add_parser(
         "preview",
-        help="Preview changes to existing articles",
-        description="Compare existing Item articles with game data. Downloads missing data and shows a diff without signing in.",
-        epilog='Example:\n  pypoe update preview "Crude Bow" -o edits.json',
+        help="Compare existing Item articles without editing",
+        description="Read live wiki pages and compare with local game data. Save a plan only when requested.",
+        epilog='Example:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"',
     )
+    preview.add_argument("--live", action="store_true", required=True, help="Read the live wiki")
     preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
     preview.add_argument(
         "--patch",
         type=parse_patch,
         default=DEFAULT_BUILD,
         metavar="BUILD",
-        help=f"Exact PoE 2 build (default: {DEFAULT_BUILD.value})",
+        help=f"Local PoE 2 build (default: {DEFAULT_BUILD.value})",
     )
     preview.add_argument(
-        "--field",
-        action="append",
-        metavar="NAME",
-        help="Limit changes to an Item field (repeatable)",
+        "--field", action="append", metavar="NAME", help="Select an Item field (repeatable)"
     )
     preview.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="FILE",
-        help="Save a plan to a new file for review and publication",
+        "--save-plan", dest="output", type=Path, metavar="FILE", help="Save a new review plan"
     )
     preview.set_defaults(func=_update, plan=None)
-    publish = actions.add_parser(
-        "publish",
-        help="Publish a reviewed plan",
-        description="Apply a reviewed plan to PoE2Wiki. Checks the original revisions before signing in.",
-        epilog="Example:\n  pypoe update publish edits.json",
+    apply = actions.add_parser(
+        "apply",
+        help="Apply a reviewed item plan to the live wiki",
+        description="Recheck the original revisions before signing in. Release reports are not item plans.",
     )
-    publish.add_argument(
-        "plan", type=Path, metavar="FILE", help="Reviewed plan from update preview -o FILE"
+    apply.add_argument(
+        "plan", type=Path, metavar="FILE", help="Reviewed plan from wiki preview --save-plan"
     )
-    publish.add_argument(
+    apply.add_argument(
         "--no-input", action="store_true", help="Require credentials from the environment"
     )
-    publish.set_defaults(func=_update)
+    apply.set_defaults(func=_update, live=True)
     audit = actions.add_parser(
         "audit",
         help="Find missing fields, requested pages and editor notes",
         description="Read live wiki content or a saved snapshot without a login or game installation.",
-        epilog="Example:\n  pypoe update audit -o audit",
+        epilog="Example:\n  pypoe wiki audit --live --output-dir audit",
+    )
+    source = audit.add_mutually_exclusive_group(required=True)
+    source.add_argument("--live", action="store_true", help="Read the live wiki")
+    source.add_argument(
+        "--wiki-snapshot",
+        dest="snapshot",
+        type=Path,
+        metavar="FILE",
+        help="Read pages.jsonl.gz offline",
     )
     audit.add_argument(
-        "-o",
-        "--output",
+        "--output-dir",
+        dest="output",
         type=output_directory,
         default=Path("poe2wiki-audit"),
         metavar="DIR",
         help="Empty report directory (default: %(default)s)",
     )
     audit.add_argument(
-        "--snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Read pages.jsonl.gz from an earlier audit offline",
-    )
-    audit.add_argument(
-        "--cache",
+        "--cache-file",
+        dest="cache",
         type=Path,
         default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
         metavar="FILE",
-        help="Keep fetched revisions for incremental refreshes and interrupted imports",
+        help="Store live revisions for faster refreshes",
     )
     audit.set_defaults(func=_audit)
-    actions.add_parser(
-        "run",
-        configure=_release,
-        help="Compare a build with the wiki and prepare or apply a release",
-        description="Compare game data with PoE2Wiki. Downloads missing data and previews changes by default.",
-        epilog="Preview examples:\n  pypoe update run --only gems\n  pypoe update run --only items mods --create",
+
+
+def _site(site: CommandParser) -> None:
+    task = site.commands("action").add_parser(
+        "export",
+        help="Extract the reader kit in install order",
+        description="Save the PoE2Wiki reader kit. Never publishes.",
+        epilog="Example:\n  pypoe site export --output-dir site",
     )
-    site = actions.add_parser(
-        "site",
-        help="Extract the wiki modules, template wrappers and CSS",
-        description="Write the PoE2Wiki reader kit in install order. Never publishes.",
-        epilog="Example:\n  pypoe update site -o site",
-    )
-    site.add_argument(
-        "-o",
-        "--output",
+    task.add_argument(
+        "--output-dir",
+        dest="output",
         type=output_directory,
         default=Path("poe2wiki-site"),
         metavar="DIR",
         help="Empty destination directory (default: %(default)s)",
     )
-    site.add_argument(
-        "--check", action="store_true", help="Include diffs against live wiki revisions"
+    task.add_argument(
+        "--live", action="store_true", help="Include diffs against live wiki revisions"
     )
-    site.set_defaults(func=_site)
+    task.set_defaults(func=_export_site)
+
+
+def _export_site(args: argparse.Namespace) -> int:
+    from PyPoE.wiki.poe2.site import site_command
+
+    return site_command(args)
+
+
+def _release(resource: CommandParser) -> None:
+    actions = resource.commands("action")
+    actions.add_parser(
+        "preview",
+        configure=partial(_configure_release, publish=False),
+        help="Compare with a saved snapshot or the live wiki",
+        epilog="Example:\n  pypoe release preview --live --topic gem",
+    )
+    actions.add_parser(
+        "publish",
+        configure=partial(_configure_release, publish=True),
+        help="Compare again and submit eligible live edits",
+        description="Requires a build, explicit scope and submission limit. Does not replay a preview.",
+    )
+
+
+def _configure_release(task: CommandParser, *, publish: bool) -> None:
+    from PyPoE.cli.commands.wiki_release import add_arguments
+
+    add_arguments(task, publish=publish)
 
 
 def main_cli(argv: Sequence[str] | None = None) -> int:
@@ -316,7 +368,7 @@ def _execute(argv: Sequence[str]) -> int:
         parser.show_help(argv[1:])
         return 0
     args, unknown = parser.parse_known_args(
-        argv, argparse.Namespace(config=None, debug=False, quiet=False, mem=None)
+        argv, argparse.Namespace(config=None, debug=False, quiet=False, offline=False, mem=None)
     )
 
     task = args.command_parser
@@ -330,8 +382,26 @@ def _execute(argv: Sequence[str]) -> int:
         task.print_help()
         return 0
 
+    if args.offline and (
+        getattr(args, "live", False)
+        or getattr(args, "allow_download", False)
+        or getattr(args, "upstream", False)
+        or (args.task == "schema" and "://" in (args.source or ""))
+    ):
+        task.error("This operation needs network access and cannot run with --offline.")
+    if getattr(args, "game", None) == 1 and getattr(args, "data_dir", None) and args.patch:
+        task.error("For PoE 1, use --patch or --data-dir, not both.")
+    if args.task == "gem":
+        _validate_gem(task, args)
+
     def prepare() -> None:
-        if getattr(args, "needs_config", False):
+        explicit_table = (
+            args.task == "table"
+            and getattr(args, "data_dir", None)
+            and args.language
+            and args.config is None
+        )
+        if getattr(args, "needs_config", False) and not explicit_table:
             from PyPoE.support.settings import config
 
             config.load(args.config)
@@ -342,7 +412,9 @@ def _execute(argv: Sequence[str]) -> int:
         redirect_stdout(sys.stdout) if getattr(args, "format", None) == "json" else nullcontext()
     )
     with colorama_text(), output, warnings.catch_warnings():
-        if not args.debug and args.task in {"export", "gem", "update"}:
+        if not args.debug and (
+            getattr(args, "action", None) == "export" or args.task in {"gem", "wiki", "release"}
+        ):
             from PyPoE.game.formats.translations import (
                 DuplicateIdentifierWarning,
                 PartialTagMatchWarning,

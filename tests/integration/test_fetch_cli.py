@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import shlex
 import struct
@@ -74,10 +75,38 @@ def fetch_fixture(tmp_path, monkeypatch):
 
     monkeypatch.setattr(fetch, "download", download)
 
-    def run(*extra, cache=tmp_path):
-        return main_cli(["data", "download", "0.0.0", "--cache", str(cache), *extra])
+    def run(*extra, cache=tmp_path, verify=False):
+        return main_cli(
+            [
+                "build",
+                "verify" if verify else "download",
+                "--patch",
+                "0.0.0",
+                "--cache-dir",
+                str(cache),
+                *extra,
+            ]
+        )
 
     return run, tmp_path / "0.0.0", calls, downloads
+
+
+@pytest.mark.parametrize(("answer", "draft"), [("\n-\n", "{{Item|Crude Bow}}\n"), ("q\n", "")])
+def test_guide_download_summary_never_prefixes_a_draft(
+    fetch_fixture, exporter_cli, monkeypatch, answer, draft
+):
+    # Run a real nested download against the tiny in-memory bundle. Only the
+    # name lookup and infobox renderer need more data than this bundle has.
+    _, _, calls, _ = fetch_fixture
+    monkeypatch.setattr("PyPoE.cli.commands.data.available_names", lambda *_: {"Crude Bow"})
+    monkeypatch.setattr("PyPoE.cli.commands.export._pages", lambda _: print("{{Item|Crude Bow}}"))
+    monkeypatch.setattr("sys.stdin", io.StringIO("2\nyes\n" + answer))
+    result = exporter_cli("start", "--patch", "0.0.0")
+    assert result.returncode == 0, result.stderr
+    assert calls == ["_.index.bin", BUNDLE]
+    assert "cache ready:" in result.stderr and result.stdout == draft
+    standalone = exporter_cli("build", "download", "--patch", "0.0.0", "--force")
+    assert standalone.returncode == 0 and standalone.stdout.startswith("cache ready:")
 
 
 def test_fetch_cache_hit_and_refetch(fetch_fixture):
@@ -96,7 +125,7 @@ def test_fetch_cache_hit_and_refetch(fetch_fixture):
     }
 
     calls.clear()
-    assert run("--table", "ItemClasses", "--check") == 0
+    assert run("--table", "ItemClasses", verify=True) == 0
     assert run("--table", "ItemClasses") == 0
     assert calls == []
 
@@ -111,17 +140,17 @@ def test_check_matches_export_for_cached_fallback_paths(fetch_fixture, exporter_
     calls.clear()
     saved = (root / "manifest.json").read_bytes()
     for name in ("ItemClasses", "itemclasses", TABLE, TABLE.lower()):
-        exported = exporter_cli("export", "table", name, "--data-dir", root)
+        exported = exporter_cli("table", "export", name, "--data-dir", root)
         assert exported.returncode == 0, exported.stderr
-        assert run("--check", "--table", name) == 0, name
+        assert run("--table", name, verify=True) == 0, name
     # This fixture has no other tables or extra files, even for the full check.
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     assert (root / "manifest.json").read_bytes() == saved
     assert not calls
 
 
-@pytest.mark.parametrize("mode", [("--check",), ()], ids=["offline", "reuse"])
-def test_fallback_hit_does_not_certify_an_absent_exact_path(fetch_fixture, mode, capsys):
+@pytest.mark.parametrize("verify", [True, False], ids=["offline", "reuse"])
+def test_fallback_hit_does_not_certify_an_absent_exact_path(fetch_fixture, verify, capsys):
     run, root, calls, _ = fetch_fixture
     assert run("--table", "ItemClasses") == 0
     calls.clear()
@@ -129,7 +158,7 @@ def test_fallback_hit_does_not_certify_an_absent_exact_path(fetch_fixture, mode,
     saved = (root / "manifest.json").read_bytes()
     missing = "Data/Balance/ItemClasses.datc64"
     for extra in ((), ("--table", "ItemClasses")):
-        assert run(*mode, "--table", missing, *extra) == 1
+        assert run("--table", missing, *extra, verify=verify) == 1
         output = capsys.readouterr()
         assert missing in output.err and "not found" in output.err
         assert "cache complete" not in output.out
@@ -144,8 +173,8 @@ def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(fetch_fixtu
     downloads["_.index.bin"] = _single_table_index(fnv1a_64(b"data/itemclasses.dat++"))
     assert run("--table", "ItemClasses") == 0
     calls.clear()
-    assert run("--check", "--table", "ItemClasses") == 0
-    assert run("--check", "--table", "ItemClasses.dat64") == 1
+    assert run("--table", "ItemClasses", verify=True) == 0
+    assert run("--table", "ItemClasses.dat64", verify=True) == 1
     assert not calls
 
 
@@ -176,7 +205,7 @@ def test_check_is_read_only_and_repair_replaces_only_the_bad_file(fetch_fixture,
         return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
     damaged = cache_files()
-    assert run(*args, "--check") == 1
+    assert run(*args, verify=True) == 1
     assert calls == []
     assert cache_files() == damaged
     assert run(*args) == 0
@@ -192,7 +221,7 @@ def test_failed_verification_never_marks_cache_complete(fetch_fixture, capsys):
     assert "is short" in capsys.readouterr().err
     assert not (root / "manifest.json").exists()
     calls.clear()
-    assert run("--table", TABLE, "--check") == 1
+    assert run("--table", TABLE, verify=True) == 1
     assert calls == []
 
 
@@ -218,17 +247,17 @@ def test_single_table_fetch_does_not_sort_the_entire_index(fetch_fixture, monkey
     assert calls == ["_.index.bin", BUNDLE]
     calls.clear()
     # An alternate spelling misses the manifest key and must consult the index.
-    assert run("--table", "itemclasses", "--check") == 0
-    assert run("--table", "NoSuchTable", "--check") == 1
+    assert run("--table", "itemclasses", verify=True) == 0
+    assert run("--table", "NoSuchTable", verify=True) == 1
     build.assert_not_called()
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     build.assert_called_once()
     assert calls == []
 
 
 def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypatch, capsys):
     run, root, calls, _ = fetch_fixture
-    assert run("--check") == 1
+    assert run(verify=True) == 1
     assert "cache incomplete:" in capsys.readouterr().err
     assert calls == []
 
@@ -247,10 +276,10 @@ def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypat
 
     monkeypatch.setattr(fetch, "read_index", track_index)
     calls.clear()
-    assert run("--table", TABLE, "--check") == 0
+    assert run("--table", TABLE, verify=True) == 0
     assert index_reads == []  # Explicit requests can use the manifest alone.
     assert "cache complete:" in capsys.readouterr().out
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     assert index_reads == [root / Index.PATH]
     assert "cache complete:" in capsys.readouterr().out
     assert calls == []
@@ -276,7 +305,7 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
 
     monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
     calls.clear()
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     assert attempts == [False, True]
     assert calls == []
     assert capsys.readouterr().out == f"cache complete: {root} (2 files)\n"
@@ -304,7 +333,7 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path):
 def test_invalid_patch_is_rejected_before_fetching(fetch_fixture, capsys):
     _, _, calls, _ = fetch_fixture
     with pytest.raises(SystemExit) as exc:
-        main_cli(["data", "download", "../invalid", "--table", TABLE])
+        main_cli(["build", "download", "--patch", "../invalid", "--table", TABLE])
     assert exc.value.code == 2
     assert calls == []
     assert "Invalid patch version" in capsys.readouterr().err
@@ -316,12 +345,12 @@ def test_fetch_then_export_from_default_cache(fetch_fixture, tmp_path, monkeypat
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
-    assert main_cli(["data", "download", "0.0.0", "--table", "ItemClasses"]) == 0
+    assert main_cli(["build", "download", "--patch", "0.0.0", "--table", "ItemClasses"]) == 0
     assert calls == ["_.index.bin", BUNDLE]
     output = tmp_path / "out" / "itemclasses.json"
-    assert main_cli(["export", "table", "ItemClasses", "--patch", "0.0.0", "-o", str(output)]) == 0
+    assert main_cli(["table", "export", "ItemClasses", "--patch", "0.0.0", "-o", str(output)]) == 0
     assert json.loads(output.read_text())[0]["filename"] == "ItemClasses.dat"
-    assert main_cli(["data", "download", "0.0.0", "--table", "ItemClasses", "--check"]) == 0
+    assert main_cli(["build", "verify", "--patch", "0.0.0", "--table", "ItemClasses"]) == 0
     assert calls == ["_.index.bin", BUNDLE]
     assert not (tmp_path / ".PyPoE").exists()
 
@@ -383,7 +412,7 @@ def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     index.parent.mkdir()
     index.write_bytes(_single_table_index(fnv1a_64(b"data/balance/iteminherentskills.datc64++")))
 
-    args = ("export", "item", "--data-dir", root, "--quiet")
+    args = ("item", "export", "--data-dir", root, "--quiet")
     good = exporter_cli(*args, "Urn Relic")
     assert good.returncode == 0 and "Metadata/Items/Test/Urn" in good.stdout, good.stderr
 
@@ -402,18 +431,20 @@ def test_bulk_export_stops_before_publishing_a_partial_table_set(
 ):
     root, calls = partial_table_cache
     output = tmp_path / "output"
+    candidate = tmp_path / "candidate"
     options = ()
     if destination == "parquet":
         pytest.importorskip("pyarrow.parquet")
         output.mkdir()
         (output / "ItemClasses.parquet").write_bytes(b"previous export")
-        options = ("--format", "parquet", "-o", output)
+        options = ("--format", "parquet", "--output-dir", candidate)
     elif destination == "json":
         output.write_bytes(b"previous export")
-        options = ("-o", output)
+        options = ("-o", candidate)
 
-    partial = exporter_cli("export", "table", "--data-dir", root, "--quiet", "--all", *options)
+    partial = exporter_cli("table", "export", "--data-dir", root, "--quiet", "--all", *options)
     assert partial.returncode == 1 and not partial.stdout
+    assert not candidate.exists()
     assert STAT_BUNDLE in partial.stderr and "Stats.datc64" in partial.stderr
     assert "--all" in partial.stderr and "by name" in partial.stderr
     assert not calls
@@ -435,9 +466,9 @@ def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
         root = root.rename(root.with_name("relocated"))
     else:
         options = ("--language", "French")
-    result = exporter_cli("export", "table", "--all", "--data-dir", root, *options)
+    result = exporter_cli("table", "export", "--all", "--data-dir", root, *options)
     assert result.returncode == 1 and not result.stdout
-    assert "by name" in result.stderr and "pypoe data download" not in result.stderr
+    assert "by name" in result.stderr and "pypoe build download --patch" not in result.stderr
     assert not calls
 
 
@@ -445,7 +476,7 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     partial_table_cache, exporter_cli
 ):
     root, calls = partial_table_cache
-    args = ("export", "table", "--data-dir", root, "--quiet")
+    args = ("table", "export", "--data-dir", root, "--quiet")
     named = exporter_cli(*args, "ItemClasses")
     assert named.returncode == 0 and not calls
     assert [row["filename"] for row in json.loads(named.stdout)] == ["ItemClasses.dat"]
@@ -455,17 +486,17 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     command = shlex.split(partial.stderr.splitlines()[-1])
     assert command == [
         "pypoe",
-        "data",
-        "download",
+        "build",
+        "verify",
+        "--patch",
         root.name,
-        "--cache",
+        "--cache-dir",
         str(root.parent),
-        "--check",
     ]
     check = exporter_cli(*command[1:])
     assert check.returncode == 1 and not calls
     repair = shlex.split(check.stderr.splitlines()[-1])
-    assert repair == command[:-1]
+    assert repair == [*command[:2], "download", *command[3:]]
     assert exporter_cli(*repair[1:]).returncode == 0
     assert calls == [STAT_BUNDLE]
     complete = exporter_cli(*args, "--all")
@@ -517,12 +548,12 @@ def test_full_cache_verifies_nested_stat_descriptions(nested_cache):
     assert fs.get_file(TABLE) == RAW_DAT
     assert fs.get_file(STAT_FILE) == b"translation"
     calls.clear()
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     (root / "Bundles2" / STAT_BUNDLE).unlink()
     with pytest.raises(OSError, match=r"Bundle .*stats\.bundle\.bin.* is missing"):
         FileSystem(str(root)).get_file(STAT_FILE)
     assert cache_manifest.download_needed(root)
-    assert run("--check") == 1
+    assert run(verify=True) == 1
     assert calls == []
     assert run() == 0
     assert calls == [STAT_BUNDLE]
@@ -557,19 +588,19 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
     assert (
         main_cli(
             [
-                "update",
-                "run",
+                "release",
+                "preview",
                 "--patch",
                 "0.0.0",
                 "--data-dir",
                 str(root),
-                "--snapshot",
+                "--wiki-snapshot",
                 str(saved),
-                "--only",
+                "--topic",
                 "data",
                 "--create",
                 "--install-site",
-                "-o",
+                "--state-dir",
                 str(output),
             ]
         )
@@ -611,13 +642,13 @@ def test_interrupted_download_resumes_only_verified_files(nested_cache, monkeypa
     assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
     assert not list(root.rglob("*.part"))
-    assert run("--check") == 1
+    assert run(verify=True) == 1
 
     monkeypatch.setattr(fetch, "download", download)
     calls.clear()
     assert run() == 0
     assert calls == [BUNDLE]
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     assert not cache_manifest.download_needed(root)
 
 
@@ -630,7 +661,7 @@ def test_failed_force_keeps_the_last_verified_file(retry_cache, damaged):
     assert run("--force") == 1
     assert (root / "manifest.json").read_bytes() == manifest
     assert not list(root.rglob("*.part"))
-    assert run("--check") == 0
+    assert run(verify=True) == 0
     assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
 
 
@@ -666,3 +697,24 @@ def test_download_supports_indexed_names_with_spaces(tmp_path, monkeypatch):
     name = cache_manifest.bundle_path("folders/traditional chinese.bundle.bin")
     fetch.download(f"https://example.org/Bundles2/{name}", tmp_path / name)
     assert (tmp_path / name).read_bytes() == b"payload"
+
+
+def test_latest_failure_does_not_fetch_a_pinned_build(exporter_cli, monkeypatch):
+    def offline(*args, **kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", offline)
+    monkeypatch.setattr(fetch, "fetch", lambda *_: pytest.fail("fallback download"))
+    result = exporter_cli("build", "download", "--latest")
+    assert result.returncode == 1 and "offline" in result.stderr and "--patch" in result.stderr
+
+
+def test_preview_only_verifies_local_game_files(tmp_path, monkeypatch):
+    from PyPoE.cli.commands.wiki_update import _cached_patch
+    from PyPoE.game.source.builds import DEFAULT_BUILD
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(fetch, "download", lambda *_: pytest.fail("unexpected download"))
+    with pytest.raises(ValueError, match="could not be verified"):
+        _cached_patch(DEFAULT_BUILD)
+    assert not list(tmp_path.iterdir())

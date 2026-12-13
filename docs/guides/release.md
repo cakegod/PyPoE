@@ -7,21 +7,22 @@ table, resolve the schema mismatch before publishing.
 
 | Goal | Start with | What can write to the wiki |
 | --- | --- | --- |
-| Review specific base items | `update preview` | `update publish` applies a saved plan |
-| Compare a whole topic, including gems | `update run --only TOPIC` | `update run --publish` makes a fresh comparison and applies eligible edits |
-| Inspect the wiki or its readers | `update audit` or `update site` | Neither command publishes |
+| Review specific base items | `wiki preview --live` | `wiki apply` applies a saved plan |
+| Compare a whole topic, including gems | `release preview --live --topic TOPIC` | `release publish` makes a fresh comparison and applies eligible edits |
+| Inspect the wiki or its readers | `wiki audit` or `site export` | Neither command publishes |
 
 ## Review specific base items
 
 ```sh
-pypoe update preview "Crude Bow" -o edits.json
+pypoe wiki preview --live "Crude Bow" --save-plan edits.json
 ```
 
 This example uses the default build shown by `pypoe gem`. Add `--patch BUILD`
-for another build. Preview reads the live article before downloading missing
-game data. It needs no login and makes no edit. The article requires
+for another build. Download missing game files explicitly with
+`pypoe build download --patch BUILD`. Preview reads the live article and
+checks your local cache. It needs no login and makes no edit. The article requires
 a single `{{Item}}` with a clear metadata ID. Supply more quoted titles for
-a batch. Omit `-o` for a diff alone, or choose a new file to save the plan.
+a batch. Omit `--save-plan` for a diff alone, or choose a new file to save the plan.
 
 Read the proposed changes in the terminal. Lines starting with `-` show the
 current text, lines starting with `+` show its replacement, and unmarked
@@ -31,7 +32,7 @@ include related fields together. Check quality text manually, since the
 numbers may omit an effect. Use the wiki editor for deletions, ambiguous
 articles and changes to prose.
 
-Only after reviewing a plan you created, run `pypoe update publish edits.json`.
+Only after reviewing a plan you created, run `pypoe wiki apply edits.json`.
 This checks the original revisions and content before login, applies the
 saved edits and verifies each save. If someone edited a page, preview it
 again and review the new diff.
@@ -42,7 +43,7 @@ Start with a narrow scope. For gems, [check the build and readers](poe2-skill-re
 before changing articles.
 
 ```sh
-pypoe update run --patch BUILD --only gems -o releases
+pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 ```
 
 Open the run directory printed at the end. Read `report.json` for completion
@@ -52,14 +53,16 @@ and `plan.jsonl` for before and after text. These files record the comparison.
 `plan.jsonl`. Use the saved-plan workflow above when you need approval of
 specific base-item changes.
 
-- Keep `--only` explicit. Omitting it selects all topics. `--create` includes
+- Repeat `--topic` to narrow the comparison. A preview defaults to all topics;
+  publishing requires at least one topic or explicit `--all`. `--create` includes
   new articles and the first table catalog. Updating an existing catalog can
   also create data modules, which must be verified before activation.
-- Inspect reader changes with `pypoe update site --check -o site`. Review the
+- Inspect reader changes with `pypoe site export --live --output-dir site`. Review the
   diffs and installation order in `site.json`. Merge local customizations
   manually. `--install-site` on a release includes missing readers and known
   upstream upgrades.
-- After approval, repeat the scoped run with `--publish --limit 1` for a pilot.
+- Only after approval, use `release publish` with the exact `--patch BUILD`,
+  the same `--state-dir releases` and `--topic gem`, and `--limit 1` for a pilot.
   The limit includes site edits. Check the saved diff, rendered article and
   affected lists or Cargo rows before increasing it. Saves are verified in
   batches. A blocked topic does not prevent other topics from publishing.
@@ -67,13 +70,14 @@ specific base-item changes.
 ## Compare against a saved wiki
 
 ```sh
-pypoe update audit -o audit
-pypoe update run --patch BUILD --data-dir CLIENT_DIR --snapshot audit/pages.jsonl.gz --only items
+pypoe wiki audit --live --output-dir audit
+pypoe release preview --offline --patch BUILD --data-dir CLIENT_DIR --wiki-snapshot audit/pages.jsonl.gz --topic item
 ```
 
 The audit reads the live wiki into an empty directory. See `report.json` and
-`issues.jsonl`. Keep the SQLite cache (`--cache FILE`) for incremental reads
-or recovery after an interrupted import. With the matching local client,
+`issues.jsonl`. Keep the SQLite cache (`--cache-file FILE`) for incremental reads
+or recovery after an interrupted import. Use `wiki audit --wiki-snapshot FILE`
+to inspect a local capture instead of using `--live`. With the matching local client,
 the second command can preview offline. Use one complete capture, not
 concatenated runs. Replay rejects empty files, duplicate titles (including
 space/underscore variants) and repeated positive page IDs. Pages omitted

@@ -187,7 +187,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
     )
     out = tmp_path / "out"
     result = exporter_cli(
-        "export", "all", "--data-dir", tmp_path, "--wiki-titles", snapshot, "-o", out
+        "batch", "export", "--data-dir", tmp_path, "--wiki-titles", snapshot, "--output-dir", out
     )
     assert result.returncode == 0, result.stderr
     manifest = (out / "pages.jsonl").read_text(encoding="utf-8").splitlines()

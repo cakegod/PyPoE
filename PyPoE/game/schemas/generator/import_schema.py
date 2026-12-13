@@ -60,24 +60,28 @@ _ENUMS = {
 
 def add_arguments(parser: ArgumentParser) -> None:
     parser.epilog = f"Example:\n  {parser.prog} schema.json -o poe2.py"
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--upstream", action="store_true", help="Download the latest upstream schema"
+    )
+    source.add_argument(
         "source",
         nargs="?",
         metavar="SOURCE",
-        help="JSON file or HTTP(S) URL (default: latest upstream schema)",
+        help="Local JSON file or HTTP(S) URL",
     )
     parser.add_argument(
         "-o",
         "--output",
         metavar="FILE",
-        required=True,
-        help="Output Python module or - for stdout",
+        default="-",
+        help="Write one new Python module (default: stdout; - also means stdout)",
     )
 
 
 def generate(args: Namespace) -> None:
     target = Path(args.output).expanduser()
-    if target.is_dir():
+    if target != Path("-") and target.is_dir():
         raise ValueError(f"Expected an output file, found a directory: {target}")
     origin = args.source or SCHEMA_URL
     if (
@@ -86,6 +90,8 @@ def generate(args: Namespace) -> None:
         and Path(origin).expanduser().resolve() == target.resolve()
     ):
         raise ValueError("Choose an output file separate from the schema source.")
+    if "://" in origin and target != Path("-") and (target.exists() or target.is_symlink()):
+        raise ValueError(f"{target} already exists. Choose a new file before downloading.")
     data = _read_schema(origin)
     if not isinstance(getattr(data, "tables", None), list):
         raise ValueError(f"{origin}: expected a JSON object with a tables list.")
@@ -93,7 +99,7 @@ def generate(args: Namespace) -> None:
     version = VERSION.POE2 if args.game == 2 else VERSION.GENERATED
     schema = schemas.load(version=version)
     lines = [
-        '"""Generated from poe-tool-dev/dat-schema with pypoe data schema."""',
+        '"""Generated from poe-tool-dev/dat-schema with pypoe schema generate."""',
         "",
         "from PyPoE.game.schemas.fields import Field, Specification, TableSpec, VirtualField",
         "",
@@ -130,7 +136,7 @@ def generate(args: Namespace) -> None:
         print(text, end="")
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_output(target) as temporary:
+    with atomic_output(target, overwrite=False) as temporary:
         temporary.write_text(text, encoding="utf-8")
 
 

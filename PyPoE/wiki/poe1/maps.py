@@ -241,7 +241,7 @@ class MapsParser(ItemsParser):
         matches = self._index_for(self._MAPSERIES_FILE_NAME, column).get(value)
         if not matches:
             raise ValueError(
-                f"Unknown map series {label} {value!r}. List series with 'pypoe export map --kind series'."
+                f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
             )
         if len(matches) > 1:
             if column == "Id":

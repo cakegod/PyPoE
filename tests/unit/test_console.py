@@ -60,7 +60,7 @@ def test_broken_pipe_at_shutdown_has_no_traceback(monkeypatch, capsys, tmp_path)
 
     with monkeypatch.context() as context:
         context.setattr(sys, "stdout", ClosedReader())
-        context.setattr(sys, "argv", ["pypoe", "settings", "get", "language"])
+        context.setattr(sys, "argv", ["pypoe", "config", "get", "language"])
         context.setenv("HOME", str(tmp_path))
         context.setenv("APPDATA", str(tmp_path))
         assert main_cli() == 1

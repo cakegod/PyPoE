@@ -8,7 +8,7 @@ from PyPoE.wiki.selection import ItemSelection
 @pytest.mark.parametrize("game", ["1", "2"])
 def test_item_filter_flags_and_help(game, capsys):
     parser = _parser()
-    command = ["export", "item", "--game", game]
+    command = ["item", "export", "--game", game]
     defaults = parser.parse_args(command)
     assert (defaults.re_name, defaults.re_id, defaults.item_class, defaults.item_class_id) == (
         None,

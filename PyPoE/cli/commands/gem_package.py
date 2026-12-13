@@ -6,9 +6,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PyPoE.cli import gem_cache
-from PyPoE.cli.arguments import file_or_stdout, write_output
+from PyPoE.cli.arguments import (
+    add_destination,
+    file_or_stdout,
+    nonblank,
+    output_directory,
+    write_output,
+)
 from PyPoE.cli.cdn_filesystem import CdnFileSystem
-from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.cli.data_paths import gem_source
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console
@@ -22,38 +28,46 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--effect", metavar="ID", help="Select a granted-effect variant by ID")
-    output = parser.add_mutually_exclusive_group()
-    output.add_argument(
-        "--text",
-        type=Path,
-        metavar="FILE",
-        help="Save just the wikitext offline (default: print it)",
+def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
+    parser.add_argument(
+        "--effect",
+        type=nonblank,
+        metavar="ID",
+        help="Select one exact granted-effect ID (default: all matching variants)",
     )
-    output.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="DIR",
-        help="Save wikitext and art in a new folder. May download missing art.",
-    )
+    if package:
+        parser.add_argument(
+            "--output-dir",
+            type=output_directory,
+            metavar="DIR",
+            required=True,
+            help="Save wikitext and art in a new directory",
+        )
+        parser.add_argument(
+            "--allow-download",
+            action="store_true",
+            help="Download missing artwork bundles from the matching game CDN",
+        )
+        parser.set_defaults(output=None)
+    else:
+        add_destination(parser)
+        parser.set_defaults(output_dir=None, allow_download=False)
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
 
 def export_gem_package(args: argparse.Namespace) -> int:
-    target = file_or_stdout(args.text)
-    output = args.output.expanduser() if args.output and args.output != Path("-") else None
+    target = file_or_stdout(args.output)
+    output = args.output_dir
     if output and (output.exists() or output.is_symlink()):
         raise ValueError(f"Gem package output already exists: {output}")
-    root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
+    root, args.patch = gem_source(args)
     language = get_language()
     version = None
     query = gem_cache.query_key(args.gem, args.effect)
     if not (output or args.data_dir or args.debug):
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
-            write_output(cached, target)
+            write_output(cached, target, overwrite=False)
             return 0
     from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -65,7 +79,9 @@ def export_gem_package(args: argparse.Namespace) -> int:
         context = DataContext(str(root), language, args.patch)
         if output:
             context.file_system = CdnFileSystem(
-                root, temp / "bundles", FetchGame.POE2.cdn_url(args.patch)
+                root,
+                temp / "bundles",
+                FetchGame.POE2.cdn_url(args.patch) if args.allow_download else None,
             )
         args.gem_inventory = True
         args.include_gems = True
@@ -93,7 +109,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         if not output:
             text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
             gem_cache.store(root, version, {query: text})
-            write_output(text, target)
+            write_output(text, target, overwrite=False)
             return 0
         fs = context.file_system
         package = temp / "package"

@@ -4,18 +4,22 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from PyPoE.cli.arguments import (
+    UsageError,
+    add_destination,
     file_or_stdout,
     output_directory,
     page_filename,
     text_output,
     write_output,
 )
-from PyPoE.cli.commands.data import add_game, add_snapshot
+from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console
@@ -27,7 +31,7 @@ if TYPE_CHECKING:
 # The positional terms are always exact in-game names. Other selectors get
 # explicit flags, so a name that happens to look like a row number isn't ambiguous.
 # Each entry provides the CLI help and the lazily imported module and parser.
-_SELECTORS = {
+SELECTORS = {
     "item": ("Base items", "items", "ItemsParser"),
     "skill": ("Skills and granted effects", "skills", "SkillParser"),
     "mod": ("Modifiers", "mods", "ModParser"),
@@ -56,16 +60,8 @@ LUA_POE1 = {
 
 
 def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool = False) -> None:
+    add_destination(parser, directory=True)
     group = parser.add_argument_group("Output")
-    group.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="PATH",
-        help="Save to a file (default: stdout) or use --split for a directory",
-    )
-    group.add_argument("--split", action="store_true", help="Write one file per page with -o DIR")
-
     if not lua:
         group.add_argument(
             "--format", choices=("wikitext", "lua"), help="Output format (default: wikitext)"
@@ -73,7 +69,11 @@ def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool =
     if not images:
         return
     group.add_argument(
-        "--images", type=output_directory, metavar="DIR", help="Extract images under DIR/img"
+        "--images-dir",
+        dest="images",
+        type=output_directory,
+        metavar="DIR",
+        help="Extract images into a new directory",
     )
     group.add_argument(
         "--image-format",
@@ -167,16 +167,17 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         selectors.add_argument("--game-mode", type=_enum_name, help="PoE 1 only, e.g. ruthless")
 
 
-def add_exports(kinds: argparse._SubParsersAction) -> None:
-    for kind, (help_text, _, _) in _SELECTORS.items():
-        command = kinds.add_parser(
-            kind,
-            help=help_text,
+def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
+    if kind in SELECTORS:
+        help_text, _, _ = SELECTORS[kind]
+        command = actions.add_parser(
+            "export",
+            help="Export selected records",
             description=f"{help_text}. Choose names or one selection method.",
             epilog=(
-                'Examples:\n  pypoe export item "Crude Bow"\n  pypoe export item --filter-name ".*Bow$" --split -o bows'
+                'Examples:\n  pypoe item export "Crude Bow"\n  pypoe item export --filter-name ".*Bow$" --output-dir bows'
                 if kind == "item"
-                else f"Example:\n  pypoe export {kind} --rows 0 5"
+                else f"Example:\n  pypoe {kind} export --rows 0 5"
             ),
         )
         _add_selection(command, kind)
@@ -187,24 +188,41 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         add_data_arguments(command, poe1_only=kind in {"mastery", "incursion"})
         _output(command, images=kind not in {"mod", "area", "monster"})
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
+    elif kind == "module":
+        actions.add_parser(
+            "export",
+            configure=_lua,
+            help="Export a named Lua module",
+            epilog="Examples:\n  pypoe module export -o tags.lua tags\n  pypoe module export --output-dir keywords keywords",
+        )
+    elif kind == "map":
+        _add_map(actions)
+    elif kind == "table":
+        _add_table(actions)
+    elif kind == "batch":
+        actions.add_parser(
+            "export",
+            configure=_batch,
+            help="Run the PoE 2 release export suite offline",
+            description="Render PoE 2 wiki pages locally without publishing.",
+            epilog="Example:\n  pypoe batch export --output-dir pages",
+        )
+    else:
+        raise ValueError(f"No export defined for {kind!r}")
 
-    kinds.add_parser(
-        "lua",
-        configure=_lua,
-        help="Wiki Lua modules",
-        epilog="Examples:\n  pypoe export lua tags -o tags.lua\n  pypoe export lua keywords --split -o keywords",
-    )
-    maps = kinds.add_parser(
-        "map",
+
+def _add_map(actions: argparse._SubParsersAction) -> None:
+    maps = actions.add_parser(
+        "export",
         help="Maps, map series and atlas data (PoE 1)",
         description=(
             "Export PoE 1 map items by name or with --all. Use --kind atlas for atlas nodes "
             "or --kind series for the complete series catalogue."
         ),
         epilog=(
-            "Examples:\n  pypoe export map --kind series"
-            "\n  pypoe export map --all --series Mirage"
-            "\n  pypoe export map --kind atlas --series-id Necropolis"
+            "Examples:\n  pypoe map export --kind series"
+            "\n  pypoe map export --all --series Mirage"
+            "\n  pypoe map export --kind atlas --series-id Necropolis"
         ),
     )
     maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
@@ -239,29 +257,13 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     add_data_arguments(maps, poe1_only=True)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
-    unique = kinds.add_parser(
-        "unique",
-        help="Unique items from the bundled PoE 2 snapshot",
-        description="Export PoE 2 uniques offline. Find exact names with pypoe data uniques.",
-        epilog="Example:\n  pypoe export unique Widowhail",
-    )
-    unique.add_argument("name", nargs="*", metavar="NAME", help="Exact unique names")
-    unique.add_argument("--all", action="store_true", help="Export every unique in the snapshot")
-    add_snapshot(unique)
-    _output(unique, images=False)
-    unique.set_defaults(
-        func=_pages,
-        kind="unique",
-        game=2,
-        join_words=True,
-        find_hint="Find names with pypoe data uniques TEXT.",
-    )
 
-    table = kinds.add_parser(
-        "table",
+def _add_table(actions: argparse._SubParsersAction) -> None:
+    table = actions.add_parser(
+        "export",
         help="One or more DAT tables as JSON or Parquet",
-        description="Give one or more table names or use --all. Find names with pypoe data tables.",
-        epilog="Examples:\n  pypoe export table ItemClasses -o items.json\n  pypoe export table ItemClasses --format parquet -o tables",
+        description="Give one or more table names or use --all. Find names with pypoe table find. JSON prints or uses --output FILE. Parquet requires --output-dir DIR.",
+        epilog="Examples:\n  pypoe table export -o items.json ItemClasses\n  pypoe table export --format parquet --output-dir tables ItemClasses",
     )
     table.add_argument(
         "files",
@@ -280,13 +282,7 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
         default="json",
         help="Output format (default: JSON)",
     )
-    table.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        metavar="PATH",
-        help="JSON file (default: stdout) or Parquet directory (required)",
-    )
+    add_destination(table, directory=True)
     table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
     for flag, help_text in (
@@ -300,14 +296,6 @@ def add_exports(kinds: argparse._SubParsersAction) -> None:
     add_game(table)
     add_data_arguments(table)
     table.set_defaults(func=_tables, needs_config=True)
-
-    kinds.add_parser(
-        "all",
-        configure=_batch,
-        help="Run the PoE 2 release export suite offline",
-        description="Render PoE 2 wiki pages locally without publishing.",
-        epilog="Example:\n  pypoe export all -o out",
-    )
 
 
 def _lua(lua: argparse.ArgumentParser) -> None:
@@ -342,9 +330,7 @@ def _batch(parser: argparse.ArgumentParser) -> None:
         "--fail-fast", action="store_true", help="Stop at the first builder or render failure"
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        dest="output_dir",
+        "--output-dir",
         metavar="DIR",
         type=output_directory,
         help="Write pages and a manifest here (default: summary only)",
@@ -363,15 +349,17 @@ def _tables(args: argparse.Namespace) -> int:
     from PyPoE.cli.commands.tables import export_json, export_parquet
 
     if args.all == bool(args.files):
-        raise ValueError("Give one or more table names, or use --all")
+        raise UsageError("Give one or more table names, or use --all")
     args.files = None if args.all else args.files
     if args.format == "parquet":
-        if args.output in (None, Path("-")):
-            raise ValueError("Parquet needs an output directory: -o DIR")
-        args.target = output_directory(args.output)
+        if args.output_dir is None:
+            raise UsageError("Parquet needs a new directory: --output-dir DIR")
         if args.ascii or args.objects or args.compact or args.virtual_fields or args.record_length:
-            raise ValueError("JSON output options cannot be used with Parquet")
+            raise UsageError("JSON output options cannot be used with Parquet")
+        args.target = args.output_dir
         return export_parquet(args)
+    if args.output_dir is not None:
+        raise UsageError("JSON produces one document. Use --output FILE or omit it for stdout.")
     args.target = file_or_stdout(args.output)
     return export_json(args)
 
@@ -379,10 +367,10 @@ def _tables(args: argparse.Namespace) -> int:
 def _selection(args: argparse.Namespace) -> str:
     gem = getattr(args, "gem", None)
     if args.name and (args.id or args.rows or args.all or gem):
-        raise ValueError("Use names or a selection flag, not both")
+        raise UsageError("Use names or a selection flag, not both")
     args.start, args.end = args.rows or (0, None)
     if args.rows and not 0 <= args.start < args.end:
-        raise ValueError("--rows needs 0 <= START < STOP")
+        raise UsageError("--rows needs 0 <= START < STOP")
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
@@ -396,9 +384,9 @@ def _selection(args: argparse.Namespace) -> str:
         )
     ) or (filter_id and args.kind not in {"passive", "mastery"})
     if args.all and (by_filter or filter_id):
-        raise ValueError("Filters select matching records directly; remove --all")
+        raise UsageError("Filters select matching records directly; remove --all")
     if by_filter and (args.name or args.id or args.rows):
-        raise ValueError("These filters cannot be combined with names, --id or --rows")
+        raise UsageError("These filters cannot be combined with names, --id or --rows")
     if by_filter:
         return "by_filter"
     if gem:
@@ -410,7 +398,7 @@ def _selection(args: argparse.Namespace) -> str:
         return "by_name"
     if args.rows or args.all or filter_id:
         return "by_rowid"
-    raise ValueError("Give a name or choose a selection such as --id, --rows or --all")
+    raise UsageError("Give a name or choose a selection such as --id, --rows or --all")
 
 
 def _command(args: argparse.Namespace) -> BuilderCommand:
@@ -421,20 +409,20 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     kind, game = args.kind, args.game
     if kind == "unique" or (kind == "map" and args.map_kind == "item"):
         if bool(args.name) == args.all:
-            raise ValueError(f"Give one or more {kind} names, or use --all")
+            raise UsageError(f"Give one or more {kind} names, or use --all")
     if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
         return BuilderCommand(UniquesParser, UniquesParser.all)
     if game == 2 and kind == "skill" and args.gem:
-        raise ValueError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
+        raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
         from PyPoE.wiki.poe2.lua import MODULES
 
         modules = LUA_POE1 if game == 1 else MODULES
         if args.module not in modules:
             other = 1 if game == 2 else 2
-            raise ValueError(f"Lua module {args.module!r} is only available with --game {other}.")
+            raise UsageError(f"Lua module {args.module!r} is only available with --game {other}.")
         if game == 2:
             builder = MODULES[args.module]
             return BuilderCommand(builder, builder.main)
@@ -442,13 +430,13 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     elif kind == "map":
         if args.map_kind != "item":
             if args.format:
-                raise ValueError("--format only applies to map items")
+                raise UsageError("--format only applies to map items")
             if args.name or args.all:
-                raise ValueError("Map names and --all are only accepted when exporting map items")
+                raise UsageError("Map names and --all are only accepted when exporting map items")
         if args.map_kind == "series" and (
             args.map_series is not None or args.map_series_id is not None
         ):
-            raise ValueError(
+            raise UsageError(
                 "--kind series exports the complete catalogue. "
                 "Use --series or --series-id with map items or --kind atlas."
             )
@@ -459,7 +447,7 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
             "atlas": "export_atlas_nodes",
         }[args.map_kind]
     else:
-        _, module, cls = _SELECTORS[kind]
+        _, module, cls = SELECTORS[kind]
         if kind == "passive" and getattr(args, "alternate", False):
             cls = "AlternatePassiveSkillParser"
         action = _selection(args)
@@ -473,9 +461,9 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
             if value := getattr(args, field):
                 allowed = getattr(limits, enum, None) if game == 1 or field != "game_mode" else None
                 if allowed is None:
-                    raise ValueError(f"--{field.replace('_', '-')} is not available for PoE {game}")
+                    raise UsageError(f"--{field.replace('_', '-')} is not available for PoE {game}")
                 if value not in allowed.__members__:
-                    raise ValueError(
+                    raise UsageError(
                         f"Invalid --{field.replace('_', '-')}: {value!r}. Choose from {', '.join(allowed.__members__)}"
                     )
     cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), cls)
@@ -503,7 +491,32 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
             raise ValueError("Choose an output file separate from the unique snapshot.")
 
 
-def _pages(args: argparse.Namespace, *, overwrite: bool = True) -> int:
+@contextmanager
+def _image_workspace(directory: Path | None, target: Path | None) -> Generator[str]:
+    """The builders write to workspace/img. Publish completed artwork to DIR."""
+    if directory is None:
+        yield "."
+        return
+    if target is not None:
+        images, pages = directory.resolve(), target.resolve()
+        if images.is_relative_to(pages) or pages.is_relative_to(images):
+            raise UsageError("Choose a separate --images-dir for artwork.")
+        if target.exists() or target.is_symlink():
+            raise ValueError(f"{target} already exists. Choose a new destination.")
+    if directory.exists() or directory.is_symlink():
+        raise ValueError(f"{directory} already exists. Choose a new --images-dir.")
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
+        yield temp
+        staged = Path(temp, "img")
+        if staged.is_dir():
+            if directory.exists() or directory.is_symlink():
+                raise ValueError(f"{directory} already exists. Choose a new --images-dir.")
+            staged.rename(directory)
+            console(f"Saved artwork in {directory}")
+
+
+def _pages(args: argparse.Namespace) -> int:
     snapshots = set()
     if args.kind == "unique":
         from PyPoE.wiki.poe2.uniques import DATA_FILE
@@ -511,22 +524,16 @@ def _pages(args: argparse.Namespace, *, overwrite: bool = True) -> int:
         snapshots.add(DATA_FILE.resolve())
         if args.unique_file is not None:
             snapshots.add(args.unique_file.expanduser().resolve())
-    if args.split:
-        if args.output in (None, Path("-")):
-            raise ValueError("--split needs a directory: -o DIR")
-        args.output = output_directory(args.output)
-    else:
-        args.output = file_or_stdout(args.output)
-        _protect_snapshots(args.output, snapshots)
-    if not overwrite and args.output and (args.output.exists() or args.output.is_symlink()):
-        raise ValueError(f"{args.output} already exists. Choose a new destination.")
+    split = args.output_dir is not None
+    target = args.output_dir if split else file_or_stdout(args.output)
+    _protect_snapshots(target, snapshots)
     command = _command(args)
     image_dir = getattr(args, "images", None)
     image_format = getattr(args, "image_format", None)
     if image_format and not image_dir:
-        raise ValueError("--image-format requires --images DIR")
+        raise UsageError("--image-format requires --images-dir DIR")
     if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
-        raise ValueError("Use an image format such as png, dds or md5sum")
+        raise UsageError("Use an image format such as png, dds or md5sum")
     args.store_images = image_dir is not None
     args.convert_images = (
         (image_format if image_format == "md5sum" else "." + image_format)
@@ -540,51 +547,52 @@ def _pages(args: argparse.Namespace, *, overwrite: bool = True) -> int:
     args.include_gems = args.game == 1
     args.exclude_gems = args.kind == "item" and args.game == 2
     args.english_file_link = getattr(args, "english_file_link", True)
-    workspace = str(image_dir.expanduser()) if image_dir is not None else "."
     if args.game == 1:
         args.data_root = str(
             resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch)
         )
-    source = command.open(workspace, args)
-    pages = command.build(source, args)
-    if not pages:
-        if args.exclude_gems:
-            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
-        raise ValueError(
-            "No matching export. Check the in-game or snapshot spelling and your filters."
-        )
-    if (lua_records or args.kind == "lua") and len(pages) > 1 and not args.split:
-        destination = "--split -o DIR" if overwrite else "--output-dir DIR"
-        raise ValueError(f"This export produces multiple Lua modules. Use {destination}.")
-    if args.split:
+    elif args.kind != "unique":
+        # The builder's workspace is an image destination, never a data source.
+        args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
+    with _image_workspace(image_dir, target) as workspace:
+        source = command.open(workspace, args)
+        pages = command.build(source, args)
+        if not pages:
+            if args.exclude_gems:
+                raise ValueError(
+                    "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
+                )
+            raise ValueError(
+                "No matching export. Check the in-game or snapshot spelling and your filters."
+            )
+        if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
+            raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
+        if target and (target.exists() or target.is_symlink()):
+            raise ValueError(f"{target} already exists. Choose a new destination.")
+        rendered = list(_render(pages))
         files = {}
-        for index, (filename, text) in enumerate(_render(pages), 1):
-            name = page_filename(filename, f"page-{index}.wiki")
-            if lua_records:
-                name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
-            key = name.casefold()
-            if key in files:
-                raise ValueError(f"Multiple pages map to {name!r}; export them separately")
-            # Check every final filename before replacing the first draft.
-            target = args.output / name
-            _protect_snapshots(target, snapshots)
-            if target.is_dir():
-                raise ValueError(f"Expected an output file, found a directory: {target}")
-            files[key] = (target, text)
-        if not overwrite:
-            args.output.mkdir(parents=True, exist_ok=False)
+        if split:
+            for index, (filename, text) in enumerate(rendered, 1):
+                name = page_filename(filename, f"page-{index}.wiki")
+                if lua_records:
+                    name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
+                key = name.casefold()
+                if key in files:
+                    raise ValueError(f"Multiple pages map to {name!r}; export them separately")
+                # Render and check every final filename before creating the directory.
+                files[key] = (args.output_dir / name, text)
+    if split:
+        args.output_dir.mkdir(parents=True, exist_ok=False)
         try:
             for target, text in files.values():
-                with text_output(target, overwrite=overwrite) as stream:
+                with text_output(target, overwrite=False) as stream:
                     stream.write(text)
         except (OSError, ValueError, KeyboardInterrupt):
             from PyPoE.support.diagnostics import Msg
 
-            console(f"Export incomplete. Check files in {args.output}.", msg=Msg.error)
+            console(f"Export incomplete. Check files in {args.output_dir}.", msg=Msg.error)
             raise
-        console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output}")
+        console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output_dir}")
     else:
-        write_output(
-            (text.rstrip("\n") for _, text in _render(pages)), args.output, overwrite=overwrite
-        )
+        write_output((text.rstrip("\n") for _, text in rendered), target, overwrite=False)
     return 0

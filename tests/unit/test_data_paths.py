@@ -1,3 +1,5 @@
+import pytest
+
 from PyPoE.game.source import discovery, fetch
 from PyPoE.game.storage.bundle import Index
 
@@ -23,17 +25,14 @@ def test_latest_build_reads_current_json(monkeypatch):
     assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
 
 
-def test_latest_build_falls_back_to_the_same_game(monkeypatch, capsys):
+def test_explicit_latest_does_not_substitute_a_different_build(monkeypatch):
     def offline(*args, **kwargs):
         raise OSError("offline")
 
     monkeypatch.setattr(fetch.urllib.request, "urlopen", offline)
-    assert fetch.latest_build(fetch.FetchGame.POE2) == discovery.DEFAULT_BUILD
-    assert fetch.latest_build(fetch.FetchGame.POE1) == discovery.DEFAULT_BUILD_POE1
-    warnings = capsys.readouterr().err
-    assert "offline" in warnings
-    assert discovery.DEFAULT_BUILD.value in warnings
-    assert discovery.DEFAULT_BUILD_POE1.value in warnings
+    for game in fetch.FetchGame:
+        with pytest.raises(RuntimeError, match=r"offline.*--patch BUILD"):
+            fetch.latest_build(game)
 
 
 def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch):

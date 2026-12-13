@@ -1,10 +1,13 @@
+import json
+from io import BytesIO
 from unittest.mock import Mock, call
+from urllib.parse import quote_plus
 
 import pytest
 import requests
 
 from PyPoE.wiki.poe2.publishing import update_api
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, WikiRefusal
 
 
 def page(title, number):
@@ -41,7 +44,18 @@ def test_batch_resolves_normalizations_redirects_and_missing_targets(monkeypatch
     assert result["Other"] == Snapshot("Other", 2, 12, "Text Other", "now")
     assert result["Missing"] == Snapshot("Missing", 0, 0, "", "now")
     assert result["Broken"] is result["Loop"] is result["Alias"] is None
-    assert request.call_args.kwargs["titles"] == "Other|a_gem|Old|Alias|Broken|Loop|Missing"
+    assert request.call_args_list == [
+        call(
+            "GET",
+            action="query",
+            titles="Other|a_gem|Old|Alias|Broken|Loop|Missing",
+            redirects=1,
+            prop="revisions",
+            rvprop="ids|content|contentmodel|timestamp",
+            rvslots="main",
+            curtimestamp=1,
+        )
+    ]
 
 
 def test_api_respects_anonymous_query_limit(monkeypatch):
@@ -57,18 +71,38 @@ def test_api_respects_anonymous_query_limit(monkeypatch):
 
     request = Mock(side_effect=query)
     monkeypatch.setattr(api, "_request", request)
-    result = api.snapshots(str(i) for i in range(1, 103))
-    assert len(result) == 102 and result["52"] == Snapshot("52", 52, 62, "Text 52", "now")
-    assert request.call_count == 3
+    names = [str(i) for i in range(1, 103)]
+    result = api.snapshots(iter(names))
+    assert result == {t: Snapshot(t, int(t), int(t) + 10, "Text " + t, "now") for t in names}
+    assert [c.kwargs["titles"].split("|") for c in request.call_args_list] == [
+        names[:50],
+        names[50:100],
+        names[100:],
+    ]
 
 
-def test_snapshot_reads_bound_url_size_and_require_complete_responses(monkeypatch):
+def test_snapshot_batches_bound_percent_encoded_url_size(monkeypatch):
     api = WikiAPI()
-    request = Mock(return_value={"curtimestamp": "now", "query": {"pages": []}})
+    names = ["冰" * 60 + str(i) for i in range(25)]
+    request = Mock(
+        side_effect=lambda _method, **params: {
+            "curtimestamp": "now",
+            "query": {"pages": [page(t, names.index(t) + 1) for t in params["titles"].split("|")]},
+        }
+    )
     monkeypatch.setattr(api, "_request", request)
-    with pytest.raises(ValueError, match="Incomplete wiki response"):
-        api.snapshots("冰" * 60 + str(i) for i in range(25))
-    assert 1 < len(request.call_args.kwargs["titles"].split("|")) < 25
+    assert list(api.snapshots(names)) == names
+    encoded = [quote_plus(c.kwargs["titles"]) for c in request.call_args_list]
+    assert 1 < len(encoded) < len(names)
+    assert max(map(len, encoded)) <= 6000
+
+
+def test_snapshot_does_not_infer_missing_from_an_incomplete_response(monkeypatch):
+    api = WikiAPI()
+    request = Mock(return_value={"curtimestamp": "now", "query": {"pages": [page("Present", 2)]}})
+    monkeypatch.setattr(api, "_request", request)
+    with pytest.raises(ValueError, match="Incomplete wiki response for 'Not returned'"):
+        api.snapshots(["Present", "Not returned"])
 
 
 def test_wanted_reports_follow_querypage_continuation(monkeypatch):
@@ -101,45 +135,153 @@ def test_list_continuation_includes_empty_responses(monkeypatch):
     )
 
 
-def test_save_missing_page_cannot_overwrite_a_concurrent_creation(monkeypatch):
+def response(body=None, *, status=200, headers=None):
+    reply = requests.Response()
+    reply.status_code = status
+    reply.headers.update(headers or {})
+    reply.raw = BytesIO(json.dumps(body).encode("utf-8"))
+    return reply
+
+
+@pytest.mark.parametrize(
+    ("base", "bot", "target"),
+    [
+        pytest.param(
+            Snapshot("New", 0, 0, "", "start"),
+            True,
+            {"title": "New", "createonly": 1, "contentmodel": "wikitext", "bot": 1},
+            id="new-article-create-only",
+        ),
+        pytest.param(
+            Snapshot("New module", 0, 0, "", "start", 828, "Scribunto"),
+            True,
+            {"title": "New module", "createonly": 1, "contentmodel": "Scribunto", "bot": 1},
+            id="new-module-create-only",
+        ),
+        pytest.param(
+            Snapshot("Moved title", 15, 41, "old", "start", modified="old timestamp"),
+            False,
+            {"pageid": 15, "baserevid": 41, "nocreate": 1},
+            id="existing-page-revision-pinned",
+        ),
+    ],
+)
+def test_save_only_targets_the_reviewed_page_identity(monkeypatch, base, bot, target):
     api = WikiAPI()
-    api.account, api.csrf = "Bot", "token"
-    request = Mock(return_value={"edit": {"result": "Success", "newrevid": 42}})
+    api.account, api.csrf = "Bot", "fake-token"
+    request = Mock(return_value=response({"edit": {"result": "Success", "newrevid": 42}}))
+    monkeypatch.setattr(api.session, "request", request)
+
+    assert api.save(base, "Text", "1.0.0.1", bot=bot) == 42
+
+    request.assert_called_once_with(
+        "POST",
+        API_URL,
+        params=None,
+        data={
+            "format": "json",
+            "formatversion": "2",
+            "maxlag": 5,
+            "action": "edit",
+            "text": "Text",
+            "summary": "PyPoE/ExporterBot/1.0.0.1: update reviewed item data",
+            "starttimestamp": "start",
+            "token": "fake-token",
+            "assertuser": "Bot",
+            "assert": "user",
+            **target,
+        },
+        timeout=(10, 60),
+        allow_redirects=False,
+    )
+
+
+def test_login_uses_canonical_account_and_authenticated_csrf(monkeypatch):
+    api = WikiAPI()
+    request = Mock(
+        side_effect=[
+            {"query": {"tokens": {"logintoken": "login-token"}}},
+            {"login": {"result": "Success"}},
+            {"query": {"tokens": {"csrftoken": "edit-token"}, "userinfo": {"name": "Wiki Bot"}}},
+        ]
+    )
     monkeypatch.setattr(api, "_request", request)
-    base = Snapshot("New", 0, 0, "", "start")
-    assert api.save(base, "Text", "1.0.0.1", bot=True) == 42
-    args = request.call_args.kwargs
-    assert args["createonly"] == args["bot"] == 1
-    assert args["title"] == "New" and "pageid" not in args and "nocreate" not in args
+
+    api.login("Wiki Bot@Exporter", "fake-password")
+
+    assert (api.account, api.csrf) == ("Wiki Bot", "edit-token")
+    assert request.call_args_list == [
+        call("GET", action="query", meta="tokens", type="login"),
+        call(
+            "POST",
+            action="login",
+            lgname="Wiki Bot@Exporter",
+            lgpassword="fake-password",
+            lgtoken="login-token",
+        ),
+        call("GET", action="query", meta="tokens|userinfo", **{"assert": "user"}),
+    ]
 
 
-def test_network_backoff_never_replays_an_uncertain_edit(monkeypatch):
+def test_only_explicit_write_refusal_is_retried(monkeypatch):
     api = WikiAPI()
     wait = Mock()
     monkeypatch.setattr(update_api.time, "sleep", wait)
-    lag = Mock(status_code=200, headers={"Retry-After": "9"})
-    lag.json.return_value = {"error": {"code": "maxlag", "info": "Busy"}}
-    success = Mock(status_code=200, headers={})
-    success.json.return_value = {"ok": 1}
     request = Mock(
-        side_effect=[lag, success, requests.Timeout(), Mock(status_code=503, headers={}), success]
+        side_effect=[
+            response({"error": {"code": "maxlag", "info": "Busy"}}, headers={"Retry-After": "9"}),
+            response({"edit": {"result": "Success"}}),
+        ]
     )
     monkeypatch.setattr(api.session, "request", request)
-    assert api._request("POST", action="edit") == {"ok": 1}
-    with pytest.raises(ValueError, match="No edit"):
+
+    assert api._request("POST", action="edit", text="reviewed text") == {
+        "edit": {"result": "Success"}
+    }
+    assert len(request.call_args_list) == 2
+    assert request.call_args_list[0] == request.call_args_list[1]
+    wait.assert_called_once_with(9)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "error"),
+    [
+        pytest.param(requests.Timeout, "No edit", id="lost-response"),
+        pytest.param(503, "HTTP 503", id="server-error"),
+    ],
+)
+def test_uncertain_edit_is_never_replayed(monkeypatch, outcome, error):
+    api = WikiAPI()
+    wait = Mock()
+    monkeypatch.setattr(update_api.time, "sleep", wait)
+    request = Mock(side_effect=[response(status=outcome) if isinstance(outcome, int) else outcome])
+    monkeypatch.setattr(api.session, "request", request)
+
+    with pytest.raises(ValueError, match=error):
         api._request("POST", action="edit")
-    assert api._request("POST", action="query") == {"ok": 1}
-    assert wait.call_args_list == [call(9), call(5)]
-    assert request.call_count == 5
+    request.assert_called_once()
+    wait.assert_not_called()
+
+
+def test_read_backoff_can_retry_a_server_error(monkeypatch):
+    api = WikiAPI()
+    wait = Mock()
+    monkeypatch.setattr(update_api.time, "sleep", wait)
+    request = Mock(side_effect=[response(status=503), response({"query": {"pages": []}})])
+    monkeypatch.setattr(api.session, "request", request)
+
+    assert api._request("POST", action="query") == {"query": {"pages": []}}
+    assert request.call_count == 2
+    wait.assert_called_once_with(5)
 
 
 def test_conflict_is_a_single_explicit_refusal(monkeypatch):
     api = WikiAPI()
-    reply = Mock(status_code=200, headers={})
-    reply.json.return_value = {"error": {"code": "editconflict", "info": "Page changed"}}
-    request = Mock(return_value=reply)
+    request = Mock(
+        return_value=response({"error": {"code": "editconflict", "info": "Page changed"}})
+    )
     monkeypatch.setattr(api.session, "request", request)
     with pytest.raises(WikiRefusal, match="Page changed") as info:
         api._request("POST", action="edit")
     assert info.value.code == "editconflict"
-    assert request.call_count == 1
+    request.assert_called_once()

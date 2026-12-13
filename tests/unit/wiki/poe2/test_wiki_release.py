@@ -1,7 +1,8 @@
 """Run the real CLI through a small in-memory wiki. No network or game install."""
 
+import gzip
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from unittest.mock import Mock
 
 import pytest
@@ -16,9 +17,16 @@ from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_m
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
+from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
 from PyPoE.wiki.poe2.site import ASSETS
 
+BOT_USER, BOT_PASSWORD = "Mock@Bot", "fake-test-password"
+STYLESHEET = "Template:Item/gem-sections.css"
+GEM_CARD = (
+    '<span class="item-box -gem" data-gem-format="3" '
+    'data-gem-effect-id="SparkA" data-gem-level-count="1"></span>'
+)
 OLD = "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|level1=True|level1_cost_amounts=9|release_version=Early}}\nEditor text. {{Todo|verify boss}}\n"
 GEM = Projection(
     "gems",
@@ -50,48 +58,69 @@ class Wiki:
                 828 if asset.model == "Scribunto" else 10,
                 asset.model,
             )
-        self.login = Mock()
+        self.login = Mock(side_effect=self._login)
         self.writes = []
-        self.renders = True
+        self.events = []
+        self.card_html = GEM_CARD
+        self.reader_version = "1"
         self.inventory = release_inventory.Inventory({"gems": [GEM], "items": [BOW]})
 
+    def _login(self, username, password):
+        assert (username, password) == (BOT_USER, BOT_PASSWORD)
+        self.events.append(("login", username))
+
     def listings(self, kind, **kwargs):
-        return [
-            {"title": p.title}
-            for p in self.pages.values()
-            if p.namespace == kwargs.get("apnamespace", 0)
-        ]
+        return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
     def snapshots(self, titles):
-        return {
-            t: self.pages.get(
-                t,
-                Snapshot(
-                    t, 0, 0, "", "now", {"Template": 10, "Module": 828}.get(t.partition(":")[0], 0)
-                ),
-            )
-            for t in titles
-        }
+        return SnapshotWiki(self.pages.values()).snapshots(titles)
 
-    def save(self, base, text, build, **kwargs):
-        assert self.login.called and kwargs["bot"]
+    def save(self, base, text, build, *, summary, bot):
+        assert self.login.called and bot
+        assert summary
         self.writes.append((base.title, build))
+        self.events.append(("edit", base.title))
+        if base.missing:
+            if base.title in self.pages:
+                raise WikiRefusal("articleexists", "A different editor created this page")
+        else:
+            current = self.pages.get(base.title)
+            if current is None or (current.page_id, current.revision) != (
+                base.page_id,
+                base.revision,
+            ):
+                raise WikiRefusal("editconflict", "A different editor changed this page")
         self.pages[base.title] = replace(
             base,
-            page_id=base.page_id or len(self.pages) + 40,
+            page_id=base.page_id or max(p.page_id for p in self.pages.values()) + 1,
             revision=base.revision + 1,
             text=text,
         )
         return base.revision + 1
 
     def _request(self, method, **params):
-        if params["action"] == "expandtemplates":
-            assert params["text"] == "{{#invoke:PyPoE|version}}"
-            return {"expandtemplates": {"wikitext": "1" if self.renders else ""}}
-        assert params["action"] == "parse"
-        assert "Editor text" not in params["text"]
-        card = '<span class="item-box -gem" data-gem-format="3" data-gem-effect-id="SparkA" data-gem-level-count="1"></span>'
-        return {"parse": {"text": card if self.renders else "unknown reader"}}
+        if params == {
+            "action": "expandtemplates",
+            "text": "{{#invoke:PyPoE|version}}",
+            "prop": "wikitext",
+        }:
+            assert method == "GET"
+            return {"expandtemplates": {"wikitext": self.reader_version}}
+        text = params.pop("text")
+        assert method == "POST"
+        assert params == {
+            "action": "parse",
+            "title": "Old Spark",
+            "contentmodel": "wikitext",
+            "prop": "text",
+            "disableeditsection": 1,
+        }
+        assert "Editor text" not in text and "{{Todo|" not in text
+        fields = article_fields(text)
+        assert fields["gem_effect_id"] == "SparkA"
+        assert fields["gem_format"] == "3" and fields["gem_level_count"] == "1"
+        self.events.append(("parse", params["title"]))
+        return {"parse": {"text": self.card_html}}
 
 
 @pytest.fixture
@@ -101,10 +130,17 @@ def wiki(monkeypatch, tmp_path):
     monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *args: api.pages.values())
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda patch: tmp_path)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
-    monkeypatch.setattr(release_inventory, "build_inventory", lambda *a: api.inventory)
+
+    def inventory(_context, topics, _output, _digest, _debug):
+        return release_inventory.Inventory(
+            pages={topic: pages for topic, pages in api.inventory.pages.items() if topic in topics},
+            catalog=api.inventory.catalog if "data" in topics else None,
+        )
+
+    monkeypatch.setattr(release_inventory, "build_inventory", inventory)
     monkeypatch.setattr(ReleaseWriter, "pace", lambda _s: None)
-    monkeypatch.setenv("PYPOE_BOT_USER", "Mock@Bot")
-    monkeypatch.setenv("PYPOE_BOT_PASSWORD", "example password")
+    monkeypatch.setenv("PYPOE_BOT_USER", BOT_USER)
+    monkeypatch.setenv("PYPOE_BOT_PASSWORD", BOT_PASSWORD)
     return api
 
 
@@ -131,14 +167,54 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp
     [path] = tmp_path.glob("*/*/plan.jsonl")
     proposed = json.loads(path.read_text())
     assert proposed["title"] == "Old Spark" and proposed["before"] == OLD
-    assert "Editor text" in proposed["after"] and "example password" not in path.read_text()
+    assert proposed["page_id"] == 1 and proposed["revision"] == 10
+    assert "Editor text. {{Todo|verify boss}}" in proposed["after"]
+    assert BOT_PASSWORD not in path.read_text()
+    assert not list(tmp_path.glob("*/edits.jsonl"))
+
+
+def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
+    wiki, monkeypatch, tmp_path, capsys
+):
+    snapshot_file = tmp_path / "pages.jsonl.gz"
+    with gzip.open(snapshot_file, "wt", encoding="utf-8") as file:
+        for page in wiki.pages.values():
+            file.write(json.dumps(asdict(page)) + "\n")
+    open_live = Mock(side_effect=AssertionError("Snapshot must not use a live wiki"))
+    monkeypatch.setattr(update_api, "WikiAPI", open_live)
+    import_live = Mock(side_effect=AssertionError("Snapshot must not import live pages"))
+    monkeypatch.setattr(wiki_snapshot, "import_wiki", import_live)
+
+    preview = tmp_path / "preview"
+    assert run(preview, "--snapshot", str(snapshot_file), "--only", "gems") == 0
+    [report] = reports(preview)
+    assert report["mode"] == "preview"
+    assert report["counts"]["gems"]["update"] == 1
+    assert "items" not in report["counts"]
+
+    rejected = tmp_path / "rejected"
+    assert run(rejected, "--snapshot", str(snapshot_file), "--publish") == 1
+    assert "Publishing requires fresh wiki revisions." in capsys.readouterr().err
+    open_live.assert_not_called()
+    import_live.assert_not_called()
+    assert not rejected.exists()
 
 
 def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(wiki, tmp_path):
-    del wiki.pages[ASSETS[0].title]
+    del wiki.pages[STYLESHEET]
     assert run(tmp_path, "--publish", "--install-site", "--create") == 0
     assert wiki.writes == [
-        (title, DEFAULT_BUILD.value) for title in [ASSETS[0].title, "Old Spark", "Bow"]
+        (STYLESHEET, DEFAULT_BUILD.value),
+        ("Old Spark", DEFAULT_BUILD.value),
+        ("Bow", DEFAULT_BUILD.value),
+    ]
+    assert wiki.pages[STYLESHEET].model == "sanitized-css"
+    assert wiki.events == [
+        ("login", BOT_USER),
+        ("edit", STYLESHEET),
+        ("parse", "Old Spark"),
+        ("edit", "Old Spark"),
+        ("edit", "Bow"),
     ]
     result = wiki.pages["Old Spark"].text
     fields = article_fields(result)
@@ -149,25 +225,41 @@ def test_first_release_installs_missing_styles_before_cards_and_repeats_cleanly(
     assert reports(tmp_path)[-1]["counts"]["gems"]["current"] == 1
 
 
-def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path):
-    wiki.renders = False
+@pytest.mark.parametrize(
+    "rendered",
+    [
+        pytest.param("unknown reader", id="no-card"),
+        pytest.param(GEM_CARD.replace("SparkA", "DifferentEffect"), id="wrong-effect"),
+        pytest.param(GEM_CARD + '<span class="scribunto-error"></span>', id="lua-error-with-card"),
+    ],
+)
+def test_bad_render_holds_gems_and_keeps_unrelated_edits_eligible(wiki, tmp_path, rendered):
+    wiki.card_html = rendered
     assert run(tmp_path, "--publish", "--create") == 1
     assert wiki.writes == [("Bow", DEFAULT_BUILD.value)]
     assert wiki.pages["Old Spark"].text == OLD
     assert reports(tmp_path)[0]["counts"]["gems"]["blocked"] == 1
+    [tasks] = tmp_path.glob("*/*/todos.jsonl")
+    [block] = [json.loads(line) for line in tasks.read_text().splitlines() if '"blocked"' in line]
+    assert block["title"] == "Old Spark" and "did not render" in block["reason"]
 
 
 def test_site_fork_is_not_overwritten(wiki, tmp_path):
     wiki.pages["Module:Skill"] = replace(wiki.pages["Module:Skill"], text="-- Custom reader")
     assert run(tmp_path, "--publish", "--install-site") == 1
     assert not wiki.writes and not wiki.login.called
+    assert wiki.events == []
+    assert wiki.pages["Module:Skill"].text == "-- Custom reader"
 
 
 def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
     assert run(tmp_path, "--publish", "--limit", "1", "--create") == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
+    assert "Bow" not in wiki.pages
+    [limited] = reports(tmp_path)
+    assert limited["counts"]["items"]["deferred"] == 1
     assert run(tmp_path, "--publish", "--create") == 0
-    assert wiki.writes[-1] == ("Bow", DEFAULT_BUILD.value)
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
 
 
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
@@ -202,11 +294,20 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
             ItemKey("Metadata/New"),
         )
     ]
+    [journal] = tmp_path.glob("*/edits.jsonl")
+    history = journal.read_bytes()
+    pages = wiki.pages.copy()
     for patch in ("1.0.0.3", "1.2.0.1"):
         assert run(tmp_path, "--patch", patch, "--create") == 0
-        assert reports(tmp_path)[-1]["client_delta"]["items"] == {"new": 1, "unmatched": 1}
-    assert "Bow" in wiki.pages and "New" not in wiki.pages
-    assert len(wiki.writes) == 2
+        [report_path] = (tmp_path / patch).glob("*/report.json")
+        assert json.loads(report_path.read_text())["client_delta"]["items"] == {
+            "new": 1,
+            "unmatched": 1,
+        }
+    assert wiki.pages == pages
+    assert len(wiki.writes) == 2 and wiki.login.call_count == 1
+    assert journal.read_bytes() == history
+    assert list(tmp_path.glob("*/edits.jsonl")) == [journal]
 
 
 def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
@@ -258,10 +359,11 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
 def test_catalog_blocks_foreign_or_unverifiable_modules(wiki, tmp_path):
     catalog = make_catalog(wiki, tmp_path)
     flags = ("--only", "data", "--publish", "--create")
-    wiki.renders = False
-    assert run(tmp_path, *flags) == 1
-    assert not wiki.writes
-    wiki.renders = True
+    for unknown in ("", "99"):
+        wiki.reader_version = unknown
+        assert run(tmp_path, *flags) == 1
+        assert not wiki.writes
+    wiki.reader_version = "1"
     title = DATA_ROOT + next(iter(catalog.shards))
     wiki.pages[title] = Snapshot(title, 1, 1, "return {1}", "now", 828, "Scribunto")
     assert run(tmp_path, *flags) == 1
@@ -269,3 +371,48 @@ def test_catalog_blocks_foreign_or_unverifiable_modules(wiki, tmp_path):
     wiki.pages[CATALOG] = replace(wiki.pages.pop(title), title=CATALOG, text="-- hand edits")
     assert run(tmp_path, *flags) == 1
     assert not wiki.writes
+
+
+def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verified(
+    wiki, monkeypatch, tmp_path
+):
+    catalog = make_catalog(wiki, tmp_path)
+    read = wiki.snapshots
+
+    def mismatched_readback(titles):
+        return {
+            title: replace(page, revision=page.revision + 1)
+            if title.startswith(DATA_ROOT) and page is not None and not page.missing
+            else page
+            for title, page in read(titles).items()
+        }
+
+    monkeypatch.setattr(wiki, "snapshots", mismatched_readback)
+
+    assert run(tmp_path, "--only", "data", "--publish", "--create") == 1
+    assert [title for title, _ in wiki.writes] == [DATA_ROOT + digest for digest in catalog.shards]
+    assert CATALOG not in wiki.pages
+    [report] = reports(tmp_path)
+    assert report["counts"]["data"]["error"] == 2
+    assert report["counts"]["data"]["blocked"] == 1
+
+
+def test_concurrent_article_creation_is_left_untouched(wiki, monkeypatch, tmp_path):
+    save = wiki.save
+    other = Snapshot("Bow", 99, 900, "{{Item|metadata_id=Metadata/OtherBow|class_id=Bow}}", "now")
+
+    def concurrent_create(base, text, build, **kwargs):
+        if base.title == "Bow":
+            assert base.missing
+            wiki.pages["Bow"] = other
+        return save(base, text, build, **kwargs)
+
+    monkeypatch.setattr(wiki, "save", concurrent_create)
+
+    assert run(tmp_path, "--only", "items", "--publish", "--create") == 1
+    assert wiki.pages["Bow"] == other
+    [report] = reports(tmp_path)
+    assert report["counts"]["items"] == {"create": 1, "conflict": 1}
+    [journal] = tmp_path.glob("*/edits.jsonl")
+    [attempt] = [json.loads(row) for row in journal.read_text().splitlines()]
+    assert attempt["title"] == "Bow" and attempt["saved"] is None

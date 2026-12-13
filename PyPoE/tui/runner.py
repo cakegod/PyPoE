@@ -10,7 +10,7 @@ from typing import NamedTuple
 # Keep one extra byte as an overflow marker. Never use these previews to save files.
 LIMIT = 64 * 1024
 
-# This runner is only for bundled previews, not publishing or client discovery.
+# This runner is for explicit local previews, not publishing or client discovery.
 # Inherit runtime paths, never credentials, profile overrides or game data paths.
 _RUNTIME_PATHS = (
     "SYSTEMROOT",

@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from PyPoE.support.names import is_local_label as is_local_label
+from PyPoE.support.names import is_local_literal as is_local_literal
+
 
 def _option(flag: str, value: str | Path | None) -> tuple[str, ...]:
     if value is None:
@@ -179,7 +182,8 @@ def _local_read(
         root = Path(data_dir).expanduser().absolute()
     except (OSError, RuntimeError) as exc:
         raise ValueError("Could not resolve the data directory. Use an absolute path.") from exc
-    if not isinstance(value, str) or not value.isprintable() or not str(root).isprintable():
+    valid_operand = str.isprintable if by_id else is_local_literal
+    if not isinstance(value, str) or not valid_operand(value) or not is_local_literal(str(root)):
         raise ValueError("Names and directories cannot contain control characters.")
     language = validate("language", language)
     if patch is not None:

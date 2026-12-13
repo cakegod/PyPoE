@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
-from PyPoE.support.names import id_words, suggestion
+from PyPoE.support.names import checked_local_name, id_words, suggestion
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
@@ -126,8 +126,9 @@ def gem_name_matches(query: str, name: str, base: DatRecord) -> bool:
 def gem_names(rr: RelationalReader) -> set[str]:
     groups = defaultdict(list)
     for base, variants in _gem_choices(rr):
-        names = {gem_name(base["Name"])}
-        names.update(gem_name(v["Name"]) for v in variants if v["Name"])
+        # gem_name trims trailing whitespace, including malformed line breaks.
+        names = {gem_name(checked_local_name(base["Name"]))}
+        names.update(gem_name(checked_local_name(v["Name"])) for v in variants if v["Name"])
         for name in names:
             groups[name.casefold()].append((name, base))
     return {

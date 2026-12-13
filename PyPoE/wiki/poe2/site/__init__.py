@@ -89,7 +89,12 @@ GEM_ASSETS = (
 )
 DATA_ASSETS = (
     Asset("Template:Game data/styles.css", "Game-data.css", "sanitized-css"),
-    Asset("Module:PyPoE", "PyPoE.lua", "Scribunto"),
+    Asset(
+        "Module:PyPoE",
+        "PyPoE.lua",
+        "Scribunto",
+        ("03869fc248220d2890752ad4e265a8874f1e124786eb04118aeb65b29e38008c",),
+    ),
     Asset("Template:Game data", "Game-data.wiki", "wikitext"),
 )
 ASSETS = GEM_ASSETS + DATA_ASSETS

@@ -7,6 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from PyPoE.cli.contract import build_verify
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
@@ -109,7 +110,7 @@ def test_guide_download_summary_never_prefixes_a_draft(
     assert standalone.returncode == 0 and standalone.stdout.startswith("cache ready:")
 
 
-def test_fetch_cache_hit_and_refetch(fetch_fixture):
+def test_fetch_cache_hit_and_refetch(fetch_fixture, capsys):
     run, root, calls, downloads = fetch_fixture
     assert run("--table", "ItemClasses") == 0
     assert calls == ["_.index.bin", BUNDLE]
@@ -125,8 +126,10 @@ def test_fetch_cache_hit_and_refetch(fetch_fixture):
     }
 
     calls.clear()
-    assert run("--table", "ItemClasses", verify=True) == 0
-    assert run("--table", "ItemClasses") == 0
+    capsys.readouterr()
+    for verify in (True, False):
+        assert run("--table", "ItemClasses", verify=verify) == 0
+        assert capsys.readouterr().out == f"selected tables verified: {root} ('ItemClasses')\n"
     assert calls == []
 
     assert run("--table", "ItemClasses", "--force") == 0
@@ -278,7 +281,7 @@ def test_discover_tables_then_check_without_downloading(fetch_fixture, monkeypat
     calls.clear()
     assert run("--table", TABLE, verify=True) == 0
     assert index_reads == []  # Explicit requests can use the manifest alone.
-    assert "cache complete:" in capsys.readouterr().out
+    assert capsys.readouterr().out == f"selected tables verified: {root} ({TABLE!r})\n"
     assert run(verify=True) == 0
     assert index_reads == [root / Index.PATH]
     assert "cache complete:" in capsys.readouterr().out
@@ -391,6 +394,74 @@ def partial_table_cache(fetch_fixture, monkeypatch):
     assert run("--table", "ItemClasses", cache=cache) == 0
     calls.clear()
     return cache / root.name, calls
+
+
+def test_selected_verification_does_not_certify_an_incomplete_build(
+    partial_table_cache, exporter_cli, monkeypatch
+):
+    root, calls = partial_table_cache
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A read-only check tried to fetch or change files")
+
+    for name in ("download", "latest_build", "save_manifest", "atomic_output"):
+        monkeypatch.setattr(fetch, name, unexpected)
+
+    def verify(*tables):
+        check = build_verify(game=2, patch=root.name, cache_dir=root.parent, tables=tables)
+        return exporter_cli(*check.argv)
+
+    def snapshot():
+        return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()}
+
+    before = snapshot()
+    # Exercise both the manifest shortcut and a case-insensitive index lookup.
+    for name in ("ItemClasses", "itemclasses"):
+        result = verify(name)
+        assert result.returncode == 0 and not result.stderr
+        assert result.stdout == f"selected tables verified: {root} ({name!r})\n"
+    for failure in (verify(), verify("ItemClasses", "Stats")):
+        assert failure.returncode == 1 and not failure.stdout
+        assert "cache incomplete" in failure.stderr
+    assert snapshot() == before and not calls
+
+    bundle = root / "Bundles2" / BUNDLE
+    data = bundle.read_bytes()
+    bundle.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    damaged = snapshot()
+    result = verify("ItemClasses")
+    assert result.returncode == 1 and not result.stdout
+    assert snapshot() == damaged and not calls
+
+
+def test_full_verification_counts_only_the_files_checked(fetch_fixture, exporter_cli):
+    run, root, calls, _ = fetch_fixture
+    assert run() == 0
+    calls.clear()
+    path = root / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["files"]["Bundles2/unused.bundle.bin"] = manifest["files"]["Bundles2/" + BUNDLE]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    check = build_verify(game=2, patch=root.name, cache_dir=root.parent)
+    result = exporter_cli(*check.argv)
+    assert result.returncode == 0 and not calls
+    assert result.stdout == f"cache complete: {root} (2 files)\n"
+
+
+@pytest.mark.parametrize("action", ["download", "verify"])
+def test_blank_table_scope_rejected_before_fetch(action, exporter_cli, monkeypatch):
+    stop = Mock(side_effect=AssertionError("unexpected dispatch"))
+    monkeypatch.setattr(fetch, "fetch", stop)
+    result = exporter_cli("build", action, "--table", " ")
+    stop.assert_not_called()
+    assert result.returncode == 2 and "--table" in result.stderr and not result.stdout
+
+
+def test_repair_hint_preserves_literal_flag_like_table_names(exporter_cli, tmp_path):
+    check = build_verify(game=2, patch="0.0.0", cache_dir=tmp_path, tables=("--force",))
+    result = exporter_cli(*check.argv)
+    assert result.returncode == 1 and not result.stdout
+    assert shlex.split(result.stderr.splitlines()[-1])[-1] == "--table=--force"
 
 
 def test_missing_item_component_bundle_cannot_replace_a_complete_draft(

@@ -178,7 +178,10 @@ def _download_command(
     if cache_root.absolute() != game.cache_root.absolute():
         command.extend(["--cache-dir", str(cache_root)])
     for name in tables:
-        command.extend(["--table", name])
+        if name.startswith("-"):
+            command.append(f"--table={name}")
+        else:
+            command.extend(["--table", name])
     return shlex.join(command)
 
 
@@ -204,10 +207,11 @@ def _incomplete(request: FetchRequest) -> ExitCode:
     return ExitCode.FAILURE
 
 
-def _report_complete(
-    cache: Path, manifest: CacheManifest, report: Callable[[str], object]
+def _report_selected(
+    cache: Path, names: tuple[str, ...], report: Callable[[str], object]
 ) -> ExitCode:
-    report("cache complete: %s (%d files)" % (cache, len(manifest.files)))
+    labels = ", ".join(map(repr, dict.fromkeys(names)))
+    report(f"selected tables verified: {cache} ({labels})")
     return ExitCode.SUCCESS
 
 
@@ -241,7 +245,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     if manifest and names is not None and not force:
         keys = _manifest_keys(names, sequel)
         if keys is not None and cache_is_valid(manifest, cache, keys):
-            return _report_complete(cache, manifest, report)
+            return _report_selected(cache, names, report)
     index_path = cache / Index.PATH
     if check and names is None and not index_path.is_file():
         return _incomplete(request)
@@ -325,9 +329,13 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             # A bundle can finish downloading during validation. Check once more.
             complete = cache_is_valid(manifest, cache, (), required)
         if complete:
-            if manifest.partial and names is None and mode is FetchMode.REUSE:
+            if names is not None:
+                return _report_selected(cache, names, report)
+            if manifest.partial and mode is FetchMode.REUSE:
                 save_manifest(manifest_path, replace(manifest, tables=table_bundles, partial=False))
-            return _report_complete(cache, manifest, report)
+            # The manifest can include older, unrelated files not checked by this request.
+            report(f"cache complete: {cache} ({len(required | {Index.PATH})} files)")
+            return ExitCode.SUCCESS
     if check:
         return _incomplete(request)
 

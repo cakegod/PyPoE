@@ -3,7 +3,7 @@
 import argparse
 from collections.abc import Callable
 
-from PyPoE.cli.arguments import CommandParser, UsageError, directory_path
+from PyPoE.cli.arguments import CommandParser, UsageError, directory_path, nonblank
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, parse_patch
 from PyPoE.game.schemas.generator import import_schema
@@ -117,7 +117,11 @@ def _build(resource: CommandParser) -> None:
             help="Cache parent (default: .cache/pypoe2 or .cache/pypoe)",
         )
         task.add_argument(
-            "--table", action="append", metavar="NAME", help="Limit to this table (repeatable)"
+            "--table",
+            action="append",
+            type=nonblank,
+            metavar="NAME",
+            help="Limit to this table (repeatable)",
         )
         if not check:
             build.add_argument(

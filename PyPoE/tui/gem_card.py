@@ -91,20 +91,41 @@ def _font(style: str) -> str:
 
 def _stats(value: str, css: str = "") -> str:
     rows = []
-    for line in _text(value).splitlines():
-        if line.strip():
-            text = re.sub(
-                r"(\([\d.]+-[\d.]+\)|\d+(?:\.\d+)?)",
-                r'<span class="value">\1</span>',
-                escape(line, quote=False),
+    for line in re.split(r"<br\s*/?>|\n", value, flags=re.I):
+        if not line.strip():
+            continue
+        label, sep, amount = line.partition(": ")
+        if sep:
+            label = _text(label)
+        if sep and label in {
+            "Attack Damage",
+            "Attack Speed",
+            "Attack Time",
+            "Critical Strike Chance",
+            "Critical Hit Chance",
+            "Cost",
+            "Cooldown Time",
+            "Cast Time",
+            "Use Time",
+            "Level",
+            "Projectile Speed",
+        }:
+            rows.append(
+                f'<div class="attack">{label}: <span class="value">{escape(_text(amount))}</span></div>'
             )
-            rows.append(f'<div class="{css}">{text}</div>')
+            continue
+        text = re.sub(
+            r"(\([\d.]+-[\d.]+\)|\d+(?:\.\d+)?)",
+            r'<span class="value">\1</span>',
+            _description(line),
+        )
+        rows.append(f'<div class="{css}">{text}</div>')
     return "".join(rows)
 
 
 def _description(value: str) -> str:
     return "".join(
-        f"<u>{escape(_text(s))}</u>" if s.startswith("[[") else escape(s)
+        f"<u>{escape(_text(s))}</u>" if s.startswith("[[") else escape(s, quote=False)
         for s in re.split(r"(\[\[.*?\]\])", value)
     )
 
@@ -130,7 +151,8 @@ def document(
     parts.append(f"{escape(fields['name'])}</header>")
     parts.append('<div class="properties">')
     if tags:
-        parts.append(f'<div class="tags">{escape(", ".join(tags))}</div>')
+        links = ", ".join(f"<u>{escape(tag)}</u>" for tag in tags)
+        parts.append(f'<div class="tags">{links}</div>')
     has_properties = bool(tags)
     for label, value in _gem_properties(fields):
         css = "requires" if label.startswith("Requires") else ""

@@ -186,6 +186,13 @@ def _add_progression(rr, hot, cold, pulse, xp):
             "AltStats": [{"Id": "test_prism_alt_quality"}],
             "AltStatValuesPermille": [500],
         },
+        {
+            "GrantedEffect": pulse,
+            "Stats": [{"Id": "test_secondary_quality"}],
+            "StatsValuesPermille": [100],
+            "AltStats": [],
+            "AltStatValuesPermille": [],
+        },
     )
 
 
@@ -196,6 +203,10 @@ def build_prism_client(tmp_path, monkeypatch, dat_tables):
     descriptions.mkdir(parents=True)
     for name in ("hot", "cold", "pulse"):
         text = f'description\n 1 test_prism_power\n 1\n # "{name} power {{0}}"\n'
+        if name == "pulse":
+            text += (
+                'description\n 1 test_secondary_quality\n 1\n # gem_quality "{0}% pulse speed"\n'
+            )
         if name == "hot":
             text += (
                 'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% bonus damage"\n'
@@ -264,13 +275,17 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
     assert hot["additional_skill_ids"] == "PulsePlayer"
     assert "additional_skill_ids" not in cold
     assert hot["skill_section1_text"] == "hot power (12-16)"
-    assert hot["skill_section2_text"] == "pulse power (2-4)"
+    assert [line.strip() for line in hot["skill_section2_text"].splitlines()] == [
+        "Creates a pulse.",
+        "pulse power (2-4)",
+    ]
     assert cold["skill_section1_text"] == "cold power (34-55)"
     assert "skill_section2_text" not in cold
     assert gem_table_rows("gem_quality_stats", hot["gem_quality_stats"])[1:] == [
         ["1", "1", "250", "test_prism_quality"]
     ]
     assert [float(value) for value in hot["quality_type1_breakpoints"].split(",")] == [4]
+    assert "(0-2)% pulse speed" in hot["quality_type1_stat_text"]
     assert "(0-5)% bonus damage" in hot["quality_type1_stat_text"]
     assert "(0-10)% bonus pulse damage" in hot["quality_type1_stat_text"]
     assert "gem_quality_stats" not in cold and "quality_type1_stat_text" not in cold

@@ -16,7 +16,7 @@ from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.page_results import ExporterResult
-from PyPoE.wiki.poe2.skill_properties import effect_properties
+from PyPoE.wiki.poe2.skill_properties import effect_properties, section_attack_damage
 from PyPoE.wiki.poe2.skill_stats import (
     hidden_stat_set,
     legacy_level_keys,
@@ -31,6 +31,50 @@ from PyPoE.wiki.selection import SkillSelection
 from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
 from PyPoE.wiki.skill_fields import POE2_FIELDS
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
+
+# Projectiles.dat has no foreign key to GrantedEffects. Keep the association
+# explicit, but read the speed from the selected build rather than a wiki page.
+_SINGLE_PROJECTILE = {"AcidicConcoctionPlayer"}
+_PROJECTILE_IDS = {
+    f"{name}Player": f"Metadata/Projectiles/{name}"
+    for name in (
+        "ArohonguiBloodMoon",
+        "ClusterGrenade",
+        "CobraLash",
+        "ElectrocutingArrow",
+        "EscapeShot",
+        "EtherealKnives",
+        "ExplosiveGrenade",
+        "Fireball",
+        "FlashGrenade",
+        "FreezingSalvo",
+        "FreezingShards",
+        "FrostDarts",
+        "IceShot",
+        "LightningArrow",
+        "MagneticSalvo",
+        "MaligarosPerfection",
+        "MoltenBlast",
+        "OilGrenade",
+        "PestilentVolley",
+        "PoisonBurstArrow",
+        "RainOfArrows",
+        "ShockGrenade",
+        "Soulrend",
+        "SpiralVolley",
+        "ToxicGrenade",
+        "Twister",
+        "WhirlingBlades",
+    )
+} | {
+    "AcidicConcoctionPlayer": "Metadata/Projectiles/PoisonousConcoction",
+    "DarkEffigyProjectilePlayer": "Metadata/Projectiles/DarkEffigy",
+    "FlameEffigyProjectilePlayer": "Metadata/Projectiles/FlameEffigy",
+    "BloodstalkerProjectilePlayer": "Metadata/Projectiles/Bloodstalker",
+    "GravenStakesPlayer": "Metadata/Projectiles/GravenStakeProjectile",
+    "TriggeredHaemocrystalsPlayer": "Metadata/Projectiles/HaemocrystalFragment",
+    "TriggeredRuneforgedBladesPlayer": "Metadata/Projectiles/RuneForgedBlade",
+}
 
 
 class UntranslatedSkillStatWarning(MissingIdentifierWarning):
@@ -172,19 +216,39 @@ class SkillParserShared(parser.BaseParser):
                 equipment = requirements["String"]["Text"]
             else:
                 categories = []
-                for wc in classes:
-                    category = wc["ItemClass"]["ItemClassCategory"]
-                    if not category:
-                        break
-                    categories.append(category["Text"])
+                for item_class in sorted(
+                    (wc["ItemClass"] for wc in classes), key=lambda row: row.rowid
+                ):
+                    category = item_class["ItemClassCategory"]
+                    name = item_class["Name"]
+                    if name:
+                        # Keep the category link target, but use the localized
+                        # class name for the tooltip, including irregular plurals.
+                        if category and re.fullmatch(r"\[[^|\]]+\]", category["Text"]):
+                            name = category["Text"][:-1] + "|" + name + "]"
+                        categories.append(name)
+                    elif category:
+                        categories.append(category["Text"])
                 equipment = ", ".join(categories)
             infobox["equipment_requirement"] = parser.process_keywords(equipment)
 
         # From GrantedEffects.dat64
         infobox["skill_id"] = game_id(gra_eff)
 
+        if gem_item and (speed := self._projectile_speed(gra_eff)):
+            infobox["projectile_speed"] = speed
+
         if gra_eff["IsSupport"]:
             infobox["is_support"] = True
+            # Only recent schemas expose this support-only property.
+            if (
+                gem_item
+                and (level := effect_levels.get(1))
+                and "ReservationMultiplier" in level.keys()  # noqa: SIM118 - DatRecord iterates values
+            ):
+                multiplier = level["ReservationMultiplier"]
+                if multiplier and multiplier != 100:
+                    infobox["reservation_multiplier"] = multiplier
         else:
             infobox["cast_time"] = gra_eff["CastTime"] / 1000
 
@@ -197,6 +261,22 @@ class SkillParserShared(parser.BaseParser):
         # wikitext value is a string and cannot index its numeric level rows.
 
         self._write_quality(infobox, gra_eff, tf, act_skill)
+        if gem_item:
+            # Keep numeric quality slots owned by the primary effect. The
+            # displayed bonuses can also come from a separately granted skill.
+            key = "quality_type1_stat_text"
+            bonuses = infobox.get(key, "").split("<br>") if infobox.get(key) else []
+            for extra in (*gem_effect["AdditionalGrantedEffects"], *commands.values()):
+                if not extra:
+                    continue
+                owner = extra["ActiveSkill"]
+                path = owner["StatDescription"] if owner else "meta_gem_stat_descriptions.csd"
+                secondary = {}
+                self._write_quality(secondary, extra, self.tc[path], owner)
+                if secondary.get(key):
+                    bonuses.extend(secondary[key].split("<br>"))
+            if bonuses:
+                infobox[key] = "<br>".join(dict.fromkeys(bonuses))
 
         if not levels:
             warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
@@ -233,6 +313,15 @@ class SkillParserShared(parser.BaseParser):
         # carrying an obsolete translation marker. Keep other DNT rows visible to audit.
         if gem_item and game_id(gra_eff) == "SupportManaFlareTwoPlayer":
             body = body.removeprefix("[DNT-UNUSED] ")
+        # The client translation starts at two projectiles. For mapped skills
+        # distinguish a single base projectile from an additional projectile.
+        if (
+            self.lang == "English"
+            and game_id(gra_eff) in _SINGLE_PROJECTILE
+            and dict(summary.values).get("base_number_of_projectiles") == 1
+        ):
+            head, sep, tail = body.partition("<br>")
+            body = head + "<br>Fires 1 [Projectile]" + sep + tail
         primary_text = parser.process_keywords(body)
         meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
         sections = self._stat_sections(
@@ -287,6 +376,30 @@ class SkillParserShared(parser.BaseParser):
                     self._format_lines(block.lines)
                 )
             self._write_stats(infobox, block.values, prefix)
+
+    def _projectile_speed(self, effect):
+        projectile = _PROJECTILE_IDS.get(game_id(effect))
+        if projectile:
+            try:
+                match = self._index_for("Projectiles.dat64", "Id").get(projectile)
+            except FileNotFoundError:
+                return None
+            if match and (speed := match.only()["ProjectileSpeed"]):
+                return f"{speed / 100:g}"
+        return None
+
+    def _additional_properties(self, granted, rows, copied):
+        try:
+            strings = self._index_for("ClientStrings.dat64", "Id")
+        except (KeyError, FileNotFoundError):
+            # Some reduced data sources provide translations but no UI labels.
+            return []
+        timing = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+        visible = [row for row in rows if row is not None]
+        lead = effect_properties(granted, timing.get(granted, ()), visible, strings, copied=copied)
+        if self.lang == "English" and (speed := self._projectile_speed(granted)):
+            lead.append(f"Projectile Speed: {speed} metres per second")
+        return lead
 
     def _write_quality(self, infobox, gra_eff, tf, act_skill):
         qual_stats = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
@@ -383,15 +496,35 @@ class SkillParserShared(parser.BaseParser):
         if not gem_levels:
             return [("", primary_text, False)] if primary_text else []
 
-        def local_rows(stat_set):
+        def local_rows(stat_set, axis=gem_levels):
             rows = level_axis(index.get(stat_set, ()), "GemLevel")
-            return [rows.get(level) for level in gem_levels]
+            return [rows.get(level) for level in axis]
 
         def inherited_rows(stat_set, rows):
             return [stat_values(stat_set, row) for row in rows]
 
         def section(stat_set, rows, inherited, tf, default_label, lead=()):
             tags, values = section_values(stat_set, rows, inherited)
+            try:
+                attack = stat_set["UseSetAttackMulti"]
+            except KeyError:  # Older schemas do not have this flag.
+                attack = False
+            if attack:
+                # Unlike companion stats, inherited weapon damage and projectile
+                # counts are visible properties of an independent attack hit.
+                tags.extend(
+                    key
+                    for key in values
+                    if key not in tags
+                    and (
+                        key.startswith(("main_hand_weapon_minimum_", "main_hand_weapon_maximum_"))
+                        or key == "base_number_of_projectiles"
+                    )
+                )
+            # A second spell hit inherits damage and other visible effects
+            # unless the child explicitly ignores them (filtered in section_values).
+            if any(k.startswith("spell_minimum_base_") for k in inherited[0]):
+                tags.extend(k for k in values if k not in tags)
             translated = tf.get_translation(tags, values, full_result=True, lang=self.lang)
             lines = [
                 line
@@ -400,6 +533,17 @@ class SkillParserShared(parser.BaseParser):
                 )
                 if line
             ]
+            if attack:
+                if (
+                    self.lang == "English"
+                    and game_id(primary_set) in _SINGLE_PROJECTILE
+                    and values.get("base_number_of_projectiles") == 1
+                ):
+                    lines.append("Fires 1 [Projectile]")
+                if rows and rows[0] is not None and rows[-1] is not None:
+                    strings = self._index_for("ClientStrings.dat64", "Id")
+                    if damage := section_attack_damage(rows[0], rows[-1], strings):
+                        lines.insert(0, damage)
             lines = [*lead, *lines]
             if not lines:
                 return None
@@ -421,7 +565,6 @@ class SkillParserShared(parser.BaseParser):
             if result := section(extra, local_rows(extra), inherited, local_tf, ""):
                 sections.append((*result, False))
 
-        empty = [{} for _ in levels]
         for granted in additional_effects:
             if not granted or not granted["StatSet"]:
                 continue
@@ -436,15 +579,44 @@ class SkillParserShared(parser.BaseParser):
             if gem_title and default_label == f"[DNT-UNUSED] {gem_title}":
                 default_label = gem_title
             parent = granted["StatSet"]
-            parent_rows = local_rows(parent)
+            axis = gem_levels
+            # A support itself has one level, but its triggered active skill
+            # may scale with the supported gem. Never extend fixed skills.
+            if active and not granted["IsSupport"] and effect["IsSupport"]:
+                own = legacy_level_keys(level_axis(index.get(parent, ()), "GemLevel"))
+                if len(own) > 1:
+                    axis = own[:20]
+            parent_rows = local_rows(parent, axis)
+            lead = []
+            if active and not granted["IsSupport"] and granted not in (commands or {}):
+                lead = self._additional_properties(granted, parent_rows, axis != gem_levels)
+                description = active["Description"]
+                main = effect["ActiveSkill"]
+                if (
+                    description
+                    and (not main or description != main["Description"])
+                    and not description.startswith("[DNT")
+                ):
+                    lead.append(description)
             for index_number, stat_set in enumerate((parent, *granted["AdditionalStatSets"])):
                 if stat_set is None or hidden_stat_set(stat_set) or game_id(stat_set) in seen:
                     continue
                 seen.add(game_id(stat_set))
-                base = empty if stat_set == parent else inherited_rows(parent, parent_rows)
+                base = (
+                    [{} for _ in axis]
+                    if stat_set == parent
+                    else inherited_rows(parent, parent_rows)
+                )
                 path = active["StatDescription"] if active and not is_support else None
                 local_tf = self._section_translation(path, index_number, tf)
-                if result := section(stat_set, local_rows(stat_set), base, local_tf, default_label):
+                if result := section(
+                    stat_set,
+                    local_rows(stat_set, axis),
+                    base,
+                    local_tf,
+                    default_label,
+                    lead if stat_set == parent else (),
+                ):
                     sections.append((*result, is_support))
 
         if commands:

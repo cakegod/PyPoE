@@ -21,6 +21,13 @@ def _text(strings: IndexMap, key: str, *args: str) -> str:
     return text
 
 
+def section_attack_damage(first: DatRecord, last: DatRecord, strings: IndexMap) -> str:
+    """Independent stat sets use their own level endpoints, not the primary skill's."""
+    label = _text(strings, "ItemDisplaySkillGemAttackDamageEffectiveness")
+    amount = _span(100 + first["BaseMultiplier"] / 100, 100 + last["BaseMultiplier"] / 100)
+    return f"{label}: {amount}%" if label else ""
+
+
 def effect_properties(
     effect: DatRecord,
     timing: Sequence[DatRecord],
@@ -28,6 +35,7 @@ def effect_properties(
     strings: IndexMap,
     *,
     command: bool = False,
+    copied: bool = False,
 ) -> list[str]:
     """The player pays the command cost. Its target owns the action timings."""
     lines = []
@@ -40,6 +48,12 @@ def effect_properties(
     if not rows:
         return []
     first, last = rows[0], rows[-1]
+    if copied:
+        label = _text(strings, "Level")
+        if label:
+            lines.append(f"{label}: {_span(first['GemLevel'], last['GemLevel'])}")
+        if hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"):
+            lines.append(hint)
     times = level_axis(timing, "Level")
     low, high = times.get(first["GemLevel"]), times.get(last["GemLevel"])
     if low and high:
@@ -48,7 +62,7 @@ def effect_properties(
                 continue
             start, end = low["CostAmounts"][i], high["CostAmounts"][i]
             if start is not None and end is not None and cost["Divisor"]:
-                amount = _span(start / cost["Divisor"], end / cost["Divisor"])
+                amount = _span(round(start / cost["Divisor"], 2), round(end / cost["Divisor"], 2))
                 add("ManaCost", cost["FormatText"].replace("{0}", amount))
         if command:
             return lines
@@ -77,9 +91,11 @@ def effect_properties(
                     100 + first["BaseMultiplier"] / 100, 100 + last["BaseMultiplier"] / 100
                 )
                 add("AttackDamageEffectiveness", _text(strings, "PercentageOfBase", damage))
-        elif "Spell" in kinds and effect["CastTime"] > 0:
+        elif "Spell" in kinds and effect["CastTime"] == 0:
+            add("CastTime", _text(strings, "SkillIsInstant"))
+        elif kinds.intersection({"Spell", "Warcry"}) and effect["CastTime"] > 0:
             add(
-                "CastTime",
+                "CastTime" if "Spell" in kinds else "UseTime",
                 _text(
                     strings, "ItemDisplaySkillGemCastTimeValue", f"{effect['CastTime'] / 1000:g}"
                 ),

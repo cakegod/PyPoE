@@ -308,3 +308,77 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     own = translations(f'description\n 1 {stat}\n 1\n # gem_quality "Official bonus"\n')
     source._write_quality(fields, skill, own, None)
     assert fields["quality_type1_stat_text"] == "Official bonus"
+
+
+def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(monkeypatch):
+    weapon = "main_hand_weapon_minimum_physical_damage"
+    primary = stat_set(
+        "AcidicConcoctionPlayer", "Flask", [(weapon, 9), ("base_number_of_projectiles", 1)]
+    )
+    cloud = stat_set("Cloud", "Gas Cloud")
+    explosion = stat_set("Explosion", "Explosion", ignored=[weapon])
+    cloud["UseSetAttackMulti"] = explosion["UseSetAttackMulti"] = True
+
+    def level(n, multiplier):
+        return {
+            "GemLevel": n,
+            "BaseMultiplier": multiplier,
+            "FloatStats": [],
+            "BaseResolvedValues": [],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+        }
+
+    rows = {
+        cloud: [level(20, 55300), level(1, 6000)],
+        explosion: [level(1, 8000), level(20, 63500)],
+    }
+    strings = {
+        "ItemDisplaySkillGemAttackDamageEffectiveness": SimpleNamespace(
+            only=lambda: {"Text": "Attack Damage"}
+        )
+    }
+    parser = object.__new__(skills.SkillParser)
+    parser.lang = "English"
+    monkeypatch.setattr(parser, "_index_for", lambda _, column: strings if column == "Id" else rows)
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    tf = translations(f'description\n 1 {weapon}\n 1\n # "{{0}} base damage"\n')
+    result = parser._stat_sections(
+        {"StatSet": primary, "AdditionalStatSets": [cloud, explosion]},
+        None,
+        tf,
+        [level(1, -1000), level(20, 18100)],
+        "Primary",
+    )
+    assert result[1][1] == "Attack Damage: (160-653)%<br>9 base damage<br>Fires 1 [Projectile]"
+    assert result[2][1] == "Attack Damage: (180-735)%<br>Fires 1 [Projectile]"
+
+
+def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch):
+    damage = "spell_minimum_base_fire_damage"
+    primary = stat_set("Fireball", "Projectile", [(damage, 16)])
+    explosion = stat_set("Explosion", "Explosion", [("radius", 17)])
+    separate = stat_set("Separate", "Separate", [("radius", 20)], ignored=[damage])
+    parser = object.__new__(skills.SkillParser)
+    parser.lang = "English"
+    monkeypatch.setattr(parser, "_index_for", lambda *_: {})
+    tf = translations(
+        f'description\n 1 {damage}\n 1\n # "Deals {{0}} damage"\n'
+        'description\n 1 radius\n 1\n # "Radius {0}"\n'
+    )
+    level = {
+        "GemLevel": 3,
+        "FloatStats": [],
+        "BaseResolvedValues": [],
+        "AdditionalStats": [],
+        "AdditionalStatsValues": [],
+    }
+    result = parser._stat_sections(
+        {"StatSet": primary, "AdditionalStatSets": [explosion, separate]},
+        None,
+        tf,
+        [level],
+        "Primary",
+    )
+    assert "Deals 16 damage" in result[1][1]
+    assert result[2][1] == "Radius 20"

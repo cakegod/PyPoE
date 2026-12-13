@@ -58,9 +58,9 @@ def test_missing_cover_keeps_icon_only_in_header(card):
     assert 'class="cover' not in html
     assert html.count('src="icon-image"') == 1
     assert 'class="icon" src="icon-image"' in html
-    assert "target's Blood Loss" in html
+    assert "target's <u>Blood Loss</u>" in html
     assert "Rending Dash</header>" in html
-    assert '<div class="tags">Attack, Sword</div>' in html
+    assert '<div class="tags"><u>Attack</u>, <u>Sword</u></div>' in html
 
 
 def test_hover_card_order_and_escaping(card):
@@ -90,7 +90,7 @@ def test_hover_card_order_and_escaping(card):
     assert html.count('class="bonus"') == 2
     assert 'src="wiki-divider"' in html
     assert "nth-child" not in html
-    assert "Spell, Fire" in html.split("</header>")[1]
+    assert "<u>Spell</u>, <u>Fire</u>" in html.split("</header>")[1]
 
 
 def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(card):

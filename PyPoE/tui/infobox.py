@@ -14,6 +14,8 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import decode_gem, gem_table_rows
 
 _MOD = RESOURCE_COLORS["table"]
+# Uncut support unlocks, not character level requirements.
+_SUPPORT_ITEM_LEVEL = {"2": 16, "3": 33, "4": 45, "5": 55}
 _VALUE = "#ffffff"
 _ATTRS = (("strength", "Str"), ("dexterity", "Dex"), ("intelligence", "Int"))
 
@@ -39,7 +41,10 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
     if category := fields.get("support_gem_category"):
         yield "Category", _text(category)
     if fields.get("gem_tier", "0") != "0":
-        yield "Tier", fields["gem_tier"]
+        tier = fields["gem_tier"]
+        if support and (threshold := _SUPPORT_ITEM_LEVEL.get(tier)):
+            tier += f" (Item Level {threshold})"
+        yield "Tier", tier
     first = fields.get("gem_fixed_level") or fields.get("gem_min_level", "1")
     if first not in levels:
         first = "1"
@@ -63,10 +68,12 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         value(last, "cost_amounts").split(","),
         strict=False,
     ):
-        if kind and a and b and (float(a) or float(b)):
+        if kind and a and b:
             divisor = 60 if "PerMinute" in kind else 1
-            amount = _span(f"{float(a) / divisor:g}", f"{float(b) / divisor:g}")
+            amount = _span(f"{round(float(a) / divisor, 2):g}", f"{round(float(b) / divisor, 2):g}")
             unit = kind.strip().replace("Percent", "").replace("PerMinute", " per second")
+            if unit == "ES per second":
+                unit = "Energy Shield per second"
             costs.append(f"{amount}{'%' if 'Percent' in kind else ''} {unit}")
     if costs:
         yield "Cost", ", ".join(costs)
@@ -74,9 +81,13 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         yield "Additional Reservation" if support else "Reservation", f"{spirit} Spirit"
     if multiplier := numeric("cost_multiplier", 100):
         yield "Cost Multiplier", multiplier + "%"
+    if multiplier := fields.get("reservation_multiplier"):
+        yield "Reservation Multiplier", multiplier + "%"
+    uses = numeric("stored_uses")
     if cooldown := numeric("cooldown", fmt=".2f"):
-        yield "Cooldown Time", cooldown + " s"
-    if uses := numeric("stored_uses"):
+        suffix = f" ({uses} Times)" if uses and uses != "1" else ""
+        yield "Cooldown Time", cooldown + " s" + suffix
+    elif uses and uses != "1":
         yield "Stored Uses", uses
     tags = fields.get("gem_tags", "").split(", ")
     if "cast_time" in fields and ("Spell" in tags or "Warcry" in tags):
@@ -97,13 +108,23 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         if amount := numeric(key, 100):
             yield label, amount + suffix
 
+    if speed := fields.get("projectile_speed"):
+        yield "Projectile Speed", f"{speed} metres per second"
     requirements = []
-    if first != "1" and levels:
-        if level := numeric("level_requirement"):
+    if levels and not support:
+        start, end = value(first, "level_requirement"), value(last, "level_requirement")
+        if start and end and (int(start) or int(end)):
+            level = _span(str(max(1, int(start))), str(max(1, int(end))))
             requirements.append(f"Level {level}")
         for attr, short in _ATTRS:
             if amount := numeric(attr + "_requirement"):
+                # The progression hides sub-threshold stats; a level-one
+                # tooltip still shows the base four for a scaling attribute.
+                if start in ("0", "1") and value(first, attr + "_requirement") == "0":
+                    amount = _span("4", value(last, attr + "_requirement"))
                 requirements.append(f"{amount} {short}")
+    if support and fields.get("required_level", "0") not in ("0", "1"):
+        requirements.append("Level " + fields["required_level"])
     if requirements:
         yield "Requires", ", ".join(requirements)
     if weapon := fields.get("equipment_requirement"):

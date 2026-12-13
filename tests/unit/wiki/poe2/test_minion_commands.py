@@ -57,3 +57,28 @@ def test_command_cost_uses_client_units_and_omits_action_timings():
         "Cost: (5-10) Mana per second"
     ]
     assert effect_properties(command, times[:1], levels, strings, command=True) == []
+
+
+def test_triggered_attack_uses_supported_levels_and_client_hint():
+    attack = record(ActiveSkill={"ActiveSkillTypes": [{"Id": "Attack"}]})
+    strings = cast(
+        IndexMap,
+        {
+            key: index({"Text": text})
+            for key, text in {
+                "Level": "Level",
+                "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent": "Scales with socketed gem",
+                "ItemDisplaySkillGemAttackDamageEffectiveness": "Attack Damage",
+                "PercentageOfBase": "{0}% of base",
+            }.items()
+        },
+    )
+    levels = [
+        record(GemLevel=n, BaseMultiplier=m, AttackCritChance=0, SpellCritChance=0)
+        for n, m in ((1, -6000), (20, 4500))
+    ]
+    assert effect_properties(attack, [], levels, strings, copied=True) == [
+        "Level: (1-20)",
+        "Scales with socketed gem",
+        "Attack Damage: (40-145)% of base",
+    ]

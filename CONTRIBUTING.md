@@ -52,6 +52,20 @@ and works without a game install.
 uv run --locked pypoe export table ItemClasses --game 1 --data-dir tests/fixtures/minimal_data -o items.json
 ```
 
+In a POSIX shell, check the same fixture's layout, unique ID index and rows
+with the real-client tests. All three selected checks should pass:
+
+```sh
+PYPOE_DATA_DIR="$PWD/tests/fixtures/minimal_data" uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_specifications.py tests/integration/test_cached_tables.py -k ItemClasses
+```
+
+For loose tables, point `PYPOE_DATA_DIR` to the folder **above** `Data/`.
+Files under `Data/Balance/` select PoE 2 automatically. For PoE 2 files
+only under `Data/`, pass `--poe-version poe2`. Missing tables and checks
+that need a client index still skip. An explicit path with neither tables
+nor an index is an error when running client checks. Unset the variable
+for the normal offline suite.
+
 To test against full tables, set `PYPOE_DATA_DIR` to the game data directory
 containing `Bundles2/_.index.bin`. PyPoE reads the PoE 2 build from
 `manifest.json` or the folder name. The following example uses the default

@@ -215,6 +215,50 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
 
 
 @pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("name", "   "),
+        ("base_item", "\u2003"),
+        ("class_id", "\t"),
+        ("explicit_mods", ["Valid line", "  "]),
+        ("implicit_mods", [""]),
+    ],
+)
+def test_blank_later_row_is_rejected_before_refresh_or_split_export(
+    capture, exporter_cli, field, value
+):
+    out, _, calls = capture
+    data = json.loads(SEED.read_bytes())
+    data["uniques"][1][field] = value
+    before = json.dumps(data).encode()
+    out.write_bytes(before)
+    drafts = out.parent / "drafts"
+    drafts.mkdir()
+    existing = drafts / "unique_Widowhail.txt"
+    existing.write_text("manual edits")
+
+    result = exporter_cli("export", "unique", "--all", "--snapshot", out, "--split", "-o", drafts)
+    assert result.returncode == 1 and not result.stdout
+    assert "unique item 2" in result.stderr and field in result.stderr
+    assert list(drafts.iterdir()) == [existing] and existing.read_text() == "manual edits"
+    with pytest.raises(SystemExit, match="version 1"):
+        _refresh(out)
+    assert not calls and out.read_bytes() == before
+
+
+def test_empty_modifier_lists_and_absent_modifiers_are_valid(exporter_cli, tmp_path):
+    path = tmp_path / "custom.json"
+    data = json.loads(SEED.read_bytes())
+    row = data["uniques"][0]
+    row.pop("implicit_mods")
+    row["explicit_mods"] = []
+    path.write_text(json.dumps(data))
+    result = exporter_cli("export", "unique", "Widowhail", "--snapshot", path)
+    assert result.returncode == 0 and "|name = Widowhail" in result.stdout
+    assert "|implicit" not in result.stdout and "|explicit" not in result.stdout
+
+
+@pytest.mark.parametrize(
     "aliases",
     [
         {"Widowhail": "Atziri's Rule"},

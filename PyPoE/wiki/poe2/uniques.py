@@ -42,7 +42,7 @@ class UniquesParser:
         self.uniques = data["uniques"]
         for index, row in enumerate(self.uniques, 1):
             if not isinstance(row, dict) or not all(
-                isinstance(row.get(key), str) and row[key]
+                isinstance(row.get(key), str) and row[key].strip()
                 for key in ("name", "base_item", "class_id")
             ):
                 raise ValueError(
@@ -58,9 +58,11 @@ class UniquesParser:
                     raise ValueError(f"{self.path}: unique item {index} needs a string for {key}.")
             for key in ("implicit_mods", "explicit_mods"):
                 mods = row.get(key, [])
-                if not isinstance(mods, list) or not all(isinstance(mod, str) for mod in mods):
+                if not isinstance(mods, list) or not all(
+                    isinstance(mod, str) and mod.strip() for mod in mods
+                ):
                     raise ValueError(
-                        f"{self.path}: unique item {index} needs a list of strings for {key}."
+                        f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
                     )
 
         self.aliases = data.get("aliases", {})

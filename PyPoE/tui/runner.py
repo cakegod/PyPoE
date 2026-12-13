@@ -1,0 +1,72 @@
+"""Run a read-only PyPoE preview without sharing the terminal or app state."""
+
+import asyncio
+import os
+import sys
+from contextlib import suppress
+from pathlib import Path
+from typing import NamedTuple
+
+# Keep one extra byte as an overflow marker. Never use these previews to save files.
+LIMIT = 64 * 1024
+
+# This runner is only for bundled previews, not publishing or client discovery.
+# Inherit runtime paths, never credentials, profile overrides or game data paths.
+_RUNTIME_PATHS = (
+    "SYSTEMROOT",
+    "WINDIR",
+    "PATH",
+    "LD_LIBRARY_PATH",
+    "DYLD_LIBRARY_PATH",
+    "DYLD_FALLBACK_LIBRARY_PATH",
+    "TMP",
+    "TEMP",
+    "TMPDIR",
+)
+
+
+class Result(NamedTuple):
+    returncode: int
+    stdout: bytes
+    stderr: bytes
+
+
+async def _drain(stream: asyncio.StreamReader | None) -> bytes:
+    if stream is None:
+        raise RuntimeError("Missing CLI output pipe.")
+    data = bytearray()
+    while block := await stream.read(16384):
+        if len(data) <= LIMIT:
+            data.extend(block[: LIMIT + 1 - len(data)])
+    return bytes(data)
+
+
+async def run_cli(argv: tuple[str, ...]) -> Result:
+    """Use the interpreter and package that started the app, not PATH or the user's cwd."""
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-B",
+        "-E",
+        "-X",
+        "utf8",
+        "-m",
+        "PyPoE",
+        *argv,
+        cwd=Path(__file__).resolve().parents[2],
+        env={key: os.environ[key] for key in _RUNTIME_PATHS if key in os.environ},
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    # Keep both readers alive until the child exits, even on cancellation: waiting
+    # for a child while either pipe is full can deadlock.
+    done = asyncio.gather(process.wait(), _drain(process.stdout), _drain(process.stderr))
+    try:
+        async with asyncio.timeout(30):
+            status, stdout, stderr = await asyncio.shield(done)
+    except (OSError, asyncio.CancelledError):
+        with suppress(ProcessLookupError):
+            process.kill()
+        await asyncio.gather(done, process.wait(), return_exceptions=True)
+        raise
+    return Result(status, stdout, stderr)

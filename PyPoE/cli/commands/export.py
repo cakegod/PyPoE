@@ -20,7 +20,7 @@ from PyPoE.cli.arguments import (
     write_output,
 )
 from PyPoE.cli.commands.data import add_game
-from PyPoE.cli.data_paths import add_data_arguments
+from PyPoE.cli.data_paths import add_data_arguments, add_read_language, read_language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console
 
@@ -181,6 +181,8 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             ),
         )
         _add_selection(command, kind)
+        if kind == "item":
+            add_read_language(command)
         if kind in {"mastery", "incursion", "ascendancy"}:
             command.set_defaults(game=2 if kind == "ascendancy" else 1)
         else:
@@ -555,7 +557,14 @@ def _pages(args: argparse.Namespace) -> int:
         # The builder's workspace is an image destination, never a data source.
         args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
     with _image_workspace(image_dir, target) as workspace:
-        source = command.open(workspace, args)
+        if args.game == 2 and args.kind == "item" and args.language is not None:
+            from PyPoE.wiki.poe2.parser import DataContext
+
+            console(f"PoE 2 data: {args.data_dir}")
+            context = DataContext(args.data_dir, read_language(args), args.patch)
+            source = command.open(workspace, args, data_context=context)
+        else:
+            source = command.open(workspace, args)
         pages = command.build(source, args)
         if not pages:
             if args.exclude_gems:

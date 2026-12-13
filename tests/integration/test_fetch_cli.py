@@ -1,13 +1,22 @@
+import asyncio
 import hashlib
 import io
 import json
+import os
 import shlex
 import struct
 from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli.contract import build_verify, gem_find, gem_inspect, item_find
+from PyPoE.cli.contract import (
+    build_verify,
+    gem_export,
+    gem_find,
+    gem_inspect,
+    item_export,
+    item_find,
+)
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
@@ -484,6 +493,18 @@ def local_discovery_source(poe2_tables):
             ("Metadata/Items/Test/Urn", 0, 1, 2, item, "Metadata/Test", 1, null),
             ("Metadata/Items/Test/Gem", 1, 1, 1, gem, "Metadata/Test", 1, null),
         )
+    for folder, description, help_text in (
+        ("", "Grants a level {0} gem.", "Choose a skill."),
+        ("French/", "Confère une gemme de niveau {0}.", "Choisissez une compétence."),
+    ):
+        table(
+            folder + "ClientStrings",
+            "QQ36x",
+            ("SkillGemBlueText", description),
+            ("ItemDescriptionUncutSkillGem", help_text),
+        )
+    (root / "Metadata").mkdir()
+    (root / "Metadata" / "Test.it").write_text('version 1\nextends "nothing"\n', encoding="utf-16")
     index = root / Index.PATH
     index.parent.mkdir()
     index.write_bytes(_single_table_index(0))  # Other tables resolve from the loose files.
@@ -523,6 +544,75 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     missing_language = exporter_cli("gem", "find", "--data-dir", root)
     assert missing_language.returncode == 1 and "Could not read config" in missing_language.stderr
     assert profile.read_bytes() == b"[Config\nbroken"
+
+
+@pytest.mark.parametrize(
+    ("language", "item", "gem", "description"),
+    [
+        ("English", "Urn Relic", "Uncut Skill Gem", "Grants a level # gem."),
+        ("French", "Relique d'urne", "Gemme brute", "Confère une gemme de niveau #."),
+    ],
+)
+def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
+    local_discovery_source, exporter_cli, monkeypatch, tmp_path, language, item, gem, description
+):
+    from PyPoE.support.settings import default_path
+    from PyPoE.tui.runner import run_cli
+
+    root = local_discovery_source
+    profile = default_path()
+    profile.parent.mkdir()
+    profile.write_bytes(b"[Config\nbroken")
+    selected = tmp_path / "chosen.conf"
+    selected.write_text(f"[Config]\nlanguage = {language}\n", encoding="utf-8")
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "wrong"))
+    options = {"data_dir": root, "language": language}
+
+    def snapshot():
+        return {
+            p: (p.read_bytes(), p.stat().st_mtime_ns) if p.is_file() else None
+            for p in tmp_path.rglob("*")
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A local preview requested settings, network, a cache or a workspace")
+
+    before = snapshot()
+    for name, named, by_id in (
+        (
+            item,
+            item_export(item, **options),
+            item_export(item_id="Metadata/Items/Test/Urn", **options),
+        ),
+        (gem, gem_export(gem, **options), gem_export(gem_id="Metadata/Items/Test/Gem", **options)),
+    ):
+        baseline = exporter_cli(
+            *named.argv[:2], name, "--offline", "--config", selected, "--data-dir", root
+        )
+        assert baseline.returncode == 0 and name in baseline.stdout, baseline.stderr
+        if name == gem:
+            assert description in baseline.stdout
+        with monkeypatch.context() as guard:
+            for symbol in (
+                "PyPoE.support.settings.config.load",
+                "PyPoE.support.settings.config.get",
+                "PyPoE.cli.commands.export.TemporaryDirectory",
+                "PyPoE.cli.commands.gem_package.TemporaryDirectory",
+                "PyPoE.cli.commands.gem_package.CdnFileSystem",
+                "PyPoE.cli.gem_cache.fingerprint",
+                "PyPoE.cli.gem_cache.read",
+                "PyPoE.cli.gem_cache.store",
+            ):
+                guard.setattr(symbol, unexpected)
+            assert exporter_cli(*named.argv) == baseline
+            assert exporter_cli(*by_id.argv) == baseline
+        child = asyncio.run(run_cli(named.argv))
+        assert child.returncode == 0, child.stderr
+        assert child.stdout == baseline.stdout.replace("\n", os.linesep).encode()
+        rejected = exporter_cli("--config", profile, *named.argv)
+        assert rejected.returncode == 1 and not rejected.stdout
+        assert "Could not read config" in rejected.stderr
+    assert snapshot() == before
 
 
 def test_language_override_does_not_replace_a_selected_profile(

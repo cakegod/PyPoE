@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from PyPoE.cli.commands import gem_audit, gem_package
+from PyPoE.cli.contract import gem_export
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -242,6 +243,8 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli(*args, "Prism")
     assert result.returncode == 0, result.stderr
+    local = {"data_dir": prism_client, "language": "English", "patch": DEFAULT_BUILD.value}
+    assert exporter_cli(*gem_export("Prism", **local).argv) == result
     pages = _pages(result.stdout)
     assert set(pages) == {"PrismHot", "PrismCold"}
 
@@ -285,6 +288,15 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         selected = exporter_cli(*args, *(["--id"] if query == BASE_ID else []), query, *options)
         assert selected.returncode == 0, selected.stderr
         assert _pages(selected.stdout) == expected
+        request = (
+            gem_export(gem_id=BASE_ID, effect="HotPrismPlayer", **local)
+            if query == BASE_ID
+            else gem_export(query, **local)
+        )
+        assert exporter_cli(*request.argv) == selected
+
+    wrong = exporter_cli(*gem_export("Prism", effect="PrismHot", **local).argv)
+    assert wrong.returncode == 1 and not wrong.stdout and "PrismHot" in wrong.stderr
 
 
 @pytest.mark.parametrize("effect", ["", " \t"])

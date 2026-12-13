@@ -10,8 +10,10 @@ from PyPoE.cli.contract import (
     BuildVerification,
     UniqueInvocation,
     build_verify,
+    gem_export,
     gem_find,
     gem_inspect,
+    item_export,
     item_find,
     table_export,
     table_find,
@@ -41,7 +43,7 @@ _ROUTES = {
     "item find": f"query? {_SOURCE} --language",
     "gem find": f"query? {_SOURCE} --language",
     "schema generate": "source? --game --upstream:0 -o/--output",
-    "item export": f"{_PAGE} --game --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
+    "item export": f"{_PAGE} --game --language --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
     "skill export": f"{_PAGE} --game --gem[] {_IMAGES}",
     "mod export": f"{_PAGE} --game --filter-id --domain --generation-type --game-mode",
     "passive export": f"{_PAGE} --game --filter-id --alternate:0 {_IMAGES}",
@@ -57,7 +59,7 @@ _ROUTES = {
     "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
-    "gem export": f"{_GEM} --effect -o/--output",
+    "gem export": f"{_GEM} --effect --language -o/--output",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
@@ -315,11 +317,43 @@ def test_invalid_local_reads_never_choose_defaults(data_dir, language, patch, qu
 
 @pytest.mark.parametrize(
     ("name", "gem_id"),
-    [(None, None), (" ", None), ("Metadata/Gem", None), ("Spark", "Metadata/Gem"), (None, "bad")],
+    [
+        (None, None),
+        (" ", None),
+        ("Metadata/Gem", None),
+        ("Spark", "Metadata/Gem"),
+        (None, "bad"),
+        (None, "Metadata/"),
+    ],
 )
-def test_gem_inspection_requires_one_typed_selector(name, gem_id):
+def test_local_drafts_and_inspection_require_one_typed_selector(name, gem_id):
     with pytest.raises(ValueError, match="--id"):
         gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
+    with pytest.raises(ValueError, match="--id"):
+        gem_export(name, gem_id=gem_id, data_dir=".", language="English")
+    with pytest.raises(ValueError, match="--id"):
+        item_export(name, item_id=gem_id, data_dir=".", language="English")
+
+
+def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path):
+    item = item_export("--all", data_dir=tmp_path, language="French")
+    assert item.argv[:3] == ("item", "export", "--offline")
+    args = _parser().parse_args(item.argv)
+    assert args.name == ["--all"] and not args.all
+    assert args.game == 2 and args.format == "wikitext" and args.language == "French"
+    assert args.output is None and args.output_dir is None and args.images is None
+
+    gem = gem_export("--output", effect="--allow-download", data_dir=tmp_path, language="English")
+    assert gem.argv[:3] == ("gem", "export", "--offline")
+    args = _parser().parse_args(gem.argv)
+    assert args.gem == "--output" and args.effect == "--allow-download"
+    assert args.output is None and args.output_dir is None and not args.allow_download
+
+
+@pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
+def test_invalid_effect_cannot_expand_a_gem_draft(effect):
+    with pytest.raises(ValueError, match="granted-effect"):
+        gem_export("Spark", effect=effect, data_dir=".", language="English")
 
 
 def test_table_requests_keep_names_and_sources_literal():

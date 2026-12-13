@@ -6,7 +6,7 @@ import sys
 from argparse import Namespace
 from pathlib import Path
 from shutil import copyfileobj
-from tempfile import SpooledTemporaryFile
+from tempfile import SpooledTemporaryFile, TemporaryDirectory
 
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
@@ -116,11 +116,26 @@ def export_parquet(args: Namespace) -> int:
 
     plan, root = _plan(args)
     target_dir: Path = args.target.expanduser()
-    count = 0
-    for table in iter_dat_files(plan, root):
-        target_dir.mkdir(parents=True, exist_ok=True)
-        target = target_dir / Path(table.request.key).with_suffix(".parquet").name
-        write_table(target, table.reader)
-        count += 1
-    print(f'Wrote {count} Parquet file(s) to "{target_dir}"')
+    # Stream to the destination filesystem, but don't publish early tables if a later
+    # table is missing, malformed or fails to write.
+    existing = target_dir.is_dir()
+    parent = target_dir if existing else target_dir.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    targets = []
+    with TemporaryDirectory(prefix=".pypoe-", dir=parent) as temp:
+        staged = Path(temp) / "tables"
+        staged.mkdir()
+        for table in iter_dat_files(plan, root):
+            target = target_dir / Path(table.request.key).with_suffix(".parquet").name
+            if target.is_dir():
+                raise DatExportError(f"Expected an output file, found a directory: {target}")
+            write_table(staged / target.name, table.reader)
+            targets.append(target)
+
+        if existing:
+            for target in targets:
+                (staged / target.name).replace(target)
+        else:
+            staged.rename(target_dir)
+    print(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
     return 0

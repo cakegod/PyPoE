@@ -93,3 +93,77 @@ def test_interrupted_parquet_export_preserves_previous_file(tmp_path, exporter_c
     assert not result.stdout
     assert existing.read_bytes() == b"previous export"
     assert list(target.iterdir()) == [existing]
+
+
+@pytest.fixture
+def parquet_batch(tmp_path):
+    pytest.importorskip("pyarrow.parquet")
+    folder = tmp_path / "Data"
+    folder.mkdir()
+    (folder / "ItemClasses.datc64").write_bytes((ROOT / "Data/ItemClasses.datc64").read_bytes())
+    return (
+        "export",
+        "table",
+        "ItemClasses",
+        "Stats",
+        "--game",
+        "1",
+        "--data-dir",
+        tmp_path,
+        "--format",
+        "parquet",
+    )
+
+
+@pytest.mark.parametrize("problem", ["missing", "truncated", "directory"])
+def test_late_parquet_failure_preserves_the_previous_batch(
+    tmp_path, exporter_cli, parquet_batch, problem
+):
+    target = tmp_path / "tables"
+    target.mkdir()
+    first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
+    first.write_bytes(b"previous export")
+    if problem == "directory":
+        (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+        last.mkdir()
+    elif problem == "truncated":
+        (tmp_path / "Data/Stats.datc64").write_bytes(b"bad")
+
+    original = set(target.iterdir())
+    result = exporter_cli(*parquet_batch, "-o", target)
+    assert result.returncode == 1 and not result.stdout
+    assert set(target.iterdir()) == original
+    assert first.read_bytes() == b"previous export"
+    if problem == "directory":
+        assert last.is_dir() and str(last) in result.stderr
+
+
+def test_failed_parquet_batch_leaves_no_new_directory(tmp_path, exporter_cli, parquet_batch):
+    original = set(tmp_path.iterdir())
+    result = exporter_cli(*parquet_batch, "-o", tmp_path / "tables")
+    assert result.returncode == 1 and "Stats" in result.stderr
+    assert set(tmp_path.iterdir()) == original
+
+
+@pytest.mark.parametrize("existing", [False, True], ids=["new", "refresh"])
+def test_completed_parquet_batch_publishes_only_selected_tables(
+    tmp_path, exporter_cli, parquet_batch, existing
+):
+    parquet = pytest.importorskip("pyarrow.parquet")
+    target = tmp_path / "tables"
+    first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
+    notes = target / "notes.txt"
+    if existing:
+        target.mkdir()
+        first.write_bytes(b"old")
+        last.write_bytes(b"old")
+        notes.write_text("keep")
+    (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+
+    result = exporter_cli(*parquet_batch, "-o", target)
+    assert result.returncode == 0, result.stderr
+    assert "Wrote 2 Parquet file(s)" in result.stdout
+    assert parquet.read_table(first).num_rows == 105
+    assert parquet.read_table(last).num_rows == 0
+    if existing:
+        assert notes.read_text() == "keep"

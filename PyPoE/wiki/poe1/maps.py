@@ -432,6 +432,13 @@ class MapsParser(ItemsParser):
         map_keys = mode == "map_key"
         item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
 
+        # Check the series-filtered rows before writing any icons or partial drafts.
+        if requested := getattr(parsed_args, "name", None):
+            missing = set(requested).difference(row[item_column]["Name"] for row in maps)
+            if missing:
+                names = ", ".join(sorted(map(repr, missing)))
+                raise ValueError(f"No matching map in series {map_series['Name']!r}: {names}")
+
         if parsed_args.store_images:
             self._image_init(parsed_args)
             tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)

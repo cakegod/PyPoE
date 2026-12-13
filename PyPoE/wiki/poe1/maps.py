@@ -272,57 +272,52 @@ class MapsParser(ItemsParser):
 
     def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
         parsed_args = self.parsed_args
-        generation = self._get_map_generation(game_id(map_series))
-        legacy = self._is_legacy_series(game_id(map_series))
+        series_id = game_id(map_series)
+        generation = self._get_map_generation(series_id)
+        legacy = self._is_legacy_series(series_id)
         names = set(parsed_args.name) if "name" in parsed_args else None
         maps = []
         for map_data in self.rr["Maps.dat64"]:
             if map_data["MapGeneration"] != generation:
                 continue
-            if self._in_skip_list(map_data["BaseItemTypesKey"]):
+            item = map_data["BaseItemTypesKey"]
+            if self._in_skip_list(item):
                 continue
             # Only include named maps, if filtering by name
-            if names and map_data["BaseItemTypesKey"]["Name"] not in names:
+            if names and item["Name"] not in names:
                 continue
             # T17/Nightmare maps did not exist before Necropolis series
-            necropolis_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Necropolis"]
+            series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]
             if (
-                map_series.rowid < necropolis_series.rowid
-                and game_id(map_data["BaseItemTypesKey"]) in self._MAPS_NIGHTMARE
+                map_series.rowid < series["Necropolis"].rowid
+                and game_id(item) in self._MAPS_NIGHTMARE
             ):
                 continue
             # Uber memory maps did not exist before Mercenaries series
-            mercenaries_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Mercenaries"]
             if (
-                map_series.rowid < mercenaries_series.rowid
-                and game_id(map_data["BaseItemTypesKey"]) in self._MAPS_UBER_MEMORY
+                map_series.rowid < series["Mercenaries"].rowid
+                and game_id(item) in self._MAPS_UBER_MEMORY
             ):
                 continue
             if (
                 legacy
                 or self._get_map_series_tier(map_data, map_series) > 0
-                or game_id(map_data["BaseItemTypesKey"]) in self._MAPS_OFF_ATLAS
+                or game_id(item) in self._MAPS_OFF_ATLAS
             ):
                 maps.append(map_data)
         return maps
 
     def _get_map_series_tier(self, map_data: DatRecord, map_series: Row) -> int:
-        tier = 0
-        if map_data.rowid in self._index_for("MapSeriesTiers.dat64", "MapsKey"):
-            if (
-                game_id(map_series) in self._MAP_SERIES_TIERS_OVERRIDE
-                and game_id(map_data["BaseItemTypesKey"])
-                in self._MAP_SERIES_TIERS_OVERRIDE[game_id(map_series)]
-            ):
-                tier = self._MAP_SERIES_TIERS_OVERRIDE[game_id(map_series)][
-                    game_id(map_data["BaseItemTypesKey"])
-                ]
-            else:
-                map_series_tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey")[
-                    map_data.rowid
-                ]
-                tier = map_series_tiers["%sTier" % game_id(map_series)]
-        return tier
+        tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey").get(map_data.rowid)
+        if tiers is None:
+            return 0
+        series_id = game_id(map_series)
+        overrides = self._MAP_SERIES_TIERS_OVERRIDE.get(series_id)
+        if overrides is not None:
+            override = overrides.get(game_id(map_data["BaseItemTypesKey"]))
+            if override is not None:
+                return override
+        return tiers[f"{series_id}Tier"]
 
     def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
         parsed_args = self.parsed_args
@@ -425,148 +420,108 @@ class MapsParser(ItemsParser):
             )
         return icon_name
 
-    def _export_legacy_maps(self, map_series: Row) -> ExporterResult:
+    def _export_map_items(
+        self,
+        maps: list[DatRecord],
+        map_series: Row,
+        *,
+        mode: Literal["map_key", "legacy", "series"],
+    ) -> ExporterResult:
         parsed_args = self.parsed_args
         r = ExporterResult()
-
-        legacy = self._is_legacy_series(game_id(map_series))
-        maps = self._get_maps_in_series(map_series)
-        console(f"Processing {len(maps)} maps in {map_series['Name']} series...")
+        map_keys = mode == "map_key"
+        item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
 
         if parsed_args.store_images:
             self._image_init(parsed_args)
-
-            # Save off the base icons
-            tablet_images = self._get_map_tablet_images(map_series) if not legacy else None
+            tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)
 
         for map_data in maps:
-            base_item_type = map_data["BaseItemTypesKey"]
+            base_item_type = map_data[item_column]
             name = self._format_map_name(base_item_type)
             name_series = self._format_map_name(base_item_type, map_series)
-            tier = map_data["Tier"]
-            if not legacy:
+            # Map keys only need a separate tier read when writing the icon.
+            tier = 0 if map_keys else map_data["Tier"]
+            if mode == "series":
                 tier = self._get_map_series_tier(map_data, map_series)
 
-            # Base info
             infobox = {}
             self._process_base_item_type(base_item_type, infobox)
-            self._type_map(infobox, base_item_type)
+            if map_keys:
+                self._type_map_key(infobox, base_item_type)
+                condition, title = MapKeyWikiCondition, name
+            else:
+                self._type_map(infobox, base_item_type)
+                page = self._process_name_conflicts(infobox, base_item_type, self.lang)
+                if page is None:
+                    continue
 
-            # handle items with duplicate name entries
-            page = self._process_name_conflicts(infobox, base_item_type, self.lang)
-            if page is None:
-                continue
+                infobox["map_tier"] = tier
+                infobox["map_area_level"] = 67 + tier
+                if map_data["Unique_WorldAreasKey"]:
+                    infobox["unique_map_area_level"] = 67 + tier
+                # Maps drop at one tier lower, except tier 1 maps can drop early.
+                infobox["drop_level"] = 66 + tier if tier > 1 else 58
+                condition, title = MapItemLegacyWikiCondition, f"Map:{page}"
 
-            # Overrides
-            infobox["map_tier"] = tier
-            infobox["map_area_level"] = 67 + tier
-            if map_data["Unique_WorldAreasKey"]:
-                infobox["unique_map_area_level"] = 67 + tier
-            # Map start dropping at one tier lower, with the exception of
-            # tier 1 maps which can drop rather early
-            infobox["drop_level"] = 66 + tier if tier > 1 else 58
             icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
-
             r.add_template(
-                MapItemLegacyWikiCondition(infobox, parsed_args),
+                condition(infobox, parsed_args),
                 out_file=f"map_{name}.txt",
-                titles=[f"Map:{page}"],
+                titles=[title],
                 wiki_message="Map exporter",
             )
 
-            # Export map icon
             if parsed_args.store_images:
                 dds_file_path = base_item_type["ItemVisualIdentity"]["DDSFile"]
-
-                # Warn about map with no icon
                 if not dds_file_path:
-                    warnings.warn(f'Missing inventory icon for "{base_item_type["Name"]}"')
+                    warnings.warn(
+                        f'Missing inventory icon for "{base_item_type["Name"]}"', stacklevel=2
+                    )
                     continue
 
                 map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
                 do_coloring = (
-                    not legacy and game_id(base_item_type) not in self._MAPS_TO_SKIP_COLORING
+                    mode == "series" and game_id(base_item_type) not in self._MAPS_TO_SKIP_COLORING
                 )
                 do_compositing = (
-                    not legacy and game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
+                    mode != "legacy"
+                    and game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
                 )
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
                     out_path=map_ico,
                     parsed_args=parsed_args,
                     process=self._get_map_icon_process(
-                        tier, base_item_type, do_coloring, do_compositing, tablet_images
-                    ),
-                )
-
-        return r
-
-    def _export_map_keys(self, map_series: Row) -> ExporterResult:
-        parsed_args = self.parsed_args
-        r = ExporterResult()
-
-        names = set(parsed_args.name) if "name" in parsed_args else None
-        maps = []
-        for map_data in self.rr["MapKeys.dat64"]:
-            if self._in_skip_list(map_data["BaseItemType"]):
-                continue
-            # Only include named maps, if filtering by name
-            if names and map_data["BaseItemType"]["Name"] not in names:
-                continue
-            maps.append(map_data)
-        console(f"Processing {len(maps)} maps...")
-
-        if parsed_args.store_images:
-            self._image_init(parsed_args)
-
-            # Save off the base icons
-            tablet_images = self._get_map_tablet_images(map_series)
-
-        for map_data in maps:
-            base_item_type = map_data["BaseItemType"]
-            name = self._format_map_name(base_item_type)
-            name_series = self._format_map_name(base_item_type, map_series)
-
-            # Base info
-            infobox = {}
-            self._process_base_item_type(base_item_type, infobox)
-            self._type_map_key(infobox, base_item_type)
-
-            icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
-
-            r.add_template(
-                MapKeyWikiCondition(infobox, parsed_args),
-                out_file=f"map_{name}.txt",
-                titles=[name],
-                wiki_message="Map exporter",
-            )
-
-            # Export map icon
-            if parsed_args.store_images:
-                dds_file_path = base_item_type["ItemVisualIdentity"]["DDSFile"]
-
-                # Warn about map with no icon
-                if not dds_file_path:
-                    warnings.warn(f'Missing inventory icon for "{base_item_type["Name"]}"')
-                    continue
-
-                map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
-                do_coloring = False
-                do_compositing = game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
-                self._write_dds(
-                    data=self.file_system.get_file(dds_file_path),
-                    out_path=map_ico,
-                    parsed_args=parsed_args,
-                    process=self._get_map_icon_process(
-                        map_data["MapTier"],
+                        map_data["MapTier"] if map_keys else tier,
                         base_item_type,
                         do_coloring,
                         do_compositing,
                         tablet_images,
                     ),
                 )
-
         return r
+
+    def _export_legacy_maps(self, map_series: Row) -> ExporterResult:
+        legacy = self._is_legacy_series(game_id(map_series))
+        maps = self._get_maps_in_series(map_series)
+        console(f"Processing {len(maps)} maps in {map_series['Name']} series...")
+        return self._export_map_items(maps, map_series, mode="legacy" if legacy else "series")
+
+    def _export_map_keys(self, map_series: Row) -> ExporterResult:
+        parsed_args = self.parsed_args
+        names = set(parsed_args.name) if "name" in parsed_args else None
+        maps = []
+        for map_data in self.rr["MapKeys.dat64"]:
+            item = map_data["BaseItemType"]
+            if self._in_skip_list(item):
+                continue
+            # Only include named maps, if filtering by name
+            if names and item["Name"] not in names:
+                continue
+            maps.append(map_data)
+        console(f"Processing {len(maps)} maps...")
+        return self._export_map_items(maps, map_series, mode="map_key")
 
     def export_maps(self, parsed_args):
         self._parsed_args = parsed_args

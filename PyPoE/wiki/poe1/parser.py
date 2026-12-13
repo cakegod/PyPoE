@@ -83,6 +83,23 @@ class BaseParser(ParserPrimitives):
         self.it = ITFileCache(path_or_file_system=self.file_system)
         self.custom = get_custom_translation_file()
 
+    def _export_skill_icon(
+        self, active: Row, parsed_args: BuilderOptions, *, fallback: Callable[[], str]
+    ) -> tuple[str, str]:
+        """Transfigured skills reuse their base name only when the artwork matches."""
+        name = active["DisplayedName"]
+        base = active["TransfigureBase"]
+        base_name = base["DisplayedName"] if base else name
+        icon = active["Icon_DDSFile"]
+        icon_name = base_name if base and icon == base["Icon_DDSFile"] else name
+        if parsed_args.store_images and icon:
+            self._write_dds(
+                data=self.file_system.get_file(icon),
+                out_path=os.path.join(self._img_path, f"{icon_name or fallback()} skill icon.dds"),
+                parsed_args=parsed_args,
+            )
+        return name, icon_name
+
     # Format translation result
     def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))

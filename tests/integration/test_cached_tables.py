@@ -9,21 +9,20 @@ from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.manifest import download_needed
 
-TABLES = ("BaseItemTypes.dat", "ItemClasses.dat", "SkillGems.dat", "Stats.dat")
-COUNTS = {
-    "0.5.5.10": (5496, 118, 1191, 27299),
-    "1.0.0.2.8": (5921, 124, 1492, 30149),
-    "3.30.0.6": (5670, 105, 860, 23651),
-    "3.30.0.9": (5670, 105, 860, 23661),
+ROW_COUNTS = {
+    "BaseItemTypes.dat": {"0.5.5.10": 5496, "1.0.0.2.8": 5921, "3.30.0.6": 5670, "3.30.0.9": 5670},
+    "ItemClasses.dat": {"0.5.5.10": 118, "1.0.0.2.8": 124, "3.30.0.6": 105, "3.30.0.9": 105},
+    "SkillGems.dat": {"0.5.5.10": 1191, "1.0.0.2.8": 1492, "3.30.0.6": 860, "3.30.0.9": 860},
+    "Stats.dat": {"0.5.5.10": 27299, "1.0.0.2.8": 30149, "3.30.0.6": 23651, "3.30.0.9": 23661},
 }
 
 
-@pytest.mark.parametrize("name", TABLES)
+@pytest.mark.parametrize("name", list(ROW_COUNTS))
 def test_cache_parses_real_tables(name, read_table, game_build):
     reader = read_table(name)
     assert reader.table_rows == len(reader.table_data) > 0
-    if counts := COUNTS.get(game_build):
-        assert reader.table_rows == counts[TABLES.index(name)]
+    if game_build in ROW_COUNTS[name]:
+        assert reader.table_rows == ROW_COUNTS[name][game_build], game_build
 
 
 def test_all_modifier_codes_have_names(read_table, game_specification):
@@ -32,7 +31,7 @@ def test_all_modifier_codes_have_names(read_table, game_specification):
         field = game_specification["Mods.dat"].fields[column]
         enum = getattr(game_specification.constants, field.enum)
         codes = {mod[column] for mod in table}
-        assert codes <= {member.value for member in enum}
+        assert codes <= {member.value for member in enum}, f"Mods.dat.{column}"
 
 
 @pytest.mark.slow

@@ -1,6 +1,7 @@
 """Compare gem projections by stable game IDs, not names or DAT row numbers."""
 
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import NotRequired, TypedDict
 
@@ -105,6 +106,17 @@ def validate_baseline(report, language: str) -> None:
         ):
             raise ValueError("Baseline must be a complete gem audit without errors")
     _index(records)
+    if "counts" in report:
+        counts = report["counts"]
+        actual = Counter(row["status"] for row in records)
+        if (
+            not isinstance(counts, dict)
+            or any(type(value) is not int for value in counts.values())
+            or Counter(counts) != actual
+        ):
+            raise ValueError(
+                "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
+            )
 
 
 def compare_audits(baseline, records: Sequence[Record]):

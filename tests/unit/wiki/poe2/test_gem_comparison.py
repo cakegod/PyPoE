@@ -85,6 +85,11 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     assert [r["id"] for r in result["changed"]] == ["Metadata/Other"]
 
 
+def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses():
+    report = baseline(record()) | {"counts": {"checked": 1, "review": 0, "internal": 0, "error": 0}}
+    validate_baseline(report, "English")
+
+
 def test_bad_or_incompatible_baselines_fail_closed():
     bad = record()
     bad["status"] = "error"
@@ -92,6 +97,9 @@ def test_bad_or_incompatible_baselines_fail_closed():
         baseline(),
         baseline(bad),
         baseline(record(), record()),
+        baseline(record()) | {"counts": {"review": 1}},
+        baseline(record()) | {"counts": {"checked": True}},
+        baseline(record()) | {"counts": ["checked"]},
         baseline(record()) | {"language": "French"},
         {"audit_version": 1},
     ):

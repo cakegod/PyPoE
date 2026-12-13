@@ -328,7 +328,11 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     assert records["PrismHot"]["findings"] == [
         {"severity": "review", "check": "unprojected_primary_levels", "levels": [5]}
     ]
-    assert records["PrismCold"]["findings"] == []
+    cold = records["PrismCold"]
+    cost = "gem_levels[2].cost_amounts"
+    assert cold["findings"] == []
+    assert cold["fields"][cost] == "9,2"
+    assert records["PrismHot"]["fields"][cost] == "11,7"
 
     pack = items.compact_gem
 
@@ -339,7 +343,8 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
 
     monkeypatch.setattr(items, "compact_gem", crosswire)
     records = audit(1, {"error": 1, "checked": 1})
-    assert records["PrismCold"]["findings"] == []
+    assert records["PrismCold"] == cold
+    assert records["PrismHot"]["fields"][cost] == "9,2"
     assert [f for f in records["PrismHot"]["findings"] if f["severity"] == "error"] == [
         {
             "severity": "error",

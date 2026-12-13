@@ -29,7 +29,7 @@ def add_read_language(parser: argparse.ArgumentParser) -> None:
         "--language",
         type=_parse_language,
         metavar="NAME",
-        help="Override the saved language. With --data-dir, skip the default profile.",
+        help="PoE 2 only: override the saved language. With --data-dir, skip the default profile.",
     )
 
 

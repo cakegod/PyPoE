@@ -397,6 +397,13 @@ def _execute(argv: Sequence[str]) -> int:
         and getattr(args, "patch", None)
     ):
         task.error("For PoE 1, use --patch or --data-dir, not both.")
+    if (
+        args.task == "item"
+        and args.action == "export"
+        and args.game == 1
+        and args.language is not None
+    ):
+        task.error("--language for item export is PoE 2 only. For PoE 1 use --config FILE.")
     if args.task == "gem":
         _validate_gem(task, args)
 

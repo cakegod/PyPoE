@@ -160,14 +160,15 @@ class _LocalRead:
 
 
 def _local_read(
-    resource: str,
-    action: str,
+    resource: Literal["item", "gem"],
+    action: Literal["find", "inspect", "export"],
     value: str,
     data_dir: str | Path,
     language: str,
     patch: str | None,
     *,
     by_id: bool = False,
+    effect: str | None = None,
 ) -> _LocalRead:
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
@@ -185,6 +186,9 @@ def _local_read(
         if not isinstance(patch, str):
             raise ValueError("Choose an exact patch.")
         PatchVersion(patch)
+    item_options = (
+        ("--game", "2", "--format", "wikitext") if resource == "item" and action == "export" else ()
+    )
     argv = (
         resource,
         action,
@@ -194,6 +198,8 @@ def _local_read(
         "--language",
         language,
         *_option("--patch", patch),
+        *item_options,
+        *_option("--effect", effect),
         *(_option("--id", value) if by_id else _operand(value)),
     )
     return _LocalRead(root, language, patch, argv)
@@ -211,20 +217,28 @@ def gem_find(
     return _local_read("gem", "find", query, data_dir, language, patch)
 
 
-def gem_selector(name: str | None, gem_id: str | None) -> str:
-    """The CLI and local forms accept one exact name or an explicit metadata ID."""
-    if name is None and gem_id is not None:
-        if not isinstance(gem_id, str) or not gem_id.startswith("Metadata/"):
+def _selector(kind: str, name: str | None, metadata_id: str | None) -> str:
+    """The local forms accept one exact name or an explicit metadata ID."""
+    if name is None and metadata_id is not None:
+        if (
+            not isinstance(metadata_id, str)
+            or not metadata_id.startswith("Metadata/")
+            or not metadata_id.removeprefix("Metadata/").strip()
+        ):
             raise ValueError("--id needs the exact Metadata/... identifier.")
-        return gem_id
+        return metadata_id
     if (
-        gem_id is not None
+        metadata_id is not None
         or not isinstance(name, str)
         or not name.strip()
         or name.casefold().startswith("metadata/")
     ):
-        raise ValueError("Give one gem name or use --id Metadata/… for an exact game ID.")
+        raise ValueError(f"Give one {kind} name or use --id Metadata/… for an exact game ID.")
     return name
+
+
+def gem_selector(name: str | None, gem_id: str | None) -> str:
+    return _selector("gem", name, gem_id)
 
 
 def gem_inspect(
@@ -238,6 +252,41 @@ def gem_inspect(
     """Request source JSON on stdout; the CLI still requires a pinned local index."""
     value = gem_selector(name, gem_id)
     return _local_read("gem", "inspect", value, data_dir, language, patch, by_id=gem_id is not None)
+
+
+def item_export(
+    name: str | None = None,
+    *,
+    item_id: str | None = None,
+    data_dir: str | Path,
+    language: str,
+    patch: str | None = None,
+) -> _LocalRead:
+    """Print one PoE 2 base-item draft without exporting images or files."""
+    value = _selector("item", name, item_id)
+    return _local_read(
+        "item", "export", value, data_dir, language, patch, by_id=item_id is not None
+    )
+
+
+def gem_export(
+    name: str | None = None,
+    *,
+    gem_id: str | None = None,
+    effect: str | None = None,
+    data_dir: str | Path,
+    language: str,
+    patch: str | None = None,
+) -> _LocalRead:
+    """Print the matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
+    value = gem_selector(name, gem_id)
+    if effect is not None and (
+        not isinstance(effect, str) or not effect.strip() or not effect.isprintable()
+    ):
+        raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
+    return _local_read(
+        "gem", "export", value, data_dir, language, patch, by_id=gem_id is not None, effect=effect
+    )
 
 
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:

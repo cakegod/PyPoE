@@ -77,6 +77,7 @@ def test_module_propagates_error_status_and_stderr(module_cli, arguments, code, 
     ("words", "hint"),
     [
         (("gem", "check", "--fail-on-change"), "requires --baseline"),
+        (("item", "export", "Crude Bow", "--game", "1", "--language", "French"), "PoE 2 only"),
         (("gem", "inspect", "Spark", "--base-revision", "123"), "requires --article"),
         (
             ("gem", "inspect", "Spark", "--base-revision", "0", "--article", "missing"),
@@ -106,7 +107,16 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
     assert hint in rejected.stderr and "Could not read config" not in rejected.stderr
 
 
-@pytest.mark.parametrize("route", [("item", "find"), ("gem", "find"), ("gem", "inspect", "Spark")])
+@pytest.mark.parametrize(
+    "route",
+    [
+        ("item", "find"),
+        ("gem", "find"),
+        ("gem", "inspect", "Spark"),
+        ("item", "export", "Crude Bow"),
+        ("gem", "export", "Spark"),
+    ],
+)
 def test_local_read_language_does_not_supply_a_source(route, exporter_cli, tmp_path):
     result = exporter_cli(*route, "--offline", "--language", "English")
     assert result.returncode == 1 and not result.stdout

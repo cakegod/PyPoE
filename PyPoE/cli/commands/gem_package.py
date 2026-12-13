@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,12 +15,12 @@ from PyPoE.cli.arguments import (
     write_output,
 )
 from PyPoE.cli.cdn_filesystem import CdnFileSystem
-from PyPoE.cli.data_paths import gem_source
+from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.parser_base import decode_dds, get_language
+from PyPoE.wiki.parser_base import decode_dds
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
@@ -51,6 +52,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
         parser.set_defaults(output=None)
     else:
         add_destination(parser)
+        add_read_language(parser)
         parser.set_defaults(output_dir=None, allow_download=False)
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
@@ -61,10 +63,10 @@ def export_gem_package(args: argparse.Namespace) -> int:
     if output and (output.exists() or output.is_symlink()):
         raise ValueError(f"Gem package output already exists: {output}")
     root, args.patch = gem_source(args)
-    language = get_language()
-    version = None
-    query = gem_cache.query_key(args.gem, args.effect)
+    language = read_language(args)
+    version = query = None
     if not (output or args.data_dir or args.debug):
+        query = gem_cache.query_key(args.gem, args.effect)
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
             write_output(cached, target, overwrite=False)
@@ -74,13 +76,15 @@ def export_gem_package(args: argparse.Namespace) -> int:
     digest = pinned_index_sha256(root, args.patch)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent if output else None) as temp:
-        temp = Path(temp)
+        workspace = TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent)
+    else:
+        workspace = nullcontext()
+    with workspace as temp:
         context = DataContext(str(root), language, args.patch)
-        if output:
+        if temp is not None:
             context.file_system = CdnFileSystem(
                 root,
-                temp / "bundles",
+                Path(temp) / "bundles",
                 FetchGame.POE2.cdn_url(args.patch) if args.allow_download else None,
             )
         args.gem_inventory = True
@@ -106,13 +110,14 @@ def export_gem_package(args: argparse.Namespace) -> int:
             selected.append(data)
         if not selected:
             raise ValueError(f"No exportable gem infobox for {args.gem!r}")
-        if not output:
+        if temp is None:
             text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
-            gem_cache.store(root, version, {query: text})
+            if version and query:
+                gem_cache.store(root, version, {query: text})
             write_output(text, target, overwrite=False)
             return 0
         fs = context.file_system
-        package = temp / "package"
+        package = Path(temp) / "package"
         package.mkdir()
         image_dir = package / "images"
         image_dir.mkdir()

@@ -88,7 +88,10 @@ package.preload['Module:Util'] = function()
         html = {
             abbr = function(_, header) return header end,
             table_cell = function() return '<td>NA</td>' end,
-            format_value = function(_, value) return tostring(value.min) end,
+            format_value = function(_, value)
+                if value.min == value.max then return tostring(value.min) end
+                return value.min .. '-' .. value.max
+            end,
         },
         string = {split = split},
         misc = {
@@ -351,13 +354,55 @@ compare_storage({
 assert(writes[2].id == 'bonus' and writes[2].value == 0)
 assert(writes[3].cost_amounts == '7,0' and writes[3].duration == 0)
 
-writes = {}
+-- Skill stores its own HTML before Item renders the tooltip. The minimum
+-- changes the displayed range, never the underlying level or Cargo rows.
+local function check_cost(fields, expected)
+    writes = {}
+    local rendered = skill.process_skill_data(fields)
+    local saved = writes[#writes]
+    assert(saved._table == 'skill' and saved.html == rendered)
+    assert(saved.html:find('<th>cost</th><td>' .. expected .. ' mana</td>', 1, true), saved.html)
+    return saved.html
+end
+local mana = 'field;value\ncost_types;Mana'
+local function scalable(min, cost)
+    return {
+        gem_format = '3', gem_level_count = '3', gem_min_level = min,
+        gem_static = mana,
+        gem_levels = 'level;field;value\n1;cost_amounts;5\n2;cost_amounts;' .. (cost or 17) .. '\n3;cost_amounts;29',
+    }
+end
+local tiered = scalable('2')
+tiered.gem_levels = tiered.gem_levels .. '\n1;level_requirement;0\n2;level_requirement;13\n3;level_requirement;21'
+local saved = check_cost(tiered, '17-29')
+assert(saved:find('<th>level_requirement</th><td>13-21</td>', 1, true), saved)
+for i, cost in ipairs({5, 17, 29}) do
+    assert(tiered.skill_levels[i].cost_Mana == cost)
+    assert(writes[i]._table == 'skill_levels' and writes[i].level == i and tonumber(writes[i].cost_amounts) == cost)
+end
+check_cost(scalable(), '5-29')
+check_cost(scalable('3'), '29')
+check_cost(scalable('2', 0), '0-29')
+check_cost({
+    gem_format = '3', gem_level_count = '3', gem_min_level = '2',
+    gem_static = mana .. '\ncost_amounts;0',
+}, '0')
+for _, min in ipairs({'0', '1', '1.5', '4', 'bad'}) do check_cost(scalable(min), '5-29') end
+local capped = scalable('3')
+capped.max_level = '2'
+check_cost(capped, '5-17')
+check_cost({
+    gem_format = '2', gem_min_level = '2', gem_static = mana,
+    gem_levels = 'level;cost_amounts\n1;5\n2;17\n3;29',
+}, '5-29')
+
 local fixed = {
     gem_format = '3', gem_level_count = '1', gem_fixed_level = '14',
-    gem_levels = 'level;field;value\n14;level_requirement;58',
+    gem_static = mana,
+    gem_levels = 'level;field;value\n14;level_requirement;58\n14;cost_amounts;30',
     gem_stats = flat_header .. '14;1;123;flag',
 }
-skill.process_skill_data(fixed)
+check_cost(fixed, '30')
 assert(fixed.max_level == 14 and not fixed.skill_levels[1])
 assert(fixed.skill_levels[14].level_requirement == 58)
 assert(writes[1].level == 14 and writes[2].level == 14)

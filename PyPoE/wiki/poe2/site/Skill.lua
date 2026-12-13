@@ -179,7 +179,8 @@ function h.display.factory.range_value(args)
     return function (tpl_args)
         local value = {}
         local static = tpl_args.skill_levels[0] or {}
-        local first = tpl_args.skill_levels[tonumber(tpl_args.gem_fixed_level) or 1] or {}
+        local first_level = tpl_args.gem_format == '3' and tpl_args._gem_min_level or 1
+        local first = tpl_args.skill_levels[first_level] or {}
         local last = tpl_args.skill_levels[tpl_args.max_level] or {}
         if args.set_name and args.set_id then
             local function field(row)
@@ -1461,6 +1462,14 @@ local function _process_skill_data(tpl_args)
     end
     local max_level = tonumber(tpl_args.max_level)
     tpl_args.max_level = max_level and tpl_args.skill_levels[max_level] and max_level or level_count
+
+    -- Resolve the display floor after storing all levels but before Skill saves
+    -- its HTML. Item uses the same validated row when it builds the tooltip.
+    local min = fixed or tonumber(tpl_args.gem_min_level)
+    tpl_args._gem_min_level = nil
+    if tpl_args.gem_format and min and min > 1 and min <= tpl_args.max_level and tpl_args.skill_levels[min] then
+        tpl_args._gem_min_level = min
+    end
 
     -- handle static progression
     local prefix = i18n.parameters.skill.static .. '_'

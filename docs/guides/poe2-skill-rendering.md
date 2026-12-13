@@ -81,8 +81,11 @@ and empty tables, preserve explicit zeroes and avoid defining a field twice.
 Slots start at 1 in each group and must be consecutive. Keep stat IDs unique
 within a group. Reader errors count nonblank rows after the header.
 `gem_level_count` includes internal levels, even those with no rows.
-`gem_min_level` sets the tooltip's lower bound. For a fixed-level gem,
-use `gem_level_count = 1` and `gem_fixed_level` with its actual level.
+`gem_min_level` sets the first playable level shown by Item and the lower
+bound of saved Skill ranges. Keep lower levels in the data: they still
+appear in the progression table.
+For a fixed-level gem, use `gem_level_count = 1` and `gem_fixed_level` with
+its actual level.
 For example, Cast on Death uses level 14 in all its rows. Leave gaps in
 unverified client data for review.
 Compare the translated text and numeric stats against the same build.

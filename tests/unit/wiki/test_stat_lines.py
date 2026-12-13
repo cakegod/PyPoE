@@ -11,6 +11,7 @@ from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.lua import HarvestTagHandler
 from PyPoE.wiki.poe1.masteries import MasteryParser
+from PyPoE.wiki.poe1.passives import PassiveSkillParser
 from PyPoE.wiki.poe2 import parser as poe2
 
 
@@ -124,3 +125,28 @@ def test_harvest_tags_are_bound_and_regular_tags_still_work(monkeypatch, tmp_pat
 def test_mastery_id_filter_runs_before_loading_related_tables():
     parser = object.__new__(MasteryParser)
     assert parser.export(Namespace(re_id="^Other"), [{"Id": "Test"}]) == []
+
+
+def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):
+    parser = object.__new__(PassiveSkillParser)
+    parser.lang = "English"
+    translations = {
+        "passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}"),
+        "passive_skill_aura_stat_descriptions.csd": _translations(y="[[Nearby|close]] {0}"),
+    }
+    monkeypatch.setattr(parser, "tc", translations, raising=False)
+    buff = {"BuffDefinitionsKey": {"Binary_StatsKeys": [{"Id": "y"}]}, "AuraRadius": 25}
+    passive = {
+        "Id": "Test",
+        "Stats": [{"Id": "x"}],
+        "Stat1Value": 0,
+        "PassiveSkillBuffs": [buff],
+        "StatsHardmode": [],
+        "BuffsHardmode": [buff],
+    }
+    fields = {}
+    parser._write_stats(passive, fields)
+    assert fields["stat1_value"] == 0
+    assert fields["stat2_id"] == fields["ruthless_stat1_id"] == "y"
+    assert fields["stat2_value"] == fields["ruthless_stat1_value"] == 1
+    assert fields["ruthless_stat_text"] == "{{Radius|close|2.5m}} 1"

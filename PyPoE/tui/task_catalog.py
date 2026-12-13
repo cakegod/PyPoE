@@ -64,7 +64,7 @@ _PAGES = (
 )
 _WITH_ART = (*_PAGES, Mode("art", "Extract artwork to a new folder.", Effect.LOCAL_WRITE))
 _GAME_NAMES = (
-    Mode("search", "Search local PoE 2 game data.", Effect.LOCAL_READ, Capability.PENDING),
+    Mode("search", "Search a local PoE 2 folder.", Effect.LOCAL_READ, Capability.VALIDATED_FORM),
 )
 
 
@@ -119,9 +119,10 @@ TASKS = (
     Task(
         ("gem", "inspect"),
         "Inspect a gem",
-        "Read PoE 2 records as JSON or compare a local article.",
+        "Read the source records for one PoE 2 gem.",
         (
-            Mode("print", "Print the review.", Effect.LOCAL_READ, Capability.PENDING),
+            Mode("print", "Preview source JSON.", Effect.LOCAL_READ, Capability.VALIDATED_FORM),
+            Mode("article", "Compare a local article with --article.", Effect.LOCAL_READ),
             Mode("save", "Save a review file.", Effect.LOCAL_WRITE),
         ),
     ),

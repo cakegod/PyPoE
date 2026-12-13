@@ -147,7 +147,12 @@ def test_native_support_is_limited_to_real_preview_and_save_modes():
         for task in TASKS
         for mode in task.modes
         if mode.capability is Capability.VALIDATED_FORM
-    } == {(verify.argv[:2], "verify"): Effect.LOCAL_READ}
+    } == {
+        (verify.argv[:2], "verify"): Effect.LOCAL_READ,
+        (("item", "find"), "search"): Effect.LOCAL_READ,
+        (("gem", "find"), "search"): Effect.LOCAL_READ,
+        (("gem", "inspect"), "print"): Effect.LOCAL_READ,
+    }
     for task in TASKS:
         for mode in task.modes:
             if mode.effect not in {Effect.LOCAL_READ, Effect.LOCAL_WRITE}:
@@ -175,6 +180,9 @@ def test_filtering_preserves_identity_and_does_not_mix_modes():
     assert [t.id for t in find_tasks("parquet")] == ["table-export"]
     assert [mode.id for mode in find_tasks("parquet")[0].modes] == ["parquet"]
     assert find_tasks("native parquet") == ()
+    assert [
+        (t.id, m.id, m.capability) for t in find_tasks("gem inspect article") for m in t.modes
+    ] == [("gem-inspect", "article", Capability.CLI_ONLY)]
     assert [(t.id, m.id) for t in find_tasks("native local write") for m in t.modes] == [
         ("unique-export", "save"),
         ("table-export", "save"),

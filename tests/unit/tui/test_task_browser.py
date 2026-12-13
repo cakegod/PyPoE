@@ -148,6 +148,9 @@ def test_broad_registration_still_opens_only_enabled_local_views(browser):
         ("table-find", "schema"),
         ("table-export", "rows"),
         ("build-verify", "verify"),
+        ("item-find", "search"),
+        ("gem-find", "search"),
+        ("gem-inspect", "print"),
     }
 
 
@@ -241,9 +244,17 @@ def test_registration_alone_cannot_enable_pending_or_cli_only_reads(browser):
     from PyPoE.tui.task_browser import TaskChoice
 
     async def exercise():
-        offers = {TaskChoice("item-find", "search"), TaskChoice("unique-find", "snapshot")}
+        offers = {
+            TaskChoice("config-get", "get"),
+            TaskChoice("unique-find", "snapshot"),
+            TaskChoice("gem-inspect", "article"),
+        }
         async with browser(offers=offers) as (_, pilot, screen, _, outcomes):
-            for query, note in (("item find", "No form yet"), ("unique find", "CLI only")):
+            for query, note in (
+                ("config get", "No form yet"),
+                ("unique find", "CLI only"),
+                ("gem inspect article", "CLI only"),
+            ):
                 screen.search.value = query
                 await pilot.pause()
                 await pilot.press("enter", "enter", "end", "enter")

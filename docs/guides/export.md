@@ -89,6 +89,18 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
   preview, or opens a form. Nothing runs automatically. **Help** shows the
   CLI help command for other modes. From a unique session, use
   `pypoe tui table --help` to see how to start a separate local table session.
+- **Local PoE 2 searches:** filter **F4** for `item find` or `gem find`.
+  Choose a local game folder and language. The optional schema field takes
+  a patch number. It selects a layout but does not verify the installed build.
+  Press **F5** to review and **Enter** to run. **F2** shows the source,
+  command and any warnings. Missing translations may fall back to English.
+  Results show nonbreaking spaces as escapes. Selecting a name preserves it
+  exactly, including those spaces.
+- **Gem source:** press **Enter** on a gem result or open `gem inspect`
+  from **F4**. Choose **Name** or **Metadata ID**, review with **F5**,
+  then press **Enter** for a JSON preview. This needs a known patch and
+  local index. The reported digests do not verify the whole build. Use the
+  CLI to compare a local article or save a report.
 - **Verify a build:** in either session, filter **F4** for `build verify`.
   Enter the game, exact patch and parent folder containing your build folders.
   Use **←→** and **Space** to select **Tables only** (one per line) or
@@ -101,8 +113,8 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
   PyPoE on your path, or the `uv` example from the checkout. **Ctrl+Q** quits.
   Neither **Esc** nor **Ctrl+Q** interrupts a save in progress.
 
-For pipes and scripts use `unique find`, `unique export`, `table find`,
-`table export` or `build verify` directly. Neither browser contacts the wiki or CDN.
+For pipes and scripts use the corresponding CLI commands directly.
+Neither browser contacts the wiki or CDN.
 
 ## Search and save
 

@@ -1,5 +1,6 @@
 """PoE 1 draft selection through the CLI against synthetic DATC64 tables."""
 
+import re
 import struct
 
 import pytest
@@ -33,6 +34,9 @@ def map_patch(tmp_path):
         "MapSeries",
         "QQ88x",
         ("Map", "Original"),
+        # Different IDs can share the same display name.
+        ("Map2", "Archive"),
+        ("MapAtlas", "Archive"),
         ("Necropolis", "Necropolis"),
         ("Mercenaries", "Mercenaries"),
         ("Faridun", "Mirage"),
@@ -47,6 +51,8 @@ def map_patch(tmp_path):
         ("Metadata/Items/Maps/MapKeyBeach", 0, 1, 1, "Beach Map", "Base", 59, null),
         ("Metadata/Items/Maps/MapWorldsVaalTemple", 1, 1, 1, "Vaal Temple Map", "Base", 71, null),
         ("Metadata/Items/Maps/MapArcade", 1, 1, 1, "Arcade Map", "Base", 60, null),
+        ("Metadata/Items/Maps/Map2Arcade", 1, 1, 1, "Arcade Map", "Base", 60, null),
+        ("Metadata/Items/Maps/MapAtlasArcade", 1, 1, 1, "Arcade Map", "Base", 60, null),
     )
     (root / "Base.it").write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "map"\n}\n', encoding="utf-16"
@@ -55,7 +61,14 @@ def map_patch(tmp_path):
     table("MapKeys", "Q8xii?", (1, 2, 9, False), (0, 16, 5, True))
     table("MapTiers", "iii", (16, 83, 98), (2, 69, 87))
     # Older series use Maps: base, regular area, unique area, tier, generation.
-    table("Maps", "Q8xQ8xQ56xi36xi3x", (2, 0, 1, 9, 4), (3, 2, null, 1, 1))
+    table(
+        "Maps",
+        "Q8xQ8xQ56xi36xi3x",
+        (2, 0, 1, 9, 4),
+        (3, 2, null, 1, 1),
+        (4, 2, null, 3, 2),
+        (5, 2, null, 4, 3),
+    )
     # The Necropolis tier is 12, unlike the base tier of 9.
     table("MapSeriesTiers", "Q84xi24x", (0, 12))
     table("WorldAreas", "Q30xi604x", ("Temple", 68), ("UniqueTemple", 85), ("Arcade", 60))
@@ -124,3 +137,83 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
     assert result.returncode == 1 and not result.stdout
     assert "Absent Map" in result.stderr
     assert not images.exists() and not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("selection", "status", "hint"),
+    [
+        (("--series-id", "Unknown"), 1, "--kind series"),
+        (("--series", "Mirage"), 1, "--kind series"),
+        (("--series-id", ""), 1, "--kind series"),
+        (("--all-series",), 2, "--kind series"),
+        (("Beach Map",), 1, "map items"),
+        (("--all",), 1, "map items"),
+    ],
+)
+def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
+    map_patch, exporter_cli, tmp_path, selection, status, hint
+):
+    target = tmp_path / "map_series.lua"
+    target.write_text("existing draft", encoding="utf-8")
+    args = ("export", "map", "--kind", "series", "--patch", map_patch, "--quiet")
+    result = exporter_cli(*args, *selection, "-o", target)
+    assert result.returncode == status and not result.stdout
+    assert hint in result.stderr
+    assert target.read_text(encoding="utf-8") == "existing draft"
+
+
+def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch, exporter_cli):
+    args = ("export", "map", "--patch", map_patch, "--quiet", "--kind")
+    catalogue = exporter_cli(*args, "series")
+    assert catalogue.returncode == 0, catalogue.stderr
+    assert re.findall(r'id = "([^"]+)"', catalogue.stdout) == [
+        "Map",
+        "Map2",
+        "MapAtlas",
+        "Necropolis",
+        "Mercenaries",
+        "Faridun",
+    ]
+
+    atlas = exporter_cli(*args, "atlas", "--series-id", "Necropolis")
+    assert atlas.returncode == 0, atlas.stderr
+    assert atlas == exporter_cli(*args, "atlas", "--series", "Necropolis")
+    assert re.findall(r'series_id = "([^"]+)"', atlas.stdout) == ["Necropolis", "Necropolis"]
+    assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
+
+
+@pytest.mark.parametrize(
+    ("selection", "status", "hint"),
+    [
+        (("--all", "--series-id", "Missing"), 1, "--kind series"),
+        (("--kind", "atlas", "--series", "Missing"), 1, "--kind series"),
+        (("--all", "--series", "Mirage", "--series", "Necropolis"), 2, "--series"),
+        (
+            ("--kind", "atlas", "--series-id", "Faridun", "--series-id", "Necropolis"),
+            2,
+            "--series-id",
+        ),
+    ],
+)
+def test_invalid_map_series_points_to_the_selector(
+    map_patch, exporter_cli, selection, status, hint
+):
+    result = exporter_cli("export", "map", *selection, "--patch", map_patch, "--quiet")
+    assert result.returncode == status and not result.stdout
+    assert hint in result.stderr and "KeyError" not in result.stderr
+    if status == 1:
+        assert selection[-1] in result.stderr
+
+
+def test_series_id_disambiguates_maps_with_the_same_series_name(map_patch, exporter_cli):
+    args = ("export", "map", "Arcade Map", "--patch", map_patch, "--quiet")
+    ambiguous = exporter_cli(*args, "--series", "Archive")
+    assert ambiguous.returncode == 1 and not ambiguous.stdout
+    assert all(word in ambiguous.stderr for word in ("Archive", "--series-id", "Map2", "MapAtlas"))
+    for series_id in ("Map2", "MapAtlas"):
+        result = exporter_cli(*args, "--series-id", series_id)
+        assert result.returncode == 0, result.stderr
+        [item] = parse(result.stdout).filter_templates()
+        assert (
+            str(item.get("metadata_id").value).strip() == f"Metadata/Items/Maps/{series_id}Arcade"
+        )

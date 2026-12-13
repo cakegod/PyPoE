@@ -7,8 +7,33 @@ import pytest
 
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.inter_wiki import _compile
 from PyPoE.wiki.poe1.mods import ModParser
+
+
+def test_incursion_template_keeps_ordered_titles_and_one_renderer():
+    room = {
+        "Id": "QueensChambersII",
+        "Name": "Queen's Chambers",
+        "Description": None,
+        "FlavourText": None,
+        "Tier": 2,
+        "RoomUpgrade_IncursionRoomsKey": None,
+        "UIIcon": None,
+        "MinLevel": 0,
+        "ModsKey": [],
+        "IncursionArchitectKey": None,
+    }
+    source = object.__new__(IncursionRoomParser)
+    [page] = source.export(Namespace(store_images=False, format="template"), [room])
+    assert page["out_file"] == "incursion_room_Queen's Chambers (tier 2).txt"
+    assert [target["page"] for target in page["wiki_page"]] == [
+        "Queen's Chambers (tier 2)",
+        "Queen's Chambers (incursion room)",
+    ]
+    assert all(target["condition"] is page["text"] for target in page["wiki_page"])
+    assert "QueensChambersII" in page["text"]()
 
 
 def test_mod_export_only_looks_up_known_prices_once(monkeypatch):

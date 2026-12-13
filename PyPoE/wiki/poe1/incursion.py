@@ -106,10 +106,7 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
                 data["architect_metadata_id"] = game_id(mv)
                 data["architect_name"] = mv["Name"]
 
-            cond = IncursionRoomWikiCondition(
-                data=data,
-                cmdargs=parsed_args,
-            )
+            cond = IncursionRoomWikiCondition(data, parsed_args)
 
             if parsed_args.store_images and incursion_room["UIIcon"]:
                 idl_record = idl_lookup[incursion_room["UIIcon"]]
@@ -130,19 +127,12 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
             if appendix is not None:
                 page += appendix
 
-            r.add_result(
-                text=cond,
+            r.add_template(
+                cond,
                 out_file="incursion_room_%s.txt" % page,
-                wiki_page=[
-                    {
-                        "page": page,
-                        "condition": cond,
-                    },
-                    {
-                        "page": incursion_room["Name"]
-                        + " (%s)" % self._incursion_room_page_name[language],
-                        "condition": cond,
-                    },
+                titles=[
+                    page,
+                    incursion_room["Name"] + " (%s)" % self._incursion_room_page_name[language],
                 ],
                 wiki_message="Incursion room updater",
             )

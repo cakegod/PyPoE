@@ -483,19 +483,10 @@ class MapsParser(ItemsParser):
                     "English",
                 )
 
-            cond = MapItemLegacyWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-            r.add_result(
-                text=cond,
+            r.add_template(
+                MapItemLegacyWikiCondition(infobox, parsed_args),
                 out_file=f"map_{name}.txt",
-                wiki_page=[
-                    {
-                        "page": f"Map:{page}",
-                        "condition": cond,
-                    }
-                ],
+                titles=[f"Map:{page}"],
                 wiki_message="Map exporter",
             )
 
@@ -573,19 +564,10 @@ class MapsParser(ItemsParser):
                     "English",
                 )
 
-            cond = MapKeyWikiCondition(
-                data=infobox,
-                cmdargs=parsed_args,
-            )
-            r.add_result(
-                text=cond,
+            r.add_template(
+                MapKeyWikiCondition(infobox, parsed_args),
                 out_file=f"map_{name}.txt",
-                wiki_page=[
-                    {
-                        "page": name,
-                        "condition": cond,
-                    }
-                ],
+                titles=[name],
                 wiki_message="Map exporter",
             )
 

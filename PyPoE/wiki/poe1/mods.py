@@ -96,11 +96,10 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     data.update(prices[key])
 
             title = "Modifier:" + self._format_wiki_title(game_id(mod))
-            condition = ModWikiCondition(data, parsed_args)
-            pages.add_result(
-                text=condition,
+            pages.add_template(
+                ModWikiCondition(data, parsed_args),
                 out_file=f"mod_{data['id']}.txt",
-                wiki_page=[{"page": title, "condition": condition}],
+                titles=[title],
                 wiki_message="Mod updater",
             )
         return pages

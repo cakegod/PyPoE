@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from importlib.resources import files
 from pathlib import Path
 
+from PyPoE.support.diagnostics import summary_line
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
@@ -126,13 +127,15 @@ def site_command(args) -> int:
     manifest = []
     for asset, page, status in rows:
         path = output / asset.filename
-        path.write_text(asset.text, encoding="utf-8")
+        # The bytes on disk must match the manifest digest on every platform.
+        text = asset.text
+        path.write_text(text, encoding="utf-8", newline="\n")
         manifest.append(
             {
                 "title": asset.title,
                 "path": asset.filename,
                 "model": asset.model,
-                "sha256": content_digest(asset.text),
+                "sha256": content_digest(text),
                 "status": status,
                 "revision": page.revision if page else None,
             }
@@ -140,20 +143,23 @@ def site_command(args) -> int:
         if page and status not in {"keep wrapper", "current"}:
             diff = unified_diff(
                 page.text.splitlines(),
-                asset.text.splitlines(),
+                text.splitlines(),
                 page.title,
                 asset.filename,
                 lineterm="",
             )
             path.with_suffix(path.suffix + ".diff").write_text(
-                "\n".join(diff) + "\n", encoding="utf-8"
+                "\n".join(diff) + "\n", encoding="utf-8", newline="\n"
             )
-        print(f"{asset.title} · {status} · {path}")
     (output / "site.json").write_text(
         json.dumps({"wiki": API_URL, "gem_format": GEM_FORMAT, "assets": manifest}, indent=2)
         + "\n",
         encoding="utf-8",
+        newline="\n",
     )
+    # A closed status pipe must not interrupt the extraction partway through.
+    for asset, _, status in rows:
+        summary_line(f"{asset.title} · {status} · {output / asset.filename}")
     return 0
 
 

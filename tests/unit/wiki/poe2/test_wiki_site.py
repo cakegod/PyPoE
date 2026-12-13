@@ -1,6 +1,9 @@
 import json
 from argparse import Namespace
+from contextlib import redirect_stdout
 from dataclasses import replace
+from hashlib import sha256
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -9,7 +12,15 @@ from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
 
 
-def test_offline_site_kit_contains_one_source_for_every_target(tmp_path):
+def test_offline_site_kit_contains_one_source_for_every_target(tmp_path, monkeypatch):
+    # Model Windows' default text translation, including on the Linux CI runner.
+    write_text = Path.write_text
+
+    def crlf_default(path, data, **options):
+        options.setdefault("newline", "\r\n")
+        return write_text(path, data, **options)
+
+    monkeypatch.setattr(Path, "write_text", crlf_default)
     site_command(Namespace(output=tmp_path, check=False))
     manifest = json.loads((tmp_path / "site.json").read_text())
     assert manifest["gem_format"] == 3
@@ -23,11 +34,33 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path):
         "Module:PyPoE",
         "Template:Game data",
     ]
-    assert all((tmp_path / r["path"]).is_file() for r in manifest["assets"])
+    for asset in manifest["assets"]:
+        payload = (tmp_path / asset["path"]).read_bytes()
+        assert sha256(payload).hexdigest() == asset["sha256"], asset["path"]
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
         site_command(Namespace(output=tmp_path, check=False))
+
+
+def test_site_kit_is_complete_when_stdout_cannot_encode_status(tmp_path, ascii_pipe_cli):
+    target = tmp_path / "kit-雪"
+    result, output = ascii_pipe_cli("update", "site", "-o", target)
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((target / "site.json").read_bytes())
+    lines = output.decode("ascii").splitlines()
+    for asset, line in zip(manifest["assets"], lines, strict=True):
+        assert asset["title"] in line and asset["path"] in line
+        assert (target / asset["path"]).is_file()
+
+
+def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path):
+    pipe = Mock()
+    pipe.write.side_effect = BrokenPipeError
+    with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
+        site_command(Namespace(output=tmp_path, check=False))
+    manifest = json.loads((tmp_path / "site.json").read_bytes())
+    assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
 
 
 def test_automatic_upgrades_require_known_predecessors():

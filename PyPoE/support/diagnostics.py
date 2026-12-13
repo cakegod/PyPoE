@@ -39,3 +39,11 @@ def console(message: object, msg: Msg = Msg.default) -> None:
             label = f"{msg.value}{label}{Style.RESET_ALL}"
         message = f"{label} {message}"
     print(message, file=sys.stderr, flush=True)
+
+
+def summary_line(line: str) -> None:
+    """Keep human-readable stdout summaries usable on legacy terminals."""
+    try:
+        print(line)
+    except UnicodeEncodeError:
+        print(line.replace(" · ", " | ").encode("ascii", "backslashreplace").decode())

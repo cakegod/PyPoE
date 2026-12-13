@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from contextlib import chdir, redirect_stderr, redirect_stdout
+from hashlib import sha256
 from importlib.metadata import distribution
 from importlib.resources import files
 from importlib.util import find_spec
@@ -99,9 +100,10 @@ def main():
         packaged_site = resources.joinpath("wiki", "poe2", "site")
         for name, entry in entries.items():
             assert entry["status"] == "packaged" and entry["revision"] is None, entry
-            assert (site / name).read_text(encoding="utf-8") == packaged_site.joinpath(
-                name
-            ).read_text(encoding="utf-8").rstrip(), name
+            payload = (site / name).read_bytes()
+            assert sha256(payload).hexdigest() == entry["sha256"], name
+            source = packaged_site.joinpath(name).read_text(encoding="utf-8").rstrip()
+            assert payload == source.encode("utf-8"), name
 
         run("data", "schema", "schema.json", "-o", "schema.py")
         assert "Specification(" in (work / "schema.py").read_text(encoding="utf-8")

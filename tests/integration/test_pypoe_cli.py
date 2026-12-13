@@ -106,6 +106,19 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
     assert hint in rejected.stderr and "Could not read config" not in rejected.stderr
 
 
+@pytest.mark.parametrize("route", [("item", "find"), ("gem", "find"), ("gem", "inspect", "Spark")])
+def test_local_read_language_does_not_supply_a_source(route, exporter_cli, tmp_path):
+    result = exporter_cli(*route, "--offline", "--language", "English")
+    assert result.returncode == 1 and not result.stdout
+    assert "No local PoE 2 data found" in result.stderr
+    assert not (tmp_path / ".cache").exists()
+
+    for language in ("", "Frnech"):
+        invalid = exporter_cli(*route, "--config", ".", "--language", language)
+        assert invalid.returncode == 2 and not invalid.stdout
+        assert "--language" in invalid.stderr and "Could not read config" not in invalid.stderr
+
+
 def test_help_ignores_corrupt_profile_but_settings_reports_it(exporter_cli, tmp_path):
     corrupt = tmp_path / "bad.conf"
     corrupt.write_text("[Config\nbroken", encoding="utf-8")

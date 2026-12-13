@@ -1,3 +1,4 @@
+import gzip
 import json
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -64,6 +65,32 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_
     )
 
 
+@pytest.mark.parametrize("suffix", [".jsonl", ".jsonl.gz"])
+def test_interrupted_audit_cannot_leave_a_replayable_prefix(
+    tmp_path, exporter_cli, monkeypatch, suffix
+):
+    monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
+    source = tmp_path / f"capture{suffix}"
+    output = tmp_path / "audit"
+    records = [replace(GEM, text="Éditorial\n{{Todo|verify}}"), ALIAS]
+    raw = "".join(json.dumps(asdict(p), ensure_ascii=False) + "\n" for p in records).encode()
+    # The first page is valid. Even gzip's final checksum can fail after yielding pages.
+    complete = gzip.compress(raw) if suffix == ".jsonl.gz" else raw
+    broken = complete[:-8]
+    source.write_bytes(broken)
+    args = ("update", "audit", "--snapshot", source, "-o", output)
+    failed = exporter_cli(*args)
+    assert failed.returncode == 1 and not failed.stdout
+    assert not list(output.iterdir())
+    assert source.name in failed.stderr and source.read_bytes() == broken
+
+    source.write_bytes(complete)
+    assert exporter_cli(*args).returncode == 0
+    assert list(read_snapshot(output / "pages.jsonl.gz")) == records
+    assert json.loads((output / "report.json").read_text())["pages"] == 2
+    assert json.loads((output / "issues.jsonl").read_text())["line"] == 2
+
+
 def test_snapshot_resolves_redirects_loops_and_namespace_titles():
     bad = replace(ALIAS, title="Bad", text="#redirect [[Bad]]")
     pages = SnapshotWiki(
@@ -122,7 +149,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_pa
     assert reads == ["10|11", "10"]
 
 
-def test_no_publish_from_an_archive(tmp_path):
+def test_no_publish_from_an_archive(tmp_path, capsys):
     path = tmp_path / "saved.jsonl"
     path.write_text(json.dumps(asdict(GEM)))
     args = [
@@ -136,4 +163,12 @@ def test_no_publish_from_an_archive(tmp_path):
         str(tmp_path / "out"),
     ]
     assert main_cli(args) == 0
+    preview = capsys.readouterr()
+    assert "Snapshot preview only" in preview.out and "--publish" not in preview.out
     assert main_cli([*args, "--publish"]) != 0
+    assert "Publishing requires fresh wiki revisions" in capsys.readouterr().err
+
+    path.write_text("{")
+    assert main_cli(args) == 1
+    failed = capsys.readouterr()
+    assert "line 1" in failed.err and "--publish" not in failed.out

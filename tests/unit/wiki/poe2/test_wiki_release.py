@@ -152,8 +152,9 @@ def reports(root):
     return [json.loads(p.read_text()) for p in sorted(root.glob("*/*/report.json"))]
 
 
-def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp_path):
+def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp_path, capsys):
     assert run(tmp_path) == 0
+    assert "Add --publish" in capsys.readouterr().out
     assert not wiki.writes and not wiki.login.called
     [report] = reports(tmp_path)
     assert report["counts"]["gems"]["update"] == 1

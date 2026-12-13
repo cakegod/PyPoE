@@ -106,6 +106,26 @@ def test_module_settings_persist_between_processes(module_cli, tmp_path):
     assert not list((tmp_path / "home").iterdir())
 
 
+def test_settings_reset_hint_only_changes_the_selected_profile(exporter_cli, tmp_path, monkeypatch):
+    assert exporter_cli("settings", "set", "language", "French").returncode == 0
+    profile = tmp_path / "L'équipe #2.conf"
+    profile.write_text("[Config]\nlanguage = Francais\n", encoding="utf-8")
+    shown = exporter_cli("--config", profile.name, "settings")
+    assert shown.returncode == 0 and "Reset with " in shown.stdout
+    command = shown.stdout.partition("Reset with ")[2].splitlines()[0]
+    executable, *args = shlex.split(command)
+    assert executable == "pypoe"
+
+    # A relative --config should still target the original file when copied elsewhere.
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    reset = exporter_cli(*args)
+    assert reset.returncode == 0, reset.stderr
+    assert exporter_cli("settings", "get", "language").stdout == "French\n"
+    assert exporter_cli("settings", "get", "language", "--config", profile).stdout == "English\n"
+
+
 def test_dat_discovery_and_explicit_source_overrides(exporter_cli, tmp_path, monkeypatch):
     cfg = tmp_path / "stale.conf"
     cfg.write_text(

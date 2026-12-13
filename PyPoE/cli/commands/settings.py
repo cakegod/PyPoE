@@ -1,6 +1,8 @@
 """Inspect and change PyPoE preferences from the command line."""
 
 import argparse
+import os
+import shlex
 
 from PyPoE.support.settings import SETTINGS, config, validate
 
@@ -41,13 +43,17 @@ def _show(args: argparse.Namespace) -> None:
     saved = config.filename and config.filename.exists()
     print(f"Config file: {config.filename}" + ("" if saved else " (using defaults)"))
     print()
+    command = "pypoe"
+    if args.config is not None:
+        path = str(config.filename)
+        command += " --config " + (f'"{path}"' if os.name == "nt" else shlex.quote(path))
     for key, setting in SETTINGS.items():
         try:
             value = config.get(key) or "(auto)"
             source = "saved" if key in config.option else "default"
             print(f"  {key:<14} {value} [{source}]  — {setting.description}")
         except ValueError as exc:
-            print(f"  {key:<14} {exc}\n  Reset with pypoe settings unset {key}")
+            print(f"  {key:<14} {exc}\n  Reset with {command} settings unset {key}")
     print("\nRun pypoe settings set --help for accepted values.")
 
 

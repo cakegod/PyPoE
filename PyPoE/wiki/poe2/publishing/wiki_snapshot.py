@@ -12,29 +12,9 @@ from pathlib import Path
 
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.poe2.publishing.update_api import MAX_TITLES, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.titles import NAMESPACES, normalize_title
 
 # Keep redirects to distinguish missing articles from alternative titles.
-NAMESPACES = {
-    0: "",
-    10: "Template",
-    828: "Module",
-    10000: "Buff",
-    10002: "Passive Skill",
-    10004: "Modifier",
-    10006: "Monster",
-    10008: "Stat",
-    10010: "Skill",
-    10012: "Area",
-    10014: "Guide",
-    10016: "Map",
-    14: "Category",
-    4: "Path of Exile 2 Wiki",
-    12: "Help",
-    8: "MediaWiki",
-    274: "Widget",
-    6: "File",
-}
-_PREFIX = {name.casefold(): ns for ns, name in NAMESPACES.items() if name}
 _REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.I)
 
 
@@ -131,16 +111,6 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                     yield replace(Snapshot(**json.loads(raw)), server_time=current[key][2])
 
 
-def _title(name: str) -> tuple[str, int]:
-    name = " ".join(name.replace("_", " ").strip().lstrip(":").split())
-    prefix, sep, rest = name.partition(":")
-    ns = _PREFIX.get(prefix.casefold(), 0) if sep else 0
-    if ns:
-        name = rest.strip()
-    name = name[:1].upper() + name[1:]
-    return (f"{NAMESPACES[ns]}:{name}" if ns else name), ns
-
-
 class SnapshotWiki(WikiAPI):
     """Serve the updater's title and listing reads entirely from one import."""
 
@@ -172,7 +142,7 @@ class SnapshotWiki(WikiAPI):
     def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
         found = {}
         for raw in titles:
-            name, ns = _title(raw)
+            name, ns = normalize_title(raw)
             seen = set()
             page = self.pages.get(name)
             while page and page.redirect:
@@ -180,7 +150,7 @@ class SnapshotWiki(WikiAPI):
                     page = None
                     break
                 seen.add(page.title)
-                page = self.pages.get(_title(target[1])[0])
+                page = self.pages.get(normalize_title(target[1])[0])
             if not page and not seen and name not in self.pages:
                 page = Snapshot(name, 0, 0, "", self.timestamp, ns)
             found[raw] = page

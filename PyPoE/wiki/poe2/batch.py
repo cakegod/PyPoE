@@ -29,6 +29,7 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
 from PyPoE.wiki.poe2.batch_jobs import BatchJob
 from PyPoE.wiki.poe2.page_results import PageResult
+from PyPoE.wiki.poe2.titles import normalize_title
 
 __all__ = ["AllCommandHandler", "PageDigest", "capture_pages", "encode_page"]
 
@@ -151,11 +152,7 @@ class AllCommandHandler:
 
     @staticmethod
     def _title_key(title: str) -> str:
-        """Capitalize the first letter after an optional MediaWiki namespace."""
-        prefix, separator, name = title.partition(":")
-        if not separator:
-            prefix, name = "", title
-        return prefix + separator + name[:1].upper() + name[1:]
+        return normalize_title(title)[0]
 
     def _render_result(
         self,

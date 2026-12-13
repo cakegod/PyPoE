@@ -159,3 +159,40 @@ def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, 
     args = Namespace(wiki_titles=None, output_dir=tmp_path, fail_fast=True)
     assert batch.AllCommandHandler([]).run(args) == 1
     assert not batch.diagnostics.quiet
+
+
+def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
+    exporter_cli, tmp_path, monkeypatch
+):
+    names = ["Aegis Aurora", "Module:Game/gem_tags", "New Title", "Skill:Blocked"]
+
+    class Source:
+        def __init__(self, **kwargs):
+            pass
+
+        def build(self, args):
+            yield PageResult("draft", candidates=tuple(PageCandidate(title) for title in names))
+
+    job = BatchJob("sample", BuilderCommand(Source, Source.build))
+    monkeypatch.setattr("PyPoE.wiki.poe2.builders.release_jobs", lambda: (job,))
+    snapshot = tmp_path / "titles.json"
+    # Namespaces ignore case, but the second word of an article title does not.
+    snapshot.write_text(
+        json.dumps(
+            {
+                "items": ["aegis__Aurora", "New title", "Skill:Blocked"],
+                "module": "module:game/gem tags",
+            }
+        )
+    )
+    out = tmp_path / "out"
+    result = exporter_cli(
+        "export", "all", "--data-dir", tmp_path, "--wiki-titles", snapshot, "-o", out
+    )
+    assert result.returncode == 0, result.stderr
+    manifest = (out / "pages.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(row)["title"] for row in manifest] == names
+    for label in ("sample", "TOTAL"):
+        row = next(line for line in result.stdout.splitlines() if line.startswith(label))
+        # Pages, New, Update, Blocked, Failures.
+        assert [int(cell) for cell in row.split()[1:6]] == [4, 1, 2, 1, 0]

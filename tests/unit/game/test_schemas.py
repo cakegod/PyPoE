@@ -3,6 +3,7 @@ import pytest
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
@@ -41,3 +42,21 @@ def test_default_schema_is_the_current_poe1_client(tmp_path):
     assert "Stats" in current["ModType.dat"].fields
     assert current["Mods.dat"].fields["HASH16"].type == "ushort"
     assert load(reload=True) is not current
+
+
+@pytest.mark.parametrize(
+    ("name", "count"), [("Mods", 11), ("PassiveSkills", 5), ("PassiveSkillMasteryEffects", 2)]
+)
+def test_poe1_generator_groups_match_shipped_slot_order(name, count):
+    templates = VIRTUAL_FIELDS[1][name]
+    shipped = list(load()[f"{name}.dat"].virtual_fields.values())
+    assert [field.as_dict() for field in templates] == [
+        field.as_dict() for field in shipped[:count]
+    ]
+
+
+def test_poe1_legacy_stat_groups_keep_distinct_widths():
+    values, floats, stats, _ = VIRTUAL_FIELDS[1]["GrantedEffectsPerLevel"]
+    assert values.fields == tuple(f"Stat{i}Value" for i in range(1, 10))
+    assert floats.fields == tuple(f"Stat{i}Float" for i in range(1, 9))
+    assert stats.zip and stats.fields == ("StatsKeys", values.name)

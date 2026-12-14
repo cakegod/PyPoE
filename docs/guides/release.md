@@ -219,12 +219,19 @@ again before resuming.
 
 ### Optional higher read limits
 
-In **Special:BotPasswords** on PoE2Wiki, create a separate Bot Password for
-previews. Grant basic access and high-volume API access if available, not edit
-rights. Set `PYPOE_READ_USER` (e.g. `Account@Preview`) and `PYPOE_READ_PASSWORD`
-in the environment before launching PyPoE. Do not use your account password.
-Turn on **Reader login** in a live TUI comparison or add `--login-reader` to
-`release preview --live`. Anonymous reads remain the default.
+Anonymous reads are the default. In a live comparison, open **Reader login**:
+
+1. Press **F2** to open [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
+   Create a separate bot named `Preview` with basic and high-volume API access
+   if available. No edit rights are needed.
+2. Enter `Account@Preview` and the generated Bot Password, not your account
+   password. Press **Enter** to verify. The comparison form shows the batch limit.
+3. The TUI remembers this login for the session only. In Reader login, press
+   **F6** to forget it and use anonymous reads, or **Esc** to cancel changes.
+
+For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
+`--login-reader` to `release preview --live`. The TUI also accepts these
+settings: leave the masked field blank to verify the configured account.
 
 PyPoE checks the session's `apihighlimits` right, not your account name or group.
 If granted, batches can contain up to 500 page IDs instead of 50 and index

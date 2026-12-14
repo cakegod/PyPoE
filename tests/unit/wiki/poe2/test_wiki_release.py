@@ -879,3 +879,16 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wik
     )
     assert unrelated_items(wiki, [GEM], {"gems"}) == {2}
     assert wiki._request.call_args.kwargs["offset"] == 3
+
+
+def test_reader_failure_signals_setup_without_logging_credentials(wiki, tmp_path, monkeypatch):
+    monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
+    monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
+    wiki.login_reader = Mock(side_effect=ValueError(BOT_PASSWORD))
+    assert run(tmp_path, "preview", "--topic", "gem", "--login-reader") == 1
+    [report] = reports(tmp_path)
+    assert report["reader_login_failed"] and not report["completed"]
+    assert BOT_PASSWORD not in json.dumps(report)
+    [todos] = tmp_path.glob("*/*/todos.jsonl")
+    assert BOT_PASSWORD not in todos.read_text()
+    assert not wiki.login.called

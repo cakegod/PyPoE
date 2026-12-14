@@ -18,8 +18,9 @@ from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
+from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.review import Pages, ReviewScreen
-from PyPoE.tui.runner import stop_progress
+from PyPoE.tui.runner import run_cli, stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
@@ -219,7 +220,7 @@ class WikiTask(Screen[None]):
     """
     help_text = (
         "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task. Esc stops it. Completed cache batches are kept.\n\n"
-        "Live reads current English pages over the internet; it requires no login. Optional Reader login uses PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher limits if granted. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
+        "Live reads current English pages over the internet; it requires no login. Open Reader login to set up a separate Bot Password for higher limits this session. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Smart uses Cargo and the live item index. Quick looks up game titles only and may miss renamed or duplicate articles. Exhaustive checks every item article. Publishing always rechecks all identities.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
         "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
@@ -245,7 +246,6 @@ class WikiTask(Screen[None]):
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.discovery = ("smart", "quick", "exhaustive")
         self.seed_dump: Path | None = None
-        self.login_reader = False
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
         self.reviewed = selection
@@ -414,10 +414,13 @@ class WikiTask(Screen[None]):
                 rows.append(
                     field(
                         "reader",
-                        "on" if self.login_reader else "off",
+                        "active" if self.app.session.reader else "pending",
                         "Reader login",
-                        "Bot Password" if self.login_reader else "Anonymous",
-                        "Toggle",
+                        f"Bot · {self.app.session.reader.title_limit}/batch"
+                        if self.app.session.reader
+                        else "Anonymous",
+                        "Set up login",
+                        link=True,
                     )
                 )
             if self.articles or self.topic == "data":
@@ -508,11 +511,7 @@ class WikiTask(Screen[None]):
         if self.busy or option is None or option.id not in self.enter_hints:
             return
         verb = "Save drafts" if self.export else "Compare"
-        hint = (
-            "Space Toggle"
-            if option.id in {"create", "reader"}
-            else f"Enter {self.enter_hints[option.id]}"
-        )
+        hint = "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
         self.keys.update(f"{hint}  F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
 
     def on_option_list_option_highlighted(self) -> None:
@@ -573,8 +572,7 @@ class WikiTask(Screen[None]):
                     self.set_dump,
                 )
         elif key == "reader":
-            self.login_reader = not self.login_reader
-            self.refresh_mode("reader")
+            self.app.push_screen(ReaderSetup(), self.reader_configured)
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
@@ -584,6 +582,16 @@ class WikiTask(Screen[None]):
                 self.refresh_mode("scope")
             else:
                 self.app.push_screen(History(self.topic, self.source.build or ""), self.set_review)
+
+    def reader_configured(self, changed: bool | None) -> None:
+        self.refresh_mode("reader")
+        if changed and (reader := self.app.session.reader):
+            high = reader.title_limit > 50
+            self.status.show(
+                f"Reader verified · Up to {reader.title_limit} pages per batch."
+                + ("" if high else " High-volume access not granted."),
+                "success" if high else "warning",
+            )
 
     def set_dump(self, path: Path | None) -> None:
         if path:
@@ -661,7 +669,7 @@ class WikiTask(Screen[None]):
             state_dir=self.output,
             snapshot=None if self.live else self.snapshot,
             live=self.live,
-            login_reader=self.live and self.login_reader,
+            login_reader=self.live and self.app.session.reader is not None,
             seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
@@ -689,7 +697,12 @@ class WikiTask(Screen[None]):
         stopped = False
         try:
             with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
-                result = await self.app.runner(request.argv, durable=True)
+                if self.app.runner is run_cli and "--login-reader" in request.argv:
+                    result = await run_cli(
+                        request.argv, durable=True, reader=self.app.session.reader
+                    )
+                else:
+                    result = await self.app.runner(request.argv, durable=True)
             error = _literal(result.stderr)
             if isinstance(request, contract.BulkExport):
                 failed = bool(result.returncode) or not request.directory.is_dir()
@@ -706,6 +719,12 @@ class WikiTask(Screen[None]):
                 if not request.directory.is_dir():
                     raise ValueError(error or "No report was saved. Check the reports folder.")
                 review = await asyncio.to_thread(Review.read, request.directory)
+                if review.report.get("reader_login_failed"):
+                    message = (
+                        "Reader login failed. Check your Bot Password or choose anonymous reads."
+                    )
+                    self.app.push_screen(ReaderSetup(error=message), self.reader_configured)
+                    return
                 failed = bool(result.returncode) or not review.completed
                 message = ("Check reports in " if failed else "Reports saved in ") + str(
                     request.directory

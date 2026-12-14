@@ -13,7 +13,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, plain_text
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import HeaderLine, navigation_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
@@ -60,11 +60,12 @@ class Choices(Screen):
     Choices.compact HeaderLine { margin: 0; }
     """
     heading = "Choose"
+    kind = "wiki"
     prompt = "Type to filter"
     help_text = "Type to filter the list. Enter opens the selected row. Esc clears the filter, then goes back."
 
     def compose(self) -> ComposeResult:
-        self.header = HeaderLine(self.heading)
+        self.header = HeaderLine(self.heading, self.kind)
         yield self.header
         self.info = Static(id="info", markup=False)
         yield self.info
@@ -88,9 +89,19 @@ class Choices(Screen):
             for term in self.search.value.casefold().split()
         )
 
+    def choice_kind(self, key: str) -> str:
+        return {
+            "root": "folder",
+            "cancel": "back",
+            "download": "data",
+            "start": "data",
+            "prepare": "live",
+            "recheck": "compare",
+        }.get(key, self.kind if key.isdigit() else key)
+
     def render_choices(self, rows: list[tuple[str, str, str]], title: str = "") -> None:
         options = [
-            Option(plain_text(label), id=key)
+            Option(navigation_label(self.choice_kind(key), plain_text(label)), id=key)
             for key, label, aliases in rows
             if self.matches(label, aliases)
         ]

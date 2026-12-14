@@ -20,9 +20,8 @@ from textual.widgets.option_list import Option
 from PyPoE.support.names import is_local_label
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
-from PyPoE.tui.chrome import HeaderLine, resource_label
+from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
-from PyPoE.tui.feedback import icon as symbol
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
@@ -298,7 +297,7 @@ class Browser(Screen[None]):
             label = plain_text(name.replace("\\", "\\\\"))
             if self.kind == "all":
                 label = f"{RESOURCES[kind]} · {label}"
-            options.append(Option(resource_label(kind, label, prefix=symbol(kind) + " ")))
+            options.append(Option(navigation_label(kind, label)))
         self.matches.set_options(options)
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
@@ -328,9 +327,7 @@ class Browser(Screen[None]):
         if self.failures:
             message = "Incomplete search · F2 Details\n" + plain_text(self.failures[0])[:90]
         elif self.limited:
-            message = (
-                "Gems and base items not searched.\nNo matches · F3 Set up PoE 2 data."
-            )
+            message = "Gems and base items not searched.\nNo matches · F3 Set up PoE 2 data."
         elif not self.entries:
             message = "Empty index · F2 Source · F3 Change data"
         else:

@@ -15,8 +15,8 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, StatusLine, icon
+from PyPoE.tui.chrome import HeaderLine, navigation_label, topic_kind
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
@@ -54,12 +54,19 @@ class WikiUpdates(Choices):
     def __init__(self, section: str = "") -> None:
         super().__init__()
         self.section = section
+        self.kind = self.choice_kind(section or "wiki")
         self.heading = {
             "compare": "Compare with wiki",
             "draft": "Save local drafts",
             "advanced": "Modules and tables",
             "modules": "Save Lua module",
         }.get(section, self.heading)
+
+    def choice_kind(self, key: str) -> str:
+        action, _, topic = key.partition(":")
+        if action in ("compare", "draft") and topic:
+            return topic_kind(topic)
+        return {"advanced": "settings", "modules": "module"}.get(action, action)
 
     def refresh_choices(self) -> None:
         source = self.app.session.source
@@ -243,7 +250,9 @@ class WikiTask(Screen[None]):
         self.live = (
             not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
         )
-        self.header = HeaderLine(("Save " if self.export else "Compare ") + self.topic_label)
+        self.header = HeaderLine(
+            ("Save " if self.export else "Compare ") + self.topic_label, topic_kind(self.topic)
+        )
         yield self.header
         self.info = Static(id="info", markup=False)
         yield self.info
@@ -328,15 +337,14 @@ class WikiTask(Screen[None]):
                 rows.append(
                     (
                         "live",
-                        (icon("active" if self.live else "pending") + " ")
-                        + "Live PoE2Wiki · Internet, no login",
+                        "Live PoE2Wiki · Internet, no login",
                     )
                 )
             copy = copy_label(self.snapshot) if self.snapshot else "Choose or import…"
             rows.append(
                 (
                     "copy",
-                    (icon("pending" if self.live else "active") + " ") + "Offline copy: " + copy,
+                    "Offline copy: " + copy,
                 )
             )
             if self.articles:
@@ -391,7 +399,19 @@ class WikiTask(Screen[None]):
             focus = "data"
         badge = "LOCAL" if self.export else "READ ONLY" if self.live else "OFFLINE"
         self.status.show(f"{badge} · {message}", "warning" if focus == "data" else "info")
-        self.actions.set_options([Option(plain_text(label), id=key) for key, label in rows])
+        kinds = {
+            "live": "active" if self.live else "pending",
+            "copy": "pending" if self.live else "active",
+            "run": topic_kind(self.topic),
+            "format": "switch",
+            "create": "new",
+        }
+        self.actions.set_options(
+            [
+                Option(navigation_label(kinds.get(key, key), plain_text(label)), id=key)
+                for key, label in rows
+            ]
+        )
         self.focus_setting(focus)
         self.actions.border_title = "Settings · Enter to choose"
         self.keys.update(f"F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")

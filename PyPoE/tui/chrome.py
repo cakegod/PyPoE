@@ -5,7 +5,11 @@ from dataclasses import replace
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
+from textual.geometry import Spacing
+from textual.strip import Strip
+from textual.style import Style
 from textual.theme import Theme
+from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
 
 from PyPoE.tui.feedback import icon
@@ -16,6 +20,11 @@ RESOURCE_COLORS = {
     "item": "#e1e4eb",
     "unique": "#ffa45d",
     "table": "#b8b4ff",
+    "mod": "#f299ce",
+    "passive": "#a4db82",
+    "area": "#81caff",
+    "ascendancy": "#f5cb78",
+    "module": "#cba6ff",
 }
 
 POE_THEME = Theme(
@@ -51,12 +60,58 @@ def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") 
     return Content.assemble(prefix, (label, color), (suffix, "#acb8ca"))
 
 
-def navigation_label(key: str, label: str, hint: str = "", *, warning: bool = False) -> Content:
-    color = RESOURCE_COLORS.get(key, "#89bcff")
-    return Content.assemble(
-        (f"{icon(key)} ", color),
-        (label, color if key in RESOURCE_COLORS else "bold"),
-        (hint, "#f2c866" if warning else "#acb8ca"),
+# Wiki exports call game tables "data"; Home uses "data" for game setup.
+def topic_kind(topic: str) -> str:
+    return "table" if topic == "data" else topic
+
+
+ACTION_COLORS = {
+    "wiki": "#e5c07b",
+    "history": "#b8b4ff",
+    "copies": "#81caff",
+    "settings": "#acb8ca",
+    "folder": "#e5c07b",
+    "file": "#acb8ca",
+    "draft": "#7bd88f",
+    "live": "#ff8585",
+    "pending": "#acb8ca",
+    "active": "#7bd88f",
+    "new": "#7bd88f",
+    "success": "#7bd88f",
+    "warning": "#f2c866",
+    "error": "#ff8585",
+    "changed": "#86bdff",
+}
+
+
+class NavigationLabel(Padding):
+    """Keep the badge in its own column, even when the text wraps."""
+
+    def __init__(self, badge: Content, text: Content) -> None:
+        self.badge = badge
+        self.text = text
+        super().__init__(text, Spacing(0, 0, 0, badge.cell_length + 1))
+
+    def __str__(self) -> str:
+        return f"{self.badge} {self.text}"
+
+    def render_strips(
+        self, width: int, height: int | None, style: Style, options: RenderOptions
+    ) -> list[Strip]:
+        rows = super().render_strips(width, height, style, options)
+        if rows:
+            badge = self.badge.render_strips(self.badge.cell_length, 1, style, options)[0]
+            rows[0] = Strip.join([badge, rows[0].crop(badge.cell_length)])
+        return rows
+
+
+def navigation_label(
+    key: str, label: str, hint: str = "", *, warning: bool = False
+) -> NavigationLabel:
+    color = RESOURCE_COLORS.get(key, ACTION_COLORS.get(key, "#89bcff"))
+    return NavigationLabel(
+        Content.assemble((f" {icon(key)} ", f"bold {color} on #222731")),
+        Content.assemble((label, color), (hint, "#f2c866" if warning else "#acb8ca")),
     )
 
 
@@ -73,7 +128,7 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
 
     def __init__(self, view: str, kind: str = "") -> None:
         super().__init__()
-        self.view = resource_label(kind, f" {view} ")
+        self.view = navigation_label(kind, view + " ") if kind else Content(f" {view} ")
         self.context = Static(markup=False, classes="meta")
 
     def compose(self) -> ComposeResult:

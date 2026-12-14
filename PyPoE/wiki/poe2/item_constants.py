@@ -1,6 +1,6 @@
 """PoE 2 item data: selection exceptions, titles, levels and language strings."""
 
-from PyPoE.wiki.items import ItemTitles, numbered_items
+from PyPoE.wiki.items import LEGACY_MAP_FRAGMENTS, ItemTitles, numbered_items
 from PyPoE.wiki.selection import ItemExclusions
 
 # Show implicit resistances in the local picker without assigning wiki titles.
@@ -9,6 +9,20 @@ DRAFT_SUFFIXES = {
     "Metadata/Items/Rings/FourRing13b": " (Fire and Lightning)",
     "Metadata/Items/Rings/FourRing13c": " (Cold and Lightning)",
 }
+
+_ATLAS_BOOK = "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBook"
+# Only the first book in each series sets the display name. Later copies are excluded.
+_ATLAS_BOOKS = (
+    ("Generic", 15, "Crystalline Core of Knowledge"),
+    ("UniqueMaps", 5, "Book of Unique Knowledge"),
+    ("Pinnacle", 4, "Arbiter's Book of Knowledge"),
+    ("Breach", 4, "Otherworldly Book of Knowledge"),
+    ("Delirium", 4, "Deranging Book of Knowledge"),
+    ("Ritual", 4, "Ritualistic Book of Knowledge"),
+    ("Expedition", 4, "Runic Book of Knowledge"),
+    ("Abyss", 4, "Lightless Book of Knowledge"),
+    ("Boss", 5, "Vanquisher's Book of Knowledge"),
+)
 
 _ICONS = {
     # Skill Gems
@@ -154,42 +168,12 @@ _ICONS = {
     "Metadata/Items/QuestItems/Gallows/Interlude/IceTusksSkillBook": "Book of Specialisation",
     "Metadata/Items/QuestItems/Gallows/Interlude/InterludePart2SkillBook": "Book of Specialisation",
     "Metadata/Items/QuestItems/Gallows/Interlude/InterludeFinalSkillBook": "Book of Specialisation",
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookGeneric", (1, 3, 6, 9, 12, 15)),
-        "Crystalline Core of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookUniqueMaps", range(1, 6)),
-        "Book of Unique Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookPinnacle", range(1, 5)),
-        "Arbiter's Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookBreach", range(1, 5)),
-        "Otherworldly Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookDelirium", range(1, 5)),
-        "Deranging Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookRitual", range(1, 5)),
-        "Ritualistic Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookExpedition", range(1, 5)),
-        "Runic Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookAbyss", range(1, 5)),
-        "Lightless Book of Knowledge",
-    ),
-    **dict.fromkeys(
-        numbered_items("QuestItems/SkillBooks/AtlasSkillBookBoss", range(1, 6)),
-        "Vanquisher's Book of Knowledge",
-    ),
+    **{
+        f"{_ATLAS_BOOK}{kind}{number}": title
+        for kind, last, title in _ATLAS_BOOKS
+        # The generic series has sparse icon overrides, not a continuous range.
+        for number in ((1, 3, 6, 9, 12, 15) if kind == "Generic" else range(1, last + 1))
+    },
     "Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDropCruel": "Candlemass' Essence",
     "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol4": "Golden Idol",
     "Metadata/Items/QuestItems/Gallows/Act3/GoldIdol5": "Grand Idol",
@@ -211,15 +195,7 @@ _DISPLAY_NAMES = {
         "Metadata/Items/Gems/SupportGemExplosiveGrowth": "Accelerated Growth I",
         "Metadata/Items/Gems/SupportGemFanTheFlames": "Fan The Flames I",
         # Quest Items
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric1": "Crystalline Core of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps1": "Book of Unique Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle1": "Arbiter's Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach1": "Otherworldly Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium1": "Deranging Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual1": "Ritualistic Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition1": "Runic Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss1": "Lightless Book of Knowledge",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss1": "Vanquisher's Book of Knowledge",
+        **{f"{_ATLAS_BOOK}{kind}1": title for kind, _, title in _ATLAS_BOOKS},
         # Uncut Gems
         "Metadata/Items/Gems/SkillGemUncut1": "Uncut Skill Gem",
         "Metadata/Items/Gems/SupportGemUncut1": "Uncut Support Gem",
@@ -700,15 +676,11 @@ _IDS = frozenset(
         "Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop",
         "Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook",
         "Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook",
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookGeneric", range(2, 16)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookUniqueMaps", range(2, 6)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookPinnacle", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookBreach", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookDelirium", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookRitual", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookExpedition", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookAbyss", range(2, 5)),
-        *numbered_items("QuestItems/SkillBooks/AtlasSkillBookBoss", range(2, 6)),
+        *(
+            f"{_ATLAS_BOOK}{kind}{number}"
+            for kind, last, _ in _ATLAS_BOOKS
+            for number in range(2, last + 1)
+        ),
         # New in PoE2
         "Metadata/Items/QuestItems/Gallows/Act3/BogWitchSkillBook",
         "Metadata/Items/QuestItems/Gallows/Act1/FinnsPotion",
@@ -761,18 +733,7 @@ _IDS = frozenset(
         "Metadata/Items/MapFragments/RitualFragment",
         "Metadata/Items/MapFragments/CurrencyMavenKey",
         "Metadata/Items/MapFragments/CurrencyMavenKeyFragment",
-        # Old map fragments
-        *numbered_items("MapFragments/VaalFragment1_", range(1, 5)),
-        *numbered_items("MapFragments/VaalFragment2_", range(1, 5)),
-        *numbered_items("MapFragments/ProphecyFragment", range(1, 5)),
-        *numbered_items("MapFragments/ShaperFragment", range(1, 5)),
-        "Metadata/Items/MapFragments/FragmentPantheonFlask",
-        "Metadata/Items/MapFragments/BreachFragmentFire",
-        "Metadata/Items/MapFragments/BreachFragmentCold",
-        "Metadata/Items/MapFragments/BreachFragmentLightning",
-        "Metadata/Items/MapFragments/BreachFragmentPhysical",
-        "Metadata/Items/MapFragments/BreachFragmentChaos",
-        "Metadata/Items/Labyrinth/OfferingToTheGoddess",
+        *LEGACY_MAP_FRAGMENTS,
     }
 )
 

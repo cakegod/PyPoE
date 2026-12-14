@@ -204,3 +204,19 @@ already-applied text and refuses unexpected revisions. For releases, retain
 the same output root, including the SQLite baseline and the build's
 `edits.jsonl` journal. Compare attempts with the live history and preview
 again before resuming.
+
+### Optional higher read limits
+
+In **Special:BotPasswords** on PoE2Wiki, create a separate Bot Password for
+previews. Grant basic access and high-volume API access if available, not edit
+rights. Set `PYPOE_READ_USER` (e.g. `Account@Preview`) and `PYPOE_READ_PASSWORD`
+in the environment before launching PyPoE. Do not use your account password.
+Turn on **Reader login** in a live TUI comparison or add `--login-reader` to
+`release preview --live`. Anonymous reads remain the default.
+
+PyPoE checks the session's `apihighlimits` right, not your account name or group.
+If granted, batches can contain up to 500 page IDs instead of 50 and index
+requests up to 5,000 instead of 500 entries. URL length, response size and wiki
+limits can reduce these numbers. Request pacing is unchanged. Check
+`read_batch_limit` in `report.json` to see which limit applied. Reader login
+does not request an edit token or use the publishing credentials.

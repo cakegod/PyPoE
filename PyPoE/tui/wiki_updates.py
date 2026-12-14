@@ -218,7 +218,7 @@ class WikiTask(Screen[None]):
     """
     help_text = (
         "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
-        "Live reads current English pages over the internet; it requires no login. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
+        "Live reads current English pages over the internet; it requires no login. Optional Reader login uses PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher limits if granted. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
         "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
     )
@@ -241,6 +241,7 @@ class WikiTask(Screen[None]):
         self.module = module
         self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
+        self.login_reader = False
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
         self.reviewed = selection
@@ -385,6 +386,16 @@ class WikiTask(Screen[None]):
                     link=True,
                 )
             )
+            if self.live:
+                rows.append(
+                    field(
+                        "reader",
+                        "on" if self.login_reader else "off",
+                        "Reader login",
+                        "Bot Password" if self.login_reader else "Anonymous",
+                        "Toggle",
+                    )
+                )
             if self.articles or self.topic == "data":
                 rows.append(None)
             if self.articles:
@@ -471,7 +482,11 @@ class WikiTask(Screen[None]):
         if self.busy or option is None or option.id not in self.enter_hints:
             return
         verb = "Save drafts" if self.export else "Compare"
-        hint = "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
+        hint = (
+            "Space Toggle"
+            if option.id in {"create", "reader"}
+            else f"Enter {self.enter_hints[option.id]}"
+        )
         self.keys.update(f"{hint}  F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
 
     def on_option_list_option_highlighted(self) -> None:
@@ -479,7 +494,7 @@ class WikiTask(Screen[None]):
 
     def action_toggle_new_pages(self) -> None:
         row = self.actions.highlighted_option
-        if not self.busy and row and row.id == "create":
+        if not self.busy and row and row.id in {"create", "reader"}:
             self.actions.action_select()
 
     def focus_setting(self, key: str) -> None:
@@ -516,6 +531,9 @@ class WikiTask(Screen[None]):
         elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
             self.refresh_mode("format")
+        elif key == "reader":
+            self.login_reader = not self.login_reader
+            self.refresh_mode("reader")
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
@@ -594,6 +612,7 @@ class WikiTask(Screen[None]):
             state_dir=self.output,
             snapshot=None if self.live else self.snapshot,
             live=self.live,
+            login_reader=self.live and self.login_reader,
             create=self.create,
             reviewed=self.reviewed,
         )

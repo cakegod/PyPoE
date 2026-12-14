@@ -1,6 +1,7 @@
 """One release run from an exact PoE 2 build to verified wiki revisions."""
 
 import argparse
+import os
 import sys
 from itertools import chain
 from pathlib import Path
@@ -67,6 +68,11 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             type=Path,
             metavar="FILE",
             help="Compare with pages.jsonl.gz from wiki audit without contacting the wiki",
+        )
+        parser.add_argument(
+            "--login-reader",
+            action="store_true",
+            help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher live read limits",
         )
         parser.set_defaults(no_input=True, limit=None, batch_size=25)
     parser.add_argument(
@@ -212,6 +218,9 @@ def run(args: argparse.Namespace) -> int:
         read_snapshot,
     )
 
+    login_reader = not args.publish and args.login_reader
+    if login_reader and args.snapshot:
+        raise ValueError("--login-reader requires --live")
     if args.snapshot and args.publish:
         raise ValueError(
             "--wiki-snapshot is for previews. Publishing requires fresh wiki revisions."
@@ -269,6 +278,16 @@ def run(args: argparse.Namespace) -> int:
                 reader = api = SnapshotWiki(read_snapshot(args.snapshot))
             else:
                 reader = api = WikiAPI()
+                if login_reader:
+                    user = os.getenv("PYPOE_READ_USER")
+                    password = os.getenv("PYPOE_READ_PASSWORD")
+                    if not user or not password:
+                        raise ValueError(
+                            "Set PYPOE_READ_USER and PYPOE_READ_PASSWORD for a read-only Bot Password."
+                        )
+                    api.login_reader(user, password)
+                    log.metadata["read_batch_limit"] = api.title_limit
+                    console(f"Authenticated reads · up to {api.title_limit} pages per batch")
                 cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
                 if "todos" in topics:
                     reader = SnapshotWiki(import_wiki(api, cache, NAMESPACES))

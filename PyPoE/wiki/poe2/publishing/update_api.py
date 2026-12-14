@@ -13,13 +13,13 @@ API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
 
 
-def _batches(names: list[str]) -> Iterator[str]:
+def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
     # Some front ends discard POST bodies on anonymous queries. Keep GET URLs short.
     group = []
     length = 0
     for name in names:
         size = len(quote_plus(name)) + 3
-        if group and (len(group) == MAX_TITLES or length + size > 6000):
+        if group and (len(group) == limit or length + size > 6000):
             yield "|".join(group)
             group, length = [], 0
         group.append(name)
@@ -82,6 +82,8 @@ class WikiAPI:
         self.account = ""
         self.csrf = ""
         self.next_query = 0.0
+        self.title_limit = MAX_TITLES
+        self.list_limit = 500
 
     def _request(self, method: str, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
@@ -142,26 +144,36 @@ class WikiAPI:
         if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
             raise ValueError("Enter one wiki page title per argument")
         found = {}
-        for titles_encoded in _batches(names):
+        for titles_encoded in _batches(names, self.title_limit):
             report_progress("Reading revisions", len(found), len(names), "pages")
-            result = self._request(
-                "GET",
-                action="query",
-                titles=titles_encoded,
-                redirects=1,
-                prop="revisions",
-                rvprop="ids|content|contentmodel|timestamp",
-                rvslots="main",
-                curtimestamp=1,
-            )
-            query = result["query"]
-            pages = {
-                p["title"]: Snapshot.from_page(p, result["curtimestamp"])
-                for p in query.get("pages", [])
-                if not p.get("invalid")
-            }
-            normal = {p["from"]: p["to"] for p in query.get("normalized", [])}
-            redirects = {p["from"]: p["to"] for p in query.get("redirects", [])}
+            pages = {}
+            invalid = set()
+            normal = {}
+            redirects = {}
+            more = {}
+            while True:
+                result = self._request(
+                    "GET",
+                    action="query",
+                    titles=titles_encoded,
+                    redirects=1,
+                    prop="revisions",
+                    rvprop="ids|content|contentmodel|timestamp",
+                    rvslots="main",
+                    curtimestamp=1,
+                    **more,
+                )
+                query = result["query"]
+                for row in query.get("pages", []):
+                    if row.get("invalid"):
+                        invalid.add(row["title"])
+                    elif row.get("missing") or row.get("revisions"):
+                        pages[row["title"]] = Snapshot.from_page(row, result["curtimestamp"])
+                normal.update((p["from"], p["to"]) for p in query.get("normalized", []))
+                redirects.update((p["from"], p["to"]) for p in query.get("redirects", []))
+                more = result.get("continue", {})
+                if not more:
+                    break
             for name in titles_encoded.split("|"):
                 title = normal.get(name, name)
                 seen = set()
@@ -169,13 +181,7 @@ class WikiAPI:
                     seen.add(title)
                     title = redirects[title]
                 page = pages.get(title)
-                if (
-                    page is None
-                    and title not in seen
-                    and not any(
-                        p.get("invalid") and p["title"] == title for p in query.get("pages", [])
-                    )
-                ):
+                if page is None and title not in seen and title not in invalid:
                     raise ValueError(f"Incomplete wiki response for {name!r}")
                 found[name] = None if title in seen or (seen and page and page.missing) else page
         return found
@@ -199,7 +205,7 @@ class WikiAPI:
             if not more:
                 return
 
-    def login(self, username: str, password: str) -> None:
+    def _authenticate(self, username: str, password: str) -> None:
         tokens = self._request("GET", action="query", meta="tokens", type="login")["query"][
             "tokens"
         ]
@@ -212,6 +218,19 @@ class WikiAPI:
         )["login"]
         if login.get("result") != "Success":
             raise ValueError("Bot login failed. Check the Bot Password login name and credential.")
+
+    def login_reader(self, username: str, password: str) -> None:
+        """Use higher read limits only when the Bot Password session grants them."""
+        self._authenticate(username, password)
+        result = self._request(
+            "GET", action="query", meta="userinfo", uiprop="rights", **{"assert": "user"}
+        )
+        if "apihighlimits" in result["query"]["userinfo"]["rights"]:
+            self.title_limit = 500
+            self.list_limit = 5000
+
+    def login(self, username: str, password: str) -> None:
+        self._authenticate(username, password)
         query = self._request("GET", action="query", meta="tokens|userinfo", **{"assert": "user"})[
             "query"
         ]

@@ -299,6 +299,7 @@ def release_preview(
     state_dir: str | Path,
     snapshot: str | Path | None = None,
     live: bool = False,
+    login_reader: bool = False,
     game: int = 2,
     create: bool = False,
     reviewed: str | Path | None = None,
@@ -313,6 +314,8 @@ def release_preview(
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
+    if type(login_reader) is not bool or (login_reader and not live):
+        raise ValueError("Reader login requires a live preview.")
     if type(create) is not bool:
         raise ValueError("Choose whether to include new pages.")
     if reviewed is not None:
@@ -335,6 +338,7 @@ def release_preview(
             "preview",
             *mode,
             *_release_scope(topic, patch, root, state, name),
+            *(("--login-reader",) if login_reader else ()),
             *_option("--reviewed", reviewed),
             *(("--create",) if create else ()),
         ),

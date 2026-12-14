@@ -170,3 +170,15 @@ def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
             runner.progress_listener.reset(token)
 
     asyncio.run(exercise())
+
+
+def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypatch):
+    async def record(argv, durable, environment):
+        assert "PYPOE_BOT_PASSWORD" not in environment
+        return "PYPOE_READ_PASSWORD" in environment
+
+    monkeypatch.setattr(runner, "_run", record)
+    args = ("release", "preview", "--live")
+    assert not asyncio.run(runner.run_cli(args))
+    assert asyncio.run(runner.run_cli((*args, "--login-reader")))
+    assert not asyncio.run(runner.run_cli(("find-test", "--login-reader")))

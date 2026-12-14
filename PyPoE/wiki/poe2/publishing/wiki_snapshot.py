@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.publishing.update_api import MAX_TITLES, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.titles import NAMESPACES, normalize_title
 
 # Keep redirects to distinguish missing articles from alternative titles.
@@ -82,10 +82,10 @@ def import_wiki(
                     "geititle": "Template:Item",
                     "geinamespace": ns,
                     "geifilterredir": "nonredirects",
-                    "geilimit": 500,
+                    "geilimit": api.list_limit,
                 }
                 if items_only
-                else {"generator": "allpages", "gapnamespace": ns, "gaplimit": 500}
+                else {"generator": "allpages", "gapnamespace": ns, "gaplimit": api.list_limit}
             )
             for rows, timestamp in _query(api, prop="info", **listing):
                 for row in rows:
@@ -105,9 +105,9 @@ def import_wiki(
             console(
                 f"{label} · {len(current):,} indexed · {len(pending):,} to fetch",
             )
-            for offset in range(0, len(pending), MAX_TITLES):
+            for offset in range(0, len(pending), api.title_limit):
                 report_progress("Fetching " + label, offset, len(pending), "pages")
-                group = pending[offset : offset + MAX_TITLES]
+                group = pending[offset : offset + api.title_limit]
                 seen = set()
                 for rows, timestamp in _query(
                     api,

@@ -176,7 +176,7 @@ def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(poe1_cache, expor
     assert "Invalid patch manifest" in result.stderr
 
 
-def test_compact_json_keeps_values_and_rejects_parquet(tmp_path, exporter_cli):
+def test_compact_json_keeps_values(exporter_cli):
     args = ("table", "export", TABLE, "--game", "1", "--data-dir", ROOT)
     normal = exporter_cli(*args, "--objects")
     compact = exporter_cli(*args, "--objects", "--compact")
@@ -184,10 +184,16 @@ def test_compact_json_keeps_values_and_rejects_parquet(tmp_path, exporter_cli):
     assert compact.stdout.count("\n") == 1
     assert json.loads(compact.stdout) == json.loads(normal.stdout)
 
+
+@pytest.mark.parametrize(
+    "flag", ["--objects", "--compact", "--virtual-fields", "--record-length", "--ascii"]
+)
+def test_json_only_options_reject_parquet_before_writing(flag, tmp_path, exporter_cli):
+    args = ("table", "export", TABLE, "--game", "1", "--data-dir", ROOT)
     folder = tmp_path / "tables"
-    result = exporter_cli(*args, "--format", "parquet", "--compact", "--output-dir", folder)
-    assert result.returncode == 2
-    assert "JSON output options" in result.stderr
+    result = exporter_cli(*args, "--format", "parquet", flag, "--output-dir", folder)
+    assert result.returncode == 2 and not result.stdout
+    assert "JSON output options cannot be used with Parquet" in result.stderr
     assert not folder.exists()
 
 

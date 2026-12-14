@@ -108,10 +108,14 @@ class Manage(ModalScreen[None]):
             options.extend(
                 [
                     Option(
-                        navigation_label("settings", f"Theme: {self.session.theme.title()}"),
+                        navigation_label(
+                            "switch", "Theme", f"  {self.session.theme.title()} · Enter to switch"
+                        ),
                         id="theme",
                     ),
-                    Option(navigation_label("data", "Game, build and folder…"), id="data"),
+                    Option(
+                        navigation_label("data", "Game, build and folder", link=True), id="data"
+                    ),
                 ]
             )
             self.keys.update("Enter Change  Ctrl+S Save preferences  Esc Back  F1 Help")
@@ -141,11 +145,11 @@ class Manage(ModalScreen[None]):
             if options:
                 options.append(None)
             options.append(
-                Option(navigation_label("folder", "Add game or build folder"), id="folder")
+                Option(navigation_label("edit", "Add game or build folder…"), id="folder")
             )
             if source.root and not source.build:
                 options.append(
-                    Option(navigation_label("help", "Identify unknown build"), id="identify")
+                    Option(navigation_label("edit", "Identify unknown build…"), id="identify")
                 )
             if source.root and source.build == source.root.name:
                 options.extend(
@@ -165,7 +169,7 @@ class Manage(ModalScreen[None]):
                 options.extend(
                     [
                         Option(navigation_label("data", "Download latest build…"), id="latest"),
-                        Option(navigation_label("data", "Download specific build…"), id="specific"),
+                        Option(navigation_label("edit", "Download specific build…"), id="specific"),
                     ]
                 )
             self.keys.update("Enter Select  Tab Source  F1 Help  Esc Back")

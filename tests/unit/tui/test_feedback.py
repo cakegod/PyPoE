@@ -253,3 +253,41 @@ def test_navigation_keeps_absolute_label_columns(size):
             assert position("Live PoE2Wiki") == column
 
     asyncio.run(exercise())
+
+
+def test_wiki_control_types_and_resize(tmp_path):
+    from PyPoE.tui.choices import LocalPath
+    from PyPoE.tui.session import Source
+
+    async def exercise():
+        session = Session()
+        session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
+        app = Shell(session=session)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.press("f4", *"wiki", "enter")
+            assert icon("open") in screen_text(app)
+            await pilot.press("enter", "enter")
+            form = app.screen
+            assert "Use live pages" in screen_text(app)
+            await pilot.press("down", "space")
+            assert app.screen is form and "Enter Choose copy" in screen_text(app)
+            await pilot.press("down", "down")
+            assert "Space Toggle" in screen_text(app)
+            assert icon("off") in screen_text(app)
+            await pilot.press("space")
+            assert form.create and icon("on") in screen_text(app)
+            await pilot.resize_terminal(48, 14)
+            await pilot.pause()
+            assert form.actions.highlighted_option.id == "create"
+            assert "Compare gems  F5" in screen_text(app)
+            assert "Live PoE2Wiki" in screen_text(app)
+            await pilot.press("enter", "down")
+            assert not form.create and "Enter Edit path" in screen_text(app)
+            assert icon("edit") in screen_text(app)
+            await pilot.press("enter")
+            assert isinstance(app.screen, LocalPath)
+            await pilot.press("escape", "end", "space")
+            assert app.screen is form and not app.write_task
+            assert form.actions.highlighted_option.id == "run"
+
+    asyncio.run(exercise())

@@ -13,7 +13,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, plain_text
-from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ class LocalPath(ModalScreen[Path | None]):
         self.label, self.hint, self.value = label, hint, value
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine(self.label)
+        yield HeaderLine(self.label, "edit")
         yield Static(self.hint, id="info", markup=False)
         yield Input(self.value, placeholder=self.label)
         self.status = StatusLine(id="status", markup=False, classes="error")
@@ -99,9 +99,12 @@ class Choices(Screen):
             "recheck": "compare",
         }.get(key, self.kind if key.isdigit() else key)
 
+    def choice_label(self, key: str, label: str) -> NavigationLabel:
+        return navigation_label(self.choice_kind(key), plain_text(label))
+
     def render_choices(self, rows: list[tuple[str, str, str]], title: str = "") -> None:
         options = [
-            Option(navigation_label(self.choice_kind(key), plain_text(label)), id=key)
+            Option(self.choice_label(key, label), id=key)
             for key, label, aliases in rows
             if self.matches(label, aliases)
         ]

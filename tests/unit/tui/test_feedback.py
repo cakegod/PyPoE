@@ -271,7 +271,9 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert "Use live pages" in screen_text(app)
             await pilot.press("down", "space")
             assert app.screen is form and "Enter Choose copy" in screen_text(app)
-            await pilot.press("down", "down")
+            await pilot.press("down")
+            assert "Enter Cycle discovery" in screen_text(app)
+            await pilot.press("down", "down", "down", "down")
             assert "Space Toggle" in screen_text(app)
             assert icon("off") in screen_text(app)
             await pilot.press("space")
@@ -279,7 +281,7 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.resize_terminal(48, 14)
             await pilot.pause()
             assert form.actions.highlighted_option.id == "create"
-            assert "Compare gems  F5" in screen_text(app)
+            assert "F5 Compare" in screen_text(app)
             assert "Live PoE2Wiki" in screen_text(app)
             await pilot.press("enter", "down")
             assert not form.create and "Enter Edit path" in screen_text(app)
@@ -289,5 +291,6 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.press("escape", "end", "space")
             assert app.screen is form and not app.write_task
             assert form.actions.highlighted_option.id == "run"
+            assert "Compare gems  F5" in screen_text(app)
 
     asyncio.run(exercise())

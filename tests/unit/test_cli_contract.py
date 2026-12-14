@@ -50,7 +50,7 @@ _ROUTES = {
     "item export": f"{_PAGE} --game --language --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
     "skill export": f"{_PAGE} --game --gem[] {_IMAGES}",
     "mod export": f"{_PAGE} --game --language --filter-id --domain --generation-type --game-mode",
-    "passive export": f"{_PAGE} --game --filter-id --alternate:0 {_IMAGES}",
+    "passive export": f"{_PAGE} --game --language --filter-id --alternate:0 {_IMAGES}",
     "area export": f"{_PAGE} --game --filter-id",
     "monster export": f"{_PAGE} --game --filter-id",
     "ascendancy export": f"{_PAGE} {_IMAGES}",

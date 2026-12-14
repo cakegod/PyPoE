@@ -157,7 +157,9 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     elif kind == "passive":
         selectors.add_argument(
-            "--alternate", action="store_true", help="Export alternate passive skills"
+            "--alternate",
+            action="store_true",
+            help="Only alternate passives (PoE 2 --all includes both trees)",
         )
     elif kind == "mod":
         selectors.add_argument("--domain", type=_enum_name, help="Mod group, e.g. item or tablet")
@@ -181,7 +183,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             ),
         )
         _add_selection(command, kind)
-        if kind in {"item", "mod"}:
+        if kind in {"item", "mod", "passive"}:
             add_read_language(command)
         if kind in {"mastery", "incursion", "ascendancy"}:
             command.set_defaults(game=2 if kind == "ascendancy" else 1)
@@ -558,9 +560,22 @@ def _pages(args: argparse.Namespace) -> int:
         args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
     with _image_workspace(image_dir, target) as workspace:
         source = command.open(workspace, args)
-        summarize = split and args.exclude_gems and args.all and not args.debug
+        summarize = (
+            split
+            and args.game == 2
+            and args.kind in {"item", "mod", "passive"}
+            and args.all
+            and not args.debug
+        )
         with quiet_mode() if summarize else nullcontext():
             pages = command.build(source, args)
+            if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
+                # The release topic covers both tables. Reuse its data and translation caches.
+                args.alternate = True
+                alternate = _command(args)
+                extra = alternate.build(alternate.open(workspace, args, source.data_context), args)
+                pages.extend(extra)
+                pages.skipped.extend(extra.skipped)
         if not pages:
             if args.exclude_gems:
                 raise ValueError(
@@ -608,6 +623,8 @@ def _pages(args: argparse.Namespace) -> int:
         console(f"Check the {review:,} files marked 'review' for incomplete data.")
     if skipped := getattr(pages, "skipped", ()):
         console(f"Skipped {len(skipped):,} unsupported records.")
-        for title, reason in skipped:
+        for title, reason in skipped if args.debug else skipped[:5]:
             console(f"  {title} · {reason}")
+        if len(skipped) > 5 and not args.debug:
+            console("Use --debug for the complete list.")
     return 0

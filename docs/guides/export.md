@@ -235,6 +235,9 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
 - Areas with the same name can have different connections and bosses.
   Use `pypoe area export --id G2_3` for one version of The Halani Gates or
   `pypoe area export --all --output-dir areas` for every supported area.
+- For one ascendancy, run `pypoe ascendancy export Deadeye`. To save
+  them all, use `pypoe ascendancy export --all --output-dir classes`.
+  The filenames use the client ID, such as `ascendancy_Ranger1.txt`.
 - A Lua export that produces multiple modules needs a separate file for each.
   For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as

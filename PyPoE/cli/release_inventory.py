@@ -31,6 +31,7 @@ class Inventory:
     failures: list[tuple[str, str, str]] = field(default_factory=list)
     sources: dict[str, dict] = field(default_factory=dict)
     catalog: Catalog | None = None
+    skipped: list[tuple[str, str, str]] = field(default_factory=list)
 
     def add_gems(self, build: GemBuild) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
@@ -59,9 +60,12 @@ class Inventory:
 
 
 def _projection(topic: str, page: PageResult) -> Projection:
-    if len(page.candidates) != 1 or page.candidates[0].blocked:
+    if topic == "items" and page.draft_name:
+        title = page.draft_name
+    elif len(page.candidates) == 1 and not page.candidates[0].blocked:
+        title = page.candidates[0].title
+    else:
         raise ValueError(f"No single supported target for {page.out_file}")
-    title = page.candidates[0].title
     text = page.render().strip()
     if not text:
         raise ValueError("Empty export")
@@ -73,7 +77,9 @@ def _projection(topic: str, page: PageResult) -> Projection:
     identity = getattr(page.text, "internal_name", None)
     if isinstance(page.text, WikiCondition) and page.text.data.get("id"):
         identity = str(page.text.data["id"])
-    return Projection(topic, title, text, key, identity)
+    return Projection(
+        topic, title, text, key, identity, hold=page.hold, match_only=bool(page.draft_name)
+    )
 
 
 def _build_job(
@@ -94,6 +100,7 @@ def _build_job(
                 (topic, f"{job.name} rows {args.start}..{args.end}", f"{type(exc).__name__}: {exc}")
             )
             continue
+        inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
         for page in pages:
             try:
                 yield _projection(topic, page)

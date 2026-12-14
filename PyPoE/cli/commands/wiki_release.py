@@ -248,6 +248,8 @@ def run(args: argparse.Namespace) -> int:
             del context
             log.metadata["sources"] = inventory.sources
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
+            for group, title, reason in inventory.skipped:
+                log.note(group, "review", title, reason)
             for group, title, reason in inventory.failures:
                 log.note(group, "error", title, reason)
             console("Matching wiki pages to game data…")

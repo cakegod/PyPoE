@@ -5,6 +5,7 @@ import os
 import warnings
 from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Mapping
+from functools import cached_property
 
 from PIL.Image import Image
 
@@ -512,7 +513,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 text = self._get_stats(
                     stats, row[field + "Values"], translation_file="stat_descriptions.csd"
                 )
-                lines.append(f"{target}: {'<br>'.join(text)}")
+                if text:
+                    lines.append(f"{target}: {'<br>'.join(text)}")
 
         if ordinary:
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
@@ -772,17 +774,24 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         for i, mod in enumerate(implicit_mods):
             infobox["implicit%s" % (i + 1)] = game_id(mod)
 
+    @cached_property
+    def _choices(self):
+        return item_choices(self.rr, self.lang)
+
+    @cached_property
+    def _draft_names(self):
+        return {game_id(row): label for label, row in self._choices.items()}
+
     def by_name(self, parsed_args):
-        choices = item_choices(self.rr, self.lang)
+        choices = self._choices
         names = exact_names(
             parsed_args.name,
             set(choices),
             "Find base items with pypoe item find TEXT. For gems use pypoe gem export NAME.",
         )
-        drafts = {game_id(choices[name]): name for name in names}
-        return self.export(parsed_args, [choices[name] for name in names], drafts=drafts)
+        return self.export(parsed_args, [choices[name] for name in names])
 
-    def export(self, parsed_args, items, *, drafts=None):
+    def export(self, parsed_args, items):
         self._parsed_args = parsed_args
         gem_inventory = getattr(parsed_args, "gem_inventory", False)
         items = list(
@@ -810,6 +819,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 )
             m_id = game_id(base_item_type)
             if not name:
+                pages.skipped.append((m_id, "The client has no item name"))
                 console(
                     f'ITEM_SKIP id="{m_id}" class="{cls_id}": empty item name',
                     msg=Msg.warning,
@@ -829,29 +839,36 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 "Staff",
             ):
                 components = (*components, type(self)._type_attribute)
-            for infobox in self._item_variants(base_fields, base_item_type, components, strict=gem):
-                # handle items with duplicate name entries
+            self.page_issues = []
+            variants = self._item_variants(base_fields, base_item_type, components, strict=gem)
+            reason = ". ".join(self.page_issues)
+            if not variants:
+                reason = reason or f"Missing required {cls_id} data"
+                pages.skipped.append((name, f"{reason} for {m_id}"))
+            for infobox in variants:
                 page = (
                     infobox["name"]
                     if gem_inventory
-                    else self._process_name_conflicts(
-                        infobox,
-                        base_item_type,
-                        self.lang,
-                        fallback=drafts.get(m_id) if drafts else None,
-                    )
+                    else self._process_name_conflicts(infobox, base_item_type, self.lang)
                 )
-                if page is None:
+                # Picker labels distinguish local files, never automatic wiki targets.
+                label = page
+                if not page and getattr(parsed_args, "exclude_gems", False):
+                    label = self._draft_names.get(m_id)
+                if not label:
+                    pages.skipped.append((name, f"No unambiguous draft name for {m_id}"))
                     continue
                 icon_name = self._inventory_icon_name(
-                    infobox, base_item_type, cls_id, page, parsed_args
+                    infobox, base_item_type, cls_id, label, parsed_args
                 )
 
                 fields = compact_gem(infobox) if gem else infobox
                 pages.add_template(
                     ItemWikiCondition(fields, parsed_args),
                     title=None if gem else page,
-                    out_file=f"item_{page}.txt",
+                    out_file=f"item_{label}.txt",
+                    draft_name=None if page else label,
+                    hold=reason,
                 )
 
                 if parsed_args.store_images:

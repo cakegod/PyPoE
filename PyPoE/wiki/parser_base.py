@@ -84,6 +84,7 @@ class ParserPrimitives:
     lang: str
     tc: TranslationFileCache
     _merge_custom_translations: ClassVar[bool] = False
+    page_issues: list[str] | None = None
 
     _INVERTED_STAT_SIGNS: ClassVar[Mapping[str, int]] = {
         "base_maximum_life": -1,
@@ -247,6 +248,10 @@ class ParserPrimitives:
             if key not in covered
         ]
         if missing:
+            if self.page_issues is not None:
+                self.page_issues.append(
+                    "Missing translation for " + ", ".join(k for k, _ in missing)
+                )
             warnings.warn(
                 f"Mod {mod_id}: Missing translations for ids {[key for key, _ in missing]}"
                 f" and values {[value for _, value in missing]}",

@@ -119,7 +119,7 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     if _game(game) == "2":
         if topic == "gem":
             return ("wikitext",)
-        if topic in ("item", "mod", "passive"):
+        if topic in ("item", "mod", "passive", "area"):
             return ("wikitext", "lua")
     return ()
 

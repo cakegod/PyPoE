@@ -31,7 +31,7 @@ _OUTPUT = "-o/--output --output-dir"
 _PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images-dir --image-format"
 _GEM = f"gem? --id {_SOURCE}"
-_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed"
+_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id"
 _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.
@@ -68,7 +68,7 @@ _ROUTES = {
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
     "wiki audit": "--output-dir --live:0 --wiki-snapshot --cache-file",
-    "release preview": f"{_RELEASE} --patch --live:0 --wiki-snapshot --run-id",
+    "release preview": f"{_RELEASE} --patch --live:0 --wiki-snapshot",
     "release publish": f"{_RELEASE} --patch! --limit! --batch-size --no-input:0",
     "site export": "--output-dir --live:0",
     "config show": "",

@@ -57,12 +57,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         )
         parser.set_defaults(live=True, snapshot=None)
     else:
-        parser.add_argument(
-            "--run-id",
-            type=run_name,
-            metavar="NAME",
-            help="New report folder under STATE_DIR/BUILD (default: automatic)",
-        )
         source = parser.add_mutually_exclusive_group(required=True)
         source.add_argument(
             "--live", action="store_true", help="Compare against live wiki revisions"
@@ -75,6 +69,12 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             help="Compare with pages.jsonl.gz from wiki audit without contacting the wiki",
         )
         parser.set_defaults(no_input=True, limit=None, batch_size=25)
+    parser.add_argument(
+        "--run-id",
+        type=run_name,
+        metavar="NAME",
+        help="New report folder under STATE_DIR/BUILD (default: automatic)",
+    )
     scope = parser.add_mutually_exclusive_group(required=publish)
     scope.add_argument(
         "--topic",
@@ -101,6 +101,11 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         type=Path,
         metavar="FILE",
         help="Limit fresh article changes to matching rows copied from a reviewed plan.jsonl",
+    )
+    parser.add_argument(
+        "--reviewed-sha256",
+        metavar="DIGEST",
+        help="Require the exact reviewed file confirmed by the editor",
     )
     parser.add_argument(
         "--state-dir",
@@ -221,6 +226,12 @@ def run(args: argparse.Namespace) -> int:
         if args.install_site:
             raise ValueError("Review and install site readers separately from --reviewed articles.")
         selection = Selection.read(args.reviewed.expanduser(), topics, create=args.create)
+    if args.reviewed_sha256 is not None and (
+        selection is None or args.reviewed_sha256 != selection.digest
+    ):
+        raise ValueError(
+            "The reviewed file does not match the confirmed selection. Review it again."
+        )
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
     with ReleaseLog(
         args.output.expanduser(),

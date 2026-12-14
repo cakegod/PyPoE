@@ -146,6 +146,7 @@ When several formats are available, press **F6** to switch between them.
 | Base items | Wikitext or Lua | `item` |
 | Modifiers | Wikitext or Lua | `mod` |
 | Passive skills | Wikitext or Lua | `passive` |
+| Areas | Wikitext or Lua | `area` |
 
 Accept the suggested new folder or type another name, then press **F5**.
 The browser shows where it saved the files and any errors. This works

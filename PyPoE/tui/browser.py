@@ -22,6 +22,7 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
@@ -129,6 +130,8 @@ class Browser(Screen[None]):
         self.diagnostics = ""
         self.failures: list[str] = []
         self.sequence = 0
+        self.last_selection = 0.0
+        self.flush = asyncio.Event()
         self.ready = False
         self.loaded = False
 
@@ -208,13 +211,22 @@ class Browser(Screen[None]):
                 gem_card.warm(self.app.renderer), group="warm-card", exit_on_error=False
             )
 
-    async def read_resource(self, source: Source, kind: str, name: str, argv: tuple[str, ...]):
-        if kind in ("gem", "item") and self.app.gems and source.game == 2 and source.build:
+    async def read_resource(
+        self,
+        source: Source,
+        kind: str,
+        name: str,
+        argv: tuple[str, ...],
+        flush: asyncio.Event | None = None,
+    ):
+        if self.app.gems and (kind in ("unique", "table") or (source.game == 2 and source.build)):
             try:
-                return await self.app.gems.read(source, name, kind=kind)
+                return await self.app.gems.read(source, name, kind=kind, flush=flush)
             except (OSError, ValueError, RuntimeError):
                 # Broken transport only; normal validation errors are Result values.
                 pass
+        else:
+            await coalesce(flush)
         return await self.app.runner(argv), None
 
     async def load_names(self) -> None:
@@ -407,14 +419,21 @@ class Browser(Screen[None]):
             return
         entry = self.filtered[index]
         if self.current == entry:
+            if immediate:
+                self.flush.set()
             if immediate and self.ready:
                 self.request_published()
             return
         self.reset_preview()
         self.current = entry
+        now = asyncio.get_running_loop().time()
+        self.flush = asyncio.Event()
+        if immediate or now - self.last_selection > 0.1:
+            self.flush.set()
+        self.last_selection = now
         self.status.show(f"{self.count_label} · Loading {plain_text(entry[1])}…", "working")
         self.run_worker(
-            self.preview(self.sequence, entry, immediate), group="preview", exclusive=True
+            self.preview(self.sequence, entry, self.flush), group="preview", exclusive=True
         )
 
     def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
@@ -427,16 +446,14 @@ class Browser(Screen[None]):
         }[label]
         self.results.border_title = f"{RESOURCES[kind]} · {mode}"
 
-    async def preview(self, sequence: int, entry: tuple[str, str], immediate: bool) -> None:
+    async def preview(self, sequence: int, entry: tuple[str, str], flush: asyncio.Event) -> None:
         kind, name = entry
         try:
-            if not immediate:
-                await asyncio.sleep(0.065 if kind == "gem" else 0.25)
             argv = self.source.export(kind, name)
             self.diagnostics = shlex.join(("pypoe", *argv))
             icon = None
             with self.status.activity("Generating preview", plain_text(name)):
-                result, icon = await self.read_resource(self.source, kind, name, argv)
+                result, icon = await self.read_resource(self.source, kind, name, argv, flush)
             if sequence != self.sequence:
                 return
             self.icon_id = icon
@@ -466,7 +483,7 @@ class Browser(Screen[None]):
                 self.details.add_class("wiki-card")
                 self.body.update(card)
                 self.ready = True
-                self.request_published()
+                self.call_after_refresh(self._published_if_current, sequence)
             self.details.scroll_home(animate=False)
         except (ValueError, RuntimeError, OSError) as exc:
             if sequence != self.sequence:
@@ -529,6 +546,10 @@ class Browser(Screen[None]):
         self._card_status(*self.current)
         self.preview_keys()
         self.request_published()
+
+    def _published_if_current(self, sequence: int) -> None:
+        if sequence == self.sequence and self.is_active:
+            self.request_published()
 
     def request_published(self) -> None:
         if not self.app.published or self.picture is None or self.picture.display:

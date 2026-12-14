@@ -16,7 +16,7 @@ from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import CONTRAST_THEME, POE_THEME, SHELL_CSS, HeaderLine, navigation_label
-from PyPoE.tui.feedback import KeyBar, StatusLine, ascii_icons, icon
+from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -72,7 +72,7 @@ class Destinations(Matches):
             "copies": ("Manage downloaded wiki pages", "Wiki pages"),
             "history": ("Resume previous comparisons", "Past comparisons"),
             "data": ("Manage builds and installations", "Set up" if limited else "Switch builds"),
-            "settings": ("Configure language, theme and icons", "Appearance"),
+            "settings": ("Choose language and theme", "Language, theme"),
             "help": ("Explore command-line tools", "Commands"),
         }
         if source.game == 1:
@@ -84,7 +84,6 @@ class Destinations(Matches):
         spare = self.size.height - len(descriptions) - len(sections)
         column = min(26, max(17, width // 3))
         remaining = width - column - 4  # fixed icon gutter
-        rule = "-" if ascii_icons() else "─"
         options = []
         for key, label in ACTIONS.items():
             if key == "all":
@@ -94,7 +93,7 @@ class Destinations(Matches):
                 heading = Content.assemble(
                     "\n" if spare >= 2 and key != "gem" else "",
                     (title, "bold #daba80"),
-                    ("  " + rule * max(0, width - len(title) - 2), "#404957"),
+                    ("  " + "─" * max(0, width - len(title) - 2), "#404957"),
                     "\n" if spare >= 5 else "",
                 )
                 options.append(Option(heading, disabled=True))
@@ -240,7 +239,7 @@ class Shell(App[None]):
             self.published = True
 
     def compose(self) -> ComposeResult:
-        header = HeaderLine("Home")
+        header = HeaderLine("Home", "home")
         self.context = header.context
         yield header
         self.warning = StatusLine(id="warning", markup=False)

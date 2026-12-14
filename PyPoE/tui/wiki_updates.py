@@ -208,8 +208,6 @@ class WikiTask(Screen[None]):
     ]
     DEFAULT_CSS = """
     WikiTask #status { height: auto; max-height: 3; }
-    WikiTask.narrow .brand { display: none; }
-    WikiTask.narrow .view { margin-left: 0; }
     WikiTask.compact HeaderLine { margin: 0; }
     WikiTask #info { max-height: 3; }
     """
@@ -278,7 +276,6 @@ class WikiTask(Screen[None]):
         self.refresh_mode("live" if self.live else "run")
 
     def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.width < 65, "narrow")
         self.set_class(event.size.height < 19, "compact")
 
     @property

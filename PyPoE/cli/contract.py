@@ -124,7 +124,7 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
         if topic == "data":
             return ("lua",)
         if topic == "gem":
-            return ("wikitext", "legacy")
+            return ("wikitext",)
         if topic in ("item", "mod", "passive", "area", "ascendancy"):
             return ("wikitext", "lua")
     elif topic in {"item", "mod"}:
@@ -195,10 +195,6 @@ def bulk_export(
             ),
             folder,
         )
-    if topic == "gem":
-        format_args = ("--legacy",) if format == "legacy" else ()
-    else:
-        format_args = ("--format", format)
     return BulkExport(
         (
             topic,
@@ -208,7 +204,7 @@ def bulk_export(
             *profile,
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
             *(("--game", str(game)) if topic not in {"gem", "ascendancy"} else ()),
-            *format_args,
+            *(("--format", format) if topic != "gem" else ()),
             *source,
             *lang,
             *destination,
@@ -374,7 +370,6 @@ def _local_request(
     by_id: bool = False,
     effect: str | None = None,
     output: Path | None = None,
-    legacy: bool = False,
 ) -> LocalRequest:
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
@@ -406,7 +401,6 @@ def _local_request(
         language,
         *_option("--patch", patch),
         *item_options,
-        *(("--legacy",) if legacy else ()),
         *_option("--effect", effect),
         *_option("--output", output),
         *(_option("--id", value) if by_id else _operand(value)),
@@ -486,7 +480,6 @@ def gem_export(
     *,
     gem_id: str | None = None,
     effect: str | None = None,
-    legacy: bool = False,
     output: Path | None = None,
     data_dir: str | Path,
     language: str,
@@ -494,8 +487,6 @@ def gem_export(
 ) -> LocalRequest:
     """Print or save matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
     value = gem_selector(name, gem_id)
-    if type(legacy) is not bool:
-        raise ValueError("Choose whether to use the legacy gem reader.")
     if effect is not None and (
         not isinstance(effect, str) or not effect.strip() or not effect.isprintable()
     ):
@@ -509,7 +500,6 @@ def gem_export(
         patch,
         by_id=gem_id is not None,
         effect=effect,
-        legacy=legacy,
         output=output,
     )
 

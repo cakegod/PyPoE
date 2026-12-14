@@ -63,7 +63,7 @@ _ROUTES = {
     "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
-    "gem export": f"{_GEM} --all:0 --effect --language --legacy:0 {_OUTPUT}",
+    "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",

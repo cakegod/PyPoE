@@ -1,9 +1,8 @@
 import pytest
 
-from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import compact_gem, decode_gem, gem_table_rows
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox, legacy_gem_draft
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.wikitext import find_template
 
 
@@ -36,42 +35,6 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
 
 def test_uncut_gem_does_not_invent_progression():
     assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 3, "name": "Uncut Skill Gem"}
-
-
-def test_legacy_gem_keeps_empty_levels_sections_and_zeroes():
-    fields = {
-        "gem_format": "3",
-        "gem_level_count": "3",
-        "gem_levels": "level; field; value\n1; level_requirement; 0\n3; cost_amounts; 20,3",
-        "gem_static": "field; value\ncost_types; Mana,Life",
-        "gem_stats": "level; slot; value; stat_id\nstatic; 1; 0; stat_a\n3; 1; -5; stat_b",
-        "gem_level_text": "level; text\n2; [[Strike|Hits]] twice; also slows",
-        "skill_section1_name": "Melee",
-        "skill_section1_text": "First\n  second",
-        "skill_section2_text": "Third",
-    }
-    assert article_fields(legacy_gem_draft(fields)) == {
-        "static_cost_types": "Mana,Life",
-        "static_stat1_id": "stat_a",
-        "static_stat1_value": "0",
-        "level1": "True",
-        "level1_level_requirement": "0",
-        "level2": "True",
-        "level2_stat_text": "[[Strike|Hits]] twice; also slows",
-        "level3": "True",
-        "level3_cost_amounts": "20,3",
-        "level3_stat1_id": "stat_b",
-        "level3_stat1_value": "-5",
-        "stat_text": "'''Melee'''<br>First<br>second<br>Third",
-    }
-    assert fields["gem_level_count"] == "3"
-    assert article_fields(legacy_gem_draft({"name": "Uncut", "gem_format": "3"})) == {
-        "name": "Uncut"
-    }
-    with pytest.raises(ValueError, match="consecutive"):
-        legacy_gem_draft({"gem_format": "3", "skill_section2_text": "Lost?"})
-    with pytest.raises(ValueError, match="fixed skill at level 14"):
-        legacy_gem_draft({"gem_format": "3", "gem_level_count": "1", "gem_fixed_level": "14"})
 
 
 def test_compact_gem_rejects_nonconsecutive_presence_flags():

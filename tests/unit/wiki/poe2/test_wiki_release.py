@@ -8,7 +8,8 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli import release_inventory
-from PyPoE.cli.commands import wiki_update
+from PyPoE.cli.commands import wiki_release, wiki_update
+from PyPoE.cli.contract import release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -229,6 +230,63 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
 
 def _capture(page):
     return gzip.compress((json.dumps(asdict(page)) + "\n").encode())
+
+
+def test_two_previews_find_their_own_decisions_after_a_late_failure(wiki, tmp_path, monkeypatch):
+    snapshot = tmp_path / "sample wiki.jsonl.gz"
+    snapshot.write_bytes(_capture(wiki.pages["Old Spark"]))
+    monkeypatch.setattr(update_api, "WikiAPI", Mock(side_effect=AssertionError("Live read")))
+
+    def request():
+        return release_preview(
+            "gem",
+            patch=DEFAULT_BUILD.value,
+            data_dir=tmp_path,
+            state_dir=tmp_path / "releases",
+            snapshot=snapshot,
+        )
+
+    complete, partial = request(), request()
+    assert complete.directory.parent == partial.directory.parent
+    assert complete.directory != partial.directory
+    # Finish out of order. Neither caller should need to list the release directory.
+    with monkeypatch.context() as scoped:
+        scoped.setattr(wiki_release, "_site", Mock(side_effect=ValueError("Readers unavailable")))
+        assert main_cli(partial.argv) == 1
+    assert main_cli(complete.argv) == 0
+    for job, completed in ((complete, True), (partial, False)):
+        report = json.loads(job.report.read_bytes())
+        assert report["completed"] is completed and report["run_id"] == job.directory.name
+        assert report["topics"] == ["gems"] and report["snapshot"] == str(snapshot)
+        assert report["counts"]["gems"] == {"update": 1}
+        change = json.loads((job.directory / "plan.jsonl").read_bytes())
+        assert change["title"] == "Old Spark" and change["before"] == OLD
+        assert "cost_amounts; 12" in change["after"]
+        assert ("Readers unavailable" in (job.directory / "todos.jsonl").read_text()) != completed
+    saved = partial.report.read_bytes()
+    assert main_cli(partial.argv) == 1
+    assert partial.report.read_bytes() == saved
+    assert not wiki.writes and not wiki.login.called
+
+
+@pytest.mark.parametrize("name", ["", "..", "../stale", "a/b", r"a\b", "NUL", "a" * 81])
+def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path, name):
+    with pytest.raises(SystemExit) as exc:
+        run(tmp_path, "preview", "--run-id", name)
+    assert exc.value.code == 2 and not list(tmp_path.iterdir())
+
+
+def test_bad_client_does_not_open_live_wiki_or_try_another_source(tmp_path, monkeypatch):
+    api = Mock(side_effect=AssertionError("Unexpected live request"))
+    monkeypatch.setattr(update_api, "WikiAPI", api)
+    job = release_preview(
+        "gem", patch="1.0.0.2.8", live=True, data_dir=tmp_path, state_dir=tmp_path
+    )
+    (tmp_path / "manifest.json").write_text('{"patch":"1.0.0.2.6","files":{},"tables":{}}')
+    assert main_cli(job.argv) == 1
+    assert not json.loads(job.report.read_bytes())["completed"]
+    assert "cache contains 1.0.0.2.6" in (job.directory / "todos.jsonl").read_text()
+    api.assert_not_called()
 
 
 def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(wiki, tmp_path):

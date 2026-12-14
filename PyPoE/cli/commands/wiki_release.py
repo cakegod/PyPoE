@@ -10,23 +10,10 @@ from PyPoE.cli.data_paths import parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console
-from PyPoE.wiki.poe2.publishing.release.contracts import TOPICS
+from PyPoE.wiki.poe2.publishing.release import TOPICS, run_name
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
-
-_TOPICS = {
-    "gem": "gems",
-    "item": "items",
-    "mod": "mods",
-    "passive": "passives",
-    "area": "areas",
-    "ascendancy": "ascendancies",
-    "unique": "uniques",
-    "module": "modules",
-    "todo": "todos",
-    "data": "data",
-}
 
 
 def _positive(value: str) -> int:
@@ -69,6 +56,12 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         )
         parser.set_defaults(live=True, snapshot=None)
     else:
+        parser.add_argument(
+            "--run-id",
+            type=run_name,
+            metavar="NAME",
+            help="New report folder under STATE_DIR/BUILD (default: automatic)",
+        )
         source = parser.add_mutually_exclusive_group(required=True)
         source.add_argument(
             "--live", action="store_true", help="Compare against live wiki revisions"
@@ -85,9 +78,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
     scope.add_argument(
         "--topic",
         action="append",
-        choices=tuple(_TOPICS),
+        choices=tuple(TOPICS),
         metavar="TOPIC",
-        help="Repeat to select topics: " + ", ".join(_TOPICS),
+        help="Repeat to select topics: " + ", ".join(TOPICS),
     )
     scope.add_argument(
         "--all", action="store_true", help="Include every topic" + ("" if publish else " (default)")
@@ -110,7 +103,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         metavar="DIR",
         help="Reports, baselines and logs (default: %(default)s)",
     )
-    parser.set_defaults(func=run, needs_config=True, publish=publish)
+    parser.set_defaults(func=run, publish=publish)
 
 
 def _site(writer: ReleaseWriter, install: bool, assets: tuple[Asset, ...] = GEM_ASSETS) -> bool:
@@ -215,21 +208,23 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError("--limit must be a positive number of edits")
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
-    topics = {_TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS)
+    topics = {TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS.values())
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
-    with ReleaseLog(args.output.expanduser(), args.patch.value, args.publish) as log:
+    with ReleaseLog(
+        args.output.expanduser(),
+        args.patch.value,
+        args.publish,
+        run_id=getattr(args, "run_id", None),
+    ) as log:
+        log.metadata["topics"] = sorted(topics)
+        log.metadata["language"] = "English"
+        if args.snapshot:
+            log.metadata["snapshot"] = str(args.snapshot)
+        if args.data_dir:
+            log.metadata["data_dir"] = str(args.data_dir)
         complete = False
         try:
             console(f"PoE 2 {args.patch.value} · {log.metadata['mode']} · {log.directory}")
-            if args.snapshot:
-                reader = api = SnapshotWiki(read_snapshot(args.snapshot))
-                log.metadata["snapshot"] = str(args.snapshot)
-            else:
-                reader = api = WikiAPI()
-                if "todos" in topics:
-                    reader = SnapshotWiki(
-                        import_wiki(api, DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3", NAMESPACES)
-                    )
             root, digest = Path("."), ""
             if topics - {"uniques", "todos"}:
                 root = (
@@ -237,8 +232,17 @@ def run(args: argparse.Namespace) -> int:
                     if args.data_dir
                     else _cached_patch(args.patch)
                 )
+                log.metadata["data_dir"] = str(root)
                 digest = pinned_index_sha256(root, args.patch)
                 log.metadata["bundle_index_sha256"] = digest
+            if args.snapshot:
+                reader = api = SnapshotWiki(read_snapshot(args.snapshot))
+            else:
+                reader = api = WikiAPI()
+                if "todos" in topics:
+                    reader = SnapshotWiki(
+                        import_wiki(api, DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3", NAMESPACES)
+                    )
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context

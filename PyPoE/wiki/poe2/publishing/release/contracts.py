@@ -85,7 +85,6 @@ FAMILIES = {
     "uniques": Family("Item", 0),
     "modules": Family("", 828),
 }
-TOPICS = (*FAMILIES, "todos", "data")
 
 
 @dataclass(frozen=True, slots=True)

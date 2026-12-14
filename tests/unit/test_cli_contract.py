@@ -17,6 +17,7 @@ from PyPoE.cli.contract import (
     is_local_literal,
     item_export,
     item_find,
+    release_preview,
     table_export,
     table_find,
     unique_export,
@@ -66,7 +67,7 @@ _ROUTES = {
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
     "wiki audit": "--output-dir --live:0 --wiki-snapshot --cache-file",
-    "release preview": f"{_RELEASE} --patch --live:0 --wiki-snapshot",
+    "release preview": f"{_RELEASE} --patch --live:0 --wiki-snapshot --run-id",
     "release publish": f"{_RELEASE} --patch! --limit! --batch-size --no-input:0",
     "site export": "--output-dir --live:0",
     "config show": "",
@@ -154,6 +155,52 @@ def test_both_help_entry_points_show_the_same_command(route, capsys):
         main_cli([*route.split(), "--help"])
     assert exc.value.code == 0
     assert capsys.readouterr() == direct
+
+
+def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    request = release_preview(
+        "gem",
+        patch="1.0.0.2.8",
+        data_dir="my client",
+        state_dir="plans",
+        snapshot="--pages.jsonl.gz",
+        create=True,
+    )
+    args = _parser().parse_args(request.argv)
+    assert args.snapshot == tmp_path / "--pages.jsonl.gz"
+    assert args.data_dir == str(tmp_path / "my client")
+    assert args.offline and args.create and not args.live and not args.publish
+    assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
+    assert not request.directory.exists()
+    live = release_preview("gem", patch="1.2", data_dir="data", state_dir="plans", live=True)
+    assert "--live" in live.argv and "--offline" not in live.argv
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"game": 1},
+        {"patch": "latest"},
+        {"data_dir": ""},
+        {"state_dir": " "},
+        {"snapshot": "https://example.test/a"},
+        {"snapshot": None},
+        {"live": True},
+        {"live": "yes", "snapshot": None},
+        {"topic": "publish"},
+    ],
+)
+def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):
+    defaults = {
+        "topic": "gem",
+        "patch": "1.2",
+        "data_dir": "client",
+        "state_dir": "runs",
+        "snapshot": "pages",
+    }
+    with pytest.raises(ValueError, match=r"Choose|Invalid patch|only available"):
+        release_preview(**(defaults | options))
 
 
 def test_search_uses_one_literal_operand_and_no_shell_quoting():

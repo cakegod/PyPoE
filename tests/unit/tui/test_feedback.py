@@ -143,7 +143,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("mode", ["unicode", "ascii"])
+@pytest.mark.parametrize("mode", ["unicode", "ascii", "nerd"])
 def test_topic_badges_match_home_in_wiki_tools(monkeypatch, mode):
     from rich.cells import cell_len
 
@@ -187,3 +187,39 @@ def test_topic_badges_match_home_in_wiki_tools(monkeypatch, mode):
             assert check(app.screen.actions, 0, "gem", "Compare gems") == column
 
     asyncio.run(exercise())
+
+
+def test_nerd_font_selection_and_continuous_row(tmp_path, monkeypatch):
+    monkeypatch.delenv("PYPOE_ICONS", raising=False)
+    path = tmp_path / "preferences.toml"
+    session = Session(path)
+
+    async def exercise():
+        app = Shell(session=session)
+        async with app.run_test(size=(84, 28)) as pilot:
+            await pilot.press("f4", *"settings", "enter")
+            menu = app.screen
+            menu.actions.highlighted = menu.actions.get_option_index("icons")
+            await pilot.press("enter", "enter")
+            assert "Nerd Fonts v3" in screen_text(app)
+            await pilot.press("ctrl+s", "escape")
+            app.home.highlighted = app.home.get_option_index("settings")
+            await pilot.pause()
+            row = next(
+                line for line in app.screen._compositor.render_strips() if "Settings" in line.text
+            )
+            assert "\U000f0493" in row.text
+            segments = [
+                s
+                for s in row.crop(row.text.index(icon("focus")))
+                if s.text.strip() and s.text != "│"
+            ]
+            assert len({s.style.bgcolor for s in segments}) == 1
+            assert segments[0].style.color.get_truecolor().hex == "#74edff"
+            assert next(s for s in segments if "Settings" in s.text).style.bold
+            assert not segments[-1].style.bold
+
+    asyncio.run(exercise())
+    restored = Session(path)
+    restored.discover()
+    assert restored.icons == "nerd"

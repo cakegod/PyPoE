@@ -1,4 +1,5 @@
 from hashlib import sha256
+from io import BytesIO
 from struct import pack
 from types import SimpleNamespace
 
@@ -6,7 +7,7 @@ import pytest
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, ParserError
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.game.storage.ggpk import GGPKFile
+from PyPoE.game.storage.ggpk import FileRecord, GGPKFile
 
 
 def _archive(tree, version=2):
@@ -125,3 +126,64 @@ def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
     assert root["Data/b"].file_system_type is FILE_SYSTEM_TYPES.BUNDLE
     assert root["Data/Other"].is_directory
     assert root["Data/Other/c"].get_path() == "Data/Other/c"
+
+
+@pytest.mark.parametrize("version", [2, 4, 8])
+def test_archive_record_headers_round_trip_without_writing_file_data(version):
+    raw = _archive({"Épée": {"☃🌙": b"\x00payload", "empty": b""}}, version)
+    archive = GGPKFile()
+    archive.read(raw)
+    output = BytesIO()
+    for record in archive.records.values():
+        assert output.tell() == record.offset
+        record.write(output)
+        if isinstance(record, FileRecord):
+            assert output.tell() == record.data_start
+            source = BytesIO(raw)
+            extracted = record.extract(source)
+            assert extracted.tell() == 0
+            assert source.tell() == record.data_start + record.data_length
+            output.write(extracted.read())
+            extracted.seek(0)
+            extracted.write(b"changed")
+            assert source.getvalue() == raw
+            assert record.extract().read() == raw[record.data_start : source.tell()]
+    assert output.getvalue() == raw
+
+
+def test_archive_invalid_header_does_not_write_a_partial_record():
+    archive = _read({"file": b"data"})
+    directory = archive["ROOT"].record
+    file = archive["file"].record
+    output = BytesIO()
+    directory.entries_length += 1
+    with pytest.raises(ValueError, match="Numbers of entries must match"):
+        directory.write(output)
+    for record in (directory, file):
+        record.hash = 1 << 256
+        with pytest.raises(ValueError, match="Hash must be 32 bytes, was 33 bytes"):
+            record.write(output)
+    assert output.getvalue() == b""
+
+
+def test_archive_failed_read_is_not_an_empty_file():
+    class FailedRead(BytesIO):
+        def read(self, size=-1):
+            return None
+
+    with pytest.raises(TypeError, match="bytes-like object"):
+        _read({"file": b"data"})["file"].record.extract(FailedRead())
+
+
+def test_archive_rejected_view_does_not_pin_source_in_traceback():
+    source = bytearray(b"abcdefghij")
+
+    class StridedRead(BytesIO):
+        def read(self, size=-1):
+            return memoryview(source)[::2]
+
+    with pytest.raises(BufferError) as rejected:
+        _read({"file": b"acegi"})["file"].record.extract(StridedRead())
+
+    source.extend(b"k")
+    assert rejected.value.__traceback__ is not None

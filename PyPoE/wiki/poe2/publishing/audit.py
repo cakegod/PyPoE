@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES, HISTORICAL
@@ -155,7 +156,10 @@ def _write_audit(args, output: Path) -> str:
                 + "\n"
             )
 
-        for page in pages:
+        for number, page in enumerate(pages):
+            report_progress(
+                "Archiving", number, len(pages) if isinstance(pages, list) else 0, "pages"
+            )
             archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
             result = review(page)
             namespaces[NAMESPACES.get(page.namespace) or "Main"] += 1
@@ -188,6 +192,7 @@ def _write_audit(args, output: Path) -> str:
                     reason=result.reason,
                 )
         if api:
+            report_progress("Checking missing links")
             for report in ("Wantedpages", "Wantedtemplates", "Wantedfiles"):
                 try:
                     for wanted in api.listings("querypage", qppage=report, qplimit=500):

@@ -11,6 +11,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from PyPoE.support.diagnostics import console
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.update_api import MAX_TITLES, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.titles import NAMESPACES, normalize_title
 
@@ -71,6 +72,7 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
         )""")
         for ns in namespaces:
             current = {}
+            label = NAMESPACES[ns] or "Articles"
             for rows, timestamp in _query(
                 api, generator="allpages", gapnamespace=ns, gaplimit=500, prop="info"
             ):
@@ -78,6 +80,7 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                     # Immutable data pages are verified separately by the catalog publisher.
                     if "pageid" in row and not row["title"].startswith("Module:PyPoE/data/"):
                         current[row["pageid"]] = row["lastrevid"], row["title"], timestamp
+                report_progress("Indexing " + label, len(current), unit="pages")
             if not current:
                 continue
             existing = {
@@ -91,6 +94,7 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                 f"{NAMESPACES[ns] or 'Articles'} · {len(current):,} indexed · {len(pending):,} to fetch",
             )
             for offset in range(0, len(pending), MAX_TITLES):
+                report_progress("Fetching " + label, offset, len(pending), "pages")
                 group = pending[offset : offset + MAX_TITLES]
                 seen = set()
                 for rows, timestamp in _query(
@@ -122,6 +126,7 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                     raise ValueError(
                         f"Incomplete wiki import for page IDs {sorted(set(group) - seen)}. Run again."
                     )
+            report_progress("Cached " + label, len(current), len(current), "pages")
             for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
                 if key in current:
                     yield replace(Snapshot(**json.loads(raw)), server_time=current[key][2])

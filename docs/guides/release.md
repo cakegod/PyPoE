@@ -95,6 +95,12 @@ For the same live comparison from the command line, run
 pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 ```
 
+Live gem and item previews in both the TUI and CLI check the wiki's item
+index on every run. The first run caches article text in `wiki-pages.sqlite3`
+under the PoE 2 cache directory. Later runs reuse it only when the page ID,
+title and revision still match. Interrupted downloads resume from saved batches.
+Titles outside the index are still looked up live.
+
 Open the run directory printed at the end. Read `report.json` for completion
 and totals, `todos.jsonl` for problems, `coverage.jsonl` for page decisions,
 and `plan.jsonl` for before and after text. These files record the comparison.

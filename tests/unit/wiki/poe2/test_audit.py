@@ -176,3 +176,51 @@ def test_no_publish_from_an_archive(tmp_path, capsys):
     assert main_cli(args) == 1
     failed = capsys.readouterr()
     assert "line 1" in failed.err and "--publish" not in failed.out
+
+
+def test_item_discovery_rechecks_revisions_and_only_downloads_changes(tmp_path, monkeypatch):
+    api = WikiAPI()
+    rows = {i: {"title": f"Item {i}", "ns": 0, "pageid": i, "lastrevid": i} for i in range(1, 502)}
+    calls = []
+    now = "first"
+
+    def query(method, **params):
+        calls.append(params)
+        assert method == "GET" and params["curtimestamp"] == 1
+        result = {"curtimestamp": now}
+        if "pageids" in params:
+            pages = []
+            for key in params["pageids"].split("|"):
+                row = rows[int(key)]
+                revision = row["lastrevid"]
+                slot = {"contentmodel": "wikitext", "content": f"version {revision}"}
+                pages.append(row | {"revisions": [{"revid": revision, "slots": {"main": slot}}]})
+        else:
+            assert params["generator"] == "embeddedin" and params["prop"] == "info"
+            assert params["geititle"] == "Template:Item" and params["geinamespace"] == 0
+            assert params["geifilterredir"] == "nonredirects" and params["geilimit"] == 500
+            pages = list(rows.values())
+            if "geicontinue" in params:
+                assert params["continue"] == "-||"
+                pages = pages[500:]
+            elif len(pages) > 500:
+                result["continue"] = {"geicontinue": "next", "continue": "-||"}
+                pages = pages[:500]
+        return result | {"query": {"pages": pages}}
+
+    monkeypatch.setattr(api, "_request", query)
+
+    def refresh():
+        calls.clear()
+        return {p.page_id: p for p in import_wiki(api, tmp_path / "db", [0], items_only=True)}
+
+    assert len(refresh()) == 501
+    assert len(calls) == 13  # two index reads plus eleven batches of content
+    now = "second"
+    assert refresh()[501].server_time == now
+    assert len(calls) == 2
+    del rows[2]
+    rows[501]["lastrevid"] = 502
+    pages = refresh()
+    assert len(calls) == 2 and calls[-1]["pageids"] == "501"
+    assert 2 not in pages and pages[501].text == "version 502"

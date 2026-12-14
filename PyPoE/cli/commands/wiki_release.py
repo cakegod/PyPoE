@@ -264,14 +264,16 @@ def run(args: argparse.Namespace) -> int:
                 log.metadata["data_dir"] = str(root)
                 digest = pinned_index_sha256(root, args.patch)
                 log.metadata["bundle_index_sha256"] = digest
+            item_pages = None
             if args.snapshot:
                 reader = api = SnapshotWiki(read_snapshot(args.snapshot))
             else:
                 reader = api = WikiAPI()
+                cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
                 if "todos" in topics:
-                    reader = SnapshotWiki(
-                        import_wiki(api, DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3", NAMESPACES)
-                    )
+                    reader = SnapshotWiki(import_wiki(api, cache, NAMESPACES))
+                elif not args.publish and topics.intersection({"gems", "items"}):
+                    item_pages = import_wiki(api, cache, [0], items_only=True)
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context
@@ -289,6 +291,7 @@ def run(args: argparse.Namespace) -> int:
                 topics,
                 create=args.create,
                 selection=selection,
+                item_pages=item_pages,
             )
             writer = ReleaseWriter(
                 api,

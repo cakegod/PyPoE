@@ -74,6 +74,11 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             action="store_true",
             help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher live read limits",
         )
+        parser.add_argument(
+            "--discovery",
+            choices=("smart", "quick", "exhaustive"),
+            help="Live gem/item discovery: smart (default), quick (titles only), or exhaustive",
+        )
         parser.set_defaults(no_input=True, limit=None, batch_size=25)
     parser.add_argument(
         "--run-id",
@@ -230,6 +235,14 @@ def run(args: argparse.Namespace) -> int:
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
     topics = {TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS.values())
+    item_preview = (
+        not args.publish
+        and args.live
+        and "todos" not in topics
+        and bool(topics & {"gems", "items"})
+    )
+    if not args.publish and args.discovery and not item_preview:
+        raise ValueError("--discovery requires a live gem or item preview without todos")
     selection = None
     if args.reviewed is not None:
         if args.install_site:
@@ -291,11 +304,29 @@ def run(args: argparse.Namespace) -> int:
                 cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
                 if "todos" in topics:
                     reader = SnapshotWiki(import_wiki(api, cache, NAMESPACES))
-                elif not args.publish and topics.intersection({"gems", "items"}):
-                    item_pages = import_wiki(api, cache, [0], items_only=True)
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context
+            if item_preview:
+                from PyPoE.wiki.poe2.publishing.release.discovery import preview_exclusions
+
+                mode = args.discovery or "smart"
+                log.metadata["discovery"] = mode
+                if mode == "quick":
+                    console("Quick preview: title lookups can miss renamed or duplicate articles.")
+                    item_pages = ()
+                else:
+                    sources = [p for t in ("gems", "items") for p in inventory.pages.get(t, ())]
+                    exclude = (
+                        preview_exclusions(api, sources, topics, log.metadata)
+                        if mode == "smart"
+                        else set()
+                    )
+                    stats: dict[str, int] = {}
+                    log.metadata["item_index"] = stats
+                    item_pages = import_wiki(
+                        api, cache, [0], items_only=True, exclude=exclude, stats=stats
+                    )
             log.metadata["sources"] = inventory.sources
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
             for group, title, reason in inventory.skipped:

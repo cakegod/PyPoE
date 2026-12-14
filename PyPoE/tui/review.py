@@ -177,6 +177,12 @@ class ReviewScreen(Screen[None]):
             info = "Complete with errors · Check problems"
         else:
             info = "Comparison complete · No wiki edits"
+        if report.get("discovery") == "quick":
+            info += "\nQuick: renamed or duplicate pages may be missed."
+        elif isinstance(index := report.get("item_index"), dict) and index:
+            info += "\n" + plain_text(
+                f"{report.get('discovery')} · {index.get('candidates')} candidates · {index.get('cached')} cached · {index.get('downloads')} fetched"
+            )
         if "snapshot" in report:
             info += "\nIncomplete copies can make pages look missing."
         self.status = StatusLine(

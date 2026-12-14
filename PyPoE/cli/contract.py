@@ -300,6 +300,7 @@ def release_preview(
     snapshot: str | Path | None = None,
     live: bool = False,
     login_reader: bool = False,
+    discovery: str | None = None,
     game: int = 2,
     create: bool = False,
     reviewed: str | Path | None = None,
@@ -314,6 +315,12 @@ def release_preview(
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
+    if discovery is not None and (
+        not live
+        or topic not in ("item", "gem")
+        or discovery not in ("smart", "quick", "exhaustive")
+    ):
+        raise ValueError("Choose smart, quick or exhaustive for live gem/item discovery.")
     if type(login_reader) is not bool or (login_reader and not live):
         raise ValueError("Reader login requires a live preview.")
     if type(create) is not bool:
@@ -338,6 +345,7 @@ def release_preview(
             "preview",
             *mode,
             *_release_scope(topic, patch, root, state, name),
+            *_option("--discovery", discovery),
             *(("--login-reader",) if login_reader else ()),
             *_option("--reviewed", reviewed),
             *(("--create",) if create else ()),

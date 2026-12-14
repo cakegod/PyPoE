@@ -57,6 +57,8 @@ def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection)
 
 
 class Wiki:
+    list_limit = 500
+
     def __init__(self):
         self.pages = {
             "Old Spark": Snapshot("Old Spark", 1, 10, OLD, "now"),
@@ -120,6 +122,19 @@ class Wiki:
         }:
             assert method == "GET"
             return {"expandtemplates": {"wikitext": self.reader_version}}
+        if params["action"] == "cargoquery":
+            return {
+                "cargoquery": [
+                    {
+                        "title": {
+                            "pid": "1",
+                            "metadata": "Metadata/Spark",
+                            "kind": "Active Skill Gem",
+                            "rarity": "normal",
+                        }
+                    }
+                ]
+            }
         text = params.pop("text")
         assert method == "POST"
         assert params == {
@@ -142,9 +157,13 @@ def wiki(monkeypatch, tmp_path):
     api = Wiki()
     monkeypatch.setattr(update_api, "WikiAPI", lambda: api)
 
-    def imported(*args, items_only=False):
+    def imported(*args, items_only=False, exclude=None, stats=None):
         if items_only:
-            return [p for p in api.pages.values() if p.text.startswith("{{Item|")]
+            return [
+                p
+                for p in api.pages.values()
+                if p.text.startswith("{{Item|") and p.page_id not in exclude
+            ]
         return api.pages.values()
 
     monkeypatch.setattr(wiki_snapshot, "import_wiki", imported)
@@ -826,3 +845,37 @@ def test_live_item_preview_only_queries_titles_outside_the_index(wiki, tmp_path)
     [report] = reports(tmp_path)
     assert report["counts"]["items"] == {"current": 1}
     assert report["counts"]["gems"] == {"update": 1}
+
+
+def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki, tmp_path):
+    wiki._request = Mock(side_effect=AssertionError("Unexpected Cargo lookup"))
+    assert run(tmp_path, "preview", "--topic", "gem", "--discovery", "quick") == 0
+    assert run(tmp_path, "preview", "--topic", "gem", "--discovery", "exhaustive") == 0
+    quick, exhaustive = reports(tmp_path)
+    assert quick["counts"]["gems"] == {"missing": 1} and quick["unmatched_records"] == 1
+    assert exhaustive["counts"]["gems"] == {"update": 1}
+    assert not wiki.login.called
+
+
+def test_smart_falls_back_on_unavailable_cargo(wiki, tmp_path):
+    wiki._request = Mock(side_effect=WikiRefusal("unknown_action", "no Cargo"))
+    assert run(tmp_path, "preview", "--topic", "gem") == 0
+    [report] = reports(tmp_path)
+    assert report["discovery"] == "exhaustive" and report["counts"]["gems"] == {"update": 1}
+
+
+def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wiki, tmp_path):
+    from PyPoE.wiki.poe2.publishing.release.discovery import unrelated_items
+
+    def row(pid, kind, metadata=None):
+        return {"title": {"pid": str(pid), "kind": kind, "metadata": metadata, "rarity": "normal"}}
+
+    wiki.list_limit = 3
+    wiki._request = Mock(
+        side_effect=[
+            {"cargoquery": [row(1, "Bow"), row(2, "Bow"), row(3, None)]},
+            {"cargoquery": [row(1, "Active Skill Gem"), row(4, "Bow", "Metadata/Spark")]},
+        ]
+    )
+    assert unrelated_items(wiki, [GEM], {"gems"}) == {2}
+    assert wiki._request.call_args.kwargs["offset"] == 3

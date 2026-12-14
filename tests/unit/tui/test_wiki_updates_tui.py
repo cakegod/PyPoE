@@ -665,3 +665,28 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
                 Review.read(job.directory).restore(saved)
 
     asyncio.run(exercise())
+
+
+def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path):
+    app, calls = editor
+    app.session.offline = False
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            form = await open_preview(app, pilot)
+            assert "smart" in form.request().argv
+            form.focus_setting("discovery")
+            await pilot.press("enter")
+            assert "quick" in form.request().argv and "renamed" in str(form.status.content)
+            await pilot.press("enter")
+            assert "exhaustive" in form.request().argv
+            form.focus_setting("reader")
+            await pilot.press("space")
+            assert "--login-reader" in form.request().argv
+            path = tmp_path / "pages"
+            path.touch()
+            form.set_copy(path)
+            assert not {"--discovery", "--login-reader"}.intersection(form.request().argv)
+            assert not calls
+
+    asyncio.run(exercise())

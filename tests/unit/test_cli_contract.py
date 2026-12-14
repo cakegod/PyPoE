@@ -69,7 +69,7 @@ _ROUTES = {
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
     "wiki audit": "--output-dir --live:0 --wiki-snapshot --cache-file",
-    "release preview": f"{_RELEASE} --patch --live:0 --login-reader:0 --wiki-snapshot",
+    "release preview": f"{_RELEASE} --patch --live:0 --login-reader:0 --discovery --wiki-snapshot",
     "release publish": f"{_RELEASE} --patch! --limit! --batch-size --no-input:0",
     "site export": "--output-dir --live:0",
     "config show": "",

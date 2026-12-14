@@ -11,6 +11,7 @@ from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.batch_jobs import BatchJob
 from PyPoE.wiki.poe2.builders import release_jobs
 from PyPoE.wiki.poe2.catalog import Catalog
+from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
 from PyPoE.wiki.poe2.page_results import PageResult
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
@@ -38,7 +39,8 @@ class Inventory:
                 continue
             key = ItemKey(row["id"], row["effect"] or "", row["variant"] or "")
             reasons = ", ".join(
-                str(entry.get("message", entry["check"])) for entry in row["findings"]
+                str(entry.get("message") or finding_label(str(entry["check"])))
+                for entry in row["findings"]
             )
             if row["id"] in failed:
                 self.failures.append(
@@ -51,7 +53,7 @@ class Inventory:
                     row["name"],
                     build.text[row["id"], row["variant"]],
                     key,
-                    hold=reasons,
+                    hold=reasons or ("" if row["status"] == "checked" else "Check gem data"),
                 )
             )
 

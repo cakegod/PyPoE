@@ -164,6 +164,16 @@ def _value(key: str, generated: str) -> str:
     return block.fields[key]
 
 
+def article_diff(before: str, after: str) -> str:
+    """Keep the last removed and added lines separate even without final newlines."""
+    return "".join(
+        line if line.endswith("\n") else line + "\n"
+        for line in unified_diff(
+            before.splitlines(keepends=True), after.splitlines(keepends=True), "article", "proposed"
+        )
+    )
+
+
 def review_article(
     article: str,
     generated: Mapping[str, object],
@@ -222,12 +232,4 @@ def review_article(
         for key in sorted(before.keys() | after.keys())
         if before.get(key) != after.get(key)
     ]
-    diff = "".join(
-        unified_diff(
-            article.splitlines(keepends=True),
-            proposed.splitlines(keepends=True),
-            "article",
-            "proposed",
-        )
-    )
-    return ArticleReview(proposed=proposed, changes=changes, diff=diff)
+    return ArticleReview(proposed=proposed, changes=changes, diff=article_diff(article, proposed))

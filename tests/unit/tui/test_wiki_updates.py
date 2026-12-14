@@ -1,0 +1,193 @@
+"""Walk the public keyboard workflow through the same offline release CLI."""
+
+import asyncio
+import json
+from collections import Counter
+from dataclasses import asdict
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from PyPoE.cli import release_inventory
+from PyPoE.cli.frontend import main_cli
+from PyPoE.game.source import manifest
+from PyPoE.tui.runner import LIMIT, Result
+from PyPoE.tui.session import Session, Source
+from PyPoE.wiki.poe2.gems.projection import GemBuild
+from PyPoE.wiki.poe2.publishing import update_api
+from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+
+
+@pytest.fixture
+def editor(tmp_path, monkeypatch):
+    pytest.importorskip("textual")
+    from PyPoE.tui.shell import Shell
+
+    monkeypatch.chdir(tmp_path)
+    session = Session(tmp_path / "profile.ini", offline=True)
+    session.source = Source(2, tmp_path.resolve(), "1.0.0.2.8", "French")
+    calls = []
+
+    async def runner(argv, *, durable=False):
+        assert durable and argv[:2] == ("release", "preview")
+        calls.append(argv)
+        await asyncio.sleep(0)
+        return Result(main_cli(argv), b"X" * (LIMIT + 1), b"")
+
+    return Shell(session=session, runner=runner), calls
+
+
+def gem(index):
+    return {
+        "name": f"Gem {index}",
+        "id": f"Metadata/Gem{index}",
+        "effect": "ArrowPlayer",
+        "variant": "Arrow",
+        "status": "checked",
+        "game_class": "Active Skill Gem",
+        "findings": [],
+    }
+
+
+def infobox(index):
+    return (
+        "{{Item|metadata_id=Metadata/Gem"
+        + str(index)
+        + "|class_id=Active Skill Gem|skill_id=ArrowPlayer|gem_effect_id=Arrow|gem_format=3\n"
+        "|cast_time=1\n}}"
+    )
+
+
+async def open_preview(app, pilot):
+    await pilot.press("f4", *"wiki", "enter", "enter")
+    await pilot.pause()
+    return app.screen
+
+
+@pytest.mark.parametrize("size", [(48, 14), (94, 26)])
+def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
+    editor, tmp_path, monkeypatch, size
+):
+    app, calls = editor
+    from PyPoE.tui.review import Pages, ReviewScreen
+
+    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
+    monkeypatch.setattr(
+        update_api.WikiAPI, "__init__", Mock(side_effect=AssertionError("Live access"))
+    )
+    pages = tmp_path / "snapshot with spaces.jsonl"
+    before = (
+        ("Long introduction. " * 4000) + "\n" + infobox(0).replace("cast_time=1", "cast_time=2")
+    )
+    articles = [
+        Snapshot("Renamed", 10, 21, before, "now"),
+        Snapshot("Current", 11, 22, infobox(1), "now"),
+    ]
+    pages.write_text("".join(json.dumps(asdict(p)) + "\n" for p in articles), encoding="utf-8")
+    records = [gem(i) for i in range(110)]
+    records[-1].update(
+        status="error",
+        findings=[
+            {
+                "severity": "error",
+                "check": "projection_failed",
+                "message": "Unknown variant [bold] [link=bad]",
+            }
+        ],
+    )
+    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
+    build = GemBuild(records, texts, Counter(checked=109, error=1), 0)
+    monkeypatch.setattr(release_inventory, "project_gems", lambda *_, **kwargs: build)
+
+    async def exercise():
+        async with app.run_test(size=size) as pilot:
+            form = await open_preview(app, pilot)
+            await pilot.press("f6", "f5")
+            assert not form.live and not calls
+            form.snapshot.value = str(pages)
+            form.output.value = str(tmp_path / "release reviews")
+            await pilot.press("f5")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, ReviewScreen)
+            [argv] = calls
+            assert "--offline" in argv and "--live" not in argv
+            report = screen.review
+            assert screen.exit_code == 1 and report.completed
+            assert report.report["language"] == "English"
+            assert report.report["counts"]["gems"] == {
+                "current": 1,
+                "update": 1,
+                "missing": 107,
+                "error": 1,
+            }
+            assert report.problems[0].status == "error"
+            assert (report.directory / "plan.jsonl").stat().st_size > LIMIT
+            await pilot.press("enter")
+            assert isinstance(app.screen, Pages)
+            assert "Unknown variant [bold] [link=bad]" in app.screen.data
+            await pilot.press("escape", "right")
+            assert screen.start == 100
+            await pilot.press("slash", *"renamed", "enter", "enter")
+            await pilot.pause()
+            assert isinstance(app.screen, Pages)
+            assert "-|cast_time=2\n+|cast_time=1\n" in app.screen.data
+            assert "-Long introduction" not in app.screen.data
+            await pilot.press("right")
+            assert app.screen.index == 1
+            await pilot.press("escape", "f5")
+            assert screen.entries == report.changes
+            await pilot.press("f2")
+            assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
+                p.name for p in screen.entries if isinstance(p, Path)
+            }
+            await pilot.press("enter", "right")
+            assert isinstance(app.screen, Pages) and app.screen.index == 1
+            assert not (tmp_path / "profile.ini").exists()
+
+    asyncio.run(exercise())
+
+
+def test_incomplete_report_keeps_earlier_decisions(tmp_path):
+    (tmp_path / "todos.jsonl").write_text('{"title":"Test","status":"missing"}\n{"title":')
+    (tmp_path / "plan.jsonl").write_text('{"title":"A","page_id":1,"before":"old","after":"new"}\n')
+    report = Review.read(tmp_path)
+    assert not report.completed and len(report.errors) == 2
+    assert report.problems[0].title == "Test"
+    assert report.changes[0].detail().endswith("-old\n+new\n")
+
+
+def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
+    app, calls = editor
+    app.session.offline = False
+
+    async def fail(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        return Result(2, b"", b"Missing local data [items]")
+
+    app.runner = fail
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            form = await open_preview(app, pilot)
+            await pilot.press("f5")
+            assert not form.live and not calls
+            await pilot.press("f6")
+            assert form.live and not form.snapshot.display and not calls
+            await pilot.press("f5")
+            if app.write_task:
+                await app.write_task
+            [argv] = calls
+            assert argv[:3] == ("release", "preview", "--live")
+            assert "--wiki-snapshot" not in argv
+            assert app.screen is form and not form.busy
+            assert "Missing local data [items]" in str(form.status.content)
+            await pilot.press("f6")
+            assert form.snapshot.display and not form.live
+
+    asyncio.run(exercise())

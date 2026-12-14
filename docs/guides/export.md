@@ -148,6 +148,8 @@ paths in full. When several formats are available, press **F6** to switch betwee
 | Passive skills | Wikitext or Lua | `passive` |
 | Areas | Wikitext or Lua | `area` |
 | Ascendancies | Wikitext or Lua | `ascendancy` |
+| Lua modules | One or more Lua drafts per named exporter | `module` |
+| Game tables | Lua catalog, data pages and `tables.json` | `data` |
 
 Accept the suggested new folder or type another name, then press **F5**.
 The browser shows where it saved the files and any errors. This works
@@ -243,6 +245,10 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as
   `pypoe module export tags -o tags.lua` can still go directly to a file or stdout.
+  PoE 2 monster resistances retain the client's numbered lists, such as
+  `cold1` through `cold5`. Map multipliers use the level shared by the map
+  and boss tables. For packs, check skipped members and count mismatches in
+  the module preview's `todos.jsonl` before using the drafts.
 - For the English PoE 2 game table catalog, use
   `pypoe table catalog --offline --patch BUILD --data-dir CLIENT_DIR --output-dir catalog`.
   The new directory contains `catalog.lua`, its hashed Lua shards under `data/`,

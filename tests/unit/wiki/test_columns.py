@@ -2,7 +2,7 @@
 
 import pytest
 
-from PyPoE.wiki.columns import Column, lua_column, project
+from PyPoE.wiki.columns import Column, lua_column, merge_rows, project
 
 
 def test_projection_selects_raw_values_and_keeps_source_order():
@@ -31,3 +31,18 @@ def test_missing_columns_differ_from_broken_references():
         project(BrokenReference(Parent=1), columns)
     with pytest.raises(KeyError, match="Parent"):
         project({}, columns, required=True)
+
+
+def test_scaling_joins_by_level_and_rejects_duplicate_rows():
+    reader = {
+        "Maps": [{"MapLevel": 66, "Life": 0}],
+        "Bosses": [{"MapLevel": 66, "Bonus": 20}, {"MapLevel": 1, "Bonus": 50}],
+    }
+    columns = {"Maps": (lua_column("Life", "life"),), "Bosses": (lua_column("Bonus", "boss_life"),)}
+    assert merge_rows(reader, columns, level="MapLevel") == [
+        {"level": 1, "boss_life": 50},
+        {"level": 66, "life": 0, "boss_life": 20},
+    ]
+    reader["Bosses"].append({"MapLevel": 66, "Bonus": 80})
+    with pytest.raises(ValueError, match=r"Bosses.*duplicate MapLevel 66"):
+        merge_rows(reader, columns, level="MapLevel")

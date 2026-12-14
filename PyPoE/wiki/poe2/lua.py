@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 
-from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
@@ -65,13 +64,19 @@ def _modules(section: str, tables: Mapping[str, object]) -> ExporterResult:
     )
 
 
+def _unique(key: str, lookup: Mapping, label: str) -> str:
+    if not key.strip() or key in lookup:
+        raise ValueError(f"Empty or duplicate {label}: {key!r}")
+    return key
+
+
 def _indexed_rows(table, columns: ColumnMap):
     """Export a table and its one-based Lua lookup in the same pass."""
     rows = []
     lookup = {}
     for row in table:
-        rows.append(project(row, columns))
-        lookup[game_id(row)] = row.rowid + 1
+        rows.append(project(row, columns, required=True))
+        lookup[_unique(game_id(row), lookup, "lookup ID")] = len(rows)
     return rows, lookup
 
 
@@ -121,23 +126,20 @@ class MonsterParser(BaseParser):
                 lua_column("Evasion", "evasion_multiplier", lambda v: v / 100),
                 lua_column("EnergyShieldFromLife", "energy_shield_multiplier", lambda v: v / 100),
                 lua_column("DamageSpread", "damage_spread", lambda v: v / 100),
+                lua_column(
+                    "MonsterResistances", "monster_resistance_ids", lambda v: list(map(game_id, v))
+                ),
             ),
         },
         "monster_resistances": {
             "MonsterResistances.dat64": (
                 lua_column("Id", "id"),
-                lua_column("FireNormal", "part1_fire"),
-                lua_column("ColdNormal", "part1_cold"),
-                lua_column("LightningNormal", "part1_lightning"),
-                lua_column("ChaosNormal", "part1_chaos"),
-                lua_column("FireCruel", "part2_fire"),
-                lua_column("ColdCruel", "part2_cold"),
-                lua_column("LightningCruel", "part2_lightning"),
-                lua_column("ChaosCruel", "part2_chaos"),
-                lua_column("FireMerciless", "maps_fire"),
-                lua_column("ColdMerciless", "maps_cold"),
-                lua_column("LightningMerciless", "maps_lightning"),
-                lua_column("ChaosMerciless", "maps_chaos"),
+                # PoE 2 has numbered lists, not the PoE 1 scalar difficulty columns.
+                *(
+                    lua_column(f"{element}{i}", f"{element.lower()}{i}")
+                    for element in ("Fire", "Cold", "Lightning", "Chaos")
+                    for i in range(1, 6)
+                ),
             ),
         },
         "monster_base_stats": {
@@ -147,14 +149,13 @@ class MonsterParser(BaseParser):
                 lua_column("Evasion", "evasion"),
                 lua_column("Armour", "armour"),
                 lua_column("Accuracy", "accuracy"),
-                lua_column("Life", "life"),
+                lua_column("MonsterLife", "life"),
                 lua_column("Experience", "experience"),
                 lua_column("AllyLife", "summon_life"),
             ),
         },
         "monster_map_multipliers": {
             "MonsterMapDifficulty.dat64": (
-                lua_column("MapLevel", "level"),
                 # stat1Key -> map_hidden_monster_life_+%_final
                 lua_column("LifePercentIncrease", "life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
@@ -174,7 +175,15 @@ class MonsterParser(BaseParser):
     }
 
     def main(self, parsed_args):
-        tables = {name: merge_rows(self.rr, columns) for name, columns in self._TABLES.items()}
+        tables = {
+            name: merge_rows(
+                self.rr,
+                columns,
+                level="MapLevel" if name == "monster_map_multipliers" else None,
+                required=True,
+            )
+            for name, columns in self._TABLES.items()
+        }
         return _modules("Monster", tables)
 
 
@@ -183,44 +192,53 @@ class MonsterPackParser(BaseParser):
 
     _DATA = (
         lua_column("Id", "id"),
-        lua_column("Unknown1", "min_count"),
-        lua_column("Unknown2", "max_count"),
-        lua_column("Unknown0", "additional_count"),
-        lua_column("BossMonsterCount", "boss_count"),
+        lua_column("MinCount", "min_count"),
+        lua_column("MaxCount", "max_count"),
+        lua_column("BossCount", "boss_count"),
         lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
     def main(self, parsed_args):
         entries = self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")
+        result = ExporterResult()
         packs = {}
 
         def monster(row):
             return {"monster_id": game_id(row), "name": row["Name"]}
 
         for pack in self.rr["MonsterPacks.dat64"]:
-            data = project(pack, self._DATA)
-            columns = pack.parent.table_columns
-            data["areas"] = []
-            if "WorldAreasKeys" in columns and "Data0" in columns:
-                data["areas"] = [
-                    {"area_id": game_id(area), "name": area["Name"], "weight": weight}
-                    for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
-                ]
-            data["monsters"] = [
-                monster(row)
-                for entry in entries.get(pack, ())
-                if (row := entry["MonsterVarietiesKey"])
+            key = _unique(game_id(pack), packs, "monster pack ID")
+            data = project(pack, self._DATA, required=True)
+            # Data0 has a different cardinality. It is not a list of area weights.
+            data["areas"] = [
+                {"area_id": game_id(area), "name": area["Name"]}
+                for area in pack["WorldAreas"]
+                if game_id(area) != "NULL"
             ]
-            bosses = (
-                pack["BossMonster_MonsterVarietiesKeys"]
-                if "BossMonster_MonsterVarietiesKeys" in columns
-                else ()
-            )
-            data["boss_monsters"] = [monster(boss) for boss in bosses]
-            packs[data["id"]] = data
+            members = []
+            for entry in entries.get(pack, ()):
+                row = entry["MonsterVarietiesKey"]
+                if row is None:
+                    result.skipped.append((key, f"Missing monster in pack entry {game_id(entry)}"))
+                else:
+                    members.append({**monster(row), "weight": entry["Weight"]})
+            data["monsters"] = members
+            data["boss_monsters"] = [monster(boss) for boss in pack["BossMonsters"]]
+            additional = [monster(row) for row in pack["AdditionalMonsters"]]
+            counts = pack["AdditionalCounts"]
+            if len(additional) != len(counts):
+                result.skipped.append(
+                    (key, "Mismatched additional monster counts. Counts omitted.")
+                )
+            else:
+                for member, count in zip(additional, counts, strict=True):
+                    member["count"] = count
+            data["additional_monsters"] = additional
+            packs[key] = data
 
         text = LuaFormatter.format_module(packs, br=False)
-        return ExporterResult([_module("monster_packs", "Monster_packs/data", text)])
+        result.append(_module("monster_packs", "Monster_packs/data", text))
+        return result
 
 
 class KeywordParser(BaseParser):
@@ -234,15 +252,15 @@ class KeywordParser(BaseParser):
 
     def main(self, parsed_args):
         keywords, lookup = _indexed_rows(self.rr["KeywordPopups.dat64"], self._COLUMNS)
+        skipped = []
         for key, links in _KEYWORD_LINK_MAP.items():
             if key in lookup:
                 keywords[lookup[key] - 1].update(links)
             else:
-                console(
-                    f"Links were provided for keyword '{key}', but there is no keyword with this ID",
-                    msg=Msg.warning,
-                )
-        return _modules("Keyword", {"keywords": keywords, "keywords_lookup": lookup})
+                skipped.append((key, "Keyword link has no matching client ID"))
+        result = _modules("Keyword", {"keywords": keywords, "keywords_lookup": lookup})
+        result.skipped.extend(skipped)
+        return result
 
 
 class TagsParser(BaseParser):
@@ -252,7 +270,7 @@ class TagsParser(BaseParser):
         tags = {}
         for row in self.rr["Tags.dat64"]:
             name = row["DisplayString"]
-            tags[game_id(row)] = {"name": name} if name else {}
+            tags[_unique(game_id(row), tags, "tag ID")] = {"name": name} if name else {}
         return _modules("Game", {"tags": tags})
 
 
@@ -263,11 +281,11 @@ class GemTagsParser(BaseParser):
         tags = {}
         lookup = {}
         for row in self.rr["GemTags.dat64"]:
-            tag_id = game_id(row)
+            tag_id = _unique(game_id(row), tags, "gem tag ID")
             name = strip_keywords(row["Name"])
             tags[tag_id] = {"id": row.rowid + 1, "tag": name}
             if row["Name"]:
-                lookup[name] = tag_id
+                lookup[_unique(name, lookup, "gem tag label")] = tag_id
         text = LuaFormatter.format_module_group([tags, lookup], ["tags", "lookup"])
         return ExporterResult([_module("gem_tags", "Game/gem_tags", text)])
 

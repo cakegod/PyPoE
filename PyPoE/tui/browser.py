@@ -574,12 +574,8 @@ class Browser(Screen[None]):
             self.body.update("\n".join(table.columns))
             return
         self.status.update(f"Row {self.row + 1} of {len(table.rows)} · {name}")
-        text = "\n".join(
-            f"{k}: {v}" for k, v in zip(table.columns, table.rows[self.row], strict=True)
-        )
-        self.body.update(
-            text if len(text.encode()) <= LIMIT else "Row exceeds 64 KiB. F2 for command."
-        )
+        text = table.row_text(self.row)
+        self.body.update(text if text is not None else "Row exceeds 64 KiB. F2 for command.")
         self.details.scroll_home(animate=False)
 
     def action_edge(self, last: bool) -> None:

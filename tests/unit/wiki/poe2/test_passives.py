@@ -1,8 +1,11 @@
+from types import SimpleNamespace
+
 from PyPoE.wiki.poe2.passives import PassiveSkillParser
 
 
 def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatch):
     parser = object.__new__(PassiveSkillParser)
+    parser.specification = SimpleNamespace(poe2_patch=None)
     monkeypatch.setattr(parser, "_get_stats", lambda stats, values, **kwargs: list(stats))
     passive = {
         "Id": "test",

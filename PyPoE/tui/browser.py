@@ -351,7 +351,7 @@ class Browser(Screen[None]):
         self.details.remove_class("wiki-card")
         self.body.update("")
         self.results.border_title = "Results"
-        self.keys.update("↑↓ Browse  Enter Details  F2 Source  F3 Game Data  F4 Menu  Esc Back")
+        self.keys.update("↑↓ Browse  Enter Details  F2 Source  F3 Game data  F4 Menu  Esc Back")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
         if event.option is self.matches.highlighted_option and self.matches.has_focus:

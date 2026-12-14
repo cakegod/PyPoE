@@ -23,14 +23,14 @@ from PyPoE.tui.session import ICON_MODES
 ICONS = {
     "gem": ("◆", "G", "\U000f01c8"),
     "item": ("◇", "I", "\U000f04e5"),
-    "unique": ("★", "*", "\U000f04ce"),
+    "unique": ("⍟", "*", "\U000f04ce"),
     "table": ("▦", "#", "\U000f04eb"),
     "all": ("⌕", "/", "\U000f0349"),
-    "wiki": ("▧", "W", "\U000f168c"),
-    "history": ("◴", "H", "\U000f02da"),
+    "wiki": ("◫", "W", "\U000f168c"),
+    "history": ("◰", "H", "\U000f02da"),
     "copies": ("▣", "C", "\U000f0193"),
     "data": ("▤", "D", "\U000f01bc"),
-    "settings": ("⚙", "S", "\U000f0493"),
+    "settings": ("⊛", "S", "\U000f0493"),
     "mod": ("±", "M", "\U000f0992"),
     "passive": ("◉", "P", "\U000f0561"),
     "area": ("△", "A", "\U000f034d"),
@@ -43,7 +43,7 @@ ICONS = {
     "back": ("←", "<", "\U000f004d"),
     "scope": ("◎", "O", "\U000f04fe"),
     "import": ("→", ">", "\U000f01da"),
-    "help": ("⌘", "?", "\U000f018d"),
+    "help": ("▶", "?", "\U000f018d"),
     "success": ("✓", "+", "\U000f05e0"),
     "error": ("✗", "x", "\U000f0028"),
     "warning": ("⚠", "!", "\U000f0026"),
@@ -110,7 +110,7 @@ class KeyBar(Static):
                 key = {"↑↓": "Up/Dn", "←→": "L/R"}.get(key, key)
             if compact:
                 label = {
-                    "Game Data": "Data",
+                    "Game data": "Data",
                     "Search all": "Search",
                     "Save preferences": "Save",
                     "Use language": "Use",

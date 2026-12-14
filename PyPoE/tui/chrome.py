@@ -179,10 +179,11 @@ OptionList > .option-list--option-highlighted { color: $foreground; background: 
 OptionList:focus > .option-list--option-highlighted {
     color: #ffffff; background: #19415a; text-style: bold;
 }
-#home:focus, #actions:focus, #commands:focus, #results:focus, #messages:focus, #reference:focus {
+#actions:focus, #commands:focus, #results:focus, #messages:focus, #reference:focus {
     border: solid $accent; border-title-color: $accent;
 }
-#home, #actions, #commands, #results, #messages, #reference {
+#home { height: 1fr; }
+#actions, #commands, #results, #messages, #reference {
     height: 1fr; border: solid $bronze; border-title-color: $primary;
     border-title-style: bold; background: $background; padding: 0;
 }

@@ -150,11 +150,14 @@ def test_input_change_invalidates_review_and_empty_reports_are_not_success(form)
     async def exercise():
         async with form(runner) as (pilot, screen):
             await _fill(pilot, screen, "cache")
-            await pilot.press("right", "space", "f5")
-            screen.patch.value = "1.3"
-            await pilot.press("enter")
-            assert not runner.calls and screen.form.display
-            assert "changed" in str(screen.status.content)
+            await pilot.press("right", "space")
+            for changed in ("1.3", "2 --force"):
+                await pilot.press("f5")
+                screen.patch.value = changed
+                await pilot.press("enter")
+                assert not runner.calls and screen.form.display and screen.scope.has_focus
+                assert "changed" in str(screen.status.content)
+                screen.patch.value = "1.2"
             for expected in ("empty response", "No conclusion", "no process"):
                 await pilot.press("f5", "enter")
                 assert screen.status.has_class("error") and expected in str(screen.text.content)

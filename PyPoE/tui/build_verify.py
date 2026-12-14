@@ -3,23 +3,16 @@
 from __future__ import annotations
 
 import shlex
-from contextlib import suppress
-from typing import TYPE_CHECKING
 
-from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import ModalScreen
+from textual.containers import Horizontal, Vertical
 from textual.widgets import Input, RadioSet, Static, TextArea
-from textual.worker import Worker, WorkerCancelled, WorkerFailed
+from textual.worker import Worker
 
-from PyPoE.tui.app import Runner, _literal
-from PyPoE.tui.runner import Result, run_cli
-
-if TYPE_CHECKING:
-    from textual.widget import Widget
-
-    from PyPoE.cli.contract import BuildVerification
+from PyPoE.cli.contract import BuildVerification
+from PyPoE.tui.app import _literal
+from PyPoE.tui.read_form import ReadForm
+from PyPoE.tui.runner import Result
 
 
 def _describe(request: BuildVerification) -> str:
@@ -37,9 +30,12 @@ def _describe(request: BuildVerification) -> str:
     )
 
 
-class BuildVerify(ModalScreen[None]):
+class BuildVerify(ReadForm[BuildVerification]):
     """Require a scope and a separate review before invoking the typed request."""
 
+    short_height = 19
+    default_status = "Cache parent contains build folders."
+    cancelled_message = "Check cancelled. No conclusion."
     AUTO_FOCUS = "#verify-game"
     BINDINGS = [
         ("f5", "review", "Review"),
@@ -47,49 +43,31 @@ class BuildVerify(ModalScreen[None]):
         ("escape", "back", "Back"),
     ]
     DEFAULT_CSS = """
-    BuildVerify { background: $surface; }
     BuildVerify #verify-title { background: $primary-background; padding: 0 1; text-style: bold; }
     BuildVerify #verify-status { color: $accent; padding: 0 1; max-height: 2; }
     BuildVerify #verify-status.error { color: $error; }
     BuildVerify #verify-form, BuildVerify #verify-details { padding: 0 1; }
-    BuildVerify Horizontal { height: 3; align-vertical: middle; }
-    BuildVerify Horizontal Static { width: 8; height: 100%; content-align: left middle; }
-    BuildVerify Horizontal Input { width: 1fr; }
+    BuildVerify Horizontal Static { width: 8; }
     BuildVerify #verify-scope { layout: horizontal; height: 1; }
-    BuildVerify RadioButton { width: auto; margin: 0 1 0 0; }
     BuildVerify #verify-hint { color: $text-muted; }
     BuildVerify #verify-tables { height: 1fr; }
     BuildVerify #verify-keys { background: $panel; padding: 0 1; }
-    BuildVerify.short Horizontal, BuildVerify.short Input { height: 1; border: none; }
     """
-
-    def __init__(self, *, runner: Runner = run_cli) -> None:
-        super().__init__()
-        self._runner = runner
-        self._phase = "edit"
-        self._reviewed: BuildVerification | None = None
-        self._job: Worker[Result] | None = None
-        self._return_focus: Widget | None = None
 
     def compose(self) -> ComposeResult:
         yield Static("Verify a build · Offline · Read only", id="verify-title")
-        self.status = Static(
-            "Cache parent contains build folders.", id="verify-status", markup=False
-        )
+        self.status = Static(self.default_status, id="verify-status", markup=False)
         yield self.status
         with Vertical(id="verify-form") as self.form:
-            with Horizontal():
-                yield Static("Game")
-                self.game = Input(placeholder="1 or 2", id="verify-game")
-                yield self.game
-            with Horizontal():
-                yield Static("Patch")
-                self.patch = Input(placeholder="Exact dotted build number", id="verify-patch")
-                yield self.patch
-            with Horizontal():
-                yield Static("Parent")
-                self.parent_dir = Input(placeholder="Folder containing builds", id="verify-parent")
-                yield self.parent_dir
+            self.game = Input(placeholder="1 or 2", id="verify-game")
+            self.patch = Input(placeholder="Exact dotted build number", id="verify-patch")
+            self.parent_dir = Input(placeholder="Folder containing builds", id="verify-parent")
+            for label, field in (
+                ("Game", self.game),
+                ("Patch", self.patch),
+                ("Parent", self.parent_dir),
+            ):
+                yield Horizontal(Static(label), field)
             self.scope = RadioSet("Tables only", "Whole build", id="verify-scope", compact=True)
             yield self.scope
             self.hint = Static("←→ Choose scope  Space Select", id="verify-hint")
@@ -99,15 +77,7 @@ class BuildVerify(ModalScreen[None]):
             )
             self.tables.display = False
             yield self.tables
-        self.text = Static(markup=False)
-        self.details = VerticalScroll(self.text, id="verify-details")
-        self.details.display = False
-        yield self.details
-        self.keys = Static("Tab Next  F5 Review  Esc Back", id="verify-keys")
-        yield self.keys
-
-    def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 19, "short")
+        yield from self._panels("verify", self.form)
 
     def on_input_changed(self, event: Input.Changed) -> None:
         event.stop()  # The underlying search field belongs to another screen.
@@ -155,68 +125,21 @@ class BuildVerify(ModalScreen[None]):
             )
         return request
 
-    def _edit(self, message: str = "", *, error: bool = False) -> None:
-        self._phase = "edit"
-        self._reviewed = None
-        self.status.set_class(error, "error")
-        self.status.update(message or "Cache parent contains build folders.")
-        self.details.display = False
-        self.form.display = True
-        self.keys.update("Tab Next  F5 Review  Esc Back")
-        if self._return_focus is not None:
-            self._return_focus.focus()
-            self._return_focus = None
-
-    def _show(self, title: str, message: str, keys: str, *, error: bool = False) -> None:
-        self.status.set_class(error, "error")
-        self.status.update(title)
-        self.form.display = False
-        self.details.display = True
-        self.text.update(message)
-        self.details.scroll_home(animate=False)
-        self.details.focus()
-        self.keys.update(keys)
-
     def action_review(self) -> None:
         if self._phase != "edit" or not self.is_current:
             return
-        try:
-            request = self._request()
-        except (ValueError, OSError) as exc:
-            self._edit(_literal(str(exc).encode(errors="replace")), error=True)
+        request = self._review_request()
+        if request is None:
             return
-        self._return_focus = self.focused
-        self._reviewed = request
-        self._phase = "review"
         scope = "Selected tables only" if request.tables else "Whole build"
-        self._show(f"Review · {scope}", _describe(request), "Enter Verify  ↑↓ Scroll  Esc Edit")
+        self.text.update(_describe(request))
+        self._show(self.details, f"Review · {scope}", "Enter Verify  ↑↓ Scroll  Esc Edit")
 
     def action_verify(self) -> None:
-        request = self._reviewed
-        if not self.is_current or self._phase != "review" or request is None:
-            return
-        try:
-            current = self._request()
-        except (ValueError, OSError):
-            current = None
-        if current != request:
-            self._edit("Inputs changed. Review them again.", error=True)
-            return
-        self._phase = "running"
-        self._show("Checking local files…", _describe(request), "Esc Cancel  Ctrl+Q Quit")
+        if self.is_current:
+            self._run_reviewed("Checking local files…")
 
-        async def verify() -> Result:
-            return await self._runner(request.argv)
-
-        self._job = self.run_worker(verify, exit_on_error=False)
-
-    def on_worker_state_changed(self, event: Worker.StateChanged) -> None:
-        event.stop()
-        job, request = self._job, self._reviewed
-        if job is None or event.worker is not job or not job.is_finished or request is None:
-            return
-        self._job = None
-        self._phase = "result"
+    def _show_result(self, request: BuildVerification, job: Worker[Result]) -> None:
         failed = True
         if job.is_cancelled:
             title, report = "Check cancelled", "No conclusion. Review and retry."
@@ -236,28 +159,5 @@ class BuildVerify(ModalScreen[None]):
             report = _literal(job.result.stdout).rstrip("\n")
         if job.result and job.result.stderr:
             report += f"\n\nCLI diagnostics only:\n{_literal(job.result.stderr)}"
-        self._show(
-            title,
-            f"{report}\n\n{_describe(request)}",
-            "↑↓ Scroll  Esc Edit  Ctrl+Q Quit",
-            error=failed,
-        )
-
-    async def _stop(self) -> None:
-        job, self._job = self._job, None
-        if job is not None:
-            job.cancel()
-            with suppress(WorkerCancelled, WorkerFailed):
-                await job.wait()
-
-    async def action_back(self) -> None:
-        if self._phase == "edit":
-            self.dismiss()
-        elif self._phase == "running":
-            await self._stop()
-            self._edit("Check cancelled. No conclusion.")
-        else:
-            self._edit()
-
-    async def on_unmount(self) -> None:
-        await self._stop()
+        self.text.update(f"{report}\n\n{_describe(request)}")
+        self._show(self.details, title, "↑↓ Scroll  Esc Edit  Ctrl+Q Quit", error=failed)

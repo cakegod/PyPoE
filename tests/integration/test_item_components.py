@@ -1,0 +1,70 @@
+"""Shared item projections must still use each game's joins, units and bounds."""
+
+import pytest
+from mwparserfromhell import parse
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cli):
+    root, table = poe1_tables if game == 1 else poe2_tables
+    bow, shield = "Metadata/Items/FixtureBow", "Metadata/Items/FixtureShield"
+    null = 0xFEFEFEFEFEFEFEFE
+    table(
+        "ItemClasses", "QQ137x" if game == 1 else "QQ134x", ("Bow", "Bows"), ("Shield", "Shields")
+    )
+    table(
+        "BaseItemTypes",
+        "QQ8xiiQQiQ313x" if game == 1 else "QQ8xiiQQiQ8x297x",
+        (bow, 0, 2, 3, "Test Bow", "Base", 28, null),
+        (shield, 1, 2, 2, "Test Shield", "Base", 8, null),
+    )
+    (root / "Base.it").write_text(
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+    )
+    table("ShieldTypes", "Q8xi", (1, 0))
+    if game == 1:
+        table("ItemVisualIdentity", "QQ604x", ("Icon", "icon.dds"))
+        table("ComponentAttributeRequirements", "Qiii", (shield, -1, 0, 11), (bow, 4, 73, 27))
+        table("ArmourTypes", "Q8x9i8x", (1, 3, 9, -1, 8, 0, 16, -131, -2, 0))
+        table("WeaponTypes", "Q8x5i4x", (0, 555, 832, 1, 6, 125))
+    else:
+        table("ItemInherentSkills", "Q8x17x", (1,))
+        table("AttributeRequirements", "Q8xiii", (1, -1, 11, 0), (0, 4, 27, 73))
+        table("ArmourTypes", "Q8x5i4x", (1, 52, 0, 24, -131, 12))
+        table("WeaponTypes", "Q8xiQ8x5i", (0, 555, null, 832, 1, 6, 125, 475))
+
+    result = exporter_cli(
+        "item", "export", "--game", str(game), "--patch", root.name, "--all", "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    weapon, armour = [
+        {str(p.name).strip(): str(p.value).strip() for p in template.params}
+        for template in parse(result.stdout).filter_templates()
+    ]
+    assert (
+        weapon["required_strength"],
+        weapon["required_dexterity"],
+        weapon["required_intelligence"],
+    ) == ("4", "73", "27")
+    assert (weapon["critical_strike_chance"], weapon["attack_speed"], weapon["weapon_range"]) == (
+        "5.55",
+        "1.2",
+        "12.5",
+    )
+    assert armour["block"] == "0" and armour["required_intelligence"] == "11"
+    assert (
+        not {"required_strength", "required_dexterity", "evasion_min", "ward_max"} & armour.keys()
+    )
+    if game == 1:
+        assert (armour["armour_min"], armour["armour_max"], armour["evasion_max"]) == (
+            "3",
+            "9",
+            "8",
+        )
+        assert (armour["movement_speed"], armour["ward_min"]) == ("-131", "-2")
+        assert "energy_shield_min" not in armour and "reload_time" not in weapon
+    else:
+        assert armour["armour_min"] == armour["armour_max"] == "52"
+        assert armour["energy_shield_min"] == armour["energy_shield_max"] == "24"
+        assert armour["movement_speed"] == "-1.31" and weapon["reload_time"] == "0.475"
+        assert not {"ward_min", "evasion_max"} & armour.keys()

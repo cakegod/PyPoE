@@ -24,6 +24,22 @@ def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
     return (f"Metadata/Items/{prefix}{number}" for number in numbers)
 
 
+# Both games exclude these legacy fragments from item exports.
+LEGACY_MAP_FRAGMENTS = (
+    *numbered_items("MapFragments/VaalFragment1_", range(1, 5)),
+    *numbered_items("MapFragments/VaalFragment2_", range(1, 5)),
+    *numbered_items("MapFragments/ProphecyFragment", range(1, 5)),
+    *numbered_items("MapFragments/ShaperFragment", range(1, 5)),
+    "Metadata/Items/MapFragments/FragmentPantheonFlask",
+    "Metadata/Items/MapFragments/BreachFragmentFire",
+    "Metadata/Items/MapFragments/BreachFragmentCold",
+    "Metadata/Items/MapFragments/BreachFragmentLightning",
+    "Metadata/Items/MapFragments/BreachFragmentPhysical",
+    "Metadata/Items/MapFragments/BreachFragmentChaos",
+    "Metadata/Items/Labyrinth/OfferingToTheGoddess",
+)
+
+
 @dataclass(frozen=True, slots=True)
 class ItemTables:
     """The game's default foreign key and expected cardinality of an item join."""

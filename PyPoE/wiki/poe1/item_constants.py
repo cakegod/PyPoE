@@ -1,6 +1,8 @@
 """PoE 1 exceptions for item selection and wiki titles."""
 
-from PyPoE.wiki.items import ItemTitles, numbered_items
+from collections.abc import Iterator
+
+from PyPoE.wiki.items import LEGACY_MAP_FRAGMENTS, ItemTitles, numbered_items
 from PyPoE.wiki.selection import ItemExclusions
 
 _PANTHEON_PAGES = {
@@ -135,32 +137,20 @@ _SUFFIXES = {
         "Metadata/Items/MapFragments/Primordial/QuestCleansingFireKey": " (quest item)",
         "Metadata/Items/MapFragments/Primordial/QuestCleansingFireBossKey": " (quest item)",
         # Item pieces
-        "Metadata/Items/UniqueFragments/FragmentUniqueShield1_1": " (1 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueShield1_2": " (2 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueShield1_3": " (3 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueShield1_4": " (4 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueSword1_1": " (1 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueSword1_2": " (2 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueSword1_3": " (3 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueStaff1_1": " (1 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueStaff1_2": " (2 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueStaff1_3": " (3 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueBelt1_1": " (1 of 2)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueBelt1_2": " (2 of 2)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueQuiver1_1": " (1 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueQuiver1_2": " (2 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueQuiver1_3": " (3 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueHelmet1_1": " (1 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueHelmet1_2": " (2 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueHelmet1_3": " (3 of 3)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueMap26_1": " (1 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueMap26_2": " (2 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueMap26_3": " (3 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueMap26_4": " (4 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueAmulet1_1": " (1 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueAmulet1_2": " (2 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueAmulet1_3": " (3 of 4)",
-        "Metadata/Items/UniqueFragments/FragmentUniqueAmulet1_4": " (4 of 4)",
+        **{
+            f"Metadata/Items/UniqueFragments/FragmentUnique{family}_{part}": f" ({part} of {total})"
+            for family, total in (
+                ("Shield1", 4),
+                ("Sword1", 3),
+                ("Staff1", 3),
+                ("Belt1", 2),
+                ("Quiver1", 3),
+                ("Helmet1", 3),
+                ("Map26", 4),
+                ("Amulet1", 4),
+            )
+            for part in range(1, total + 1)
+        },
         # Cosmetic items
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionIronMaiden": " (helmet skin)",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionInfernalAxe": " (weapon skin)",
@@ -269,6 +259,25 @@ _PATTERNS = {
     },
 }
 
+
+def _box_items(kind: str, suffix: str = "") -> Iterator[str]:
+    sizes = ("1x1", "1x2", "1x3", "1x4", "2x1", "2x2", "2x3", "2x4", "3x1", "3x2", "4x1")
+    return (f"Metadata/Items/MicrotransactionCurrency/{kind}{size}{suffix}" for size in sizes)
+
+
+def _map_quest_items(prefix: str) -> Iterator[str]:
+    for tier in range(1, 8):
+        yield f"Metadata/Items/QuestItems/{prefix}{tier}_1"
+    yield from numbered_items(f"QuestItems/{prefix}8_", (1, 2))
+    yield from numbered_items(f"QuestItems/{prefix}9_", (1, 2, 3))
+    yield from numbered_items(f"QuestItems/{prefix}10_", (1, 2, 3))
+
+
+def _scarabs(count: int, *kinds: str) -> Iterator[str]:
+    numbers = tuple(map(str, range(1, count + 1)))
+    return (f"Metadata/Items/Scarabs/Scarab{kind}{number}" for kind in kinds for number in numbers)
+
+
 _IDS = frozenset(
     {
         # Skill Gems
@@ -354,34 +363,14 @@ _IDS = frozenset(
         "Metadata/Items/Gems/SupportGemDivineBlessing",
         "Metadata/Items/Gems/SupportGemEarthbreaker",
         # Cosmetic items
-        *numbered_items("MicrotransactionCurrency/MysteryBox1x", range(1, 5)),
-        *numbered_items("MicrotransactionCurrency/MysteryBox2x", range(1, 5)),
-        *numbered_items("MicrotransactionCurrency/MysteryBox3x", range(1, 4)),
-        "Metadata/Items/MicrotransactionCurrency/MysteryBox4x1",
-        *numbered_items("MicrotransactionCurrency/HiddenItem1x", range(1, 5)),
-        *numbered_items("MicrotransactionCurrency/HiddenItem2x", range(1, 5)),
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem3x2",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem3x1",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem4x1",
-        *numbered_items("MicrotransactionCurrency/GiftBox1x", range(1, 5)),
-        *numbered_items("MicrotransactionCurrency/GiftBox2x", range(1, 5)),
-        "Metadata/Items/MicrotransactionCurrency/GiftBox3x2",
-        "Metadata/Items/MicrotransactionCurrency/GiftBox3x1",
-        "Metadata/Items/MicrotransactionCurrency/GiftBox4x1",
+        *_box_items("MysteryBox"),
+        "Metadata/Items/MicrotransactionCurrency/MysteryBox3x3",
+        *_box_items("HiddenItem"),
+        *_box_items("HiddenItem", "Ritual"),
+        *_box_items("GiftBox"),
         "Metadata/Items/MicrotransactionCurrency/MicrotransactionWrapper1x1",
         "Metadata/Items/MicrotransactionCurrency/MicrotransactionWrapper1x2",
         *numbered_items("MicrotransactionCurrency/MicrotransactionWrapper2x", range(1, 4)),
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem1x1Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem1x2Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem1x3Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem1x4Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem2x1Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem2x2Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem2x3Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem2x4Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem3x2Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem3x1Ritual",
-        "Metadata/Items/MicrotransactionCurrency/HiddenItem4x1Ritual",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemoveCosmetic",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionSpectralThrowEbony",
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionFirstBlood",
@@ -743,18 +732,7 @@ _IDS = frozenset(
         "Metadata/Items/Currency/CurrencyIncubationBlight",
         "Metadata/Items/Currency/CurrencyIncubationMetamorph",
         "Metadata/Items/Currency/CurrencyIncubationDelirium",
-        # Old map fragments
-        *numbered_items("MapFragments/VaalFragment1_", range(1, 5)),
-        *numbered_items("MapFragments/VaalFragment2_", range(1, 5)),
-        *numbered_items("MapFragments/ProphecyFragment", range(1, 5)),
-        *numbered_items("MapFragments/ShaperFragment", range(1, 5)),
-        "Metadata/Items/MapFragments/FragmentPantheonFlask",
-        "Metadata/Items/MapFragments/BreachFragmentFire",
-        "Metadata/Items/MapFragments/BreachFragmentCold",
-        "Metadata/Items/MapFragments/BreachFragmentLightning",
-        "Metadata/Items/MapFragments/BreachFragmentPhysical",
-        "Metadata/Items/MapFragments/BreachFragmentChaos",
-        "Metadata/Items/Labyrinth/OfferingToTheGoddess",
+        *LEGACY_MAP_FRAGMENTS,
         # Watchstones (removed from the game in 3.17.0)
         "Metadata/Items/AtlasUpgrades/AtlasRegionUpgradeFinal",
         *numbered_items("AtlasUpgrades/AtlasRegionUpgrade1_", range(1, 9)),
@@ -823,51 +801,57 @@ _IDS = frozenset(
         "Metadata/Items/Relics/Relic3x1",
         "Metadata/Items/Relics/Relic4x1",
         # Old scarabs (removed from the game in 3.24.0)
-        *numbered_items("Scarabs/ScarabBreach", range(1, 5)),
-        *numbered_items("Scarabs/ScarabMaps", range(1, 5)),
-        *numbered_items("Scarabs/ScarabUniques", range(1, 5)),
-        *numbered_items("Scarabs/ScarabBeasts", range(1, 5)),
-        *numbered_items("Scarabs/ScarabShaperRares", range(1, 5)),
-        *numbered_items("Scarabs/ScarabElderRares", range(1, 5)),
-        *numbered_items("Scarabs/ScarabSulphite", range(1, 5)),
-        *numbered_items("Scarabs/ScarabDivinationCards", range(1, 5)),
-        *numbered_items("Scarabs/ScarabTorment", range(1, 5)),
-        *numbered_items("Scarabs/ScarabStrongbox", range(1, 5)),
-        *numbered_items("Scarabs/ScarabHarbinger", range(1, 5)),
-        *numbered_items("Scarabs/ScarabPerandus", range(1, 5)),
-        *numbered_items("Scarabs/ScarabLegion", range(1, 5)),
-        *numbered_items("Scarabs/ScarabMetamorph", range(1, 5)),
-        *numbered_items("Scarabs/ScarabBlight", range(1, 5)),
-        *numbered_items("Scarabs/ScarabAbyss", range(1, 5)),
+        *_scarabs(
+            4,
+            "Breach",
+            "Maps",
+            "Uniques",
+            "Beasts",
+            "ShaperRares",
+            "ElderRares",
+            "Sulphite",
+            "DivinationCards",
+            "Torment",
+            "Strongbox",
+            "Harbinger",
+            "Perandus",
+            "Legion",
+            "Metamorph",
+            "Blight",
+            "Abyss",
+        ),
         # New scarabs (removed from the game in 3.30.0)
-        *numbered_items("Scarabs/ScarabBreachNew", range(1, 7)),
-        *numbered_items("Scarabs/ScarabMapsNew", range(1, 6)),
-        *numbered_items("Scarabs/ScarabUniquesNew", range(1, 4)),
-        *numbered_items("Scarabs/ScarabBeastsNew", range(1, 5)),
-        *numbered_items("Scarabs/ScarabInfluenceNew", range(1, 5)),
-        *numbered_items("Scarabs/ScarabSulphiteNew", range(1, 4)),
-        *numbered_items("Scarabs/ScarabDivinationCardsNew", range(1, 4)),
-        *numbered_items("Scarabs/ScarabTormentNew", range(1, 5)),
-        *numbered_items("Scarabs/ScarabStrongboxNew", range(1, 6)),
-        *numbered_items("Scarabs/ScarabHarbingerNew", range(1, 5)),
-        *numbered_items("Scarabs/ScarabExpedition", range(1, 6)),
-        *numbered_items("Scarabs/ScarabLegionNew", range(1, 6)),
-        *numbered_items("Scarabs/ScarabAbyssNew", range(1, 6)),
-        *numbered_items("Scarabs/ScarabAnarchy", range(1, 5)),
-        *numbered_items("Scarabs/ScarabEssence", range(1, 6)),
-        *numbered_items("Scarabs/ScarabDomination", range(1, 5)),
-        *numbered_items("Scarabs/ScarabRitual", range(1, 5)),
-        *numbered_items("Scarabs/ScarabHarvest", range(1, 4)),
-        *numbered_items("Scarabs/ScarabIncursion", range(1, 5)),
-        *numbered_items("Scarabs/ScarabBetrayal", range(1, 5)),
-        *numbered_items("Scarabs/ScarabBeyond", range(1, 6)),
-        *numbered_items("Scarabs/ScarabUltimatum", range(1, 6)),
-        *numbered_items("Scarabs/ScarabDelirium", range(1, 6)),
-        *numbered_items("Scarabs/ScarabBlightNew", range(1, 6)),
-        *numbered_items("Scarabs/ScarabSettlers", range(1, 5)),
-        *numbered_items("Scarabs/ScarabMercenaries", range(1, 5)),
-        *numbered_items("Scarabs/ScarabMisc", range(1, 12)),
-        *numbered_items("Scarabs/ScarabUber", range(1, 8)),
+        *_scarabs(3, "UniquesNew", "SulphiteNew", "DivinationCardsNew", "Harvest"),
+        *_scarabs(
+            4,
+            "BeastsNew",
+            "InfluenceNew",
+            "TormentNew",
+            "HarbingerNew",
+            "Anarchy",
+            "Domination",
+            "Ritual",
+            "Incursion",
+            "Betrayal",
+            "Settlers",
+            "Mercenaries",
+        ),
+        *_scarabs(
+            5,
+            "MapsNew",
+            "StrongboxNew",
+            "Expedition",
+            "LegionNew",
+            "AbyssNew",
+            "Essence",
+            "Beyond",
+            "Ultimatum",
+            "Delirium",
+            "BlightNew",
+        ),
+        *_scarabs(6, "BreachNew"),
+        *_scarabs(7, "Uber"),
+        *_scarabs(11, "Misc"),
         "Metadata/Items/Currency/CurrencyStackedScarab",
         # Map fragments
         "Metadata/Items/MapFragments/CurrencyVaalFragments1Complete",
@@ -880,41 +864,14 @@ _IDS = frozenset(
         "Metadata/Items/MapFragments/RatsAllflamePack",
         *numbered_items("MapFragments/Maven/MavenMapAtlas", range(2, 6)),
         # Corpse items
-        "Metadata/Items/ItemisedCorpses/FlameblasterLow",
-        "Metadata/Items/ItemisedCorpses/FlameblasterMid",
-        "Metadata/Items/ItemisedCorpses/FlameblasterHigh",
-        "Metadata/Items/ItemisedCorpses/ForgeHoundLow",
-        "Metadata/Items/ItemisedCorpses/ForgeHoundMid",
-        "Metadata/Items/ItemisedCorpses/ForgeHoundHigh",
-        "Metadata/Items/ItemisedCorpses/SlammerDemonLow",
-        "Metadata/Items/ItemisedCorpses/SlammerDemonMid",
-        "Metadata/Items/ItemisedCorpses/SlammerDemonHigh",
-        "Metadata/Items/ItemisedCorpses/DeathKnightLow",
-        "Metadata/Items/ItemisedCorpses/DeathKnightMid",
-        "Metadata/Items/ItemisedCorpses/DeathKnightHigh",
+        *(
+            f"Metadata/Items/ItemisedCorpses/{corpse}{tier}"
+            for corpse in ("Flameblaster", "ForgeHound", "SlammerDemon", "DeathKnight")
+            for tier in ("Low", "Mid", "High")
+        ),
         # Quest items
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment1_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment2_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment3_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment4_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment5_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment6_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment7_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment8_1",
-        "Metadata/Items/QuestItems/ShaperMemoryFragments/ShaperMemoryFragment8_2",
-        *numbered_items("QuestItems/ShaperMemoryFragments/ShaperMemoryFragment9_", range(1, 4)),
-        *numbered_items("QuestItems/ShaperMemoryFragments/ShaperMemoryFragment10_", range(1, 4)),
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier1_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier2_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier3_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier4_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier5_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier6_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier7_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier8_1",
-        "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTier8_2",
-        *numbered_items("QuestItems/MapUpgrades/MapUpgradeTier9_", range(1, 4)),
-        *numbered_items("QuestItems/MapUpgrades/MapUpgradeTier10_", range(1, 4)),
+        *_map_quest_items("ShaperMemoryFragments/ShaperMemoryFragment"),
+        *_map_quest_items("MapUpgrades/MapUpgradeTier"),
         "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTierTo16",
         "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestFaustus1B",
         "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestFaustus3",

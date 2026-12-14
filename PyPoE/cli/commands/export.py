@@ -17,6 +17,7 @@ from PyPoE.cli.arguments import (
     new_directory,
     output_directory,
     page_filename,
+    require_new,
     write_output,
 )
 from PyPoE.cli.commands.data import add_game
@@ -531,17 +532,14 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         images, pages = directory.resolve(), target.resolve()
         if images.is_relative_to(pages) or pages.is_relative_to(images):
             raise UsageError("Choose a separate --images-dir for artwork.")
-        if target.exists() or target.is_symlink():
-            raise ValueError(f"{target} already exists. Choose a new destination.")
-    if directory.exists() or directory.is_symlink():
-        raise ValueError(f"{directory} already exists. Choose a new --images-dir.")
+        require_new(target)
+    require_new(directory, "--images-dir")
     directory.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
         yield temp
         staged = Path(temp, "img")
         if staged.is_dir():
-            if directory.exists() or directory.is_symlink():
-                raise ValueError(f"{directory} already exists. Choose a new --images-dir.")
+            require_new(directory, "--images-dir")
             staged.rename(directory)
             console(f"Saved artwork in {directory}")
 
@@ -614,8 +612,8 @@ def _pages(args: argparse.Namespace) -> int:
             )
         if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
-        if target and (target.exists() or target.is_symlink()):
-            raise ValueError(f"{target} already exists. Choose a new destination.")
+        if target:
+            require_new(target)
         files = {}
         rendered = []
         review = 0

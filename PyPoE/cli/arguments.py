@@ -79,6 +79,11 @@ def json_needs_ascii(path: Path | None) -> bool:
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
 
 
+def require_new(target: Path, label: str = "destination") -> None:
+    if target.exists() or target.is_symlink():
+        raise ValueError(f"{target} already exists. Choose a new {label}.")
+
+
 @contextmanager
 def new_directory(target: Path) -> Generator[Path]:
     """Stage local drafts together. Only expose the folder once every file is closed."""
@@ -88,8 +93,7 @@ def new_directory(target: Path) -> Generator[Path]:
             staged = Path(temp) / "drafts"
             staged.mkdir()
             yield staged
-            if target.exists() or target.is_symlink():
-                raise ValueError(f"{target} already exists. Choose a new destination.")
+            require_new(target)
             staged.rename(target)
     except OSError as exc:
         raise ValueError(

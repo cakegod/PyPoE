@@ -33,12 +33,6 @@ class Record:
 
         return all(getattr(self, attr) == getattr(other, attr) for attr in self.__slots__)
 
-    def __ne__(self, other: object) -> bool:
-        if not isinstance(other, type(self)):
-            return object.__ne__(self, other)
-
-        return all(getattr(self, attr) != getattr(other, attr) for attr in self.__slots__)
-
 
 def _accepted_types(value: object) -> tuple[type[object], ...]:
     """Normalize a declared ``ACCEPTED_TYPES`` value to a tuple of types."""
@@ -146,9 +140,12 @@ class TypedList(list[T], TypedContainerMixin, Generic[T]):
         list.append(self, p_object)
 
     def extend(self, iterable: Iterable[T]) -> None:
+        # Stop at the first invalid item without appending a partial batch.
+        items: list[T] = []
         for item in iterable:
             self._is_acceptable(item)
-        list.extend(self, iterable)
+            items.append(item)
+        list.extend(self, items)
 
     def insert(self, index: SupportsIndex, p_object: T) -> None:
         self._is_acceptable(p_object)

@@ -661,13 +661,11 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
         new_files = sorted(first_files.keys() - second_files.keys())
         deleted_files = sorted(second_files.keys() - first_files.keys())
-        changed_files = [
-            file_path
-            for file_path in sorted(first_files.keys() | second_files.keys())
-            if file_path in first_files
-            and file_path in second_files
-            and first_files[file_path] != second_files[file_path]
-        ]
+        changed_files = sorted(
+            path
+            for path, digest in first_files.items()
+            if path in second_files and digest != second_files[path]
+        )
 
         if out_file:
             with open(out_file, "w") as f:
@@ -744,6 +742,7 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
         else:
             root = parent
 
+        # Snapshot offsets and hashes: an iterator may reuse the same entry object.
         pending: list[tuple[int, int, DirectoryNode]] = [
             (entry.offset, entry.hash, root) for entry in _directory_record(root).entries
         ]
@@ -754,28 +753,17 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
                 record = self.records.get(offset)
                 if record is None:
                     continue
-                if isinstance(record, DirectoryRecord):
-                    node = DirectoryNode(
-                        parent=target,
-                        is_file=False,
-                        record=record,
-                        hash=entry_hash,
-                    )
-                    target.children[record.name] = node
-                    for entry in record.entries:
-                        pending.append((entry.offset, entry.hash, node))
-                elif isinstance(record, FileRecord):
-                    target.children[record.name] = DirectoryNode(
-                        parent=target,
-                        is_file=True,
-                        record=record,
-                        hash=entry_hash,
-                    )
-                else:
+                is_directory = isinstance(record, DirectoryRecord)
+                if not is_directory and not isinstance(record, FileRecord):
                     raise ParserError(
                         "Directory entry does not point to a file or directory record,"
                         " got %s" % type(record)
                     )
+                node = DirectoryNode(target, not is_directory, record, entry_hash)
+                target.children[record.name] = node
+                if is_directory:
+                    for entry in record.entries:
+                        pending.append((entry.offset, entry.hash, node))
         except IndexError:
             pass
 

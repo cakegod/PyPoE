@@ -305,21 +305,17 @@ class AbstractFileSystemNode(ReprMixin):
         partial = item
         while partial:
             partial, result = os.path.split(partial)
-            path.insert(0, result)
+            path.append(result.lower())
 
         obj = self
-        while True:
-            try:
-                partial = path.pop(0)
-            except IndexError:
-                return obj
-
+        for part in reversed(path):
             for child in obj.children.values():
-                if child.name.lower() == partial.lower():
+                if child.name.lower() == part:
                     obj = child
                     break
             else:
                 raise FileNotFoundError("%s/%s not found" % (self.get_path(), item))
+        return obj
 
     @property
     def data(self) -> bytes:
@@ -468,19 +464,16 @@ class AbstractFileSystemNode(ReprMixin):
         """
         nodes = []
         node = self
-        while n != 0:
-            if node.parent is None:
-                break
-
-            if node is stop_at:
-                break
-
+        while n != 0 and node.parent is not None and node is not stop_at:
             if make_list:
-                nodes.insert(0, node)
+                nodes.append(node)
             node = node.parent
             n -= 1
 
-        return nodes if make_list else node
+        if make_list:
+            nodes.reverse()
+            return nodes
+        return node
 
     def walk(self, function: Callable):
         """Visit this node and its descendants in depth-first order.
@@ -488,14 +481,12 @@ class AbstractFileSystemNode(ReprMixin):
         The callback receives keyword arguments node and depth. The starting
         node has depth zero.
         """
-        q = []
-        q.append({"node": self, "depth": 0})
-
-        while len(q) > 0:
-            data = q.pop()
-            function(**data)
-            for child in data["node"].children.values():
-                q.append({"node": child, "depth": data["depth"] + 1})
+        pending: list[tuple[AbstractFileSystemNode, int]] = [(self, 0)]
+        while pending:
+            node, depth = pending.pop()
+            function(node=node, depth=depth)
+            for child in node.children.values():
+                pending.append((child, depth + 1))
 
     def extract_to(self, target_directory: str):
         """

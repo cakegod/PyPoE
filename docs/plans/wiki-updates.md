@@ -24,7 +24,7 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 1 | Gems | `gem` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_wiki_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 2 | Base items | `item` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_poe2_builder_workflow.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 3 | Modifiers | `mod` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_poe2_mods_custom_hidden.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | Pending | Pending |
+| 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | Pending |
 | 5 | Areas | `area` | Pending | Pending | Pending |
 | 6 | Ascendancies | `ascendancy` | Pending | Pending | Pending |
 | 7 | Lua modules | `module` | Pending | Pending | Pending |

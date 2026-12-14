@@ -411,7 +411,7 @@ def _execute(argv: Sequence[str]) -> int:
     ):
         task.error("For PoE 1, use --patch or --data-dir, not both.")
     if (
-        args.task in {"item", "mod"}
+        args.task in {"item", "mod", "passive"}
         and args.action == "export"
         and args.game == 1
         and args.language is not None

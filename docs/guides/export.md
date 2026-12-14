@@ -226,6 +226,9 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
 - To save modifiers for one group, use `pypoe mod export --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.
+- On PoE 2, `pypoe passive export --all --output-dir passives` saves regular
+  and alternate skills together. To limit an export to alternate skills, use
+  `--alternate`, as in `pypoe passive export --alternate --id kalguur_keystone_1`.
 - A Lua export that produces multiple modules needs a separate file for each.
   For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as

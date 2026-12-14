@@ -1,6 +1,12 @@
 """PoE 2 item data: selection exceptions, titles, levels and language strings."""
 
-from PyPoE.wiki.items import LEGACY_MAP_FRAGMENTS, ItemTitles, numbered_items
+from PyPoE.wiki.items import (
+    LEGACY_MAP_FRAGMENTS,
+    ItemTitles,
+    heist_test_items,
+    named_items,
+    numbered_items,
+)
 from PyPoE.wiki.selection import ItemExclusions
 
 # Show implicit resistances in the local picker without assigning wiki titles.
@@ -399,17 +405,13 @@ _IDS = frozenset(
         # Skill Gems
         "Metadata/Items/Gem/SkillGemAscendancyUnleash",  # because have the same skill_id as staff one
         "Metadata/Items/Gem/SkillGemUnusable",
-        "Metadata/Items/Gems/SkillGemSummonBeast",
-        "Metadata/Items/Gems/SkillGemSummonSpectre",
-        "Metadata/Items/Gems/SkillGemWither",
-        "Metadata/Items/Gems/SkillGemCastOnDeath",
-        "Metadata/Items/Gems/SkillGemCastOnMeleeKill",
-        "Metadata/Items/Gems/SkillGemCastOnMeleeStun",
-        "Metadata/Items/Gems/SkillGemCastWhenDamageTaken",
-        "Metadata/Items/Gems/SkillGemCastWhenStunned",
-        "Metadata/Items/Gems/SkillGemCastWhileChannelling",
-        "Metadata/Items/Gems/SkillGemDarkPact",
-        "Metadata/Items/Gems/SkillGemDemonMagus",
+        *named_items(
+            "Gems/SkillGem",
+            """
+            SummonBeast SummonSpectre Wither CastOnDeath CastOnMeleeKill CastOnMeleeStun
+            CastWhenDamageTaken CastWhenStunned CastWhileChannelling DarkPact DemonMagus
+            """,
+        ),
         "Metadata/Items/Gem/SkillGemDetonateMinion",
         "Metadata/Items/Gem/SkillGemElementalSiphon",
         "Metadata/Items/Gems/SkillGemExsanguinate",
@@ -563,49 +565,22 @@ _IDS = frozenset(
         # Fishing rods
         "Metadata/Items/Weapons/TwoHandWeapon/FishingRods/FishingRod1",
         # Currency items
-        "Metadata/Items/Currency/CurrencyIdentificationShard",
-        "Metadata/Items/Currency/CurrencyPortal",
-        "Metadata/Items/Currency/CurrencyPassiveRefund",
-        "Metadata/Items/Currency/CurrencyAtlasPassiveRefund",
-        "Metadata/Items/Currency/CurrencyConvertToNormal",
-        "Metadata/Items/Currency/CurrencyUpgradeToRareShard",
-        "Metadata/Items/Currency/CurrencyRerollMagic",
-        "Metadata/Items/Currency/CurrencyRerollMagicShard",
-        "Metadata/Items/Currency/CurrencyRerollRareShard",
-        "Metadata/Items/Currency/CurrencyRerollUnique",
-        "Metadata/Items/Currency/CurrencyRerollUniqueShard",
-        "Metadata/Items/Currency/CurrencyAddModToRareShard",
-        "Metadata/Items/Currency/CurrencyFractureRareShard",
-        "Metadata/Items/Currency/CurrencyDuplicateShard",
-        "Metadata/Items/Currency/CurrencyRerollSocketColours",
-        "Metadata/Items/Currency/CurrencyRerollSocketLinks",
-        "Metadata/Items/Currency/CurrencyRerollImplicit",
-        "Metadata/Items/Currency/CurrencyRerollDefences",
-        "Metadata/Items/Currency/CurrencyStrongboxQuality",
-        "Metadata/Items/Currency/CurrencyStrongboxQualityShard",
-        "Metadata/Items/Currency/CurrencyStrongboxQualityInfused",
-        "Metadata/Items/Currency/CurrencyEnkindlingOrb",
-        "Metadata/Items/Currency/CurrencyInstillingOrb",
-        "Metadata/Items/Currency/CurrencyRerollSkillQualityType",
-        "Metadata/Items/Currency/CurrencyRerollSupportQualityType",
-        "Metadata/Items/Currency/CurrencyAddGemExperience",
-        "Metadata/Items/Currency/CurrencyRemoveModShard",
-        "Metadata/Items/Currency/CurrencyUpgradeMapTier",
-        "Metadata/Items/Currency/CurrencyUpgradeMapTierShard",
-        "Metadata/Items/Currency/CurrencyRerollMapType",
-        "Metadata/Items/Currency/CurrencyRerollMapTypeShard",
-        "Metadata/Items/Currency/CurrencyImprint",
-        "Metadata/Items/Currency/CurrencyImprintOrb",
-        "Metadata/Items/Currency/CurrencyExtractOil",
-        "Metadata/Items/Currency/CurrencyItemiseCapturedMonster",
-        "Metadata/Items/Currency/CurrencyItemisedCapturedMonster",
-        "Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSockets",
-        "Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSocketsShard",
-        "Metadata/Items/Currency/CurrencyConflictOrb",
-        "Metadata/Items/Currency/CurrencyUpgradeInfluenceMod",
-        "Metadata/Items/Currency/CurrencySilverCoin",
-        "Metadata/Items/Currency/CurrencyRitualSplinter",
-        "Metadata/Items/Currency/CurrencyRitualStone",
+        *named_items(
+            "Currency/Currency",
+            """
+            IdentificationShard Portal PassiveRefund AtlasPassiveRefund ConvertToNormal
+            UpgradeToRareShard RerollMagic RerollMagicShard RerollRareShard
+            RerollUnique RerollUniqueShard AddModToRareShard FractureRareShard DuplicateShard
+            RerollSocketColours RerollSocketLinks RerollImplicit RerollDefences
+            StrongboxQuality StrongboxQualityShard StrongboxQualityInfused
+            EnkindlingOrb InstillingOrb RerollSkillQualityType RerollSupportQualityType
+            AddGemExperience RemoveModShard UpgradeMapTier UpgradeMapTierShard
+            RerollMapType RerollMapTypeShard Imprint ImprintOrb ExtractOil
+            ItemiseCapturedMonster ItemisedCapturedMonster
+            UpgradeToRareAndSetSockets UpgradeToRareAndSetSocketsShard
+            ConflictOrb UpgradeInfluenceMod SilverCoin RitualSplinter RitualStone
+            """,
+        ),
         "Metadata/Items/MapFragments/CurrencyHarvestBossKey",
         "Metadata/Items/Heist/HeistCoin",
         "Metadata/Items/Currency/CurrencyHeistArmourEnchant",
@@ -615,17 +590,13 @@ _IDS = frozenset(
         "Metadata/Items/AtlasExiles/AddModToRareRedeemer",
         "Metadata/Items/AtlasExiles/AddModToRareWarlord",
         "Metadata/Items/AtlasExiles/ApplyInfluence",
-        "Metadata/Items/Currency/CurrencyMapQuality",
-        "Metadata/Items/Currency/CurrencyItemisedProphecy",
-        "Metadata/Items/Currency/CurrencyPerandusCoin",
-        "Metadata/Items/Currency/CurrencyItemiseSextantModifier",
-        "Metadata/Items/Currency/CurrencyRespecShapersOrb",
-        "Metadata/Items/Currency/CurrencyToucanFeather",
-        "Metadata/Items/Currency/CurrencyKiwiFeather",
-        "Metadata/Items/Currency/CurrencyVultureFeather",
-        "Metadata/Items/Currency/CurrencyPeacockFeather",
-        "Metadata/Items/Currency/CurrencySkillGemToken",
-        "Metadata/Items/Currency/CurrencyIncursionCorrupt1",
+        *named_items(
+            "Currency/Currency",
+            """
+            MapQuality ItemisedProphecy PerandusCoin ItemiseSextantModifier RespecShapersOrb
+            ToucanFeather KiwiFeather VultureFeather PeacockFeather SkillGemToken IncursionCorrupt1
+            """,
+        ),
         # New 0.4.0
         "Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesBench",
         # SoulCores
@@ -634,19 +605,15 @@ _IDS = frozenset(
         "Metadata/Items/SoulCores/RunePhysical",
         "Metadata/Items/SoulCores/RunePhysicalGreater",
         # Vault key items
-        "Metadata/Items/MapFragments/VaultKeySanctumBase",
-        "Metadata/Items/MapFragments/ClassicVaultKey",
-        "Metadata/Items/MapFragments/UberShaperVaultKey",
-        "Metadata/Items/MapFragments/UberUberElderVaultKey",
-        "Metadata/Items/MapFragments/UberVenariusVaultKey",
-        "Metadata/Items/MapFragments/UberSirusVaultKey",
-        "Metadata/Items/MapFragments/UberMavenVaultKey",
-        "Metadata/Items/MapFragments/UberSearingExarchVaultKey",
-        "Metadata/Items/MapFragments/UberEaterOfWorldsVaultKey",
-        "Metadata/Items/MapFragments/VaalVaultKey",
-        "Metadata/Items/MapFragments/VoidbornVaultKey",
-        "Metadata/Items/MapFragments/TencentVoidbornVaultKey",
-        "Metadata/Items/MapFragments/340VaultKey",
+        *named_items(
+            "MapFragments/",
+            """
+            VaultKeySanctumBase ClassicVaultKey UberShaperVaultKey UberUberElderVaultKey
+            UberVenariusVaultKey UberSirusVaultKey UberMavenVaultKey UberSearingExarchVaultKey
+            UberEaterOfWorldsVaultKey VaalVaultKey VoidbornVaultKey TencentVoidbornVaultKey
+            340VaultKey
+            """,
+        ),
         # Quest items
         # Books merged into 1
         *(key for key, _, excluded in _SPECIALISATION_BOOKS if excluded),
@@ -694,10 +661,7 @@ _IDS = frozenset(
         "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium3",
         *numbered_items("QuestItems/Gallows/Act3/VaalKeyGem", range(2, 6)),
         # Old from PoE1
-        "Metadata/Items/Heist/HeistEquipmentToolTest",
-        "Metadata/Items/Heist/HeistEquipmentWeaponTest",
-        "Metadata/Items/Heist/HeistEquipmentUtilityTest",
-        "Metadata/Items/Heist/HeistEquipmentRewardTest",
+        *heist_test_items(),
         "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/StormBladeOneHand",
         "Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/StormBladeTwoHand",
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",

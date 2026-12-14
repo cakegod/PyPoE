@@ -141,7 +141,13 @@ class Wiki:
 def wiki(monkeypatch, tmp_path):
     api = Wiki()
     monkeypatch.setattr(update_api, "WikiAPI", lambda: api)
-    monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *args: api.pages.values())
+
+    def imported(*args, items_only=False):
+        if items_only:
+            return [p for p in api.pages.values() if p.text.startswith("{{Item|")]
+        return api.pages.values()
+
+    monkeypatch.setattr(wiki_snapshot, "import_wiki", imported)
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda patch: tmp_path)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
 
@@ -808,3 +814,15 @@ def test_concurrent_article_creation_is_left_untouched(wiki, monkeypatch, tmp_pa
     [journal] = tmp_path.glob("*/edits.jsonl")
     [attempt] = [json.loads(row) for row in journal.read_text().splitlines()]
     assert attempt["title"] == "Bow" and attempt["saved"] is None
+
+
+def test_live_item_preview_only_queries_titles_outside_the_index(wiki, tmp_path):
+    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
+    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    wiki.listings = Mock(side_effect=AssertionError("Already discovered item pages"))
+    assert run(tmp_path, "preview", "--topic", "item", "--topic", "gem") == 0
+    # The subsequent site check reads the gem reader assets separately.
+    assert wiki.snapshots.call_args_list[0].args == ({"Spark": None},)
+    [report] = reports(tmp_path)
+    assert report["counts"]["items"] == {"current": 1}
+    assert report["counts"]["gems"] == {"update": 1}

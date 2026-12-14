@@ -173,6 +173,7 @@ def compare_wiki(
     *,
     create: bool,
     selection: Selection | None = None,
+    item_pages: Iterable[Snapshot] | None = None,
 ) -> dict[str, list[Change]]:
     ready = []
     for source in sources:
@@ -199,9 +200,17 @@ def compare_wiki(
                 revision=record.revision,
             )
     report_progress("Discovering wiki pages")
-    titles = dict.fromkeys(_discover(api, topics))
-    titles.update(dict.fromkeys(source.title for source in ready if not source.match_only))
-    pages = api.snapshots(titles)
+    pages: dict[str, Snapshot | None] = {}
+    if item_pages is not None:
+        pages.update((page.title, page) for page in item_pages)
+    titles = dict.fromkeys(_discover(api, topics)) if item_pages is None else {}
+    # The item index isn't a complete namespace. Resolve other titles (including
+    # redirects, missing pages and mixed-topic targets) through the live API.
+    for source in ready:
+        if not source.match_only and source.title not in pages:
+            titles[source.title] = None
+    if titles:
+        pages.update(api.snapshots(titles))
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()
     items = topics.intersection({"items", "gems"})

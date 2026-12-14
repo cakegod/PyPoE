@@ -59,7 +59,9 @@ def _query(api: WikiAPI, **values: str | int) -> Iterator[tuple[list[dict], str]
             return
 
 
-def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterator[Snapshot]:
+def import_wiki(
+    api: WikiAPI, cache: Path, namespaces: Iterable[int], *, items_only: bool = False
+) -> Iterator[Snapshot]:
     """Refresh the page index and transfer only new or changed revisions.
 
     Checkpoint every batch. Yield only pages still in the index, including moves.
@@ -72,10 +74,20 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
         )""")
         for ns in namespaces:
             current = {}
-            label = NAMESPACES[ns] or "Articles"
-            for rows, timestamp in _query(
-                api, generator="allpages", gapnamespace=ns, gaplimit=500, prop="info"
-            ):
+            label = "Item pages" if items_only else NAMESPACES[ns] or "Articles"
+            # Get revision IDs in the discovery request, not in 50-title reads.
+            listing: dict[str, str | int] = (
+                {
+                    "generator": "embeddedin",
+                    "geititle": "Template:Item",
+                    "geinamespace": ns,
+                    "geifilterredir": "nonredirects",
+                    "geilimit": 500,
+                }
+                if items_only
+                else {"generator": "allpages", "gapnamespace": ns, "gaplimit": 500}
+            )
+            for rows, timestamp in _query(api, prop="info", **listing):
                 for row in rows:
                     # Immutable data pages are verified separately by the catalog publisher.
                     if "pageid" in row and not row["title"].startswith("Module:PyPoE/data/"):
@@ -91,7 +103,7 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
             }
             pending = [i for i, state in current.items() if existing.get(i) != state[:2]]
             console(
-                f"{NAMESPACES[ns] or 'Articles'} · {len(current):,} indexed · {len(pending):,} to fetch",
+                f"{label} · {len(current):,} indexed · {len(pending):,} to fetch",
             )
             for offset in range(0, len(pending), MAX_TITLES):
                 report_progress("Fetching " + label, offset, len(pending), "pages")
@@ -109,7 +121,11 @@ def import_wiki(api: WikiAPI, cache: Path, namespaces: Iterable[int]) -> Iterato
                             continue
                         page = Snapshot.from_page(row, timestamp)
                         seen.add(page.page_id)
-                        if page.namespace != ns or page.title != current[page.page_id][1]:
+                        if (
+                            page.namespace != ns
+                            or page.title != current[page.page_id][1]
+                            or (items_only and page.redirect)
+                        ):
                             raise ValueError(f"{page.title} moved during the import. Run again.")
                         db.execute(
                             "INSERT OR REPLACE INTO wiki VALUES(?,?,?,?,?)",

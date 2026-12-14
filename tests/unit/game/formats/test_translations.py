@@ -908,3 +908,42 @@ def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
     file.read(source.encode("utf-16"))
     assert file.get_translation(["delay", "interval"], [150, 725]) == ["0.2", "0.73"]
     assert file.get_translation(["delay", "interval"], [1000, 10000]) == ["1.0", "10"]
+
+
+def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    base = (
+        'description\n 1 life\n 1\n # "Life {0}"\n'
+        'description\n 1 mana\n 1\n # "Mana {0}"\n'
+        'description\n 1 unused\n 1\n # "Unused {0}"\n'
+    )
+    (source / "base.csd").write_text(base, encoding="utf-16")
+    (source / "child.csd").write_text(
+        'include "Data/StatDescriptions/base.csd"\n'
+        'description\n 1 life\n 1\n # "Health {0}"\n'
+        'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'
+        'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n'
+        'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
+        encoding="utf-16",
+    )
+
+    def load(defer):
+        cache = translations.TranslationFileCache(
+            path_or_file_system=str(tmp_path),
+            sequel=2,
+            language="English",
+            share_includes=True,
+            read_options={"defer_descriptions": defer},
+        )
+        return cache["child.csd"]
+
+    eager, lazy = load(False), load(True)
+    for tags in (["mana"], ["low", "high"], ["life", "mana"], ["life"]):
+        values = list(range(1, len(tags) + 1))
+        a, b = (tf.get_translation(tags, values, full_result=True) for tf in (eager, lazy))
+        assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
+    assert not lazy.describes("gone")
+    assert "unused" in lazy._included._pending
+    assert lazy == eager
+    assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]

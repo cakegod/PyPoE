@@ -10,7 +10,7 @@ import io
 import os
 import re
 import warnings
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -71,6 +71,18 @@ regex_tokens = re.compile(
     r"|(?P<description>description\s*(?P<identifier>\S*)\s*$))",
     re.MULTILINE,
 )
+
+
+def _preview_tokens(data: str):
+    """Jump between candidate line starts rather than scanning localized prose."""
+    end = 0
+    if first := regex_tokens.match(data):
+        yield first
+        end = first.end()
+    for newline in re.finditer(r'\n(?=[din"])', data):
+        if newline.end() >= end and (match := regex_tokens.match(data, newline.end())):
+            yield match
+            end = match.end()
 
 
 def _decode_descriptions(raw: bytes) -> str:
@@ -1367,6 +1379,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         "_included",
         "_removed",
         "_next_index",
+        "_pending",
     ]
 
     _VIRTUAL_STAT_LOOKUP = {
@@ -1414,6 +1427,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         TypeError
             if parent is not a TranslationFileCache
         """
+        self._pending: dict[TranslationId, tuple[re.Match[str], int, int]] = {}
         self._translations: list[Translation] = []
         self._next_index = 0
         self._included: TranslationFile | None = None
@@ -1512,23 +1526,47 @@ class TranslationFile(AbstractFileReadOnly[None]):
             offset = following.end()
             language = following["language"]
 
-    def _read(self, buffer, *args, **kwargs):
+    def _read(self, buffer, *args, defer_descriptions=False, **kwargs):
         self._next_index = 0
         entries: _TranslationEntries = {}
+        self._pending.clear()
         self._hash.clear()
         self._included = None
         self._removed.clear()
         data = _decode_descriptions(buffer.read())
 
-        match = regex_tokens.search(data)
+        # Browser readers usually need just a handful of the 11k descriptions.
+        # Only independent, single-ID blocks can be postponed. Keep compound
+        # IDs, duplicates, removals and non-leading merges in source order.
+        deferred = {}
+        counts: Counter[str] = Counter()
+        tokens = regex_tokens.finditer(data)
+        if defer_descriptions and self._parent and self._parent.share_includes:
+            headers = list(_preview_tokens(data))
+            tokens = iter(headers)
+            if not any(h["include"] for h in headers[1:]):
+                for header in headers:
+                    if header["no_description"]:
+                        counts[header["no_description"]] += 1
+                    elif header["description"] and (ids := regex_ids.search(data, header.end())):
+                        names = ids[2].split()
+                        counts.update(names)
+                        if len(names) == 1:
+                            deferred[header.start()] = names[0]
+
+        match = next(tokens, None)
         while match is not None:
-            match_next = regex_tokens.search(data, match.end())
+            match_next = next(tokens, None)
             if match["description"]:
                 end = match_next.start() if match_next else len(data)
-                translation = self._read_description(data, match, end, self._next_index)
+                key = deferred.get(match.start())
+                if key and counts[key] == 1:
+                    self._pending[TranslationId(key)] = (match, end, self._next_index)
+                else:
+                    translation = self._read_description(data, match, end, self._next_index)
+                    if translation is not None:
+                        self._add(translation, entries)
                 self._next_index += 1
-                if translation is not None:
-                    self._add(translation, entries)
             elif match.group("no_description"):
                 self._remove_translation_hashed(
                     TranslationId(match.group("no_description")), entries
@@ -1565,12 +1603,27 @@ class TranslationFile(AbstractFileReadOnly[None]):
         return bool(self._lookup(TranslationId(stat)))
 
     def _lookup(self, key: TranslationId) -> list[Translation] | None:
+        if key in self._pending:
+            header, end, index = self._pending[key]
+            entry = self._read_description(header.string, header, end, index)
+            del self._pending[key]
+            if entry is not None:
+                added: _TranslationEntries = {}
+                self._add(entry, added)
+                self._translations.extend(added.values())
         local = self._hash.get(key)
         if local is None and self._included is not None:
             return self._included._lookup(key)
         return local
 
+    def _finish_pending(self) -> None:
+        for key in list(self._pending):
+            self._lookup(key)
+        self._translations.sort(key=lambda t: t.tf_index)
+
     def _materialize(self) -> None:
+        if self._parent and self._parent.read_options.get("defer_descriptions"):
+            self._finish_pending()
         # Enumeration and explicit merges need the full
         # ordered data. Empty local lists mask inherited no_description IDs.
         if self._included is None:
@@ -1660,6 +1713,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
         """Append descriptions in source order without changing the source file."""
         if not isinstance(other, TranslationFile):
             raise TypeError("Expected a TranslationFile")
+        if self._pending:
+            self._finish_pending()
         entries = {id(t): t for t in self._translations}
         self._merge(other, entries)
         self._translations[:] = entries.values()

@@ -201,6 +201,12 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   For exact names or repeated `--id` options, an unmatched entry stops the
   export before it saves any drafts. The same applies if a required
   item component's bundle is missing, even with `--quiet`.
+- To save **all base items**, use `pypoe item export --all --output-dir items`.
+  Check files marked `review` for missing client data or translations. The
+  summary lists records that could not be exported. A name such as
+  `Two-Stone Ring (Fire and Cold)` distinguishes drafts. A wiki comparison
+  needs a matching metadata ID to update that variant.
+  Add `--format lua` for one Lua table per item.
 - A class name includes every matching class ID. On PoE 2 1.0,
   `pypoe item export --class "Map Fragments"` groups both
   `MapFragment` and `AtlasCurrency`. Use `--class-id AtlasCurrency` to narrow it to one ID.

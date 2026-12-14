@@ -173,6 +173,8 @@ def test_bulk_export_uses_exact_local_files(tmp_path, monkeypatch):
     "options",
     [
         {"game": 1},
+        {"format": "lua"},
+        {"topic": "item", "format": "zip"},
         {"topic": "publish"},
         {"patch": "newest"},
         {"language": "?"},

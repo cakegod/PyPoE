@@ -842,6 +842,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             self.page_issues = []
             variants = self._item_variants(base_fields, base_item_type, components, strict=gem)
             reason = ". ".join(self.page_issues)
+            if reason:
+                console(f"{name}: {reason}", msg=Msg.warning)
             if not variants:
                 reason = reason or f"Missing required {cls_id} data"
                 pages.skipped.append((name, f"{reason} for {m_id}"))

@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import NoReturn, TextIO
 
 from PyPoE.support.atomic import atomic_output
@@ -76,6 +77,19 @@ def json_needs_ascii(path: Path | None) -> bool:
     """Let JSON escape Unicode before a legacy stdout codec can lose or reject it."""
     encoding = getattr(sys.stdout, "encoding", None)
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
+
+
+@contextmanager
+def new_directory(target: Path) -> Generator[Path]:
+    """Stage local drafts together. Only expose the folder once every file is closed."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".pypoe-", dir=target.parent) as temp:
+        staged = Path(temp) / "drafts"
+        staged.mkdir()
+        yield staged
+        if target.exists() or target.is_symlink():
+            raise ValueError(f"{target} already exists. Choose a new destination.")
+        staged.rename(target)
 
 
 def page_filename(name: str | None, fallback: str) -> str:

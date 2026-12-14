@@ -205,7 +205,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("topic", ["item", "mod", "passive", "area"])
+@pytest.mark.parametrize("topic", ["item", "mod", "passive", "area", "ascendancy"])
 def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, topic):
     from textual.widgets import OptionList
 
@@ -223,10 +223,15 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
         async with app.run_test(size=(48, 14)) as pilot:
             await pilot.press("f4", *"wiki", "enter")
             actions = app.screen.query_one("#actions", OptionList)
-            await pilot.press("slash", *topic)
+            await pilot.press("slash", *("modifier" if topic == "mod" else topic))
             assert actions.option_count == 2
             await pilot.press("enter")
             form = app.screen
+            assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
+            await pilot.press("f2")
+            assert isinstance(app.screen, Pages)
+            assert str(tmp_path) in app.screen.data and "English" in app.screen.data
+            await pilot.press("escape")
             form.snapshot.value = str(tmp_path / "pages")
             preview = form.request()
             assert isinstance(preview, contract.ReleasePreview)

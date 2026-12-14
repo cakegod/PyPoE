@@ -9,7 +9,7 @@ import pytest
 
 from PyPoE.cli import release_inventory
 from PyPoE.cli.commands import wiki_release, wiki_update
-from PyPoE.cli.contract import release_preview
+from PyPoE.cli.contract import release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -17,6 +17,7 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_manifest
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
+from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
@@ -423,6 +424,112 @@ def reviewed_articles(root):
     selected = root / "selected.jsonl"
     selected.write_bytes(original.read_bytes())
     return selected, (*flags, "--reviewed", str(selected))
+
+
+@pytest.mark.parametrize(
+    ("topic", "projection", "namespace"),
+    [
+        ("gem", GEM, 0),
+        ("item", BOW, 0),
+        ("mod", Projection("mods", "Modifier:Strong", "{{Mod|id=Strong|stat1_min=12}}"), 10004),
+        (
+            "passive",
+            Projection(
+                "passives", "Passive Skill:Power", "{{Passive skill|id=Power|stat1_value=12}}"
+            ),
+            10002,
+        ),
+        ("area", Projection("areas", "Area:Lake", "{{Area|id=Lake|area_level=12}}"), 10012),
+        (
+            "ascendancy",
+            Projection(
+                "ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye|flavour_text=12}}"
+            ),
+            0,
+        ),
+    ],
+)
+def test_article_topics_share_the_review_and_verified_save_path(
+    wiki, tmp_path, topic, projection, namespace
+):
+    wiki.inventory.pages = {projection.topic: [projection]}
+    if topic != "gem":
+        old = projection.text.replace("1.2", "1.1").replace("12", "9") + "\nEditor text."
+        wiki.pages[projection.title] = Snapshot(projection.title, 5, 6, old, "now", namespace)
+    preview = release_preview(
+        topic, patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    [decision] = review.changes
+    assert decision.selectable and decision.topic == projection.topic
+    assert "-{{" in decision.detail()
+    chosen = review.save_selection([decision])
+    assert chosen.updates == 1 and not chosen.creates
+    assert chosen.path.read_bytes() == (preview.directory / "plan.jsonl").read_bytes()
+    again = review.save_selection([decision])
+    assert chosen.digest == again.digest and chosen.path != again.path
+    publish = release_publish(
+        preview, reviewed=chosen.path, digest=chosen.digest, limit=1, create=False
+    )
+    assert "--no-input" in publish.argv and "--install-site" not in publish.argv
+    assert main_cli(publish.argv) == 0
+    assert wiki.writes == [(decision.title, DEFAULT_BUILD.value)]
+    assert "Editor text." in wiki.pages[decision.title].text
+    published = Review.read(publish.directory, mode="publish")
+    assert published.completed and published.report["counts"][projection.topic]["saved"] == 1
+    with pytest.raises(ValueError, match="completed preview"):
+        published.save_selection(published.changes)
+
+
+def test_selected_rows_and_file_are_pinned_through_confirmation(wiki, tmp_path):
+    job = release_preview(
+        "gem", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(job.argv) == 0
+    report = Review.read(job.directory)
+    [change] = report.changes
+    saved = report.save_selection([change])
+    plan = report.directory / "plan.jsonl"
+    plan.write_bytes(plan.read_bytes().replace(b"; 12", b"; 99"))
+    with pytest.raises(ValueError, match="changed"):
+        change.detail()
+    with pytest.raises(ValueError, match="changed"):
+        report.save_selection([change])
+    assert not list(report.directory.glob("*.part"))
+    publish = release_publish(job, reviewed=saved.path, digest=saved.digest, create=False, limit=1)
+    # This still parses as the same JSON row. The original file fingerprint must win.
+    saved.path.write_bytes(b" " + saved.path.read_bytes())
+    assert main_cli(publish.argv) == 1 and not wiki.login.called
+    assert not publish.directory.exists()
+
+
+def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_path):
+    def request(topic, **options):
+        return release_preview(
+            topic, patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, **options
+        )
+
+    def publish(job, *, create=False, limit=1, digest="f" * 64):
+        return release_publish(
+            job, reviewed=tmp_path / "chosen", digest=digest, limit=limit, create=create
+        )
+
+    for rejected in (
+        request("gem", snapshot="pages"),
+        request("module", live=True),
+        request("data", live=True),
+    ):
+        with pytest.raises(ValueError, match="live article"):
+            publish(rejected)
+    preview = request("item", live=True)
+    for limit in (True, 0, -1):
+        with pytest.raises(ValueError, match="positive"):
+            publish(preview, limit=limit)
+    with pytest.raises(ValueError, match="creation"):
+        publish(preview, create=True)
+    with pytest.raises(ValueError, match="verified"):
+        publish(preview, digest="")
 
 
 def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(wiki, tmp_path):

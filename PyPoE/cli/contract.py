@@ -215,7 +215,7 @@ def bulk_export(
 
 
 @dataclass(frozen=True, slots=True)
-class ReleasePreview:
+class ReleaseRun:
     """An exact report location, known before the command starts."""
 
     argv: tuple[str, ...]
@@ -224,6 +224,66 @@ class ReleasePreview:
     @property
     def report(self) -> Path:
         return self.directory / "report.json"
+
+
+@dataclass(frozen=True, slots=True)
+class ReleasePreview(ReleaseRun):
+    topic: str
+    patch: str
+    data_dir: Path
+    live: bool
+    create: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ReleasePublication(ReleaseRun):
+    """A bounded submission of a confirmed selection from one live comparison."""
+
+
+def release_publish(
+    preview: ReleasePreview, *, reviewed: str | Path, digest: str, limit: int, create: bool
+) -> ReleasePublication:
+    """Keep the live preview's build, topic and recovery directory for the CLI."""
+    import re
+
+    from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
+    from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
+
+    if not preview.live or TOPICS.get(preview.topic) not in ARTICLE_TOPICS:
+        raise ValueError("Choose a live article preview before publishing.")
+    if type(create) is not bool or (create and not preview.create):
+        raise ValueError("New articles require a preview with creation enabled.")
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Choose a positive edit limit.")
+    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("Choose a verified selection of reviewed changes.")
+    name = new_run_name()
+    state = preview.directory.parent.parent
+    return ReleasePublication(
+        (
+            "release",
+            "publish",
+            "--no-input",
+            "--topic",
+            preview.topic,
+            "--patch",
+            preview.patch,
+            "--data-dir",
+            str(preview.data_dir),
+            "--state-dir",
+            str(state),
+            "--run-id",
+            name,
+            "--reviewed",
+            str(_local_path(reviewed, "reviewed changes")),
+            "--reviewed-sha256",
+            digest,
+            "--limit",
+            str(limit),
+            *(("--create",) if create else ()),
+        ),
+        state / preview.patch / name,
+    )
 
 
 def release_preview(
@@ -286,6 +346,11 @@ def release_preview(
             *(("--create",) if create else ()),
         ),
         state / patch / name,
+        topic,
+        patch,
+        root,
+        live,
+        create,
     )
 
 

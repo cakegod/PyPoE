@@ -14,6 +14,7 @@ from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, id_words
+from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _resize_icon as _resize_item_icon
@@ -283,23 +284,14 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     _type_attribute = poe2_component(
         "AttributeRequirements.dat64",
-        columns=(
-            Column("ReqStr", "required_strength", when=positive),
-            Column("ReqDex", "required_dexterity", when=positive),
-            Column("ReqInt", "required_intelligence", when=positive),
-        ),
+        columns=item_fields.ATTRIBUTES,
         missing="warn",
     )
 
     _type_armour = poe2_component(
         "ArmourTypes.dat64",
         columns=(
-            Column("Armour", "armour_min", when=positive),
-            Column("Armour", "armour_max", when=positive),
-            Column("Evasion", "evasion_min", when=positive),
-            Column("Evasion", "evasion_max", when=positive),
-            Column("EnergyShield", "energy_shield_min", when=positive),
-            Column("EnergyShield", "energy_shield_max", when=positive),
+            *item_fields.defences(split_bounds=False),
             Column(
                 "IncreasedMovementSpeed",
                 "movement_speed",
@@ -309,10 +301,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         ),
     )
 
-    _type_shield = poe2_component(
-        "ShieldTypes.dat64",
-        columns=(Column("Block", "block"),),
-    )
+    _type_shield = poe2_component("ShieldTypes.dat64", columns=item_fields.SHIELD)
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         buffs = flasks["UtilityBuff"]
@@ -334,12 +323,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     _type_flask = poe2_component(
         "Flasks.dat64",
-        columns=(
-            Column("LifePerUse", "flask_life", when=positive),
-            Column("ManaPerUse", "flask_mana", when=positive),
-            Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
-            Column("BuffDefinition", "buff_id", game_id, when=bool),
-        ),
+        columns=item_fields.flask("BuffDefinition"),
         extra=_apply_flask_buffs,
     )
 
@@ -347,20 +331,13 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         "ComponentCharges.dat64",
         key="BaseItemTypesKey",
         source="Id",
-        columns=(
-            Column("MaxCharges", "charges_max"),
-            Column("PerCharge", "charges_per_use"),
-        ),
+        columns=item_fields.CHARGES,
     )
 
     _type_weapon = poe2_component(
         "WeaponTypes.dat64",
         columns=(
-            Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
-            Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
-            Column("DamageMin", "physical_damage_min"),
-            Column("DamageMax", "physical_damage_max"),
-            Column("RangeMax", "weapon_range", lambda v: f"{v / 10:n}"),
+            *item_fields.WEAPON,
             Column("ReloadTime", "reload_time", lambda v: f"{v / 1000:n}", when=positive),
         ),
     )
@@ -387,31 +364,16 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     )
 
     def _currency_extra(self, infobox, base_item_type, currency):
-        if infobox.get("description"):
-            infobox["description"] = parser.process_keywords(
-                parser.parse_and_handle_description_tags(
-                    rr=self.rr,
-                    text=infobox["description"],
+        for key in ("description", "help_text"):
+            if infobox.get(key):
+                infobox[key] = parser.process_keywords(
+                    parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
                 )
-            )
-        if infobox.get("help_text"):
-            infobox["help_text"] = parser.process_keywords(
-                parser.parse_and_handle_description_tags(
-                    rr=self.rr,
-                    text=infobox["help_text"],
-                )
-            )
-
         return True
 
     _type_currency = poe2_component(
         "CurrencyItems.dat64",
-        columns=(
-            Column("StackSize", "stack_size"),
-            Column("Description", "description", when=bool),
-            Column("Directions", "help_text", when=bool),
-            Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
-        ),
+        columns=item_fields.currency(),
         extra=_currency_extra,
         missing="warn",
     )

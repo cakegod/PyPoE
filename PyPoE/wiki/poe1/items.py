@@ -17,6 +17,7 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
+from PyPoE.wiki import item_fields
 from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
@@ -329,32 +330,20 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     _type_attribute = poe1_component(
         "ComponentAttributeRequirements.dat64",
         source="Id",
-        columns=(
-            Column("ReqStr", "required_strength", when=positive),
-            Column("ReqDex", "required_dexterity", when=positive),
-            Column("ReqInt", "required_intelligence", when=positive),
-        ),
+        columns=item_fields.ATTRIBUTES,
     )
 
     _type_armour = poe1_component(
         "ArmourTypes.dat64",
         columns=(
-            Column("ArmourMin", "armour_min", when=positive),
-            Column("ArmourMax", "armour_max", when=positive),
-            Column("EvasionMin", "evasion_min", when=positive),
-            Column("EvasionMax", "evasion_max", when=positive),
-            Column("EnergyShieldMin", "energy_shield_min", when=positive),
-            Column("EnergyShieldMax", "energy_shield_max", when=positive),
+            *item_fields.defences(split_bounds=True),
             Column("IncreasedMovementSpeed", "movement_speed", when=lambda v: v != 0),
             Column("WardMin", "ward_min", when=lambda v: v != 0),
             Column("WardMax", "ward_max", when=lambda v: v != 0),
         ),
     )
 
-    _type_shield = poe1_component(
-        "ShieldTypes.dat64",
-        columns=(Column("Block", "block"),),
-    )
+    _type_shield = poe1_component("ShieldTypes.dat64", columns=item_fields.SHIELD)
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         for i, value in enumerate(flasks["BuffStatValues"], start=1):
@@ -379,34 +368,17 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
     _type_flask = poe1_component(
         "Flasks.dat64",
-        columns=(
-            Column("LifePerUse", "flask_life", when=positive),
-            Column("ManaPerUse", "flask_mana", when=positive),
-            Column("RecoveryTime", "flask_duration", lambda v: f"{v / 10:n}", when=positive),
-            Column("BuffDefinitionsKey", "buff_id", game_id, when=bool),
-        ),
+        columns=item_fields.flask("BuffDefinitionsKey"),
         extra=_apply_flask_buffs,
     )
 
     _type_flask_charges = poe1_component(
         "ComponentCharges.dat64",
         source="Id",
-        columns=(
-            Column("MaxCharges", "charges_max"),
-            Column("PerCharge", "charges_per_use"),
-        ),
+        columns=item_fields.CHARGES,
     )
 
-    _type_weapon = poe1_component(
-        "WeaponTypes.dat64",
-        columns=(
-            Column("Critical", "critical_strike_chance", lambda v: f"{v / 100:n}"),
-            Column("Speed", "attack_speed", lambda v: f"{round(1000 / v, 2):n}"),
-            Column("DamageMin", "physical_damage_min"),
-            Column("DamageMax", "physical_damage_max"),
-            Column("RangeMax", "weapon_range", lambda v: f"{v / 10:n}"),
-        ),
-    )
+    _type_weapon = poe1_component("WeaponTypes.dat64", columns=item_fields.WEAPON)
 
     _type_quest_item = poe1_component(
         "QuestItems.dat64",
@@ -432,16 +404,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
     _type_currency = poe1_component(
         "CurrencyItems.dat64",
-        columns=(
-            Column("StackSize", "stack_size"),
-            Column("Description", "description", when=bool),
-            Column(
-                "Directions",
-                "help_text",
-                lambda v: parser.process_keywords("<br>".join(v.splitlines())),
-                when=bool,
-            ),
-            Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
+        columns=item_fields.currency(
+            lambda v: parser.process_keywords("<br>".join(v.splitlines()))
         ),
         extra=_currency_extra,
         missing="warn",

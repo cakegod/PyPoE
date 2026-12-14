@@ -2,21 +2,25 @@
 
 import json
 from argparse import Namespace
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
+from PyPoE.game.source import manifest
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.mods import ModParser
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 
@@ -63,7 +67,7 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path):
 
 
 @pytest.fixture
-def modifier_client(tmp_path):
+def modifier_client(tmp_path, dat_tables):
     source = parser.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
     source.quantifiers = {}
     folder = tmp_path / "Data" / "StatDescriptions"
@@ -84,7 +88,10 @@ def modifier_client(tmp_path):
             fixture["row"]["StatsKey1"] = fixture["row"]["Stat1"]
             records.append(_record(fixture))
         table = SimpleNamespace(table_data=records)
-        source.rr = {"Mods.dat": table, "Mods.datc64": table}
+        reader = dat_tables(source.specification)
+        reader.read_options = {}
+        reader.update({"Mods.dat": table, "Mods.datc64": table})
+        source.rr = reader
         return source
 
     return build
@@ -119,3 +126,61 @@ def test_map_descriptions_follow_the_domain_and_spawn_tags(modifier_client, tmp_
     synthesis, map_mod, item_mod, corruption = inventory.pages["mods"]
     assert all("100 extra Waystones" in page.text for page in [synthesis, map_mod])
     assert "map_gain" in item_mod.hold and "100 bonus maps" in corruption.text
+
+
+def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
+    tmp_path, modifier_client, exporter_cli, monkeypatch
+):
+    source = modifier_client({}, {}, {}, {"Stat1": {"Id": "untranslated"}})
+    patch = "1.0.0.2.8"
+
+    def context(root, language, build):
+        assert Path(root) == tmp_path and language == "English" and build.value == patch
+        return source
+
+    monkeypatch.setattr(parser, "DataContext", context)
+    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
+    job = bulk_export(
+        "mod",
+        game=2,
+        data_dir=tmp_path,
+        language="English",
+        patch=patch,
+        output_dir=tmp_path / "drafts",
+    )
+    result = exporter_cli(*job.argv)
+    assert result.returncode == 0, result.stderr
+    assert (job.directory / "mod_Mod3 - review.txt").is_file()
+    first, second = [(job.directory / f"mod_Mod{i}.txt").read_text() for i in range(2)]
+    expected = first.replace("}}", "|tier_text = Leave this note\n}}")
+    old = expected.replace("100 Power", "90 Power")
+    pages = [
+        Snapshot(f"Modifier:Mod{i}", i + 1, 21, text, "now", 10004)
+        for i, text in enumerate([old, second, first])
+    ]
+    snapshot = tmp_path / "wiki.jsonl"
+    snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+    preview = release_preview(
+        "mod", patch=patch, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
+    )
+    result = exporter_cli(*preview.argv)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(preview.report.read_bytes())["counts"]["mods"] == {
+        "review": 2,
+        "update": 1,
+        "current": 1,
+    }
+    change = json.loads((preview.directory / "plan.jsonl").read_bytes())
+    assert change["title"] == "Modifier:Mod0" and change["after"] == expected
+    problems = (preview.directory / "todos.jsonl").read_text()
+    assert "untranslated" in problems and "game ID mismatch" in problems
+
+    modifier_client({}, {"Stat1": 999_999})
+    failed = release_preview(
+        "mod", patch=patch, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
+    )
+    assert exporter_cli(*failed.argv).returncode == 1
+    assert json.loads(failed.report.read_bytes())["counts"]["mods"] == {"error": 1, "update": 1}
+    assert (failed.directory / "plan.jsonl").read_bytes() == (
+        preview.directory / "plan.jsonl"
+    ).read_bytes()

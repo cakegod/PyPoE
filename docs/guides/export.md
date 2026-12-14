@@ -212,6 +212,10 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
 - A class name includes every matching class ID. On PoE 2 1.0,
   `pypoe item export --class "Map Fragments"` groups both
   `MapFragment` and `AtlasCurrency`. Use `--class-id AtlasCurrency` to narrow it to one ID.
+- Try one modifier with `pypoe mod export --id Strength1`. To save all of
+  them, use `pypoe mod export --all --output-dir modifiers`. Add `--format lua`
+  for Lua or `--language English` to select the PoE 2 translation. Check drafts
+  marked `review` before use. Run with `--debug` to see every reason.
 - To save modifiers for one group, use `pypoe mod export --domain tablet -o tablets.wiki`.
   You can also use names with spaces, like `--domain "Vault Key"`, or narrow the
   list with `--generation-type prefix` or `--generation-type suffix`.

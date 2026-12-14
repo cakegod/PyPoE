@@ -82,3 +82,69 @@ def test_triggered_attack_uses_supported_levels_and_client_hint():
         "Scales with socketed gem",
         "Attack Damage: (40-145)% of base",
     ]
+
+
+def test_variable_cooldown_charges_use_both_level_endpoints():
+    strings = cast(
+        IndexMap,
+        {
+            "ItemDisplaySkillGemCooldownTime": index({"Text": "Cooldown Time"}),
+            "ItemDisplaySkillGemCooldownValueCount": index({"Text": "{0}s ({1} uses)"}),
+        },
+    )
+    levels = [record(GemLevel=n) for n in (1, 20)]
+    timing = [record(Level=n, Cooldown=150, StoredUses=uses) for n, uses in ((20, 4), (1, 3))]
+    result = effect_properties(record(ActiveSkill=None, CostTypes=[]), timing, levels, strings)
+    assert result == ["Cooldown Time: 0.15s ((3-4) uses)"]
+
+
+def test_ball_lightning_secondary_crit_uses_parent_offset():
+    from PyPoE.wiki.poe2.skill_properties import section_critical_chance
+
+    strings = cast(
+        IndexMap,
+        {"ItemDisplaySkillGemCriticalStrikeChance": index({"Text": "Critical Hit Chance"})},
+    )
+    parent = record(SpellCritChance=900)
+    child = record(SpellCritChance=-200)
+    assert section_critical_chance([child], [parent], strings) == "Critical Hit Chance: 7%"
+    assert section_critical_chance([child], [None], strings) == ""
+
+
+def test_socketed_support_has_its_own_cooldown_and_cost_multiplier():
+    strings = cast(
+        IndexMap,
+        {
+            "ItemDisplaySkillGemCostMultiplier": index({"Text": "Cost Multiplier"}),
+            "ItemDisplaySkillGemCooldownTime": index({"Text": "Cooldown Time"}),
+            "ItemDisplaySkillGemCooldownValue": index({"Text": "{0}s"}),
+        },
+    )
+    timing = [record(Level=8, Cooldown=200, StoredUses=1, CostMultiplier=200)]
+    result = effect_properties(
+        record(ActiveSkill=None, CostTypes=[]), timing, [record(GemLevel=8)], strings
+    )
+    assert result == ["Cost Multiplier: 200%", "Cooldown Time: 0.2s"]
+
+
+def test_triggered_hit_uses_parent_timing_label_and_own_duration():
+    strings = cast(
+        IndexMap,
+        {
+            "ItemDisplaySkillGemCastTime": index({"Text": "Cast Time"}),
+            "ItemDisplaySkillGemUseTime": index({"Text": "Use Time"}),
+            "ItemDisplaySkillGemCastTimeValue": index({"Text": "{0}s"}),
+            "SkillIsInstant": index({"Text": "Instant"}),
+        },
+    )
+    levels = [record(GemLevel=1, BaseMultiplier=0, AttackCritChance=0, SpellCritChance=0)]
+    for kind, ms, expected in [
+        ("Spell", 750, "Cast Time: 0.75s"),
+        ("Warcry", 0, "Use Time: Instant"),
+    ]:
+        parent = record(ActiveSkillTypes=[{"Id": kind}])
+        attack = record(ActiveSkill={"ActiveSkillTypes": [{"Id": "Attack"}]}, CastTime=ms)
+        assert effect_properties(attack, [], levels, strings, parent_skill=parent) == [expected]
+        assert effect_properties(attack, [], levels, strings) == []
+        utility = record(ActiveSkill={"ActiveSkillTypes": []}, CastTime=ms)
+        assert effect_properties(utility, [], levels, strings, parent_skill=parent) == [expected]

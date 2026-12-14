@@ -382,3 +382,68 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch):
     )
     assert "Deals 16 damage" in result[1][1]
     assert result[2][1] == "Radius 20"
+
+
+def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(monkeypatch):
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
+    quality = Row(
+        Stats=[],
+        StatsValuesPermille=[],
+        AltStats=[Row(Id="gain_fire")],
+        AltStatValuesPermille=[1000],
+    )
+    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
+    monkeypatch.setattr(
+        source,
+        "tc",
+        {
+            "gem_stat_descriptions.csd": translations(
+                'description\n 1 gain_fire\n 1\n # gem_quality "Gains {0}% as Fire"\n'
+            )
+        },
+        raising=False,
+    )
+    fields = {}
+    source._write_quality(fields, skill, translations(""), Row(Id="shield_wall"))
+    assert fields == {"quality_type1_stat_text": "Gains (0-20)% as Fire"}
+
+
+def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately():
+    tf = translations(
+        'description\n 2 recovery duration\n 1\n # # "Recovers {0}% over {1} seconds"\n'
+    )
+    assert quality_lines(
+        tf, {"recovery": 1500}, "English", companions={"duration": 4, "recovery": 300}
+    ) == ["Recovers (0-30)% over 4 seconds"]
+
+
+def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon():
+    groups = [["Ammunition"], ["Projectile", "Explosion"], [], ["Charge"]]
+    assert skills._display_sections(groups, [1, 2, 3, 0]) == [
+        "Projectile",
+        "Explosion",
+        "Charge",
+        "Ammunition",
+    ]
+    lightning = [["Support"], ["Summon"], ["Attack"], ["Summon"], ["Spell"]]
+    assert skills._display_sections(lightning, [0, 1, 2, 4]) == [
+        "Support",
+        "Summon",
+        "Attack",
+        "Spell",
+    ]
+    assert skills._display_sections(groups, [1]) == [
+        "Projectile",
+        "Explosion",
+        "Ammunition",
+        "Charge",
+    ]
+    for order in ([], [-1], [1, 1], [4]):
+        assert skills._display_sections(groups, order) == [
+            "Ammunition",
+            "Projectile",
+            "Explosion",
+            "Charge",
+        ]

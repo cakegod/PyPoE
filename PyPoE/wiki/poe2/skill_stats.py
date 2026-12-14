@@ -99,7 +99,11 @@ def section_values(
 
 
 def quality_lines(
-    tf: TranslationFile, values: Mapping[str, StatNumber], language: str
+    tf: TranslationFile,
+    values: Mapping[str, StatNumber],
+    language: str,
+    *,
+    companions: Mapping[str, StatInput] | None = None,
 ) -> list[str]:
     if not values:
         return []
@@ -109,15 +113,16 @@ def quality_lines(
     }
     if not ranges:
         return []
+    inputs = {**(companions or {}), **ranges}
     result = tf.get_translation(
-        list(ranges), ranges, full_result=True, lang=language, restriction="gem_quality"
+        list(ranges), inputs, full_result=True, lang=language, restriction="gem_quality"
     )
     lines = result.lines
     # Some quality bonuses, particularly AltStats, use the normal stat text.
     covered = {stat for string in result.string_instances for stat in string.translation.ids}
     remaining = [stat for stat in ranges if stat not in covered]
     if remaining:
-        lines += tf.get_translation(remaining, ranges, lang=language)
+        lines += tf.get_translation(remaining, inputs, lang=language)
     return list(dict.fromkeys(lines))
 
 

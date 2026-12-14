@@ -158,3 +158,25 @@ def test_scaled_attributes_cooldown_and_cost_precision(render):
     assert "Requires: Level (1-10), (4-21) Int" in card
     fields["gem_static"] = "field; value\nstored_uses; 1"
     assert "Stored Uses" not in render("gem", fields)
+
+
+def test_single_level_requirement_floor_and_scaling_support(render):
+    fields = {
+        "name": "Detonate Minion",
+        "class_id": "Active Skill Gem",
+        "gem_format": 3,
+        "gem_level_count": 1,
+        "dexterity_percent": 100,
+        "gem_levels": "level; field; value\n1; level_requirement; 0\n1; dexterity_requirement; 0",
+    }
+    assert "Requires: Level 1, 4 Dex" in render("gem", fields)
+    fields.update(
+        {
+            "class_id": "Support Skill Gem",
+            "gem_level_count": 20,
+            "dexterity_percent": 60,
+            "gem_levels": "level; field; value\n1; cost_amounts; 0\n20; cost_amounts; 2",
+        }
+    )
+    card = render("gem", fields)
+    assert "Level: (1-20)" in card and "Support Requirements: +5 Dex" in card

@@ -220,8 +220,10 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                         text=support_gem["FlavourText"]["Text"],
                     )
 
-                # Only lineage supports have required level.
-                if support_gem["IsLineage"]:
+                # Untiered supports can have an explicit unlock level, like lineage gems.
+                if support_gem["IsLineage"] or (
+                    not skill_gem["CraftingLevel"] and skill_gem["MinLevelReq"] > 1
+                ):
                     infobox["required_level"] = skill_gem["MinLevelReq"]
                 else:
                     infobox.pop("required_level", None)

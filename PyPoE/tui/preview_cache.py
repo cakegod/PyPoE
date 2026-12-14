@@ -1,9 +1,11 @@
 """Disposable TUI cache. Never used for CLI exports, verification, or writes."""
 
+import asyncio
 import hashlib
 import os
 import sqlite3
 import time
+from collections import OrderedDict
 from contextlib import closing
 from pathlib import Path
 
@@ -55,3 +57,30 @@ def put(key: str, value: bytes) -> None:
             )
     except (OSError, sqlite3.Error):
         pass
+
+
+class Writer:
+    """One writer per session. A busy cache may drop old, unstarted writes."""
+
+    def __init__(self) -> None:
+        self.queue: OrderedDict[str, bytes] = OrderedDict()
+        self.task: asyncio.Task | None = None
+
+    def submit(self, key: str, data: bytes) -> None:
+        if not data or len(data) > 4194304:
+            return
+        self.queue[key] = data
+        self.queue.move_to_end(key)
+        if len(self.queue) > 16:
+            self.queue.popitem(last=False)
+        if not self.task or self.task.done():
+            self.task = asyncio.create_task(self._flush())
+
+    async def _flush(self) -> None:
+        while self.queue:
+            key, data = self.queue.popitem(last=False)
+            await asyncio.to_thread(put, key, data)
+
+    async def close(self) -> None:
+        if self.task:
+            await self.task

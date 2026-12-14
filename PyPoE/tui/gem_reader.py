@@ -8,13 +8,15 @@ import io
 import json
 import os
 import sys
+from collections import Counter, OrderedDict
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from pathlib import Path
 from typing import NamedTuple
 
-from PyPoE.cli.gem_cache import fingerprint
+from PyPoE import DIR, __version__
+from PyPoE.cli.gem_cache import _stamp, fingerprint
 from PyPoE.tui import preview_cache
-from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
+from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result, run_cli
 from PyPoE.tui.session import Source
 
 
@@ -128,6 +130,12 @@ def _serve() -> None:
                         break
 
 
+async def coalesce(flush: asyncio.Event | None) -> None:
+    if flush is not None and not flush.is_set():
+        with suppress(TimeoutError):
+            await asyncio.wait_for(flush.wait(), 0.035)
+
+
 class GemReader:
     def __init__(self) -> None:
         self.process: asyncio.subprocess.Process | None = None
@@ -136,10 +144,18 @@ class GemReader:
         self.pending: asyncio.Task | None = None
         self.version: str | None = None
         self.version_source: Source | None = None
-        self.recent: dict[Request, tuple[Result, str]] = {}
+        self.recent: OrderedDict[Request, tuple[Result, str | None]] = OrderedDict()
+        self.version_lock = asyncio.Lock()
+        self.bundled: str | None = None
+        self.generation = 0
+        self.writer = preview_cache.Writer()
+        self.counts = Counter()
 
     def invalidate(self) -> None:
+        self.generation += 1
         self.version_source = None
+        self.bundled = None
+        self.version = None
         self.source = None
         self.recent.clear()
 
@@ -149,6 +165,7 @@ class GemReader:
             await asyncio.gather(self.pending, return_exceptions=True)
             self.pending = None
         await self._stop()
+        await self.writer.close()
 
     async def _stop(self) -> None:
         if self.process:
@@ -187,50 +204,125 @@ class GemReader:
         status, text, log, icon = json.loads(await child.stdout.readline())
         return Result(status, text.encode(), log.encode()), icon
 
-    async def read(
-        self, source: Source, name: str = "", *, kind: str = "gem"
-    ) -> tuple[Result, str]:
-        request = Request.for_name(kind, name)
-        async with self.lock:
+    async def _key(self, source: Source, request: Request) -> str | None:
+        # Do not let an expensive draft hold up a memory hit or schema search.
+        async with self.version_lock:
             if source != self.version_source:
-                self.recent.clear()
-                self.version = await asyncio.to_thread(
-                    fingerprint, source.directory(), source.build or "", source.language
-                )
+                self.invalidate()
                 self.version_source = source
-            if request in self.recent:
-                return self.recent[request]
-            key = f"v2:{self.version}:{request}"
-            if self.version and (data := await asyncio.to_thread(preview_cache.get, key)):
-                with suppress(ValueError, TypeError):
-                    text, log, icon = json.loads(data)
-                    if all(isinstance(part, str) for part in (text, log, icon)):
-                        result = Result(0, text.encode(), log.encode())
-                        return result, icon
-            # Drain a cancelled selection before sending the next one, without
-            # discarding the worker's decoded tables or consuming a stale reply.
+            generation = self.generation
+            if request.kind == "unique" or (request.kind == "table" and not request.selector):
+                if self.bundled is None:
+                    try:
+                        stamp = await asyncio.to_thread(_stamp, Path(DIR))
+                    except OSError:
+                        return None
+                    if generation != self.generation:
+                        raise asyncio.CancelledError
+                    self.bundled = stamp.hex()
+                version = self.bundled
+                identity = () if request.kind == "unique" else (source.game, source.build)
+            elif source.root and source.game == 2 and source.build:
+                if self.version is None:
+                    version = await asyncio.to_thread(
+                        fingerprint, source.directory(), source.build, source.language
+                    )
+                    if generation != self.generation:
+                        raise asyncio.CancelledError
+                    self.version = version or ""
+                version = self.version
+                identity = (str(source.root), source.game, source.build, source.language)
+            else:
+                return None
+            return (
+                json.dumps(["local-v3", __version__, version, identity, request])
+                if version
+                else None
+            )
+
+    def _remember(self, request, reply):
+        self.recent[request] = reply
+        self.recent.move_to_end(request)
+        if len(self.recent) > 64:
+            self.recent.popitem(last=False)
+        return reply
+
+    async def _serial(self, source, request, generation):
+        async with self.lock:
             try:
                 async with asyncio.timeout(30):
                     if self.pending:
                         await asyncio.shield(self.pending)
+                    if generation != self.generation:
+                        raise asyncio.CancelledError
                     self.pending = asyncio.create_task(self._read(source, request))
-                    result, icon = await asyncio.shield(self.pending)
-                    if not result.returncode:
-                        if len(self.recent) >= 32:
-                            del self.recent[next(iter(self.recent))]
-                        self.recent[request] = (result, icon)
-                        if self.version:
-                            data = json.dumps(
-                                [result.stdout.decode(), result.stderr.decode(), icon]
-                            ).encode()
-                            await asyncio.to_thread(preview_cache.put, key, data)
-                    return result, icon
+                    return await asyncio.shield(self.pending)
             except (OSError, ValueError, RuntimeError):
-                await self.close()
+                if self.pending:
+                    self.pending.cancel()
+                    await asyncio.gather(self.pending, return_exceptions=True)
+                await self._stop()
                 raise
             finally:
                 if self.pending and self.pending.done():
                     self.pending = None
+
+    async def read(
+        self,
+        source: Source,
+        name: str = "",
+        *,
+        kind: str = "gem",
+        flush: asyncio.Event | None = None,
+    ) -> tuple[Result, str | None]:
+        request = Request.for_name(kind, name)
+        if self.version_source == source and request in self.recent:
+            self.counts["memory hits"] += 1
+            self.recent.move_to_end(request)
+            return self.recent[request]
+        key = await self._key(source, request)
+        generation = self.generation
+        if key and (data := await asyncio.to_thread(preview_cache.get, key)):
+            if generation != self.generation:
+                raise asyncio.CancelledError
+            with suppress(ValueError, TypeError, RecursionError):
+                parts = json.loads(data)
+                if isinstance(parts, list) and len(parts) == 3:
+                    text, log, icon = parts
+                    if (
+                        isinstance(text, str)
+                        and isinstance(log, str)
+                        and (icon is None or isinstance(icon, str))
+                        and 0 < len(text.encode()) <= LIMIT
+                        and len(log.encode()) <= LIMIT
+                    ):
+                        return self._remember(
+                            request, (Result(0, text.encode(), log.encode()), icon)
+                        )
+        try:
+            await coalesce(flush)
+            if generation != self.generation:
+                raise asyncio.CancelledError
+            if kind in ("unique", "table"):
+                argv = source.export(kind, name) if name else source.find(kind)
+                result, icon = await run_cli(argv), None
+            else:
+                result, icon = await self._serial(source, request, generation)
+        except asyncio.CancelledError:
+            self.counts["discarded"] += 1
+            raise
+        if generation != self.generation:
+            raise asyncio.CancelledError
+        if result.returncode or not result.stdout.strip() or len(result.stdout) > LIMIT:
+            return result, icon
+        if key:
+            self.writer.submit(
+                key,
+                json.dumps(
+                    [result.stdout.decode(), result.stderr.decode(errors="replace"), icon]
+                ).encode(),
+            )
+        return self._remember(request, (result, icon))
 
 
 if __name__ == "__main__":

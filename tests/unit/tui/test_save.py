@@ -92,7 +92,7 @@ def test_real_child_collision_retries_same_source_without_saving_preview(
             dialog.destination.value = occupied.name
             await pilot.press("enter", "enter")
             assert str(occupied) in str(dialog.text.content) and name in str(dialog.text.content)
-            assert "snapshot" in app.export_screenshot()
+            assert "database" in app.export_screenshot()
             assert len(calls) == 2 and not occupied.exists()
             await pilot.press("ctrl+s")
             if app._saving:

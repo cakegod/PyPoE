@@ -17,26 +17,43 @@ from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
+from PyPoE.tui.review import Pages
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
+from PyPoE.tui.wiki_library import History, WikiCopies
 from PyPoE.tui.wiki_updates import WikiUpdates
 
 ACTIONS = {
     **RESOURCES,
     "all": "Search all resources",
-    "wiki": "Wiki updates",
+    "wiki": "Wiki tools",
+    "history": "Review history",
+    "copies": "Offline wiki copies",
     "data": "Game Data",
     "settings": "Settings",
     "help": "CLI reference",
 }
 
 
+ALIASES = {
+    "wiki": "compare draft wikitext export differences update outdated",
+    "history": "saved reviews batches",
+    "copies": "download snapshot import audit",
+    "data": "version build download",
+    "help": "help commands",
+}
+
+
 class Palette(ModalScreen[str | None]):
     AUTO_FOCUS = "Input"
-    BINDINGS = [("escape", "dismiss", "Close"), ("down", "browse", "Browse")]
+    BINDINGS = [
+        ("escape", "back", "Back"),
+        ("down", "browse", "Browse"),
+        ("slash", "search", "Search"),
+    ]
 
     @staticmethod
     def _choices(query: str = "") -> list[Option]:
@@ -44,21 +61,42 @@ class Palette(ModalScreen[str | None]):
         return [
             Option(resource_label(key, label), id=key)
             for key, label in ACTIONS.items()
-            if not needle or needle in label.casefold()
+            if all(term in f"{label.casefold()} {ALIASES.get(key, '')}" for term in needle.split())
         ]
 
     def compose(self) -> ComposeResult:
         self.items = OptionList(*self._choices(), id="commands")
         self.items.border_title = "Go to"
         yield self.items
-        search = Input(placeholder="Filter commands")
-        search.border_title = "Search"
-        yield search
+        self.search = Input(placeholder="Filter destinations", select_on_focus=False)
+        self.search.border_title = "Search"
+        yield self.search
         yield Static("Enter Open  Esc Back", id="keys")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         self.items.set_options(self._choices(event.value))
         self.items.highlighted = 0
+
+    def action_back(self) -> None:
+        if self.search.value:
+            self.search.value = ""
+            self.search.focus()
+        else:
+            self.dismiss()
+
+    def action_search(self) -> None:
+        self.search.focus()
+
+    def on_key(self, event: events.Key) -> None:
+        if (
+            self.items.has_focus
+            and event.is_printable
+            and event.character
+            and event.character != "/"
+        ):
+            self.search.focus()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
 
     def action_browse(self) -> None:
         self.items.focus()
@@ -75,6 +113,7 @@ class Shell(App[None]):
     ENABLE_COMMAND_PALETTE = False
     AUTO_FOCUS = "#home"
     BINDINGS = [
+        ("f1", "context_help", "Help"),
         ("f3", "data", "Game Data"),
         ("f4,ctrl+p", "palette", "Menu"),
         ("slash", "global_search", "Search all"),
@@ -139,7 +178,7 @@ class Shell(App[None]):
         self.context = header.context
         yield header
         self.home = OptionList(id="home", markup=False)
-        self.home.border_title = "Browse game data"
+        self.home.border_title = "Choose a destination"
         yield self.home
         self.recent = Static(id="recent")
         yield self.recent
@@ -154,7 +193,8 @@ class Shell(App[None]):
         self.search.border_title = "Search"
         yield self.search
         yield Static(
-            "↑↓ Browse  Enter Open  / Search all  F3 Game Data  F4 Menu  Ctrl+Q Quit", id="keys"
+            "↑↓ Browse  Enter Open  / Search all  F3 Game Data  F4 Menu  F1 Help  Ctrl+Q Quit",
+            id="keys",
         )
 
     def on_mount(self) -> None:
@@ -167,22 +207,27 @@ class Shell(App[None]):
         descriptions = {
             "gem": "Skills and support gems",
             "item": "Base types and requirements",
-            "unique": "Bundled snapshot",
+            "unique": "Included unique item database",
             "table": "Local rows and bundled schemas",
             "all": "Search across resources",
-            "wiki": "Compare pages and review changes",
+            "wiki": "Compare pages or save drafts",
+            "copies": "Download or import wiki pages",
+            "history": "Reopen comparisons and selections",
             "data": "Switch, download or verify builds",
             "settings": "Language and preferences",
             "help": "Command-line help",
         }
-        pos = self.home.highlighted or 0
+        pos = self.home.highlighted or 1
         options = []
         for key, label in ACTIONS.items():
+            section = {"gem": "Browse", "wiki": "Wiki", "data": "Manage"}.get(key)
+            if section:
+                options.append(Option(resource_label("", f"── {section} ──"), disabled=True))
             hint = descriptions[key]
             if key in ("gem", "item") and (not source.root or source.game != 2):
                 hint = "Requires local PoE 2 data"
-            elif key == "wiki" and not source.root:
-                hint = "Requires local game data"
+            elif key == "wiki" and source.game == 1:
+                hint = "Save local drafts and Lua modules"
             suffix = f" {hint}" if self.size.width >= 70 else ""
             options.append(Option(resource_label(key, f"{label:<23}", suffix), id=key))
         self.home.set_options(options)
@@ -239,6 +284,18 @@ class Shell(App[None]):
         if self.screen is self.home.screen:
             self.navigate("all")
 
+    def action_context_help(self) -> None:
+        if self.write_task or isinstance(self.screen, Pages):
+            return
+        text = getattr(self.screen, "help_text", None)
+        if not text:
+            text = (
+                "Browse: type a resource name on Home or use / to search all resources. F4 filters destinations. F3 selects a game folder or downloads a build from Home or a resource browser. Settings saves preferences with Ctrl+S.\n\n"
+                "Wiki tools: compare a topic against English wiki pages or generate local files. Live reads require internet, not a login. Offline copies store page text for later comparisons. Review history reopens comparisons. Publishing is always separate.\n\n"
+                "Use arrows to browse, Enter to choose, Esc to go back, Ctrl+Q to quit. The CLI reference lists commands without running them."
+            )
+        self.push_screen(Pages("Help", text))
+
     def action_data(self) -> None:
         if self.can_navigate():
             self.navigate("data")
@@ -257,15 +314,20 @@ class Shell(App[None]):
             self.push_screen(Manage(key == "settings"), self.managed)
             return
         source = self.session.source
-        if (key in ("gem", "item") and (not source.root or source.game != 2)) or (
-            key == "wiki" and not source.root
-        ):
-            self.pending_resource = key
-            self.notify(
-                "Select local game data first."
-                if key == "wiki"
-                else "Select local PoE 2 data first."
+        if key == "history":
+            self.push_screen(History())
+            return
+        if key == "copies":
+            self.push_screen(
+                WikiCopies(),
+                lambda path: (
+                    self.notify("Offline copy selected for comparisons.") if path else None
+                ),
             )
+            return
+        if key in ("gem", "item") and (not source.root or source.game != 2):
+            self.pending_resource = key
+            self.notify("Select local PoE 2 data first.")
             self.push_screen(Manage(), self.managed)
             return
         if key == "wiki":
@@ -285,11 +347,7 @@ class Shell(App[None]):
             self.gems.invalidate()
         self.update_home()
         pending, self.pending_resource = self.pending_resource, None
-        if (
-            pending
-            and self.session.source.root
-            and (pending == "wiki" or self.session.source.game == 2)
-        ):
+        if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
             return
         if isinstance(self.screen, Browser):

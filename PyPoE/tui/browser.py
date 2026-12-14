@@ -1,4 +1,4 @@
-"""One incremental browser for local resources and the bundled snapshot."""
+"""One incremental browser for local resources and the included unique item database."""
 
 from __future__ import annotations
 
@@ -94,6 +94,7 @@ class Report(ModalScreen[None]):
 
 
 class Browser(Screen[None]):
+    help_text = "Type to filter resource names. ↓ browses results, Enter opens details. / returns to search. F2 shows source details. Ctrl+S saves a new local file; it does not edit wiki pages. In details use Wikitext or JSON where available. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
     app: Shell
     AUTO_FOCUS = "#query"
     BINDINGS = [
@@ -102,7 +103,7 @@ class Browser(Screen[None]):
         ("up", "move(-1)", "Previous"),
         ("slash", "search", "Search"),
         ("f2", "diagnostics", "Diagnostics"),
-        ("f5", "draft", "Wiki draft"),
+        ("ctrl+t", "draft", "Wiki draft"),
         ("f6", "report", "Gem source"),
         ("f7", "wiki", "Open wiki"),
         ("f8", "toggle_card", "Switch preview"),
@@ -170,7 +171,11 @@ class Browser(Screen[None]):
         self.key = (self.source, self.kind)
         query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
         self.search.value = query
-        label = "PoE 2 · Bundled snapshot" if self.kind == "unique" else self.source.summary
+        label = (
+            "PoE 2 · Included unique item database"
+            if self.kind == "unique"
+            else self.source.summary
+        )
         self.heading.update(plain_text(label))
         self.search.placeholder = (
             "Find a bundled schema name"
@@ -326,6 +331,17 @@ class Browser(Screen[None]):
             self.matches.action_cursor_up()
         self.select_preview()
 
+    def on_key(self, event: events.Key) -> None:
+        if (
+            self.matches.has_focus
+            and event.is_printable
+            and event.character
+            and event.character != "/"
+        ):
+            self.search.focus()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
+
     def action_search(self) -> None:
         self.search.focus()
 
@@ -419,7 +435,7 @@ class Browser(Screen[None]):
         if not self.current:
             return
         kind, _ = self.current
-        extra = "←→ Row  " if self.table else "F5 Wikitext  " if self.draft else ""
+        extra = "←→ Row  " if self.table else "Ctrl+T Wikitext  " if self.draft else ""
         if kind == "gem" and self.source.build:
             extra += "F6 JSON  "
         if self.draft and not self.app.session.offline:
@@ -427,7 +443,7 @@ class Browser(Screen[None]):
             if self.picture is not None:
                 extra += "F8 Text  " if self.app.published else "F8 Card  "
         if self.ready:
-            extra += "Ctrl+S Export  " if self.table else "Ctrl+S Draft  "
+            extra += "Ctrl+S Save  "
         self.keys.update(extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
 
     def show_local(self) -> None:
@@ -583,7 +599,7 @@ class Browser(Screen[None]):
 
     def action_diagnostics(self) -> None:
         info = (
-            "Bundled PoE 2 snapshot"
+            "Included PoE 2 unique item database"
             if self.current and self.current[0] == "unique"
             else self.source.label
         )
@@ -610,7 +626,7 @@ class Browser(Screen[None]):
             return
         kind, name = self.current
         source = self.source
-        info = "Bundled snapshot" if kind == "unique" else source.label
+        info = "Included unique item database" if kind == "unique" else source.label
         spec = SaveSpec(
             RESOURCES[kind],
             plain_text(f"{name}\n{info}"),
@@ -656,6 +672,9 @@ class Browser(Screen[None]):
         if self.details.has_focus:
             self.matches.display = True
             self.matches.focus()
+        elif self.search.value:
+            self.search.value = ""
+            self.search.focus()
         else:
             self.remember()
             self.dismiss()

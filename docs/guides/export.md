@@ -68,7 +68,7 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
 **Home.** Choose Gems, Base items, Uniques or Tables with **↑↓** and
 **Enter**. Press **/** to search across resources. **F4** or **Ctrl+P**
 opens a searchable menu. Press a number on Home to reopen a recent resource.
-The separate CLI reference shows commands without
+**F1** gives contextual help. The separate CLI reference shows commands without
 running them. **Esc** goes back and **Ctrl+Q** quits.
 
 **Search and preview.** Start typing to filter. Use **↓** to focus the
@@ -77,8 +77,8 @@ return to the query. On wide terminals the preview appears beside the list.
 Changing resources preserves the last search and selection for each source
 in this session. **F2** shows the source, CLI commands and diagnostics.
 
-- Uniques use the bundled PoE 2 snapshot. Gems and base items use local PoE 2
-  files. Paste an exact `Metadata/…` ID to select by ID. **F5** shows the
+- Uniques use the included PoE 2 unique item database. Gems and base items use local PoE 2
+  files. Paste an exact `Metadata/…` ID to select by ID. **Ctrl+T** shows the
   local draft wikitext. **F6** on a gem opens its source JSON (up to 4 MiB;
   **←→** changes pages). Gem details require a known build and a local index.
 - **Illustrated cards.** On Sixel or Kitty graphics terminals, active gems use
@@ -135,10 +135,11 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Use **F3** to choose a local build. Open **Wiki updates**, press **/** and
-type an action such as `export passive`. Press **Enter** to open it.
-Check the build, language and source folder. Press **F2** to read long
-paths in full. When several formats are available, press **F6** to switch between them.
+Use **F3** to choose a local build. Open **Wiki tools → Save local drafts**
+and choose a topic. For modules and game tables use **Advanced**. You can
+also type a search like `draft passive` in Wiki tools. Check the build and
+language. **F2** shows full paths. Select **Format** and press **Enter**
+to switch formats where available.
 
 | PoE 2 topic | Files | CLI release topic |
 | --- | --- | --- |
@@ -151,12 +152,12 @@ paths in full. When several formats are available, press **F6** to switch betwee
 | Lua modules | One or more Lua drafts per named exporter | `module` |
 | Game tables | Lua catalog, data pages and `tables.json` | `data` |
 
-Accept the suggested new folder or type another name, then press **F5**.
+Accept the suggested new folder or select **New folder** to change it, then press **F5**.
 The browser shows where it saved the files and any errors. For gems and
 game tables, press **F2** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
-To [compare against the wiki](release.md#review-a-release), choose **Preview**
+To [compare against the wiki](release.md#review-a-release), choose **Compare with wiki**
 for the same topic.
 
 ## Search and save
@@ -258,7 +259,7 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   and `absent` for schema tables missing from this client. For a readable table,
   `unindexed` maps duplicate keys to zero-based row numbers. The empty key
   lists rows without an ID. Use `row=` with the same build to inspect those rows.
-- In **Wiki updates**, select a named Lua module or **Export game tables** from
+- In **Wiki tools → Advanced**, select a named Lua module or **Save game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.
   The PoE 1 base item action passes `--exclude-gems`.

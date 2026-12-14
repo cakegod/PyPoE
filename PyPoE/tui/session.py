@@ -108,6 +108,8 @@ class Session:
     def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
         self.path = path
         self.offline = offline
+        self.wiki_copy: Path | None = None
+        self.reports = Path("releases").absolute()
         self.source = Source()
         self.warning = ""
         self.names: dict[tuple[Source, str], list[str]] = {}

@@ -123,8 +123,12 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("f4")
             await pilot.resize_terminal(50, 16)
             await pilot.press("escape")
+            assert not app.screen.search.value
+            await pilot.press("escape")
             assert app.details.has_focus and "Chosen" in _visible(app)
-            await pilot.press("f4", "enter", "home", "enter", "enter")
+            await pilot.press(
+                "f4", *("table" if table else "unique"), "enter", "home", "enter", "enter"
+            )
             assert app.search_box.has_focus and app.search_box.value == "q"
             await pilot.press("f4", "enter", "down", "enter", "enter")
             assert app.details.has_focus and app.matches.highlighted == 1

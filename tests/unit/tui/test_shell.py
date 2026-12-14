@@ -119,7 +119,7 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
             await p.press("right")
             assert app.screen.index == 1
-            await p.press("escape", "f5")
+            await p.press("escape", "ctrl+t")
             assert "{{Item" in app.screen._text
             await p.press("escape", "ctrl+s")
             target = tmp_path / "draft.wiki"
@@ -129,10 +129,12 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             await p.press("ctrl+s")
             assert calls[-1][1] and target.read_text() == "draft"
             await p.press("escape", "escape", "escape")
+            assert not browser.search.value and browser.search.has_focus
+            await p.press("escape")
             assert app.home.has_focus
             await p.press("enter")
             await settle(app, p)
-            assert app.screen.search.value == "nova"
+            assert not app.screen.search.value
             assert sum(argv[1] == "find" for argv, _ in calls) == 1
 
     asyncio.run(exercise())
@@ -331,7 +333,7 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
             assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
             assert not view.picture.display and view.body.display
             assert "Draft:" in str(view.status.content)
-            await pilot.press("f8", "f5")
+            await pilot.press("f8", "ctrl+t")
             assert titles == ["Ice Nova"] and "{{Item" in app.screen._text
             await pilot.press("escape", "escape", "slash", "x")
             assert not view.picture.display and view.picture.image is None

@@ -83,6 +83,8 @@ def test_keyboard_browsing_returns_one_view_request_only(browser, size):
             await pilot.press("enter", "enter", "enter")
             assert "No view in this session" in str(other.note.content)
             await pilot.press("escape", "escape")
+            assert not other.search.value
+            await pilot.press("escape")
             assert outcomes == [ui.TaskChoice("unique-export", "draft"), None]
 
     asyncio.run(exercise())

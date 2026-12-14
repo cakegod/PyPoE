@@ -88,14 +88,19 @@ TASKS = (
         "Find unique items",
         "Search current PoE 2 names and aliases without a game install.",
         (
-            Mode("bundled", "Search the included snapshot.", Effect.LOCAL_READ, Capability.NATIVE),
-            Mode("snapshot", "Search another local snapshot.", Effect.LOCAL_READ),
+            Mode(
+                "bundled",
+                "Search the included unique item database.",
+                Effect.LOCAL_READ,
+                Capability.NATIVE,
+            ),
+            Mode("snapshot", "Search another local unique item database.", Effect.LOCAL_READ),
         ),
     ),
     Task(
         ("unique", "export"),
         "Export unique items",
-        "Make wikitext drafts from a PoE 2 unique item snapshot.",
+        "Make wikitext drafts from a PoE 2 unique item database.",
         (
             Mode("draft", "Preview one bundled draft.", Effect.LOCAL_READ, Capability.NATIVE),
             Mode(
@@ -104,7 +109,7 @@ TASKS = (
                 Effect.LOCAL_WRITE,
                 Capability.NATIVE,
             ),
-            Mode("print", "Print other selections, snapshots or Lua.", Effect.LOCAL_READ),
+            Mode("print", "Print other selections, databases or Lua.", Effect.LOCAL_READ),
             Mode("files", "Save other exports to a file or folder.", Effect.LOCAL_WRITE),
         ),
     ),
@@ -245,7 +250,7 @@ TASKS = (
         "Audit wiki pages",
         "Find missing fields, requested pages and editor notes.",
         (
-            Mode("snapshot", "Save reports from a local snapshot.", Effect.LOCAL_WRITE),
+            Mode("snapshot", "Save reports from an offline wiki copy.", Effect.LOCAL_WRITE),
             Mode("live", "Read live pages and save reports and a cache.", Effect.REMOTE_SAVE),
         ),
     ),
@@ -278,7 +283,7 @@ TASKS = (
         "Preview a release",
         "Save comparison reports, not an approval plan.",
         (
-            Mode("snapshot", "Compare with a saved wiki snapshot.", Effect.LOCAL_WRITE),
+            Mode("snapshot", "Compare with an offline wiki copy.", Effect.LOCAL_WRITE),
             Mode(
                 "live",
                 "Compare live pages. Editor to-do scans also update the shared wiki cache.",

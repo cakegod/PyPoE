@@ -1,4 +1,4 @@
-"""Typed, shell-independent requests for the offline CLI workflows.
+"""Typed, shell-independent requests for PyPoE commands.
 
 Building a request does not read settings, access a snapshot, or run the task.
 """
@@ -90,6 +90,88 @@ def _game(game: int) -> str:
     if type(game) is not int or game not in (1, 2):
         raise ValueError("Choose game 1 or 2.")
     return str(game)
+
+
+def _local_path(value: str | Path, label: str) -> Path:
+    if (
+        not isinstance(value, (str, Path))
+        or not str(value).strip()
+        or "://" in str(value)
+        or not is_local_literal(str(value))
+        or str(value) == "-"
+    ):
+        raise ValueError(f"Choose a local {label}.")
+    try:
+        return Path(value).expanduser().absolute()
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ReleasePreview:
+    """An exact report location, known before the command starts."""
+
+    argv: tuple[str, ...]
+    directory: Path
+
+    @property
+    def report(self) -> Path:
+        return self.directory / "report.json"
+
+
+def release_preview(
+    topic: str,
+    *,
+    patch: str,
+    data_dir: str | Path,
+    state_dir: str | Path,
+    snapshot: str | Path | None = None,
+    live: bool = False,
+    game: int = 2,
+    create: bool = False,
+) -> ReleasePreview:
+    """Compare one topic against a snapshot or an explicitly requested live read."""
+    from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
+
+    if _game(game) != "2":
+        raise ValueError("Release previews are only available for PoE 2.")
+    if not isinstance(topic, str) or topic not in TOPICS:
+        raise ValueError("Choose one release topic.")
+    if not isinstance(patch, str):
+        raise ValueError("Choose an exact patch.")
+    PatchVersion(patch)
+    if type(live) is not bool or live == (snapshot is not None):
+        raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
+    if type(create) is not bool:
+        raise ValueError("Choose whether to include new pages.")
+    root = _local_path(data_dir, "game directory")
+    state = _local_path(state_dir, "state directory")
+    mode = (
+        ("--live",)
+        if snapshot is None
+        else ("--offline", "--wiki-snapshot", str(_local_path(snapshot, "wiki snapshot")))
+    )
+    name = new_run_name()
+    return ReleasePreview(
+        (
+            "release",
+            "preview",
+            *mode,
+            "--topic",
+            topic,
+            "--patch",
+            patch,
+            "--data-dir",
+            str(root),
+            "--state-dir",
+            str(state),
+            "--run-id",
+            name,
+            *(("--create",) if create else ()),
+        ),
+        state / patch / name,
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,6 +10,7 @@ from typing import TextIO
 
 from PyPoE import __version__
 from PyPoE.support.atomic import atomic_output
+from PyPoE.wiki.poe2.publishing.release import new_run_name, run_name
 from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
@@ -45,17 +46,24 @@ def _append(stream: TextIO, row: dict) -> None:
 class ReleaseLog(ExitStack):
     """Plans never contain credentials. Store old revisions before sending edits."""
 
-    def __init__(self, root: Path, build: str, publish: bool) -> None:
+    def __init__(self, root: Path, build: str, publish: bool, *, run_id: str | None = None) -> None:
         super().__init__()
         self.build = build
         self.publish = publish
-        self.directory = root / build / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
-        self.directory.mkdir(parents=True)
+        name = new_run_name() if run_id is None else run_name(run_id)
+        self.directory = root / build / name
+        try:
+            self.directory.mkdir(parents=True)
+        except FileExistsError:
+            raise ValueError(
+                f"Run already exists: {self.directory}. Choose a new --run-id."
+            ) from None
         self.baseline = self.enter_context(closing(Baseline(root, build, publish)))
         self.counts: dict[str, Counter[str]] = defaultdict(Counter)
         self.metadata: dict[str, object] = {
             "wiki": API_URL,
             "build": build,
+            "run_id": name,
             "pypoe_version": __version__,
             "mode": "publish" if publish else "preview",
             "counts": self.counts,
@@ -151,6 +159,8 @@ class ReleaseLog(ExitStack):
             )
 
     def finish(self, completed: bool) -> int:
+        for stream in (self.coverage, self.todos, self.plan):
+            stream.flush()
         self.metadata["completed"] = completed
         self.metadata["finished"] = datetime.now(UTC).isoformat()
         with atomic_output(self.directory / "report.json") as path:

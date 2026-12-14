@@ -53,6 +53,13 @@ and `plan.jsonl` for before and after text. These files record the comparison.
 `plan.jsonl`. Use the saved-plan workflow above when you need approval of
 specific base-item changes.
 
+Each preview gets its own folder under `releases/BUILD/`. To pick the name
+in advance, add `--run-id gem-review`. That run's summary will be
+`releases/BUILD/gem-review/report.json`, even if the comparison stops early.
+Choose a new name for each run. PyPoE refuses to replace an earlier review.
+Use `completed`, the command's exit status and the problems in `todos.jsonl`
+together. A completed comparison still needs an editor to review it.
+
 - Repeat `--topic` to narrow the comparison. A preview defaults to all topics;
   publishing requires at least one topic or explicit `--all`. `--create` includes
   new articles and the first table catalog. Updating an existing catalog can

@@ -104,6 +104,9 @@ def project_gems(
                     if key in variants:
                         raise ValueError(f"Ambiguous source variant {key}")
                     variants[key] = (gem, variant)
+            # Scope source evidence to this base. Different variants can have
+            # the same granted effect or use different subsets of its stats.
+            args.section_sources = {}
             pages = command.build(source, args, [base])
             rendered = []
             if not pages:
@@ -145,7 +148,11 @@ def project_gems(
                     seen.add(variant_id)
                     internal = internal_reason(variant)
                     decoded = decode_gem(arguments)
-                    findings.extend(variant_findings(source, decoded, gem, variant))
+                    findings.extend(
+                        variant_findings(
+                            source, decoded, gem, variant, args.section_sources.get(variant_id, {})
+                        )
+                    )
                 identity_key = (metadata, variant_id)
                 if identity_key in text_by_variant:
                     raise ValueError(f"Duplicate export {identity_key}")

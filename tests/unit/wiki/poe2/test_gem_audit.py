@@ -17,6 +17,65 @@ def row(**fields: object) -> DatRecord:
     return cast(DatRecord, fields)
 
 
+def test_shared_lines_must_belong_to_distinct_named_source_blocks():
+    fields = {
+        "skill_section1_name": "Projectile",
+        "skill_section1_text": "Deals 10 damage\nKnocks Back",
+        "skill_section2_name": "Explosion",
+        "skill_section2_text": "Deals 10 damage\nRadius 2 metres",
+    }
+    source = {"hit": "Deals 10 damage<br>Knocks Back", "area": "Deals 10 damage<br>Radius 2 metres"}
+
+    def check(data, evidence):
+        return list(checks._section_findings(data, {}, {}, evidence, primary=None))
+
+    assert check(fields, source) == []
+    for changed in (
+        {"skill_section2_name": "projectile"},
+        {"skill_section1_name": ""},
+        {"skill_section1_text": fields["skill_section2_text"]},
+        {"skill_section2_text": "Deals 10 damage\nRadius 3 metres"},
+    ):
+        assert check(fields | changed, source)[0]["check"] == "repeated_section_lines"
+    assert check(fields, {"hit": source["hit"]})[0]["lines"] == ["Deals 10 damage"]
+
+
+def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners():
+    class Owner(dict):
+        __hash__ = object.__hash__
+
+    silent = Owner(
+        ImplicitStats=[row(Id="is_hazard", IsPublic=False)],
+        ConstantStats=[],
+        ConstantStatsValues=[],
+    )
+    owners = cast(dict[str, DatRecord], {"trigger": silent, "spawn": Owner(), "burst": Owner()})
+    levels = {silent: [row(FloatStats=[], AdditionalStats=[])]}
+    text = {"trigger": "", "spawn": "Duration 2", "burst": "Damage 40<br>Radius 2"}
+    fields = {"skill_section1_text": "Duration 2\nDamage 40\nRadius 2"}
+
+    def check(evidence):
+        return list(
+            checks._section_findings(fields, owners, levels, evidence, primary=owners["trigger"])
+        )
+
+    assert check(text) == []
+    assert check(text | {"burst": "Damage 4"})[0]["unaccounted_owners"] == ["burst"]
+    assert check({"spawn": "Duration 2"})[0]["unaccounted_owners"] == ["burst", "trigger"]
+    silent["ImplicitStats"] = [row(Id="public_bonus", IsPublic=True)]
+    assert check(text)[0]["unaccounted_owners"] == ["trigger"]
+    silent.update(
+        ImplicitStats=[],
+        ConstantStats=[row(Id="active_skill_base_area_of_effect_radius")],
+        ConstantStatsValues=[30],
+    )
+    assert check(text)[0]["unaccounted_owners"] == ["trigger"]
+    silent.update(ConstantStats=[], ConstantStatsValues=[])
+    levels[silent] = [row(FloatStats=[row(Id="bonus")], AdditionalStats=[])]
+    assert check(text)[0]["unaccounted_owners"] == ["trigger"]
+    assert check(text | {"trigger": "Duration 2"}) == []
+
+
 def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
     class Base(dict):
         rowid = 12

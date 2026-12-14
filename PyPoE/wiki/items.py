@@ -51,7 +51,8 @@ class ItemTables:
                 if missing != "ignore":
                     if (issues := getattr(parser, "page_issues", None)) is not None:
                         issues.append(f"No matching {table} record")
-                    warnings.warn(f'Missing {table} info for "{item["Name"]}"')
+                    else:
+                        warnings.warn(f'Missing {table} info for "{item["Name"]}"')
                 return missing != "skip"
 
             if self.single and not isinstance(matches, DatRecord):

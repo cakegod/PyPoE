@@ -252,11 +252,12 @@ class ParserPrimitives:
                 self.page_issues.append(
                     "Missing translation for " + ", ".join(k for k, _ in missing)
                 )
-            warnings.warn(
-                f"Mod {mod_id}: Missing translations for ids {[key for key, _ in missing]}"
-                f" and values {[value for _, value in missing]}",
-                MissingIdentifierWarning,
-            )
+            else:
+                warnings.warn(
+                    f"Mod {mod_id}: Missing translations for ids {[key for key, _ in missing]}"
+                    f" and values {[value for _, value in missing]}",
+                    MissingIdentifierWarning,
+                )
         return [line.replace("\n", "<br>") for line in lines]
 
     def _image_init(self, parsed_args: BuilderOptions) -> None:

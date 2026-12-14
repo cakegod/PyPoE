@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.cli.arguments import write_output
+from PyPoE.cli.arguments import new_directory, write_output
 from PyPoE.support.atomic import atomic_output
 
 
@@ -41,3 +41,21 @@ def test_late_render_failure_never_publishes_partial_text(tmp_path, capsys):
     assert target.read_text(encoding="utf-8") == "Old export"
     assert list(tmp_path.iterdir()) == [target]
     assert not capsys.readouterr().out
+
+
+def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(tmp_path):
+    destination = tmp_path / "drafts"
+    with pytest.raises(ValueError, match="incomplete"), new_directory(destination) as folder:
+        _interrupted_write(folder / "first.wiki")
+    assert not list(tmp_path.iterdir())
+
+    def competing_save(folder):
+        (folder / "first.wiki").write_text("new draft")
+        assert not destination.exists()
+        destination.mkdir()
+        (destination / "first.wiki").write_text("editor notes")
+
+    with pytest.raises(ValueError, match="already exists"), new_directory(destination) as folder:
+        competing_save(folder)
+    assert (destination / "first.wiki").read_text() == "editor notes"
+    assert list(tmp_path.iterdir()) == [destination]

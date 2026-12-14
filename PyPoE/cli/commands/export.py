@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 from collections.abc import Generator, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -14,15 +14,15 @@ from PyPoE.cli.arguments import (
     UsageError,
     add_destination,
     file_or_stdout,
+    new_directory,
     output_directory,
     page_filename,
-    text_output,
     write_output,
 )
 from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, read_language
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.diagnostics import console
+from PyPoE.support.diagnostics import console, quiet_mode
 
 if TYPE_CHECKING:
     from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
@@ -472,15 +472,15 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     return BuilderCommand(cls, getattr(cls, action))
 
 
-def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, str]]:
+def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, str, str]]:
     from PyPoE.wiki.poe2.page_results import PageResult
 
     for page in pages:
         if isinstance(page, PageResult):
-            yield page.out_file, page.render()
+            yield page.out_file, page.render(), page.hold
         else:
             text = page["text"]
-            yield page["out_file"], text() if callable(text) else text
+            yield page["out_file"], text() if callable(text) else text, ""
 
 
 def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
@@ -565,7 +565,9 @@ def _pages(args: argparse.Namespace) -> int:
             source = command.open(workspace, args, data_context=context)
         else:
             source = command.open(workspace, args)
-        pages = command.build(source, args)
+        summarize = split and args.exclude_gems and args.all and not args.debug
+        with quiet_mode() if summarize else nullcontext():
+            pages = command.build(source, args)
         if not pages:
             if args.exclude_gems:
                 raise ValueError(
@@ -578,30 +580,35 @@ def _pages(args: argparse.Namespace) -> int:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         if target and (target.exists() or target.is_symlink()):
             raise ValueError(f"{target} already exists. Choose a new destination.")
-        rendered = list(_render(pages))
-        files = {}
         if split:
-            for index, (filename, text) in enumerate(rendered, 1):
+            files = {}
+            review = 0
+            for index, (filename, text, hold) in enumerate(_render(pages), 1):
                 name = page_filename(filename, f"page-{index}.wiki")
                 if lua_records:
-                    name = (name.removesuffix(".wiki").removesuffix(".txt")) + ".lua"
+                    name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
+                if hold:
+                    path = Path(name)
+                    name = f"{path.stem} - review{path.suffix}"
+                    review += 1
                 key = name.casefold()
                 if key in files:
-                    raise ValueError(f"Multiple pages map to {name!r}; export them separately")
-                # Render and check every final filename before creating the directory.
-                files[key] = (args.output_dir / name, text)
-    if split:
-        args.output_dir.mkdir(parents=True, exist_ok=False)
-        try:
-            for target, text in files.values():
-                with text_output(target, overwrite=False) as stream:
-                    stream.write(text)
-        except (OSError, ValueError, KeyboardInterrupt):
-            from PyPoE.support.diagnostics import Msg
-
-            console(f"Export incomplete. Check files in {args.output_dir}.", msg=Msg.error)
-            raise
-        console(f"Saved {len(files)} {'file' if len(files) == 1 else 'files'} in {args.output_dir}")
-    else:
-        write_output((text.rstrip("\n") for _, text in rendered), target, overwrite=False)
+                    raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
+                files[key] = (name, text)
+        else:
+            rendered = [text.rstrip("\n") for _, text, _ in _render(pages)]
+    if not split:
+        write_output(rendered, target, overwrite=False)
+        return 0
+    with new_directory(args.output_dir) as folder:
+        for name, text in files.values():
+            with (folder / name).open("x", encoding="utf-8") as stream:
+                stream.write(text)
+    console(f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}")
+    if review:
+        console(f"Check the {review:,} files marked 'review' for incomplete data.")
+    if skipped := getattr(pages, "skipped", ()):
+        console(f"Skipped {len(skipped):,} unsupported records.")
+        for title, reason in skipped:
+            console(f"  {title} · {reason}")
     return 0

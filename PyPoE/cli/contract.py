@@ -122,13 +122,17 @@ def bulk_export(
     data_dir: str | Path,
     output_dir: str | Path,
     language: str,
+    format: str = "wikitext",
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison."""
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
 
-    if _game(game) != "2" or topic != "gem":
+    if _game(game) != "2" or topic not in ("item", "gem"):
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
+    formats = ("wikitext",) if topic == "gem" else ("wikitext", "lua")
+    if format not in formats:
+        raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
     if not isinstance(patch, str):
         raise ValueError("Choose an exact patch.")
     PatchVersion(patch)
@@ -140,6 +144,7 @@ def bulk_export(
             "export",
             "--offline",
             "--all",
+            *(("--game", str(game), "--format", format) if topic == "item" else ()),
             "--patch",
             patch,
             "--data-dir",

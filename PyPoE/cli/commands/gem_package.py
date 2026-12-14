@@ -10,6 +10,7 @@ from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
     add_destination,
     file_or_stdout,
+    new_directory,
     nonblank,
     output_directory,
     page_filename,
@@ -80,15 +81,15 @@ def build_gem_drafts(command: BuilderCommand, source, args: argparse.Namespace):
 def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
     from PyPoE.cli.release_inventory import build_inventory
 
-    output.mkdir(parents=True)
-    inventory = build_inventory(context, {"gems"}, output, digest, debug)
-    pages = inventory.pages["gems"]
-    for index, page in enumerate(pages, 1):
-        # Display names repeat even when the underlying variants are distinct.
-        name = page_filename(page.title, "Gem")[:55].rstrip(" .")
-        flag = " - review" if page.hold else ""
-        with (output / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
-            file.write(page.text.rstrip() + "\n")
+    with new_directory(output) as folder:
+        inventory = build_inventory(context, {"gems"}, folder, digest, debug)
+        pages = inventory.pages["gems"]
+        for index, page in enumerate(pages, 1):
+            # Display names repeat even when the underlying variants are distinct.
+            name = page_filename(page.title, "Gem")[:55].rstrip(" .")
+            flag = " - review" if page.hold else ""
+            with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
+                file.write(page.text.rstrip() + "\n")
     console(f"Saved {len(pages):,} gem drafts in {output}. Check gems.json before publishing.")
     if inventory.failures or not pages:
         console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")

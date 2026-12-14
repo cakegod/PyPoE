@@ -1,11 +1,15 @@
+import json
 from argparse import Namespace
+from dataclasses import asdict
 
 import pytest
 
+from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
+from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
@@ -13,6 +17,7 @@ from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.builders import release_jobs
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 
 class ItemRow(dict):
@@ -296,13 +301,60 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert "FourRing13b" in draft and "FourRing13a" not in draft
     # Each choice can be saved locally, without making it an automatic wiki title.
     source, args = release_jobs()[0].open(item_data, exclude_gems=True)
-    with pytest.warns(UserWarning, match="Missing QuestItems"):
-        records = source.by_rowid(args)
+    records = source.by_rowid(args)
     assert [p.draft_name for p in records] == names
     assert all(not p.candidates for p in records)
     assert records.skipped[0][0] == "Lost Key" and "QuestItem" in records.skipped[0][1]
     assert main_cli(["item", "export", "--all", *options]) == 0
     assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
+
+
+def test_bulk_and_release_use_the_same_local_ring_variants(
+    tmp_path, monkeypatch, item_context, exporter_cli
+):
+    items = [item_row("Two-Stone Ring", code, "Ring", rowid=i) for i, code in enumerate("abc")]
+    for item in items:
+        item["Id"] = "Metadata/Items/Rings/FourRing13" + item["Id"][-1]
+    build = "1.0.0.2.8"
+    source = item_context(*items, patch=build)
+    source.rr["BaseItemTypes.dat"] = source.rr["BaseItemTypes.dat64"]
+    monkeypatch.setattr(parser, "DataContext", lambda *_: source)
+    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
+
+    for fmt in ("wikitext", "lua"):
+        job = bulk_export(
+            "item",
+            game=2,
+            data_dir=tmp_path,
+            patch=build,
+            language="English",
+            output_dir=tmp_path / fmt,
+            format=fmt,
+        )
+        result = exporter_cli(*job.argv)
+        assert not result.returncode, result.stderr
+        assert len(list(job.directory.iterdir())) == 3
+        assert exporter_cli(*job.argv).returncode
+    draft = (tmp_path / "wikitext" / "item_Two-Stone Ring (Fire and Cold).txt").read_text()
+    assert items[0]["Id"] in draft and "Fire and Cold" not in draft
+    assert (
+        (tmp_path / "lua" / "item_Two-Stone Ring (Fire and Cold).lua")
+        .read_text()
+        .startswith("return ")
+    )
+    expected = draft + "\nThe editor wrote this."
+    old = expected.replace("drop_level = 14", "drop_level = 12")
+    current = Snapshot("Old Ring", 1, 23, old, "now")
+    snapshot = tmp_path / "offline.jsonl"
+    snapshot.write_text(json.dumps(asdict(current)) + "\n")
+    job = release_preview(
+        "item", data_dir=tmp_path, patch=build, snapshot=snapshot, state_dir=tmp_path, create=True
+    )
+    result = exporter_cli(*job.argv)
+    assert not result.returncode, result.stderr
+    assert json.loads(job.report.read_bytes())["counts"]["items"] == {"review": 2, "update": 1}
+    change = json.loads((job.directory / "plan.jsonl").read_bytes())
+    assert change["title"] == "Old Ring" and change["after"] == expected
 
 
 def test_retired_pinnacle_keys_do_not_hide_current_fragments(

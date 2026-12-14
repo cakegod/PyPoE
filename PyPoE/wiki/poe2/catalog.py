@@ -57,6 +57,7 @@ class Catalog:
     tables: dict[str, Dataset] = field(default_factory=dict)
     shards: dict[str, Path] = field(default_factory=dict)
     failures: set[str] = field(default_factory=set)
+    unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict)
 
     def store(self, body: str) -> str:
         text = "return " + body
@@ -109,16 +110,26 @@ class Catalog:
         }
         rows = []
         ids: dict[str, int] = {}
+        unindexed: dict[str, list[int]] = {}
         col = fields.index(key) if key else None
         for number, row in enumerate(table.table_data, 1):
             values = list(row)
             if len(values) != len(fields):
                 raise ValueError(f"Unexpected field count in row {number - 1}")
             rows.append(literal(values))
-            if col is not None and isinstance(values[col], (str, int)) and values[col] != "":
-                value = str(values[col])
-                # Ambiguous identifiers remain queryable by exact, build-scoped row.
-                ids[value] = 0 if value in ids else number
+            if col is None:
+                continue
+            key_value = values[col]
+            if not isinstance(key_value, (str, int)) or key_value == "":
+                unindexed.setdefault("", []).append(number - 1)
+                continue
+            value = str(key_value)
+            if value in ids:
+                # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
+                unindexed.setdefault(value, [ids[value] - 1]).append(number - 1)
+                ids[value] = 0
+            else:
+                ids[value] = number
         inline = ""
         if sum(map(len, rows)) < self.page_bytes:
             header = literal(directory)[:-1]
@@ -134,11 +145,13 @@ class Catalog:
             digest = self.store(literal(directory))
         dataset = Dataset(name, digest, table.table_rows, key, self.build)
         self.tables[name] = dataset
+        if unindexed:
+            self.unindexed[name] = unindexed
         return dataset
 
     def manifest(self, previous: Mapping[str, Dataset] | None = None) -> str:
         # Keep the last readable version of a failed table, labelled with its own build.
-        tables = {k: v for k, v in (previous or {}).items() if k in self.failures}
+        tables = self.retained(previous or {})
         tables.update(self.tables)
         rows = [f"return {{format={FORMAT},build={literal(self.build)},tables={{"]
         for name, dataset in sorted(tables.items()):
@@ -151,8 +164,17 @@ class Catalog:
         body = "\n".join(rows)
         return "-- PyPoE " + content_digest(body) + "\n" + body
 
+    def retained(self, previous: Mapping[str, Dataset]) -> dict[str, Dataset]:
+        """Unknown tables come from the case-folded bundle index, without schema casing."""
+        failed = {name.casefold() for name in self.failures}
+        return {name: data for name, data in previous.items() if name.casefold() in failed}
 
-_ENTRY = re.compile(r'\["(\w+)"\]=\{"([a-f0-9]{64})",(\d+),"(\w*)","([0-9.]+)"\},')
+
+_VERSION = r"[0-9]+(?:\.[0-9]+)+"
+_HEADER = re.compile(rf'return \{{format={FORMAT},build="{_VERSION}",tables=\{{')
+_ENTRY = re.compile(
+    r'\["([a-zA-Z0-9_]+)"\]=\{"([a-f0-9]{64})",([0-9]+),"(\w*)","(' + _VERSION + r')"\},'
+)
 
 
 def read_manifest(text: str) -> dict[str, Dataset]:
@@ -162,15 +184,19 @@ def read_manifest(text: str) -> dict[str, Dataset]:
     if (
         marker != "-- PyPoE " + content_digest(body)
         or not lines
-        or not lines[0].startswith(f"return {{format={FORMAT},")
+        or not _HEADER.fullmatch(lines[0])
         or lines[-1] != "}}"
     ):
         raise ValueError("Existing catalog is edited or uses a different reader format")
     result = {}
+    seen = set()
     for line in lines[1:-1]:
         match = _ENTRY.fullmatch(line)
         if not match:
             raise ValueError("Unrecognized table entry in existing catalog")
         name, digest, count, key, build = match.groups()
+        if name.casefold() in seen:
+            raise ValueError(f"Duplicate table entry in existing catalog: {name}")
+        seen.add(name.casefold())
         result[name] = Dataset(name, digest, int(count), key, build)
     return result

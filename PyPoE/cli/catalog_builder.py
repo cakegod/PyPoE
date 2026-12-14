@@ -38,6 +38,8 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
             )
             row["fields"] = list(table.specification.fields)
             row.update(asdict(catalog.add(name, table)))
+            if name in catalog.unindexed:
+                row["unindexed"] = catalog.unindexed[name]
             row["status"] = "ready"
             del table
         except Exception as exc:

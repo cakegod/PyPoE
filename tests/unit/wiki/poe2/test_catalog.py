@@ -87,10 +87,32 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path):
     old = read_manifest(first.manifest())
     assert old == first.tables
     second = Catalog(tmp_path, "1.1")
-    second.failures.add("Records")
+    second.failures.add("records")
     assert read_manifest(second.manifest(old))["Records"].build == "1.0"
     with pytest.raises(ValueError, match="edited"):
         read_manifest(first.manifest() + " -- changed")
+
+
+def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(tmp_path):
+    catalog = Catalog(tmp_path, "1.0")
+    data = table([Field(name="Id", type="ref|string")], [["dup"], [""], ["dup"], [None], ["dup"]])
+    entry = catalog.add("Lookup", data)
+    assert catalog.unindexed == {"Lookup": {"dup": [0, 2, 4], "": [1, 3]}}
+    assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
+
+
+def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path):
+    catalog = Catalog(tmp_path, "1.0")
+    catalog.add("Records", records())
+    _, header, entry, end = catalog.manifest().splitlines()
+    for lines in (
+        [header, entry, entry.replace("Records", "records"), end],
+        [header.replace("tables=", "custom="), entry, end],
+        [header, entry.replace('"1.0"', '"1..0"'), end],
+    ):
+        body = "\n".join(lines)
+        with pytest.raises(ValueError, match="catalog"):
+            read_manifest(f"-- PyPoE {content_digest(body)}\n{body}")
 
 
 def test_lua_literals_are_data_and_large_ids_are_exact():

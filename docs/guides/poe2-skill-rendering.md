@@ -33,6 +33,15 @@ primary skill. The report retains them with a reason and the release planner
 leaves them out. A passing check cannot establish obtainability,
 translation quality, artwork or the contents of a live article.
 
+For multi-effect skills, the audit compares each block against its own source
+stat set before the client display order combines or hides duplicate blocks.
+Distinct named effects can share a line such as damage conversion. Identical
+blocks, ambiguous headings or lines without a matching source still need
+review. When a stat set has no visible section, check `unaccounted_owners`
+in the finding against the client. A trigger flag or movement control may
+have no tooltip. Keep unresolved numeric effects and untranslated labels
+out of the release until the client text is confirmed.
+
 Keep the complete, error-free report as `reviewed.json`. Filter a copy for
 review: dropping a record from the baseline can hide a removal. The command
 rejects reports whose status counts disagree with their records. Download

@@ -50,6 +50,38 @@ def test_pinned_gem_release(client, tmp_path):
     assert stats["skill_id"] == "LightningArrowPlayer"
     assert "Lightning" in stats["skill_section1_text"]
 
+    by_name = {r["name"]: r for r in records}
+    for name in (
+        "Ice Nova",
+        "Living Lightning I",
+        "Shadow Illusion",
+        "Coiling Bolts",
+        "Spear Throw",
+    ):
+        assert by_name[name]["status"] == "checked"
+    assert by_name["Hoarfrost"]["status"] == "review"
+    assert by_name["Elemental Siphon"]["findings"][0]["unaccounted_owners"] == [
+        "ElementalSiphonColdPlayer",
+        "ElementalSiphonFirePlayer",
+        "ElementalSiphonLightningPlayer",
+    ]
+    pulses = by_name["Electromagnetism"]["fields"]
+    assert [pulses[f"skill_section{i}_name"] for i in range(2, 6)] == [
+        "Pulse (Spell)",
+        "Final Pulse (Spell)",
+        "Pulse (Attack)",
+        "Final Pulse (Attack)",
+    ]
+    assert (
+        by_name["Malignant Growth"]["fields"]["skill_section2_name"] == "Malignant Growth (Spell)"
+    )
+    assert by_name["Catalysing Elements"]["fields"]["skill_section7_name"] == "Fire (Attack)"
+    forge = by_name["Forge of the Molten One"]["fields"]
+    assert "Gain Redblade-Forged" in forge["skill_section1_text"]
+    assert forge["skill_section2_name"] == "Flare"
+    assert forge["skill_section3_name"] == "Eruption"
+    assert "skill_section4_text" not in forge
+
     gems = inventory.pages["gems"]
     arrow = next(g for g in gems if g.title == "Lightning Arrow")
     support = next(g for g in gems if g.title == "Essence Harvest")

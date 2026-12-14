@@ -336,7 +336,109 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
     return []
 
 
-def variant_findings(source, arguments, gem, variant):
+def _control_only(owner: DatRecord, rows: Sequence[DatRecord], *, primary: bool) -> bool:
+    """Untranslated trigger, targeting and movement controls do not make a tooltip."""
+    if not rows or any(row["FloatStats"] or row["AdditionalStats"] for row in rows):
+        return False
+    for stat in owner["ImplicitStats"]:
+        # A new public flag without a translation still needs an editor.
+        if stat is None or (
+            stat["IsPublic"]
+            and game_id(stat)
+            not in {
+                "disable_all_skill_indicators",
+                "ignore_talisman_inherent_form_restriction",
+                "projectile_uses_contact_direction",
+                "projectile_uses_contact_position",
+                "skill_unusable",
+            }
+        ):
+            return False
+    controls = {
+        "skill_disabled_unless_cloned",
+        "skill_desired_amount_override",
+        "movement_speed_+%_final_while_performing_action",
+        "movement_speed_acceleration_+%_per_second_while_performing_action",
+        "movement_speed_while_performing_action_locked_duration_%",
+    }
+    for stat, amount in zip(owner["ConstantStats"], owner["ConstantStatsValues"], strict=True):
+        if stat is None:
+            return False
+        key = game_id(stat)
+        # The primary spear's reach is stored and independently checked in
+        # gem_stats. It is not a second damage/radius line for the explosion.
+        if primary and key == "main_hand_weapon_range_+" and not stat["IsPublic"]:
+            continue
+        if key == "support_%_chance_to_trigger_forward_sword_on_attack_hit" and amount == 100:
+            continue
+        if key not in controls:
+            return False
+    return True
+
+
+def _section_findings(
+    arguments: Mapping[str, str],
+    owners: Mapping[str, DatRecord],
+    levels,
+    source_text: Mapping[str, str],
+    *,
+    primary: DatRecord | None,
+) -> Iterator[dict[str, object]]:
+    """Check the final wikitext against each stat set before grouping and display order."""
+
+    def body(value: str) -> str:
+        return "\n".join(line.strip() for line in value.replace("<br>", "\n").splitlines()).strip()
+
+    sections = [
+        (arguments.get(key.removesuffix("text") + "name", "").strip(), body(text))
+        for key, text in arguments.items()
+        if SECTION_TEXT.fullmatch(key)
+    ]
+    counts = Counter(line for _, text in sections for line in set(text.splitlines()) if line)
+    repeated = {line for line, count in counts.items() if count > 1}
+    if repeated:
+        # A projectile and its explosion can share conversion or damage. Require
+        # distinct named hits and a complete independently translated block for each.
+        shared = [
+            (name, text) for name, text in sections if repeated.intersection(text.splitlines())
+        ]
+        names = {name.casefold() for name, _ in shared if name}
+        texts = {text for _, text in shared}
+        if not (
+            len(names) == len(texts) == len(shared)
+            and texts.issubset(body(text) for text in source_text.values())
+        ):
+            yield {
+                "severity": "review",
+                "check": "repeated_section_lines",
+                "lines": sorted(repeated),
+            }
+    if len(owners) > 1 and len(sections) < len(owners):
+        # Unnamed effects can be joined in one block. Display order can also
+        # coalesce identical summons. Match whole lines, never partial numbers.
+        blocks = [f"\n{text}\n" for _, text in sections]
+        unexplained = []
+        for key, owner in owners.items():
+            if key in source_text:
+                translated = body(source_text[key])
+                if translated and any(f"\n{translated}\n" in block for block in blocks):
+                    continue
+                if not translated and _control_only(
+                    owner, levels.get(owner, ()), primary=owner == primary
+                ):
+                    continue
+            unexplained.append(key)
+        if unexplained:
+            yield {
+                "severity": "review",
+                "check": "fewer_sections_than_stat_owners",
+                "owners": sorted(owners),
+                "unaccounted_owners": sorted(unexplained),
+                "sections": len(sections),
+            }
+
+
+def variant_findings(source, arguments, gem, variant, source_text):
     effect = variant["GrantedEffect"]
     owner = effect["StatSet"]
     primary = (
@@ -425,7 +527,6 @@ def variant_findings(source, arguments, gem, variant):
         findings.extend(check_description(arguments, description))
     if re.search(r"\{\d+\}", arguments["name"]):
         flag("review", "unresolved_name_placeholder")
-    sections = [text for key, text in arguments.items() if SECTION_TEXT.fullmatch(key)]
     if any(
         "[DNT" in value or "[UNUSED" in value or "<<" in value
         for key, value in arguments.items()
@@ -439,24 +540,21 @@ def variant_findings(source, arguments, gem, variant):
         any(row["StatsValuesPermille"]) or any(row["AltStatValuesPermille"]) for row in quality
     ):
         flag("review", "quality_has_no_display_text")
-    counts = Counter(
-        line for block in sections for line in {line.strip() for line in block.splitlines()}
-    )
-    if repeated := sorted(line for line, count in counts.items() if count > 1 and line):
-        flag("review", "repeated_section_lines", lines=repeated)
-    owners = {
-        game_id(stat_set)
+    owners: dict[str, DatRecord] = {
+        game_id(stat_set): stat_set
         for granted in granted_effects
         if granted is not None
         for stat_set in (granted["StatSet"], *granted["AdditionalStatSets"])
         if stat_set is not None and not hidden_stat_set(stat_set)
     }
-    if len(owners) > 1 and len(sections) < len(owners):
-        flag(
-            "review",
-            "fewer_sections_than_stat_owners",
-            owners=sorted(owners),
-            sections=len(sections),
+    findings.extend(
+        _section_findings(
+            arguments,
+            owners,
+            source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet"),
+            source_text,
+            primary=owner,
         )
+    )
     findings.extend(check_stats(arguments, owner, primary, quality, fixed_level=fixed_level))
     return findings

@@ -36,6 +36,8 @@ from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
 from PyPoE.wiki.skill_fields import POE2_FIELDS
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
 
+_CONTEXT_SUFFIX = re.compile(r"\((?:<<support_context_(?:attack|spell)>>|\[Matching\|[AS]\])\)$")
+
 
 def _display_sections(groups, order):
     if not order or len(set(order)) != len(order) or any(not 0 <= i < len(groups) for i in order):
@@ -431,6 +433,7 @@ class SkillParserShared(parser.BaseParser):
                 body = "<br>".join(filter(None, (hint.only()["Text"], body)))
         primary_text = parser.process_keywords(body)
         meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
+        section_sources = getattr(parsed_args, "section_sources", None)
         sections = self._stat_sections(
             gra_eff,
             gem_effect,
@@ -441,6 +444,11 @@ class SkillParserShared(parser.BaseParser):
             commands=commands,
             gem_title=(gem_effect["Name"] or msg_name) if gem_item else "",
             translation_path=act_skill["StatDescription"] if act_skill else None,
+            source_text=(
+                section_sources.setdefault(game_id(gem_effect), {})
+                if section_sources is not None and gem_item
+                else None
+            ),
         )
         if gem_item:
             for i, (label, text, is_support) in enumerate(sections, 1):
@@ -620,6 +628,7 @@ class SkillParserShared(parser.BaseParser):
         commands=None,
         gem_title="",
         translation_path=None,
+        source_text=None,
     ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
         cleric_skill = gem_title and game_id(effect) == "SummonSkeletalClericsPlayer"
@@ -633,7 +642,18 @@ class SkillParserShared(parser.BaseParser):
 
         def label_for(stat_set, default):
             label = stat_set["Label"]
-            return (label["Text"] if label else None) or default
+            if not label or not label["Text"]:
+                return default
+            text = label["Text"]
+            # A local label such as "Pulse" can belong to both the attack and
+            # spell. Keep the client's context token for _section_label to localize.
+            if (
+                gem_title
+                and not _CONTEXT_SUFFIX.search(text)
+                and (context := _CONTEXT_SUFFIX.search(default))
+            ):
+                return f"{text} {context[0]}"
+            return text
 
         index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
         gem_levels = [row["GemLevel"] for row in levels]
@@ -709,11 +729,12 @@ class SkillParserShared(parser.BaseParser):
                     ):
                         lines.insert(0, crit)
             lines = [*lead, *lines]
-            if not lines:
+            text = parser.process_keywords(self._format_lines(lines)) if lines else ""
+            if source_text is not None and rows and all(row is not None for row in rows):
+                source_text[game_id(stat_set)] = text
+            if not text:
                 return None
-            return label_for(stat_set, default_label), parser.process_keywords(
-                self._format_lines(lines)
-            )
+            return label_for(stat_set, default_label), text
 
         primary_set = effect["StatSet"]
         active = effect["ActiveSkill"] if meta_tooltip else None
@@ -721,6 +742,8 @@ class SkillParserShared(parser.BaseParser):
         if gem_title and effect["IsSupport"] and self.lang == "English":
             default = "Support"
         primary_label = label_for(primary_set, default)
+        if source_text is not None:
+            source_text[game_id(primary_set)] = primary_text
         sections = [(primary_label, primary_text, False)] if primary_text else []
         inherited = inherited_rows(primary_set, levels)
         seen = {game_id(primary_set)}
@@ -732,6 +755,10 @@ class SkillParserShared(parser.BaseParser):
             if result := section(
                 extra, local_rows(extra), inherited, local_tf, "", parent_rows=levels
             ):
+                # An unnamed child can repeat a shared property verbatim
+                # (Forge of the Molten One). Keep every named or distinct hit.
+                if gem_title and not result[0] and result[1] in primary_text.split("<br>"):
+                    continue
                 sections.append((*result, False))
 
         # GemEffects indexes whole granted effects (primary = 0), not individual

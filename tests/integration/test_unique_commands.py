@@ -137,22 +137,21 @@ def test_multiple_lua_modules_need_a_fresh_directory(exporter_cli, tmp_path):
     assert exporter_cli(*args, "--output-dir", folder).returncode == 1
 
 
-def test_partial_directory_is_reported_instead_of_claiming_success(
-    exporter_cli, tmp_path, monkeypatch
-):
+def test_disk_full_does_not_leave_partial_drafts(exporter_cli, tmp_path, monkeypatch):
     folder = tmp_path / "drafts"
-    link = Path.hardlink_to
+    open_file = Path.open
 
-    def stop_after_first(path, temporary):
-        if any(folder.glob("*.txt")):
-            raise OSError(28, "No space left on device")
-        link(path, temporary)
+    def stop_after_first(path, mode="r", *args, **kwargs):
+        if mode == "x" and path.suffix == ".txt" and any(path.parent.glob("*.txt")):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return open_file(path, mode, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "hardlink_to", stop_after_first)
+    monkeypatch.setattr(Path, "open", stop_after_first)
     result = exporter_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")
     assert result.returncode == 1 and not result.stdout
     assert "Export incomplete" in result.stderr and str(folder) in result.stderr
-    assert len(list(folder.glob("*.txt"))) == 1 and not list(folder.glob("*.part"))
+    assert "No space left" in result.stderr
+    assert not folder.exists() and not list(tmp_path.glob(".pypoe-*"))
 
 
 def test_save_refuses_unsafe_fallback_on_filesystems_without_links(

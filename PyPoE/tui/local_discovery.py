@@ -5,25 +5,23 @@ from __future__ import annotations
 import json
 import re
 import shlex
-from contextlib import suppress
 from typing import TYPE_CHECKING, Literal, Protocol
 
-from textual import events, on
+from textual import on
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, RadioSet, Select, Static
 from textual.widgets.option_list import Option
-from textual.worker import Worker, WorkerCancelled, WorkerFailed
+from textual.worker import Worker
 
 from PyPoE.cli.contract import is_local_label
 from PyPoE.tui.app import Invocation, Matches, Readout, Runner, _literal, _names, plain_text
+from PyPoE.tui.read_form import ReadForm
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from textual.widget import Widget
 
 
 class LocalRead(Invocation, Protocol):
@@ -107,9 +105,12 @@ def _inspect(data: bytes, request: LocalRead, gem_id: str | None, *, limit: int 
     )
 
 
-class LocalDiscovery(ModalScreen[None]):
+class LocalDiscovery(ReadForm[LocalRead]):
     """Opening a task or selecting a gem opens an editor, never a process."""
 
+    short_height = 20
+    default_status = "Read only · No saved settings"
+    cancelled_message = "Read cancelled. No result."
     AUTO_FOCUS = "#local-directory"
     BINDINGS = [
         ("f5", "review", "Review"),
@@ -118,20 +119,16 @@ class LocalDiscovery(ModalScreen[None]):
         ("escape", "back", "Back"),
     ]
     DEFAULT_CSS = """
-    LocalDiscovery { background: $surface; }
     LocalDiscovery #local-title { background: $primary-background; padding: 0 1; text-style: bold; }
     LocalDiscovery #local-status { color: $accent; padding: 0 1; max-height: 2; }
     LocalDiscovery #local-status.error { color: $error; }
     LocalDiscovery #local-editor, LocalDiscovery #local-details { padding: 0 1; }
-    LocalDiscovery Horizontal { height: 3; align-vertical: middle; }
-    LocalDiscovery Horizontal Static { width: 10; height: 100%; content-align: left middle; }
-    LocalDiscovery Horizontal Input, LocalDiscovery Select { width: 1fr; }
+    LocalDiscovery Horizontal Static { width: 10; }
+    LocalDiscovery Select { width: 1fr; }
     LocalDiscovery RadioSet { layout: horizontal; height: 1; }
-    LocalDiscovery RadioButton { width: auto; margin: 0 1 0 0; }
     LocalDiscovery #local-names { height: 1fr; }
     LocalDiscovery #local-hint { color: $text-muted; }
     LocalDiscovery #local-keys { background: $panel; padding: 0 1; }
-    LocalDiscovery.short Horizontal, LocalDiscovery.short Input { height: 1; border: none; }
     """
 
     def __init__(
@@ -141,20 +138,15 @@ class LocalDiscovery(ModalScreen[None]):
         runner: Runner = run_cli,
         selection: tuple[LocalRead, str] | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(runner=runner)
         self._action_label = {
             "item-find": "Find base items",
             "gem-find": "Find gems",
             "gem-inspect": "Inspect a gem",
         }[task_id]
         self._task_id = task_id
-        self._runner = runner
         self._prefill = selection
         self._covered = False
-        self._phase = "edit"
-        self._reviewed: LocalRead | None = None
-        self._job: Worker[Result] | None = None
-        self._return_focus: Widget | None = None
         self._gem_id: str | None = None
         self._review_text = ""
         self._stderr = ""
@@ -164,7 +156,7 @@ class LocalDiscovery(ModalScreen[None]):
 
         source, name = self._prefill or (None, "")
         yield Static(f"PoE 2 · {self._action_label} · Offline", id="local-title")
-        self.status = Static("Read only · No saved settings", id="local-status", markup=False)
+        self.status = Static(self.default_status, id="local-status", markup=False)
         yield self.status
         with Vertical(id="local-editor") as self.editor:
             self.directory = Input(
@@ -193,9 +185,7 @@ class LocalDiscovery(ModalScreen[None]):
                 ("Schema", self.patch),
                 ("Gem" if self._task_id == "gem-inspect" else "Search", self.term),
             ):
-                with Horizontal():
-                    yield Static(label)
-                    yield field
+                yield Horizontal(Static(label), field)
             self.selector = RadioSet("Name", "Metadata ID", compact=True)
             self.selector.display = self._task_id == "gem-inspect"
             yield self.selector
@@ -208,19 +198,11 @@ class LocalDiscovery(ModalScreen[None]):
         self.matches = Matches(markup=False, id="local-names")
         self.matches.display = False
         yield self.matches
-        self.text = Static(markup=False)
-        self.details = VerticalScroll(self.text, id="local-details")
-        self.details.display = False
-        yield self.details
-        self.keys = Static("Tab Next  F5 Review  Esc Back", id="local-keys")
-        yield self.keys
+        yield from self._panels("local", self.editor, self.matches)
 
     def on_mount(self) -> None:
         if self._prefill:
             self.selector.focus()
-
-    def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 20, "short")
 
     @on(Input.Changed)
     @on(Select.Changed)
@@ -266,33 +248,12 @@ class LocalDiscovery(ModalScreen[None]):
             raise ValueError("Request too long. Use a shorter path or search.")
         return request
 
-    def _show(self, panel: Widget, title: str, keys: str, *, error: bool = False) -> None:
-        self.status.set_class(error, "error")
-        self.status.update(title)
-        self.keys.update(keys)
-        for widget in (self.editor, self.details, self.matches):
-            widget.display = widget is panel
-        if panel is self.editor:
-            if self._return_focus is not None:
-                self._return_focus.focus()
-                self._return_focus = None
-        else:
-            panel.focus()
-            panel.scroll_home(animate=False)
-
     def _edit(self, message: str = "", *, error: bool = False) -> None:
-        self._phase = "edit"
-        self._reviewed = None
         self._gem_id = None
         self._review_text = ""
         self._stderr = ""
         self.matches.clear_options()
-        self._show(
-            self.editor,
-            message or "Read only · No saved settings",
-            "Tab Next  F5 Review  Esc Back",
-            error=error,
-        )
+        super()._edit(message, error=error)
 
     def _in_front(self) -> bool:
         # Textual's is_current includes screens behind a modal.
@@ -317,15 +278,10 @@ class LocalDiscovery(ModalScreen[None]):
     def action_review(self) -> None:
         if self._phase != "edit" or not self._in_front() or self.language.expanded:
             return
-        try:
-            request = self._request()
-        except (ValueError, OSError) as exc:
-            self._edit(_literal(str(exc).encode(errors="replace")), error=True)
+        request = self._review_request()
+        if request is None:
             return
-        self._reviewed = request
         self._gem_id = self.term.value if self.selector.pressed_index == 1 else None
-        self._return_focus = self.focused
-        self._phase = "review"
         term = self.term.value
         if self._task_id == "gem-inspect":
             target = f"Metadata ID: {term!r}" if self._gem_id else f"Gem name: {term!r}"
@@ -336,31 +292,10 @@ class LocalDiscovery(ModalScreen[None]):
         self._show(self.details, f"Review · {self._action_label}", "Enter Run  ↑↓ Scroll  Esc Edit")
 
     def action_read(self) -> None:
-        request = self._reviewed
-        if self._phase != "review" or request is None or not self._in_front():
-            return
-        try:
-            current = self._request()
-        except (ValueError, OSError):
-            current = None
-        if current != request:
-            self._edit("Inputs changed. Review them again.", error=True)
-            return
-        self._phase = "running"
-        self._show(self.details, "Reading local data…", "Esc Cancel  Ctrl+Q Quit")
+        if self._in_front():
+            self._run_reviewed("Reading local data…")
 
-        async def read() -> Result:
-            return await self._runner(request.argv)
-
-        self._job = self.run_worker(read, exit_on_error=False)
-
-    def on_worker_state_changed(self, event: Worker.StateChanged) -> None:
-        event.stop()
-        job, request = self._job, self._reviewed
-        if job is None or event.worker is not job or not job.is_finished or request is None:
-            return
-        self._job = None
-        self._phase = "result"
+    def _show_result(self, request: LocalRead, job: Worker[Result]) -> None:
         result = job.result
         keys = "↑↓ Scroll  F2 Source  Esc Edit"
         self._stderr = _literal(result.stderr) if result else ""
@@ -425,23 +360,6 @@ class LocalDiscovery(ModalScreen[None]):
                 text += f"\n\nCLI diagnostics:\n{self._stderr}"
             self._push_overlay(Readout("Source and diagnostics", text))
 
-    async def _stop(self) -> None:
-        job, self._job = self._job, None
-        if job is not None:
-            job.cancel()
-            with suppress(WorkerCancelled, WorkerFailed):
-                await job.wait()
-
     async def action_back(self) -> None:
-        if not self._in_front():
-            return
-        if self._phase == "edit":
-            self.dismiss()
-        elif self._phase == "running":
-            await self._stop()
-            self._edit("Read cancelled. No result.")
-        else:
-            self._edit()
-
-    async def on_unmount(self) -> None:
-        await self._stop()
+        if self._in_front():
+            await super().action_back()

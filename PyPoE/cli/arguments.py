@@ -257,25 +257,14 @@ class CommandParser(argparse.ArgumentParser):
             metavar="FILE",
             help=general("Use a different settings file"),
         )
-        self.add_argument(
-            "--debug",
-            default=argparse.SUPPRESS,
-            action="store_true",
-            help=general("Show diagnostics and tracebacks"),
-        )
-        self.add_argument(
-            "-q",
-            "--quiet",
-            default=argparse.SUPPRESS,
-            action="store_true",
-            help=general("Hide progress messages"),
-        )
-        self.add_argument(
-            "--offline",
-            default=argparse.SUPPRESS,
-            action="store_true",
-            help=general("Reject network operations, including optional downloads"),
-        )
+        for flags, summary in (
+            (("--debug",), "Show diagnostics and tracebacks"),
+            (("-q", "--quiet"), "Hide progress messages"),
+            (("--offline",), "Reject network operations, including optional downloads"),
+        ):
+            self.add_argument(
+                *flags, default=argparse.SUPPRESS, action="store_true", help=general(summary)
+            )
         self.add_argument(
             "--mem",
             default=argparse.SUPPRESS,

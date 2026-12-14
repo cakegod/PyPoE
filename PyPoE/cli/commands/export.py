@@ -58,6 +58,52 @@ LUA_POE1 = {
     "mercenaries": "MercenariesParser",
 }
 
+# Keep option order, CLI help and the corresponding validation in one place.
+_MOD_FILTERS = {
+    "domain": ("MOD_DOMAIN", "Mod group, e.g. item or tablet"),
+    "generation_type": ("MOD_GENERATION_TYPE", "Type, e.g. prefix or suffix"),
+    "game_mode": ("GAME_MODES", "PoE 1 only, e.g. ruthless"),
+}
+_JSON_OPTIONS = {
+    "objects": "Label each value with its column name",
+    "compact": "Save space by removing indentation and line breaks",
+    "virtual_fields": "Include virtual field headers",
+    "record_length": "Include DAT record lengths",
+    "ascii": "Escape non-ASCII characters",
+}
+
+
+def _flag(field: str) -> str:
+    return "--" + field.replace("_", "-")
+
+
+def _name_or_id(
+    parser: argparse._ActionsContainer,
+    flag: str,
+    dest: str,
+    help_text: str,
+    *,
+    action: str = "store",
+) -> None:
+    group = parser.add_mutually_exclusive_group()
+    for option, field, label in ((flag, dest, "name"), (f"{flag}-id", f"{dest}_id", "ID")):
+        group.add_argument(
+            option,
+            dest=field,
+            metavar=label.upper(),
+            action=action,
+            help=help_text.format(label),
+        )
+
+
+def _file_links(parser: argparse._ActionsContainer) -> None:
+    parser.add_argument(
+        "--no-english-file-links",
+        dest="english_file_link",
+        action="store_false",
+        help="Omit English image links in localized output",
+    )
+
 
 def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool = False) -> None:
     add_destination(parser, directory=True)
@@ -137,27 +183,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             type=_pattern,
             help="Filter by name (regular expression)",
         )
-        classes = selectors.add_mutually_exclusive_group()
-        classes.add_argument(
-            "--class",
-            dest="item_class",
-            metavar="NAME",
-            action="append",
-            help="Filter by item class name",
-        )
-        classes.add_argument(
-            "--class-id",
-            dest="item_class_id",
-            metavar="ID",
-            action="append",
-            help="Filter by item class ID",
-        )
-        selectors.add_argument(
-            "--no-english-file-links",
-            dest="english_file_link",
-            action="store_false",
-            help="Omit English image links in localized output",
-        )
+        _name_or_id(selectors, "--class", "item_class", "Filter by item class {}", action="append")
+        _file_links(selectors)
     elif kind == "passive":
         selectors.add_argument(
             "--alternate",
@@ -165,11 +192,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             help="Only alternate passives (PoE 2 --all includes both trees)",
         )
     elif kind == "mod":
-        selectors.add_argument("--domain", type=_enum_name, help="Mod group, e.g. item or tablet")
-        selectors.add_argument(
-            "--generation-type", type=_enum_name, help="Type, e.g. prefix or suffix"
-        )
-        selectors.add_argument("--game-mode", type=_enum_name, help="PoE 1 only, e.g. ruthless")
+        for field, (_, help_text) in _MOD_FILTERS.items():
+            selectors.add_argument(_flag(field), type=_enum_name, help=help_text)
 
 
 def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
@@ -249,25 +273,8 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
         default="item",
         help="What to export (default: item)",
     )
-    series = maps.add_mutually_exclusive_group()
-    series.add_argument(
-        "--series",
-        dest="map_series",
-        metavar="NAME",
-        help="Select a series by name (items or atlas only)",
-    )
-    series.add_argument(
-        "--series-id",
-        dest="map_series_id",
-        metavar="ID",
-        help="Select a series by ID (items or atlas only)",
-    )
-    maps.add_argument(
-        "--no-english-file-links",
-        dest="english_file_link",
-        action="store_false",
-        help="Omit English image links in localized output",
-    )
+    _name_or_id(maps, "--series", "map_series", "Select a series by {} (items or atlas only)")
+    _file_links(maps)
     _output(maps)
     add_data_arguments(maps, poe1_only=True)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
@@ -300,14 +307,8 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
     add_destination(table, directory=True)
     table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
-    for flag, help_text in (
-        ("--objects", "Label each value with its column name"),
-        ("--compact", "Save space by removing indentation and line breaks"),
-        ("--virtual-fields", "Include virtual field headers"),
-        ("--record-length", "Include DAT record lengths"),
-        ("--ascii", "Escape non-ASCII characters"),
-    ):
-        json_options.add_argument(flag, action="store_true", help=help_text)
+    for field, help_text in _JSON_OPTIONS.items():
+        json_options.add_argument(_flag(field), action="store_true", help=help_text)
     add_game(table)
     add_data_arguments(table)
     table.set_defaults(func=_tables, needs_config=True)
@@ -394,7 +395,7 @@ def _tables(args: argparse.Namespace) -> int:
     if args.format == "parquet":
         if args.output_dir is None:
             raise UsageError("Parquet needs a new directory: --output-dir DIR")
-        if args.ascii or args.objects or args.compact or args.virtual_fields or args.record_length:
+        if any(getattr(args, field) for field in _JSON_OPTIONS):
             raise UsageError("JSON output options cannot be used with Parquet")
         args.target = args.output_dir
         return export_parquet(args)
@@ -414,14 +415,7 @@ def _selection(args: argparse.Namespace) -> str:
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
-        for key in (
-            "re_name",
-            "item_class",
-            "item_class_id",
-            "domain",
-            "generation_type",
-            "game_mode",
-        )
+        for key in ("re_name", "item_class", "item_class_id", *_MOD_FILTERS)
     ) or (filter_id and args.kind not in {"passive", "mastery"})
     if args.all and (by_filter or filter_id):
         raise UsageError("Filters select matching records directly; remove --all")
@@ -493,18 +487,14 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
         action = _selection(args)
     if kind == "mod":
         limits = import_module(f"PyPoE.game.constants.poe{game}")
-        for field, enum in (
-            ("domain", "MOD_DOMAIN"),
-            ("generation_type", "MOD_GENERATION_TYPE"),
-            ("game_mode", "GAME_MODES"),
-        ):
+        for field, (enum, _) in _MOD_FILTERS.items():
             if value := getattr(args, field):
                 allowed = getattr(limits, enum, None) if game == 1 or field != "game_mode" else None
                 if allowed is None:
-                    raise UsageError(f"--{field.replace('_', '-')} is not available for PoE {game}")
+                    raise UsageError(f"{_flag(field)} is not available for PoE {game}")
                 if value not in allowed.__members__:
                     raise UsageError(
-                        f"Invalid --{field.replace('_', '-')}: {value!r}. Choose from {', '.join(allowed.__members__)}"
+                        f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(allowed.__members__)}"
                     )
     cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), cls)
     return BuilderCommand(cls, getattr(cls, action))

@@ -146,6 +146,18 @@ def test_choice_and_default_contract(route, flag, choices, default):
     assert action.default == default
 
 
+@pytest.mark.parametrize(("resource", "flag"), [("item", "--class"), ("map", "--series")])
+def test_localized_export_links_and_exclusive_name_or_id(resource, flag, capsys):
+    parser = _parser()
+    route = [resource, "export"]
+    assert parser.parse_args(route).english_file_link
+    assert not parser.parse_args([*route, "--no-english-file-links"]).english_file_link
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args([*route, flag, "A", f"{flag}-id=B"])
+    assert exc.value.code == 2
+    assert f"argument {flag}-id: not allowed with argument {flag}" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("route", _ROUTES)
 def test_both_help_entry_points_show_the_same_command(route, capsys):
     assert main_cli(["help", *route.split()]) == 0

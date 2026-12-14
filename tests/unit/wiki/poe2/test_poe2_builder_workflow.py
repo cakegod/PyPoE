@@ -294,9 +294,15 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     draft = capsys.readouterr().out
     assert "|name = Two-Stone Ring\n" in draft
     assert "FourRing13b" in draft and "FourRing13a" not in draft
-    # A local choice must never become an automatic wiki page title.
-    assert main_cli(["item", "export", "--all", *options]) == 1
-    assert not capsys.readouterr().out
+    # Each choice can be saved locally, without making it an automatic wiki title.
+    source, args = release_jobs()[0].open(item_data, exclude_gems=True)
+    with pytest.warns(UserWarning, match="Missing QuestItems"):
+        records = source.by_rowid(args)
+    assert [p.draft_name for p in records] == names
+    assert all(not p.candidates for p in records)
+    assert records.skipped[0][0] == "Lost Key" and "QuestItem" in records.skipped[0][1]
+    assert main_cli(["item", "export", "--all", *options]) == 0
+    assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
 
 
 def test_retired_pinnacle_keys_do_not_hide_current_fragments(
@@ -318,10 +324,11 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     named = exporter_cli("item", "export", name, *options)
     assert named.returncode == 0, named.stderr
     assert article_fields(named.stdout)["metadata_id"] == current["Id"]
-    for selection in (("--id", current["Id"]), ("--all",)):
-        result = exporter_cli("item", "export", *selection, *options)
-        assert result.returncode == 0, result.stderr
-        assert result.stdout == named.stdout
+    assert exporter_cli("item", "export", "--id", current["Id"], *options).stdout == named.stdout
+    bulk = exporter_cli("item", "export", "--all", *options)
+    assert bulk.returncode == 0, bulk.stderr
+    assert bulk.stdout.startswith(named.stdout) and retired["Id"] not in bulk.stdout
+    assert crisis["Id"] in bulk.stdout and quest["Id"] in bulk.stdout
 
 
 @pytest.mark.parametrize(

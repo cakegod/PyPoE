@@ -1,5 +1,6 @@
 """A generated page and the wiki titles it can update."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from PyPoE.wiki.poe2.parser import WikiCondition
@@ -23,6 +24,8 @@ class PageResult:
     text: PageText
     out_file: str | None = None
     candidates: tuple[PageCandidate, ...] = ()
+    draft_name: str | None = None
+    hold: str = ""
 
     def render(self) -> str:
         return self.text.render() if isinstance(self.text, WikiCondition) else self.text
@@ -31,7 +34,19 @@ class PageResult:
 class ExporterResult(list[PageResult]):
     """Collect pages and mark each wiki target."""
 
-    def add_template(self, condition: WikiCondition, *, title: str | None, out_file: str) -> None:
+    def __init__(self, pages: Iterable[PageResult] = ()) -> None:
+        super().__init__(pages)
+        self.skipped: list[tuple[str, str]] = []
+
+    def add_template(
+        self,
+        condition: WikiCondition,
+        *,
+        title: str | None,
+        out_file: str,
+        draft_name: str | None = None,
+        hold: str = "",
+    ) -> None:
         """Use one template to render the page and mark its wiki target, if any."""
         candidates = () if title is None else (PageCandidate(title),)
-        self.append(PageResult(condition, out_file, candidates))
+        self.append(PageResult(condition, out_file, candidates, draft_name, hold))

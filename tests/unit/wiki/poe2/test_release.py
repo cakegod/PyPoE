@@ -131,3 +131,39 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path):
     page = next(p for p in inventory.pages["uniques"] if p.title == "Widowhail")
     with pytest.raises(ValueError, match="no verified client build"):
         page.merge(Snapshot(page.title, 12, 45, page.text, "now"))
+
+
+@pytest.mark.parametrize(
+    "properties",
+    [
+        "class_id=Bow",
+        "metadata_id=Metadata/Bow",
+        "metadata_id=Metadata/Other|class_id=Bow",
+        "metadata_id=Metadata/Bow|class_id=Active Skill Gem",
+        "metadata_id=Metadata/Bow|class_id=Bow|rarity_id=unique",
+    ],
+)
+def test_item_creation_requires_the_declared_game_identity_and_class(properties):
+    page = Projection("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
+    with pytest.raises(ValueError, match="identity"):
+        page.merge(Snapshot("Bow", 0, 0, "", "now"))
+
+
+def test_local_variant_names_never_become_wiki_titles():
+    page = Projection(
+        "items",
+        "Ring (local)",
+        "{{Item|metadata_id=Metadata/Ring|class_id=Ring}}",
+        ItemKey("Metadata/Ring"),
+        match_only=True,
+    )
+    missing = Snapshot(page.title, 0, 0, "", "now")
+    with pytest.raises(ValueError, match="local draft"):
+        page.merge(missing)
+    index = ItemIndex()
+    [unmatched] = index.resolve([page], {page.title: missing})
+    assert unmatched.page is None and "metadata ID" in unmatched.reason
+    found = Snapshot("A different title", 4, 33, page.text, "now")
+    index.add(found)
+    [match] = index.resolve([page], {})
+    assert match.page == found and not match.reason

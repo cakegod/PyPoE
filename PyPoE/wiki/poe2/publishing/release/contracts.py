@@ -118,6 +118,7 @@ class Projection:
     key: ItemKey | None = None
     internal_name: str | None = None
     hold: str = ""
+    match_only: bool = False
 
     @property
     def identity(self) -> tuple[str, str]:
@@ -141,23 +142,32 @@ class Projection:
             raise ValueError("Article has bot restrictions")
         if HISTORICAL.search(base.text):
             raise ValueError("Article is marked as historical or unreleased")
-        if base.missing:
-            source = ArticleTemplate.read(self.text, family.template)
-            if str(source.template) != self.text.strip():
-                raise ValueError("Generated page is not a single infobox")
-            return self.text.strip()
-        if self.topic == "gems":
+        if self.topic == "gems" and not base.missing:
             return merge_gem(base.text, self.text)
-        target = ArticleTemplate.read(base.text, family.template)
         source = ArticleTemplate.read(self.text, family.template)
-        before, after = target.fields, source.fields
+        after = source.fields
+        if str(source.template) != self.text.strip():
+            raise ValueError("Generated page is not a single infobox")
+        if family.template == "Item":
+            key = ItemKey.from_fields(after)
+            if (
+                (self.key and self.key != key)
+                or not after.get("class_id")
+                or (after["class_id"] in GEM_ITEM_CLASSES) != (self.topic == "gems")
+                or after.get("rarity_id", "normal") != "normal"
+            ):
+                raise ValueError("Generated Item identity, class or rarity mismatch")
+        if base.missing:
+            if self.match_only:
+                raise ValueError("A local draft name cannot be used to create an article")
+            return self.text.strip()
+        target = ArticleTemplate.read(base.text, family.template)
+        before = target.fields
         if self.topic == "items":
             if (
-                item_identity(before) != item_identity(after)
+                ItemKey.from_fields(before) != key
                 or before.get("class_id") != after.get("class_id")
-                or before.get("class_id") in GEM_ITEM_CLASSES
                 or before.get("rarity_id", "normal") != "normal"
-                or before.get("skill_id") != after.get("skill_id")
             ):
                 raise ValueError("Item identity, class or rarity mismatch")
         elif self.topic == "ascendancies":
@@ -220,6 +230,11 @@ class ItemIndex:
                     continue
                 if named or legacy:
                     page = (named or legacy)[0]
+                elif source.match_only:
+                    matches.append(
+                        Match(source, None, "Shared name. No article matches this metadata ID")
+                    )
+                    continue
             matches.append(Match(source, page))
         # Account for aliases and title collisions before the first edit in a group.
         targets = Counter(m.page.title for m in matches if m.page)

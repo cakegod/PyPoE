@@ -69,3 +69,55 @@ def test_pinned_gem_release(client, tmp_path):
     problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8").splitlines()
     assert {json.loads(line)["game_id"] for line in problems} == {g.identity[1] for g in ambiguous}
     assert all("Multiple client records" in line for line in problems)
+
+
+def test_pinned_item_release(client, tmp_path):
+    context, digest = client
+    inventory = build_inventory(context, {"items"}, tmp_path, digest)
+    assert not inventory.failures
+    pages = inventory.pages["items"]
+    items = {p.title: p for p in pages}
+    assert len(items) == len(pages) == 1757
+    assert sum(p.match_only for p in pages) == 54
+    assert any("ShaperKey" in reason for _, _, reason in inventory.skipped)
+
+    idol = items["Idol of Silk"]
+    assert "companions_gain_onslaught_when_you_parry" in idol.hold
+    assert "Bucklers: <br>" not in idol.text
+    assert "AttributeRequirements" in items["Kalguuran Forgehammer"].hold
+    bow = items["Crude Bow"]
+    fields = article_fields(bow.text)
+    assert (fields["physical_damage_min"], fields["physical_damage_max"]) == ("6", "9")
+    assert (fields["attack_speed"], fields["critical_strike_chance"]) == ("1.2", "5")
+    orb = items["Chaos Orb"]
+    fields = article_fields(orb.text)
+    assert fields["stack_size"] == "20" and fields["stack_size_currency_tab"] == "5000"
+    assert "[[Rare]]" in fields["description"]
+    rings = [p for p in pages if p.title.startswith("Two-Stone Ring (")]
+    assert len(rings) == 3 and all(p.match_only for p in rings)
+    ring = items["Two-Stone Ring (Fire and Cold)"]
+    assert article_fields(ring.text)["implicit1"] == "RingImplicitFireColdResistance"
+
+    expected = ring.text.replace("}}", "    |drop_text = From an editor\n}}") + "\nHistory."
+    wiki = SnapshotWiki(
+        [
+            Snapshot(bow.title, 1, 21, bow.text, "now"),
+            Snapshot(
+                "Fire and Cold Ring",
+                2,
+                22,
+                expected.replace("drop_level = 35", "drop_level = 30"),
+                "now",
+            ),
+            Snapshot(orb.title, 3, 23, orb.text, "now"),
+            Snapshot("Another orb", 4, 24, orb.text, "now"),
+        ]
+    )
+    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+        changes = compare_wiki(wiki, log, [bow, orb, *rings], {"items"}, create=True)
+        assert log.counts["items"] == {"update": 1, "current": 1, "review": 3}
+        [change] = changes["items"]
+        assert change.title == "Fire and Cold Ring" and change.text == expected
+    problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8")
+    assert problems.count("No article matches this metadata ID") == 2
+    assert "Ambiguous wiki identity" in problems

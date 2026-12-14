@@ -152,7 +152,7 @@ def compare_wiki(
                 revision=record.revision,
             )
     titles = dict.fromkeys(_discover(api, topics))
-    titles.update(dict.fromkeys(source.title for source in ready))
+    titles.update(dict.fromkeys(source.title for source in ready if not source.match_only))
     pages = api.snapshots(titles)
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()

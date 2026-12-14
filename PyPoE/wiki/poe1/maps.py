@@ -73,92 +73,65 @@ class MapsParser(ItemsParser):
         "purple tier": (131, 54, 231),
     }
 
-    _MAPS_OFF_ATLAS = {
-        "Metadata/Items/Maps/MapWorldsSynthesisedWorld",
+    # Keep MapWorlds IDs separate from the older MapAtlas and newer MapKey items.
+    _GUARDIANS = (
         "Metadata/Items/Maps/MapWorldsChimera",
         "Metadata/Items/Maps/MapWorldsHydra",
         "Metadata/Items/Maps/MapWorldsMinotaur",
         "Metadata/Items/Maps/MapWorldsPhoenix",
-        "Metadata/Items/Maps/MapWorldsVaalTemple",
-        "Metadata/Items/Maps/MapWorldsHarbingerLow",
-        "Metadata/Items/Maps/MapWorldsHarbingerMid",
-        "Metadata/Items/Maps/MapWorldsHarbingerHigh",
-        "Metadata/Items/Maps/MapWorldsHarbingerUber",
-        "Metadata/Items/Maps/MapWorldsTrialmaster",
+    )
+    _VAAL_TEMPLE = "Metadata/Items/Maps/MapWorldsVaalTemple"
+    _HARBINGER_TIERS = {
+        "Metadata/Items/Maps/MapWorldsHarbingerLow": 5,
+        "Metadata/Items/Maps/MapWorldsHarbingerMid": 10,
+        "Metadata/Items/Maps/MapWorldsHarbingerHigh": 15,
+        "Metadata/Items/Maps/MapWorldsHarbingerUber": 16,
+    }
+    _TRIALMASTER = "Metadata/Items/Maps/MapWorldsTrialmaster"
+    _NIGHTMARE_WORLDS = (
         "Metadata/Items/Maps/MapWorldsSanctuary",
         "Metadata/Items/Maps/MapWorldsCitadel",
         "Metadata/Items/Maps/MapWorldsFortress",
         "Metadata/Items/Maps/MapWorldsAbomination",
         "Metadata/Items/Maps/MapWorldsZiggurat",
-        "Metadata/Items/Maps/MapWorldsCourtyardOfWasting",
-        "Metadata/Items/Maps/MapWorldsChambersOfImpurity",
-        "Metadata/Items/Maps/MapWorldsTheatreOfLies",
-    }
-
-    _MAPS_NIGHTMARE = {
-        "Metadata/Items/Maps/MapWorldsSanctuary",
-        "Metadata/Items/Maps/MapWorldsCitadel",
-        "Metadata/Items/Maps/MapWorldsFortress",
-        "Metadata/Items/Maps/MapWorldsAbomination",
-        "Metadata/Items/Maps/MapWorldsZiggurat",
-        "Metadata/Items/Maps/MapKeyNightmareBoss",
-    }
-
+    )
+    _MAPS_NIGHTMARE = {*_NIGHTMARE_WORLDS, "Metadata/Items/Maps/MapKeyNightmareBoss"}
     _MAPS_UBER_MEMORY = {
         "Metadata/Items/Maps/MapWorldsCourtyardOfWasting",
         "Metadata/Items/Maps/MapWorldsChambersOfImpurity",
         "Metadata/Items/Maps/MapWorldsTheatreOfLies",
     }
 
-    _MAPS_TO_SKIP_COLORING = {
+    _PRECOMPOSED_WORLDS = {
         "Metadata/Items/Maps/MapWorldsSynthesisedWorld",
-        "Metadata/Items/Maps/MapWorldsChimera",
-        "Metadata/Items/Maps/MapWorldsHydra",
-        "Metadata/Items/Maps/MapWorldsMinotaur",
-        "Metadata/Items/Maps/MapWorldsPhoenix",
-        "Metadata/Items/Maps/MapWorldsVaalTemple",
-        "Metadata/Items/Maps/MapWorldsHarbingerLow",
-        "Metadata/Items/Maps/MapWorldsHarbingerMid",
-        "Metadata/Items/Maps/MapWorldsHarbingerHigh",
-        "Metadata/Items/Maps/MapWorldsHarbingerUber",
-        "Metadata/Items/Maps/MapWorldsTrialmaster",
-        "Metadata/Items/Maps/MapWorldsCourtyardOfWasting",
-        "Metadata/Items/Maps/MapWorldsChambersOfImpurity",
-        "Metadata/Items/Maps/MapWorldsTheatreOfLies",
+        *_HARBINGER_TIERS,
+        _TRIALMASTER,
     }
-
+    _MAPS_OFF_ATLAS = {
+        *_PRECOMPOSED_WORLDS,
+        *_GUARDIANS,
+        _VAAL_TEMPLE,
+        *_NIGHTMARE_WORLDS,
+        *_MAPS_UBER_MEMORY,
+    }
+    # Nightmare maps still receive their purple tier colour.
+    _MAPS_TO_SKIP_COLORING = _MAPS_OFF_ATLAS - _MAPS_NIGHTMARE
     _MAPS_TO_SKIP_COMPOSITING = {
+        *_PRECOMPOSED_WORLDS,
         "Metadata/Items/Maps/MapAtlasHarbingerLow",
         "Metadata/Items/Maps/MapAtlasHarbingerMid",
         "Metadata/Items/Maps/MapAtlasHarbingerHigh",
-        "Metadata/Items/Maps/MapWorldsSynthesisedWorld",
-        "Metadata/Items/Maps/MapWorldsHarbingerLow",
-        "Metadata/Items/Maps/MapWorldsHarbingerMid",
-        "Metadata/Items/Maps/MapWorldsHarbingerHigh",
-        "Metadata/Items/Maps/MapWorldsHarbingerUber",
-        "Metadata/Items/Maps/MapWorldsTrialmaster",
         "Metadata/Items/Maps/MapKeyVaalTemple",
     }
 
-    # This is needed because because Mercenaries series has zeroes in the
-    # tier data for some maps that should not be excluded from the export.
+    # These Mercenaries rows have a zero tier but should still be exported.
     _MAP_SERIES_TIERS_OVERRIDE = {
         "Mercenaries": {
-            "Metadata/Items/Maps/MapWorldsChimera": 16,
-            "Metadata/Items/Maps/MapWorldsHydra": 16,
-            "Metadata/Items/Maps/MapWorldsMinotaur": 16,
-            "Metadata/Items/Maps/MapWorldsPhoenix": 16,
-            "Metadata/Items/Maps/MapWorldsVaalTemple": 16,
-            "Metadata/Items/Maps/MapWorldsHarbingerLow": 5,
-            "Metadata/Items/Maps/MapWorldsHarbingerMid": 10,
-            "Metadata/Items/Maps/MapWorldsHarbingerHigh": 15,
-            "Metadata/Items/Maps/MapWorldsHarbingerUber": 16,
-            "Metadata/Items/Maps/MapWorldsTrialmaster": 16,
-            "Metadata/Items/Maps/MapWorldsSanctuary": 17,
-            "Metadata/Items/Maps/MapWorldsCitadel": 17,
-            "Metadata/Items/Maps/MapWorldsFortress": 17,
-            "Metadata/Items/Maps/MapWorldsAbomination": 17,
-            "Metadata/Items/Maps/MapWorldsZiggurat": 17,
+            **dict.fromkeys(_GUARDIANS, 16),
+            _VAAL_TEMPLE: 16,
+            **_HARBINGER_TIERS,
+            _TRIALMASTER: 16,
+            **dict.fromkeys(_NIGHTMARE_WORLDS, 17),
         },
     }
 

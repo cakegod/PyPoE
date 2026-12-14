@@ -78,6 +78,34 @@ def test_map_export_joins_the_selected_series_and_tier(
     assert (fields["map_tier"], fields["map_area_level"]) == (tier, level)
 
 
+def test_zero_tier_worlds_keep_series_specific_exceptions(map_patch, poe1_tables, exporter_cli):
+    _, table = poe1_tables
+    worlds = ("Sanctuary", "HarbingerMid", "Hydra", "Trialmaster", "CourtyardOfWasting", "Beach")
+    prefix = "Metadata/Items/Maps/MapWorlds"
+    null = 0xFEFEFEFEFEFEFEFE
+    table(
+        "BaseItemTypes",
+        "QQ8xiiQQiQ313x",
+        *((prefix + name, 1, 1, 1, name, "Base", 70, null) for name in worlds),
+    )
+    table("Maps", "Q8xQ8xQ56xi36xi3x", *((i, 0, null, 9, 4) for i in range(len(worlds))))
+    table("MapSeriesTiers", "Q112x", *((i,) for i in range(len(worlds))))
+
+    def exported(series):
+        result = exporter_cli("map", "export", "--all", "--patch", map_patch, "--series-id", series)
+        assert result.returncode == 0, result.stderr
+        return [
+            (str(item.get("metadata_id").value).strip(), int(str(item.get("map_tier").value)))
+            for item in parse(result.stdout).filter_templates()
+        ]
+
+    # Ordinary Beach is excluded. Memory maps only exist from Mercenaries onward.
+    assert exported("Necropolis") == [(prefix + name, 0) for name in worlds[:4]]
+    assert exported("Mercenaries") == [
+        (prefix + name, tier) for name, tier in zip(worlds[:5], (17, 10, 16, 16, 0), strict=True)
+    ]
+
+
 def test_complete_map_selection_keeps_each_requested_key_once(map_patch, exporter_cli):
     names = ("Vaal Temple Map", "Beach Map", "Vaal Temple Map")
     result = exporter_cli("map", "export", *names, "--patch", map_patch, "--quiet")

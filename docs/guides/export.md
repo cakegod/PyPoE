@@ -135,8 +135,9 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Use **F3** to choose a local build. Open **Wiki updates** and choose
-**Export** for the topic you need. Check the build, language and source folder.
+Use **F3** to choose a local build. Open **Wiki updates**, press **/** and
+type an action such as `export passive`. Press **Enter** to open it.
+Check the build, language and source folder.
 When several formats are available, press **F6** to switch between them.
 
 | PoE 2 topic | Files | CLI release topic |
@@ -144,6 +145,7 @@ When several formats are available, press **F6** to switch between them.
 | Gems | Wikitext and gem audit | `gem` |
 | Base items | Wikitext or Lua | `item` |
 | Modifiers | Wikitext or Lua | `mod` |
+| Passive skills | Wikitext or Lua | `passive` |
 
 Accept the suggested new folder or type another name, then press **F5**.
 The browser shows where it saved the files and any errors. This works

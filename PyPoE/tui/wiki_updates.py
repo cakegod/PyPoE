@@ -219,6 +219,7 @@ class WikiTask(Screen[None]):
     help_text = (
         "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
         "Live reads current English pages over the internet; it requires no login. Optional Reader login uses PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher limits if granted. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
+        "Smart uses Cargo and the live item index. Quick looks up game titles only and may miss renamed or duplicate articles. Exhaustive checks every item article. Publishing always rechecks all identities.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
         "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
     )
@@ -241,6 +242,7 @@ class WikiTask(Screen[None]):
         self.module = module
         self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
+        self.discovery = ("smart", "quick", "exhaustive")
         self.login_reader = False
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
@@ -386,6 +388,16 @@ class WikiTask(Screen[None]):
                     link=True,
                 )
             )
+            if self.live and self.topic in {"gem", "item"}:
+                rows.append(
+                    field(
+                        "discovery",
+                        "switch",
+                        "Discovery",
+                        self.discovery[0].capitalize(),
+                        "Cycle discovery",
+                    )
+                )
             if self.live:
                 rows.append(
                     field(
@@ -424,6 +436,8 @@ class WikiTask(Screen[None]):
                 if self.live
                 else "A partial copy may show missing pages."
             )
+            if self.live and self.discovery[0] == "quick":
+                message = "Titles only. May miss renamed or duplicate articles."
             if offline and self.snapshot:
                 message = f"{copy_label(self.snapshot)} · {message}"
             if not self.live and not self.snapshot:
@@ -531,6 +545,9 @@ class WikiTask(Screen[None]):
         elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
             self.refresh_mode("format")
+        elif key == "discovery":
+            self.discovery = self.discovery[1:] + self.discovery[:1]
+            self.refresh_mode("discovery")
         elif key == "reader":
             self.login_reader = not self.login_reader
             self.refresh_mode("reader")
@@ -613,6 +630,7 @@ class WikiTask(Screen[None]):
             snapshot=None if self.live else self.snapshot,
             live=self.live,
             login_reader=self.live and self.login_reader,
+            discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
             reviewed=self.reviewed,
         )

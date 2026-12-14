@@ -199,7 +199,7 @@ def compare_wiki(
                 f"Last confirmed in {record.build}. Check removal or a changed game ID.",
                 revision=record.revision,
             )
-    report_progress("Discovering wiki pages")
+    report_progress("Discovering wiki pages", detail=f"{len(ready):,} game records")
     pages: dict[str, Snapshot | None] = {}
     if item_pages is not None:
         pages.update((page.title, page) for page in item_pages)
@@ -209,6 +209,8 @@ def compare_wiki(
     for source in ready:
         if not source.match_only and source.title not in pages:
             titles[source.title] = None
+    if item_pages is not None:
+        log.metadata["direct_lookups"] = len(titles)
     if titles:
         pages.update(api.snapshots(titles))
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
@@ -230,18 +232,23 @@ def compare_wiki(
                 )
     changes: dict[str, list[Change]] = defaultdict(list)
     matched = set()
+    unmatched = 0
     for number, match in enumerate(index.resolve(ready, pages)):
         report_progress(
             "Comparing",
             number,
             len(ready),
             "records",
-            detail=f"{sum(map(len, changes.values())):,} changes",
+            detail=f"{sum(map(len, changes.values())):,} changes · {unmatched:,} unmatched",
         )
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)
+        else:
+            unmatched += 1
         if change := _compare(match, log, create, selection):
             changes[change.topic].append(change)
+    if item_pages is not None:
+        log.metadata["unmatched_records"] = unmatched
     if selection is not None:
         for title, expected in selection.pending.items():
             log.note(

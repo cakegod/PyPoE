@@ -95,8 +95,20 @@ For the same live comparison from the command line, run
 pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 ```
 
-Live gem and item previews in both the TUI and CLI check the wiki's item
-index on every run. The first run caches article text in `wiki-pages.sqlite3`
+For live gem and base item comparisons, cycle **Discovery** with Enter or pass
+`--discovery smart|quick|exhaustive` to `release preview --live --topic gem`
+(or `--topic item`):
+
+- **Smart** (default) checks the live item index against Cargo classifications
+  and game metadata IDs. It retains unclassified pages, checks other game
+  titles directly and falls back to Exhaustive if Cargo is unavailable.
+  Cargo can lag behind edits. Use Exhaustive to investigate missing matches.
+- **Quick** reads game titles directly. It can miss renamed or duplicate
+  articles. Don't rely on it to decide whether to create a new page.
+- **Exhaustive** checks every nonredirect article using `Template:Item`.
+  Publishing always performs its own full identity checks.
+
+Smart and Exhaustive check live revisions on every run. The first run caches article text in `wiki-pages.sqlite3`
 under the PoE 2 cache directory. Later runs reuse it only when the page ID,
 title and revision still match. Interrupted downloads resume from saved batches.
 Titles outside the index are still looked up live.

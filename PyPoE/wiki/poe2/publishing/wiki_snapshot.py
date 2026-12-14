@@ -60,7 +60,13 @@ def _query(api: WikiAPI, **values: str | int) -> Iterator[tuple[list[dict], str]
 
 
 def import_wiki(
-    api: WikiAPI, cache: Path, namespaces: Iterable[int], *, items_only: bool = False
+    api: WikiAPI,
+    cache: Path,
+    namespaces: Iterable[int],
+    *,
+    items_only: bool = False,
+    exclude: set[int] | None = None,
+    stats: dict[str, int] | None = None,
 ) -> Iterator[Snapshot]:
     """Refresh the page index and transfer only new or changed revisions.
 
@@ -89,6 +95,8 @@ def import_wiki(
             )
             for rows, timestamp in _query(api, prop="info", **listing):
                 for row in rows:
+                    if exclude and row.get("pageid") in exclude:
+                        continue
                     # Immutable data pages are verified separately by the catalog publisher.
                     if "pageid" in row and not row["title"].startswith("Module:PyPoE/data/"):
                         current[row["pageid"]] = row["lastrevid"], row["title"], timestamp
@@ -102,11 +110,18 @@ def import_wiki(
                 )
             }
             pending = [i for i, state in current.items() if existing.get(i) != state[:2]]
+            if stats is not None:
+                stats.update(
+                    candidates=len(current),
+                    cached=len(current) - len(pending),
+                    downloads=len(pending),
+                )
             console(
                 f"{label} · {len(current):,} indexed · {len(pending):,} to fetch",
             )
+            detail = f"{len(current):,} candidates · {len(current) - len(pending):,} cached"
             for offset in range(0, len(pending), api.title_limit):
-                report_progress("Fetching " + label, offset, len(pending), "pages")
+                report_progress("Fetching " + label, offset, len(pending), "pages", detail=detail)
                 group = pending[offset : offset + api.title_limit]
                 seen = set()
                 for rows, timestamp in _query(
@@ -142,7 +157,7 @@ def import_wiki(
                     raise ValueError(
                         f"Incomplete wiki import for page IDs {sorted(set(group) - seen)}. Run again."
                     )
-            report_progress("Cached " + label, len(current), len(current), "pages")
+            report_progress("Cached " + label, len(current), len(current), "pages", detail=detail)
             for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
                 if key in current:
                     yield replace(Snapshot(**json.loads(raw)), server_time=current[key][2])

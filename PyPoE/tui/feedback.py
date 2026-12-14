@@ -6,6 +6,7 @@ import os
 import re
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import replace
 from time import monotonic
 
 from rich.cells import cell_len
@@ -172,6 +173,7 @@ class StatusLine(Static):
     def activity(self, phase: str, detail: str = "") -> Generator[None, None, None]:
         start = last = monotonic()
         current = Progress(phase, detail=detail)
+        file_position = ""
 
         def tick() -> None:
             now = monotonic()
@@ -179,7 +181,14 @@ class StatusLine(Static):
             self.update(activity_text(current, int(now - start), int(now - last), self.size.width))
 
         def receive(event: Progress) -> None:
-            nonlocal current, last
+            nonlocal current, last, file_position
+            # A transfer percentage belongs to a single file, not the build.
+            if event.unit == "files" and event.total > event.done:
+                file_position = f"file {event.done + 1}/{event.total}"
+            elif event.unit == "bytes" and file_position:
+                event = replace(event, phase=f"{event.phase} {file_position}")
+            else:
+                file_position = ""
             current, last = event, monotonic()
             tick()
 

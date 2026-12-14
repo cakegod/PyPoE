@@ -22,6 +22,7 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
 from PyPoE.tui.chrome import HeaderLine, resource_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import icon as symbol
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
@@ -50,7 +51,8 @@ class Report(ModalScreen[None]):
         self.index = 0
 
     def compose(self) -> ComposeResult:
-        self.title_bar = Static("Reading gem source…", id="source", markup=False)
+        yield HeaderLine("Gems / Source", "gem")
+        self.title_bar = StatusLine(id="status", markup=False)
         yield self.title_bar
         self.text = Static(markup=False)
         self.panel = VerticalScroll(self.text, id="messages")
@@ -65,7 +67,8 @@ class Report(ModalScreen[None]):
         try:
             request = self.source.gem_report(self.name_value)
             command = shlex.join(("pypoe", *request.argv))
-            result = await self.app.runner(request.argv)
+            with self.title_bar.activity("Reading gem source"):
+                result = await self.app.runner(request.argv)
             if result.returncode:
                 raise ValueError(_literal(result.stderr))
             text = _inspect(
@@ -81,7 +84,7 @@ class Report(ModalScreen[None]):
             self.action_page(0)
             self.panel.focus()
         except (ValueError, RuntimeError, OSError) as exc:
-            self.title_bar.update("Gem source unavailable")
+            self.title_bar.show("Gem source unavailable", "error")
             self.text.update(f"{exc or 'Timed out'}\n\n{command}")
 
     def action_page(self, delta: int) -> None:
@@ -135,6 +138,7 @@ class Browser(Screen[None]):
         self.heading = header.context
         yield header
         with Vertical(id="results") as results:
+            self.results = results
             results.border_title = "Results"
             self.status = StatusLine(id="status", markup=False)
             yield self.status
@@ -185,7 +189,11 @@ class Browser(Screen[None]):
             if self.kind in ("gem", "item")
             else "Search by name"
         )
-        self.status.update("Loading names…")
+        self.limited = self.kind == "all" and (not self.source.root or self.source.game == 1)
+        self.results.border_subtitle = (
+            "Limited · F3 for PoE 2 gems and items" if self.limited else ""
+        )
+        self.status.show("Loading names…", "working")
         self.search.focus()
         self.layout_panes()
         self.run_worker(self.load_names, group="names", exclusive=True)
@@ -234,7 +242,20 @@ class Browser(Screen[None]):
                 self.failures.append(f"{RESOURCES[kind]}: {exc or 'Timed out'}")
                 return []
 
-        groups = await asyncio.gather(*(load(k) for k in kinds))
+        pending = set(kinds)
+
+        async def index(kind: str) -> list[tuple[str, str]]:
+            entries = await load(kind)
+            pending.remove(kind)
+            if pending and source == self.source:
+                self.results.border_title = f"Indexed {len(kinds) - len(pending)}/{len(kinds)}"
+            return entries
+
+        with self.status.activity("Indexing " + ", ".join(RESOURCES[k] for k in kinds)):
+            groups = await asyncio.gather(*(index(k) for k in kinds))
+        if source != self.source:
+            return
+        self.results.border_title = "Results"
         self.entries = [entry for group in groups for entry in group]
         self.loaded = True
         self.filter_names(self.initial)
@@ -277,7 +298,7 @@ class Browser(Screen[None]):
             label = plain_text(name.replace("\\", "\\\\"))
             if self.kind == "all":
                 label = f"{RESOURCES[kind]} · {label}"
-            options.append(Option(resource_label(kind, label)))
+            options.append(Option(resource_label(kind, label, prefix=symbol(kind) + " ")))
         self.matches.set_options(options)
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
@@ -300,11 +321,25 @@ class Browser(Screen[None]):
                         self.status.update(status + current[len(previous) :])
                 return
         self.reset_preview()
-        self.status.update(status)
-        self.body.update(
-            "Select a result to preview it."
-            if count
-            else "\n".join(self.failures) or "Try a different search."
+        if count:
+            self.status.show(status, "warning" if self.failures else "info")
+            self.body.update("Select a result to preview it.")
+            return
+        if self.failures:
+            message = "Incomplete search · F2 Details\n" + plain_text(self.failures[0])[:90]
+        elif self.limited:
+            message = (
+                "Gems and base items not searched.\nNo matches · F3 Set up PoE 2 data."
+            )
+        elif not self.entries:
+            message = "Empty index · F2 Source · F3 Change data"
+        else:
+            message = "No matches · Try another name or Esc to clear."
+        self.status.show(message, "error" if self.failures else "warning")
+        self.keys.update(
+            "Esc Clear  F2 Source  F3 Data  F4 Menu"
+            if needle
+            else "Esc Back  F2 Source  F3 Data  F4 Menu"
         )
 
     def reset_preview(self) -> None:
@@ -318,6 +353,7 @@ class Browser(Screen[None]):
         self.draft = self.diagnostics = ""
         self.details.remove_class("wiki-card")
         self.body.update("")
+        self.results.border_title = "Results"
         self.keys.update("↑↓ Browse  Enter Details  F2 Source  F3 Game Data  F4 Menu  Esc Back")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
@@ -373,14 +409,20 @@ class Browser(Screen[None]):
             return
         self.reset_preview()
         self.current = entry
-        self.status.update(f"{self.count_label} · Loading {plain_text(entry[1])}…")
+        self.status.show(f"{self.count_label} · Loading {plain_text(entry[1])}…", "working")
         self.run_worker(
             self.preview(self.sequence, entry, immediate), group="preview", exclusive=True
         )
 
     def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
         prefix = f"{self.count_label} · {label}: "
-        self.status.update(resource_label(kind, plain_text(name), prefix=prefix))
+        self.status.show(resource_label(kind, plain_text(name), prefix=prefix))
+        mode = {
+            "Draft": "Local draft",
+            "Published": "Published · Saves local draft",
+            "Gem card": "Local card · Saves local draft",
+        }[label]
+        self.results.border_title = f"{RESOURCES[kind]} · {mode}"
 
     async def preview(self, sequence: int, entry: tuple[str, str], immediate: bool) -> None:
         kind, name = entry
@@ -390,10 +432,11 @@ class Browser(Screen[None]):
             argv = self.source.export(kind, name)
             self.diagnostics = shlex.join(("pypoe", *argv))
             icon = None
-            if kind == "gem" and self.app.gems:
-                result, icon = await self.app.gems.read(self.source, name)
-            else:
-                result = await self.app.runner(argv)
+            with self.status.activity("Generating preview", plain_text(name)):
+                if kind == "gem" and self.app.gems:
+                    result, icon = await self.app.gems.read(self.source, name)
+                else:
+                    result = await self.app.runner(argv)
             if sequence != self.sequence:
                 return
             self.icon_id = icon
@@ -428,8 +471,12 @@ class Browser(Screen[None]):
         except (ValueError, RuntimeError, OSError) as exc:
             if sequence != self.sequence:
                 return
-            self.status.update(f"{self.count_label} · No preview")
-            self.body.update(plain_text(str(exc) or "Read timed out. F2 for command."))
+            reason = plain_text(str(exc).strip() or "Read timed out.")
+            self.status.show(
+                "Preview failed · F2 Details\n" + " ".join(reason.split())[:78], "error"
+            )
+            self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
+            self.body.update(reason)
         self.preview_keys()
 
     def preview_keys(self) -> None:
@@ -444,8 +491,9 @@ class Browser(Screen[None]):
             if self.picture is not None:
                 extra += "F8 Text  " if self.app.published else "F8 Card  "
         if self.ready:
-            extra += "Ctrl+S Save  "
-        self.keys.update(extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
+            extra += "Ctrl+S Save local  "
+        primary = "↑↓ Scroll  " if self.details.has_focus else "Enter Details  "
+        self.keys.update(primary + extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
 
     def show_local(self) -> None:
         if self.picture is not None:
@@ -515,7 +563,7 @@ class Browser(Screen[None]):
             if key not in cache:
                 if not illustrated:
                     await asyncio.sleep(0.35)
-                self.status.update(f"{self.count_label} · Loading card…")
+                self.status.show(f"{self.count_label} · Loading card…", "working")
                 async with asyncio.timeout(30):
                     if illustrated:
                         from PyPoE.tui import gem_card
@@ -571,7 +619,9 @@ class Browser(Screen[None]):
         except (ValueError, RuntimeError, OSError, ImportError) as exc:
             if sequence == self.sequence:
                 self.show_local()
-                self.status.update(f"{self.count_label} · Local draft · Card unavailable (F2)")
+                self.status.show(
+                    f"{self.count_label} · Local draft · Card unavailable (F2)", "warning"
+                )
                 self.diagnostics += "\n\nWiki: " + plain_text(str(exc) or "Timed out")
 
     def render_row(self) -> None:
@@ -579,11 +629,12 @@ class Browser(Screen[None]):
         if not table or not self.current:
             return
         name = self.current[1]
+        self.results.border_title = "Tables · Local rows" if table.rows else "Tables · Schema"
         if not table.rows:
-            self.status.update(f"No rows · {name}")
+            self.status.show(f"No rows · {name}", "warning")
             self.body.update("\n".join(table.columns))
             return
-        self.status.update(f"Row {self.row + 1} of {len(table.rows)} · {name}")
+        self.status.show(f"Row {self.row + 1} of {len(table.rows)} · {name}")
         text = table.row_text(self.row)
         self.body.update(text if text is not None else "Row exceeds 64 KiB. F2 for command.")
         self.details.scroll_home(animate=False)
@@ -665,6 +716,8 @@ class Browser(Screen[None]):
         narrow = self.has_class("narrow")
         self.matches.display = not narrow or not self.details.has_focus
         self.details.display = not narrow or self.details.has_focus
+        if self.current and (self.ready or self.status.has_class("error")):
+            self.preview_keys()
 
     def remember(self) -> None:
         self.app.session.positions[self.key] = (self.search.value, self.matches.highlighted or 0)

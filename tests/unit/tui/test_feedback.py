@@ -71,3 +71,31 @@ def test_first_run_palette_and_settings(tmp_path, monkeypatch):
     restored = Session(path)
     restored.discover()
     assert (restored.theme, restored.icons) == ("contrast", "ascii")
+
+
+def test_compact_search_scope_and_failed_preview():
+    from PyPoE.tui.runner import Result
+
+    async def runner(argv, **kwargs):
+        if "export" in argv:
+            return Result(1, b"", b"Test failure")
+        return Result(0, b"Alpha\nBeta\n", b"")
+
+    async def exercise():
+        app = Shell(session=Session(), runner=runner)
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press("/", *"zzz", "enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            text = screen_text(app)
+            assert "not searched" in text and "F3 Set up" in text
+            await pilot.press("escape", "a")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            text = screen_text(app)
+            assert "Preview failed" in text and "Test failure" in text and "Enter Details" in text
+            assert not app.screen.details.display
+            await pilot.press("enter")
+            assert "Scroll" in screen_text(app)
+
+    asyncio.run(exercise())

@@ -120,6 +120,13 @@ def merge_gem(article: str, generated: str) -> str:
         for key in before.keys() | after.keys()
         if progression_field(key) or _GEM_FIELDS.fullmatch(key)
     }
+    # Projectile links are partial and older tables have no reservation column.
+    # An absent value cannot establish that an editor's value is obsolete.
+    for key in ("projectile_speed", "reservation_multiplier"):
+        if key in after:
+            owned.add(key)
+        elif before.get(key):
+            raise ValueError(f"Check {key} against the client. No value was exported.")
     owned.update(
         {"required_level", "drop_level"}
         if cls in GEM_CLASSES
@@ -134,7 +141,7 @@ def merge_gem(article: str, generated: str) -> str:
         projection_fields(before) if before.get("gem_format") == str(GEM_FORMAT) else None
     ):
         return article
-    proposed = target.merge(source, owned, regroup=True)
+    proposed = target.merge(source, owned, regroup=before.get("gem_format") != str(GEM_FORMAT))
     if article_fields(proposed) != expected:
         raise ValueError("Gem migration did not preserve the surrounding Item fields")
     return proposed

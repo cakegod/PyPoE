@@ -192,11 +192,13 @@ def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions
 
 def test_audit_checks_support_multiplier_and_timing_units():
     args = {
+        "reservation_multiplier": "110",
         "gem_levels": "level\n1",
         "gem_static": "field; value\ncost_multiplier; 130\ncooldown; 0.2\nstored_uses; 8\ncritical_strike_chance; 5.5",
     }
     timing = row(
         CostMultiplier=130,
+        ReservationMultiplier=110,
         Cooldown=200,
         StoredUses=8,
         AttackSpeedMultiplier=0,
@@ -217,6 +219,16 @@ def test_audit_checks_support_multiplier_and_timing_units():
         )
 
     assert check() == []
+    args["reservation_multiplier"] = "120"
+    assert check() == [
+        {
+            "severity": "error",
+            "check": "wrong_reservation_multiplier",
+            "expected": 110,
+            "actual": "120",
+        }
+    ]
+    args["reservation_multiplier"] = "110"
     args["gem_static"] = "field; value\ncooldown; 200\ncritical_strike_chance; 550"
     assert {item["field"] for item in check()} == {
         "cooldown",

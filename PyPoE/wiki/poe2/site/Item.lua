@@ -674,6 +674,13 @@ c.item_infobox_groups = {
             },
         },
         {
+            show = function(args) return args._gem_reservation_multiplier ~= nil end,
+            func = function(args)
+                return string.format(i18n.tooltips.reservation_multiplier or 'Reservation Multiplier: %s',
+                                     args._gem_reservation_multiplier)
+            end,
+        },
+        {
             show = true, -- TODO: Show only if has cooldown
             func = core.factory.infobox_line{
                 type = 'gem',

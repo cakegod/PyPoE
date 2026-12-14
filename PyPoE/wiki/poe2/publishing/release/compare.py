@@ -85,8 +85,9 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
         log.note(
             topic,
             "review",
-            source.title,
+            page.title if page else source.title,
             match.reason or source.hold or "Invalid wiki title or redirect",
+            game_id=source.identity[1],
         )
         return None
     if topic == "uniques":
@@ -155,10 +156,11 @@ def compare_wiki(
     pages = api.snapshots(titles)
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()
+    items = topics.intersection({"items", "gems"})
     for page in unique.values():
-        if page.namespace == 0 and "{{" in page.text:
+        if items and page.namespace == 0 and "{{" in page.text:
             index.add(page)
-        if page.model in {"wikitext", "Scribunto"}:
+        if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
             for line, task in tasks(page.text):
                 log.note(
                     "todos",

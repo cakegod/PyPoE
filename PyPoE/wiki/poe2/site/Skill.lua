@@ -936,6 +936,10 @@ data.infobox_table = {
         func = h.display.factory.range_value{key='cost_multiplier'},
     },
     {
+        header = i18n.infobox.reservation_multiplier or 'Reservation Multiplier',
+        func = function(args) return args._gem_reservation_multiplier end,
+    },
+    {
         header = i18n.infobox.attack_time,
         func = h.display.factory.range_value{key='attack_time'},
     },
@@ -1260,6 +1264,11 @@ end
 
 local function expand_compact_gem(args)
     if args._gem_tables_expanded == true then return end
+    local reservation = tonumber(args.reservation_multiplier)
+    if args.gem_format and args.class_id == 'Support Skill Gem' and reservation and
+       reservation > 0 and reservation ~= 100 and reservation % 1 == 0 then
+        args._gem_reservation_multiplier = string.format('%d%%', reservation)
+    end
     if args.gem_format ~= '3' then
         if args.gem_level_count then error('gem_level_count requires gem_format = 3') end
         if args.gem_fixed_level then error('gem_fixed_level requires gem_format = 3') end

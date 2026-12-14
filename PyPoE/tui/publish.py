@@ -1,0 +1,170 @@
+"""Confirm a limited live batch and follow the existing release CLI through verification."""
+
+from __future__ import annotations
+
+import asyncio
+from time import monotonic
+from typing import TYPE_CHECKING
+
+from textual.app import ComposeResult
+from textual.containers import VerticalScroll
+from textual.screen import ModalScreen
+from textual.widgets import Input, Static
+
+from PyPoE.cli import contract
+from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.review import ReviewScreen
+from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
+from PyPoE.wiki.poe2.publishing.update_api import API_URL
+
+if TYPE_CHECKING:
+    from PyPoE.tui.shell import Shell
+
+
+class PublishBatch(ModalScreen[None]):
+    """Saving a selection stays local. A separate confirmation starts the release."""
+
+    app: Shell
+    BINDINGS = [("escape", "back", "Back"), ("f9", "publish", "Publish reviewed batch")]
+    DEFAULT_CSS = """
+    PublishBatch #limit { height: 3; }
+    PublishBatch #status { height: auto; max-height: 3; }
+    """
+
+    def __init__(
+        self, preview: contract.ReleasePreview, selection: SavedSelection, changes: list[Decision]
+    ):
+        super().__init__()
+        self.preview = preview
+        self.selection = selection
+        self.changes = changes
+        self.request: contract.ReleasePublication | None = None
+
+    def compose(self) -> ComposeResult:
+        yield HeaderLine("Saved selection")
+        self.status = Static(id="status", markup=False)
+        yield self.status
+        self.limit = Input("1", id="limit", type="integer", select_on_focus=True)
+        self.limit.border_title = "Maximum live edits"
+        yield self.limit
+        self.summary = Static(markup=False)
+        self.messages = VerticalScroll(self.summary, id="messages")
+        yield self.messages
+        self.keys = Static(id="keys")
+        yield self.keys
+
+    def on_mount(self) -> None:
+        self.configure()
+
+    def configure(self, error: str = "") -> None:
+        self.request = None
+        live = self.preview.live and not self.app.session.offline
+        self.limit.display = live
+        self.status.set_class(bool(error), "error")
+        self.status.update(plain_text(error) if error else "Selection saved locally")
+        details = [
+            f"PoE 2 {self.preview.patch} · {self.preview.topic}",
+            f"{self.selection.updates:,} updates · {self.selection.creates:,} new articles",
+            str(self.selection.path),
+            "",
+        ]
+        if live:
+            details.extend(
+                [
+                    f"Target  {API_URL}",
+                    "Start with one edit. Check the saved article before increasing the limit.",
+                    "The CLI rechecks every selected change and uses your configured Bot Password.",
+                ]
+            )
+            self.keys.update("Enter Review live batch  Esc Back")
+            self.limit.focus()
+        else:
+            details.extend(
+                [
+                    "Local selection only. To recheck against live pages, open this topic online,",
+                    "choose F6 Live and F8 Selection, then enter the saved path.",
+                ]
+            )
+            self.keys.update("↑↓ Scroll  Esc Back")
+            self.messages.focus()
+        details.extend(["", *(f"{row.status}   {row.title}" for row in self.changes)])
+        self.summary.update(plain_text("\n".join(details)))
+        self.messages.scroll_home(animate=False)
+
+    def check_source(self) -> None:
+        if self.app.session.offline or not self.preview.live:
+            raise ValueError("Publishing requires a live preview.")
+        source = self.app.session.source
+        if (
+            source.game != 2
+            or source.build != self.preview.patch
+            or source.directory() != self.preview.data_dir
+        ):
+            raise ValueError("The game source changed. Compare again before publishing.")
+
+    def on_input_submitted(self) -> None:
+        if not self.limit.display or self.request or self.app.write_task:
+            return
+        try:
+            self.check_source()
+            number = self.limit.value
+            if not number.isdecimal() or not 1 <= int(number) <= self.selection.count:
+                raise ValueError(f"Choose an edit limit from 1 to {self.selection.count:,}.")
+            self.request = contract.release_publish(
+                self.preview,
+                reviewed=self.selection.path,
+                digest=self.selection.digest,
+                limit=int(number),
+                create=bool(self.selection.creates),
+            )
+        except (ValueError, OSError) as exc:
+            self.configure(str(exc))
+            return
+        self.limit.display = False
+        self.status.remove_class("error")
+        self.status.update(f"Confirm up to {int(number):,} live edits on PoE2Wiki")
+        self.messages.scroll_home(animate=False)
+        self.messages.focus()
+        self.keys.update("F9 Publish live  ↑↓ Review  Esc Cancel")
+
+    def action_publish(self) -> None:
+        if self.request is None or self.app.write_task:
+            return
+        try:
+            self.check_source()
+        except (ValueError, OSError) as exc:
+            self.configure(str(exc))
+            return
+        self.keys.update("Checking revisions and verifying saves. Please wait.")
+        self.app.write_task = asyncio.create_task(self.publish(self.request))
+
+    async def publish(self, request: contract.ReleasePublication) -> None:
+        started = monotonic()
+
+        def progress() -> None:
+            self.status.update(f"Live release · {int(monotonic() - started)}s\n{request.directory}")
+
+        progress()
+        timer = self.set_interval(1, progress)
+        try:
+            result = await self.app.publish_reviewed(request)
+            error = _literal(result.stderr)
+            if not request.report.is_file():
+                raise ValueError(error or f"Check the release directory at {request.directory}")
+            report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
+            self.configure()
+            self.app.push_screen(ReviewScreen(report, result.returncode, error))
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.configure(str(exc))
+        finally:
+            timer.stop()
+            self.app.write_task = None
+
+    def action_back(self) -> None:
+        if self.app.write_task:
+            return
+        if self.request is not None:
+            self.configure()
+        else:
+            self.dismiss()

@@ -7,12 +7,13 @@ from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple
 
+from PyPoE.cli.contract import ReleasePublication
+
 # Keep one extra byte as an overflow marker. Never use these previews to save files.
 LIMIT = 64 * 1024
 REPORT_LIMIT = 4 * 1024 * 1024
 
-# This runner is for explicit local previews and new files, not publishing or client discovery.
-# Inherit runtime paths, never credentials, profile overrides or game data paths.
+# Ordinary previews and exports inherit runtime paths only.
 _RUNTIME_PATHS = (
     "SYSTEMROOT",
     "WINDIR",
@@ -44,6 +45,22 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
 
 async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
+    return await _run(argv, durable, _RUNTIME_PATHS)
+
+
+async def run_publication(request: ReleasePublication) -> Result:
+    """Only the confirmed release CLI can inherit the two Bot Password settings."""
+    argv = request.argv
+    if (
+        argv[:2] != ("release", "publish")
+        or not {"--reviewed", "--reviewed-sha256", "--topic", "--limit", "--no-input"} <= set(argv)
+        or {"--install-site", "--all", "--offline", "--wiki-snapshot"}.intersection(argv)
+    ):
+        raise ValueError("Expected a limited, reviewed article publication.")
+    return await _run(argv, True, (*_RUNTIME_PATHS, "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"))
+
+
+async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...]) -> Result:
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-B",
@@ -54,7 +71,7 @@ async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         "PyPoE",
         *argv,
         cwd=Path(__file__).resolve().parents[2],
-        env={key: os.environ[key] for key in _RUNTIME_PATHS if key in os.environ},
+        env={key: os.environ[key] for key in environment if key in os.environ},
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,

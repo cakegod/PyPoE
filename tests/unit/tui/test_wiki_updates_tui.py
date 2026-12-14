@@ -273,6 +273,105 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path):
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
+@pytest.mark.parametrize("live", [True, False])
+def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, live):
+    from PyPoE.tui.publish import PublishBatch
+    from PyPoE.tui.review import ReviewScreen
+
+    app, calls = editor
+    app.session.offline = not live
+    job = contract.release_preview(
+        "mod",
+        patch="1.0.0.2.8",
+        data_dir=tmp_path,
+        state_dir=tmp_path / "runs",
+        live=live,
+        snapshot=None if live else "pages.jsonl",
+    )
+    job.directory.mkdir(parents=True)
+    report = {
+        "run_id": job.directory.name,
+        "mode": "preview",
+        "build": job.patch,
+        "topics": ["mods"],
+        "counts": {"mods": {"update": 2}},
+        "completed": True,
+    }
+    if not live:
+        report["snapshot"] = "pages.jsonl"
+    job.report.write_text(json.dumps(report))
+    (job.directory / "todos.jsonl").write_text("")
+    (job.directory / "plan.jsonl").write_text(
+        "".join(
+            json.dumps(
+                {
+                    "topic": "mods",
+                    "title": f"Modifier:Test{i}",
+                    "page_id": i,
+                    "revision": i,
+                    "before": "old",
+                    "after": "new",
+                }
+            )
+            + "\n"
+            for i in (1, 2)
+        )
+    )
+
+    async def simulated(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        name = argv[argv.index("--run-id") + 1]
+        folder = job.directory.parent / name
+        folder.mkdir()
+        (folder / "report.json").write_text(
+            json.dumps(
+                report | {"run_id": name, "mode": "publish", "counts": {"mods": {"saved": 1}}}
+            )
+        )
+        for file in ("todos.jsonl", "plan.jsonl"):
+            (folder / file).write_text("")
+        return Result(0, b"", b"")
+
+    app.runner = simulated
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
+            await app.push_screen(screen)
+            await pilot.press("f5", "f6")
+            assert len(screen.chosen) == 2
+            await pilot.press("space", "ctrl+s")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            dialog = app.screen
+            assert isinstance(dialog, PublishBatch)
+            assert dialog.selection.count == 1
+            assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
+            await pilot.press("f9", "enter")
+            assert not calls
+            if not live:
+                await pilot.press("f9")
+                assert not calls and dialog.request is None
+                return
+            assert dialog.request is not None
+            await pilot.press("escape", "f9")
+            assert not calls
+            await pilot.press("enter", "f9")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            [argv] = calls
+            assert argv[:3] == ("release", "publish", "--no-input")
+            assert argv[argv.index("--limit") + 1] == "1"
+            assert argv[argv.index("--reviewed-sha256") + 1] == dialog.selection.digest
+            assert isinstance(app.screen, ReviewScreen) and not app.screen.selectable
+            assert app.screen.review.report["counts"]["mods"]["saved"] == 1
+
+    asyncio.run(exercise())
+
+
 @pytest.mark.parametrize(
     ("game", "search", "label", "action", "operand"),
     [

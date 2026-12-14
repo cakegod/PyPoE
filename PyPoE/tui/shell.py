@@ -11,12 +11,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
-from PyPoE.tui.runner import run_cli
+from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
@@ -297,6 +298,13 @@ class Shell(App[None]):
             elif self.screen.source != self.session.source or not self.session.names:
                 self.screen.remember()
                 self.screen.reload()
+
+    async def publish_reviewed(self, request: ReleasePublication) -> Result:
+        if self.session.offline:
+            raise ValueError("Publishing is unavailable offline.")
+        if self.runner is run_cli:
+            return await run_publication(request)
+        return await self.runner(request.argv, durable=True)
 
     def start_save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
         if self.screen is not dialog or self.write_task:

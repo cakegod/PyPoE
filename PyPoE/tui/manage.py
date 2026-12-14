@@ -57,7 +57,9 @@ class Manage(ModalScreen[None]):
         self.pending = ""
 
     def compose(self) -> ComposeResult:
-        self.header = HeaderLine("Settings" if self.settings else "Game Data")
+        self.header = HeaderLine(
+            "Settings" if self.settings else "Game Data", "settings" if self.settings else "data"
+        )
         yield self.header
         self.info = Static(markup=False, id="info")
         self.summary = VerticalScroll(self.info, id="summary")
@@ -96,15 +98,23 @@ class Manage(ModalScreen[None]):
                 if kind != "error":
                     kind = "warning"
             options = [
-                Option(f"{icon('active') if name == source.language else ' '} {name}", id=name)
+                Option(
+                    navigation_label("active" if name == source.language else "pending", name),
+                    id=name,
+                )
                 for name in LANGUAGES
             ]
             selected = selected or source.language
             options.extend(
                 [
-                    Option(f"{icon('settings')} Theme: {self.session.theme.title()}", id="theme"),
                     Option(
-                        f"{icon('settings')} Icons: {'ASCII' if ascii_icons() else 'Unicode'}",
+                        navigation_label("settings", f"Theme: {self.session.theme.title()}"),
+                        id="theme",
+                    ),
+                    Option(
+                        navigation_label(
+                            "settings", f"Icons: {'ASCII' if ascii_icons() else 'Unicode'}"
+                        ),
                         id="icons",
                     ),
                     Option(navigation_label("data", "Game, build and folder…"), id="data"),
@@ -126,17 +136,23 @@ class Manage(ModalScreen[None]):
                     selected = f"cache{i}"
                 options.append(
                     Option(
-                        plain_text(
-                            f"{icon('active' if active else 'pending')} {root.name}  {'Active' if active else 'Cached'}  {root.parent}"
+                        navigation_label(
+                            "active" if active else "pending",
+                            plain_text(root.name),
+                            plain_text(f"  {'Active' if active else 'Cached'}  {root.parent}"),
                         ),
                         id=f"cache{i}",
                     )
                 )
             if options:
                 options.append(None)
-            options.append(Option("+ Add game or build folder", id="folder"))
+            options.append(
+                Option(navigation_label("folder", "Add game or build folder"), id="folder")
+            )
             if source.root and not source.build:
-                options.append(Option("? Identify unknown build", id="identify"))
+                options.append(
+                    Option(navigation_label("help", "Identify unknown build"), id="identify")
+                )
             if source.root and source.build == source.root.name:
                 options.extend(
                     [

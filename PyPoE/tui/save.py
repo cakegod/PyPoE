@@ -55,7 +55,7 @@ class SaveNew(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
 
-        yield HeaderLine(f"Save new · {self.spec.title}")
+        yield HeaderLine(f"Save new · {self.spec.title}", "draft")
         self.status = StatusLine("New local file", id="status", markup=False)
         yield self.status
         self.destination = Input(

@@ -16,7 +16,7 @@ from textual.widgets import Input, Static
 
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import HeaderLine, navigation_label
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
@@ -158,7 +158,10 @@ class ReviewScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         report = self.review.report
         mode = "Offline copy" if "snapshot" in report else "Live wiki" if report else "Comparison"
-        header = HeaderLine("Review history" if self.history else "Wiki results")
+        header = HeaderLine(
+            "Review history" if self.history else "Wiki results",
+            "history" if self.history else "wiki",
+        )
         header.context.update(f"{mode} · {report.get('build', '')}")
         yield header
         if report.get("mode") == "publish":
@@ -336,7 +339,13 @@ class ReviewScreen(Screen[None]):
                 ("issues", "Needs attention", len(review.problems) - missing),
                 ("all", "All decisions", len(review.changes) + len(review.problems)),
             ]
-            self.results.set_options([f"{count:>5,}  {label}" for _, label, count in self.groups])
+            kinds = {"changes": "changed", "missing": "warning", "issues": "error", "all": "all"}
+            self.results.set_options(
+                [
+                    navigation_label(kinds[key], f"{count:>5,}  {label}")
+                    for key, label, count in self.groups
+                ]
+            )
             self.results.highlighted = next((i for i, (_, _, n) in enumerate(self.groups) if n), 0)
             self.results.border_title = "Review by category"
             self.results.border_subtitle = ""
@@ -376,7 +385,11 @@ class ReviewScreen(Screen[None]):
         options = []
         for row in visible:
             if isinstance(row, Path):
-                options.append(Content(plain_text(row.name)))
+                options.append(
+                    navigation_label(
+                        "module" if row.suffix == ".lua" else "file", plain_text(row.name)
+                    )
+                )
                 continue
             mark = ""
             if self.selectable:

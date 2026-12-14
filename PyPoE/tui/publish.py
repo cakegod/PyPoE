@@ -44,7 +44,10 @@ class PublishBatch(ModalScreen[None]):
         self.request: contract.ReleasePublication | None = None
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Wiki / Publish" if self.preview.live else "Wiki / Local selection")
+        yield HeaderLine(
+            "Wiki / Publish" if self.preview.live else "Wiki / Local selection",
+            "live" if self.preview.live else "draft",
+        )
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         self.limit = Input("1", id="limit", type="integer", select_on_focus=True)
@@ -174,6 +177,7 @@ class SavedReview(Choices):
     """The default action is always to return to the local review."""
 
     heading = "Review saved locally"
+    kind = "success"
     help_text = "Saving a review never edits the wiki. Only a fresh live comparison can proceed to a separate publishing confirmation."
 
     def __init__(

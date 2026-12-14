@@ -115,6 +115,20 @@ def navigation_label(
     )
 
 
+class ResourceName(str):
+    """Keep the literal option value for CLI requests; decorate only when rendered."""
+
+    kind: str
+
+    def __new__(cls, kind: str, name: str):
+        value = super().__new__(cls, name)
+        value.kind = kind
+        return value
+
+    def visualize(self) -> NavigationLabel:
+        return navigation_label(self.kind, self)
+
+
 class HeaderLine(Horizontal):
     """Two small labels with source context aligned to the far edge."""
 

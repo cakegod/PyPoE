@@ -51,17 +51,21 @@ def _reason(mode: Mode) -> str:
     return "No view in this session."
 
 
-class _Choices(OptionList):
+class Matches(OptionList):
+    """Keep the current option in view when the pane changes size."""
+
     def on_resize(self) -> None:
         self.call_after_refresh(self.scroll_to_highlight)
 
     def action_select(self) -> None:
-        # Scrolling with a mouse can leave a different row under the cursor.
+        # The mouse wheel can scroll away from the highlight. Reveal it first.
         previous = self.scroll_offset
         self.scroll_to_highlight()
-        if previous == self.scroll_offset and self.scrollable_content_region:
+        if self.scroll_offset == previous and self.scrollable_content_region:
             super().action_select()
 
+
+class _Choices(Matches):
     def restore(self, key: str | None) -> None:
         self.highlighted = next((i for i, option in enumerate(self.options) if option.id == key), 0)
         self.call_after_refresh(self.scroll_to_highlight)

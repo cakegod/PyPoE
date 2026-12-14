@@ -97,6 +97,11 @@ def test_refine_empty_result_resize_and_back_preserve_the_task(browser):
                 await pilot.resize_terminal(*size)
                 await pilot.pause()
                 assert "Reset a preference" in _display(pilot)
+            screen.rows.scroll_home(animate=False)
+            await pilot.pause()
+            assert "Reset a preference" not in _display(pilot)
+            await pilot.press("enter")
+            assert screen.rows.has_focus and "Reset a preference" in _display(pilot)
             await pilot.press("slash", *"config")
             assert screen.rows.highlighted_option.id == "config-unset"
             screen.search.value = "no such [mode] --help"

@@ -20,7 +20,7 @@ from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
-from PyPoE.tui.task_browser import BrowserState, TaskBrowser, TaskChoice
+from PyPoE.tui.task_browser import BrowserState, Matches, TaskBrowser, TaskChoice
 
 
 class Invocation(Protocol):
@@ -66,20 +66,6 @@ def _names(data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprin
         if len(names) <= limit and all(s.strip() and len(s) <= 256 and valid(s) for s in names):
             return names
     raise ValueError("Invalid or oversized name list. Try a narrower search.")
-
-
-class Matches(OptionList):
-    """Keep the current option in view when the pane changes size."""
-
-    def on_resize(self) -> None:
-        self.call_after_refresh(self.scroll_to_highlight)
-
-    def action_select(self) -> None:
-        # The mouse wheel can scroll away from the highlight. Reveal it first.
-        previous = self.scroll_offset
-        self.scroll_to_highlight()
-        if self.scroll_offset == previous and self.scrollable_content_region:
-            super().action_select()
 
 
 class Readout(ModalScreen[None]):

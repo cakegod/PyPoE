@@ -224,3 +224,49 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(tmp_path, 
     pages = refresh()
     assert len(calls) == 2 and calls[-1]["pageids"] == "501"
     assert 2 not in pages and pages[501].text == "version 502"
+
+
+def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, monkeypatch):
+    from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
+
+    dump = tmp_path / "dump.xml.gz"
+    cache = tmp_path / "wiki.sqlite3"
+    xml = b"""<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/">
+    <siteinfo><base>https://www.poe2wiki.net/wiki/Main_Page</base></siteinfo>
+    <page><title>One</title><ns>0</ns><id>1</id><revision><id>4</id><text>Seed</text></revision></page>
+    <page><title>Two</title><ns>0</ns><id>2</id><revision><id>2</id><text>Stale</text></revision></page>
+    </mediawiki>"""
+    dump.write_bytes(gzip.compress(xml))
+    assert seed_dump(dump, cache) == 2
+    for damaged in (
+        xml.replace(b"www.poe2wiki.net", b"example.org"),
+        xml[:-20],
+        b"<!DOCTYPE test>" + xml,
+    ):
+        dump.write_bytes(gzip.compress(damaged))
+        with pytest.raises(ValueError, match=r"PoE2Wiki|XML dump|DTDForbidden"):
+            seed_dump(dump, cache)
+
+    api = WikiAPI()
+    downloads = []
+
+    def request(method, **params):
+        rows = [
+            {"title": name, "ns": 0, "pageid": key, "lastrevid": 4}
+            for key, name in enumerate(("One", "Two"), 1)
+        ]
+        if "pageids" in params:
+            downloads.append(params["pageids"])
+            rows = [r for r in rows if str(r["pageid"]) in params["pageids"].split("|")]
+            for row in rows:
+                row["revisions"] = [
+                    {"revid": 4, "slots": {"main": {"content": "Live", "contentmodel": "wikitext"}}}
+                ]
+        return {"query": {"pages": rows}, "curtimestamp": "now"}
+
+    monkeypatch.setattr(api, "_request", request)
+    pages = {p.title: p for p in import_wiki(api, cache, [0], preview=True)}
+    assert pages["One"].text == "Seed" and pages["One"].server_time == "now"
+    assert pages["Two"].text == "Live" and downloads == ["2"]
+    assert [p.text for p in import_wiki(api, cache, [0])] == ["Live", "Live"]
+    assert downloads == ["2", "1"]

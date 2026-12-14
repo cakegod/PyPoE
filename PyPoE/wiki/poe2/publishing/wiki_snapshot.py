@@ -67,6 +67,7 @@ def import_wiki(
     items_only: bool = False,
     exclude: set[int] | None = None,
     stats: dict[str, int] | None = None,
+    preview: bool = False,
 ) -> Iterator[Snapshot]:
     """Refresh the page index and transfer only new or changed revisions.
 
@@ -110,6 +111,25 @@ def import_wiki(
                 )
             }
             pending = [i for i, state in current.items() if existing.get(i) != state[:2]]
+            seeded: dict[int, Snapshot] = {}
+            if (
+                preview
+                and pending
+                and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='seed'"
+                ).fetchone()
+            ):
+                for key in pending:
+                    revision, title, timestamp = current[key]
+                    result = db.execute(
+                        "SELECT data FROM seed WHERE id=? AND revision=? AND title=? AND ns=?",
+                        (key, revision, title, ns),
+                    ).fetchone()
+                    if result:
+                        page = Snapshot(**json.loads(result[0]))
+                        if not (items_only and page.redirect):
+                            seeded[key] = replace(page, server_time=timestamp)
+                pending = [key for key in pending if key not in seeded]
             if stats is not None:
                 stats.update(
                     candidates=len(current),
@@ -159,8 +179,9 @@ def import_wiki(
                     )
             report_progress("Cached " + label, len(current), len(current), "pages", detail=detail)
             for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
-                if key in current:
+                if key in current and key not in seeded:
                     yield replace(Snapshot(**json.loads(raw)), server_time=current[key][2])
+            yield from seeded.values()
 
 
 class SnapshotWiki(WikiAPI):

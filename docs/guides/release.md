@@ -232,3 +232,17 @@ requests up to 5,000 instead of 500 entries. URL length, response size and wiki
 limits can reduce these numbers. Request pacing is unchanged. Check
 `read_batch_limit` in `report.json` to see which limit applied. Reader login
 does not request an edit token or use the publishing credentials.
+
+### Start with a trusted XML dump
+
+If you have a current English PoE2Wiki MediaWiki XML export, choose **Seed
+from XML** on a live Smart or Exhaustive gem or base item comparison. From the
+CLI, add `--seed-dump pages.xml.bz2` to a live gem, item or TODO preview. Plain
+XML and `.gz` are also supported. Use only a trusted source: page identifiers
+are checked, but the file is not a signed copy of the wiki.
+
+This is a one-time import into the preview cache. Leave the field empty on
+later runs. The live index must still confirm each page ID, namespace, title
+and revision. Missing and stale pages are downloaded normally. An import
+replaces the previous seed, not live downloads. Publishing and wiki audits
+never read the seed. This is separate from **Offline copy** (JSONL).

@@ -301,6 +301,7 @@ def release_preview(
     live: bool = False,
     login_reader: bool = False,
     discovery: str | None = None,
+    seed_dump: str | Path | None = None,
     game: int = 2,
     create: bool = False,
     reviewed: str | Path | None = None,
@@ -321,6 +322,10 @@ def release_preview(
         or discovery not in ("smart", "quick", "exhaustive")
     ):
         raise ValueError("Choose smart, quick or exhaustive for live gem/item discovery.")
+    if seed_dump is not None:
+        if not live or topic not in ("gem", "item", "todo") or discovery == "quick":
+            raise ValueError("XML dumps require live item, gem or todo discovery, not Quick.")
+        seed_dump = local_path(seed_dump, "wiki XML dump")
     if type(login_reader) is not bool or (login_reader and not live):
         raise ValueError("Reader login requires a live preview.")
     if type(create) is not bool:
@@ -346,6 +351,7 @@ def release_preview(
             *mode,
             *_release_scope(topic, patch, root, state, name),
             *_option("--discovery", discovery),
+            *_option("--seed-dump", seed_dump),
             *(("--login-reader",) if login_reader else ()),
             *_option("--reviewed", reviewed),
             *(("--create",) if create else ()),

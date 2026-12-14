@@ -183,6 +183,12 @@ TASKS = (
             Mode("parquet", "Write Parquet files with PyArrow.", Effect.LOCAL_WRITE),
         ),
     ),
+    Task(
+        ("table", "catalog"),
+        "Export the wiki table catalog",
+        "Build Lua game tables and a readability report from a local PoE 2 build.",
+        (Mode("save", "Save the catalog to a new directory.", Effect.LOCAL_WRITE),),
+    ),
     Task(("skill", "export"), "Export skills", "Select skills and granted effects.", _WITH_ART),
     Task(("mod", "export"), "Export modifiers", "Select modifiers by domain or type.", _PAGES),
     Task(

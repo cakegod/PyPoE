@@ -25,9 +25,10 @@ class Decision:
         extra = (
             f"{key.replace('_', ' ').capitalize()}  {value}"
             for key, value in row.items()
-            if key not in {"title", "reason", "status"}
+            if key not in {"title", "reason", "status", "diff"}
         )
-        return "\n".join([row.get("reason", self.status), "", *extra])
+        diff = row.get("diff", "")
+        return "\n".join([row.get("reason", self.status), "", *extra, "", diff]).rstrip()
 
 
 @dataclass(slots=True)

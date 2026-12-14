@@ -271,6 +271,76 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path):
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
+@pytest.mark.parametrize(
+    ("game", "search", "label", "action", "operand"),
+    [
+        (2, "export gemtags", "Export Lua module: gemtags", ("module", "export"), "gemtags"),
+        (2, "export game tables", "Export game tables", ("table", "catalog"), None),
+        (1, "export base items", "Export base items", ("item", "export"), None),
+        (1, "export modifiers", "Export modifiers", ("mod", "export"), None),
+    ],
+)
+def test_local_wiki_actions_are_scoped_to_the_selected_game(
+    editor, tmp_path, game, search, label, action, operand
+):
+    from PyPoE.tui.review import Pages
+
+    app, calls = editor
+    app.session.source = Source(game, tmp_path, "1.0.0.2.8" if game == 2 else None, "French")
+
+    async def export(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        destination = Path(argv[argv.index("--output-dir") + 1])
+        destination.mkdir()
+        (destination / "draft.txt").write_text("Saved")
+        return Result(0, b"", b"")
+
+    app.runner = export
+
+    async def exercise():
+        async with app.run_test(size=(80, 20)) as pilot:
+            await pilot.press("f4", *"wiki", "enter", "slash", *"preview")
+            menu = app.screen
+            assert bool(menu.actions.option_count) == (game == 2)
+            menu.search.value = search
+            await pilot.pause()
+            assert menu.actions.option_count == 1
+            assert label in str(menu.actions.get_option_at_index(0).prompt)
+            await pilot.press("enter")
+            form = app.screen
+            form.output.value = str(tmp_path / "drafts")
+            await pilot.press("f5")
+            if app.write_task:
+                await app.write_task
+            [argv] = calls
+            assert argv[:2] == action and "--offline" in argv
+            assert ("--patch" in argv) == (game == 2)
+            assert ("--exclude-gems" in argv) == (game == 1 and action[0] == "item")
+            if operand:
+                assert argv[-1] == operand
+            assert isinstance(app.screen, Pages) and "Export complete" in app.screen.data
+
+    asyncio.run(exercise())
+
+
+def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
+    app, _ = editor
+
+    async def exercise():
+        async with app.run_test(size=(80, 20)) as pilot:
+            await pilot.press("f4", *"wiki", "enter", "slash", *"preview game tables", "enter")
+            form = app.screen
+            form.snapshot.value = str(tmp_path / "pages.jsonl")
+            assert "--create" not in form.request().argv
+            await pilot.press("f7")
+            argv = form.request().argv
+            assert "--create" in argv and "--offline" in argv
+            assert argv[argv.index("--topic") + 1] == "data"
+
+    asyncio.run(exercise())
+
+
 def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
     app, calls = editor
     app.session.offline = False

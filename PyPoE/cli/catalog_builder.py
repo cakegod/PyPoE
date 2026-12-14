@@ -42,7 +42,8 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
             del table
         except Exception as exc:
             while len(catalog.shards) > before:
-                catalog.shards.popitem()
+                _, path = catalog.shards.popitem()
+                path.unlink()
             catalog.failures.add(name)
             row["status"] = "error" if entry.known else "unknown"
             row["reason"] = f"{type(exc).__name__}: {exc}"

@@ -34,8 +34,7 @@ _GEM = f"gem? --id {_SOURCE}"
 _RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0"
 _BUILD = "--game --cache-dir --table[] --patch"
 
-# Local argument spellings and cardinality. The old 33 commands became 36
-# tasks, plus two interactive entry points for the optional terminal browser.
+# Local argument spellings and cardinality for the public command tree.
 _ROUTES = {
     "start": _SOURCE,
     "tui": "",
@@ -47,7 +46,7 @@ _ROUTES = {
     "item find": f"query? {_SOURCE} --language",
     "gem find": f"query? {_SOURCE} --language",
     "schema generate": "source? --game --upstream:0 -o/--output",
-    "item export": f"{_PAGE} --game --language --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
+    "item export": f"{_PAGE} --game --language --filter-id --filter-name --class[] --class-id[] --exclude-gems:0 --no-english-file-links:0 {_IMAGES}",
     "skill export": f"{_PAGE} --game --gem[] {_IMAGES}",
     "mod export": f"{_PAGE} --game --language --filter-id --domain --generation-type --game-mode",
     "passive export": f"{_PAGE} --game --language --filter-id --alternate:0 {_IMAGES}",
@@ -56,10 +55,11 @@ _ROUTES = {
     "ascendancy export": f"{_PAGE} --language {_IMAGES}",
     "mastery export": f"{_PAGE} --filter-id {_IMAGES}",
     "incursion export": f"{_PAGE} {_IMAGES}",
-    "module export": f"module --game {_SOURCE} {_OUTPUT} {_IMAGES}",
+    "module export": f"module --game {_SOURCE} {_OUTPUT} {_IMAGES} --language",
     "map export": f"name* --all:0 --kind --series --series-id --no-english-file-links:0 {_SOURCE} {_OUTPUT} --format {_IMAGES}",
     "unique export": f"name* --all:0 --unique-snapshot {_OUTPUT} --format",
     "table export": f"files* --all:0 --format {_OUTPUT} --language --objects:0 --compact:0 --virtual-fields:0 --record-length:0 --ascii:0 --game {_SOURCE}",
+    "table catalog": f"{_SOURCE} --output-dir!",
     "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
@@ -118,7 +118,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 38
+    assert len(_ROUTES) == 39
     assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
 
 

@@ -540,6 +540,8 @@ def test_catalog_blocks_foreign_or_unverifiable_modules(wiki, tmp_path):
     wiki.reader_version = "1"
     title = DATA_ROOT + next(iter(catalog.shards))
     wiki.pages[title] = Snapshot(title, 1, 1, "return {1}", "now", 828, "Scribunto")
+    assert run(tmp_path, "preview", "--topic", "data", "--create") == 1
+    assert reports(tmp_path)[-1]["counts"]["data"]["blocked"] == 1
     assert run(tmp_path, *flags) == 1
     assert not wiki.writes and CATALOG not in wiki.pages
     wiki.pages[CATALOG] = replace(wiki.pages.pop(title), title=CATALOG, text="-- hand edits")

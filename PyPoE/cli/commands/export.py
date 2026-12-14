@@ -544,6 +544,26 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
             console(f"Saved artwork in {directory}")
 
 
+def require_pages(pages, args: argparse.Namespace) -> None:
+    if not pages:
+        if args.exclude_gems and args.game == 2:
+            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
+        raise ValueError(
+            "No matching export. Check the in-game or snapshot spelling and your filters."
+        )
+
+
+def preview_pages(pages, args: argparse.Namespace) -> str:
+    """Render a read-only wikitext selection using the CLI page renderer."""
+    require_pages(pages, args)
+    rendered = []
+    for filename, text, hold in _render(pages):
+        if hold:
+            console(f"Review {filename} · {hold}")
+        rendered.append(text.rstrip("\n"))
+    return "\n\n".join(rendered) + "\n"
+
+
 def _pages(args: argparse.Namespace) -> int:
     snapshots = set()
     if args.kind == "unique":
@@ -602,14 +622,7 @@ def _pages(args: argparse.Namespace) -> int:
                 extra = alternate.build(alternate.open(workspace, args, source.data_context), args)
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
-        if not pages:
-            if args.exclude_gems and args.game == 2:
-                raise ValueError(
-                    "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
-                )
-            raise ValueError(
-                "No matching export. Check the in-game or snapshot spelling and your filters."
-            )
+        require_pages(pages, args)
         if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         if target:

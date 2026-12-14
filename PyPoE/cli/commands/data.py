@@ -48,6 +48,11 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     data = DataContext(str(root), read_language(args), args.patch)
+    return context_names(kind, data)
+
+
+def context_names(kind: str, data) -> set[str]:
+    """List the same labels for a CLI search or a live browser context."""
     if kind == "gems":
         from PyPoE.wiki.poe2.gems.source import gem_names
 

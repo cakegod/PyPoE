@@ -27,8 +27,8 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 5 | Areas | `area` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 7 | Lua modules | `module` | [Verified](../../tests/integration/wiki_modules.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 8 | Game tables | `data` | [Verified](../../tests/integration/wiki_tables.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
+| 7 | Lua modules | `module` | [Verified](../../tests/integration/wiki_modules.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/integration/test_wiki_editor.py) |
+| 8 | Game tables | `data` | [Verified](../../tests/integration/wiki_tables.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/integration/test_wiki_editor.py) |
 
 The tracker records **validation for this rollout**, not whether code exists.
 Mark a cell done when its phase passes, linking the test or review evidence.

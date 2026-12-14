@@ -162,11 +162,12 @@ class WikiTask(Screen[None]):
         folder = Path("releases").absolute()
         if self.export:
             name = self.module or self.topic_label
-            folder = Path(f"{name} {self.source.build or 'drafts'}").absolute()
+            stem = f"{name} {self.source.build or 'drafts'}"
+            folder = Path(stem).absolute()
             index = 1
             while folder.exists() or folder.is_symlink():
                 index += 1
-                folder = folder.with_name(f"{self.topic_label} {self.source.build} ({index})")
+                folder = folder.with_name(f"{stem} ({index})")
         self.output = Input(str(folder), id="state-dir", select_on_focus=True)
         self.output.border_title = "New folder" if self.export else "Reports folder"
         yield self.output
@@ -325,12 +326,20 @@ class WikiTask(Screen[None]):
                 message = (
                     "Export incomplete" if failed else "Export complete"
                 ) + f"\n{request.directory}"
-                self.app.push_screen(Pages(f"Export {self.topic_label}", f"{message}\n\n{error}"))
+                report = request.report
+                if report and (not report.is_file() or report.is_symlink()):
+                    report = None
+                self.app.push_screen(
+                    Pages(f"Export {self.topic_label}", f"{message}\n\n{error}", report=report)
+                )
             else:
                 if not request.directory.is_dir():
                     raise ValueError(error or "No report was saved. Check the reports folder.")
                 review = await asyncio.to_thread(Review.read, request.directory)
-                message, failed = f"Reports saved in {request.directory}", not review.completed
+                failed = bool(result.returncode) or not review.completed
+                message = ("Check reports in " if failed else "Reports saved in ") + str(
+                    request.directory
+                )
                 self.app.push_screen(ReviewScreen(review, result.returncode, error))
         except (OSError, RuntimeError, ValueError) as exc:
             message, failed = str(exc) or "The command timed out.", True

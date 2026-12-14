@@ -152,8 +152,9 @@ paths in full. When several formats are available, press **F6** to switch betwee
 | Game tables | Lua catalog, data pages and `tables.json` | `data` |
 
 Accept the suggested new folder or type another name, then press **F5**.
-The browser shows where it saved the files and any errors. This works
-offline without a wiki preview.
+The browser shows where it saved the files and any errors. For gems and
+game tables, press **F2** on the result screen to page through the full
+report, including a partial export. This works offline without a wiki preview.
 
 To [compare against the wiki](release.md#review-a-release), choose **Preview**
 for the same topic.

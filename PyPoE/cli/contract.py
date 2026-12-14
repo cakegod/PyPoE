@@ -112,6 +112,7 @@ def _local_path(value: str | Path, label: str) -> Path:
 class BulkExport:
     argv: tuple[str, ...]
     directory: Path
+    report: Path | None = None
 
 
 def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
@@ -172,7 +173,9 @@ def bulk_export(
     destination = ("--output-dir", str(folder))
     profile = _option("--config", _local_path(config, "profile") if config else None)
     if topic == "data":
-        return BulkExport(("table", "catalog", "--offline", *source, *destination), folder)
+        return BulkExport(
+            ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
+        )
     lang = ("--language", validate("language", language)) if game == 2 else ()
     if topic == "module":
         if module not in module_names(game):
@@ -207,6 +210,7 @@ def bulk_export(
             *destination,
         ),
         folder,
+        folder / "gems.json" if topic == "gem" else None,
     )
 
 

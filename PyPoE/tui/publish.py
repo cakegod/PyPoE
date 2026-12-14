@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from time import monotonic
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
@@ -45,7 +44,7 @@ class PublishBatch(ModalScreen[None]):
         self.request: contract.ReleasePublication | None = None
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Prepare live edits")
+        yield HeaderLine("Wiki / Publish" if self.preview.live else "Wiki / Local selection")
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         self.limit = Input("1", id="limit", type="integer", select_on_focus=True)
@@ -64,11 +63,13 @@ class PublishBatch(ModalScreen[None]):
         self.request = None
         live = self.preview.live and not self.app.session.offline
         self.limit.display = live
-        self.status.set_class(bool(error), "error")
-        self.status.update(plain_text(error) if error else "Selection saved locally")
+        self.status.show(
+            plain_text(error) if error else "LOCAL · Selection saved locally",
+            "error" if error else "success",
+        )
         details = [
             f"PoE 2 {self.preview.patch} · {self.preview.topic}",
-            f"{self.selection.updates:,} updates · {self.selection.creates:,} new articles",
+            f"{self.selection.count:,} selected · {self.selection.updates:,} updates · {self.selection.creates:,} new articles",
             str(self.selection.path),
             "",
         ]
@@ -126,7 +127,10 @@ class PublishBatch(ModalScreen[None]):
             return
         self.limit.display = False
         self.status.remove_class("error")
-        self.status.update(f"Confirm up to {int(number):,} live edits on PoE2Wiki")
+        self.status.show(
+            f"LIVE EDIT · Public PoE2Wiki\nConfirm up to {int(number):,} live edits on PoE2Wiki",
+            "warning",
+        )
         self.messages.scroll_home(animate=False)
         self.messages.focus()
         self.keys.update("F9 Publish live  ↑↓ Review  Esc Cancel")
@@ -139,19 +143,13 @@ class PublishBatch(ModalScreen[None]):
         except (ValueError, OSError) as exc:
             self.configure(str(exc))
             return
-        self.keys.update("Checking revisions and verifying saves. Please wait.")
+        self.keys.update("LIVE EDIT · Please wait. Quit locked.")
         self.app.write_task = asyncio.create_task(self.publish(self.request))
 
     async def publish(self, request: contract.ReleasePublication) -> None:
-        started = monotonic()
-
-        def progress() -> None:
-            self.status.update(f"Live release · {int(monotonic() - started)}s\n{request.directory}")
-
-        progress()
-        timer = self.set_interval(1, progress)
         try:
-            result = await self.app.publish_reviewed(request)
+            with self.status.activity("Live release · Checking revisions", str(request.directory)):
+                result = await self.app.publish_reviewed(request)
             error = _literal(result.stderr)
             if not request.report.is_file():
                 raise ValueError(error or f"Check the release directory at {request.directory}")
@@ -161,7 +159,6 @@ class PublishBatch(ModalScreen[None]):
         except (ValueError, RuntimeError, OSError) as exc:
             self.configure(str(exc))
         finally:
-            timer.stop()
             self.app.write_task = None
 
     def action_back(self) -> None:

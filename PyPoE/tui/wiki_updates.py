@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from time import monotonic
 from typing import TYPE_CHECKING
 
 from textual import events
@@ -17,7 +16,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
@@ -188,7 +187,7 @@ class WikiUpdates(Choices):
 
     def selected_copy(self, path: Path | None) -> None:
         if path:
-            self.status.update("Offline copy selected for comparisons.")
+            self.status.show("Offline copy selected for comparisons.", "success")
 
 
 class WikiTask(Screen[None]):
@@ -327,10 +326,19 @@ class WikiTask(Screen[None]):
             self.info.update("English · Local reports · No wiki edits")
             if not self.app.session.offline:
                 rows.append(
-                    ("live", ("● " if self.live else "○ ") + "Live PoE2Wiki · Internet, no login")
+                    (
+                        "live",
+                        (icon("active" if self.live else "pending") + " ")
+                        + "Live PoE2Wiki · Internet, no login",
+                    )
                 )
             copy = copy_label(self.snapshot) if self.snapshot else "Choose or import…"
-            rows.append(("copy", ("○ " if self.live else "● ") + "Offline copy: " + copy))
+            rows.append(
+                (
+                    "copy",
+                    (icon("pending" if self.live else "active") + " ") + "Offline copy: " + copy,
+                )
+            )
             if self.articles:
                 rows.append(
                     (
@@ -381,7 +389,8 @@ class WikiTask(Screen[None]):
             )
             rows.insert(0, ("data", "Choose game data…"))
             focus = "data"
-        self.status.update(message)
+        badge = "LOCAL" if self.export else "READ ONLY" if self.live else "OFFLINE"
+        self.status.show(f"{badge} · {message}", "warning" if focus == "data" else "info")
         self.actions.set_options([Option(plain_text(label), id=key) for key, label in rows])
         self.focus_setting(focus)
         self.actions.border_title = "Settings · Enter to choose"
@@ -510,8 +519,7 @@ class WikiTask(Screen[None]):
         try:
             request = self.request()
         except (ValueError, OSError) as exc:
-            self.status.add_class("error")
-            self.status.update(plain_text(str(exc)))
+            self.status.show(plain_text(str(exc)), "error")
             return
         if not self.export:
             self.app.session.reports = self.output
@@ -521,19 +529,11 @@ class WikiTask(Screen[None]):
         self.app.write_task = asyncio.create_task(self.execute(request))
 
     async def execute(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
-        start = monotonic()
         verb = "Saving" if self.export else "Comparing"
-
-        def progress() -> None:
-            self.status.update(
-                f"{verb} {self.topic_label} · {int(monotonic() - start)}s\n{request.directory}"
-            )
-
-        progress()
-        timer = self.set_interval(1, progress)
         message, failed = "Interrupted. Check the destination.", True
         try:
-            result = await self.app.runner(request.argv, durable=True)
+            with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
+                result = await self.app.runner(request.argv, durable=True)
             error = _literal(result.stderr)
             if isinstance(request, contract.BulkExport):
                 failed = bool(result.returncode) or not request.directory.is_dir()
@@ -560,10 +560,8 @@ class WikiTask(Screen[None]):
         except (OSError, RuntimeError, ValueError) as exc:
             message, failed = str(exc) or "The command timed out.", True
         finally:
-            timer.stop()
             self.actions.disabled = False
             self.busy = False
             self.app.write_task = None
             self.refresh_mode()
-            self.status.update(plain_text(message))
-            self.status.set_class(failed, "error")
+            self.status.show(plain_text(message), "error" if failed else "success")

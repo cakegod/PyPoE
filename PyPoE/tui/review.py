@@ -10,13 +10,14 @@ from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
+from textual.content import Content
 from textual.screen import Screen
 from textual.widgets import Input, Static
 
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 
@@ -175,11 +176,12 @@ class ReviewScreen(Screen[None]):
             info = "Comparison complete · No wiki edits"
         if "snapshot" in report:
             info += "\nIncomplete copies can make pages look missing."
-        yield StatusLine(
+        self.status = StatusLine(
             info,
             id="status",
-            classes="error" if self.exit_code or not self.review.completed else "",
+            classes="error" if self.exit_code or not self.review.completed else "success",
         )
+        yield self.status
         self.info = Static(plain_text(self.review.totals), id="info", markup=False)
         yield self.info
         issue = self.review.errors or (
@@ -225,6 +227,7 @@ class ReviewScreen(Screen[None]):
 
     def on_input_submitted(self) -> None:
         self.action_browse()
+        self.results.action_select()
 
     def on_input_changed(self) -> None:
         self.filter()
@@ -285,7 +288,9 @@ class ReviewScreen(Screen[None]):
 
         try:
             chosen = frozenset(self.chosen)
-            saved = await asyncio.to_thread(self.review.save_selection, chosen)
+            with self.status.activity(f"Saving {len(chosen):,} changes locally"):
+                saved = await asyncio.to_thread(self.review.save_selection, chosen)
+            self.status.show(f"Local selection saved · {len(chosen):,} changes", "success")
             if self.app.screen is self:
                 self.app.push_screen(
                     SavedReview(
@@ -296,6 +301,7 @@ class ReviewScreen(Screen[None]):
                     )
                 )
         except (OSError, RuntimeError, ValueError) as exc:
+            self.status.show("Selection not saved · Ctrl+S to retry", "error")
             self.app.push_screen(Pages("Could not save selection", str(exc)))
         finally:
             self.app.write_task = None
@@ -369,14 +375,37 @@ class ReviewScreen(Screen[None]):
         visible = self.entries[start : start + self.SIZE]
         options = []
         for row in visible:
-            label = self.label(row)
-            if self.selectable and isinstance(row, Decision) and row.selectable:
-                label = ("[x] " if row in self.chosen else "[ ] ") + label
-            options.append(plain_text(label))
+            if isinstance(row, Path):
+                options.append(Content(plain_text(row.name)))
+                continue
+            mark = ""
+            if self.selectable:
+                mark = ("[x] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
+            glyph, color = {
+                "update": ("changed", "#86bdff"),
+                "create": ("new", "#7bd88f"),
+                "missing": ("warning", "#f2c866"),
+                "conflict": ("warning", "#f2c866"),
+                "review": ("warning", "#f2c866"),
+                "current": ("success", "#7bd88f"),
+                "saved": ("success", "#7bd88f"),
+                "skipped": ("pending", "#acb8ca"),
+            }.get(row.status.casefold(), ("error", "#ff8585"))
+            options.append(
+                Content.assemble(
+                    mark,
+                    (f"{icon(glyph)} {plain_text(row.status.capitalize()):<10} ", color),
+                    plain_text(row.title),
+                )
+            )
         self.results.set_options(options)
         self.results.highlighted = 0 if visible else None
         self.info.update(
-            plain_text(str(self.review.directory) if self.mode == "files" else self.review.totals)
+            plain_text(
+                str(self.review.directory)
+                if self.mode == "files"
+                else f"{len(self.review.changes):,} changes · {len(self.review.problems):,} issues · {len(self.chosen):,} marked"
+            )
         )
         title = {
             "issues": "Needs attention",
@@ -392,14 +421,16 @@ class ReviewScreen(Screen[None]):
             heading += f" · {start + 1}-{start + len(visible)}"
         self.results.border_title = heading
         if not visible:
-            self.results.border_subtitle = "No matches" if self.search.value else "No entries"
+            self.results.border_subtitle = (
+                "No matches · Esc Clear" if self.search.value else "No entries"
+            )
         else:
             self.results.border_subtitle = ""
         page = " ←→ Page " if len(visible) < len(self.entries) else ""
         keys = f"Enter Open  / Find {page} F2 Reports  Esc Back"
         if self.selectable and self.mode in {"changes", "all"}:
             keys += "\nSpace Mark  Ctrl+A All matches  Ctrl+S Save"
-        self.keys.update(keys)
+        self.keys.update(keys if visible else "/ Find  F2 Reports  Esc Back")
 
     async def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if event.option is not self.results.highlighted_option:

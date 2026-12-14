@@ -68,9 +68,8 @@ pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 Open the run directory printed at the end. Read `report.json` for completion
 and totals, `todos.jsonl` for problems, `coverage.jsonl` for page decisions,
 and `plan.jsonl` for before and after text. These files record the comparison.
-**Publishing a release compares live revisions again.** It does not replay
-`plan.jsonl`. Use the saved-plan workflow above when you need approval of
-specific base-item changes.
+**Publishing a release compares live revisions again.** To constrain a fresh
+comparison to a set of exact article changes, use [a reviewed selection](#publish-a-reviewed-selection).
 
 Each preview gets its own folder under `releases/BUILD/`. To pick the name
 in advance, add `--run-id gem-review`. That run's summary will be
@@ -97,6 +96,41 @@ together. A completed comparison still needs an editor to review it.
   The limit includes site edits. Check the saved diff, rendered article and
   affected lists or Cargo rows before increasing it. Saves are verified in
   batches. A blocked topic does not prevent other topics from publishing.
+
+## Publish a reviewed selection
+
+For a pilot or a batch, copy complete lines from a preview's `plan.jsonl` to
+`reviewed.jsonl`. Keep one line per approved article. Read each diff first.
+The file contains the topic, wiki title, page ID, revision and complete before
+and after text. Remove unwanted rows without editing the remaining rows.
+
+Run the same comparison with the selection. For example, to check an existing
+gem article before a one-page pilot, run
+
+```sh
+pypoe release preview --live --patch BUILD --topic gem --state-dir releases --reviewed reviewed.jsonl
+```
+
+Inspect the new report and verify that the readers are ready. After approval,
+use the same arguments with `release publish` and an explicit edit limit.
+
+```sh
+pypoe release publish --patch BUILD --topic gem --state-dir releases --reviewed reviewed.jsonl --limit 1
+```
+
+The selection only narrows the comparison. PyPoE rebuilds the proposed edits
+from the client and reads live pages before saving. It checks every selected
+page ID, revision and both article texts. A mismatch or missing target blocks
+the whole selection before login. Recheck the diff before retrying. Already
+current pages need no save, so the same selection can resume after the pilot.
+Check the pilot's saved revision, rendered page and Cargo rows first. A larger
+`--limit` bounds the next batch. `--batch-size` controls how often saves are
+verified.
+
+Choose explicit article topics. A selection containing new pages requires
+`--create` on both commands. Review site upgrades separately. The selection
+cannot include reader installation, table activation or manual Lua drafts.
+Without `--reviewed`, the full requested release scope remains eligible.
 
 ## Compare against a saved wiki
 

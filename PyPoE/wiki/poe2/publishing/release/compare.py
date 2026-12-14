@@ -11,6 +11,7 @@ from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
+from PyPoE.wiki.poe2.publishing.release.selection import Selection
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
 from PyPoE.wiki.poe2.titles import normalize_title
@@ -97,9 +98,18 @@ def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
     )
 
 
-def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
+def _compare(
+    match: Match, log: ReleaseLog, create: bool, selection: Selection | None
+) -> Change | None:
     source, page = match.projection, match.page
     topic = source.topic
+    title = page.title if page else source.title
+    expected = None
+    if selection is not None:
+        expected = selection.pending.get(title)
+        if expected is None or expected.topic != topic:
+            log.note(topic, "unselected", title, game_id=source.identity[1])
+            return None
     if match.reason or source.hold or page is None:
         log.note(
             topic,
@@ -116,7 +126,7 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
         _module(page, source, log)
         return None
     previous = log.baseline.records.get(source.identity)
-    if previous and previous.current(source, page):
+    if expected is None and previous and previous.current(source, page):
         log.note(topic, "current", page.title, revision=page.revision)
         return None
     if previous and previous.page_id != page.page_id:
@@ -133,8 +143,19 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
     try:
         proposed = source.merge(page)
     except ValueError as exc:
-        log.note(topic, "review", page.title, str(exc), revision=page.revision)
+        log.note(
+            topic,
+            "review",
+            page.title,
+            str(exc),
+            revision=page.revision,
+            game_id=source.identity[1],
+        )
         return None
+    if selection is not None:
+        if expected is None or not expected.matches(page, proposed):
+            return None
+        del selection.pending[title]
     if proposed == page.text:
         log.baseline.confirm(source, page)
         log.note(topic, "current", page.title, revision=page.revision)
@@ -144,7 +165,13 @@ def _compare(match: Match, log: ReleaseLog, create: bool) -> Change | None:
 
 
 def compare_wiki(
-    api: WikiAPI, log: ReleaseLog, sources: Iterable[Projection], topics: set[str], *, create: bool
+    api: WikiAPI,
+    log: ReleaseLog,
+    sources: Iterable[Projection],
+    topics: set[str],
+    *,
+    create: bool,
+    selection: Selection | None = None,
 ) -> dict[str, list[Change]]:
     ready = []
     for source in sources:
@@ -194,8 +221,23 @@ def compare_wiki(
     for match in index.resolve(ready, pages):
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)
-        if change := _compare(match, log, create):
+        if change := _compare(match, log, create, selection):
             changes[change.topic].append(change)
+    if selection is not None:
+        for title, expected in selection.pending.items():
+            log.note(
+                expected.topic,
+                "conflict",
+                title,
+                "Reviewed page, revision or proposed text no longer matches. Preview again.",
+            )
+        if selection.pending or any(c["conflict"] or c["error"] for c in log.counts.values()):
+            for group in changes.values():
+                for change in group:
+                    log.note(
+                        change.topic, "blocked", change.title, "Reviewed batch failed preflight"
+                    )
+            changes.clear()
     if "todos" in topics:
         for page_id in unique.keys() - matched:
             page = unique[page_id]

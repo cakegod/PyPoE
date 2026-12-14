@@ -236,6 +236,7 @@ def release_preview(
     live: bool = False,
     game: int = 2,
     create: bool = False,
+    reviewed: str | Path | None = None,
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
     from PyPoE.game.source.builds import PatchVersion
@@ -252,6 +253,12 @@ def release_preview(
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
     if type(create) is not bool:
         raise ValueError("Choose whether to include new pages.")
+    if reviewed is not None:
+        from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
+
+        if TOPICS[topic] not in ARTICLE_TOPICS:
+            raise ValueError("Choose an article topic for a reviewed selection.")
+        reviewed = _local_path(reviewed, "reviewed changes")
     root = _local_path(data_dir, "game directory")
     state = _local_path(state_dir, "state directory")
     mode = (
@@ -275,6 +282,7 @@ def release_preview(
             str(state),
             "--run-id",
             name,
+            *_option("--reviewed", reviewed),
             *(("--create",) if create else ()),
         ),
         state / patch / name,

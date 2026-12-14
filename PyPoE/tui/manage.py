@@ -7,7 +7,9 @@ import shlex
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from textual import events
 from textual.app import ComposeResult
+from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
@@ -17,7 +19,8 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, default_path
 from PyPoE.tui.app import Matches, Readout, _literal, plain_text
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.feedback import KeyBar, StatusLine, ascii_icons, icon
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -31,6 +34,21 @@ class Manage(ModalScreen[None]):
         ("ctrl+s", "save", "Save preferences"),
     ]
     AUTO_FOCUS = "#actions"
+    DEFAULT_CSS = """
+    Manage #summary { height: auto; max-height: 5; }
+    Manage.compact #summary { max-height: 4; }
+    Manage.confirming #summary { height: 1fr; max-height: 100%; }
+    Manage #summary:focus { border-left: solid $accent; }
+    Manage #status.working { max-height: 5; }
+    """
+    help_text = (
+        "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
+        "Verification checks the local manifest. Downloads require Ctrl+D after review. "
+        "In Settings, changes apply immediately. Ctrl+S writes the current session preferences; Esc keeps them only for this session."
+    )
+
+    def on_resize(self, event: events.Resize) -> None:
+        self.set_class(event.size.height < 19, "compact")
 
     def __init__(self, settings: bool = False) -> None:
         super().__init__()
@@ -39,9 +57,11 @@ class Manage(ModalScreen[None]):
         self.pending = ""
 
     def compose(self) -> ComposeResult:
-        yield Static("PyPoE / " + ("Settings" if self.settings else "Game Data"), id="source")
+        self.header = HeaderLine("Settings" if self.settings else "Game Data")
+        yield self.header
         self.info = Static(markup=False, id="info")
-        yield self.info
+        self.summary = VerticalScroll(self.info, id="summary")
+        yield self.summary
         self.actions = Matches(id="actions", markup=False)
         self.actions.border_title = "Language" if self.settings else "Builds and actions"
         yield self.actions
@@ -55,62 +75,95 @@ class Manage(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self.session = self.app.session
-        self.refresh_menu(self.session.warning)
+        self.refresh_menu(self.session.warning, "warning")
 
-    def refresh_menu(self, message: str = "") -> None:
+    def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
+        self.remove_class("confirming")
         self.mode = "menu"
+        self.summary.scroll_home(animate=False)
         self.actions.display = True
         self.field.display = False
         source = self.session.source
+        self.header.context.update(source.summary)
         info = source.label
         options = []
         if self.settings:
-            info += f"\nPreferences: {self.session.path or default_path()}\nCtrl+S saves game, folder, build, language and recent resources."
+            dirty = self.session.changed_preferences()
+            self.actions.border_title = "Preferences · Session changes apply immediately"
+            info = f"{source.summary}\nCtrl+S saves all preferences and recent resources.\n{self.session.path or default_path()}"
+            if dirty:
+                message = "Unsaved: " + ", ".join(dirty) + (". " + message if message else "")
+                if kind != "error":
+                    kind = "warning"
             options = [
-                Option(("● " if name == source.language else "  ") + name, id=name)
+                Option(f"{icon('active') if name == source.language else ' '} {name}", id=name)
                 for name in LANGUAGES
             ]
-            self.keys.update("Enter Use language  Ctrl+S Save preferences  Esc Back")
+            selected = selected or source.language
+            options.extend(
+                [
+                    Option(f"{icon('settings')} Theme: {self.session.theme.title()}", id="theme"),
+                    Option(
+                        f"{icon('settings')} Icons: {'ASCII' if ascii_icons() else 'Unicode'}",
+                        id="icons",
+                    ),
+                    Option(navigation_label("data", "Game, build and folder…"), id="data"),
+                ]
+            )
+            self.keys.update("Enter Change  Ctrl+S Save preferences  Esc Back  F1 Help")
         else:
             try:
                 self.roots = cached_roots(poe2=source.game == 2)
             except OSError as exc:
                 self.roots = ()
                 message = str(exc)
-            info += f"\nDefault build: {self.session.default} · Newest cached: {self.roots[0].name if self.roots else 'none'}"
+            info = f"Active: {source.root or 'No local folder'}\nDefault: {self.session.default}  ·  Cached: {len(self.roots)}"
+            if self.session.offline:
+                info += " · Offline"
             for i, root in enumerate(self.roots):
-                prefix = "●" if root == source.selected else " "
+                active = root == source.selected
+                if active:
+                    selected = f"cache{i}"
                 options.append(
-                    Option(plain_text(f"{prefix} {root.name}   {root.parent}"), id=f"cache{i}")
+                    Option(
+                        plain_text(
+                            f"{icon('active' if active else 'pending')} {root.name}  {'Active' if active else 'Cached'}  {root.parent}"
+                        ),
+                        id=f"cache{i}",
+                    )
                 )
-            options.append(Option("Add game or build folder", id="folder"))
+            if options:
+                options.append(None)
+            options.append(Option("+ Add game or build folder", id="folder"))
             if source.root and not source.build:
-                options.append(Option("Identify unknown build", id="identify"))
+                options.append(Option("? Identify unknown build", id="identify"))
             if source.root and source.build == source.root.name:
                 options.extend(
                     [
-                        Option("Verify active build", id="verify"),
-                        Option("Verify selected tables…", id="tables"),
+                        Option(navigation_label("success", "Verify active build"), id="verify"),
+                        Option(navigation_label("table", "Verify selected tables…"), id="tables"),
                     ]
                 )
-            options.append(Option(f"Switch to PoE {3 - source.game}", id="switch"))
+            options.append(
+                Option(
+                    navigation_label("switch", f"Switch to PoE {3 - source.game}"),
+                    id="switch",
+                )
+            )
             if not self.session.offline:
+                options.append(None)
                 options.extend(
                     [
-                        Option("Download latest build…", id="latest"),
-                        Option("Download specific build…", id="specific"),
+                        Option(navigation_label("data", "Download latest build…"), id="latest"),
+                        Option(navigation_label("data", "Download specific build…"), id="specific"),
                     ]
                 )
-            else:
-                info += " · Offline"
-            self.keys.update("Enter Select  Esc Back")
+            self.keys.update("Enter Select  Tab Source  F1 Help  Esc Back")
         self.info.update(plain_text(info))
         self.actions.set_options(options)
-        self.actions.highlighted = next(
-            (i for i, opt in enumerate(options) if str(opt.prompt).startswith("●")), 0
-        )
+        self.actions.highlighted = self.actions.get_option_index(selected) if selected else 0
         self.actions.focus()
-        self.message.update(plain_text(message))
+        self.message.show(plain_text(message), kind)
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
         self.mode = mode
@@ -119,7 +172,7 @@ class Manage(ModalScreen[None]):
         self.field.placeholder = hint
         self.field.display = True
         self.field.focus()
-        self.message.update(hint)
+        self.message.show(hint)
         self.keys.update("Enter Apply  Esc Back")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
@@ -133,14 +186,24 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         try:
             if self.settings:
-                self.session.source = replace(source, language=action)
-                self.refresh_menu("Language changed for this session.")
+                if action == "data":
+                    self.app.push_screen(Manage(), lambda _: self.refresh_menu(selected="data"))
+                    return
+                if action == "icons":
+                    self.session.icons = "ascii" if self.session.icons == "unicode" else "unicode"
+                elif action == "theme":
+                    self.app.theme = self.session.theme = (
+                        "contrast" if self.session.theme == "wraeclast" else "wraeclast"
+                    )
+                else:
+                    self.session.source = replace(source, language=action)
+                self.refresh_menu(selected=action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))
                 self.dismiss()
             elif action == "switch":
                 self.session.discover(3 - source.game)
-                self.refresh_menu(self.session.warning)
+                self.refresh_menu(self.session.warning, "warning")
             elif action == "verify":
                 self.verify(())
             elif action == "latest":
@@ -155,7 +218,7 @@ class Manage(ModalScreen[None]):
             elif action == "tables":
                 self.prompt(action, "Comma-separated table names")
         except (ValueError, RuntimeError, OSError) as exc:
-            self.refresh_menu(str(exc))
+            self.refresh_menu(str(exc), "error")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
@@ -165,21 +228,21 @@ class Manage(ModalScreen[None]):
             value = event.value.strip()
             if self.mode == "folder":
                 self.session.select(value)
-                self.refresh_menu("Selected folder.")
+                self.refresh_menu("Selected folder.", "success")
             elif self.mode == "identify":
                 self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
-                self.refresh_menu("Using user-specified build.")
+                self.refresh_menu("User-specified build · Not verified", "warning")
             elif self.mode == "specific":
                 self.confirm(PatchVersion(value).value)
             elif self.mode == "tables":
                 self.verify(tuple(part.strip() for part in value.split(",")))
         except (ValueError, RuntimeError, OSError) as exc:
-            self.message.update(plain_text(str(exc)))
+            self.message.show(plain_text(str(exc)), "error")
 
     def busy(self, message: str) -> None:
         self.mode = "busy"
         self.actions.display = self.field.display = False
-        self.message.update(message)
+        self.message.show(message, "working")
         self.keys.update("Esc Cancel")
 
     def verify(self, tables: tuple[str, ...]) -> None:
@@ -197,10 +260,11 @@ class Manage(ModalScreen[None]):
         from PyPoE.game.source.fetch import FetchGame, latest_build
 
         try:
-            patch = await asyncio.to_thread(latest_build, FetchGame(self.session.source.game))
+            with self.message.activity("Looking up the live build"):
+                patch = await asyncio.to_thread(latest_build, FetchGame(self.session.source.game))
             self.confirm(patch.value)
         except (RuntimeError, ValueError, OSError) as exc:
-            self.refresh_menu(str(exc))
+            self.refresh_menu(str(exc), "error")
 
     def confirm(self, build: str) -> None:
         self.pending = build
@@ -216,15 +280,22 @@ class Manage(ModalScreen[None]):
                 f"Download PoE {self.session.source.game} build {build}?\n{size}\n\nDownload missing or damaged files to:\n{self.session.cache / build}\n\nThis may replace damaged cache files."
             )
         )
-        self.message.update("No download started.")
-        self.keys.update("Ctrl+D Download  Esc Cancel")
+        self.add_class("confirming")
+        self.summary.focus()
+        self.summary.scroll_home(animate=False)
+        self.message.show("May replace damaged files. Not started.", "warning")
+        self.keys.update("Ctrl+D Download  ↑↓ Scroll  Esc Cancel")
 
     def action_download(self) -> None:
         if self.mode != "confirm" or self.session.offline or not self.is_active:
             return
         self.mode = "download"
-        self.message.update("Downloading and verifying…")
-        self.keys.update("Please wait. Quit and Back are disabled during the download.")
+        self.remove_class("confirming")
+        self.info.update(
+            f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
+        )
+        self.summary.scroll_home(animate=False)
+        self.keys.update("Writing files. Back and quit locked.")
         argv = (
             "build",
             "download",
@@ -239,7 +310,8 @@ class Manage(ModalScreen[None]):
 
     async def run_build(self, argv: tuple[str, ...], download: bool = False) -> None:
         try:
-            result = await self.app.runner(argv, durable=download)
+            with self.message.activity("Resolving build" if download else "Checking manifest"):
+                result = await self.app.runner(argv, durable=download)
             text = _literal(result.stdout) + "\n" + _literal(result.stderr)
             if result.returncode or not result.stdout.strip():
                 title = "No successful result"
@@ -254,7 +326,9 @@ class Manage(ModalScreen[None]):
         finally:
             if download:
                 self.app.write_task = None
-        self.refresh_menu()
+        success = title in {"Download complete", "Checked against the local manifest"}
+        self.refresh_menu(title, "success" if success else "error")
+        title = icon("success" if success else "error") + " " + title
         self.app.push_screen(
             Readout(title, plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))))
         )
@@ -263,9 +337,15 @@ class Manage(ModalScreen[None]):
         if self.settings and self.mode == "menu":
             try:
                 self.session.persist()
-                self.message.update("Preferences saved.")
+                self.refresh_menu(
+                    "Preferences saved.",
+                    "success",
+                    selected=self.actions.highlighted_option.id
+                    if self.actions.highlighted_option
+                    else "",
+                )
             except (ValueError, RuntimeError, OSError) as exc:
-                self.message.update(plain_text(str(exc)))
+                self.message.show(plain_text(str(exc)), "error")
 
     def action_back(self) -> None:
         if self.mode == "menu":

@@ -45,3 +45,29 @@ def test_focus_and_key_pairs(size):
             assert app.query_one("#keys").region.bottom <= size[1]
 
     asyncio.run(exercise())
+
+
+def test_first_run_palette_and_settings(tmp_path, monkeypatch):
+    monkeypatch.delenv("PYPOE_ICONS", raising=False)
+    path = tmp_path / "preferences.toml"
+    session = Session(path)
+
+    async def exercise():
+        app = Shell(session=session)
+        async with app.run_test(size=(48, 14)) as pilot:
+            assert "F3 Set up" in screen_text(app)
+            await pilot.press("f4", *"zzz")
+            assert "No matches" in screen_text(app) and "Enter Open" not in screen_text(app)
+            await pilot.press("escape", *"settings", "enter")
+            menu = app.screen
+            for key in ("theme", "icons"):
+                menu.actions.highlighted = menu.actions.get_option_index(key)
+                await pilot.press("enter")
+            assert "Unsaved:" in screen_text(app) and not path.exists()
+            await pilot.press("ctrl+s")
+            assert not session.changed_preferences()
+
+    asyncio.run(exercise())
+    restored = Session(path)
+    restored.discover()
+    assert (restored.theme, restored.icons) == ("contrast", "ascii")

@@ -114,8 +114,26 @@ class Session:
         self.warning = ""
         self.names: dict[tuple[Source, str], list[str]] = {}
         self.recent: list[str] = []
+        self.theme = "wraeclast"
+        self.icons = "unicode"
+        self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
+
+    def preferences(self) -> dict[str, object]:
+        source = self.source
+        return {
+            "game": source.game,
+            "folder": source.root,
+            "build": source.build,
+            "language": source.language,
+            "recent": tuple(self.recent),
+            "theme": self.theme,
+            "icons": self.icons,
+        }
+
+    def changed_preferences(self) -> list[str]:
+        return [k for k, value in self.preferences().items() if value != self._saved[k]]
 
     @property
     def cache(self) -> Path:
@@ -147,13 +165,16 @@ class Session:
 
     def discover(self, game: int | None = None) -> None:
         """Keep the CLI's priorities. Never silently replace an explicit broken path."""
+        switching = game is not None
         try:
             config = Settings()
             config.load(self.path)
             saved = config.document.get("Terminal", {})
             if not isinstance(saved, dict):
                 saved = {}
-            switching = game is not None
+            if not switching:
+                self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
+                self.icons = "ascii" if saved.get("icons") == "ascii" else "unicode"
             game = game or (1 if saved.get("game") == "1" else 2)
             language = (
                 self.source.language
@@ -189,6 +210,9 @@ class Session:
             self.select(str(root))
         except (ValueError, RuntimeError, OSError) as exc:
             self.warning = str(exc)
+        finally:
+            if not switching:
+                self._saved = self.preferences()
 
     def persist(self) -> None:
         profile = Settings()
@@ -202,4 +226,7 @@ class Session:
         section["recent"] = " ".join(self.recent)
         section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
         section[f"build{source.game}"] = source.build or ""
+        section["icons"] = self.icons
+        section["theme"] = self.theme
         profile.save()
+        self._saved = self.preferences()

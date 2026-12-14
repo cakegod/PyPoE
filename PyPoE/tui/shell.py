@@ -14,8 +14,8 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
-from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
-from PyPoE.tui.feedback import KeyBar
+from PyPoE.tui.chrome import CONTRAST_THEME, POE_THEME, SHELL_CSS, HeaderLine, navigation_label
+from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -60,7 +60,7 @@ class Palette(ModalScreen[str | None]):
     def _choices(query: str = "") -> list[Option]:
         needle = query.casefold()
         return [
-            Option(resource_label(key, label), id=key)
+            Option(navigation_label(key, label), id=key)
             for key, label in ACTIONS.items()
             if all(term in f"{label.casefold()} {ALIASES.get(key, '')}" for term in needle.split())
         ]
@@ -72,11 +72,18 @@ class Palette(ModalScreen[str | None]):
         self.search = Input(placeholder="Filter destinations", select_on_focus=False)
         self.search.border_title = "Search"
         yield self.search
-        yield KeyBar("Enter Open  Esc Back", id="keys")
+        self.keys = KeyBar("Enter Open  Esc Back", id="keys")
+        yield self.keys
+
+    def on_resize(self, event: events.Resize) -> None:
+        self.set_class(event.size.height < 19, "compact")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         self.items.set_options(self._choices(event.value))
-        self.items.highlighted = 0
+        found = bool(self.items.option_count)
+        self.items.highlighted = 0 if found else None
+        self.items.border_title = "Go to" if found else "No matches · Esc to clear"
+        self.keys.update("Enter Open  Esc Back" if found else "Esc Clear search")
 
     def action_back(self) -> None:
         if self.search.value:
@@ -100,14 +107,16 @@ class Palette(ModalScreen[str | None]):
             event.stop()
 
     def action_browse(self) -> None:
-        self.items.focus()
+        if self.items.option_count:
+            self.items.focus()
 
     def on_input_submitted(self) -> None:
         if self.items.highlighted_option:
             self.dismiss(self.items.highlighted_option.id)
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        self.dismiss(event.option.id)
+        if event.option is self.items.highlighted_option:
+            self.dismiss(event.option.id)
 
 
 class Shell(App[None]):
@@ -142,10 +151,11 @@ class Shell(App[None]):
     ) -> None:
         super().__init__()
         self.register_theme(POE_THEME)
-        self.theme = POE_THEME.name
+        self.register_theme(CONTRAST_THEME)
         self.session = session or Session(config_path, offline=offline)
         if session is None:
             self.session.discover()
+        self.theme = self.session.theme
         self.runner = runner
         self.gems = GemReader() if runner is run_cli else None
         self.renderer = GemRenderer()
@@ -178,13 +188,13 @@ class Shell(App[None]):
         header = HeaderLine("Home")
         self.context = header.context
         yield header
+        self.warning = StatusLine(id="warning", markup=False)
+        yield self.warning
         self.home = Matches(id="home", markup=False)
-        self.home.border_title = "Choose a destination"
+        self.home.border_title = "Destinations"
         yield self.home
         self.recent = Static(id="recent")
         yield self.recent
-        self.warning = Static(id="warning", markup=False)
-        yield self.warning
         self.search = Input(
             placeholder="Search all resources",
             id="home-search",
@@ -194,7 +204,7 @@ class Shell(App[None]):
         self.search.border_title = "Search"
         yield self.search
         yield KeyBar(
-            "↑↓ Browse  Enter Open  / Search all  F3 Game Data  F4 Menu  F1 Help  Ctrl+Q Quit",
+            "Enter Open  / Search  F3 Data  F4 Menu  F1 Help  Ctrl+Q Quit",
             id="keys",
         )
 
@@ -218,29 +228,52 @@ class Shell(App[None]):
             "settings": "Language and preferences",
             "help": "Command-line help",
         }
+        narrow = self.size.width < 70
+        limited = not source.root or source.game != 2
         pos = self.home.highlighted or 1
         options = []
         for key, label in ACTIONS.items():
+            if key == "all":
+                continue  # Search is the persistent input, not a second destination.
             section = {"gem": "Browse", "wiki": "Wiki", "data": "Manage"}.get(key)
             if section:
-                options.append(Option(resource_label("", f"── {section} ──"), disabled=True))
+                from textual.content import Content
+
+                options.append(
+                    Option(Content.assemble((section.upper(), "bold #e5c07b")), disabled=True)
+                )
             hint = descriptions[key]
-            if key in ("gem", "item") and (not source.root or source.game != 2):
-                hint = "Requires local PoE 2 data"
+            setup = key in ("gem", "item") and limited
+            if setup:
+                hint = "Set up PoE 2" if narrow else "Set up local PoE 2 data (F3)"
             elif key == "wiki" and source.game == 1:
                 hint = "Save local drafts and Lua modules"
-            suffix = f" {hint}" if self.size.width >= 70 else ""
-            options.append(Option(resource_label(key, f"{label:<23}", suffix), id=key))
+            if narrow and not setup:
+                hint = {
+                    "unique": "Bundled",
+                    "table": "Local" if source.root else "Schemas",
+                    "data": "Setup" if limited else "Switch",
+                }.get(key, "")
+            width = 21 if narrow else 24
+            options.append(
+                Option(navigation_label(key, f"{label:<{width}}", hint, warning=setup), id=key)
+            )
         self.home.set_options(options)
         self.home.highlighted = pos
         self.recent.display = bool(self.session.recent)
         self.recent.update(
-            "Recent: "
+            f"{icon('history')} Recent: "
             + "   ·   ".join(f"{i} {RESOURCES[k]}" for i, k in enumerate(self.session.recent, 1))
         )
         self.context.update(source.summary + (" · Online cards" if self.published else ""))
-        self.warning.display = bool(self.session.warning)
-        self.warning.update(plain_text(self.session.warning))
+        warning = self.session.warning
+        if not warning or warning.startswith("No game data found."):
+            warning = "F3 Set up PoE 2 for gems and base items" if limited else ""
+        self.warning.display = bool(warning)
+        self.warning.show(plain_text(warning), "warning")
+        self.search.placeholder = (
+            "Search uniques and schemas" if limited else "Search all resources"
+        )
 
     def on_key(self, event: events.Key) -> None:
         if self.screen is not self.home.screen:

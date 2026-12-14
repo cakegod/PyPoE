@@ -1,5 +1,7 @@
 """Compact styling shared by the terminal shell and its screens."""
 
+from dataclasses import replace
+
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
@@ -28,6 +30,19 @@ POE_THEME = Theme(
     success="#7bd88f",
     warning="#f2c866",
     error="#ff8585",
+)
+
+
+CONTRAST_THEME = replace(
+    POE_THEME,
+    name="contrast",
+    background="#000000",
+    foreground="#ffffff",
+    panel="#192635",
+    surface="#10161c",
+    accent="#88ffff",
+    primary="#ffdc80",
+    secondary="#dce4ef",
 )
 
 
@@ -86,7 +101,7 @@ OptionList, OptionList:focus {
     border: none; background: $background; background-tint: transparent;
     padding: 0; color: $foreground; scrollbar-size: 1 1;
 }
-OptionList > .option-list--option { padding: 0 1; }
+OptionList > .option-list--option { padding: 0 1 0 2; }
 OptionList > .option-list--option-hover { background: #303947; }
 OptionList > .option-list--option-highlighted { color: $foreground; background: #292f3b; }
 OptionList:focus > .option-list--option-highlighted {

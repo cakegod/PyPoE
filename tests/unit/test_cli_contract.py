@@ -10,6 +10,7 @@ from PyPoE.cli.contract import (
     BuildVerification,
     UniqueInvocation,
     build_verify,
+    bulk_export,
     gem_export,
     gem_find,
     gem_inspect,
@@ -62,7 +63,7 @@ _ROUTES = {
     "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
-    "gem export": f"{_GEM} --effect --language -o/--output",
+    "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
@@ -155,6 +156,43 @@ def test_both_help_entry_points_show_the_same_command(route, capsys):
         main_cli([*route.split(), "--help"])
     assert exc.value.code == 0
     assert capsys.readouterr() == direct
+
+
+def test_bulk_export_uses_exact_local_files(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    export = bulk_export(
+        "gem", game=2, patch="1.2", data_dir="my client", output_dir="--drafts", language="French"
+    )
+    args = _parser().parse_args(export.argv)
+    assert args.all and args.offline and args.language == "French"
+    assert args.patch.value == "1.2" and args.data_dir == str(tmp_path / "my client")
+    assert args.output_dir == export.directory == tmp_path / "--drafts"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"game": 1},
+        {"topic": "publish"},
+        {"patch": "newest"},
+        {"language": "?"},
+        {"data_dir": "https://example.com"},
+        {"output_dir": "//example.com/share"},
+        {"output_dir": "-"},
+        {"output_dir": ""},
+    ],
+)
+def test_bulk_export_refuses_invalid_sources_or_destinations(options):
+    defaults = {
+        "topic": "gem",
+        "game": 2,
+        "patch": "1.2",
+        "language": "English",
+        "data_dir": ".",
+        "output_dir": "x",
+    }
+    with pytest.raises(ValueError, match=r".+"):
+        bulk_export(**(defaults | options))
 
 
 def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_path, monkeypatch):

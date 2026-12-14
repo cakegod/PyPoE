@@ -12,6 +12,7 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     nonblank,
     output_directory,
+    page_filename,
     write_output,
 )
 from PyPoE.cli.cdn_filesystem import CdnFileSystem
@@ -51,9 +52,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
         )
         parser.set_defaults(output=None)
     else:
-        add_destination(parser)
+        add_destination(parser, directory=True)
         add_read_language(parser)
-        parser.set_defaults(output_dir=None, allow_download=False)
+        parser.set_defaults(allow_download=False)
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
 
@@ -76,11 +77,30 @@ def build_gem_drafts(command: BuilderCommand, source, args: argparse.Namespace):
     return base, selected
 
 
+def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
+    from PyPoE.cli.release_inventory import build_inventory
+
+    output.mkdir(parents=True)
+    inventory = build_inventory(context, {"gems"}, output, digest, debug)
+    pages = inventory.pages["gems"]
+    for index, page in enumerate(pages, 1):
+        # Display names repeat even when the underlying variants are distinct.
+        name = page_filename(page.title, "Gem")[:55].rstrip(" .")
+        flag = " - review" if page.hold else ""
+        with (output / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
+            file.write(page.text.rstrip() + "\n")
+    console(f"Saved {len(pages):,} gem drafts in {output}. Check gems.json before publishing.")
+    if inventory.failures or not pages:
+        console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")
+        return 1
+    return 0
+
+
 def export_gem_package(args: argparse.Namespace) -> int:
     target = file_or_stdout(args.output)
     output = args.output_dir
     if output and (output.exists() or output.is_symlink()):
-        raise ValueError(f"Gem package output already exists: {output}")
+        raise ValueError(f"Gem output already exists: {output}")
     root, args.patch = gem_source(args)
     language = read_language(args)
     version = query = None
@@ -93,13 +113,15 @@ def export_gem_package(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.items import ItemsParser
 
     digest = pinned_index_sha256(root, args.patch)
+    context = DataContext(str(root), language, args.patch)
+    if getattr(args, "all", False):
+        return _export_all(context, output, digest, args.debug)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
         workspace = TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent)
     else:
         workspace = nullcontext()
     with workspace as temp:
-        context = DataContext(str(root), language, args.patch)
         if temp is not None:
             context.file_system = CdnFileSystem(
                 root,

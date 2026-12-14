@@ -37,11 +37,39 @@ def test_fragment_titles_use_the_number_of_pieces_in_each_family():
         ("Currency/CurrencyIncubationGemLow", "Currency/CurrencyIncubationGemHigh"),
         ("AtlasUpgrades/AtlasUpgradeCraftable3_8", "AtlasUpgrades/AtlasUpgradeCraftable4_1"),
         ("AtlasUpgrades/AtlasRegionUpgrade4_8", "AtlasUpgrades/AtlasRegionUpgrade4_9"),
+        (
+            "MicrotransactionItemEffects/MicrotransactionCrystalHelmet",
+            "MicrotransactionSkillEffects/MicrotransactionCrystalHelmet",
+        ),
+        (
+            "MicrotransactionCurrency/ProxyFireworksClassic20",
+            "MicrotransactionCurrency/ProxyFireworksClassic21",
+        ),
+        ("Pets/AlchemistCompanionPetTemporary", "Pets/AlchemistCompanionPetExpired"),
     ],
 )
 def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
     assert "Metadata/Items/" + excluded in poe1.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe1.EXCLUSIONS.ids
+
+
+@pytest.mark.parametrize(
+    ("effect", "tiers"),
+    [
+        ("MicrotransactionSkillEffects/MicrotransactionStatueSummonSkeletons", (2, 3, 4)),
+        ("MicrotransactionSkillEffects/MicrotransactionAuraEffect", (1, 2, 3, 4)),
+        ("MicrotransactionItemEffects/MicrotransactionSoulstealerWings", (1, 2, 3, 4)),
+        ("MicrotransactionItemEffects/MicrotransactionZenithBackAttachment", (1, 2, 3)),
+        ("MicrotransactionItemEffects/MicrotransactionOrionWings", (1, 2, 3)),
+        (
+            "MicrotransactionCharacterEffects/MicrotransactionMarakethCharacterEffectUpgrade",
+            (1, 2, 3, 4, 5, 6),
+        ),
+    ],
+)
+def test_cosmetic_exclusions_match_the_exact_client_tiers(effect, tiers):
+    prefix = "Metadata/Items/" + effect
+    assert tuple(i for i in range(8) if prefix + str(i) in poe1.EXCLUSIONS.ids) == tiers
 
 
 def test_hideout_lion_keeps_its_empty_suffix_among_decorations():

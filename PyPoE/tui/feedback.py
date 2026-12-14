@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from time import monotonic
 
@@ -169,7 +169,7 @@ class StatusLine(Static):
         self.update(text)
 
     @contextmanager
-    def activity(self, phase: str, detail: str = "") -> Iterator[None]:
+    def activity(self, phase: str, detail: str = "") -> Generator[None, None, None]:
         start = last = monotonic()
         current = Progress(phase, detail=detail)
 

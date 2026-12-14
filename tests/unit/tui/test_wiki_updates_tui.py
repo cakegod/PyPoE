@@ -362,6 +362,10 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             assert isinstance(dialog, PublishBatch) and dialog.request is None
             await pilot.press("enter")
             assert dialog.request is not None
+            assert dialog.status.has_class("warning")
+            assert "LIVE EDIT" in str(dialog.status.content) and "up to 1" in str(
+                dialog.status.content
+            )
             await pilot.press("escape", "f9")
             assert not calls
             await pilot.press("enter", "f9")

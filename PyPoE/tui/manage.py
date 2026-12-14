@@ -340,7 +340,7 @@ class Manage(ModalScreen[None]):
                 self.refresh_menu(
                     "Preferences saved.",
                     "success",
-                    selected=self.actions.highlighted_option.id
+                    selected=self.actions.highlighted_option.id or ""
                     if self.actions.highlighted_option
                     else "",
                 )

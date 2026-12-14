@@ -96,7 +96,17 @@ class Choices(Screen):
         ]
         self.actions.set_options(options)
         self.actions.highlighted = 0 if options else None
-        self.actions.border_title = title if options else "No matches · Esc to clear"
+        self.actions.border_title = (
+            title if options else "No matches · Esc to clear" if self.search.value else "No entries"
+        )
+        if not self.actions.disabled:
+            self.keys.update(
+                "/ Filter  Enter Choose  F1 Help  Esc Back"
+                if options
+                else "Esc Clear search  F1 Help"
+                if self.search.value
+                else "F1 Help  Esc Back"
+            )
 
     def refresh_choices(self) -> None:
         raise NotImplementedError
@@ -142,8 +152,7 @@ class Choices(Screen):
         self.actions.action_select()
 
     def problem(self, message: str) -> None:
-        self.status.add_class("error")
-        self.status.update(plain_text(message))
+        self.status.show(plain_text(message), "error")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (

@@ -6,7 +6,6 @@ import asyncio
 import json
 from datetime import datetime
 from pathlib import Path
-from time import monotonic
 
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
@@ -160,28 +159,22 @@ class WikiCopies(Choices):
             if path
             else ("--live", "--cache-file", str(self.root / "revisions.sqlite"))
         )
-        start = monotonic()
-
-        def progress() -> None:
-            verb = "Checking imported pages" if path else "Downloading English pages"
-            self.status.update(f"{verb} · {int(monotonic() - start)}s")
-
-        progress()
-        timer = self.set_interval(1, progress)
         try:
-            result = await self.app.runner(
-                ("wiki", "audit", *source, "--output-dir", str(folder)), durable=True
-            )
+            with self.status.activity(
+                "Checking imported pages" if path else "Downloading English pages"
+            ):
+                result = await self.app.runner(
+                    ("wiki", "audit", *source, "--output-dir", str(folder)), durable=True
+                )
             self.scan()
             if result.returncode or folder / "pages.jsonl.gz" not in self.files.values():
                 raise ValueError(
                     _literal(result.stderr) or "No pages saved. Check the source and try again."
                 )
-            self.status.update("Copy saved. Choose it to use for comparisons.")
+            self.status.show("Copy saved. Choose it to use for comparisons.", "success")
         except (ValueError, RuntimeError, OSError) as exc:
             self.problem(str(exc) or "Could not save this copy.")
         finally:
-            timer.stop()
             self.app.write_task = None
             self.actions.disabled = False
             self.refresh_choices()

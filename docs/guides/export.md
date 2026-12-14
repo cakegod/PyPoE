@@ -131,17 +131,17 @@ A percentage appears only when the total is known. “No update” reports the
 age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
-**Settings.** Use **Enter** to choose a language, theme or icon set.
+**Settings.** Use **Enter** to choose a language or theme.
 Missing translations may fall back to English. Changes apply to the session; **Ctrl+S** in Settings
 saves appearance, game, folder, build, language and recent resources to
 `[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
 
-**Icons.** Unicode is the default. For the Material Design icons shown below,
-select a Nerd Font v3 in your terminal, then cycle **Settings → Icons** to
-**Nerd Fonts v3**. If symbols appear as boxes, press **Enter** again for
-Unicode, or choose **ASCII** for plain text markers. For a single launch,
-`PYPOE_ICONS=nerd`, `PYPOE_ICONS=unicode` or `PYPOE_ICONS=ascii` overrides
-the preference; unset the variable to change it in Settings.
+**Icons.** Configure your terminal to use a Nerd Font v3 (for example,
+MesloLGM Nerd Font) before opening the TUI. Use the regular Nerd Font variant
+rather than Nerd Font Mono: the latter shrinks icons to one cell. The TUI
+reserves two cells for each Material Design glyph. If icons still look small,
+increase the terminal's font size. All screens use this set; the former Icons
+setting and `PYPOE_ICONS` override no longer apply.
 
 ![Home with Settings selected in Alacritty using MesloLGM Nerd Font](tui-home.png)
 

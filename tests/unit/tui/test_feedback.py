@@ -26,11 +26,6 @@ def test_progress_never_guesses_a_total_or_shows_stale_throughput():
     assert "17 pages" in unknown and "%" not in unknown
 
 
-def test_ascii_icons(monkeypatch):
-    monkeypatch.setenv("PYPOE_ICONS", "ascii")
-    assert all(len(icon(key)) == 1 and icon(key).isascii() for key in ICONS)
-
-
 @pytest.mark.parametrize("size", [(48, 14), (60, 18), (80, 24), (100, 32), (120, 40)])
 def test_focus_and_key_pairs(size):
     async def exercise():
@@ -47,8 +42,7 @@ def test_focus_and_key_pairs(size):
     asyncio.run(exercise())
 
 
-def test_first_run_palette_and_settings(tmp_path, monkeypatch):
-    monkeypatch.delenv("PYPOE_ICONS", raising=False)
+def test_first_run_palette_and_settings(tmp_path):
     path = tmp_path / "preferences.toml"
     session = Session(path)
 
@@ -60,9 +54,8 @@ def test_first_run_palette_and_settings(tmp_path, monkeypatch):
             assert "No matches" in screen_text(app) and "Enter Open" not in screen_text(app)
             await pilot.press("escape", *"settings", "enter")
             menu = app.screen
-            for key in ("theme", "icons"):
-                menu.actions.highlighted = menu.actions.get_option_index(key)
-                await pilot.press("enter")
+            menu.actions.highlighted = menu.actions.get_option_index("theme")
+            await pilot.press("enter")
             assert "Unsaved:" in screen_text(app) and not path.exists()
             await pilot.press("ctrl+s")
             assert not session.changed_preferences()
@@ -70,7 +63,7 @@ def test_first_run_palette_and_settings(tmp_path, monkeypatch):
     asyncio.run(exercise())
     restored = Session(path)
     restored.discover()
-    assert (restored.theme, restored.icons) == ("contrast", "ascii")
+    assert restored.theme == "contrast"
 
 
 def test_compact_search_scope_and_failed_preview():
@@ -143,13 +136,11 @@ def test_transfer_feedback_is_visible_during_protected_write():
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("mode", ["unicode", "ascii", "nerd"])
-def test_topic_badges_match_home_in_wiki_tools(monkeypatch, mode):
+def test_topic_badges_match_home_in_wiki_tools():
     from rich.cells import cell_len
 
     from PyPoE.tui.chrome import RESOURCE_COLORS
 
-    monkeypatch.setenv("PYPOE_ICONS", mode)
     assert all(cell_len(icon(key)) == 1 for key in ICONS)
 
     def check(widget, index, kind, title):
@@ -189,20 +180,10 @@ def test_topic_badges_match_home_in_wiki_tools(monkeypatch, mode):
     asyncio.run(exercise())
 
 
-def test_nerd_font_selection_and_continuous_row(tmp_path, monkeypatch):
-    monkeypatch.delenv("PYPOE_ICONS", raising=False)
-    path = tmp_path / "preferences.toml"
-    session = Session(path)
-
+def test_nerd_font_continuous_row():
     async def exercise():
-        app = Shell(session=session)
+        app = Shell(session=Session())
         async with app.run_test(size=(84, 28)) as pilot:
-            await pilot.press("f4", *"settings", "enter")
-            menu = app.screen
-            menu.actions.highlighted = menu.actions.get_option_index("icons")
-            await pilot.press("enter", "enter")
-            assert "Nerd Fonts v3" in screen_text(app)
-            await pilot.press("ctrl+s", "escape")
             app.home.highlighted = app.home.get_option_index("settings")
             await pilot.pause()
             row = next(
@@ -220,13 +201,9 @@ def test_nerd_font_selection_and_continuous_row(tmp_path, monkeypatch):
             assert not segments[-1].style.bold
 
     asyncio.run(exercise())
-    restored = Session(path)
-    restored.discover()
-    assert restored.icons == "nerd"
 
 
-def test_home_sections_reclaim_space_before_scrolling(monkeypatch):
-    monkeypatch.setenv("PYPOE_ICONS", "unicode")
+def test_home_sections_reclaim_space_before_scrolling():
     session = Session()
     session.recent = ["unique"]
 
@@ -249,5 +226,30 @@ def test_home_sections_reclaim_space_before_scrolling(monkeypatch):
                     assert "CLI reference" in screen_text(app)
             await pilot.press("f4", *"offline wiki copies")
             assert app.screen.items.highlighted_option.id == "copies"
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("size", [(48, 14), (84, 28)])
+def test_navigation_keeps_absolute_label_columns(size):
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=size) as pilot:
+
+            def position(label):
+                lines = app.screen._compositor.render_strips()
+                return next(line.text.index(label) for line in lines if label in line.text)
+
+            title = position("Home")
+            column = position("Gems")
+            await pilot.press("f4", *"wiki tools", "enter")
+            assert position("Wiki tools") == title
+            assert position("Compare with wiki") == column
+            await pilot.press("enter")
+            assert position("Compare with wiki") == title
+            assert position("Gems") == column
+            await pilot.press("enter")
+            assert position("Compare gems") == title
+            assert position("Live PoE2Wiki") == column
 
     asyncio.run(exercise())

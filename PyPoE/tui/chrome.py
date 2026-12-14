@@ -110,7 +110,7 @@ def navigation_label(
     label_style = f"bold {color}" if key in RESOURCE_COLORS else "bold"
     hint_style = "#f2c866" if warning else "#939faf"
     return NavigationLabel(
-        Content.assemble((f" {icon(key)} ", f"not bold {color}")),
+        Content.assemble((f" {icon(key)} ", f"bold {color}")),
         Content.assemble((label, label_style), (hint, f"not bold {hint_style}")),
     )
 
@@ -179,11 +179,18 @@ OptionList > .option-list--option-highlighted { color: $foreground; background: 
 OptionList:focus > .option-list--option-highlighted {
     color: #ffffff; background: #19415a; text-style: bold;
 }
-#actions:focus, #commands:focus, #results:focus, #messages:focus, #reference:focus {
+#actions:focus, #commands:focus, #results:focus {
+    border-top: solid $accent; border-title-color: $accent;
+}
+#actions, #commands, #results {
+    height: 1fr; border-top: solid $bronze; border-title-color: $primary;
+    border-title-style: bold; padding: 0;
+}
+#messages:focus, #reference:focus {
     border: solid $accent; border-title-color: $accent;
 }
 #home { height: 1fr; }
-#actions, #commands, #results, #messages, #reference {
+#messages, #reference {
     height: 1fr; border: solid $bronze; border-title-color: $primary;
     border-title-style: bold; background: $background; padding: 0;
 }

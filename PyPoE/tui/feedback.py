@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -10,72 +9,56 @@ from dataclasses import replace
 from time import monotonic
 
 from rich.cells import cell_len
-from textual._context import active_app
 from textual.content import Content
 from textual.widgets import Static
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.runner import progress_listener
-from PyPoE.tui.session import ICON_MODES
 
-# Unicode, ASCII, Nerd Fonts v3 (Material Design Icons). Keep the cursor a
-# one-cell bar rather than a font-dependent pictogram.
+# Nerd Fonts v3, Material Design Icons. Cursor rails are terminal line art.
 ICONS = {
-    "gem": ("◆", "G", "\U000f01c8"),
-    "item": ("◇", "I", "\U000f04e5"),
-    "unique": ("⍟", "*", "\U000f04ce"),
-    "table": ("▦", "#", "\U000f04eb"),
-    "all": ("⌕", "/", "\U000f0349"),
-    "wiki": ("◫", "W", "\U000f168c"),
-    "history": ("◰", "H", "\U000f02da"),
-    "copies": ("▣", "C", "\U000f0193"),
-    "data": ("▤", "D", "\U000f01bc"),
-    "settings": ("⊛", "S", "\U000f0493"),
-    "mod": ("±", "M", "\U000f0992"),
-    "passive": ("◉", "P", "\U000f0561"),
-    "area": ("△", "A", "\U000f034d"),
-    "ascendancy": ("▲", "^", "\U000f01a5"),
-    "module": ("λ", "L", "\U000f08b1"),
-    "compare": ("≠", "~", "\U000f018a"),
-    "draft": ("✎", "D", "\U000f11e7"),
-    "folder": ("▱", "F", "\U000f024b"),
-    "file": ("▤", "F", "\U000f0214"),
-    "back": ("←", "<", "\U000f004d"),
-    "scope": ("◎", "O", "\U000f04fe"),
-    "import": ("→", ">", "\U000f01da"),
-    "help": ("▶", "?", "\U000f018d"),
-    "success": ("✓", "+", "\U000f05e0"),
-    "error": ("✗", "x", "\U000f0028"),
-    "warning": ("⚠", "!", "\U000f0026"),
-    "working": ("⟳", "~", "\U000f04e6"),
-    "info": ("·", "-", "\U000f02fc"),
-    "active": ("●", "*", "\U000f05e1"),
-    "pending": ("○", "o", "\U000f043d"),
-    "focus": ("▌", ">", "▌"),
-    "selected": ("┆", ":", "┆"),
-    "changed": ("≠", "~", "\U000f018a"),
-    "new": ("+", "+", "\U000f0415"),
-    "live": ("↑", "^", "\U000f0552"),
-    "switch": ("⇄", "/", "\U000f04e1"),
+    "home": "\U000f02dc",
+    "gem": "\U000f0b8a",
+    "item": "\U000f0787",
+    "unique": "\U000f04ce",
+    "table": "\U000f04eb",
+    "all": "\U000f0349",
+    "wiki": "\U000f168c",
+    "history": "\U000f1442",
+    "copies": "\U000f0193",
+    "data": "\U000f164b",
+    "settings": "\U000f0493",
+    "mod": "\U000f0992",
+    "passive": "\U000f0561",
+    "area": "\U000f034d",
+    "ascendancy": "\U000f01a5",
+    "module": "\U000f08b1",
+    "compare": "\U000f018a",
+    "draft": "\U000f11e7",
+    "folder": "\U000f024b",
+    "file": "\U000f0214",
+    "back": "\U000f004d",
+    "scope": "\U000f04fe",
+    "import": "\U000f01da",
+    "help": "\U000f018d",
+    "success": "\U000f05e0",
+    "error": "\U000f0028",
+    "warning": "\U000f0026",
+    "working": "\U000f04e6",
+    "info": "\U000f02fc",
+    "active": "\U000f043e",
+    "pending": "\U000f043d",
+    "focus": "▌",
+    "selected": "┆",
+    "changed": "\U000f018a",
+    "new": "\U000f0415",
+    "live": "\U000f0552",
+    "switch": "\U000f04e1",
 }
 
 
-def icon_override() -> str | None:
-    mode = os.getenv("PYPOE_ICONS", "").lower()
-    return mode if mode in ICON_MODES else None
-
-
-def icon_mode() -> str:
-    session = getattr(active_app.get(None), "session", None)
-    return icon_override() or getattr(session, "icons", "unicode")
-
-
-def ascii_icons() -> bool:
-    return icon_mode() == "ascii"
-
-
 def icon(name: str) -> str:
-    return ICONS.get(name, ICONS["info"])[tuple(ICON_MODES).index(icon_mode())]
+    return ICONS.get(name, ICONS["info"])
 
 
 class KeyBar(Static):
@@ -106,8 +89,6 @@ class KeyBar(Static):
             key, _, label = group.partition(" ")
             if not key:
                 continue
-            if ascii_icons():
-                key = {"↑↓": "Up/Dn", "←→": "L/R"}.get(key, key)
             if compact:
                 label = {
                     "Game data": "Data",

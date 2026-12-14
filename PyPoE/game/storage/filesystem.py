@@ -82,7 +82,7 @@ class FileSystem:
         self.ggpk: GGPKFile | None = None
 
         ggpk_path = os.path.join(root_path, "Content.ggpk")
-        if os.path.exists(os.path.join(root_path, "Content.ggpk")):
+        if os.path.exists(ggpk_path):
             self.ggpk = GGPKFile()
             self.ggpk.read(ggpk_path)
             self.ggpk.directory_build()
@@ -191,37 +191,34 @@ class FileSystem:
         )
 
         self.directory = directory_root
+
+        def add(
+            parent: AbstractFileSystemNode,
+            name: str,
+            source: FILE_SYSTEM_TYPES,
+            *,
+            is_file: bool = False,
+        ) -> FileSystemNode:
+            node = FileSystemNode(
+                file_system=self, name=name, parent=parent, file_system_type=source, is_file=is_file
+            )
+            parent.children[name] = node
+            return node
+
         for path, directories, files in os.walk(self.root_path):
             relative = os.path.relpath(path, self.root_path)
             node = directory_root if relative == os.curdir else directory_root[relative]
-            params = {
-                "file_system": self,
-                "parent": node,
-                "file_system_type": FILE_SYSTEM_TYPES.DISK,
-            }
             for name in directories:
-                node.children[name] = FileSystemNode(name=name, is_file=False, **params)
+                add(node, name, FILE_SYSTEM_TYPES.DISK)
             for name in files:
-                node.children[name] = FileSystemNode(name=name, is_file=True, **params)
+                add(node, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
 
         ggpk_directory = self.ggpk.directory if self.ggpk is not None else None
         if ggpk_directory is not None:
 
             def add_to_directory(node: AbstractFileSystemNode, depth: int) -> None:
-                # Return at depth 0? Root object
-
-                if node.parent:
-                    root = directory_root[node.parent.get_path()]
-                else:
-                    root = directory_root
-
-                root.children[node.name] = FileSystemNode(
-                    file_system=self,
-                    name=node.name,
-                    file_system_type=FILE_SYSTEM_TYPES.GGPK,
-                    is_file=node.is_file,
-                    parent=root,
-                )
+                parent = directory_root[node.parent.get_path()] if node.parent else directory_root
+                add(parent, node.name, FILE_SYSTEM_TYPES.GGPK, is_file=node.is_file)
 
             ggpk_directory.walk(function=add_to_directory)
 
@@ -233,24 +230,9 @@ class FileSystem:
                 try:
                     parent = parent.children[directory]
                 except KeyError:
-                    node = FileSystemNode(
-                        file_system=self,
-                        name=directory,
-                        file_system_type=FILE_SYSTEM_TYPES.BUNDLE,
-                        is_file=False,
-                        parent=parent,
-                    )
-                    parent.children[directory] = node
-                    parent = node
+                    parent = add(parent, directory, FILE_SYSTEM_TYPES.BUNDLE)
 
             for file_name in dir_record.files:
-                node = FileSystemNode(
-                    file_system=self,
-                    name=file_name,
-                    file_system_type=FILE_SYSTEM_TYPES.BUNDLE,
-                    is_file=True,
-                    parent=parent,
-                )
-                parent.children[file_name] = node
+                add(parent, file_name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
 
         return directory_root

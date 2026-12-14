@@ -205,7 +205,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("topic", ["item", "mod", "passive"])
+@pytest.mark.parametrize("topic", ["item", "mod", "passive", "area"])
 def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, topic):
     from textual.widgets import OptionList
 

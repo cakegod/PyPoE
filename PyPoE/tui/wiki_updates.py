@@ -22,7 +22,13 @@ from PyPoE.wiki.poe2.publishing.release.review import Review
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
-TOPICS = {"gem": "gems", "item": "base items", "mod": "modifiers", "passive": "passive skills"}
+TOPICS = {
+    "gem": "gems",
+    "item": "base items",
+    "mod": "modifiers",
+    "passive": "passive skills",
+    "area": "areas",
+}
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 

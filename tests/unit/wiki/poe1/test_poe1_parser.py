@@ -103,6 +103,30 @@ iwdata = (
         "Grants level 15 Purity of Fire Skill",
         "Grants level 15 [[Purity of Fire]] [[Skill]]",
     ),
+    # Families span passes. Specific phrases and irregular forms must win.
+    (
+        "Commandment of the Grave and Word of the Tempest",
+        "[[Commandment of the Grave]] and [[Word of the Tempest]]",
+    ),
+    (
+        "Chaos Skill, Cold Skills, Triggered Gem",
+        (
+            "[[Chaos (gem tag)|Chaos Skill]], [[Cold (gem tag)|Cold Skills]], "
+            "[[Trigger (gem tag)|Triggered Gem]]"
+        ),
+    ),
+    (
+        "Cartography Scarab, Delirium Scarabs, Horned Scarabs",
+        (
+            "[[Cartography Scarab (disambiguation)|Cartography Scarab]], "
+            "[[Delirium Scarab (disambiguation)|Delirium Scarabs]], [[Horned Scarab|Horned Scarabs]]"
+        ),
+    ),
+    (
+        "Endurance, Frenzy and Power Charges",
+        "[[Charge|Endurance, Frenzy and Power Charges]]",
+    ),
+    ("[[Axe]], Staves and Swords", "[[Axe]], [[Staff|Staves]] and [[Sword|Swords]]"),
     # Good for testing the nesting issue
     (
         "1 to Maximum Frenzy Charges",
@@ -252,6 +276,8 @@ def test_interwiki_linker(string, result):
 def test_link_rules_keep_priority_and_treat_plain_names_literally():
     link = _compile((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
     assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
+    punctuation = _compile(("?Fire", r"\Cold", "+Life"))
+    assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):
         _compile((("Fire(ball)", "Skill"),))
 

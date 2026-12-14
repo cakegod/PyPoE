@@ -43,35 +43,43 @@ Start with a narrow scope. For gems, [check the build and readers](poe2-skill-re
 before changing articles.
 
 In the [terminal browser](export.md#terminal-browser), use **F3** to choose a
-local PoE 2 build. Open **Wiki updates** and choose **Preview** for a
-[supported topic](export.md#export-a-whole-topic), such as **Preview gems**.
-Check the folder and build shown. Comparisons use English pages.
+local PoE 2 build. Open **Wiki tools → Compare with wiki** and choose a
+[supported topic](export.md#export-a-whole-topic), such as **Gems**.
+Use **Advanced** for Lua modules or game tables. Press **F1** for help.
 
-1. Paste the path to a [saved wiki snapshot](#compare-against-a-saved-wiki),
-   or press **F6** to read the live wiki. Offline mode only accepts a file.
-2. Choose a reports folder and press **F5**. PyPoE saves a separate folder
-   for each comparison. An incomplete snapshot can make pages look missing.
-3. Check the totals. Open a problem with **Enter**, or press **F5** to see
-   differences, including Lua drafts for manual review. Use **/** to find a title, then **Enter** to select the
-   list and **Enter** to open the difference. Use **←** and **→** for more pages.
-4. Press **Esc** to return and **F2** for files, including `coverage.jsonl`
-   and `gems.json` for gems, `tables.json` for the catalog or individual Lua drafts. Check any
-   errors even if the comparison finished.
+1. Check the selected source. **Live PoE2Wiki** reads current English pages
+   over the internet without a login. To work offline, choose **Offline copy**.
+   A copy (also called a snapshot) stores page text and revision numbers,
+   not game data. **Offline wiki copies** on Home lets you download pages or
+   import a [wiki audit file](#compare-against-a-saved-wiki) from another machine.
+   Copies live in `wiki-copies/` under the launch folder. Partial copies can
+   make existing pages look missing. `--offline` disables live reads and downloads.
+2. Review the settings with **↑↓** and **Enter**. Press **F5** to compare.
+   No wiki edits are made. Each run saves its own reports under `releases/`
+   unless you change **Reports**. **F2** shows full paths.
+3. Open a category with **Enter**, type to find a title, then press **Enter**
+   to focus the list and **Enter** to read a difference. **←→** changes pages.
+   Review the full diff, not just the named fields. Check problems even if the
+   comparison finished. **F2** opens reports, including coverage and Lua drafts.
 
 ### Select and publish from the TUI
 
 Gems, base items, modifiers, passives, areas and ascendancies share these
-controls. In the preview form, **F7** includes proposed new articles.
-**F8** narrows a comparison to a previously saved selection. Both are optional.
+controls. **Include new pages** proposes creations. **Scope** can limit the
+comparison to a saved review for the same topic and build.
 
-1. After a successful comparison, open **F5 Changes**. Use **Enter** to read
-   a diff, **Space** to mark a change and **F6** to toggle all matching
-   articles across all pages of the filtered list. Problems stay out of the batch.
-2. Press **Ctrl+S** to save a new `reviewed.jsonl` in the run folder.
-   Offline and snapshot sessions stop here. To resume online, choose the
-   same topic and build, **F6 Live**, **F8 Selection** and the saved path.
-   Enable **F7** if the selection includes new pages. Compare again.
-3. After a live comparison, check the selected titles and the maximum edit
+1. After a successful comparison, open **Suggested changes**. Use **Space**
+   to mark a change and **Ctrl+A** to toggle matching articles across all
+   filtered pages. Problems stay out of the selection.
+2. **Ctrl+S** saves a local review. **Continue reviewing** is the default.
+   **Review history** on Home opens previous comparisons or restores saved
+   marks. For custom locations choose the reports folder containing version
+   folders. Reopened and offline reviews cannot be published directly.
+   To recheck, save the marks online and select **Compare these changes with
+   live pages**. Check the settings and press **F5**. Review and mark the new
+   comparison before saving again.
+3. After saving a fresh live review, explicitly choose **Prepare for publishing**.
+   Check the selected titles and the maximum edit
    count. The default is one. **Enter** opens confirmation. **Esc** cancels.
    **F9** submits the confirmed batch to the release CLI. It needs the
    [bot environment settings](#credentials-and-recovery) in the process

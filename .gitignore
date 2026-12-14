@@ -12,3 +12,7 @@ __pycache__
 
 # Local drafts made by the guide
 /*.wiki
+
+# Local editor history and downloaded wiki content
+/releases/
+/wiki-copies/

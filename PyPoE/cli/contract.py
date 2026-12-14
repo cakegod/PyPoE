@@ -106,7 +106,7 @@ def _absolute(path: Path, label: str) -> Path:
         raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
 
 
-def _local_path(value: str | Path, label: str) -> Path:
+def local_path(value: str | Path, label: str) -> Path:
     text = str(value) if isinstance(value, (str, Path)) else ""
     if (
         not text.strip()
@@ -177,11 +177,11 @@ def bulk_export(
         _exact_patch(patch)
     elif patch is not None:
         PatchVersion(patch)
-    root = _local_path(data_dir, "game directory")
-    folder = _local_path(output_dir, "output directory")
+    root = local_path(data_dir, "game directory")
+    folder = local_path(output_dir, "output directory")
     source = (*_option("--patch", patch if game == 2 else None), "--data-dir", str(root))
     destination = ("--output-dir", str(folder))
-    profile = _option("--config", _local_path(config, "profile") if config else None)
+    profile = _option("--config", local_path(config, "profile") if config else None)
     if topic == "data":
         return BulkExport(
             ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
@@ -280,7 +280,7 @@ def release_publish(
             "--no-input",
             *_release_scope(preview.topic, preview.patch, preview.data_dir, state, name),
             "--reviewed",
-            str(_local_path(reviewed, "reviewed changes")),
+            str(local_path(reviewed, "saved review file")),
             "--reviewed-sha256",
             digest,
             "--limit",
@@ -320,13 +320,13 @@ def release_preview(
 
         if TOPICS[topic] not in ARTICLE_TOPICS:
             raise ValueError("Choose an article topic for a reviewed selection.")
-        reviewed = _local_path(reviewed, "reviewed changes")
-    root = _local_path(data_dir, "game directory")
-    state = _local_path(state_dir, "state directory")
+        reviewed = local_path(reviewed, "saved review file")
+    root = local_path(data_dir, "game directory")
+    state = local_path(state_dir, "state directory")
     mode = (
         ("--live",)
         if snapshot is None
-        else ("--offline", "--wiki-snapshot", str(_local_path(snapshot, "wiki snapshot")))
+        else ("--offline", "--wiki-snapshot", str(local_path(snapshot, "wiki snapshot")))
     )
     name = new_run_name()
     return ReleasePreview(

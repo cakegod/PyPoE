@@ -1,0 +1,157 @@
+"""Shared keyboard navigation for editor menus and local path prompts."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from textual import events
+from textual.app import ComposeResult
+from textual.screen import ModalScreen, Screen
+from textual.widgets import Input, OptionList, Static
+from textual.widgets.option_list import Option
+
+from PyPoE.cli import contract
+from PyPoE.tui.app import Matches, plain_text
+from PyPoE.tui.chrome import HeaderLine
+
+if TYPE_CHECKING:
+    from PyPoE.tui.shell import Shell
+
+
+class LocalPath(ModalScreen[Path | None]):
+    BINDINGS = [("escape", "dismiss", "Cancel")]
+    AUTO_FOCUS = "Input"
+
+    def __init__(self, label: str, hint: str, value: str = ""):
+        super().__init__()
+        self.label, self.hint, self.value = label, hint, value
+
+    def compose(self) -> ComposeResult:
+        yield HeaderLine(self.label)
+        yield Static(self.hint, id="info", markup=False)
+        yield Input(self.value, placeholder=self.label)
+        self.status = Static(id="status", markup=False, classes="error")
+        yield self.status
+        yield Static("Enter Use path   Esc Cancel", id="keys")
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        try:
+            self.dismiss(contract.local_path(event.value, self.label.lower()))
+        except (ValueError, OSError, RuntimeError) as exc:
+            self.status.update(plain_text(str(exc)))
+
+
+class Choices(Screen):
+    """A searchable list. Labels and aliases are both searchable, IDs are not."""
+
+    app: Shell
+    AUTO_FOCUS = "#actions"
+    BINDINGS = [
+        ("slash", "search", "Find"),
+        ("down", "browse", "Browse"),
+        ("escape", "back", "Back"),
+    ]
+    DEFAULT_CSS = """
+    Choices #info { max-height: 3; }
+    Choices #status { max-height: 3; }
+    Choices.compact HeaderLine { margin: 0; }
+    """
+    heading = "Choose"
+    prompt = "Type to filter"
+    help_text = "Type to filter the list. Enter opens the selected row. Esc clears the filter, then goes back."
+
+    def compose(self) -> ComposeResult:
+        self.header = HeaderLine(self.heading)
+        yield self.header
+        self.info = Static(id="info", markup=False)
+        yield self.info
+        self.actions = Matches(id="actions", markup=False)
+        yield self.actions
+        self.search = Input(placeholder=self.prompt, id="query", select_on_focus=False)
+        self.search.display = False
+        yield self.search
+        self.status = Static(id="status", markup=False)
+        yield self.status
+        self.keys = Static("Type to filter  Enter Choose  F1 Help  Esc Back", id="keys")
+        yield self.keys
+
+    def on_resize(self, event: events.Resize) -> None:
+        self.set_class(event.size.height < 19, "compact")
+
+    def matches(self, label: str, aliases: str) -> bool:
+        words = aliases.casefold().split()
+        return all(
+            term in label.casefold() or any(word.startswith(term) for word in words)
+            for term in self.search.value.casefold().split()
+        )
+
+    def render_choices(self, rows: list[tuple[str, str, str]], title: str = "") -> None:
+        options = [
+            Option(plain_text(label), id=key)
+            for key, label, aliases in rows
+            if self.matches(label, aliases)
+        ]
+        self.actions.set_options(options)
+        self.actions.highlighted = 0 if options else None
+        self.actions.border_title = title if options else "No matches · Esc to clear"
+
+    def refresh_choices(self) -> None:
+        raise NotImplementedError
+
+    def on_mount(self) -> None:
+        self.refresh_choices()
+
+    def action_search(self) -> None:
+        if not self.actions.disabled:
+            self.search.display = True
+            self.search.focus()
+
+    def on_key(self, event: events.Key) -> None:
+        if (
+            self.actions.has_focus
+            and event.is_printable
+            and event.character
+            and event.character not in "/ "
+        ):
+            self.action_search()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
+
+    def action_browse(self) -> None:
+        self.actions.focus()
+
+    def action_back(self) -> None:
+        if self.app.write_task:
+            return
+        if self.search.display:
+            self.search.value = ""
+            self.search.display = False
+            self.actions.focus()
+        else:
+            self.dismiss()
+
+    def on_input_changed(self) -> None:
+        self.refresh_choices()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        self.actions.focus()
+        self.actions.action_select()
+
+    def problem(self, message: str) -> None:
+        self.status.add_class("error")
+        self.status.update(plain_text(message))
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if (
+            self.is_active
+            and not self.app.write_task
+            and event.option is self.actions.highlighted_option
+            and event.option.id
+        ):
+            self.choose(event.option.id)
+
+    def choose(self, key: str) -> None:
+        raise NotImplementedError

@@ -170,6 +170,8 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             hint = "↑↓ Task  Enter Modes  / Filter  Esc Close"
         else:
             hint = "Enter Tasks  Esc Close"
+        if self.search.value:
+            hint = hint.replace("Esc Close", "Esc Clear")
         if self.size.width < 56:
             hint = hint.replace("  Esc ", "\nEsc ")
         self.keys.update(f"{hint}  Ctrl+Q Quit")
@@ -267,6 +269,17 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         if self.search.has_focus and self._tasks and not self._in_modes:
             self.rows.focus()
 
+    def on_key(self, event: events.Key) -> None:
+        if (
+            self.rows.has_focus
+            and event.is_printable
+            and event.character
+            and event.character != "/"
+        ):
+            self.action_filter()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
+
     def action_filter(self) -> None:
         self._in_modes = False
         self._layout()
@@ -316,6 +329,9 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self._in_modes = False
             self._layout()
             self.rows.focus()
+        elif self.search.value:
+            self.search.value = ""
+            self.search.focus()
         elif not self._leaving:
             self._leaving = True
             self.dismiss(None)

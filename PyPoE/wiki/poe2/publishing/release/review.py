@@ -7,9 +7,45 @@ from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
 
+from mwparserfromhell import parse
+
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, Selection
+
+
+def field_summary(before: str, after: str) -> str:
+    """Show named, unambiguous top-level fields; always retain the complete diff."""
+
+    def fields(text: str) -> dict[tuple[str, str], str]:
+        result = {}
+        seen = set()
+        for template in parse(text).filter_templates(recursive=False):
+            name = str(template.name).strip()
+            if name in seen:
+                raise ValueError("Repeated template")
+            seen.add(name)
+            for param in template.params:
+                if param.showkey:
+                    key = name, str(param.name).strip()
+                    if key in result:
+                        raise ValueError("Repeated parameter")
+                    result[key] = str(param.value).strip()
+        return result
+
+    try:
+        old, new = fields(before), fields(after)
+    except (ValueError, RecursionError):
+        return ""
+    lines = []
+    for key in sorted(old.keys() | new.keys()):
+        if old.get(key) != new.get(key):
+            name, field = key
+            label = field.replace("_", " ")
+            lines.append(
+                f"{name} · {label[:1].upper()}{label[1:]}: {old.get(key, '(absent)')} → {new.get(key, '(removed)')}"
+            )
+    return "Field changes\n" + "\n".join(lines) + "\n\nFull wikitext diff\n" if lines else ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,11 +69,14 @@ class Decision:
             raise ValueError(f"{self.path.name} changed. Open the preview again.")
         return line
 
-    def detail(self) -> str:
+    def detail(self, *, summarize: bool = False) -> str:
         with self.path.open("rb") as stream:
             row = json.loads(self.line(stream))
         if self.path.name == "plan.jsonl":
-            return article_diff(row["before"], row["after"])
+            summary = (
+                field_summary(row["before"], row["after"]) if summarize and self.selectable else ""
+            )
+            return summary + article_diff(row["before"], row["after"])
         extra = (
             f"{key.replace('_', ' ').capitalize()}  {value}"
             for key, value in row.items()
@@ -71,6 +110,18 @@ class Review:
     @property
     def completed(self) -> bool:
         return self.report.get("completed") is True and not self.errors
+
+    def restore(self, path: Path) -> set[Decision]:
+        """Restore only byte-identical rows of this comparison, never live authorization."""
+        with path.open("rb") as stream:
+            hashes = [sha256(line).digest() for line in stream]
+        wanted = set(hashes)
+        marked = {d for d in self.changes if d.selectable and d.digest in wanted}
+        if not marked or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
+            raise ValueError(
+                "Saved review does not match this comparison. Open the full comparison instead."
+            )
+        return marked
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
         """Copy the exact selected rows, preserving preview order across filtered pages."""

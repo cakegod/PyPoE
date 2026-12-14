@@ -10,14 +10,17 @@ from typing import TYPE_CHECKING
 from textual import events
 from textual.app import ComposeResult
 from textual.screen import Screen
-from textual.widgets import Input, OptionList, Static
+from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
+from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
+from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
@@ -38,114 +41,189 @@ TOPICS = {
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
-class WikiUpdates(Screen[None]):
-    app: Shell
-    AUTO_FOCUS = "#actions"
-    BINDINGS = [
-        ("slash", "search", "Find"),
-        ("down", "browse", "Browse"),
-        ("escape", "back", "Back"),
-    ]
+class WikiUpdates(Choices):
+    heading = "Wiki tools"
+    prompt = "Find a workflow or topic"
+    help_text = (
+        "Compare checks local game data against English PoE2Wiki pages. It saves reports and opens a review, not a wiki edit.\n\n"
+        "Save drafts generates files from game data alone, in the chosen language where supported.\n\n"
+        "Review history reopens comparisons. Offline wiki copies are downloaded pages, not game builds. "
+        "Advanced tools work with Lua modules and game tables.\n\nType a topic or task to filter. F3 manages game data."
+    )
 
-    def compose(self) -> ComposeResult:
-        self.source = self.app.session.source
-        header = HeaderLine("Wiki updates")
-        header.context.update(f"PoE {self.source.game} · {self.source.build or 'Local files'}")
-        yield header
-        yield Static(
-            "Compare articles, review batches or save drafts."
-            if self.source.game == 2
-            else "Save local drafts for review.",
-            id="info",
-        )
-        self.actions = Matches(id="actions")
-        yield self.actions
-        self.search = Input(placeholder="Find a topic or action", id="query")
-        self.search.display = False
-        yield self.search
-        yield Static("↑↓ Browse   / Find   Enter Choose   Esc Back", id="keys")
+    def __init__(self, section: str = "") -> None:
+        super().__init__()
+        self.section = section
+        self.heading = {
+            "compare": "Compare with wiki",
+            "draft": "Save local drafts",
+            "advanced": "Modules and tables",
+            "modules": "Save Lua module",
+        }.get(section, self.heading)
 
-    def on_mount(self) -> None:
-        self.filter("")
-
-    def filter(self, query: str) -> None:
-        terms = query.casefold().split()
-        game = self.source.game
-        actions = []
-        for topic, name in TOPICS.items():
+    def refresh_choices(self) -> None:
+        source = self.app.session.source
+        game = source.game
+        self.header.context.update(f"PoE {game} · {source.build or 'Game data: F3'}")
+        rows = []
+        modules = contract.module_names(game)
+        articles = [(k, v) for k, v in TOPICS.items() if k not in {"module", "data"}]
+        if not self.section:
             if game == 2:
-                actions.append((f"Preview {name}", f"Preview-{topic}"))
-            if topic == "module":
-                actions.extend(
-                    (f"Export Lua module: {module}", f"Export-module:{module}")
-                    for module in contract.module_names(game)
+                rows.append(
+                    (
+                        "compare",
+                        "Compare with wiki · Find article changes",
+                        "preview diff outdated differences update English live",
+                    )
                 )
-            elif contract.bulk_formats(topic, game):
-                actions.append((f"Export {name}", f"Export-{topic}"))
-        options = [
-            Option(label, id=key)
-            for label, key in actions
-            if all(term in f"{label} {key}".casefold() for term in terms)
-        ]
-        self.actions.set_options(options)
-        self.actions.highlighted = 0 if options else None
-        self.actions.border_title = (
-            f"PoE {game} · {len(options)} actions" if options else "No matches"
+            rows.append(("draft", "Save local drafts · No wiki access", "export wikitext generate"))
+            if game == 2:
+                rows.extend(
+                    [
+                        (
+                            "history",
+                            "Review history · Resume saved work",
+                            "review changes selection batch comparison",
+                        ),
+                        (
+                            "copies",
+                            "Offline wiki copies · Download or import",
+                            "snapshot pages audit",
+                        ),
+                    ]
+                )
+            rows.append(
+                (
+                    "advanced",
+                    "Advanced · Lua modules" + (" and tables" if game == 2 else ""),
+                    "data",
+                )
+            )
+            # Topic searches can jump directly to a task without expanding the whole menu.
+            terms = self.search.value.casefold().split()
+            if terms:
+                candidates = []
+                for topic, label in TOPICS.items():
+                    if game == 2:
+                        candidates.append(
+                            (
+                                "compare:" + topic,
+                                f"Compare {label} with wiki",
+                                f"{topic} preview diff update outdated",
+                            )
+                        )
+                    if topic != "module" and contract.bulk_formats(topic, game):
+                        candidates.append(
+                            ("draft:" + topic, f"Save {label} drafts", f"{topic} export wikitext")
+                        )
+                candidates.extend(
+                    ("module:" + name, f"Save Lua module: {name}", "export draft")
+                    for name in modules
+                )
+                if not any(self.matches(label, aliases) for _, label, aliases in rows):
+                    rows = candidates
+        elif self.section == "advanced":
+            if game == 2:
+                rows.extend(
+                    [
+                        ("compare:module", "Compare Lua modules with wiki", "preview"),
+                        ("compare:data", "Compare game tables with wiki", "preview"),
+                        ("draft:data", "Save game tables", "export catalog lua"),
+                    ]
+                )
+            rows.append(("modules", "Save a Lua module…", "export " + " ".join(modules)))
+        elif self.section == "modules":
+            rows = [("module:" + name, name, "save export lua module") for name in modules]
+        else:
+            rows = [
+                (self.section + ":" + topic, label.capitalize(), topic)
+                for topic, label in articles
+                if self.section == "compare" or contract.bulk_formats(topic, game)
+            ]
+        self.info.update(
+            {
+                "compare": "Check English pages and save reports. No wiki edits.",
+                "draft": "Generate files from game data without reading the wiki.",
+            }.get(self.section, "Choose a task. F3 manages game data.")
+        )
+        self.render_choices(
+            rows, "Choose a topic" if self.section in {"draft", "compare"} else "Wiki tools"
         )
 
-    def action_search(self) -> None:
-        self.search.display = True
-        self.search.focus()
+    def action_data(self) -> None:
+        self.app.push_screen(Manage(), self.managed)
 
-    def action_browse(self) -> None:
-        self.actions.focus()
+    BINDINGS = [("f3", "data", "Game data")]
 
-    def action_back(self) -> None:
-        if not self.search.display:
+    def managed(self, _: None) -> None:
+        self.app.managed(None)
+        if self.is_active:
+            self.refresh_choices()
+
+    def on_screen_resume(self) -> None:
+        if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
-            return
-        self.search.value = ""
-        self.search.display = False
-        self.actions.focus()
+        elif hasattr(self, "actions"):
+            self.refresh_choices()
 
-    def on_input_changed(self, event: Input.Changed) -> None:
-        self.filter(event.value.strip())
-
-    def on_input_submitted(self) -> None:
-        self.actions.focus()
-        self.actions.action_select()
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if event.option.id:
-            action, topic = event.option.id.split("-", 1)
-            topic, _, module = topic.partition(":")
+    def choose(self, key: str) -> None:
+        if key == "history":
+            self.app.push_screen(History())
+        elif key == "copies":
+            self.app.push_screen(WikiCopies(), self.selected_copy)
+        elif ":" not in key:
+            self.app.push_screen(WikiUpdates(key))
+        else:
+            kind, topic = key.split(":", 1)
             self.app.push_screen(
-                WikiTask(self.source, topic, export=action == "Export", module=module or None)
+                WikiTask(
+                    self.app.session.source,
+                    "module" if kind == "module" else topic,
+                    export=kind != "compare",
+                    module=topic if kind == "module" else None,
+                )
             )
+
+    def selected_copy(self, path: Path | None) -> None:
+        if path:
+            self.status.update("Offline copy selected for comparisons.")
 
 
 class WikiTask(Screen[None]):
     app: Shell
-    AUTO_FOCUS = "#snapshot"
+    AUTO_FOCUS = "#actions"
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("f2", "source_details", "Source"),
-        ("f5", "start", "Start"),
-        ("f6", "mode", "Switch source"),
-        ("f7", "create", "Include new pages"),
-        ("f8", "selection", "Use reviewed changes"),
+        ("f2", "source_details", "Details"),
+        ("f3", "data", "Game data"),
+        ("f5", "start", "Run"),
     ]
     DEFAULT_CSS = """
-    WikiTask HeaderLine { margin: 0 0 1 0; }
-    WikiTask.narrow HeaderLine { margin: 0; }
+    WikiTask #status { height: auto; max-height: 3; }
     WikiTask.narrow .brand { display: none; }
     WikiTask.narrow .view { margin-left: 0; }
-    WikiTask #source-path { max-height: 2; padding: 0 1; }
-    WikiTask #status { height: auto; max-height: 3; }
-    WikiTask #keys { dock: bottom; }
+    WikiTask.compact HeaderLine { margin: 0; }
+    WikiTask #info { max-height: 3; }
     """
+    help_text = (
+        "Use ↑↓ and Enter to change a setting. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
+        "Live reads current English pages over the internet; it requires no login. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
+        "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
+        "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
+    )
 
-    def __init__(self, source: Source, topic: str, *, export: bool, module: str | None = None):
+    def __init__(
+        self,
+        source: Source,
+        topic: str,
+        *,
+        export: bool,
+        module: str | None = None,
+        selection: Path | None = None,
+        create: bool = False,
+        build: str | None = None,
+    ):
         super().__init__()
         self.source = source
         self.topic = topic
@@ -153,144 +231,235 @@ class WikiTask(Screen[None]):
         self.module = module
         self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
-        self.live = False
-        self.create = False
+        self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
-        self.selected_only = False
+        self.reviewed = selection
+        self.required_build = build
         self.busy = False
 
     def compose(self) -> ComposeResult:
-        header = HeaderLine(("Export " if self.export else "Preview ") + self.topic_label)
-        header.context.update(f"PoE {self.source.game} · {self.source.build or 'Local files'}")
-        yield header
-        yield Static(plain_text(str(self.source.root)), id="source-path", markup=False)
-        self.mode = Static(id="info")
-        yield self.mode
-        self.snapshot = Input(placeholder="Path to pages.jsonl.gz", id="snapshot")
-        self.snapshot.border_title = "Saved wiki snapshot"
-        yield self.snapshot
-        self.reviewed = Input(placeholder="Path to reviewed.jsonl", id="reviewed")
-        self.reviewed.border_title = "Reviewed changes"
-        self.reviewed.display = False
-        yield self.reviewed
-        folder = Path("releases").absolute()
-        if self.export:
-            name = self.module or self.topic_label
-            stem = f"{name} {self.source.build or 'drafts'}"
-            folder = Path(stem).absolute()
-            index = 1
-            while folder.exists() or folder.is_symlink():
-                index += 1
-                folder = folder.with_name(f"{stem} ({index})")
-        self.output = Input(str(folder), id="state-dir", select_on_focus=True)
-        self.output.border_title = "New folder" if self.export else "Reports folder"
-        yield self.output
+        session = self.app.session
+        self.snapshot = session.wiki_copy
+        self.live = (
+            not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
+        )
+        self.header = HeaderLine(("Save " if self.export else "Compare ") + self.topic_label)
+        yield self.header
+        self.info = Static(id="info", markup=False)
+        yield self.info
+        self.actions = Matches(id="actions", markup=False)
+        yield self.actions
+        self.custom_folder = False
+        self.output = self.new_folder() if self.export else session.reports
         self.status = Static(markup=False, id="status")
         yield self.status
         self.keys = Static(id="keys")
         yield self.keys
 
+    def new_folder(self) -> Path:
+        stem = f"{self.module or self.topic_label} {self.source.build or 'drafts'}"
+        folder = Path(stem).absolute()
+        index = 1
+        while folder.exists() or folder.is_symlink():
+            index += 1
+            folder = folder.with_name(f"{stem} ({index})")
+        return folder
+
     def on_mount(self) -> None:
-        self.refresh_mode()
+        self.refresh_mode("live" if self.live else "run")
 
     def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.width < 58, "narrow")
-
-    def action_source_details(self) -> None:
-        if self.busy:
-            return
-        source = self.source
-        lines = [
-            f"PoE {source.game} · {source.build or 'Local files'}",
-            str(source.root),
-            self.language,
-        ]
-        if not self.export:
-            lines.extend(
-                ["", "Live wiki" if self.live else self.snapshot.value or "Choose a snapshot"]
-            )
-            if self.selected_only:
-                lines.extend(["", "Reviewed changes", self.reviewed.value])
-        lines.extend(["", "New folder" if self.export else "Reports folder", self.output.value])
-        self.app.push_screen(Pages("Selected data", "\n".join(lines)))
-
-    def refresh_mode(self) -> None:
-        self.snapshot.display = not self.live and not self.export
-        self.reviewed.display = self.selected_only
-        self.status.remove_class("error")
-        if self.export:
-            self.mode.update(f"Offline · {self.language} · {FORMATS[self.formats[0]]}")
-            switch = f"F6 {FORMATS[self.formats[1]]}  " if len(self.formats) > 1 else ""
-            self.keys.update(f"F5 Export  {switch}F2 Source  Esc Back")
-            self.status.update("Choose a new folder. Existing files are safe.")
-            self.output.focus()
-            return
-        self.mode.update(
-            "Live · Read PoE2Wiki in English"
-            if self.live
-            else "Snapshot · Compare English pages offline"
-        )
-        switch = "" if self.app.session.offline else "F6 File  " if self.live else "F6 Live  "
-        if self.topic == "data" or self.articles:
-            switch += "F7 Existing only  " if self.create else "F7 Include new  "
-        if self.articles:
-            switch += "F8 Full topic  " if self.selected_only else "F8 Selection  "
-        self.keys.update(f"F5 Compare  {switch}F2 Source  Esc Back")
-        self.status.update(
-            "This comparison only saves local reports."
-            if self.live
-            else "A partial snapshot can show missing pages."
-        )
-        (self.output if self.live else self.snapshot).focus()
+        self.set_class(event.size.width < 65, "narrow")
+        self.set_class(event.size.height < 19, "compact")
 
     @property
     def language(self) -> str:
         if self.export and self.source.game == 1:
             return "Profile language"
-        if self.export and self.source.game == 2 and self.topic != "data":
+        if self.export and self.topic != "data":
             return self.source.language
         return "English"
 
-    def action_create(self) -> None:
-        if not self.busy and not self.export and (self.topic == "data" or self.articles):
-            self.create = not self.create
-            self.refresh_mode()
+    def action_data(self) -> None:
+        if not self.busy:
+            self.app.push_screen(Manage(), self.managed)
 
-    def action_selection(self) -> None:
-        if self.busy or not self.articles:
+    def managed(self, _: None) -> None:
+        self.app.managed(None)
+        source = self.app.session.source
+        if source.game != self.source.game:
+            self.dismiss()
             return
-        self.selected_only = not self.selected_only
+        self.source = source
+        if self.export and not self.custom_folder:
+            self.output = self.new_folder()
         self.refresh_mode()
-        if self.selected_only:
-            self.reviewed.focus()
 
-    def action_mode(self) -> None:
+    def action_source_details(self) -> None:
         if self.busy:
             return
+        lines = [self.source.label, f"Task language: {self.language}"]
+        if not self.export:
+            lines.extend(
+                [
+                    "Live PoE2Wiki"
+                    if self.live
+                    else str(self.snapshot or "Choose an offline copy"),
+                    f"Scope: {self.reviewed or 'Whole topic'}",
+                ]
+            )
+        lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
+        self.app.push_screen(Pages("Task details", "\n".join(lines)))
+
+    def refresh_mode(self, focus: str = "run") -> None:
+        source = self.source
+        self.header.context.update(f"PoE {source.game} · {source.build or 'Game data: F3'}")
+        self.status.remove_class("error")
+        rows = []
+        verb = "Save drafts" if self.export else "Compare"
         if self.export:
-            if len(self.formats) < 2:
-                return
+            self.info.update(f"Local files only · {self.language} · {FORMATS[self.formats[0]]}")
+            if len(self.formats) > 1:
+                rows.append(("format", f"Format: {FORMATS[self.formats[0]]} · Enter to switch"))
+            message = "Creates a new folder. No wiki access."
+        else:
+            self.info.update("English · Local reports · No wiki edits")
+            if not self.app.session.offline:
+                rows.append(
+                    ("live", ("● " if self.live else "○ ") + "Live PoE2Wiki · Internet, no login")
+                )
+            copy = copy_label(self.snapshot) if self.snapshot else "Choose or import…"
+            rows.append(("copy", ("○ " if self.live else "● ") + "Offline copy: " + copy))
+            if self.articles:
+                rows.append(
+                    (
+                        "scope",
+                        "Scope: "
+                        + (
+                            "Saved review · Enter to clear"
+                            if self.reviewed
+                            else "Whole topic · Choose saved review…"
+                        ),
+                    )
+                )
+            if self.articles or self.topic == "data":
+                rows.append(("create", ("[x]" if self.create else "[ ]") + " Include new pages"))
+            message = (
+                "Reads current pages over the internet."
+                if self.live
+                else "A partial copy may show missing pages."
+            )
+            if not self.live and not self.snapshot:
+                focus = "copy"
+                message = (
+                    "Offline mode: import a copy or restart without --offline to download."
+                    if self.app.session.offline
+                    else "Choose a saved copy or download one."
+                )
+        rows.extend(
+            [
+                (
+                    "folder",
+                    ("New folder: " if self.export else "Reports: ")
+                    + (
+                        str(self.output)
+                        if len(str(self.output)) < 30
+                        else "…/" + self.output.name[-28:]
+                    ),
+                ),
+                ("run", verb + " · " + self.topic_label),
+            ]
+        )
+        if (
+            not source.root
+            or (source.game == 2 and not source.build)
+            or (self.required_build and self.required_build != source.build)
+        ):
+            message = (
+                f"Choose game version {self.required_build or 'and folder'} in Game Data (F3)."
+            )
+            rows.insert(0, ("data", "Choose game data…"))
+            focus = "data"
+        self.status.update(message)
+        self.actions.set_options([Option(plain_text(label), id=key) for key, label in rows])
+        self.focus_setting(focus)
+        self.actions.border_title = "Settings · Enter to choose"
+        self.keys.update(f"F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
+        self.actions.focus()
+
+    def focus_setting(self, key: str) -> None:
+        self.actions.highlighted = next(
+            (i for i, row in enumerate(self.actions.options) if row.id == key), 0
+        )
+        self.actions.call_after_refresh(self.actions.scroll_to_highlight)
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if self.busy or not self.is_active or event.option is not self.actions.highlighted_option:
+            return
+        key = event.option.id
+        if key == "run":
+            self.action_start()
+        elif key == "data":
+            self.action_data()
+        elif key == "folder":
+            self.app.push_screen(
+                LocalPath(
+                    "New folder" if self.export else "Reports folder",
+                    "Choose an unused folder."
+                    if self.export
+                    else "Each comparison gets its own folder.",
+                    str(self.output),
+                ),
+                self.set_folder,
+            )
+        elif key == "copy":
+            self.app.push_screen(WikiCopies(), self.set_copy)
+        elif key == "live" and not self.app.session.offline:
+            self.live = True
+            self.app.session.wiki_copy = None
+            self.refresh_mode("live")
+        elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
-        elif not self.app.session.offline:
-            self.live = not self.live
-        self.refresh_mode()
+            self.refresh_mode("format")
+        elif key == "create":
+            self.create = not self.create
+            self.refresh_mode("create")
+        elif key == "scope":
+            if self.reviewed:
+                self.reviewed = self.required_build = None
+                self.refresh_mode("scope")
+            else:
+                self.app.push_screen(History(self.topic, self.source.build or ""), self.set_review)
+
+    def set_copy(self, path: Path | None) -> None:
+        if path:
+            self.snapshot = path
+            self.live = False
+            self.refresh_mode()
+
+    def set_folder(self, path: Path | None) -> None:
+        if path:
+            self.output = path
+            self.custom_folder = True
+            self.refresh_mode()
+
+    def set_review(self, path: Path | None) -> None:
+        if path:
+            self.reviewed = path
+            self.required_build = self.source.build
+            self.refresh_mode()
 
     def action_back(self) -> None:
         if not self.busy:
             self.dismiss()
 
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input is self.snapshot and event.value:
-            (self.reviewed if self.selected_only else self.output).focus()
-        elif event.input is self.reviewed and event.value:
-            self.output.focus()
-        else:
-            self.action_start()
-
     def request(self) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
-        if source.game == 2 and not source.build:
-            raise ValueError("Choose an exact build in Game Data (F3).")
+        if not source.root or (source.game == 2 and not source.build):
+            self.focus_setting("data")
+            raise ValueError("Choose a game folder and version in Game Data (F3).")
+        if self.required_build and self.required_build != source.build:
+            raise ValueError(f"This review needs game version {self.required_build} (F3).")
         if self.export:
             export = contract.bulk_export(
                 self.topic,
@@ -298,24 +467,40 @@ class WikiTask(Screen[None]):
                 patch=source.build,
                 language=self.language,
                 data_dir=source.directory(),
-                output_dir=self.output.value,
+                output_dir=self.output,
                 format=self.formats[0],
                 module=self.module,
                 config=self.app.session.path if source.game == 1 else None,
             )
             if export.directory.exists() or export.directory.is_symlink():
+                self.focus_setting("folder")
                 raise ValueError("That folder already exists. Choose a new name.")
             return export
+        if self.output.exists() and not self.output.is_dir():
+            self.focus_setting("folder")
+            raise ValueError("Choose a folder for reports, not a file.")
+        if self.live and self.app.session.offline:
+            raise ValueError("Live reads are unavailable offline. Choose an offline copy.")
+        if not self.live and (not self.snapshot or not self.snapshot.is_file()):
+            self.focus_setting("copy")
+            raise ValueError(
+                "Choose Offline copy to import saved pages."
+                if self.app.session.offline
+                else "Choose Offline copy to download or import saved pages."
+            )
+        if self.reviewed and not self.reviewed.is_file():
+            self.focus_setting("scope")
+            raise ValueError("Saved review not found. Change Scope to choose another.")
         return contract.release_preview(
             self.topic,
             game=source.game,
             patch=source.build or "",
             data_dir=source.directory(),
-            state_dir=self.output.value,
-            snapshot=None if self.live else self.snapshot.value,
+            state_dir=self.output,
+            snapshot=None if self.live else self.snapshot,
             live=self.live,
             create=self.create,
-            reviewed=self.reviewed.value if self.selected_only else None,
+            reviewed=self.reviewed,
         )
 
     def action_start(self) -> None:
@@ -324,21 +509,19 @@ class WikiTask(Screen[None]):
         try:
             request = self.request()
         except (ValueError, OSError) as exc:
-            self.problem(str(exc))
+            self.status.add_class("error")
+            self.status.update(plain_text(str(exc)))
             return
-        self.busy = True
-        self.output.disabled = self.snapshot.disabled = self.reviewed.disabled = True
+        if not self.export:
+            self.app.session.reports = self.output
+        self.busy = self.actions.disabled = True
         self.status.remove_class("error")
         self.keys.update("Saving local files. No wiki edits.")
         self.app.write_task = asyncio.create_task(self.execute(request))
 
-    def problem(self, message: str) -> None:
-        self.status.add_class("error")
-        self.status.update(plain_text(message))
-
     async def execute(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
         start = monotonic()
-        verb = "Exporting" if self.export else "Comparing"
+        verb = "Saving" if self.export else "Comparing"
 
         def progress() -> None:
             self.status.update(
@@ -354,13 +537,13 @@ class WikiTask(Screen[None]):
             if isinstance(request, contract.BulkExport):
                 failed = bool(result.returncode) or not request.directory.is_dir()
                 message = (
-                    "Export incomplete" if failed else "Export complete"
+                    "Save incomplete" if failed else "Drafts saved"
                 ) + f"\n{request.directory}"
                 report = request.report
                 if report and (not report.is_file() or report.is_symlink()):
                     report = None
                 self.app.push_screen(
-                    Pages(f"Export {self.topic_label}", f"{message}\n\n{error}", report=report)
+                    Pages(f"Drafts: {self.topic_label}", f"{message}\n\n{error}", report=report)
                 )
             else:
                 if not request.directory.is_dir():
@@ -377,7 +560,7 @@ class WikiTask(Screen[None]):
             message, failed = str(exc) or "The command timed out.", True
         finally:
             timer.stop()
-            self.output.disabled = self.snapshot.disabled = self.reviewed.disabled = False
+            self.actions.disabled = False
             self.busy = False
             self.app.write_task = None
             self.refresh_mode()

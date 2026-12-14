@@ -13,8 +13,10 @@ from textual.widgets import Input, Static
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.review import ReviewScreen
+from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.poe2.publishing.update_api import API_URL
 
@@ -42,7 +44,7 @@ class PublishBatch(ModalScreen[None]):
         self.request: contract.ReleasePublication | None = None
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Saved selection")
+        yield HeaderLine("Prepare live edits")
         self.status = Static(id="status", markup=False)
         yield self.status
         self.limit = Input("1", id="limit", type="integer", select_on_focus=True)
@@ -83,7 +85,7 @@ class PublishBatch(ModalScreen[None]):
             details.extend(
                 [
                     "Local selection only. To recheck against live pages, open this topic online,",
-                    "choose F6 Live and F8 Selection, then enter the saved path.",
+                    "choose Live PoE2Wiki and select the saved review under Scope.",
                 ]
             )
             self.keys.update("↑↓ Scroll  Esc Back")
@@ -94,7 +96,7 @@ class PublishBatch(ModalScreen[None]):
 
     def check_source(self) -> None:
         if self.app.session.offline or not self.preview.live:
-            raise ValueError("Publishing requires a live preview.")
+            raise ValueError("Publishing requires a live comparison.")
         source = self.app.session.source
         if (
             source.game != 2
@@ -168,3 +170,64 @@ class PublishBatch(ModalScreen[None]):
             self.configure()
         else:
             self.dismiss()
+
+
+class SavedReview(Choices):
+    """The default action is always to return to the local review."""
+
+    heading = "Review saved locally"
+    help_text = "Saving a review never edits the wiki. Only a fresh live comparison can proceed to a separate publishing confirmation."
+
+    def __init__(
+        self,
+        preview: contract.ReleasePreview | None,
+        selection: SavedSelection,
+        changes: list[Decision],
+        build: str,
+    ):
+        super().__init__()
+        self.preview = preview
+        self.selection = selection
+        self.changes = changes
+        self.build = build
+
+    def refresh_choices(self) -> None:
+        self.info.update(f"{self.selection.count:,} changes saved. No wiki edits.")
+        rows = [("back", "Continue reviewing", ""), ("file", "Open saved review file", "selection")]
+        if self.app.session.offline:
+            self.status.update(
+                "Restart online and reopen this review to compare live before publishing."
+            )
+        elif self.preview and self.preview.live:
+            rows.append(("prepare", "Prepare for publishing…", "live"))
+        else:
+            rows.append(("recheck", "Compare these changes with live pages…", "publish"))
+            self.status.update("Publishing requires a fresh live comparison.")
+        self.render_choices(rows, "Next steps")
+
+    def choose(self, key: str) -> None:
+        if key == "back":
+            self.dismiss()
+        elif key == "file":
+            self.app.push_screen(Pages(str(self.selection.path), self.selection.path))
+        elif self.app.session.offline:
+            return
+        elif key == "prepare" and self.preview and self.preview.live:
+            self.app.push_screen(PublishBatch(self.preview, self.selection, self.changes))
+        elif key == "recheck":
+            from PyPoE.tui.wiki_updates import WikiTask
+
+            topic = next(k for k, v in TOPICS.items() if v == self.changes[0].topic)
+            if self.app.session.source.game != 2:
+                self.problem("Switch to PoE 2 in Game Data before comparing.")
+                return
+            self.app.push_screen(
+                WikiTask(
+                    self.app.session.source,
+                    topic,
+                    export=False,
+                    selection=self.selection.path,
+                    create=bool(self.selection.creates),
+                    build=self.build,
+                )
+            )

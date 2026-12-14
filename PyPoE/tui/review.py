@@ -92,6 +92,7 @@ class Pages(Screen[None]):
 
 class ReviewScreen(Screen[None]):
     app: Shell
+    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. Only a fresh live comparison permits a separate publishing step. F2 lists report files."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #info { max-height: 4; }
@@ -104,9 +105,8 @@ class ReviewScreen(Screen[None]):
         ("slash", "search", "Find title"),
         ("down", "browse", "Browse"),
         ("f2", "files", "Reports"),
-        ("f5", "changes", "Changes"),
         ("space", "mark", "Mark article"),
-        ("f6", "mark_filtered", "Mark filtered articles"),
+        ("ctrl+a", "mark_filtered", "Mark filtered articles"),
         ("ctrl+s", "save_selection", "Save selection"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
@@ -120,35 +120,43 @@ class ReviewScreen(Screen[None]):
         error: str = "",
         *,
         preview: ReleasePreview | None = None,
+        history: bool = False,
+        marked: set[Decision] | None = None,
     ):
         super().__init__()
         self.review = review
         self.exit_code = exit_code
         self.error = error
-        self.mode = "all"
+        self.mode = "changes" if marked else "summary"
+        self.history = history
         self.entries: list[Decision | Path] = []
         self.start = 0
         self.preview = preview
-        self.chosen: set[Decision] = set()
+        self.chosen = marked or set()
+        topic = (
+            review.changes[0].topic
+            if history and review.changes
+            else TOPICS[preview.topic]
+            if preview
+            else None
+        )
         self.selectable = bool(
-            preview
+            (preview or history)
             and not exit_code
             and review.completed
-            and review.directory == preview.directory
+            and (not preview or review.directory == preview.directory)
             and review.report.get("mode") == "preview"
-            and review.report.get("build") == preview.patch
-            and review.report.get("topics") == [TOPICS[preview.topic]]
-            and all(
-                entry.topic == TOPICS[preview.topic] and entry.selectable
-                for entry in review.changes
-            )
+            and isinstance(review.report.get("build"), str)
+            and (not preview or review.report.get("build") == preview.patch)
+            and review.report.get("topics") == [topic]
+            and all(entry.topic == topic and entry.selectable for entry in review.changes)
             and review.changes
         )
 
     def compose(self) -> ComposeResult:
         report = self.review.report
-        mode = "Snapshot" if "snapshot" in report else "Live wiki" if report else "Preview"
-        header = HeaderLine("Wiki updates")
+        mode = "Offline copy" if "snapshot" in report else "Live wiki" if report else "Comparison"
+        header = HeaderLine("Review history" if self.history else "Wiki results")
         header.context.update(f"{mode} · {report.get('build', '')}")
         yield header
         if report.get("mode") == "publish":
@@ -163,9 +171,9 @@ class ReviewScreen(Screen[None]):
         elif self.exit_code:
             info = "Complete with errors · Check problems"
         else:
-            info = "Complete · Review before publishing"
+            info = "Comparison complete · No wiki edits"
         if "snapshot" in report:
-            info += "\nA partial snapshot can show missing pages."
+            info += "\nIncomplete copies can make pages look missing."
         yield Static(
             info,
             id="status",
@@ -194,7 +202,20 @@ class ReviewScreen(Screen[None]):
     def on_resize(self, event: events.Resize) -> None:
         self.set_class(event.size.height < 20, "compact")
 
+    def on_key(self, event: events.Key) -> None:
+        if (
+            self.results.has_focus
+            and event.is_printable
+            and event.character
+            and event.character not in "/ "
+        ):
+            self.action_search()
+            self.search.insert_text_at_cursor(event.character)
+            event.stop()
+
     def action_search(self) -> None:
+        if self.mode == "summary":
+            self.switch("all")
         self.search.display = True
         self.search.focus()
 
@@ -214,21 +235,19 @@ class ReviewScreen(Screen[None]):
             self.search.value = ""
             self.search.display = False
             self.results.focus()
-        elif self.mode != "all":
-            self.switch("all")
+        elif self.mode != "summary":
+            self.switch("summary")
         else:
             self.dismiss()
 
     def action_files(self) -> None:
-        self.switch("files" if self.mode != "files" else "all")
-
-    def action_changes(self) -> None:
-        self.switch("changes" if self.mode != "changes" else "all")
+        self.switch("files" if self.mode != "files" else "summary")
 
     def action_mark(self) -> None:
         index = self.results.highlighted
         if (
-            not self.selectable
+            self.mode == "summary"
+            or not self.selectable
             or not self.results.has_focus
             or index is None
             or self.app.write_task
@@ -255,18 +274,25 @@ class ReviewScreen(Screen[None]):
         self.results.highlighted = index
 
     def action_save_selection(self) -> None:
-        if self.selectable and self.preview and self.chosen and not self.app.write_task:
+        if self.selectable and not self.chosen:
+            self.app.notify("Mark a change with Space before saving.")
+        elif self.selectable and self.chosen and not self.app.write_task:
             self.app.write_task = asyncio.create_task(self.save_selection(self.preview))
 
-    async def save_selection(self, preview: ReleasePreview) -> None:
-        from PyPoE.tui.publish import PublishBatch
+    async def save_selection(self, preview: ReleasePreview | None) -> None:
+        from PyPoE.tui.publish import SavedReview
 
         try:
             chosen = frozenset(self.chosen)
             saved = await asyncio.to_thread(self.review.save_selection, chosen)
             if self.app.screen is self:
                 self.app.push_screen(
-                    PublishBatch(preview, saved, [d for d in self.review.changes if d in chosen])
+                    SavedReview(
+                        preview,
+                        saved,
+                        [d for d in self.review.changes if d in chosen],
+                        self.review.report["build"],
+                    )
                 )
         except (OSError, RuntimeError, ValueError) as exc:
             self.app.push_screen(Pages("Could not save selection", str(exc)))
@@ -288,6 +314,31 @@ class ReviewScreen(Screen[None]):
 
     def filter(self) -> None:
         review = self.review
+        if self.mode == "summary":
+            self.entries = []
+            self.start = 0
+            missing = sum(p.status == "missing" for p in review.problems)
+            current = sum(c.get("current", 0) for c in review.report.get("counts", {}).values())
+            self.groups = [
+                (
+                    "changes",
+                    "Suggested changes",
+                    len(review.changes) + sum(p.has_diff for p in review.problems),
+                ),
+                ("missing", "Missing pages", missing),
+                ("issues", "Needs attention", len(review.problems) - missing),
+                ("all", "All decisions", len(review.changes) + len(review.problems)),
+            ]
+            self.results.set_options([f"{count:>5,}  {label}" for _, label, count in self.groups])
+            self.results.highlighted = next((i for i, (_, _, n) in enumerate(self.groups) if n), 0)
+            self.results.border_title = "Review by category"
+            self.results.border_subtitle = ""
+            topics = ", ".join(str(topic) for topic in review.report.get("counts", {}))
+            self.info.update(
+                plain_text(f"{topics} · {current:,} up to date · {len(self.chosen):,} marked")
+            )
+            self.keys.update("Enter Review  / Find  F2 Reports  F1 Help  Esc Back")
+            return
         if self.mode == "files":
             self.entries = [
                 p for p in sorted(review.directory.glob("*")) if not p.is_symlink() and p.is_file()
@@ -297,6 +348,10 @@ class ReviewScreen(Screen[None]):
                 self.entries.extend(
                     p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
                 )
+        elif self.mode in {"issues", "missing"}:
+            self.entries = [
+                p for p in review.problems if (p.status == "missing") == (self.mode == "missing")
+            ]
         else:
             self.entries = [p for p in review.problems if self.mode != "changes" or p.has_diff]
             self.entries.extend(review.changes)
@@ -307,7 +362,7 @@ class ReviewScreen(Screen[None]):
 
     def action_page(self, delta: int) -> None:
         start = self.start + self.SIZE * delta
-        if start < 0 or (start and start >= len(self.entries)):
+        if self.mode == "summary" or start < 0 or (start and start >= len(self.entries)):
             return
         self.start = start
         visible = self.entries[start : start + self.SIZE]
@@ -322,7 +377,13 @@ class ReviewScreen(Screen[None]):
         self.info.update(
             plain_text(str(self.review.directory) if self.mode == "files" else self.review.totals)
         )
-        title = {"all": "Problems first", "changes": "Differences", "files": "Reports"}[self.mode]
+        title = {
+            "issues": "Needs attention",
+            "missing": "Missing pages",
+            "all": "Problems first",
+            "changes": "Differences",
+            "files": "Reports",
+        }[self.mode]
         heading = f"{title} · {len(self.entries):,}"
         if self.selectable and self.mode != "files":
             heading += f" · {len(self.chosen):,} marked"
@@ -334,21 +395,23 @@ class ReviewScreen(Screen[None]):
         else:
             self.results.border_subtitle = ""
         page = " ←→ Page " if len(visible) < len(self.entries) else ""
-        toggle = "All" if self.mode == "changes" else "Changes"
-        keys = f"Enter Open  / Find {page} F5 {toggle}  F2 Files  Esc Back"
-        if self.selectable and self.mode != "files":
-            keys += "\nSpace Mark  F6 Mark filtered  Ctrl+S Save batch"
+        keys = f"Enter Open  / Find {page} F2 Reports  Esc Back"
+        if self.selectable and self.mode in {"changes", "all"}:
+            keys += "\nSpace Mark  Ctrl+A All matches  Ctrl+S Save"
         self.keys.update(keys)
 
     async def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if event.option is not self.results.highlighted_option:
+            return
+        if self.mode == "summary":
+            self.switch(self.groups[event.option_index][0])
             return
         entry = self.entries[self.start + event.option_index]
         if isinstance(entry, Path):
             self.app.push_screen(Pages(str(entry), entry))
             return
         try:
-            detail = await asyncio.to_thread(entry.detail)
+            detail = await asyncio.to_thread(entry.detail, summarize=True)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             detail = f"Could not read the record. {exc}"
         self.app.push_screen(Pages(self.label(entry), detail))

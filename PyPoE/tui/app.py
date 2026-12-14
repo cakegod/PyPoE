@@ -492,7 +492,7 @@ class UniqueApp(PreviewApp):
 
     find_mode = TaskChoice("unique-find", "bundled")
     preview_mode = TaskChoice("unique-export", "draft")
-    heading = "PoE 2 uniques · Bundled snapshot"
+    heading = "PoE 2 uniques · Included unique item database"
     prompt = "Preview a wiki draft"
     intro = (
         "Enter part of a name, like hail, or leave blank for all."
@@ -515,7 +515,9 @@ class UniqueApp(PreviewApp):
 
     def _save_spec(self, name: str) -> SaveSpec:
         return SaveSpec(
-            "PoE 2 wikitext", f"Draft: {name}", "Export again from the bundled snapshot."
+            "PoE 2 wikitext",
+            f"Draft: {name}",
+            "Export again from the included unique item database.",
         )
 
 

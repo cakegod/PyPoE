@@ -87,13 +87,10 @@ class Tag(ReprMixin):
         text
             Text to append to the children
         """
-        if self.children:
-            if isinstance(self.children[-1], Tag):
-                self.children.append(text)
-            else:
-                self.children[-1] += text
-        else:
+        if not self.children or isinstance(self.children[-1], Tag):
             self.children.append(text)
+        else:
+            self.children[-1] += text
 
     def root(self) -> "Tag":
         """
@@ -145,53 +142,22 @@ class Tag(ReprMixin):
             return handlers[self.id](hstr=out_str, parameter=self.parameter)
 
 
-# Token kinds mapped to the pattern matching them. Patterns are tried in
-# order at every position, i.e. the first pattern that matches wins.
-_TOKEN_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"(?<!<)<(?!<)", "lt"),
-    (r"(?<!>)>(?!>)", "gt"),
-    (r"\{", "lbrace"),
-    (r"\}", "rbrace"),
-    (r":", "colon"),
-    (r"[^<>\{\}:]+", "text"),
-    # Harbinger stuff
-    (r"<<[^<>\{\}:]+>>", "text"),
-)
-
-_COMPILED_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
-    (re.compile(pattern, re.UNICODE | re.MULTILINE), kind) for pattern, kind in _TOKEN_PATTERNS
-)
+# Single brackets delimit tags, while Harbinger <<words>> stay literal.
+_TOKEN = re.compile(r"(?<!<)<(?!<)|(?<!>)>(?!>)|[{}:]|[^<>{}:]+|<<[^<>{}:]+>>")
+_TOKEN_KINDS = {"<": "lt", ">": "gt", "{": "lbrace", "}": "rbrace", ":": "colon"}
 
 
 def _tokenise(text: str) -> list[tuple[str, str]]:
-    """
-    Splits the given text into (token kind, matched text) pairs.
-
-    This replaces the ``re.Scanner`` setup used previously (``re.Scanner`` is
-    not part of the standard library typeshed stubs). Scanning stops at the
-    first character no pattern matches, like ``re.Scanner`` does.
-
-    Parameters
-    ----------
-    text
-        The text to tokenise
-
-    Returns
-    -------
-        list of (token kind, matched text) pairs
-    """
-    tokens: list[tuple[str, str]] = []
+    """Stop at the first unrecognized character, without skipping ahead."""
+    tokens = []
     position = 0
     while position < len(text):
-        for pattern, kind in _COMPILED_TOKEN_PATTERNS:
-            match = pattern.match(text, position)
-            if match is not None:
-                tokens.append((kind, match.group(0)))
-                position = match.end()
-                break
-        else:
+        match = _TOKEN.match(text, position)
+        if match is None:
             break
-
+        token = match[0]
+        tokens.append((_TOKEN_KINDS.get(token, "text"), token))
+        position = match.end()
     return tokens
 
 
@@ -210,54 +176,30 @@ def parse_description_tags(text: str) -> Tag:
         the parsed text as Tag class (with no id)
     """
 
-    has_tag = [False]
-    parameter = [False]
-    in_tag = [False]
-    depth = 0
-    out = Tag(id=None)
-    last: Tag = out
-
+    # Keep one mode per open tag. The root is always body text, where
+    # braces (including format placeholders) are literal.
+    modes = ["body"]
+    out = last = Tag()
     for kind, token_text in _tokenise(text):
         if kind == "lt":
-            depth += 1
-            in_tag.append(True)
-            has_tag.append(True)
-            parameter.append(False)
+            modes.append("id")
         elif kind == "gt":
-            in_tag[depth] = False
-            parameter[depth] = False
-        elif kind == "lbrace":
-            # Inside a tag the brace starts the tag contents
-            if not has_tag[depth]:
-                last.append_to_children(token_text)
-        elif kind == "rbrace":
-            if has_tag[depth]:
-                del in_tag[depth]
-                del parameter[depth]
-                del has_tag[depth]
-                parent = last.parent
-                if parent is None:
-                    raise ValueError(f"Unbalanced closing brace in description text: {text!r}")
-                last = parent
-                depth -= 1
-            else:
-                last.append_to_children(token_text)
+            modes[-1] = "body"
+        elif kind == "lbrace" and len(modes) > 1:
+            continue
+        elif kind == "rbrace" and len(modes) > 1:
+            modes.pop()
+            if last.parent is None:
+                raise ValueError(f"Unbalanced closing brace in description text: {text!r}")
+            last = last.parent
+        elif modes[-1] == "body":
+            last.append_to_children(token_text)
         elif kind == "colon":
-            if in_tag[depth]:
-                parameter[depth] = True
-            elif last.children and isinstance(last.children[-1], str):
-                last.children[-1] += token_text
-            else:
-                last.append_to_children(token_text)
-        elif kind == "text":
-            if in_tag[depth]:
-                if parameter[depth]:
-                    last.parameter = token_text
-                else:
-                    tag = Tag(id=token_text, parent=last)
-                    last.children.append(tag)
-                    last = tag
-            else:
-                last.append_to_children(token_text)
-
+            modes[-1] = "parameter"
+        elif modes[-1] == "parameter":
+            last.parameter = token_text
+        else:
+            tag = Tag(id=token_text, parent=last)
+            last.children.append(tag)
+            last = tag
     return out

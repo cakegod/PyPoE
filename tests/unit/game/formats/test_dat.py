@@ -591,3 +591,15 @@ def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers():
     fields = load_for_poe2_patch("1.0.0.2.8")["ItemVisualIdentity.dat"].fields
     assert list(fields)[-7:] == ["Key0", *(f"Unknown{i}" for i in range(29, 35))]
     assert all(fields[f"Unknown{i}"].type == "ref|string" for i in range(29, 35))
+
+
+@pytest.mark.parametrize(
+    "name", ["ForeignKey", "ForeignKeyOffset", "ForeignKeyNone", "ForeignKeyCellValue", "ConstTest"]
+)
+def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir, name):
+    rr = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)
+    table = rr["Main.dat"]
+    table.ensure_readonly_relation_index(name)
+    fast = table.index.pop(name)
+    table.ensure_index(name)
+    assert fast == table.index[name]

@@ -47,6 +47,15 @@ def _serve() -> None:
     from PyPoE.wiki.poe2.items import ItemsParser
     from PyPoE.wiki.poe2.parser import DataContext
 
+    class PreviewItems(ItemsParser):
+        def _index_for(self, table_name, column):
+            if table_name in (
+                "GrantedEffectsPerLevel.dat64",
+                "GrantedEffectStatSetsPerLevel.dat64",
+            ):
+                self.rr[table_name].ensure_readonly_relation_index(column)
+            return super()._index_for(table_name, column)
+
     root, language, build = sys.argv[1:]
     patch = PatchVersion(build)
     context = DataContext(root, Language(language), patch)
@@ -89,9 +98,10 @@ def _serve() -> None:
             if operation == "id"
             else ItemsParser.by_name
         )
-        command = BuilderCommand(ItemsParser, action)
+        command = BuilderCommand(PreviewItems, action)
         if kind not in sources:
             sources[kind] = command.open(".", args, context)
+            sources[kind].tc.read_options["defer_descriptions"] = True
         source = sources[kind]
         if not gem:
             return preview_pages(command.build(source, args), args), ""
@@ -117,17 +127,6 @@ def _serve() -> None:
             except Exception as exc:
                 reply = (1, "", str(exc)[:LIMIT], "")
         print(json.dumps(reply, ensure_ascii=False), file=output, flush=True)
-        if reply[0] == 0 and request == Request.for_name("gem", "") and not checked:
-            with (
-                redirect_stdout(io.StringIO()),
-                redirect_stderr(io.StringIO()),
-                suppress(Exception),
-            ):
-                for gem in context.rr["SkillGems.dat64"]:
-                    base = gem["BaseItemType"]
-                    if base and game_id(base).split("/")[-1].startswith("SkillGem"):
-                        read(Request.for_name("gem", game_id(base)))
-                        break
 
 
 async def coalesce(flush: asyncio.Event | None) -> None:

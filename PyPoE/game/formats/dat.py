@@ -585,6 +585,44 @@ class Table(ReprMixin):
             if target in columns:
                 self.index[alias] = self.index[target]
 
+    def ensure_readonly_relation_index(self, name: str) -> None:
+        """Group immutable, deferred scalar keys before resolving one per group.
+
+        Only for read-only readers: raw cells do not reflect row edits. Unlike
+        ordinary indexing this avoids inflating every row's foreign relation.
+        """
+        if name in self.index:
+            return
+        column = self.table_columns.get(name)
+        if not (
+            column
+            and self._defer_cells
+            and not self.use_dat_value
+            and column["index"] in self.deferred_relations
+        ):
+            self.ensure_index(name)
+            return
+        slot = self._casts[column["index"]]
+        if slot.cast.kind is not CastType.VALUE or not slot.field.key or slot.field.key_id:
+            self.ensure_index(name)
+            return
+        groups = defaultdict(list)
+        unpack = slot.cast.layout.unpack_from
+        offset = self._table_offset + slot.offset
+        for row in self.table_data:
+            groups[unpack(self._file_raw, offset)[0]].append(row)
+            offset += self.table_record_length
+        lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
+        for group in groups.values():
+            key = group[0][name]
+            if key in lookup:
+                # Null sentinels or missing relations may collapse distinct
+                # raw keys. Preserve row order via the ordinary implementation.
+                self.ensure_index(name)
+                return
+            lookup[key].extend(group)
+        self.index[name] = lookup
+
     def ensure_index(self, column: str | Iterable[str] | None = None) -> None:
         """Build only missing indexes, preserving cached lookups."""
         if isinstance(column, str) and column in self.index:

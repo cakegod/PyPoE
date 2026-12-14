@@ -253,7 +253,10 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   `pypoe table catalog --offline --patch BUILD --data-dir CLIENT_DIR --output-dir catalog`.
   The new directory contains `catalog.lua`, its hashed Lua shards under `data/`,
   and `tables.json`. A partial export saves the readable tables and returns exit
-  code 1. Check `tables.json` before using the output.
+  code 1. In `tables.json`, check `error` and `unknown` for unreadable tables
+  and `absent` for schema tables missing from this client. For a readable table,
+  `unindexed` maps duplicate keys to zero-based row numbers. The empty key
+  lists rows without an ID. Use `row=` with the same build to inspect those rows.
 - In **Wiki updates**, select a named Lua module or **Export game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.

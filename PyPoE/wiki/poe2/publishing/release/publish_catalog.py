@@ -82,9 +82,10 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
             if version != str(FORMAT):
                 raise ValueError("The live PyPoE reader does not support this catalog format")
         text = catalog.manifest(previous)
-        for name in sorted(catalog.failures & previous.keys()):
+        retained = catalog.retained(previous)
+        for name in sorted(retained):
             log.note("data", "retained", name, f"Still using {previous[name].build}")
-        for name in sorted(previous.keys() - catalog.tables.keys() - catalog.failures):
+        for name in sorted(previous.keys() - catalog.tables.keys() - retained.keys()):
             log.note(
                 "data", "unmatched", name, "Table absent from client. Old data pages retained."
             )

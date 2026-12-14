@@ -28,7 +28,7 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 5 | Areas | `area` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 7 | Lua modules | `module` | [Verified](../../tests/integration/wiki_modules.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 8 | Game tables | `data` | [Fixture checked](../../tests/unit/wiki/poe2/test_catalog.py) | [Offline checked](../../tests/integration/test_fetch_cli.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
+| 8 | Game tables | `data` | [Verified](../../tests/integration/wiki_tables.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
 
 The tracker records **validation for this rollout**, not whether code exists.
 Mark a cell done when its phase passes, linking the test or review evidence.
@@ -42,6 +42,12 @@ The six article checks passed again on PoE 2 `1.0.0.2.8`. All 13 Lua drafts
 matched the CLI and loaded in Lua 5.1. The module preview flags 31 pack entries
 without a monster, eight inconsistent additional monster counts and three
 keyword links without a client ID. These need editor review.
+
+The same build produced 1,096 readable tables (544,001 rows) and 1,836 Lua
+data pages. A complete offline replay proposed zero changes. The CLI
+returned 1 and kept its reports for 11 unknown tables. Another 18 readable
+tables have missing or duplicate keys. Check `unindexed` in `tables.json`
+for exact row numbers. The 302 absent schema entries have no client file.
 
 ### PoE 1 local exports
 

@@ -141,6 +141,13 @@ def build_inventory(
             }
             for name in sorted(catalog.failures):
                 inventory.failures.append(("data", name, tables[name]["reason"]))
+            for name, issues in catalog.unindexed.items():
+                count = sum(map(len, issues.values()))
+                reason = (
+                    f"Missing or ambiguous {catalog.tables[name].key} in {count} rows. "
+                    "Use the zero-based row numbers under unindexed in tables.json."
+                )
+                inventory.skipped.append(("data", name, reason))
         if "gems" in topics:
             if not quiet:
                 print("Building gems and checking client values…", file=sys.stderr, flush=True)

@@ -351,6 +351,10 @@ def _catalog(args: argparse.Namespace) -> int:
     with new_directory(args.output_dir) as folder:
         catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
+    if catalog.unindexed:
+        console(
+            f"Check tables.json for ambiguous or missing keys in {len(catalog.unindexed)} tables."
+        )
     if catalog.failures or not catalog.tables:
         console(f"Check {args.output_dir / 'tables.json'} for unreadable or missing tables.")
         return 1

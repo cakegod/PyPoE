@@ -2,16 +2,20 @@
 
 import json
 import subprocess
+from collections import Counter
+from dataclasses import asdict
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.contract import bulk_export, module_names
+from PyPoE.cli.contract import bulk_export, module_names, release_preview
 from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
+from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, read_manifest
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
 from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
@@ -307,3 +311,69 @@ def test_pinned_module_cli_matches_inventory(modules, exporter_cli, tmp_path, po
     subprocess.run(
         [lua, Path(__file__).with_name("wiki_modules.lua"), *drafts], check=True, timeout=15
     )
+
+
+@pytest.fixture(scope="module")
+def catalog(client, tmp_path_factory):
+    context, digest = client
+    directory = tmp_path_factory.mktemp("catalog")
+    return directory, build_inventory(context, {"data"}, directory, digest)
+
+
+def test_pinned_table_inventory(catalog):
+    directory, inventory = catalog
+    data = inventory.catalog
+    report = json.loads((directory / "tables.json").read_bytes())
+    assert Counter(row["status"] for row in report.values()) == {
+        "ready": 1096,
+        "absent": 302,
+        "unknown": 11,
+    }
+    assert {name for _, name, reason in inventory.failures if reason} == data.failures
+    assert "languages" in data.failures and "mat_table" in data.failures
+    assert len(inventory.skipped) == 18
+    assert report["HeistDoors"]["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
+    assert report["Incursion2RoomPerLevel"]["unindexed"] == {"": [0, 69, 70]}
+    assert read_manifest((directory / "catalog.lua").read_text()) == data.tables
+    assert len(data.shards) == 1836 and sum(t.count for t in data.tables.values()) == 544001
+    for digest, path in data.shards.items():
+        payload = path.read_bytes()
+        assert len(payload) <= PAGE_BYTES and sha256(payload).hexdigest() == digest
+
+
+def test_pinned_table_reader(catalog, lua):
+    directory, _ = catalog
+    reader = Path(__file__).resolve().parents[2] / "PyPoE/wiki/poe2/site/PyPoE.lua"
+    subprocess.run(
+        [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory],
+        check=True,
+        timeout=60,
+    )
+
+
+def test_pinned_table_preview_keeps_partial_reports_and_proposes_no_rewrites(
+    catalog, exporter_cli, tmp_path, poe_path
+):
+    directory, inventory = catalog
+    data = inventory.catalog
+    snapshot = tmp_path / "tables.jsonl"
+    with snapshot.open("w", encoding="utf-8") as file:
+        pages = {DATA_ROOT + digest: path for digest, path in data.shards.items()}
+        pages[CATALOG] = directory / "catalog.lua"
+        for i, (title, path) in enumerate(pages.items(), 1):
+            page = Snapshot(title, i, i, path.read_text(encoding="utf-8"), "now", 828, "Scribunto")
+            print(json.dumps(asdict(page)), file=file)
+    request = release_preview(
+        "data", patch=PATCH.value, data_dir=poe_path, state_dir=tmp_path, snapshot=snapshot
+    )
+    result = exporter_cli(*request.argv)
+    assert result.returncode == 1
+    report = json.loads(request.report.read_bytes())
+    assert report["completed"] and report["counts"]["data"] == {
+        "current": 1837,
+        "error": 11,
+        "review": 18,
+    }
+    assert not (request.directory / "plan.jsonl").read_bytes()
+    for filename in ("tables.json", "catalog.lua"):
+        assert (request.directory / filename).read_bytes() == (directory / filename).read_bytes()

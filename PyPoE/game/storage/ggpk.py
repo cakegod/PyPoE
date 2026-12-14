@@ -661,11 +661,12 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
 
         new_files = sorted(first_files.keys() - second_files.keys())
         deleted_files = sorted(second_files.keys() - first_files.keys())
-        changed_files = sorted(
+        # Compare hashes in path order without sorting the union of both archives.
+        changed_files = [
             path
-            for path, digest in first_files.items()
-            if path in second_files and digest != second_files[path]
-        )
+            for path in sorted(first_files)
+            if path in second_files and first_files[path] != second_files[path]
+        ]
 
         if out_file:
             with open(out_file, "w") as f:

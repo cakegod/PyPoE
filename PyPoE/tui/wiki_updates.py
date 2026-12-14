@@ -367,7 +367,11 @@ class WikiTask(Screen[None]):
                 )
             message = "Creates a new folder. No wiki access."
         else:
-            self.info.update("English · Local reports · No wiki edits")
+            self.info.update(
+                "Live PoE2Wiki · English · No wiki edits"
+                if self.live
+                else "English · Local reports · No wiki edits"
+            )
             if not self.app.session.offline:
                 rows.append(
                     field(
@@ -443,7 +447,7 @@ class WikiTask(Screen[None]):
                     )
                 )
             message = (
-                "Reads live pages over the internet."
+                "Local reports · Internet required"
                 if self.live
                 else "A partial copy may show missing pages."
             )

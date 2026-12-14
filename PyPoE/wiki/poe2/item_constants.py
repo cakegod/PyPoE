@@ -24,126 +24,142 @@ _ATLAS_BOOKS = (
     ("Boss", 5, "Vanquisher's Book of Knowledge"),
 )
 
+
+def _variants(prefix: str, *rows: tuple[str, str | None, bool]):
+    """Full ID, English title suffix and exclusion. None defers to regular name handling."""
+    return tuple((prefix + name, suffix, excluded) for name, suffix, excluded in rows)
+
+
+def _gem_icons(icon: str, prefix: str, *skills: str) -> dict[str, str]:
+    return {f"Metadata/Items/{prefix}{skill}": icon for skill in skills}
+
+
+# An explicit empty suffix selects the unsuffixed title even when names collide.
+_DEFAULT_ATTACKS = _variants(
+    "Metadata/Items/Gem/SkillGemPlayerDefault",
+    ("1HAxe", " (one hand)", True),
+    ("2HAxe", " (two hand)", True),
+    ("AxeAxe", " (dual wield)", True),
+    ("1HSword", " (one hand)", True),
+    ("2HSword", " (two hand)", True),
+    ("SwordSword", " (dual wield)", True),
+    ("1HMace", " (one hand)", False),
+    ("2HMace", " (two hand)", False),
+    ("MaceMace", " (dual wield)", False),
+    ("Quarterstaff", None, False),
+    ("Flail", None, True),
+    ("Unarmed", None, False),
+    ("Bow", None, False),
+    ("Crossbow", None, False),
+    ("Spear", "", False),
+    ("Dagger", "", True),
+    ("DaggerDagger", " (dual wield)", True),
+    ("Claw", "", True),
+    ("ClawClaw", " (dual wield)", True),
+)
+
+_SPECIALISATION_BOOKS = _variants(
+    "Metadata/Items/QuestItems/Gallows/",
+    ("Act1/CrowbellSkillBook", " (The Crowbell)", False),
+    ("Act1/UnaSkillBook", " (The Lost Lute)", True),
+    ("Act2/SerpentClanCasterBossDrop", " (Kabala, Constrictor Queen)", True),
+    ("Act2/FinalLetterSkillBook", " (Tradition's Toll)", True),
+    ("Act3/QuadrillaSkillBook", " (Mighty Silverfist)", True),
+    ("Act4/BlindBeastSkillBook", None, False),
+    ("Interlude/FrozenPrisonerSkillBook", None, False),
+    ("Interlude/IceTusksSkillBook", " (Howling Winds)", False),
+    ("Interlude/InterludePart2SkillBook", " (Clearing the Way)", False),
+    ("Interlude/InterludeFinalSkillBook", " (Interlude)", False),
+)
+
 _ICONS = {
-    # Skill Gems
-    # Ascendancy granted
-    **dict.fromkeys(
-        (
-            f"Metadata/Items/Gem/{name}"
-            for name in (
-                "SkillGemAscendancyAncestralSpirits",
-                "SkillGemAscendancyBleedingConcoction",
-                "SkillGemAscendancyBloodBoil",
-                "SkillGemAscendancyDemonForm",
-                "SkillGemAscendancyElementalExpression",
-                "SkillGemAscendancyElementalStorm",
-                "SkillGemAscendancyEncasedInJade",
-                "SkillGemAscendancyExplosiveConcoction",
-                "SkillGemAscendancyFireSpellOnHit",
-                "SkillGemAscendancyFulminatingConcoction",
-                "SkillGemAscendancyInfuseWeapon",
-                "SkillGemAscendancyIntoTheBreach",
-                "SkillGemAscendancyLifeRemnants",
-                "SkillGemAscendancyManifestWeapon",
-                "SkillGemAscendancyMeditate",
-                "SkillGemAscendancyPoisonousConcoction",
-                "SkillGemAscendancyRitualSacrifice",
-                "SkillGemAscendancyShatteringConcoction",
-                "SkillGemAscendancySorceryWard",
-                "SkillGemAscendancySummonInfernalHound",
-                "SkillGemAscendancySupportingFire",
-                "SkillGemAscendancyTemperWeapon",
-                "SkillGemAscendancyTemporalRift",
-                "SkillGemAscendancyTimeFreeze",
-                "SkillGemAscendancyTimeSnap",
-                "SkillGemAscendancyUnboundAvatar",
-                "SkillGemAscendancyUnleash",
-                "SkillGemTriggeredAbyssalApparition",
-                "SkillGemAscendanyMetaDeadeyeMarks",
-                "SkillGemAscendancyInevitableAgony",
-            )
-        ),
+    # The client uses both Gem and Gems, including an alternate case for staff skills.
+    **_gem_icons(
         "Ascendancy",
+        "Gem/SkillGem",
+        "AscendancyAncestralSpirits",
+        "AscendancyBleedingConcoction",
+        "AscendancyBloodBoil",
+        "AscendancyDemonForm",
+        "AscendancyElementalExpression",
+        "AscendancyElementalStorm",
+        "AscendancyEncasedInJade",
+        "AscendancyExplosiveConcoction",
+        "AscendancyFireSpellOnHit",
+        "AscendancyFulminatingConcoction",
+        "AscendancyInfuseWeapon",
+        "AscendancyIntoTheBreach",
+        "AscendancyLifeRemnants",
+        "AscendancyManifestWeapon",
+        "AscendancyMeditate",
+        "AscendancyPoisonousConcoction",
+        "AscendancyRitualSacrifice",
+        "AscendancyShatteringConcoction",
+        "AscendancySorceryWard",
+        "AscendancySummonInfernalHound",
+        "AscendancySupportingFire",
+        "AscendancyTemperWeapon",
+        "AscendancyTemporalRift",
+        "AscendancyTimeFreeze",
+        "AscendancyTimeSnap",
+        "AscendancyUnboundAvatar",
+        "AscendancyUnleash",
+        "TriggeredAbyssalApparition",
+        "AscendanyMetaDeadeyeMarks",  # Client spelling.
+        "AscendancyInevitableAgony",
     ),
-    # Item granted
-    **dict.fromkeys(
-        (
-            f"Metadata/Items/Gem/{name}"
-            for name in (
-                "SkillGemBoneBlast",
-                "SkillGemChaoticInfusion",
-                "SkillGemMalice",
-                "SkillGemManaDrain",
-                "SkillGemParry",
-                "SkillGemShieldBlock",
-                "SkillGemPlayerDefaultSpearThrow",
-                "SkillGemBlinkSandPlayer",
-                "SkillGemUniqueEarthboundTriggeredSpark",
-                "SkillGemUniqueBreachLightningBolt",
-                "SkillGemSolarOrb",
-                "SkillGemCrossbowRequiem",
-                "SkillGemSpellslinger",
-                "SkillGemGeminiSurge",
-                "SkillGemPhantasmalArrow",
-                "SkillGemFeastOfFlesh",
-                "SkillGemFulmination",
-                "SkillGemPinnacleOfPower",
-                "SkillGemPlayerDefault1HAxe",
-                "SkillGemPlayerDefault2HAxe",
-                "SkillGemPlayerDefaultAxeAxe",
-                "SkillGemPlayerDefault1HSword",
-                "SkillGemPlayerDefault2HSword",
-                "SkillGemPlayerDefaultSwordSword",
-                "SkillGemPlayerDefault1HMace",
-                "SkillGemPlayerDefault2HMace",
-                "SkillGemPlayerDefaultMaceMace",
-                "SkillGemPlayerDefaultQuarterstaff",
-                "SkillGemPlayerDefaultFlail",
-                "SkillGemPlayerDefaultUnarmed",
-                "SkillGemPlayerDefaultBow",
-                "SkillGemPlayerDefaultCrossbow",
-                "SkillGemPlayerDefaultSpear",
-                "SkillGemPlayerDefaultDagger",
-                "SkillGemPlayerDefaultDaggerDagger",
-                "SkillGemPlayerDefaultClaw",
-                "SkillGemPlayerDefaultClawClaw",
-            )
-        ),
+    **_gem_icons(
         "Item",
+        "Gem/SkillGem",
+        "BoneBlast",
+        "ChaoticInfusion",
+        "Malice",
+        "ManaDrain",
+        "Parry",
+        "ShieldBlock",
+        "PlayerDefaultSpearThrow",
+        "BlinkSandPlayer",
+        "UniqueEarthboundTriggeredSpark",
+        "UniqueBreachLightningBolt",
+        "SolarOrb",
+        "CrossbowRequiem",
+        "Spellslinger",
+        "GeminiSurge",
+        "PhantasmalArrow",
+        "FeastOfFlesh",
+        "Fulmination",
+        "PinnacleOfPower",
     ),
-    **dict.fromkeys(
-        (
-            f"Metadata/Items/Gems/{name}"
-            for name in (
-                "SkillGemCastOnBlock",
-                "SkillGemCastOnCharmUse",
-                "SkillGemChaosbolt",
-                "SkillGemCorpseCloud",
-                "SkillGemDiscipline",
-                "SkillGemFirebolt",
-                "SkillGemFreezingShards",
-                "SkillGemLightningSpellOnHit",
-                "SkillGemPowerSiphon",
-                "SkillGemPurityOfFire",
-                "SkillGemPurityOfIce",
-                "SkillGemPurityOfLightning",
-                "SkillGemSigilOfPower",
-                "SkillGemSkeletalWarriorWeaponSkill",
-                "SkillGemVolatileDead",
-                "SkillGemLightningBolt",
-                "SkillGemHisFoulEmergence",
-                "SkillGemVileDisruption",
-                "SkillGemScatteringCalamity",
-                "SkillGemHisWinnowingFlame",
-                "SkillGemValakosCharge",
-                "SkillGemCracklingPalm",
-                "SkillGemEnervatingNova",
-                "SkillGemFuturePast",
-                "SkillGemGalvanicField",
-                "SkillGemImpurity",
-            )
-        ),
+    **{key: "Item" for key, _, _ in _DEFAULT_ATTACKS},
+    **_gem_icons(
         "Item",
+        "Gems/SkillGem",
+        "CastOnBlock",
+        "CastOnCharmUse",
+        "Chaosbolt",
+        "CorpseCloud",
+        "Discipline",
+        "Firebolt",
+        "FreezingShards",
+        "LightningSpellOnHit",
+        "PowerSiphon",
+        "PurityOfFire",
+        "PurityOfIce",
+        "PurityOfLightning",
+        "SigilOfPower",
+        "SkeletalWarriorWeaponSkill",
+        "VolatileDead",
+        "LightningBolt",
+        "HisFoulEmergence",
+        "VileDisruption",
+        "ScatteringCalamity",
+        "HisWinnowingFlame",
+        "ValakosCharge",
+        "CracklingPalm",
+        "EnervatingNova",
+        "FuturePast",
+        "GalvanicField",
+        "Impurity",
     ),
     "Metadata/items/Gems/SkillGemStaffUnleash": "Item",
     "Metadata/items/Gems/SkillGemStaffConsecrate": "Item",
@@ -158,16 +174,7 @@ _ICONS = {
     "Metadata/Items/Armours/Shields/FourShieldDex3Endgame": "Plated Buckler",
     "Metadata/Items/Armours/Shields/FourShieldDex11": "Ornate Buckler",
     # Quest items
-    "Metadata/Items/QuestItems/Gallows/Act1/CrowbellSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Act4/BlindBeastSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Interlude/FrozenPrisonerSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Interlude/IceTusksSkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Interlude/InterludePart2SkillBook": "Book of Specialisation",
-    "Metadata/Items/QuestItems/Gallows/Interlude/InterludeFinalSkillBook": "Book of Specialisation",
+    **{key: "Book of Specialisation" for key, _, _ in _SPECIALISATION_BOOKS},
     **{
         f"{_ATLAS_BOOK}{kind}{number}": title
         for kind, last, title in _ATLAS_BOOKS
@@ -218,20 +225,7 @@ _SUFFIXES = {
         "Metadata/Items/Gems/SkillGemSpark": "",
         "Metadata/Items/Gems/SkillGemBriarpatch": " (skill gem)",
         # Weapon attacks
-        "Metadata/Items/Gem/SkillGemPlayerDefault1HAxe": " (one hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefault2HAxe": " (two hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultAxeAxe": " (dual wield)",
-        "Metadata/Items/Gem/SkillGemPlayerDefault1HSword": " (one hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefault2HSword": " (two hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultSwordSword": " (dual wield)",
-        "Metadata/Items/Gem/SkillGemPlayerDefault1HMace": " (one hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefault2HMace": " (two hand)",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultMaceMace": " (dual wield)",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultSpear": "",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultDagger": "",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultDaggerDagger": " (dual wield)",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultClaw": "",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultClawClaw": " (dual wield)",
+        **{key: suffix for key, suffix, _ in _DEFAULT_ATTACKS if suffix is not None},
         # Support Gems
         "Metadata/Items/Gems/SupportGemArcaneSurge": " (support gem)",
         "Metadata/Items/Gems/SupportGemElectrocute": " (support gem)",
@@ -267,14 +261,7 @@ _SUFFIXES = {
         # Rings
         "Metadata/Items/Rings/FourRingBase": " (base type)",
         # Quest items
-        "Metadata/Items/QuestItems/Gallows/Act1/CrowbellSkillBook": " (The Crowbell)",
-        "Metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook": " (The Lost Lute)",
-        "Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop": " (Kabala, Constrictor Queen)",
-        "Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook": " (Tradition's Toll)",
-        "Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook": " (Mighty Silverfist)",
-        "Metadata/Items/QuestItems/Gallows/Interlude/IceTusksSkillBook": " (Howling Winds)",
-        "Metadata/Items/QuestItems/Gallows/Interlude/InterludePart2SkillBook": " (Clearing the Way)",
-        "Metadata/Items/QuestItems/Gallows/Interlude/InterludeFinalSkillBook": " (Interlude)",
+        **{key: suffix for key, suffix, _ in _SPECIALISATION_BOOKS if suffix is not None},
         "Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDrop": "",
         "Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDropCruel": " (Cruel)",
         # Map fragments
@@ -453,17 +440,7 @@ _IDS = frozenset(
         "Metadata/Items/Gem/SkillGemPrimalAvatar",
         "Metadata/Items/Gems/SkillGemRunicTempering",
         # Unreleased weapon default attacks
-        "Metadata/Items/Gem/SkillGemPlayerDefault1HAxe",
-        "Metadata/Items/Gem/SkillGemPlayerDefault2HAxe",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultAxeAxe",
-        "Metadata/Items/Gem/SkillGemPlayerDefault1HSword",
-        "Metadata/Items/Gem/SkillGemPlayerDefault2HSword",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultSwordSword",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultFlail",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultDagger",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultDaggerDagger",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultClaw",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultClawClaw",
+        *(key for key, _, excluded in _DEFAULT_ATTACKS if excluded),
         # Support Gems
         "Metadata/Items/Gems/SupportGemChanceToFreeze",
         "Metadata/Items/Gems/SupportEnervation",
@@ -672,10 +649,7 @@ _IDS = frozenset(
         "Metadata/Items/MapFragments/340VaultKey",
         # Quest items
         # Books merged into 1
-        "Metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook",
-        "Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop",
-        "Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook",
-        "Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook",
+        *(key for key, _, excluded in _SPECIALISATION_BOOKS if excluded),
         *(
             f"{_ATLAS_BOOK}{kind}{number}"
             for kind, last, _ in _ATLAS_BOOKS
@@ -763,8 +737,7 @@ REQUIRED_LEVEL_BY_ID = {
     "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
 }
 
-# Inherent skills on these item classes can roll levels 1-20.
-INHERENT_SKILL_LEVEL_CLASSES = {
+WEAPON_CLASSES = (
     "Claw",
     "Dagger",
     "One Hand Sword",
@@ -777,12 +750,12 @@ INHERENT_SKILL_LEVEL_CLASSES = {
     "Talisman",
     "FishingRod",
     "Warstaff",
+    "Spear",
     "Crossbow",
     "Flail",
-    "Sceptre",
-    "Wand",
-    "Staff",
-}
+)
+# Spear adds a fixed throw. Caster items can roll inherent skills without weapon stats.
+INHERENT_SKILL_LEVEL_CLASSES = (set(WEAPON_CLASSES) - {"Spear"}) | {"Sceptre", "Wand", "Staff"}
 # The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.
 INHERENT_SKILL_MAX_LEVEL = 20
 INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}

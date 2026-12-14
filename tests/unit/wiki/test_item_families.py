@@ -48,3 +48,29 @@ def test_shared_legacy_fragments_have_a_fixed_upper_bound(items):
     prefix = "Metadata/Items/MapFragments/VaalFragment1_"
     assert items.EXCLUSIONS.matches(prefix + "4", "MapFragment")
     assert not items.EXCLUSIONS.matches(prefix + "5", "MapFragment")
+
+
+def test_default_attack_icons_do_not_decide_title_or_visibility():
+    prefix = "Metadata/Items/Gem/SkillGemPlayerDefault"
+    suffixes = poe2.TITLES.suffixes["English"]
+    visible_gems = poe2.EXCLUSIONS.allowing({"Active Skill Gem"})
+    assert suffixes[prefix + "Spear"] == "" and prefix + "SpearThrow" not in suffixes
+    assert prefix + "Flail" not in suffixes
+    assert suffixes[prefix + "MaceMace"] == suffixes[prefix + "AxeAxe"] == " (dual wield)"
+    assert poe2.TITLES.icons[prefix + "Flail"] == poe2.TITLES.icons[prefix + "Bow"] == "Item"
+    assert visible_gems.matches(prefix + "AxeAxe", "Active Skill Gem")
+    assert not visible_gems.matches(prefix + "MaceMace", "Active Skill Gem")
+    assert prefix + "SpearOffHand" not in poe2.TITLES.icons
+
+
+def test_specialisation_books_and_case_sensitive_skill_exceptions():
+    icons = poe2.TITLES.icons
+    titles = poe2.TITLES.suffixes["English"]
+    prefix = "Metadata/Items/QuestItems/Gallows/"
+    hidden, normal = prefix + "Act1/UnaSkillBook", prefix + "Act4/BlindBeastSkillBook"
+    assert icons[hidden] == icons[normal] == "Book of Specialisation"
+    assert titles[hidden] == " (The Lost Lute)" and normal not in titles
+    assert hidden in poe2.EXCLUSIONS.ids and normal not in poe2.EXCLUSIONS.ids
+    assert icons["Metadata/Items/Gem/SkillGemAscendanyMetaDeadeyeMarks"] == "Ascendancy"
+    assert icons["Metadata/items/Gems/SkillGemStaffUnleash"] == "Item"
+    assert "Metadata/Items/Gems/SkillGemStaffUnleash" not in icons

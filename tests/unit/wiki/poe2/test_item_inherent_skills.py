@@ -2,6 +2,8 @@
 
 from typing import cast
 
+import pytest
+
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -38,7 +40,8 @@ def _base_item(cls_id="Wand", rowid=1):
     )
 
 
-def test_inherent_skill_on_weapon_gets_level_range():
+@pytest.mark.parametrize("kind", ["Bow", "Sceptre", "Staff", "Wand"])
+def test_inherent_skill_on_weapon_gets_level_range(kind):
     effect = _Record(3, Id="TestPlayer")
     gems = [{"GemEffects": [{"GrantedEffect": effect}]}]
     inherent = _Table({"BaseItemType": {1: [{"SkillsGranted": gems}]}})
@@ -51,7 +54,7 @@ def test_inherent_skill_on_weapon_gets_level_range():
     )
 
     infobox = {}
-    assert ItemsParser._type_inherent_skill(parser, infobox, _base_item()) is True
+    assert ItemsParser._type_inherent_skill(parser, infobox, _base_item(kind)) is True
     assert infobox["inherent_skill1_id"] == "TestPlayer"
     assert "inherent_skill1_min_level" not in infobox
     assert infobox["inherent_skill1_max_level"] == 20

@@ -23,15 +23,17 @@ class Pages(Screen[None]):
     AUTO_FOCUS = "#messages"
     BINDINGS = [
         ("escape", "dismiss", "Back"),
+        ("f2", "report", "Open report"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
     SIZE = 12000
 
-    def __init__(self, title: str, data: str | Path):
+    def __init__(self, title: str, data: str | Path, *, report: Path | None = None):
         super().__init__()
         self.heading = title
         self.data = data
+        self.report = report
         self.offsets = [0]
         self.index = 0
 
@@ -41,7 +43,12 @@ class Pages(Screen[None]):
         self.content_text = Static(markup=False)
         self.panel = VerticalScroll(self.content_text, id="messages")
         yield self.panel
-        yield Static("↑↓ Scroll   ←→ Page   Esc Back", id="keys")
+        report = f"F2 {self.report.name}   " if self.report else ""
+        yield Static(f"↑↓ Scroll   ←→ Page   {report}Esc Back", id="keys")
+
+    def action_report(self) -> None:
+        if self.report and not self.report.is_symlink():
+            self.app.push_screen(Pages(str(self.report), self.report))
 
     def on_mount(self) -> None:
         self.action_page(0)
@@ -195,8 +202,13 @@ class ReviewScreen(Screen[None]):
             self.entries = [
                 p for p in sorted(review.directory.glob("*")) if not p.is_symlink() and p.is_file()
             ]
+            modules = review.directory / "modules"
+            if not modules.is_symlink():
+                self.entries.extend(
+                    p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
+                )
         else:
-            self.entries = [] if self.mode == "changes" else list(review.problems)
+            self.entries = [p for p in review.problems if self.mode != "changes" or p.has_diff]
             self.entries.extend(review.changes)
         if term := self.search.value.casefold().strip():
             self.entries = [e for e in self.entries if term in self.label(e).casefold()]
@@ -214,9 +226,7 @@ class ReviewScreen(Screen[None]):
         self.info.update(
             plain_text(str(self.review.directory) if self.mode == "files" else self.review.totals)
         )
-        title = {"all": "Problems first", "changes": "Proposed changes", "files": "Reports"}[
-            self.mode
-        ]
+        title = {"all": "Problems first", "changes": "Differences", "files": "Reports"}[self.mode]
         heading = f"{title} · {len(self.entries):,}"
         if len(visible) < len(self.entries):
             heading += f" · {start + 1}-{start + len(visible)}"

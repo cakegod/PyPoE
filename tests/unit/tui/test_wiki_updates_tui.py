@@ -200,6 +200,8 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             assert len(drafts) == (1 if fail else 2)
             assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
             assert (output / "gems.json").is_file()
+            await pilot.press("f2")
+            assert isinstance(app.screen, Pages) and app.screen.data == output / "gems.json"
             assert not (tmp_path / "releases").exists()
 
     asyncio.run(exercise())
@@ -337,6 +339,19 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
             argv = form.request().argv
             assert "--create" in argv and "--offline" in argv
             assert argv[argv.index("--topic") + 1] == "data"
+
+    asyncio.run(exercise())
+
+
+def test_module_draft_suggestions_reuse_the_portable_name(editor, tmp_path):
+    app, _ = editor
+    app.session.source = Source(1, tmp_path)
+    (tmp_path / "minimap drafts").mkdir()
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            await pilot.press("f4", *"wiki", "enter", "slash", *"export minimap", "enter")
+            assert Path(app.screen.output.value) == tmp_path / "minimap drafts (2)"
 
     asyncio.run(exercise())
 

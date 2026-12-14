@@ -13,6 +13,7 @@ class Decision:
     status: str
     path: Path
     offset: int
+    has_diff: bool = False
 
     def detail(self) -> str:
         with self.path.open("rb") as stream:
@@ -76,7 +77,9 @@ class Review:
                         )
                         if not isinstance(row["title"], str) or not isinstance(status, str):
                             raise ValueError("Expected a page title and a decision.")
-                        entries.append(Decision(row["title"], status, path, offset))
+                        entries.append(
+                            Decision(row["title"], status, path, offset, bool(row.get("diff")))
+                        )
                         offset += len(line)
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 review.errors.append(f"Could not finish {name}. {exc}")

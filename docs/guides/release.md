@@ -52,10 +52,10 @@ Check the folder and build shown. Comparisons use English pages.
 2. Choose a reports folder and press **F5**. PyPoE saves a separate folder
    for each comparison. An incomplete snapshot can make pages look missing.
 3. Check the totals. Open a problem with **Enter**, or press **F5** to see
-   proposed changes. Use **/** to find a title, then **Enter** to select the
+   differences, including Lua drafts for manual review. Use **/** to find a title, then **Enter** to select the
    list and **Enter** to open the difference. Use **←** and **→** for more pages.
 4. Press **Esc** to return and **F2** for files, including `coverage.jsonl`
-   and `gems.json` for gems or `tables.json` for the table catalog. Check any
+   and `gems.json` for gems, `tables.json` for the catalog or individual Lua drafts. Check any
    errors even if the comparison finished.
    The browser never publishes changes.
 

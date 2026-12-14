@@ -78,4 +78,8 @@ Choose **Show preview** to check the result before saving anything on the wiki.
   levels and quality.
 - [Review or publish wiki changes](docs/guides/release.md) explains live previews,
   saved plans and recovery.
+- **Current priority:** [Wiki update plan](docs/plans/wiki-updates.md) — review
+  patch changes and export wiki drafts.
+- **Long-term goal:** [Complete client export master plan](docs/plans/complete-client-export.md)
+  — preserve and verify client data for both games.
 - [Contribute and test](CONTRIBUTING.md) · [License](LICENSE)

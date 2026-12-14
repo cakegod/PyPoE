@@ -28,6 +28,23 @@ def section_attack_damage(first: DatRecord, last: DatRecord, strings: IndexMap) 
     return f"{label}: {amount}%" if label else ""
 
 
+def section_critical_chance(
+    rows: Sequence[DatRecord], parents: Sequence[DatRecord | None], strings: IndexMap
+) -> str:
+    """Child crit fields are offsets from the corresponding parent level."""
+    for key in ("SpellCritChance", "AttackCritChance"):
+        if key not in rows[0].keys() or not (rows[0][key] or rows[-1][key]):  # noqa: SIM118 - DatRecord iterates values
+            continue
+        label = _text(strings, "ItemDisplaySkillGemCriticalStrikeChance")
+        if not label or not parents[0] or not parents[-1]:
+            return ""
+        first = parents[0][key] + rows[0][key]
+        last = parents[-1][key] + rows[-1][key]
+        if min(first, last) >= 0:
+            return f"{label}: {_span(first / 100, last / 100)}%"
+    return ""
+
+
 def effect_properties(
     effect: DatRecord,
     timing: Sequence[DatRecord],
@@ -36,6 +53,7 @@ def effect_properties(
     *,
     command: bool = False,
     copied: bool = False,
+    parent_skill: DatRecord | None = None,
 ) -> list[str]:
     """The player pays the command cost. Its target owns the action timings."""
     lines = []
@@ -66,12 +84,16 @@ def effect_properties(
                 add("ManaCost", cost["FormatText"].replace("{0}", amount))
         if command:
             return lines
+        if "CostMultiplier" in low.keys():  # noqa: SIM118 - DatRecord iterates values
+            start, end = low["CostMultiplier"], high["CostMultiplier"]
+            if start != 100 or end != 100:
+                add("CostMultiplier", _span(start, end) + "%")
         if low["Cooldown"] or high["Cooldown"]:
             seconds = _span(low["Cooldown"] / 1000, high["Cooldown"] / 1000)
-            uses = low["StoredUses"]
+            uses = _span(low["StoredUses"], high["StoredUses"])
             value = (
-                _text(strings, "ItemDisplaySkillGemCooldownValueCount", seconds, str(uses))
-                if uses > 1 and uses == high["StoredUses"]
+                _text(strings, "ItemDisplaySkillGemCooldownValueCount", seconds, uses)
+                if max(low["StoredUses"], high["StoredUses"]) > 1
                 else _text(strings, "ItemDisplaySkillGemCooldownValue", seconds)
             )
             add("CooldownTime", value)
@@ -81,6 +103,17 @@ def effect_properties(
     if active is not None:
         kinds = {game_id(k) for k in active["ActiveSkillTypes"] if k is not None}
         if "Attack" in kinds:
+            if (
+                low
+                and high
+                and "AttackTime" in low.keys()  # noqa: SIM118
+                and (low["AttackTime"] or high["AttackTime"])
+            ):
+                seconds = _span(low["AttackTime"] / 1000, high["AttackTime"] / 1000)
+                add(
+                    "AttackTimeOverride",
+                    _text(strings, "ItemDisplaySkillGemCastTimeValue", seconds),
+                )
             if low and high and (low["AttackSpeedMultiplier"] or high["AttackSpeedMultiplier"]):
                 speed = _span(
                     100 + low["AttackSpeedMultiplier"], 100 + high["AttackSpeedMultiplier"]
@@ -91,15 +124,20 @@ def effect_properties(
                     100 + first["BaseMultiplier"] / 100, 100 + last["BaseMultiplier"] / 100
                 )
                 add("AttackDamageEffectiveness", _text(strings, "PercentageOfBase", damage))
-        elif "Spell" in kinds and effect["CastTime"] == 0:
-            add("CastTime", _text(strings, "SkillIsInstant"))
-        elif kinds.intersection({"Spell", "Warcry"}) and effect["CastTime"] > 0:
-            add(
-                "CastTime" if "Spell" in kinds else "UseTime",
-                _text(
+        # The parent selects the tooltip timing label, but the triggered
+        # hit owns its duration. Ordinary weapon attacks have neither label.
+        timing_kinds = kinds
+        if parent_skill and not kinds.intersection({"Spell", "Warcry"}):
+            timing_kinds = {game_id(k) for k in parent_skill["ActiveSkillTypes"] if k}
+        if timing_kinds.intersection({"Spell", "Warcry"}) and effect["CastTime"] >= 0:
+            value = (
+                _text(strings, "SkillIsInstant")
+                if effect["CastTime"] == 0
+                else _text(
                     strings, "ItemDisplaySkillGemCastTimeValue", f"{effect['CastTime'] / 1000:g}"
-                ),
+                )
             )
+            add("CastTime" if "Spell" in timing_kinds else "UseTime", value)
         for key in ("SpellCritChance", "AttackCritChance"):
             if first[key] or last[key]:
                 add("CriticalStrikeChance", _span(first[key] / 100, last[key] / 100) + "%")

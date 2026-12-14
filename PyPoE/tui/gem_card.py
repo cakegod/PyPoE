@@ -104,6 +104,7 @@ def _stats(value: str, css: str = "") -> str:
             "Critical Strike Chance",
             "Critical Hit Chance",
             "Cost",
+            "Cost Multiplier",
             "Cooldown Time",
             "Cast Time",
             "Use Time",

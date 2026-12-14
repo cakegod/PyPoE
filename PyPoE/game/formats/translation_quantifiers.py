@@ -1,5 +1,7 @@
 """Data-dependent translation quantifiers shared by both games."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.translations import (
     TQClientString,
@@ -274,12 +276,24 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     TranslationQuantifierHandler.init()
 
 
+class _RoundedRate(TQNumberFormat):
+    """Use decimal ties for client time units (117/min -> 2/s, 725ms -> 0.73s)."""
+
+    def format(self, v):
+        if not self.dp:
+            return super().format(v)
+        rounded = Decimal(str(v)).quantize(Decimal(1).scaleb(-self.dp), rounding=ROUND_HALF_UP)
+        text = format(rounded, "f")
+        return text if self.fixed else text.rstrip("0").rstrip(".")
+
+
 def _precision_variants(name: str, *, divisor: int) -> None:
     """Register the four client suffixes in parser order, keeping fixed trailing zeros."""
     TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0)
+    formatter = _RoundedRate if name == "milliseconds_to_seconds" else TQNumberFormat
     for dp in (1, 2):
-        TQNumberFormat(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True)
-    TQNumberFormat(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)
+        formatter(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True)
+    formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)
 
 
 TQNumberFormat(
@@ -411,11 +425,8 @@ TQNumberFormat(
     divisor=500,
 )
 
-TQNumberFormat(
-    id="per_minute_to_per_second",
-    divisor=60,
-    dp=1,
-)
+
+_RoundedRate(id="per_minute_to_per_second", divisor=60, dp=1)
 
 _precision_variants("per_minute_to_per_second", divisor=60)
 

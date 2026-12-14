@@ -31,7 +31,9 @@ def _span(first: str, last: str) -> str:
     return first if first == last else f"({first}-{last})"
 
 
-def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
+def _gem_properties(
+    fields: dict[str, str], *, level: int | None = None
+) -> Iterator[tuple[str, str]]:
     """Use Skill.lua's display floor, not the first stored progression row."""
     args = decode_gem(fields)
     static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
@@ -49,7 +51,11 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
     if first not in levels:
         first = "1"
     last = next(reversed(levels), first)
-    if levels and not support:
+    if level is not None:
+        if str(level) not in levels or level < int(first):
+            raise ValueError(f"Level {level} outside visible gem progression")
+        first = last = str(level)
+    if levels and (not support or len(levels) >= 20):
         yield "Level", _span(first, last)
 
     def value(level: str, key: str) -> str:
@@ -72,8 +78,8 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
             divisor = 60 if "PerMinute" in kind else 1
             amount = _span(f"{round(float(a) / divisor, 2):g}", f"{round(float(b) / divisor, 2):g}")
             unit = kind.strip().replace("Percent", "").replace("PerMinute", " per second")
-            if unit == "ES per second":
-                unit = "Energy Shield per second"
+            if unit in ("ES", "ES per second"):
+                unit = unit.replace("ES", "Energy Shield")
             costs.append(f"{amount}{'%' if 'Percent' in kind else ''} {unit}")
     if costs:
         yield "Cost", ", ".join(costs)
@@ -113,11 +119,26 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
     requirements = []
     if levels and not support:
         start, end = value(first, "level_requirement"), value(last, "level_requirement")
-        if start and end and (int(start) or int(end)):
-            level = _span(str(max(1, int(start))), str(max(1, int(end))))
-            requirements.append(f"Level {level}")
+        if (
+            start
+            and end
+            and (
+                int(start)
+                or int(end)
+                or any(value(first, attr + "_requirement") for attr, _ in _ATTRS)
+            )
+        ):
+            required = _span(str(max(1, int(start))), str(max(1, int(end))))
+            requirements.append(f"Level {required}")
         for attr, short in _ATTRS:
-            if amount := numeric(attr + "_requirement"):
+            if (
+                first == last == "1"
+                and start in ("0", "1")
+                and value(first, attr + "_requirement") == "0"
+                and fields.get(attr + "_percent", "0") != "0"
+            ):
+                requirements.append(f"4 {short}")
+            elif amount := numeric(attr + "_requirement"):
                 # The progression hides sub-threshold stats; a level-one
                 # tooltip still shows the base four for a scaling attribute.
                 if start in ("0", "1") and value(first, attr + "_requirement") == "0":
@@ -131,7 +152,7 @@ def _gem_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         yield "Requires", _text(weapon)
     if support:
         for attr, short in _ATTRS:
-            if fields.get(attr + "_percent") == "100":
+            if int(fields.get(attr + "_percent", "0")) > 50:
                 yield "Support Requirements", f"+5 {short}"
 
 

@@ -807,3 +807,22 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
     assert [t.ids for t in child._translations] == [["mana"]]
     assert [t.ids for t in child.translations] == [["life"], ["mana"]]
     assert custom.translations[0].tf_index == 0
+
+
+def test_per_second_rounds_damage_at_half_tenths():
+    source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second 1\n'
+    file = translations.TranslationFile()
+    file.read(source.encode("utf-16"))
+    assert file.get_translation(["damage"], [117]) == ["2"]
+    assert file.get_translation(["damage"], [12087]) == ["201.5"]
+
+
+def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
+    source = (
+        'description\n 1 delay\n 1\n # "{0}" milliseconds_to_seconds_1dp 1\n'
+        'description\n 1 interval\n 1\n # "{0}" milliseconds_to_seconds_2dp_if_required 1\n'
+    )
+    file = translations.TranslationFile()
+    file.read(source.encode("utf-16"))
+    assert file.get_translation(["delay", "interval"], [150, 725]) == ["0.2", "0.73"]
+    assert file.get_translation(["delay", "interval"], [1000, 10000]) == ["1.0", "10"]

@@ -13,7 +13,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
@@ -22,32 +22,69 @@ from PyPoE.wiki.poe2.publishing.release.review import Review
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
-TOPICS = {"gem": "gems", "item": "base items", "mod": "modifiers"}
+TOPICS = {"gem": "gems", "item": "base items", "mod": "modifiers", "passive": "passive skills"}
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
 class WikiUpdates(Screen[None]):
     app: Shell
     AUTO_FOCUS = "#actions"
-    BINDINGS = [("escape", "dismiss", "Back")]
+    BINDINGS = [
+        ("slash", "search", "Find"),
+        ("down", "browse", "Browse"),
+        ("escape", "back", "Back"),
+    ]
 
     def compose(self) -> ComposeResult:
         self.source = self.app.session.source
         header = HeaderLine("Wiki updates")
         header.context.update(f"PoE {self.source.game} · {self.source.build}")
         yield header
-        yield Static("Compare English pages or save local drafts. No wiki edits.", id="info")
-        actions = OptionList(
-            *(
-                Option(f"{action} {name}", id=f"{action}-{topic}")
-                for topic, name in TOPICS.items()
-                for action in ("Preview", "Export")
-            ),
-            id="actions",
+        yield Static("Compare pages or save drafts. No wiki edits.", id="info")
+        self.actions = Matches(id="actions")
+        yield self.actions
+        self.search = Input(placeholder="Find a topic or action", id="query")
+        self.search.display = False
+        yield self.search
+        yield Static("↑↓ Browse   / Find   Enter Choose   Esc Back", id="keys")
+
+    def on_mount(self) -> None:
+        self.filter("")
+
+    def filter(self, query: str) -> None:
+        options = [
+            Option(f"{action} {name}", id=f"{action}-{topic}")
+            for topic, name in TOPICS.items()
+            for action in ("Preview", "Export")
+            if query.casefold() in f"{action} {name}".casefold()
+        ]
+        self.actions.set_options(options)
+        self.actions.highlighted = 0 if options else None
+        self.actions.border_title = (
+            f"PoE2Wiki · {len(options)} actions" if options else "No matches"
         )
-        actions.border_title = "PoE2Wiki"
-        yield actions
-        yield Static("Enter Choose   Esc Back", id="keys")
+
+    def action_search(self) -> None:
+        self.search.display = True
+        self.search.focus()
+
+    def action_browse(self) -> None:
+        self.actions.focus()
+
+    def action_back(self) -> None:
+        if not self.search.display:
+            self.dismiss()
+            return
+        self.search.value = ""
+        self.search.display = False
+        self.actions.focus()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        self.filter(event.value.strip())
+
+    def on_input_submitted(self) -> None:
+        self.actions.focus()
+        self.actions.action_select()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if event.option.id:

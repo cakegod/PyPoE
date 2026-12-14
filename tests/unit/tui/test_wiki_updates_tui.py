@@ -205,7 +205,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("topic", ["item", "mod"])
+@pytest.mark.parametrize("topic", ["item", "mod", "passive"])
 def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, topic):
     from textual.widgets import OptionList
 
@@ -223,7 +223,8 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
         async with app.run_test(size=(48, 14)) as pilot:
             await pilot.press("f4", *"wiki", "enter")
             actions = app.screen.query_one("#actions", OptionList)
-            actions.highlighted = actions.get_option_index("Preview-" + topic)
+            await pilot.press("slash", *topic)
+            assert actions.option_count == 2
             await pilot.press("enter")
             form = app.screen
             form.snapshot.value = str(tmp_path / "pages")

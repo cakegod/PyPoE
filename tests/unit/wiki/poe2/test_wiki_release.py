@@ -405,6 +405,104 @@ def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki, tmp_path):
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
 
 
+def reviewed_articles(root):
+    flags = ("--topic", "gem", "--topic", "item", "--create")
+    assert run(root, "preview", *flags) == 0
+    [original] = root.glob("*/*/plan.jsonl")
+    selected = root / "selected.jsonl"
+    selected.write_bytes(original.read_bytes())
+    return selected, (*flags, "--reviewed", str(selected))
+
+
+def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(wiki, tmp_path):
+    selected, flags = reviewed_articles(tmp_path)
+    [spark] = [
+        row for row in selected.read_bytes().splitlines() if json.loads(row)["topic"] == "gems"
+    ]
+    selected.write_bytes(spark)
+    assert run(tmp_path, "preview", *flags) == 0
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"unselected": 1}
+    assert not wiki.login.called
+    assert run(tmp_path, "publish", *flags) == 0
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
+    assert wiki.pages["Old Spark"].text == json.loads(spark)["after"]
+    assert reports(tmp_path)[-1]["reviewed"]["count"] == 1
+    assert "Bow" not in wiki.pages
+
+
+def test_reviewed_pilot_can_resume_without_repeating_writes(wiki, tmp_path):
+    _, flags = reviewed_articles(tmp_path)
+    assert run(tmp_path, "publish", *flags, "--limit", "1") == 0
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
+    assert run(tmp_path, "publish", *flags) == 0
+    assert run(tmp_path, "publish", *flags) == 0
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"current": 1}
+
+
+@pytest.mark.parametrize(
+    "change", ["revision", "identity", "live", "source", "deleted", "held", "tampered", "collision"]
+)
+def test_stale_reviewed_row_blocks_the_whole_batch_before_login(wiki, tmp_path, change):
+    selection, flags = reviewed_articles(tmp_path)
+    page = wiki.pages["Old Spark"]
+    if change == "revision":
+        wiki.pages[page.title] = replace(page, revision=page.revision + 1)
+    elif change == "identity":
+        wiki.pages[page.title] = replace(page, page_id=1000)
+    elif change == "live":
+        wiki.pages[page.title] = replace(page, text=page.text + "Editor addition")
+    elif change == "source":
+        wiki.inventory.pages["gems"] = [replace(GEM, text=GEM.text.replace("; 12", "; 77"))]
+    elif change == "deleted":
+        del wiki.pages[page.title]
+    elif change == "held":
+        wiki.inventory.pages["gems"] = [replace(GEM, hold="Check this gem")]
+    elif change == "tampered":
+        selection.write_bytes(selection.read_bytes().replace(b"; 12", b"; 777"))
+    else:
+        wiki.pages["Duplicate"] = replace(page, title="Duplicate", page_id=1000)
+    assert run(tmp_path, "publish", *flags) == 1
+    assert not wiki.login.called and not wiki.events and not wiki.writes
+    counts = reports(tmp_path)[-1]["counts"]
+    assert counts["gems"]["conflict"] == 1
+    assert counts["items"]["blocked"] == 1
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    ["blank", "partial", "duplicate", "alias", "wrong_topic", "creation", "site", "all", "bool"],
+)
+def test_invalid_reviewed_selection_stops_before_wiki_access(wiki, tmp_path, monkeypatch, invalid):
+    selected, flags = reviewed_articles(tmp_path)
+    rows = [json.loads(line) for line in selected.read_bytes().splitlines()]
+    gem = next(r for r in rows if r["topic"] == "gems")
+    if invalid == "blank":
+        rows.clear()
+    elif invalid == "partial":
+        del gem["after"]
+    elif invalid == "duplicate":
+        rows.append(gem)
+    elif invalid == "alias":
+        rows.append(gem | {"title": "Old_Spark", "page_id": 666})
+    elif invalid == "wrong_topic":
+        gem["topic"] = "mods"
+    elif invalid == "creation":
+        flags = tuple(x for x in flags if x != "--create")
+    elif invalid == "site":
+        flags += ("--install-site",)
+    elif invalid == "all":
+        flags = ("--reviewed", str(selected), "--create")
+    else:
+        gem["page_id"] = True
+    selected.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    access = Mock(side_effect=AssertionError("Must validate the selection first"))
+    monkeypatch.setattr(update_api, "WikiAPI", access)
+    assert run(tmp_path, "publish", *flags) == 1
+    access.assert_not_called()
+    assert not wiki.writes
+
+
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     assert run(tmp_path, "publish", "--create") == 0
     gem = wiki.pages["Old Spark"]

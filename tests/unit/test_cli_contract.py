@@ -31,7 +31,7 @@ _OUTPUT = "-o/--output --output-dir"
 _PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images-dir --image-format"
 _GEM = f"gem? --id {_SOURCE}"
-_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0"
+_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed"
 _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.
@@ -206,9 +206,11 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         state_dir="plans",
         snapshot="--pages.jsonl.gz",
         create=True,
+        reviewed="approved changes.jsonl",
     )
     args = _parser().parse_args(request.argv)
     assert args.snapshot == tmp_path / "--pages.jsonl.gz"
+    assert args.reviewed == tmp_path / "approved changes.jsonl"
     assert args.data_dir == str(tmp_path / "my client")
     assert args.offline and args.create and not args.live and not args.publish
     assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
@@ -229,6 +231,8 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         {"live": True},
         {"live": "yes", "snapshot": None},
         {"topic": "publish"},
+        {"topic": "data", "reviewed": "plan.jsonl"},
+        {"reviewed": "https://example.test/plan.jsonl"},
     ],
 )
 def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):

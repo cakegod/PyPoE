@@ -109,7 +109,7 @@ client export. Use `todo` for editor follow-up.
 ## How an editor finishes the update
 
 1. Review the diff and flagged records. Check changed gem values and [wiki readers](../guides/poe2-skill-rendering.md). Fix incorrect exports or schema mismatches before publishing; leave ambiguous edits for manual review.
-2. For PoE2Wiki, follow the [existing publishing guide](../guides/release.md#review-a-release) from the CLI. Keep the same build, source, topic and state directory. Start with `--limit 1`; leave article creation and reader installation off unless explicitly reviewed. **Release publishing compares live pages again, not a replay of the preview.** For approval of exact base-item edits use `wiki preview --save-plan` and `wiki apply` instead.
+2. For PoE2Wiki, follow the [publishing guide](../guides/release.md#publish-a-reviewed-selection) from the CLI. Keep the same build, source, topic and state directory. Start with `--limit 1` and leave article creation and reader installation off unless explicitly reviewed. **Release publishing compares live pages again.** Use `--reviewed` to narrow the comparison to exact approved article changes. Specific base items also support `wiki preview --save-plan` and `wiki apply`.
 3. Check the saved revision, rendered page and affected lists or Cargo rows. Increase the limit only after the pilot looks right. Preview again to find remaining changes. If interrupted, retain the baseline and edit journal and [check live history before retrying](../guides/release.md#credentials-and-recovery).
 4. For PoE 1, use local wikitext or Lua exports and review changes in the target wiki editor. Do not send PoE 1 content through the PoE2Wiki publisher.
 

@@ -12,6 +12,7 @@ from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.poe2.publishing.release import TOPICS, run_name
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
+from PyPoE.wiki.poe2.publishing.release.selection import Selection
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 
@@ -94,6 +95,12 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         "--install-site",
         action="store_true",
         help="Include missing readers and known upstream upgrades for the selected topics",
+    )
+    parser.add_argument(
+        "--reviewed",
+        type=Path,
+        metavar="FILE",
+        help="Limit fresh article changes to matching rows copied from a reviewed plan.jsonl",
     )
     parser.add_argument(
         "--state-dir",
@@ -209,6 +216,11 @@ def run(args: argparse.Namespace) -> int:
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
     topics = {TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS.values())
+    selection = None
+    if args.reviewed is not None:
+        if args.install_site:
+            raise ValueError("Review and install site readers separately from --reviewed articles.")
+        selection = Selection.read(args.reviewed.expanduser(), topics, create=args.create)
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
     with ReleaseLog(
         args.output.expanduser(),
@@ -218,6 +230,12 @@ def run(args: argparse.Namespace) -> int:
     ) as log:
         log.metadata["topics"] = sorted(topics)
         log.metadata["language"] = "English"
+        if selection is not None:
+            log.metadata["reviewed"] = {
+                "path": str(args.reviewed),
+                "sha256": selection.digest,
+                "count": len(selection.pending),
+            }
         if args.snapshot:
             log.metadata["snapshot"] = str(args.snapshot)
         if args.data_dir:
@@ -259,6 +277,7 @@ def run(args: argparse.Namespace) -> int:
                 chain.from_iterable(inventory.pages.values()),
                 topics,
                 create=args.create,
+                selection=selection,
             )
             writer = ReleaseWriter(
                 api,

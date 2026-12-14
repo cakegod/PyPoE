@@ -22,7 +22,8 @@ from PyPoE.wiki.poe2.publishing.release.review import Review
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
-TOPICS = {"gem": "gems"}
+TOPICS = {"gem": "gems", "item": "base items"}
+FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
 class WikiUpdates(Screen[None]):
@@ -75,13 +76,13 @@ class WikiTask(Screen[None]):
         self.topic = topic
         self.export = export
         self.topic_label = TOPICS[topic]
+        self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.live = False
         self.busy = False
 
     def compose(self) -> ComposeResult:
         header = HeaderLine(("Export " if self.export else "Preview ") + self.topic_label)
-        language = self.source.language if self.export else "English"
-        header.context.update(f"{self.source.build} · {language}")
+        header.context.update(f"PoE {self.source.game} · {self.source.build}")
         yield header
         yield Static(plain_text(str(self.source.root)), id="source-path", markup=False)
         self.mode = Static(id="info")
@@ -109,22 +110,25 @@ class WikiTask(Screen[None]):
 
     def refresh_mode(self) -> None:
         self.snapshot.display = not self.live and not self.export
+        self.status.remove_class("error")
         if self.export:
-            self.mode.update(f"Offline · Save all {self.topic_label} from this build")
-            self.keys.update("F5 Export   Esc Back")
+            self.mode.update(f"Offline · {self.source.language} · {FORMATS[self.formats[0]]}")
+            switch = f"F6 Use {FORMATS[self.formats[1]]}   " if len(self.formats) > 1 else ""
+            self.keys.update(f"F5 Export   {switch}Esc Back")
             self.status.update("Choose a new folder. Existing files are safe.")
             self.output.focus()
             return
         self.mode.update(
-            "Live · Read PoE2Wiki now" if self.live else "Snapshot · Read a saved wiki offline"
+            "Live · Read PoE2Wiki in English"
+            if self.live
+            else "Snapshot · Compare English pages offline"
         )
         switch = (
             ""
             if self.app.session.offline
             else "F6 " + ("Use file" if self.live else "Use live wiki")
         )
-        self.keys.update(f"F5 Compare   {switch}   Esc Back")
-        self.status.remove_class("error")
+        self.keys.update("   ".join(filter(None, ("F5 Compare", switch, "Esc Back"))))
         self.status.update(
             "This comparison only saves local reports."
             if self.live
@@ -133,9 +137,15 @@ class WikiTask(Screen[None]):
         (self.output if self.live else self.snapshot).focus()
 
     def action_mode(self) -> None:
-        if not self.export and not self.busy and not self.app.session.offline:
+        if self.busy:
+            return
+        if self.export:
+            if len(self.formats) < 2:
+                return
+            self.formats = self.formats[1:] + self.formats[:1]
+        elif not self.app.session.offline:
             self.live = not self.live
-            self.refresh_mode()
+        self.refresh_mode()
 
     def action_back(self) -> None:
         if not self.busy:
@@ -159,6 +169,7 @@ class WikiTask(Screen[None]):
                 language=source.language,
                 data_dir=source.directory(),
                 output_dir=self.output.value,
+                format=self.formats[0],
             )
             if export.directory.exists() or export.directory.is_symlink():
                 raise ValueError("That folder already exists. Choose a new name.")

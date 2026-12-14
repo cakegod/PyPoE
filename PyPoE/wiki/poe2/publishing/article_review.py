@@ -93,13 +93,17 @@ def merge_gem(article: str, generated: str) -> str:
     if cls not in GEM_ITEM_CLASSES or after.get("gem_format") != str(GEM_FORMAT):
         raise ValueError(f"Expected a format {GEM_FORMAT} gem")
     _check_identity(before, item_identity(after), gem_only=False)
+    if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
+        "false",
+        "no",
+        "0",
+    }:
+        raise ValueError("Article is marked as historical or disabled")
     if (
         before["class_id"] != cls
         or before.get("skill_id") != after.get("skill_id")
         or ("gem_effect_id" in before and before["gem_effect_id"] != after.get("gem_effect_id"))
         or before.get("rarity_id", "normal") != "normal"
-        or before.get("removal_version")
-        or before.get("is_in_game", "").casefold() in {"false", "no", "0"}
     ):
         raise ValueError("Existing and generated Item identify different skill variants")
     if "gem_format" not in before and GEM_TABLES.intersection(before):

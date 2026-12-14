@@ -96,6 +96,15 @@ def check_progression(
     floor = tier if not support and tier > 1 and playable else None
     if not _numeric(args.get("gem_min_level"), floor):
         flag("error", "wrong_display_start", expected=floor, actual=args.get("gem_min_level"))
+    if support and (first := timing.get(1)) and "ReservationMultiplier" in first.keys():  # noqa: SIM118
+        multiplier = first["ReservationMultiplier"] or 100
+        if not _numeric(args.get("reservation_multiplier", "100"), multiplier):
+            flag(
+                "error",
+                "wrong_reservation_multiplier",
+                expected=multiplier,
+                actual=args.get("reservation_multiplier"),
+            )
     if not support and tier > 1 and not playable:
         flag("review", "engraving_tier_outside_projection", tier=tier)
     if not support and (missing := sorted(playable - experience.keys())):
@@ -370,6 +379,14 @@ def variant_findings(source, arguments, gem, variant):
             actual_tier=arguments.get("gem_tier"),
         )
     expected_cast = None if effect["IsSupport"] else effect["CastTime"] / 1000
+    expected_speed = source._projectile_speed(effect)
+    if not _numeric(arguments.get("projectile_speed"), expected_speed):
+        flag(
+            "error",
+            "wrong_projectile_speed",
+            expected=expected_speed,
+            actual=arguments.get("projectile_speed"),
+        )
     if (arguments.get("is_support") == "True") != effect["IsSupport"] or not _numeric(
         arguments.get("cast_time"), expected_cast
     ):

@@ -69,6 +69,7 @@ GEM_ASSETS = (
             "0108ca50abb78c8c17ac9e258e0a3ec76a23553e787fb6c48dd05d0f1337aee8",
             "287e03e6207f72f1506794f1778093adad2ab16ffeaec57c7dc195ae4c89f23a",
             "5c5efd52c12f24faf85fd9b002f1639c9bcbb08a66438d7e130f2565e6d4e90f",
+            "e5b078d42586eeb72eb941de3e2a7378f522b8e96d1c2616d234954eda92e456",
         ),
     ),
     Asset(
@@ -83,6 +84,7 @@ GEM_ASSETS = (
             "9d04d9ebdaadca724f48f46b52ee2bbf1d235bf985ffe74bde82581353080f02",
             "c0512df7ee68ea182918af7d29a08645556d2aba76af90bf96054a686e49a416",
             "1d25cb0932db8988da8631261cf5443c904e65402b5c401cb03a131fbb689483",
+            "dbc1a7857c0e5dc0e8f33c575b8030edbe89d560ba639df23182a4e1b2679572",
         ),
     ),
     Asset("Template:Item", "Item.wiki", "wikitext"),

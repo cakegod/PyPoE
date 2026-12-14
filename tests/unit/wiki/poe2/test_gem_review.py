@@ -153,3 +153,33 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data():
     fields = {k: v for k, v in candidate(original).items() if not k.startswith("level")}
     with pytest.raises(ValueError, match="entire existing progression"):
         merge_gem(original, format_item_infobox(compact_gem(fields)))
+
+
+@pytest.mark.parametrize(
+    ("name", "cls", "effect", "field", "old", "new"),
+    [
+        ("Lightning Arrow", "Active", "LightningArrowPlayer", "projectile_speed", "47", "54"),
+        (
+            "Essence Harvest",
+            "Support",
+            "SupportEssenceHarvestPlayer",
+            "reservation_multiplier",
+            "130",
+            "110",
+        ),
+    ],
+)
+def test_update_client_gem_properties_without_guessing_unmapped_values(
+    name, cls, effect, field, old, new
+):
+    gem = (
+        "{{Item|gem_format=3|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
+        "|skill_id=" + effect + "|gem_effect_id=Fixture|name=" + name
+    )
+    before = gem + f"|{field}={old}|skill_icon=Custom" + "}}\nHistory."
+    generated = gem + f"|{field}={new}" + "}}"
+    expected = before.replace(f"{field}={old}", f"{field}={new}")
+    assert merge_gem(before, generated) == expected
+    assert merge_gem(expected, generated) == expected
+    with pytest.raises(ValueError, match=field):
+        merge_gem(before, gem + "}}")

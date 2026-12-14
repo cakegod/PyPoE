@@ -104,6 +104,12 @@ class ItemKey:
     def legacy(self) -> tuple[str, str]:
         return self.metadata, self.skill
 
+    @property
+    def lookup(self) -> "ItemKey":
+        # A patch can replace a variant's skill. Find the existing article so
+        # merge_gem can flag that change before anyone proposes a second page.
+        return ItemKey(self.metadata, variant=self.variant) if self.variant else self
+
 
 @dataclass(frozen=True, slots=True)
 class Projection:
@@ -192,7 +198,7 @@ class ItemIndex:
             key = ItemKey.from_fields(fields)
         except ValueError:
             return None
-        self.exact[key].append(page)
+        self.exact[key.lookup].append(page)
         return key
 
     def resolve(
@@ -208,7 +214,7 @@ class ItemIndex:
             page = pages.get(source.title)
             if source.key:
                 key = source.key
-                named = self.exact.get(key, [])
+                named = self.exact.get(key.lookup, [])
                 legacy = self.exact.get(ItemKey(*key.legacy), []) if key.variant else []
                 if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
                     matches.append(Match(source, None, "Ambiguous wiki identity"))

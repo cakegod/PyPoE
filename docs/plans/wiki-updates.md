@@ -21,7 +21,7 @@ first usable resource. Reuse any existing functionality that passes the checks.
 
 | Order | Resource | PoE 2 release topic | Backend: audit and fix | CLI: validate | TUI: integrate |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | Gems | `gem` | Next | Pending | Pending |
+| 1 | Gems | `gem` | [Verified](../../tests/integration/test_wiki_updates.py) | Next | Pending |
 | 2 | Base items | `item` | Pending | Pending | Pending |
 | 3 | Modifiers | `mod` | Pending | Pending | Pending |
 | 4 | Passive skills | `passive` | Pending | Pending | Pending |

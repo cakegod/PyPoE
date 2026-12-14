@@ -185,6 +185,20 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(wiki, tmp
     assert not list(tmp_path.glob("*/edits.jsonl"))
 
 
+def test_renamed_gem_with_a_changed_skill_is_held_even_if_creation_is_allowed(wiki, tmp_path):
+    old = wiki.pages["Old Spark"]
+    text = OLD.replace("SparkPlayer", "OldSparkPlayer|gem_effect_id=SparkA")
+    wiki.pages[old.title] = replace(old, text=text)
+
+    assert run(tmp_path, "preview", "--topic", "gem", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes()
+    problem = json.loads(plan.with_name("todos.jsonl").read_text())
+    assert (problem["title"], problem["status"]) == ("Old Spark", "review")
+    assert "variant" in problem["reason"]
+    assert not wiki.writes and not wiki.login.called
+
+
 def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     wiki, monkeypatch, tmp_path, capsys
 ):

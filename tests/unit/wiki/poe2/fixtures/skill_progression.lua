@@ -373,6 +373,17 @@ local function scalable(min, cost)
     }
 end
 local tiered = scalable('2')
+for _, multiplier in ipairs({'90', '100', '110'}) do
+    local support = scalable('2')
+    support.class_id = 'Support Skill Gem'
+    support.reservation_multiplier = multiplier
+    local text = skill.process_skill_data(support)
+    if multiplier == '100' then
+        assert(not text:find('reservation_multiplier', 1, true))
+    else
+        assert(text:find('<th>reservation_multiplier</th><td>' .. multiplier .. '%</td>', 1, true))
+    end
+end
 tiered.gem_levels = tiered.gem_levels .. '\n1;level_requirement;0\n2;level_requirement;13\n3;level_requirement;21'
 local saved = check_cost(tiered, '17-29')
 assert(saved:find('<th>level_requirement</th><td>13-21</td>', 1, true), saved)

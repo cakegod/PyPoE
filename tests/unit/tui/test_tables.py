@@ -298,4 +298,15 @@ def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit(ui):
     exact = ["x" * (LIMIT - size), ""]
     too_large = [exact[0], "1"]
     assert ui.Table(labels, [exact]).previewable
-    assert not ui.Table(labels, [exact, too_large]).previewable
+    table = ui.Table(labels, [exact, too_large])
+    assert not table.previewable
+    assert table.row_text(0) == f"Épée: {exact[0]}\nLast: "
+    assert table.row_text(1) is None
+
+
+def test_table_cells_keep_json_literals_and_escape_nonprinting_text(ui):
+    rows = [[[False, None, "Épée"]], [{"x": "a\u202fb"}], ["[red]\n"]]
+    table = ui._decode(TABLE, _response(rows))
+    assert table.row_text(0) == 'Id: [false, null, "Épée"]'
+    assert table.row_text(1) == r'Id: {"x": "a\u202fb"}'
+    assert table.row_text(2) == r'Id: "[red]\n"'

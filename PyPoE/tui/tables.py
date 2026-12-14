@@ -30,6 +30,12 @@ class Table(NamedTuple):
     columns: list[str]
     rows: list[list[str]]
 
+    def row_text(self, index: int) -> str | None:
+        """Formatting can expand compact JSON. Never show only part of a field."""
+        fields = zip(self.columns, self.rows[index], strict=True)
+        text = "\n".join(f"{key}: {value}" for key, value in fields)
+        return text if len(text.encode()) <= LIMIT else None
+
     @property
     def previewable(self) -> bool:
         # Count the repeated labels once, not once per row. Refuse a whole-table
@@ -73,16 +79,8 @@ def _decode(name: str, data: bytes) -> Table:
             columns.append(key)
         if any(not isinstance(row, list) or len(row) != len(columns) for row in rows):
             raise ValueError
-        return Table(
-            columns,
-            [
-                [
-                    plain_text(json.dumps(value, ensure_ascii=False, allow_nan=False))
-                    for value in row
-                ]
-                for row in rows
-            ],
-        )
+        encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
+        return Table(columns, [[plain_text(encode(value)) for value in row] for row in rows])
     except (ValueError, RecursionError) as exc:
         raise ValueError(f"Expected one complete JSON table for {name}.") from exc
 
@@ -174,10 +172,8 @@ class TableApp(PreviewApp):
 
     def _row_content(self, name: str, table: Table) -> tuple[str, str]:
         title = f"Row {self._index + 1} of {len(table.rows)} · {name}"
-        fields = zip(table.columns, table.rows[self._index], strict=True)
-        text = "\n".join(f"{key}: {value}" for key, value in fields)
-        # Formatting can expand compact JSON. Never display only part of a field.
-        if len(text.encode()) > LIMIT:
+        text = table.row_text(self._index)
+        if text is None:
             return (
                 f"Row {self._index + 1} exceeds {LIMIT // 1024} KiB when formatted",
                 "No partial fields are shown. Use the command below to print the complete JSON.",

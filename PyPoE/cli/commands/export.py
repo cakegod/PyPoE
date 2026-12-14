@@ -183,7 +183,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             ),
         )
         _add_selection(command, kind)
-        if kind in {"item", "mod", "passive"}:
+        if kind in {"item", "mod", "passive", "area"}:
             add_read_language(command)
         if kind in {"mastery", "incursion", "ascendancy"}:
             command.set_defaults(game=2 if kind == "ascendancy" else 1)

@@ -130,3 +130,33 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     }
     del tables["AlternatePassiveSkills.datc64"]
     assert "AlternatePassiveSkills" in drafts("passive", success=False)
+
+
+def test_area_exports_keep_the_area_pin_and_ignore_quest_text(tables, drafts, preview):
+    boss = {"Id": "Boss"}
+    common = {"Name": "Gates", "Act": 2, "AreaLevel": 20, "MaxLevel": 100, "Connections": []}
+    tables["WorldAreas.dat"] = tables.add(
+        "WorldAreas.datc64",
+        common | {"Id": "East", "Bosses_MonsterVarietiesKeys": [boss, boss]},
+        common | {"Id": "West"},
+        common | {"Id": "Old", "RequiredFlags": [{"Id": "NEVER_SET"}]},
+    )
+    east, west, _ = tables["WorldAreas.dat"].table_data
+    tables["MapPins.datc64"] = [
+        {"WorldAreasKeys": [], "WorldArea": east, "FlavourText": "A quest"},
+        {"WorldAreasKeys": [east, west], "FlavourText": "An area"},
+    ]
+    tables["EndgameMaps.datc64"] = [{"WorldArea": west, "FlavourText": "Contradiction"}]
+    files = drafts("area")
+    assert set(files) == {"area_East.txt", "area_West - review.txt"}
+    text = files["area_East.txt"]
+    assert text.count("Boss") == 1 and "An area" in text and "A quest" not in text
+    expected = text.rstrip() + "\nHistory."
+    folder = preview(
+        "area", Snapshot("Area:East", 1, 21, expected.replace("= 20", "= 19"), "now", 10012)
+    )
+    assert json.loads((folder / "plan.jsonl").read_bytes())["after"] == expected
+    problems = (folder / "todos.jsonl").read_text()
+    assert "Conflicting" in problems and "disabled area" in problems
+    del tables["MapPins.datc64"]
+    assert "MapPins" in drafts("area", success=False)

@@ -231,6 +231,9 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
 - On PoE 2, `pypoe passive export --all --output-dir passives` saves regular
   and alternate skills together. To limit an export to alternate skills, use
   `--alternate`, as in `pypoe passive export --alternate --id kalguur_keystone_1`.
+- Areas with the same name can have different connections and bosses.
+  Use `pypoe area export --id G2_3` for one version of The Halani Gates or
+  `pypoe area export --all --output-dir areas` for every supported area.
 - A Lua export that produces multiple modules needs a separate file for each.
   For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as

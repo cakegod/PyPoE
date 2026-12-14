@@ -109,7 +109,7 @@ in this session. **F2** shows the source, CLI commands and diagnostics.
   row. The second launch example opens Tables directly with an explicit
   directory, game and language instead of discovering a source.
 
-**Game Data (F3).** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
+**Game data (F3).** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
 or the CLI's configured folder and local cache discovery. If the default
 build isn't present, other versioned caches can be used. PyPoE reads the
 build from the manifest or versioned folder, not the latest remote version.
@@ -131,11 +131,19 @@ A percentage appears only when the total is known. “No update” reports the
 age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
-**Settings.** Choose the language, contrast theme or ASCII icons with **Enter**.
-Set `PYPOE_ICONS=ascii` to override the icon preference at launch. Missing translations may
-fall back to English. Changes apply to the session; **Ctrl+S** in Settings
+**Settings.** Use **Enter** to choose a language, theme or icon set.
+Missing translations may fall back to English. Changes apply to the session; **Ctrl+S** in Settings
 saves appearance, game, folder, build, language and recent resources to
 `[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
+
+**Icons.** Unicode is the default. For the Material Design icons shown below,
+select a Nerd Font v3 in your terminal, then cycle **Settings → Icons** to
+**Nerd Fonts v3**. If symbols appear as boxes, press **Enter** again for
+Unicode, or choose **ASCII** for plain text markers. For a single launch,
+`PYPOE_ICONS=nerd`, `PYPOE_ICONS=unicode` or `PYPOE_ICONS=ascii` overrides
+the preference; unset the variable to change it in Settings.
+
+![Home with Settings selected in Alacritty using MesloLGM Nerd Font](tui-home.png)
 
 **Save new.** Press **Ctrl+S** on a draft or complete, nonempty table preview,
 enter a new local file name (`.json` for tables) and press **Enter** to review.

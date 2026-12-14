@@ -19,6 +19,7 @@ from PyPoE.cli.contract import (
     item_export,
     item_find,
     release_preview,
+    release_publish,
     table_export,
     table_find,
     unique_export,
@@ -229,6 +230,17 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
     assert not request.directory.exists()
     live = release_preview("gem", patch="1.2", data_dir="data", state_dir="plans", live=True)
     assert "--live" in live.argv and "--offline" not in live.argv
+    publish = release_publish(
+        live, reviewed="--selected.jsonl", digest="a" * 64, limit=1, create=False
+    )
+    scope = live.argv[3 : live.argv.index("--run-id")]
+    assert publish.argv[:3] == ("release", "publish", "--no-input")
+    assert publish.argv[3 : publish.argv.index("--run-id")] == scope
+    assert publish.directory.parent == live.directory.parent and publish.directory != live.directory
+    parsed = _parser().parse_args(publish.argv)
+    assert parsed.run_id == publish.directory.name
+    assert parsed.reviewed == tmp_path / "--selected.jsonl"
+    assert not publish.directory.exists()
 
 
 @pytest.mark.parametrize(
@@ -337,6 +349,7 @@ def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, mon
     [
         (True, "1.2", ".", (), "game"),
         (3, "1.2", ".", (), "game"),
+        (2, None, ".", (), "exact patch"),
         (2, "latest", ".", (), "patch"),
         (2, "1.2/../3.4", ".", (), "patch"),
         (2, "1.2", "", (), "cache"),
@@ -518,3 +531,5 @@ def test_table_requests_keep_names_and_sources_literal():
         table_find("", game=1, patch="1.2")
     with pytest.raises(ValueError, match="table"):
         table_export(" ", game=1, data_dir=Path("."), language="English")
+    with pytest.raises(ValueError, match="An explicit layout requires PoE 2"):
+        table_export("Stats", game=1, data_dir=Path("."), language="English", patch="1.2")

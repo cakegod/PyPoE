@@ -86,6 +86,10 @@ def test_legacy_ascendancy_id_changes_only_for_the_matching_class():
     assert source.merge(base) == source.text
     with pytest.raises(ValueError, match="identity"):
         replace(source, internal_name="Ranger2").merge(base)
+    with pytest.raises(ValueError, match="identity"):
+        source.merge(replace(base, text="{{Ascendancy class|name=Deadeye|id=Ranger2}}"))
+    with pytest.raises(ValueError, match="identity"):
+        replace(source, text="{{Ascendancy class|name=Titan}}").merge(base)
 
 
 def test_discovery_uses_game_ids_and_refuses_alias_collisions():

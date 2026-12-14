@@ -1,21 +1,14 @@
-"""Ascendancy-class infobox exporter. The live pages contain a large manual
-article body. The WikiCondition replaces only the first ``{{Ascendancy class}}``
-template and keeps the rest of the page, so a run cannot replace the article
-with an infobox-only stub.
-"""
+"""Render the class infobox and retain its client ID for matching older articles."""
 
-from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import TableSelection
-
-__all__ = []
 
 
 class AscendancyWikiCondition(parser.WikiCondition):
     NAME = "Ascendancy class"
     INDENT = 0
+    internal_name: str
 
 
 class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -23,40 +16,24 @@ class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
 
     def export(self, parsed_args, ascendancies):
         pages = ExporterResult()
-
-        rows = [
-            row for row in ascendancies if parser.visible_name(row["Name"]) and not row["Disabled"]
-        ]
-        console("%s ascendancy classes left for processing." % len(rows))
-
-        if not rows:
-            console(
-                "No ascendancy classes found for the specified parameters. Quitting.",
-                msg=Msg.warning,
-            )
-            return pages
-
-        for row in rows:
-            flavour_text = (row["FlavourText"] or "").replace("\r\n", "\n").replace("\r", "\n")
-            internal_name = game_id(row)
-            if not internal_name or not flavour_text:
-                console(
-                    'Skipping ascendancy "%s" with no Id or FlavourText' % row["Name"],
-                    msg=Msg.warning,
+        for row in ascendancies:
+            name, key = row["Name"], row["Id"]
+            if row["Disabled"] or (name and not parser.visible_name(name)):
+                continue
+            text = (row["FlavourText"] or "").strip()
+            if not key or not name or not parser.visible_name(text):
+                pages.skipped.append(
+                    (name or key or "?", "Missing ascendancy ID, name or usable flavour text")
                 )
                 continue
 
-            # 1.0 stores the public ascendancy name in Name. The older patch
-            # only has the internal character id here, so keep that output.
-            display_name = (
-                row["Name"] if getattr(self.specification, "poe2_patch", None) else internal_name
-            )
-            data = {"name": display_name, "flavour_text": f"''{flavour_text}''"}
+            # Before 1.0, the template's name was the character's internal ID.
+            flavour = "<br>".join(line.strip() for line in text.splitlines())
+            data = {
+                "name": name if self.specification.poe2_patch else key,
+                "flavour_text": f"''{flavour}''",
+            }
             condition = AscendancyWikiCondition(data, parsed_args)
-            pages.add_template(
-                condition,
-                title=row["Name"],
-                out_file=f"ascendancy_{internal_name}.txt",
-            )
-
+            condition.internal_name = key
+            pages.add_template(condition, title=name, out_file=f"ascendancy_{key}.txt")
         return pages

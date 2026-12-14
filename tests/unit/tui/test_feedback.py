@@ -99,3 +99,45 @@ def test_compact_search_scope_and_failed_preview():
             assert "Scroll" in screen_text(app)
 
     asyncio.run(exercise())
+
+
+def test_transfer_feedback_is_visible_during_protected_write():
+    from PyPoE.tui.runner import Result, progress_listener
+
+    async def exercise():
+        finish = asyncio.Event()
+
+        async def runner(argv, *, durable=False):
+            assert durable
+            report = progress_listener.get()
+            assert report is not None
+            report(Progress("Requesting bundle", 2, 5, "files"))
+            report(Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024))
+            await finish.wait()
+            return Result(1, b"", b"Test interrupted transfer")
+
+        app = Shell(session=Session(), runner=runner)
+        async with app.run_test(size=(48, 14)) as pilot:
+            try:
+                await pilot.press("f3", "end", "enter", "enter", "ctrl+d")
+                await pilot.pause()
+                text = screen_text(app)
+                for label in (
+                    "Downloading file 3/5",
+                    "50%",
+                    "index.bin",
+                    "KiB/s",
+                    "ETA 2s",
+                    "quit locked",
+                ):
+                    assert label in text, text
+                assert "Not started" not in text
+                await pilot.resize_terminal(100, 32)
+                await pilot.pause(0.35)
+                assert "[#####-----]" in screen_text(app)
+            finally:
+                finish.set()
+                await pilot.pause()
+            assert "Test interrupted transfer" in screen_text(app)
+
+    asyncio.run(exercise())

@@ -10,10 +10,14 @@ TODO
 
 import os
 from collections import OrderedDict
+from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from PyPoE.game.formats import translation_quantifiers, translations
+from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.schemas.fields import Specification
 
 cur_dir = os.path.split(os.path.realpath(__file__))[0]
 data_dir = os.path.join(cur_dir, "fixtures")
@@ -689,6 +693,84 @@ def test_fixed_and_optional_quantifier_decimals(name, divisor):
     file.read(source.encode("utf-16"))
     values = [divisor * 3 // 2, divisor, divisor // 2, divisor // 2]
     assert file.get_translation(["a", "b", "c", "d"], values) == ["1/1.0/0.50/0.5"]
+
+
+def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(
+    tmp_path, monkeypatch
+):
+    registry = translations.TranslationQuantifierHandler
+    defaults = dict(registry.handlers)
+    monkeypatch.setattr(registry, "regex", None)
+
+    def install(game, patch=None):
+        spec = Specification(game)
+        spec.poe2_patch = patch
+        reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
+        installed = {}
+        with translations.use_translation_quantifiers(installed):
+            translation_quantifiers.install_data_dependant_quantifiers(reader)
+        assert not reader.open_files
+        return installed
+
+    first = install(1)
+    second = install(2, (1, 0, 0, 0))
+    released = install(2, (1, 0, 0, 1))
+    assert len(first) == 19
+    assert len(second) == 10
+    assert (
+        list(first)[:6]
+        == list(second)[:6]
+        == [
+            "reminderstring",
+            "custom_client_string",
+            "mod_value_to_item_class",
+            "tempest_mod_text",
+            "tree_expansion_jewel_passive",
+            "passive_hash",
+        ]
+    )
+    assert [name for name in defaults if name in first or name in second] == list(first | second)
+    assert list(released) == [
+        *list(second)[:6],
+        "soul_entrapment_soul_name",
+        "headhunter_indexable_monster_mod_name",
+        "lesser_affinity",
+        "medium_affinity",
+        "greater_affinity",
+        "conquerors_reforge_currency_hash_index",
+        *list(second)[6:],
+    ]
+    assert first["passive_hash"] is not second["passive_hash"]
+    assert registry.handlers == defaults
+
+
+def test_reader_quantifier_resolves_a_real_item_class_only_when_used(monkeypatch):
+    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
+    root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
+    reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(reader)
+        file = translations.TranslationFile()
+        file.read(
+            'description\n 1 mystat\n 1\n # "Class: {0}" mod_value_to_item_class 1\n'.encode(
+                "utf-16"
+            )
+        )
+        assert not reader.open_files
+        assert file.get_translation(["mystat"], [5]) == ["Class: Rings"]
+        assert list(reader.open_files) == ["Data/ItemClasses.datc64"]
+
+
+def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path):
+    spec = Specification(1)
+    spec.constants = ModuleType("incomplete")
+    reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
+    installed = {}
+    with translations.use_translation_quantifiers(installed):
+        with pytest.raises(TypeError, match="Constants namespace is missing MOD_GENERATION_TYPE"):
+            translation_quantifiers.install_data_dependant_quantifiers(reader)
+    assert list(installed) == ["reminderstring", "custom_client_string", "mod_value_to_item_class"]
+    assert not reader.open_files
 
 
 def test_marker_and_text_quantifiers_are_handled_differently():

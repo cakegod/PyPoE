@@ -20,7 +20,7 @@ from PyPoE.cli.arguments import (
     write_output,
 )
 from PyPoE.cli.commands.data import add_game
-from PyPoE.cli.data_paths import add_data_arguments, add_read_language, read_language
+from PyPoE.cli.data_paths import add_data_arguments, add_read_language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console, quiet_mode
 
@@ -181,7 +181,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             ),
         )
         _add_selection(command, kind)
-        if kind == "item":
+        if kind in {"item", "mod"}:
             add_read_language(command)
         if kind in {"mastery", "incursion", "ascendancy"}:
             command.set_defaults(game=2 if kind == "ascendancy" else 1)
@@ -557,14 +557,7 @@ def _pages(args: argparse.Namespace) -> int:
         # The builder's workspace is an image destination, never a data source.
         args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
     with _image_workspace(image_dir, target) as workspace:
-        if args.game == 2 and args.kind == "item" and args.language is not None:
-            from PyPoE.wiki.poe2.parser import DataContext
-
-            console(f"PoE 2 data: {args.data_dir}")
-            context = DataContext(args.data_dir, read_language(args), args.patch)
-            source = command.open(workspace, args, data_context=context)
-        else:
-            source = command.open(workspace, args)
+        source = command.open(workspace, args)
         summarize = split and args.exclude_gems and args.all and not args.debug
         with quiet_mode() if summarize else nullcontext():
             pages = command.build(source, args)
@@ -580,23 +573,29 @@ def _pages(args: argparse.Namespace) -> int:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         if target and (target.exists() or target.is_symlink()):
             raise ValueError(f"{target} already exists. Choose a new destination.")
-        if split:
-            files = {}
-            review = 0
-            for index, (filename, text, hold) in enumerate(_render(pages), 1):
-                name = page_filename(filename, f"page-{index}.wiki")
-                if lua_records:
-                    name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
-                if hold:
-                    path = Path(name)
-                    name = f"{path.stem} - review{path.suffix}"
-                    review += 1
-                key = name.casefold()
-                if key in files:
-                    raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
-                files[key] = (name, text)
-        else:
-            rendered = [text.rstrip("\n") for _, text, _ in _render(pages)]
+        files = {}
+        rendered = []
+        review = 0
+        for index, (filename, text, hold) in enumerate(_render(pages), 1):
+            if hold:
+                review += 1
+                if review <= 5 or args.debug:
+                    console(f"Review {filename} · {hold}")
+            if not split:
+                rendered.append(text.rstrip("\n"))
+                continue
+            name = page_filename(filename, f"page-{index}.wiki")
+            if lua_records:
+                name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
+            if hold:
+                path = Path(name)
+                name = f"{path.stem} - review{path.suffix}"
+            key = name.casefold()
+            if key in files:
+                raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
+            files[key] = (name, text)
+    if review > 5 and not args.debug:
+        console(f"{review:,} drafts need review. Use --debug for all reasons.")
     if not split:
         write_output(rendered, target, overwrite=False)
         return 0

@@ -162,7 +162,8 @@ class BaseParser(ParserPrimitives):
             root = _get_poe2_data_path(base_path, parsed_args)
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
-            shared = DataContext(root, get_language(), getattr(parsed_args, "patch", None))
+            language = getattr(parsed_args, "language", None) or get_language()
+            shared = DataContext(root, language, getattr(parsed_args, "patch", None))
             # Never change the indexing policy of a caller's shared batch reader.
             if self._index_on_demand:
                 shared.rr.read_options["auto_build_index"] = False

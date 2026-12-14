@@ -119,7 +119,7 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     if _game(game) == "2":
         if topic == "gem":
             return ("wikitext",)
-        if topic == "item":
+        if topic in ("item", "mod"):
             return ("wikitext", "lua")
     return ()
 
@@ -154,7 +154,7 @@ def bulk_export(
             "export",
             "--offline",
             "--all",
-            *(("--game", str(game), "--format", format) if topic == "item" else ()),
+            *(("--game", str(game), "--format", format) if topic != "gem" else ()),
             "--patch",
             patch,
             "--data-dir",

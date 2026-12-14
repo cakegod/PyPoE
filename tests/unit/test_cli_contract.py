@@ -49,7 +49,7 @@ _ROUTES = {
     "schema generate": "source? --game --upstream:0 -o/--output",
     "item export": f"{_PAGE} --game --language --filter-id --filter-name --class[] --class-id[] --no-english-file-links:0 {_IMAGES}",
     "skill export": f"{_PAGE} --game --gem[] {_IMAGES}",
-    "mod export": f"{_PAGE} --game --filter-id --domain --generation-type --game-mode",
+    "mod export": f"{_PAGE} --game --language --filter-id --domain --generation-type --game-mode",
     "passive export": f"{_PAGE} --game --filter-id --alternate:0 {_IMAGES}",
     "area export": f"{_PAGE} --game --filter-id",
     "monster export": f"{_PAGE} --game --filter-id",

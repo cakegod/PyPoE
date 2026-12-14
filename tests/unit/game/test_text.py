@@ -51,3 +51,38 @@ class TestTags:
 
         tag = text.parse_description_tags(input)
         assert tag.handle_tags(handlers=handlers) == output
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("prefix: {0} {{1}}", "prefix: {0} {{1}}"),
+        ("<<literal>>:<a:p>{body: value}", '<<literal>>:<a attr="p">body: value</a>'),
+        ("<a:one:two>{x}", '<a attr="two">x</a>'),
+        ("<a>{pre <b>{kid} tail", "<a>pre <b>kid</b> tail</a>"),
+        ("x<<bad:word>>tail", "x"),
+        ("x>>ignored <a>{ignored}", "x"),
+    ],
+)
+def test_literal_text_and_incomplete_descriptions(source, expected):
+    handlers = {name: partial(sample_parser, id=name) for name in ("a", "b")}
+    assert text.parse_description_tags(source).handle_tags(handlers) == expected
+
+
+def test_nested_tag_returns_to_its_parents_parameter():
+    root = text.parse_description_tags("<a:2<b:3>{x}:4>{Z}")
+    (outer,) = root.children
+    assert isinstance(outer, text.Tag)
+    inner, tail = outer.children
+    assert isinstance(inner, text.Tag)
+    assert (outer.id, outer.parameter, tail) == ("a", "4", "Z")
+    assert (inner.id, inner.parameter, inner.children) == ("b", "3", ["x"])
+    assert inner.parent is outer
+    assert inner.root() is root
+
+
+def test_unbalanced_tag_preserves_the_original_text_in_the_error():
+    source = "pre<>{123}"
+    with pytest.raises(ValueError, match="Unbalanced closing brace") as exc:
+        text.parse_description_tags(source)
+    assert str(exc.value) == f"Unbalanced closing brace in description text: {source!r}"

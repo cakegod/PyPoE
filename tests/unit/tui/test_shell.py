@@ -69,12 +69,14 @@ def ui(session):
                 "patch": "1.2.3",
                 "source": {
                     "item": {"Id": "Metadata/IceNova"},
-                    "tables": {"Skills": [{"text": "abc" * 30000}]},
+                    "tables": {
+                        "Skills": [{"text": "Éclair\u202fnoir " + "abc" * 30000 + "\u00a0fin"}]
+                    },
                 },
                 "source_sha256": "a" * 64,
                 "bundle_index_sha256": "b" * 64,
             }
-            return Result(0, json.dumps(report).encode(), b"")
+            return Result(0, json.dumps(report, ensure_ascii=False, indent=2).encode(), b"")
         if argv[:2] == ("build", "download"):
             (Path(argv[-1]) / argv[argv.index("--patch") + 1]).mkdir(parents=True, exist_ok=True)
         if "--output" in argv:
@@ -112,6 +114,9 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             await p.press("f6")
             await settle(app, p)
             assert len(app.screen.pages) > 2
+            source = "".join(app.screen.pages[:-1])
+            assert source.startswith('{\n  "report_version": 1,\n')
+            assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
             await p.press("right")
             assert app.screen.index == 1
             await p.press("escape", "f5")
@@ -261,7 +266,7 @@ def test_bottom_search_from_home_and_browser(ui):
 def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
     from PyPoE.tui.chrome import RESOURCE_COLORS
 
-    app, _ = ui
+    app, calls = ui
 
     def assert_teal(widget, line, name):
         segment = next(s for s in widget.render_line(line) if name in s.text)
@@ -276,6 +281,13 @@ def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
             assert_teal(browser.matches, 1, "Ice Wall")
             assert_teal(browser.status, 0, "Ice Nova")
             assert_teal(browser.body, 0, "Ice Nova")
+            assert str(browser.status.content) == "2 matches · Draft: Ice Nova"
+            before = list(calls)
+            await pilot.press("space", "n")
+            await settle(app, pilot)
+            assert str(browser.status.content) == "1 match · Draft: Ice Nova"
+            assert_teal(browser.status, 0, "Ice Nova")
+            assert calls == before
 
     asyncio.run(exercise())
 
@@ -351,5 +363,28 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
             view = app.screen
             assert view.body.display and view.ready and not view.picture.display
             assert ("missing card" in view.diagnostics) is not offline
+
+    asyncio.run(exercise())
+
+
+def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui):
+    app, _ = ui
+    names = ["Cracked Mirror", "Pendant", "Pendant", "Mirror", "M-i-r-r-o-r"]
+    app.session.names[app.session.source, "unique"] = names
+    app.session.aliases = {"Old Mirror": "Pendant", "Mirror II": "Pendant"}
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            await pilot.press("down", "down", "enter")
+            await settle(app, pilot)
+            browser = app.screen
+            for query, expected in (
+                ("mirror", ["Mirror", "Cracked Mirror", "Pendant"]),
+                ("mi_rr-or", ["Cracked Mirror", "Mirror", "M-i-r-r-o-r"]),
+                (" ", names),
+            ):
+                browser.search.value = query
+                await settle(app, pilot)
+                assert [name for _, name in browser.filtered] == expected
 
     asyncio.run(exercise())

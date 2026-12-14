@@ -48,6 +48,16 @@ class Runner(Protocol):
 
 def plain_text(text: str) -> str:
     """Escape nonprinting code points without changing accents or JSON string values."""
+    if type(text) is str:
+        if text.isprintable():
+            return text
+        # Bound the fallback's per-character list without clipping the report.
+        if len(text) > LIMIT:
+            return "".join(plain_text(text[i : i + LIMIT]) for i in range(0, len(text), LIMIT))
+        # The only nonprinting characters allowed in local names are French spaces.
+        shown = text.replace("\u00a0", r"\u00a0").replace("\u202f", r"\u202f")
+        if shown.replace("\n", "").replace("\t", "").isprintable():
+            return shown
     return "".join(c if c.isprintable() or c in "\n\t" else json.dumps(c)[1:-1] for c in text)
 
 

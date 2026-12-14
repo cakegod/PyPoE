@@ -57,8 +57,10 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(value)
 
 
-def _inspect(data: bytes, request: LocalRead, gem_id: str | None, *, limit: int = LIMIT) -> str:
-    """Summarize only a complete CLI report. Digests are reported, not attested."""
+def _inspect(
+    data: bytes, request: LocalRead, gem_id: str | None, *, limit: int = LIMIT, full: bool = False
+) -> str:
+    """Validate a complete report, then return its original JSON or a bounded summary."""
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.tui.tables import _object
 
@@ -67,9 +69,8 @@ def _inspect(data: bytes, request: LocalRead, gem_id: str | None, *, limit: int 
             f"Over the {limit // 1024} KiB limit. No partial report shown. F2 for CLI."
         )
     try:
-        report = json.loads(
-            data.decode(), object_pairs_hook=_object, parse_constant=_invalid_constant
-        )
+        text = data.decode()
+        report = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
         patch = report["patch"]
         source = report["source"]
         item = source["item"]["Id"]
@@ -97,6 +98,10 @@ def _inspect(data: bytes, request: LocalRead, gem_id: str | None, *, limit: int 
         PatchVersion(patch)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
         raise ValueError("Expected one complete gem source report for this request.") from exc
+    if full:
+        return text
+    # Release the decoded report and its rows before escaping a separate preview.
+    del text, report, source, tables
     return (
         f"{item}\nCLI patch: {patch} · Requested language: {request.language}\n"
         "CLI SHA-256 digests do not verify the build.\n"

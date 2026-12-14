@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
@@ -66,13 +67,14 @@ class Report(ModalScreen[None]):
             result = await self.app.runner(request.argv)
             if result.returncode:
                 raise ValueError(_literal(result.stderr))
-            _inspect(
+            text = _inspect(
                 result.stdout,
                 request,
                 self.name_value if self.name_value.startswith("Metadata/") else None,
                 limit=REPORT_LIMIT,
+                full=True,
             )
-            text = plain_text(result.stdout.decode())
+            text = plain_text(text)
             self.pages = [text[i : i + 12000] for i in range(0, len(text), 12000)]
             self.pages.append(command + "\n\n" + _literal(result.stderr))
             self.action_page(0)
@@ -239,31 +241,31 @@ class Browser(Screen[None]):
             if self.loaded:
                 self.filter_names(0)
 
+    def _matching_names(self, raw: str, needle: str) -> list[tuple[str, str]]:
+        if not needle:
+            return self.entries.copy()
+        if raw.startswith("Metadata/") and self.kind in ("gem", "item"):
+            return [(self.kind, raw)]
+        found = [e for e in self.entries if needle in e[1].casefold()]
+        if self.kind in ("unique", "all"):
+            aliases = self.app.session.aliases
+            targets = {target for alias, target in aliases.items() if needle in alias.casefold()}
+            if targets:
+                found.extend(
+                    e
+                    for e in self.entries
+                    if e[0] == "unique" and e[1] in targets and e not in found
+                )
+        if found:
+            found.sort(key=lambda e: e[1].casefold() != needle)
+        elif compact := re.sub(r"[\W_]", "", needle):
+            found = [e for e in self.entries if compact in re.sub(r"[\W_]", "", e[1].casefold())]
+        return found
+
     def filter_names(self, index: int) -> None:
         raw = self.search.value
         needle = raw.casefold().strip()
-        self.filtered = [entry for entry in self.entries if needle in entry[1].casefold()]
-        if needle and self.kind in ("unique", "all"):
-            targets = {
-                target
-                for alias, target in self.app.session.aliases.items()
-                if needle in alias.casefold()
-            }
-            self.filtered.extend(
-                e
-                for e in self.entries
-                if e[0] == "unique" and e[1] in targets and e not in self.filtered
-            )
-        if not self.filtered and needle:
-            compact = re.sub(r"[\W_]", "", needle)
-            if compact:
-                self.filtered = [
-                    e for e in self.entries if compact in re.sub(r"[\W_]", "", e[1].casefold())
-                ]
-        if raw.startswith("Metadata/") and self.kind in ("gem", "item"):
-            self.filtered = [(self.kind, raw)]
-        if needle:
-            self.filtered.sort(key=lambda e: e[1].casefold() != needle)
+        self.filtered = self._matching_names(raw, needle)
         options = []
         for kind, name in self.filtered:
             label = plain_text(name.replace("\\", "\\\\"))
@@ -282,19 +284,14 @@ class Browser(Screen[None]):
             self.matches.highlighted = index
             self.matches.call_after_refresh(self.matches.scroll_to_highlight)
             if needle:
-                if self.current == self.filtered[index]:
-                    # Refining the query often leaves the same gem at the top.
-                    # Keep its image and any pending read, updating only the count.
-                    if previous != status:
-                        from textual.content import Content
-
-                        current = self.status.content
-                        if isinstance(current, Content) and current.plain.startswith(previous):
-                            self.status.update(Content(status) + current[len(previous) :])
-                        elif isinstance(current, str) and current.startswith(previous):
-                            self.status.update(status + current[len(previous) :])
-                    return
-                self.select_preview()
+                if self.current != self.filtered[index]:
+                    self.select_preview()
+                elif previous != status:
+                    # Keep the preview and any pending read. Replacing just the
+                    # count preserves the rest of the label, including its style.
+                    current = self.status.content
+                    if isinstance(current, (str, Content)) and str(current).startswith(previous):
+                        self.status.update(status + current[len(previous) :])
                 return
         self.reset_preview()
         self.status.update(status)
@@ -364,6 +361,10 @@ class Browser(Screen[None]):
             self.preview(self.sequence, entry, immediate), group="preview", exclusive=True
         )
 
+    def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
+        prefix = f"{self.count_label} · {label}: "
+        self.status.update(resource_label(kind, plain_text(name), prefix=prefix))
+
     async def preview(self, sequence: int, entry: tuple[str, str], immediate: bool) -> None:
         kind, name = entry
         try:
@@ -379,9 +380,10 @@ class Browser(Screen[None]):
             if sequence != self.sequence:
                 return
             self.icon_id = icon
-            self.diagnostics += "\n\n" + _literal(result.stderr)
+            diagnostics = _literal(result.stderr)
+            self.diagnostics += "\n\n" + diagnostics
             if result.returncode:
-                raise ValueError(_literal(result.stderr) or f"CLI exit {result.returncode}")
+                raise ValueError(diagnostics or f"CLI exit {result.returncode}")
             if not result.stdout.strip():
                 raise ValueError("Empty preview.")
             if kind == "table":
@@ -400,9 +402,7 @@ class Browser(Screen[None]):
                     )
                 self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
                 card = render_infobox(kind, self.draft)
-                self.status.update(
-                    resource_label(kind, plain_text(name), prefix=f"{self.count_label} · Draft: ")
-                )
+                self._card_status(kind, name)
                 self.details.add_class("wiki-card")
                 self.body.update(card)
                 self.ready = True
@@ -461,11 +461,7 @@ class Browser(Screen[None]):
         self.workers.cancel_group(self, "published")
         self.show_local()
         self.details.scroll_home(animate=False)
-        self.status.update(
-            resource_label(
-                self.current[0], plain_text(self.current[1]), prefix=f"{self.count_label} · Draft: "
-            )
-        )
+        self._card_status(*self.current)
         self.preview_keys()
         self.request_published()
 
@@ -548,10 +544,7 @@ class Browser(Screen[None]):
             self.picture.display = True
             self.body.display = False
             self.details.scroll_home(animate=False)
-            label = "Gem card" if illustrated else "Published"
-            self.status.update(
-                resource_label(kind, plain_text(title), prefix=f"{self.count_label} · {label}: ")
-            )
+            self._card_status(kind, title, "Gem card" if illustrated else "Published")
             if illustrated:
                 self.diagnostics += "\n\nLocal draft · PoE2DB artwork · PoE2Wiki Fontin fonts"
             else:

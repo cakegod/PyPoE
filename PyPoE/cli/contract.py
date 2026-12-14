@@ -114,6 +114,16 @@ class BulkExport:
     directory: Path
 
 
+def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
+    """The first format is the editor default. No choices means no export."""
+    if _game(game) == "2":
+        if topic == "gem":
+            return ("wikitext",)
+        if topic == "item":
+            return ("wikitext", "lua")
+    return ()
+
+
 def bulk_export(
     topic: str,
     *,
@@ -128,9 +138,9 @@ def bulk_export(
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
 
-    if _game(game) != "2" or topic not in ("item", "gem"):
+    formats = bulk_formats(topic, game)
+    if not formats:
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
-    formats = ("wikitext",) if topic == "gem" else ("wikitext", "lua")
     if format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
     if not isinstance(patch, str):

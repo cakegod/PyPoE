@@ -135,10 +135,12 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-After choosing a local build in **F3**, open **Wiki updates → Export gems**.
-Check the build, language and source folder. Accept the suggested new folder
-or type another name, then press **F5**. The browser shows where it saved
-the files and any errors. This works offline without a wiki preview.
+Choose a local build in **F3** and open **Wiki updates**. Pick **Export gems**
+or **Export base items**. Check the build, language and source folder.
+For base items, press **F6** if you want Lua instead of wikitext.
+Accept the suggested new folder or type another name, then press **F5**.
+The browser shows where it saved the files and any errors. This works
+offline without a wiki preview.
 
 To [compare against the wiki](release.md#review-a-release), use **Preview gems**
 in the same menu.

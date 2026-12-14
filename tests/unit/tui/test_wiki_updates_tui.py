@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import release_inventory
+from PyPoE.cli import contract, release_inventory
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.tui.runner import LIMIT, Result
@@ -201,6 +201,51 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
             assert (output / "gems.json").is_file()
             assert not (tmp_path / "releases").exists()
+
+    asyncio.run(exercise())
+
+
+def test_item_actions_keep_the_selected_build_and_switch_only_the_file_format(editor, tmp_path):
+    app, calls = editor
+    from PyPoE.tui.review import Pages
+
+    async def export(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        return Result(1, b"", b"Build mismatch")
+
+    app.runner = export
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press("f4", *"wiki", "enter", "down", "down", "enter")
+            form = app.screen
+            form.snapshot.value = str(tmp_path / "pages")
+            preview = form.request()
+            assert isinstance(preview, contract.ReleasePreview)
+            assert preview.argv[preview.argv.index("--topic") + 1] == "item"
+            assert "--offline" in preview.argv and "--live" not in preview.argv
+            await pilot.press("escape", "down", "enter")
+            form = app.screen
+            assert form.export and form.formats[0] == "wikitext"
+            form.output.value = str(tmp_path / "drafts")
+            await pilot.press("f6", "f5")
+            if app.write_task:
+                await app.write_task
+            assert calls == [
+                contract.bulk_export(
+                    "item",
+                    game=2,
+                    data_dir=tmp_path,
+                    language="French",
+                    patch="1.0.0.2.8",
+                    output_dir=tmp_path / "drafts",
+                    format="lua",
+                ).argv
+            ]
+            assert isinstance(app.screen, Pages)
+            assert "Build mismatch" in app.screen.data and "Export incomplete" in app.screen.data
+            assert not (tmp_path / "drafts").exists()
 
     asyncio.run(exercise())
 

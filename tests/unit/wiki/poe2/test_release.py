@@ -178,3 +178,12 @@ def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
     for generated in ("{{Mod|stat_text=Text}}", "{{Mod|id=Y}}"):
         with pytest.raises(ValueError, match="game ID"):
             replace(source, text=generated).merge(missing)
+
+
+def test_passive_without_stats_cannot_erase_an_editor_description():
+    base = Snapshot(
+        "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002
+    )
+    source = Projection("passives", base.title, "{{Passive skill|id=X|is_icon_only=True}}")
+    with pytest.raises(ValueError, match="No replacement"):
+        source.merge(base)

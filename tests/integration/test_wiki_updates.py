@@ -172,3 +172,34 @@ def test_pinned_mod_release(client, tmp_path):
         old,
         expected,
     )
+
+
+def test_pinned_passive_release(client, tmp_path):
+    context, digest = client
+    inventory = build_inventory(context, {"passives"}, tmp_path, digest)
+    assert not inventory.failures
+    nodes = {p.internal_name: p for p in inventory.pages["passives"]}
+    assert len(nodes) == 9569
+    assert ("passives", "aftershock4", "Missing passive ID or name") in inventory.skipped
+    divine = nodes["RedDivinityNotable"]
+    fields = ArticleTemplate.read(divine.text, "Passive skill").fields
+    assert fields["is_atlas_passive"] == "True" and fields["tree1_id"] == "Atlas"
+    assert (fields["stat1_id"], fields["stat1_value"]) == (
+        "map_chance_to_not_consume_tablet_charges_%",
+        "8",
+    )
+    assert fields["stat_text"].startswith("8% chance to not consume [[Tablet]] uses")
+    assert "15% chance [[Anomaly Map]]" in fields["stat_text"]
+    assert "[[Biome|Water]]" in nodes["AtlasExpeditionNotable1a"].text
+    assert "Necrotic Catalysts" in nodes["BrequelTreeCurrency35d"].text
+    assert "dummy_stat_display_nothing" in nodes["spell_suppression2_"].hold
+    assert "disabled ascendancy" in nodes["AscendancyMarauder1Start"].hold
+    assert "hidden passive" in nodes["duelist47"].hold
+    assert "No passive icon" in nodes["oracle_solo_commander_mastery_"].hold
+    alternate = nodes["kalguur_keystone_1"]
+    assert "1% increased [[Energy Shield]] per 2 Strength" in alternate.text
+    assert "vaal_keystone_1" not in nodes
+
+    expected = divine.text.replace("}}", "|icon_note = Editor's choice\n}}") + "\nHistory."
+    old = expected.replace("8% chance", "5% chance")
+    check_pages(tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected)

@@ -179,8 +179,12 @@ class Projection:
                 raise ValueError("Ascendancy identity mismatch")
         elif before.get("id") != after["id"]:
             raise ValueError(f"{family.template} game ID mismatch")
-        if self.topic == "mods" and before.get("stat_text") and not after.get("stat_text"):
-            raise ValueError("No replacement for the existing modifier description")
+        if (
+            self.topic in {"mods", "passives"}
+            and before.get("stat_text")
+            and not after.get("stat_text")
+        ):
+            raise ValueError("No replacement for the existing stat description")
         if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
             "false",
             "no",

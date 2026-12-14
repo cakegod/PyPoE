@@ -22,35 +22,48 @@ class WikiCondition(parser.WikiCondition):
     INDENT = 36
 
 
+# Structural nodes can legitimately have no effect text.
+_STRUCTURAL = frozenset(
+    """is_icon_only is_jewel_socket is_ascendancy_starting_node is_atlas_starting_node
+    is_multiple_choice is_multiple_choice_option is_free""".split()
+)
+
+
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
     _POE1_PREFIXES: ClassVar[tuple[str, ...]] = ()
 
     def export(self, parsed_args: Namespace, passives) -> ExporterResult:
         pages = ExporterResult()
-        rows = [
-            row
-            for row in self._apply_filter(parsed_args, passives)
-            if parser.visible_name(row["Name"])
-        ]
-        if self._POE1_PREFIXES:
-            rows = [
-                r for r in rows if game_id(r) and not game_id(r).startswith(self._POE1_PREFIXES)
-            ]
+        rows = []
+        for row in self._apply_filter(parsed_args, passives):
+            if not row["Id"] or not row["Name"]:
+                pages.skipped.append(
+                    (row["Id"] or row["Name"] or "?", "Missing passive ID or name")
+                )
+            elif parser.visible_name(row["Name"]) and not game_id(row).startswith(
+                self._POE1_PREFIXES
+            ):
+                rows.append(row)
         if not rows:
             console("No passives found for the specified parameters. Quitting.", msg=Msg.warning)
             return pages
 
         console(f"Found {len(rows)} passives, processing...")
         self._image_init(parsed_args)
-        increment = max(len(rows) // 100, 1)
+        increment = max(len(rows) // 100, 100)
         for number, row in enumerate(rows, 1):
             passive_id = game_id(row)
-            if number % 100 == 0 or number % increment == 0:
+            if number % increment == 0:
                 console(f"Processing passive {passive_id} at {number}")
+            self.page_issues = []
+            fields = self._infobox(row)
+            if not fields.get("stat_text") and _STRUCTURAL.isdisjoint(fields):
+                self.page_issues.append("No passive description in the client")
             pages.add_template(
-                WikiCondition(self._infobox(row), parsed_args),
+                WikiCondition(fields, parsed_args),
                 title="Passive Skill:" + self._format_wiki_title(passive_id),
                 out_file=f"passive_skill_{passive_id}.txt",
+                hold=". ".join(self.page_issues),
             )
         return pages
 
@@ -64,7 +77,8 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
     def _handle_icon(self, infobox: dict[str, object], passive) -> None:
         file_path = passive["Icon_DDSFile"]
         if not file_path:
-            warnings.warn(f"Icon path file not found for {game_id(passive)}: {passive['Name']}")
+            if self.page_issues is not None:
+                self.page_issues.append("No passive icon in the client")
             return
 
         directory, filename = posixpath.split(file_path)
@@ -154,10 +168,23 @@ class PassiveSkillParser(BasePassiveSkillParser):
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
 
+    @cached_property
+    def _hidden_nodes(self):
+        return {
+            game_id(row) for row in self.rr[self.table_name] if not parser.visible_name(row["Name"])
+        }
+
     def _connections(self, passive, fields) -> None:
         graph_id = normalize(passive["PassiveSkillGraphId"])
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
         add_tree_links(fields, graph_id, self._skill_trees, by_id)
+        if self.page_issues is not None:
+            hidden = self._hidden_nodes.intersection(fields.get("connections", "").split(","))
+            if hidden:
+                self.page_issues.append("Linked to hidden passive " + ", ".join(sorted(hidden)))
+            genesis = passive["SkillType"] == constants.PASSIVE_SKILL_TYPES.GENESIS
+            if genesis and not self._skill_trees.get("BrequelTree"):
+                self.page_issues.append("Missing Genesis tree graph")
 
     def _grant_text(self, kind: str, amount: int) -> str:
         if not amount or amount <= 0:
@@ -171,7 +198,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         for buff in passive["PassiveSkillBuffs"]:
             stats = [game_id(stat) for stat in buff["BuffDefinition"]["Stats"]]
             values = buff["Buff_StatValues"]
-            for stat, value in zip(stats, values, strict=False):
+            for stat, value in zip(stats, values, strict=True):
                 fields[f"stat{slot}_id"] = stat
                 fields[f"stat{slot}_value"] = value
                 slot += 1
@@ -182,11 +209,21 @@ class PassiveSkillParser(BasePassiveSkillParser):
             text = f"{text}<br>{line}" if text else line
         return text
 
+    def _descriptions(self, stats, atlas: bool) -> str:
+        kind = "atlas" if atlas else "passive_skill"
+        base = f"{kind}_stat_descriptions.csd"
+        # Variant files include the base but override some of its descriptions.
+        if stats and self.specification.poe2_patch:
+            variant = f"{kind}_variant_stat_descriptions.csd"
+            if any(not self.tc[base].describes(s) and self.tc[variant].describes(s) for s in stats):
+                return variant
+        return base
+
     def _stats(self, passive, fields) -> str:
         stats, values = [], []
         buff_slot = 1
         # Keep the seven client slots. Buffs may reuse a final zero slot.
-        for slot, stat in enumerate(passive["Stats"][:7], 1):
+        for slot, stat in enumerate(passive["Stats"], 1):
             value = passive[f"Stat{slot}Value"]
             buff_slot = slot
             if value == 0:
@@ -203,7 +240,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             f"Grants Skill: [[{skill['BaseItemType']['Name']}]]" if skill else "",
             self._grant_text("Passive", passive["SkillPointsGranted"]),
             self._grant_text("Specialisation", passive["WeaponPointsGranted"]),
-            self._stat_text(stats, values, get_translation_file(game_id(passive))),
+            self._stat_text(stats, values, self._descriptions(stats, "is_atlas_passive" in fields)),
             self._buffs(passive, fields, buff_slot),
         )
         return "<br>".join(filter(None, parts))
@@ -212,6 +249,12 @@ class PassiveSkillParser(BasePassiveSkillParser):
         fields = project(passive, self._COPY_KEYS)
         if passive["SkillType"] == constants.PASSIVE_SKILL_TYPES.ATLAS:
             fields["is_atlas_passive"] = True
+        if (
+            self.page_issues is not None
+            and passive["Ascendancy"]
+            and not parser.visible_name(passive["Ascendancy"]["Name"])
+        ):
+            self.page_issues.append("The passive belongs to an unnamed or disabled ascendancy")
         self._handle_icon(fields, passive)
         fields["stat_text"] = self._stats(passive, fields)
         self._connections(passive, fields)
@@ -240,18 +283,12 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 fields["is_notable"] = True
         self._handle_icon(fields, passive)
 
-        stats = [game_id(stat) for stat in passive["StatsKeys"][:4]]
+        stats = [game_id(stat) for stat in passive["StatsKeys"]]
         values = [
             (passive[f"Stat{i}Min"], passive[f"Stat{i}Max"]) for i in range(1, len(stats) + 1)
         ]
         add_stat_ranges(fields, stats, values)
-        text = self._stat_text(stats, values, get_translation_file(game_id(passive)))
+        text = self._stat_text(stats, values, "passive_skill_stat_descriptions.csd")
         if text:
             fields["stat_text"] = text
         return fields
-
-
-def get_translation_file(passive_id: str) -> str:
-    if passive_id.lower().startswith("atlas"):
-        return "atlas_stat_descriptions.csd"
-    return "passive_skill_stat_descriptions.csd"

@@ -63,6 +63,14 @@ def navigation_label(key: str, label: str, hint: str = "", *, warning: bool = Fa
 class HeaderLine(Horizontal):
     """Two small labels with source context aligned to the far edge."""
 
+    DEFAULT_CSS = """
+HeaderLine { height: 1; margin: 0 0 1 0; }
+HeaderLine .brand, HeaderLine .view { width: auto; text-style: bold; color: $background; }
+HeaderLine .brand { background: $primary; }
+HeaderLine .view { background: $panel; color: $accent; margin-left: 1; max-width: 75%; text-overflow: ellipsis; text-wrap: nowrap; }
+HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    """
+
     def __init__(self, view: str, kind: str = "") -> None:
         super().__init__()
         self.view = resource_label(kind, f" {view} ")
@@ -81,11 +89,6 @@ Screen, ModalScreen, TaskBrowser {
     background: $background; color: $foreground; padding: 0 1;
     scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line;
 }
-HeaderLine { height: 1; margin: 0 0 1 0; }
-HeaderLine .brand, HeaderLine .view { width: auto; text-style: bold; color: $background; }
-HeaderLine .brand { background: $primary; }
-HeaderLine .view { background: $panel; color: $accent; margin-left: 1; max-width: 75%; text-overflow: ellipsis; text-wrap: nowrap; }
-HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
 #source, #task-heading, #task-label { background: $background; color: $accent; text-style: bold; padding: 0 1; }
 #source, #task-heading { margin: 1 0; }
 #info, #recent { padding: 0 1; color: $secondary; }

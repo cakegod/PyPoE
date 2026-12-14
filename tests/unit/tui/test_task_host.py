@@ -281,7 +281,9 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
             assert app.screen is form and calls[2:] == [request.argv]
             await pilot.resize_terminal(40, 12)
             if table:
-                assert "Esc Cancel" in _visible(app)
+                assert any(
+                    "Esc Cancel" in line.text for line in app.screen._compositor.render_strips()
+                )
             else:
                 assert "Selected tables verified" in _visible(app)
             await pilot.press("escape")

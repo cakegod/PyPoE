@@ -770,7 +770,8 @@ def test_table_discovery_and_export_use_the_same_build(exporter_cli, tmp_path):
     assert no_match.returncode == 0 and not no_match.stdout
     args = ("table", "export", name, "--data-dir", root)
     result = exporter_cli(*args, "--patch", old)
-    assert result.returncode == 1 and "not in the specification" in result.stderr
+    assert result.returncode == 1
+    assert f"Requested build {old}, folder identifies {DEFAULT_BUILD.value}" in result.stderr
 
 
 def test_table_export_checks_a_renamed_cache_manifest_before_writing(exporter_cli, tmp_path):

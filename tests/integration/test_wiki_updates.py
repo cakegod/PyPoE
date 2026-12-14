@@ -203,3 +203,26 @@ def test_pinned_passive_release(client, tmp_path):
     expected = divine.text.replace("}}", "|icon_note = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("8% chance", "5% chance")
     check_pages(tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected)
+
+
+def test_pinned_area_release(client, tmp_path):
+    context, digest = client
+    inventory = build_inventory(context, {"areas"}, tmp_path, digest)
+    assert not inventory.failures
+    areas = {p.internal_name: p for p in inventory.pages["areas"]}
+    assert len(areas) == 525 and "GallowsLoginFilming" not in areas
+    assert ("areas", "G2_11", "Unverified or disabled area") in inventory.skipped
+    vale = areas["G1_5"]
+    fields = ArticleTemplate.read(vale.text, "Area").fields
+    assert fields["area_level"] == "5" and fields["connection_ids"] == "G1_4"
+    assert fields["boss_monster_ids"] == "Metadata/Monsters/RustKing/TheRustKingBoss"
+    assert areas["G2_3"].title != areas["G2_3a"].title
+    assert "The Halani Gates" in areas["G2_3"].text and "The Halani Gates" in areas["G2_3a"].text
+    assert "Bright colours hide the rot beneath." in areas["MapBloomingField"].text
+    assert "Conflicting" in areas["G_Endgame_Town"].hold
+    for key in ("MapSuburb", "MapChateau"):
+        assert "unfinished" in areas[key].hold and "[DNT]" not in areas[key].text
+
+    expected = vale.text.replace("}}", "|screenshot = Vale.jpg\n}}") + "\nHistory."
+    old = expected.replace("= 5\n", "= 4\n")
+    check_pages(tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected)

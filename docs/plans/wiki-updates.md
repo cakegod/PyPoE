@@ -1,0 +1,106 @@
+# Plan: keep the PoE wikis up to date
+
+**Current priority.** This rollout comes before the [complete client export master plan](complete-client-export.md), which remains the long-term goal.
+
+**Goal:** after a patch, an editor can turn the right game data into wiki-ready
+wikitext or Lua, see what would change, and verify the update. Start with one
+real topic. A full client archive is not required.
+
+## What works today
+
+- [x] **Both games:** select local data in the TUI and use the [CLI exporters](../guides/export.md#search-and-save) for supported items, modifiers, passives, other pages and Lua modules. Support varies by game.
+- [x] **PoE 2:** preview and save individual item, gem and unique drafts in the TUI. `batch export` writes local drafts; it does not edit the wiki.
+- [x] **PoE2Wiki:** [preview a release](../guides/release.md#review-a-release) by topic against live pages or an audit snapshot. Existing reports contain diffs, failures and page decisions.
+- [x] **PoE2Wiki:** publish eligible changes with revision checks, edit limits and save verification. Specific base items also have a separate [saved-plan workflow](../guides/release.md#review-specific-base-items).
+
+## Implementation plan: backend → CLI → TUI, one resource at a time
+
+**Start with the PoE 2 gem backend audit.** Work across each row from left to
+right before moving down. Do not audit every backend before delivering the
+first usable resource. Reuse any existing functionality that passes the checks.
+
+| Order | Resource | PoE 2 release topic | Backend: audit and fix | CLI: validate | TUI: integrate |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | Gems | `gem` | Next | Pending | Pending |
+| 2 | Base items | `item` | Pending | Pending | Pending |
+| 3 | Modifiers | `mod` | Pending | Pending | Pending |
+| 4 | Passive skills | `passive` | Pending | Pending | Pending |
+| 5 | Areas | `area` | Pending | Pending | Pending |
+| 6 | Ascendancies | `ascendancy` | Pending | Pending | Pending |
+| 7 | Lua modules | `module` | Pending | Pending | Pending |
+| 8 | Game tables | `data` | Pending | Pending | Pending |
+
+The tracker records **validation for this rollout**, not whether code exists.
+Mark a cell done when its phase passes, linking the test or review evidence.
+Use the same checks for supported PoE 1 local exports, starting with base items
+and modifiers. Track those separately from PoE 2 release previews; a pass for
+one game does not establish support for the other.
+
+## Checklist for each resource
+
+### Phase 1 — Backend: audit and fix the data
+
+- [ ] Compare generated fields with a pinned build and representative source records. Check schema layouts, missing fields, variants, references and translations used by this resource.
+- [ ] Fix demonstrated mapping, formatting and template errors in the backend. Check the resulting wikitext or Lua against the wiki's expected format.
+- [ ] For page updates, match the correct identity, change only managed fields and preserve editor-written content. Report ambiguous matches, unsupported records and missing inputs instead of guessing.
+- [ ] Add regression fixtures for each correction, including the expected output or reason for withholding an edit.
+
+**Pass:** backend tests demonstrate correct output without either interface.
+For comparisons, a changed record produces only the intended changes, an
+unchanged record produces no edit, and ambiguous data produces a visible reason
+instead of an unsafe proposal.
+
+### Phase 2 — CLI: expose and validate the backend
+
+- [ ] Run the same fixtures through the existing command. Add missing selectors, single or bulk export, filters and file or directory destinations only where editors need them.
+- [ ] Pass the selected game, build and data source explicitly where supported. Report mismatched builds or missing files without switching sources or downloading silently. Require explicit live access; test comparisons with an [offline snapshot](../guides/release.md#compare-against-a-saved-wiki) or fake wiki.
+- [ ] Expose the operation through a validated [CLI invocation](../../PyPoE/cli/contract.py). Make outputs, failure status and any partial reports identifiable without parsing human console messages.
+
+**Pass:** the CLI reproduces backend output and decisions independently of the
+TUI. Test a successful run and a failure. No automated test makes live edits.
+
+### Phase 3 — TUI: integrate the validated command
+
+- [ ] Let editors browse and select records or a release topic, review the source, and configure supported output options. Show only operations available for that game.
+- [ ] Run the validated CLI invocation in the background. Show progress, output paths and errors. Allow bulk exports to a new destination without requiring a successful preview.
+- [ ] For release previews, show proposed differences and unresolved records. Keep partial results visible. Do not implement matching, field ownership or publishing in the screen.
+
+**Pass:** the same selection produces the same files or page decisions as the
+CLI, including failures and results larger than the preview buffer. No TUI
+credentials or live writes are required.
+
+## First resource: PoE 2 gems
+
+1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../PyPoE/wiki/poe2/gems/projection.py), [release inventory](../../PyPoE/cli/release_inventory.py) and [page comparison](../../PyPoE/wiki/poe2/publishing/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
+2. **CLI:** validate [release preview](../../PyPoE/cli/commands/wiki_release.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../PyPoE/wiki/poe2/publishing/release/log.py), even on partial failure. Never guess the newest directory.
+3. **TUI:** add **Wiki updates → Preview gems**. Show live versus snapshot mode, `report.json` totals and completion, `todos.jsonl` problems first, and a selected title's `plan.jsonl` before/after diff. Link to `coverage.jsonl` and `gems.json`. An incomplete snapshot can make pages look missing; completion is not approval.
+
+For a live comparison with the matching build cached, replace `BUILD` with the
+exact client version. This reads the wiki and writes local reports only:
+
+```sh
+pypoe release preview --live --patch BUILD --topic gem --state-dir releases
+```
+
+Reuse this flow for later topics. For `data`, inspect `tables.json` for
+unreadable tables. Treat `unique` as external reference data, not a fresh
+client export. Use `todo` for editor follow-up.
+
+## How an editor finishes the update
+
+1. Review the diff and flagged records. Check changed gem values and [wiki readers](../guides/poe2-skill-rendering.md). Fix incorrect exports or schema mismatches before publishing; leave ambiguous edits for manual review.
+2. For PoE2Wiki, follow the [existing publishing guide](../guides/release.md#review-a-release) from the CLI. Keep the same build, source, topic and state directory. Start with `--limit 1`; leave article creation and reader installation off unless explicitly reviewed. **Release publishing compares live pages again, not a replay of the preview.** For approval of exact base-item edits use `wiki preview --save-plan` and `wiki apply` instead.
+3. Check the saved revision, rendered page and affected lists or Cargo rows. Increase the limit only after the pilot looks right. Preview again to find remaining changes. If interrupted, retain the baseline and edit journal and [check live history before retrying](../guides/release.md#credentials-and-recovery).
+4. For PoE 1, use local wikitext or Lua exports and review changes in the target wiki editor. Do not send PoE 1 content through the PoE2Wiki publisher.
+
+**Patch completion:** for the chosen topics, verify intended edits and leave a
+short list of unresolved pages with reasons. A successful export alone does not
+mean the wiki is current.
+
+## Out of scope for this rollout
+
+Keep publishing in the existing CLI. Do not add TUI credential handling, a new
+job database, another manifest format or a second diff engine. Reuse scoped
+build downloads, release logs and recovery. Defer full-client extraction, media
+conversion, archive deduplication, restoration, generic build comparison and
+schema/search tooling to the long-term roadmap.

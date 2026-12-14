@@ -2,11 +2,12 @@
 
 import os
 import posixpath
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 from functools import partial
 
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats, project_table
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe1 import parser
@@ -82,10 +83,6 @@ def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
     return result
 
 
-def _project_table(reader, table, columns):
-    return [project(row, columns) for row in reader[table]]
-
-
 class MinimapIconsParser(parser.BaseParser):
     _MINIMAP_ICONS_COLUMN_MAP = (Column("Id", "id"),)
 
@@ -105,64 +102,19 @@ class MinimapIconsParser(parser.BaseParser):
 
 
 class OTStatsParser(parser.BaseParser):
-    _DATA = (
-        {
-            "src": "Metadata/Characters/Character.ot",
-            "fn": "Character",
-        },
-        {
-            "src": "Metadata/Monsters/Monster.ot",
-            "fn": "Monster",
-        },
-    )
-
     _merge_custom_translations = True
 
     def main(self, parsed_args):
-        r = ExporterResult()
-        for data in self._DATA:
-            stats = []
-
-            ot = self.ot[data["src"]]
-
-            for stat, value in ot["Stats"].items():
-                # Stats that are zero effectively do not exist, so might as well
-                # skip them
-                if value == 0:
-                    continue
-
-                txt = self._format_tr(
-                    self.tc["stat_descriptions.csd"].get_translation(
-                        tags=[
-                            stat,
-                        ],
-                        values=[
-                            value,
-                        ],
-                        full_result=True,
-                    )
-                )
-
-                stats.append(
-                    OrderedDict(
-                        (
-                            ("name", data["fn"]),
-                            ("id", stat),
-                            ("value", value),
-                            ("stat_text", parser.strip_keywords(txt) or ""),
-                        )
-                    )
-                )
-
+        result = ExporterResult()
+        for name in OT_NAMES:
             _add_module(
-                r,
-                stats,
-                f"Data tables/{data['fn']}_stats",
-                f"{data['fn']}_stats.lua",
+                result,
+                ot_stats(self, name, parser.strip_keywords),
+                f"Data tables/{name}_stats",
+                f"{name}_stats.lua",
                 "OT stats exporter",
             )
-
-        return r
+        return result
 
 
 class BestiaryParser(parser.BaseParser):
@@ -329,10 +281,10 @@ class DelveParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "delve_level_scaling": _project_table(
+            "delve_level_scaling": project_table(
                 self.rr, "DelveLevelScaling.dat64", self._DELVE_LEVEL_SCALING_COLUMN_MAP
             ),
-            "delve_resources_per_level": _project_table(
+            "delve_resources_per_level": project_table(
                 self.rr, "DelveResourcePerLevel.dat64", self._DELVE_RESOURCE_PER_LEVEL_COLUMN_MAP
             ),
             "delve_upgrades": [],
@@ -455,10 +407,8 @@ class HeistParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "heist_areas": _project_table(
-                self.rr, "HeistAreas.dat64", self._HEIST_AREAS_COLUMN_MAP
-            ),
-            "heist_jobs": _project_table(self.rr, "HeistJobs.dat64", self._HEIST_JOBS_COLUMN_MAP),
+            "heist_areas": project_table(self.rr, "HeistAreas.dat64", self._HEIST_AREAS_COLUMN_MAP),
+            "heist_jobs": project_table(self.rr, "HeistJobs.dat64", self._HEIST_JOBS_COLUMN_MAP),
             "heist_npcs": [],
             "heist_npc_skills": [],
             "heist_npc_stats": [],
@@ -573,10 +523,10 @@ class SynthesisParser(parser.BaseParser):
 
     def main(self, parsed_args):
         data = {
-            "synthesis_areas": _project_table(
+            "synthesis_areas": project_table(
                 self.rr, "SynthesisAreas.dat64", self._SYNTHESIS_AREAS_COLUMN_MAP
             ),
-            "synthesis_global_mods": _project_table(
+            "synthesis_global_mods": project_table(
                 self.rr, "SynthesisGlobalMods.dat64", self._SYNTHESIS_GLOBAL_MODS_COLUMN_MAP
             ),
         }
@@ -595,18 +545,11 @@ class MonsterParser(parser.BaseParser):
 
     _MONSTER_RESISTANCES_COLUMN_MAP = (
         Column("Id", "id"),
-        Column("FireNormal", "part1_fire"),
-        Column("ColdNormal", "part1_cold"),
-        Column("LightningNormal", "part1_lightning"),
-        Column("ChaosNormal", "part1_chaos"),
-        Column("FireCruel", "part2_fire"),
-        Column("ColdCruel", "part2_cold"),
-        Column("LightningCruel", "part2_lightning"),
-        Column("ChaosCruel", "part2_chaos"),
-        Column("FireMerciless", "maps_fire"),
-        Column("ColdMerciless", "maps_cold"),
-        Column("LightningMerciless", "maps_lightning"),
-        Column("ChaosMerciless", "maps_chaos"),
+        *(
+            Column(f"{element}{tier}", f"{part}_{element.lower()}")
+            for tier, part in (("Normal", "part1"), ("Cruel", "part2"), ("Merciless", "maps"))
+            for element in ("Fire", "Cold", "Lightning", "Chaos")
+        ),
     )
 
     _MONSTER_BASE_STATS_COLUMN_MAP = (
@@ -620,50 +563,22 @@ class MonsterParser(parser.BaseParser):
         Column("AllyLife", "summon_life"),
     )
 
-    _ENUM_DATA = {
-        "monster_map_multipliers": {
-            "MonsterMapDifficulty.dat64": (
-                # stat1Key -> map_hidden_monster_life_+%_final
-                lua_column("LifePercentIncrease", "life"),
-                # stat2key -> map_hidden_monster_damage_+%_final
-                lua_column("DamagePercentIncrease", "damage"),
-            ),
-            "MonsterMapBossDifficulty.dat64": (
-                # stat1Key -> map_hidden_monster_life_+%_final
-                lua_column("BossLifePercentIncrease", "boss_life"),
-                # stat2key -> map_hidden_monster_damage_+%_final
-                lua_column("BossDamagePercentIncrease", "boss_damage"),
-                # stat1Key -> monster_dropped_item_quantity_+%
-                lua_column("BossIncItemQuantity", "boss_item_quantity"),
-                # stat2key -> monster_dropped_item_rarity_+%
-                lua_column("BossIncItemRarity", "boss_item_rarity"),
-            ),
-        },
-        "monster_life_scaling": {
-            "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
-            "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
-        },
+    _LIFE_SCALING = {
+        "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
+        "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
     }
 
     def main(self, parsed_args):
-        data = {
-            "monster_types": _project_table(
-                self.rr, "MonsterTypes.dat64", self._MONSTER_TYPES_COLUMN_MAP
-            ),
-            "monster_resistances": _project_table(
-                self.rr, "MonsterResistances.dat64", self._MONSTER_RESISTANCES_COLUMN_MAP
-            ),
-            "monster_base_stats": _project_table(
-                self.rr, "DefaultMonsterStats.dat64", self._MONSTER_BASE_STATS_COLUMN_MAP
-            ),
-            "monster_map_multipliers": [],
-            "monster_life_scaling": [],
-        }
-
-        for key, tables in self._ENUM_DATA.items():
-            level = "MapLevel" if key == "monster_map_multipliers" else "Level"
-            data[key] = merge_rows(self.rr, tables, level=level, required=True)
-
+        data = monster_tables(
+            self.rr,
+            types=self._MONSTER_TYPES_COLUMN_MAP,
+            resistances=self._MONSTER_RESISTANCES_COLUMN_MAP,
+            base_stats=self._MONSTER_BASE_STATS_COLUMN_MAP,
+            required=False,
+        )
+        data["monster_life_scaling"] = merge_rows(
+            self.rr, self._LIFE_SCALING, level="Level", required=True
+        )
         return _lua_modules(data, "Monster")
 
 
@@ -879,13 +794,13 @@ class MercenariesParser(parser.BaseParser):
         self._image_init(parsed_args)
 
         data = {
-            "classes": _project_table(
+            "classes": project_table(
                 self.rr, "MercenaryClasses.dat64", self._MERCENARY_CLASSES_COLUMN_MAP
             ),
-            "builds": _project_table(
+            "builds": project_table(
                 self.rr, "MercenaryBuilds.dat64", self._MERCENARY_BUILDS_COLUMN_MAP
             ),
-            "build_stats": _project_table(
+            "build_stats": project_table(
                 self.rr,
                 "MercenaryBuildExtraStats.dat64",
                 self._MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP,

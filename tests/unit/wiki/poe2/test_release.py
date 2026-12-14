@@ -109,6 +109,26 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions():
     assert all(m.reason for m in index.resolve(aliases, {"X": current, "Y": current}))
 
 
+@pytest.mark.parametrize("modern", [True, False])
+@pytest.mark.parametrize("reverse", [True, False])
+def test_unique_id_match_wins_over_same_title_with_different_metadata(modern, reverse):
+    a = Projection("gems", "Herald", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    b = replace(a, key=ItemKey("Metadata/Granted", "GrantedEffect", "B"))
+    variant = "|gem_effect_id=A" if modern else ""
+    page = Snapshot(
+        "Herald", 11, 42, "{{Item|metadata_id=Metadata/Gem|skill_id=Effect" + variant + "}}", "now"
+    )
+    index = ItemIndex()
+    index.add(page)
+    matches = {
+        m.projection.key: m for m in index.resolve([b, a] if reverse else [a, b], {"Herald": page})
+    }
+    assert matches[a.key].page == page and not matches[a.key].reason
+    assert "matches this article by ID" in matches[b.key].reason
+    missing = replace(page, page_id=0, revision=0, text="")
+    assert all(m.reason for m in ItemIndex().resolve([a, b], {"Herald": missing}))
+
+
 def test_current_variant_id_disambiguates_shared_effects():
     a = Projection("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))

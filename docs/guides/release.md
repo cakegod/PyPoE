@@ -78,6 +78,13 @@ Choose a new name for each run. PyPoE refuses to replace an earlier review.
 Use `completed`, the command's exit status and the problems in `todos.jsonl`
 together. A completed comparison still needs an editor to review it.
 
+When gems share a name, an existing article can still match one distinct
+metadata and variant ID. Older articles use metadata and skill ID together.
+Check the `game_id` on each held row in `todos.jsonl`. A different variant
+needs its own verified target. If the title has no unique match, the whole
+group stays in review even with `--create`. Disabled and historical articles
+also stay in review.
+
 - Repeat `--topic` to narrow the comparison. A preview defaults to all topics;
   publishing requires at least one topic or explicit `--all`. `--create` includes
   new articles and the first table catalog. Updating an existing catalog can

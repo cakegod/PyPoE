@@ -212,6 +212,17 @@ def test_renamed_gem_with_a_changed_skill_is_held_even_if_creation_is_allowed(wi
     assert not wiki.writes and not wiki.login.called
 
 
+@pytest.mark.parametrize("marker", ["removal_version=0.1.0", "is_in_game=false", "is_in_game=0"])
+def test_removed_gems_are_reported_separately_from_variant_conflicts(wiki, tmp_path, marker):
+    old = wiki.pages["Old Spark"]
+    wiki.pages[old.title] = replace(old, text=OLD.replace("|level1=True", "|" + marker))
+    assert run(tmp_path, "preview", "--topic", "gem", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes()
+    problem = json.loads(plan.with_name("todos.jsonl").read_text())
+    assert "historical" in problem["reason"] and problem["game_id"] == GEM.identity[1]
+
+
 def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     wiki, monkeypatch, tmp_path, capsys
 ):

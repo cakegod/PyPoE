@@ -233,6 +233,7 @@ class ItemIndex:
         counts = Counter(src.key.legacy for src in sources if src.key)
         identities = Counter(src.identity for src in sources)
         matches = []
+        identified: dict[str, list[Projection]] = defaultdict(list)
         for source in sources:
             if identities[source.identity] > 1:
                 matches.append(Match(source, None, "Duplicate game identity in export"))
@@ -247,6 +248,7 @@ class ItemIndex:
                     continue
                 if named or legacy:
                     page = (named or legacy)[0]
+                    identified[page.title].append(source)
                 elif source.match_only:
                     matches.append(
                         Match(source, None, "Shared name. No article matches this metadata ID")
@@ -256,9 +258,18 @@ class ItemIndex:
         # Account for aliases and title collisions before the first edit in a group.
         targets = Counter(m.page.title for m in matches if m.page)
         for match in matches:
-            if match.page and targets[match.page.title] > 1:
-                yield Match(
-                    match.projection, match.page, "Multiple client records target this title"
-                )
-            else:
+            if not match.page or targets[match.page.title] == 1:
                 yield match
+                continue
+            # A second skill with the same display name cannot displace an
+            # existing, unambiguous ID match. Its own title still needs review.
+            owners = identified[match.page.title]
+            if len(owners) == 1 and owners[0] is match.projection:
+                yield match
+            else:
+                reason = (
+                    "Another client record matches this article by ID"
+                    if len(owners) == 1
+                    else "Multiple client records target this title"
+                )
+                yield Match(match.projection, match.page, reason)

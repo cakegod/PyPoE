@@ -141,3 +141,49 @@ def test_transfer_feedback_is_visible_during_protected_write():
             assert "Test interrupted transfer" in screen_text(app)
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("mode", ["unicode", "ascii"])
+def test_topic_badges_match_home_in_wiki_tools(monkeypatch, mode):
+    from rich.cells import cell_len
+
+    from PyPoE.tui.chrome import RESOURCE_COLORS
+
+    monkeypatch.setenv("PYPOE_ICONS", mode)
+    assert all(cell_len(icon(key)) == 1 for key in ICONS)
+
+    def check(widget, index, kind, title):
+        line = widget.render_line(index)
+        column = line.text.index(title)
+        assert line.text[column - 4 : column] == f" {icon(kind)}  "
+        for text in (title, f" {icon(kind)} "):
+            segment = next(s for s in line if text in s.text)
+            assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS[kind]
+        return column
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(48, 14)) as pilot:
+            column = check(app.home, 1, "gem", "Gems")
+            assert check(app.home, 2, "item", "Base items") == column
+            await pilot.press("f4", *"wiki tools", "enter")
+            actions = app.screen.actions
+            assert actions.render_line(1).text.index("changes") == column
+            await pilot.press("enter")
+            for i, (kind, label) in enumerate(
+                [
+                    ("gem", "Gems"),
+                    ("item", "Base items"),
+                    ("mod", "Modifiers"),
+                    ("passive", "Passive skills"),
+                    ("area", "Areas"),
+                    ("ascendancy", "Ascendancies"),
+                ]
+            ):
+                assert check(app.screen.actions, i, kind, label) == column
+            await pilot.press("escape", "down", "enter")
+            assert check(app.screen.actions, 0, "gem", "Gems") == column
+            await pilot.press("escape", *"compare gem")
+            assert check(app.screen.actions, 0, "gem", "Compare gems") == column
+
+    asyncio.run(exercise())

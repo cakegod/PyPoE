@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
+from PyPoE.tui.chrome import topic_kind
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
 from PyPoE.wiki.poe2.publishing.release.review import Review
@@ -40,6 +41,7 @@ def copy_label(path: Path) -> str:
 
 
 class WikiCopies(Choices):
+    kind = "copies"
     heading = "Offline wiki copies"
     prompt = "Filter downloads and imports"
     help_text = (
@@ -183,6 +185,7 @@ class WikiCopies(Choices):
 
 
 class History(Choices):
+    kind = "history"
     heading = "Review history"
     prompt = "Filter by topic, version or date"
     help_text = (
@@ -202,6 +205,7 @@ class History(Choices):
 
     def scan(self) -> None:
         self.files.clear()
+        self.kinds: dict[str, str] = {}
         self.rows = []
         for report in sorted(self.root.glob("*/*/report.json"), reverse=True):
             folder = report.parent
@@ -229,17 +233,25 @@ class History(Choices):
             label = f"{', '.join(topics)} · {build} · {when} · {source}"
             if not record.get("completed"):
                 label += " · incomplete"
+            kind = next(
+                (topic_kind(k) for k, v in TOPICS.items() if topics == [v] and k != "todo"),
+                self.kind,
+            )
             if not self.topic:
-                self.add(folder, None, label)
+                self.add(folder, None, label, kind)
             for path in sorted(folder.glob("reviewed*.jsonl"), reverse=True):
                 if path.is_file() and not path.is_symlink():
                     suffix = path.stem.removeprefix("reviewed").strip("-") or "1"
-                    self.add(folder, path, f"  Saved review {suffix} · {label}")
+                    self.add(folder, path, f"Saved review {suffix} · {label}", kind)
         self.refresh_choices()
 
-    def add(self, folder: Path, path: Path | None, label: str) -> None:
+    def choice_kind(self, key: str) -> str:
+        return self.kinds.get(key, super().choice_kind(key))
+
+    def add(self, folder: Path, path: Path | None, label: str, kind: str) -> None:
         key = str(len(self.files))
         self.files[key] = folder, path
+        self.kinds[key] = kind
         self.rows.append((key, label, "comparison" if path is None else "selection"))
 
     def refresh_choices(self) -> None:

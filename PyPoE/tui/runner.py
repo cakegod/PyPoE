@@ -5,6 +5,7 @@ import json
 import math
 import os
 import secrets
+import signal
 import sys
 from collections.abc import Callable
 from contextlib import suppress
@@ -102,6 +103,20 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
     return bytes(data) + pending[: limit + 1 - len(data)]
 
 
+# An explicit stop of a resumable job differs from incidental cancellation
+# (e.g. shutting down the app), which must still wait for durable writes.
+_STOP = object()
+
+
+def stop_progress(task: asyncio.Task[object]) -> None:
+    def stop() -> None:
+        if not task.done() and not task.cancelling():
+            task.cancel(_STOP)
+
+    # Let even a just-created task enter its try/finally before cancelling it.
+    asyncio.get_running_loop().call_soon(stop)
+
+
 async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     environment = _RUNTIME_PATHS
@@ -151,10 +166,18 @@ async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...
     try:
         async with asyncio.timeout(None if durable else 30):
             status, stdout, stderr = await asyncio.shield(done)
-    except (OSError, asyncio.CancelledError):
-        # A writer may have an unpublished .part file. Let the CLI finish its
-        # atomic write or clean up on failure before reporting cancellation.
-        if not durable:
+    except (OSError, asyncio.CancelledError) as exc:
+        if isinstance(exc, asyncio.CancelledError) and exc.args == (_STOP,):
+            # Give the CLI time to close reports, roll back SQLite transactions
+            # and clean up staged files. Never wait indefinitely on a stuck read.
+            if os.name == "posix":
+                with suppress(ProcessLookupError):
+                    process.send_signal(signal.SIGINT)
+                await asyncio.wait([done], timeout=2)
+            if process.returncode is None:
+                with suppress(ProcessLookupError):
+                    process.kill()
+        elif not durable:
             with suppress(ProcessLookupError):
                 process.kill()
         await asyncio.gather(done, process.wait(), return_exceptions=True)

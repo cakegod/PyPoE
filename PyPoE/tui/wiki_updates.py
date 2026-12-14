@@ -19,6 +19,7 @@ from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topi
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
@@ -217,7 +218,7 @@ class WikiTask(Screen[None]):
     WikiTask #info { max-height: 3; }
     """
     help_text = (
-        "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
+        "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task. Esc stops it. Completed cache batches are kept.\n\n"
         "Live reads current English pages over the internet; it requires no login. Optional Reader login uses PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher limits if granted. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Smart uses Cargo and the live item index. Quick looks up game titles only and may miss renamed or duplicate articles. Exhaustive checks every item article. Publishing always rechecks all identities.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
@@ -367,11 +368,7 @@ class WikiTask(Screen[None]):
                 )
             message = "Creates a new folder. No wiki access."
         else:
-            self.info.update(
-                "Live PoE2Wiki · English · No wiki edits"
-                if self.live
-                else "English · Local reports · No wiki edits"
-            )
+            self.info.update("English · Local reports · No wiki edits")
             if not self.app.session.offline:
                 rows.append(
                     field(
@@ -447,7 +444,7 @@ class WikiTask(Screen[None]):
                     )
                 )
             message = (
-                "Local reports · Internet required"
+                "Live PoE2Wiki · Internet required"
                 if self.live
                 else "A partial copy may show missing pages."
             )
@@ -614,6 +611,9 @@ class WikiTask(Screen[None]):
     def action_back(self) -> None:
         if not self.busy:
             self.dismiss()
+        elif self.app.write_task:
+            self.keys.update("Stopping…")
+            stop_progress(self.app.write_task)
 
     def request(self) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
@@ -680,12 +680,13 @@ class WikiTask(Screen[None]):
             self.app.session.reports = self.output
         self.busy = self.actions.disabled = True
         self.status.remove_class("error")
-        self.keys.update("Saving local files. No wiki edits.")
+        self.keys.update("Esc Stop  No wiki edits")
         self.app.write_task = asyncio.create_task(self.execute(request))
 
     async def execute(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
         verb = "Saving" if self.export else "Comparing"
         message, failed = "Interrupted. Check the destination.", True
+        stopped = False
         try:
             with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
                 result = await self.app.runner(request.argv, durable=True)
@@ -712,6 +713,13 @@ class WikiTask(Screen[None]):
                 self.app.push_screen(
                     ReviewScreen(review, result.returncode, error, preview=request)
                 )
+        except asyncio.CancelledError:
+            message = "Comparison stopped. No wiki edits."
+            if self.export:
+                message = f"Export stopped. Check for partial drafts in {request.directory}"
+                if not self.custom_folder:
+                    self.output = self.new_folder()
+            stopped = True
         except (OSError, RuntimeError, ValueError) as exc:
             message, failed = str(exc) or "The command timed out.", True
         finally:
@@ -719,4 +727,6 @@ class WikiTask(Screen[None]):
             self.busy = False
             self.app.write_task = None
             self.refresh_mode()
-            self.status.show(plain_text(message), "error" if failed else "success")
+            self.status.show(
+                plain_text(message), "warning" if stopped else "error" if failed else "success"
+            )

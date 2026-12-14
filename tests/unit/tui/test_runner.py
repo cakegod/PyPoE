@@ -182,3 +182,35 @@ def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypat
     assert not asyncio.run(runner.run_cli(args))
     assert asyncio.run(runner.run_cli((*args, "--login-reader")))
     assert not asyncio.run(runner.run_cli(("find-test", "--login-reader")))
+
+
+def test_explicit_stop_reaps_unresponsive_durable_preview(monkeypatch, tmp_path):
+    spawn = asyncio.create_subprocess_exec
+    ready = tmp_path / "ready"
+    children = []
+    program = """
+import signal, sys, time
+from pathlib import Path
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+Path(sys.argv[1]).touch()
+time.sleep(30)
+"""
+
+    async def child(*args, **kwargs):
+        process = await spawn(sys.executable, "-c", program, str(ready), **kwargs)
+        children.append(process)
+        return process
+
+    async def exercise():
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+        job = asyncio.create_task(runner.run_cli(("release", "preview", "--live"), durable=True))
+        async with asyncio.timeout(5):
+            while not ready.exists():
+                await asyncio.sleep(0.01)
+        runner.stop_progress(job)
+        runner.stop_progress(job)
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(job, timeout=5)
+        assert children[0].returncode is not None
+
+    asyncio.run(exercise())

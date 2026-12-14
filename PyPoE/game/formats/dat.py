@@ -926,30 +926,49 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     def _after_load(self, file_name: str, file: DatFile) -> None:
         """Register lazy column resolvers or resolve the cached rows immediately."""
-        reader = file.reader
-        if reader is None:
-            raise SpecificationError(
-                SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
-                f'No reader for "{file_name}"',
-            )
-        selected = self._relation_columns
-        included = None if selected is None else selected.get(table_key(file_name), ())
-        for name, spec in reader.specification.fields.items():
-            if not spec.key and not spec.enum:
-                continue
-            if spec.key and included is not None and name not in included:
-                continue
-            index = reader.table_columns[name]["index"]
-            if self._defer_relations:
-                reader.deferred_relations[index] = partial(self._deferred_value, file_name, spec)
-                continue
-            target = self._target(file_name, spec)
-            if target is None:
-                continue
-            for row in reader:
-                try:
-                    row[index] = self._resolve(row[index], spec, target)
-                except SpecificationError as exc:
-                    raise SpecificationError(
-                        exc.code, f"{file_name} row {row.rowid} column {name}: {exc.msg}"
-                    ) from exc
+        aliases = len(self._tables)
+        try:
+            reader = file.reader
+            if reader is None:
+                raise SpecificationError(
+                    SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
+                    f'No reader for "{file_name}"',
+                )
+            selected = self._relation_columns
+            included = None if selected is None else selected.get(table_key(file_name), ())
+            for name, spec in reader.specification.fields.items():
+                if not spec.key and not spec.enum:
+                    continue
+                if spec.key and included is not None and name not in included:
+                    continue
+                index = reader.table_columns[name]["index"]
+                if self._defer_relations:
+                    reader.deferred_relations[index] = partial(
+                        self._deferred_value, file_name, spec
+                    )
+                    continue
+                target = self._target(file_name, spec)
+                if target is None:
+                    continue
+                for row in reader:
+                    try:
+                        row[index] = self._resolve(row[index], spec, target)
+                    except SpecificationError as exc:
+                        raise SpecificationError(
+                            exc.code, f"{file_name} row {row.rowid} column {name}: {exc.msg}"
+                        ) from exc
+        except BaseException:
+            # The cache registered this file before resolving relations. A completed
+            # child may point back to it, so undo all files and aliases added since.
+            while len(self._tables) > aliases:
+                self._tables.popitem()
+            discarded = set()
+            while file_name in self.open_files:
+                _, entry = self.open_files.popitem()
+                discarded.add(id(entry.reader))
+            # A reentrant lookup can fill a cached miss without adding a key.
+            # Only a former miss can now reference one of the discarded readers.
+            for alias, table in self._tables.items():
+                if id(table) in discarded:
+                    self._tables[alias] = None
+            raise

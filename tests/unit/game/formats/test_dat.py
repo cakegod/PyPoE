@@ -395,9 +395,87 @@ def test_missing_foreign_key(rr_temp_dir, row, column, key_id, offset, deferred)
     rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
     field = rr.specification["Main.dat"].fields[column]
     field.key, field.key_id, field.key_offset = "Other.dat", key_id, offset
+    for name in ("Main.dat", "Main.dat", "Data/Main.dat"):
+        with pytest.raises(SpecificationError) as exc:
+            _ = rr[name][row][column]
+        assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+
+
+def test_failed_cycle_does_not_cache_back_references(tmp_path):
+    data = tmp_path / "Data"
+    data.mkdir()
+    (data / "A.dat").write_bytes(struct.pack("<III", 1, 0, 1) + dat.DAT_FILE_MAGIC_NUMBER)
+    for name in ("B.dat", "Stable.dat"):
+        (data / name).write_bytes(struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER)
+
+    late = Field("int", name="Late", key="B.dat")
+    spec = Specification(
+        1,
+        {
+            "A.dat": TableSpec([Field("int", name="First", key="B.dat"), late]),
+            "B.dat": TableSpec([Field("int", name="Back", key="A.dat")]),
+            "Stable.dat": TableSpec([Field("int", name="Value")]),
+        },
+    )
+    rr = dat.RelationalReader(
+        path_or_file_system=str(tmp_path), specification=spec, raise_error_on_missing_relation=True
+    )
+    stable = rr["Stable.dat"]
+    # B finishes before A's second key fails, but B points back to the unfinished A.
     with pytest.raises(SpecificationError) as exc:
-        _ = rr["Main.dat"][row][column]
+        rr.get_file("Data/A.dat")
     assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+    with pytest.raises(SpecificationError) as exc:
+        _ = rr["B.dat"]
+    assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+    assert set(rr.open_files) == {"Data/Stable.dat"}
+    assert rr["Stable.dat"] is rr.get_file("Data/Stable.dat").reader is stable
+
+    late.key_offset = 1
+    a, b = rr["A.dat"][0], rr["B.dat"][0]
+    assert a["First"] is a["Late"] is b
+    assert b["Back"] is a
+
+
+def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(tmp_path, monkeypatch):
+    data = tmp_path / "Data"
+    data.mkdir()
+    zero = struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER
+    (data / "Warm.dat").write_bytes(zero)
+    (data / "A.dat").write_bytes(struct.pack("<II", 1, 1) + dat.DAT_FILE_MAGIC_NUMBER)
+    (data / "Tail.dat").write_bytes(zero)
+    spec = Specification(
+        1,
+        {
+            "Warm.dat": TableSpec([Field("int", name="Maybe", key="B.dat")]),
+            "B.dat": TableSpec([Field("int", name="Back", key="A.dat")]),
+            "A.dat": TableSpec([Field("int", name="Later", key="Tail.dat")]),
+            "Tail.dat": TableSpec([Field("int", name="Value")]),
+        },
+    )
+    rr = dat.RelationalReader(path_or_file_system=str(tmp_path), specification=spec)
+    with pytest.warns(SpecificationWarning, match="Missing table B"):
+        _ = rr["Warm.dat"]
+
+    (data / "B.dat").write_bytes(zero)
+    read = rr.file_system.get_file
+
+    def read_with_back_reference(path):
+        if path == "Data/Tail.dat":
+            _ = rr["B.dat"]
+        return read(path)
+
+    monkeypatch.setattr(rr.file_system, "get_file", read_with_back_reference)
+    rr.raise_error_on_missing_relation = True
+    with pytest.raises(SpecificationError) as exc:
+        _ = rr["A.dat"]
+    assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+
+    (data / "A.dat").write_bytes(zero)
+    a, b = rr["A.dat"], rr["B.dat"]
+    assert a[0]["Later"] is rr["Tail.dat"][0]
+    assert b[0]["Back"] is a[0]
+    assert rr.get_file("Data/B.dat").reader is b
 
 
 def test_non_unique_key_index_is_built_when_needed(rr_temp_dir):

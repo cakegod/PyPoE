@@ -11,6 +11,7 @@ from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import topic_kind
 from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
 from PyPoE.wiki.poe2.publishing.release.review import Review
 
@@ -48,7 +49,7 @@ class WikiCopies(Choices):
         "A copy contains English PoE2Wiki page text and revision numbers, not game data. "
         "Use it for repeated comparisons without a connection. It cannot be published from.\n\n"
         "Download reads public pages without a login. Import copies a PyPoE wiki audit file "
-        "(.jsonl or .jsonl.gz) and checks it offline. Neither operation edits the wiki. "
+        "(.jsonl or .jsonl.gz) and checks it offline. Esc stops either operation. Neither operation edits the wiki. "
         "Imported files may omit pages; a missing page in a copy might exist online.\n\n"
         "Copies are kept in wiki-copies/ in the launch folder. To download on another computer, "
         "run pypoe wiki audit --live --output-dir audit and transfer audit/pages.jsonl.gz."
@@ -112,7 +113,10 @@ class WikiCopies(Choices):
         self.render_choices(rows, "Choose a copy" if self.files else "No copies saved yet")
 
     def action_back(self) -> None:
-        if self.confirm and not self.search.display and not self.app.write_task:
+        if self.actions.disabled and self.app.write_task:
+            self.keys.update("Stopping…")
+            stop_progress(self.app.write_task)
+        elif self.confirm and not self.search.display and not self.app.write_task:
             self.confirm = False
             self.refresh_choices()
         else:
@@ -151,7 +155,7 @@ class WikiCopies(Choices):
         self.confirm = False
         self.actions.disabled = True
         self.status.remove_class("error")
-        self.keys.update("Please wait. No wiki edits.")
+        self.keys.update("Esc Stop  No wiki edits")
         self.app.write_task = asyncio.create_task(self.capture(path))
 
     async def capture(self, path: Path | None) -> None:
@@ -174,6 +178,10 @@ class WikiCopies(Choices):
                     _literal(result.stderr) or "No pages saved. Check the source and try again."
                 )
             self.status.show("Copy saved. Choose it to use for comparisons.", "success")
+        except asyncio.CancelledError:
+            self.status.show(
+                "Import stopped." if path else "Download stopped. Cached batches kept.", "warning"
+            )
         except (ValueError, RuntimeError, OSError) as exc:
             self.problem(str(exc) or "Could not save this copy.")
         finally:

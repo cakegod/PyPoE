@@ -192,6 +192,10 @@ for the same topic.
   **Esc** to cancel. **F2** shows full paths.
 - **Play** starts the operation. Press **Enter** on that row or **F5** from
   the form. A comparison writes local reports, not public edits.
+- **Esc Stop** interrupts a comparison, draft export, wiki download or copy
+  import. Wait for the controls to return before restarting. Completed wiki
+  cache batches are kept. Interrupted reports and draft folders may be partial.
+  This shortcut does not interrupt a confirmed publication.
 
 ## Search and save
 

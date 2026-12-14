@@ -695,3 +695,50 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             assert not calls
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("operation", ["live", "offline", "draft", "download", "import"])
+def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, operation):
+    app, calls = editor
+    app.session.offline = operation == "offline"
+    stopped = []
+
+    async def slow(argv, *, durable=False):
+        calls.append(argv)
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.append(argv)
+
+    app.runner = slow
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            path = tmp_path / "pages.jsonl"
+            path.touch()
+            if operation in ("download", "import"):
+                await pilot.press("f4", *"copies", "enter")
+                form = app.screen
+                form.start(path if operation == "import" else None)
+            else:
+                if operation == "draft":
+                    await pilot.press("f4", *"wiki", "enter", "down", "enter", "enter")
+                    form = app.screen
+                else:
+                    form = await open_preview(app, pilot)
+                    if operation == "offline":
+                        form.set_copy(path)
+                await pilot.press("f5")
+            await pilot.pause()
+            assert app.write_task and form.actions.disabled and "Esc Stop" in str(form.keys.content)
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is form and not app.write_task and not form.actions.disabled
+            assert "stopped" in str(form.status.content) and not form.status.has_class("working")
+            assert form.status.has_class("warning")
+            assert len(stopped) == 1 and stopped == calls
+            if operation == "live":
+                await pilot.press("f5", "escape")
+                assert not app.write_task and len(stopped) == 2
+
+    asyncio.run(exercise())

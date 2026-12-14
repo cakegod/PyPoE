@@ -83,6 +83,19 @@ def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
     return result
 
 
+def _ids(rows):
+    return [game_id(row) for row in rows]
+
+
+def _stat_text(builder, row, stats, source="stat_descriptions.csd"):
+    """Translate the complete value list, including any values beyond the indexed stats."""
+    return builder._format_tr(
+        builder.tc[source].get_translation(
+            stats, [int(v) for v in row["StatValues"]], full_result=True
+        )
+    )
+
+
 class MinimapIconsParser(parser.BaseParser):
     _MINIMAP_ICONS_COLUMN_MAP = (Column("Id", "id"),)
 
@@ -259,9 +272,9 @@ class DelveParser(parser.BaseParser):
 
     _DELVE_CRAFTING_MODIFIERS_COLUMN_MAP = (
         Column("BaseItemTypesKey", "base_item_id", game_id),
-        Column("AddedModsKeys", "added_modifier_ids", lambda v: [game_id(r) for r in v]),
-        Column("ForcedAddModsKeys", "forced_modifier_ids", lambda v: [game_id(r) for r in v]),
-        Column("SellPrice_ModsKeys", "sell_price_modifier_ids", lambda v: [game_id(r) for r in v]),
+        Column("AddedModsKeys", "added_modifier_ids", _ids),
+        Column("ForcedAddModsKeys", "forced_modifier_ids", _ids),
+        Column("SellPrice_ModsKeys", "sell_price_modifier_ids", _ids),
         Column(
             "ForbiddenDelveCraftingTagsKeys",
             "forbidden_tags",
@@ -386,8 +399,8 @@ class HarvestParser(parser.BaseParser):
 class HeistParser(parser.BaseParser):
     _HEIST_AREAS_COLUMN_MAP = (
         Column("Id", "id"),
-        Column("WorldAreasKeys", "area_ids", lambda v: [game_id(r) for r in v], when=bool),
-        Column("HeistJobsKeys", "job_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("WorldAreasKeys", "area_ids", _ids, when=bool),
+        Column("HeistJobsKeys", "job_ids", _ids, when=bool),
         Column("Contract_BaseItemTypesKey", "contract_id", game_id),
         Column("Blueprint_BaseItemTypesKey", "blueprint_id", game_id),
         Column("ClientStringsKey", "reward_text", text_of),
@@ -419,7 +432,7 @@ class HeistParser(parser.BaseParser):
             data["heist_npcs"].append(row_data)
             mid = game_id(row["MonsterVarietiesKey"])
 
-            skills = [game_id(r) for r in row["SkillLevel_HeistJobsKeys"]]
+            skills = _ids(row["SkillLevel_HeistJobsKeys"])
             for i, job_id in enumerate(skills):
                 skill_data = {
                     "npc_id": mid,
@@ -428,22 +441,14 @@ class HeistParser(parser.BaseParser):
                 }
                 data["heist_npc_skills"].append(skill_data)
 
+            # StatValues2 might be for Ruthless; export the ordinary values here.
             stats = [game_id(r["StatsKey"]) for r in row["HeistNPCStatsKeys"]]
             for i, stat_id in enumerate(stats):
-                stat_data = {
-                    "npc_id": mid,
-                    "stat_id": stat_id,
-                    "value": row["StatValues"][i],
-                    # StatValues2 might be for Ruthless
-                }
-                data["heist_npc_stats"].append(stat_data)
-
-            if stats:
-                row_data["stat_text"] = self._format_tr(
-                    self.tc["stat_descriptions.csd"].get_translation(
-                        stats, [int(v) for v in row["StatValues"]], full_result=True
-                    )
+                data["heist_npc_stats"].append(
+                    {"npc_id": mid, "stat_id": stat_id, "value": row["StatValues"][i]}
                 )
+            if stats:
+                row_data["stat_text"] = _stat_text(self, row, stats)
 
         return _lua_modules(data, "Heist")
 
@@ -472,7 +477,7 @@ class PantheonParser(parser.BaseParser):
                 continue
             data["pantheon"].append(project(row, self._PANTHEON_COLUMN_MAP))
             for i in range(1, 5):
-                stats = [game_id(v) for v in row["Effect%s_StatsKeys" % i]]
+                stats = _ids(row["Effect%s_StatsKeys" % i])
                 if not stats:
                     continue
                 values = row["Effect%s_Values" % i]
@@ -604,7 +609,7 @@ class CraftingBenchParser(parser.BaseParser):
         Column("RequiredLevel", "required_level", when=positive),
         Column("Name", "name", when=bool),
         Column("ItemClasses", "item_classes", lambda v: [r["Name"] for r in v], when=bool),
-        Column("ItemClasses", "item_classes_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("ItemClasses", "item_classes_ids", _ids, when=bool),
         Column("Links", "links", when=positive),
         Column("SocketColours", "socket_colours", when=bool),
         Column("Sockets", "sockets", when=positive),
@@ -695,16 +700,12 @@ class MonsterPackParser(parser.BaseParser):
             if pack["PackLeader2"]:
                 leader: list[str] = markup_to_wiki(pack["PackLeader2"]).splitlines()
 
-                first = True
-                for i, line in enumerate(leader):
-                    if first:
-                        first = False
-                    elif "Pack Leader" in line:
-                        pass
-                    elif line.startswith("{{c|white|"):
-                        leader[i] = f"* {line}"
-                    elif line:
-                        leader[i] = f"** {line}"
+                for i in range(1, len(leader)):
+                    line = leader[i]
+                    if line and "Pack Leader" not in line:
+                        bullet = "*" if line.startswith("{{c|white|") else "**"
+                        leader[i] = f"{bullet} {line}"
+                if leader:
                     data["leader"] = "\n".join(leader)
 
             if pack["Mod"]:
@@ -712,7 +713,7 @@ class MonsterPackParser(parser.BaseParser):
 
             monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack")[pack]
             if monster_packs:
-                data["monster_pack_ids"] = [game_id(m) for m in monster_packs]
+                data["monster_pack_ids"] = _ids(monster_packs)
 
             necro_data[game_id(pack)] = data
 
@@ -751,7 +752,7 @@ class MercenariesParser(parser.BaseParser):
         Column("Skills2", "secondary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
         Column("Skills3Count", "tertiary_skill_count", when=positive),
         Column("Skills3", "tertiary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
-        Column("Tags", "tags", lambda v: [game_id(r) for r in v], when=bool),
+        Column("Tags", "tags", _ids, when=bool),
         Column("Name", "name"),
         Column("IsInfamous", "is_infamous", lambda v: v, when=bool),
         Column(
@@ -760,7 +761,7 @@ class MercenariesParser(parser.BaseParser):
             lambda v: [game_id(r["ItemClass"]) for r in v],
             when=bool,
         ),
-        Column("ExtraStats", "build_stat_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("ExtraStats", "build_stat_ids", _ids, when=bool),
     )
 
     _MERCENARY_BUILD_EXTRA_STATS_COLUMN_MAP = (
@@ -775,7 +776,7 @@ class MercenariesParser(parser.BaseParser):
     _MERCENARY_SKILLS_COLUMN_MAP = (
         Column("GrantedEffect", "skill_id", game_id),
         Column("SupportCount", "support_count", game_id),
-        Column("PossibleSupports", "support_ids", lambda v: [game_id(r) for r in v], when=bool),
+        Column("PossibleSupports", "support_ids", _ids, when=bool),
         Column("Name", "name"),
         Column("Description", "description"),
         Column("SkillFamily", "family", game_id, when=bool),
@@ -789,6 +790,15 @@ class MercenariesParser(parser.BaseParser):
         Column("GemIcon", "icon", lambda v: posixpath.basename(v.replace(".dds", "")), when=bool),
         Column("Tier", "tier"),
     )
+
+    def _write_icon(self, parsed_args, row, fields, column, filename_template):
+        """Read the artwork before converting the icon with the original %s template."""
+        if parsed_args.store_images and row[column]:
+            self._write_dds(
+                data=self.file_system.get_file(row[column]),
+                out_path=os.path.join(self._img_path, filename_template % fields["icon"]),
+                parsed_args=parsed_args,
+            )
 
     def main(self, parsed_args):
         self._image_init(parsed_args)
@@ -815,47 +825,23 @@ class MercenariesParser(parser.BaseParser):
             data["skills"].append(row_data)
             row_data["id"] = row.rowid
 
-            if parsed_args.store_images:
-                if row["HouseIcon"]:
-                    self._write_dds(
-                        data=self.file_system.get_file(row["HouseIcon"]),
-                        out_path=os.path.join(
-                            self._img_path,
-                            "%s mercenary skill icon.dds" % (row_data["icon"]),
-                        ),
-                        parsed_args=parsed_args,
-                    )
+            self._write_icon(parsed_args, row, row_data, "HouseIcon", "%s mercenary skill icon.dds")
 
         for row in self.rr["MercenarySupports.dat64"]:
             row_data = project(row, self._MERCENARY_SUPPORTS_COLUMN_MAP)
             data["supports"].append(row_data)
 
-            stats = [game_id(r) for r in row["Stats"]]
+            stats = _ids(row["Stats"])
             for i, stat_id in enumerate(stats):
-                stat_data = {
-                    "support_id": game_id(row),
-                    "stat_id": stat_id,
-                    "value": row["StatValues"][i],
-                }
-                data["support_stats"].append(stat_data)
-
+                data["support_stats"].append(
+                    {"support_id": game_id(row), "stat_id": stat_id, "value": row["StatValues"][i]}
+                )
             if stats:
-                row_data["stat_text"] = self._format_tr(
-                    self.tc["mercenary_support_stat_descriptions.csd"].get_translation(
-                        stats, [int(v) for v in row["StatValues"]], full_result=True
-                    )
+                row_data["stat_text"] = _stat_text(
+                    self, row, stats, "mercenary_support_stat_descriptions.csd"
                 )
 
-            if parsed_args.store_images:
-                if row["GemIcon"]:
-                    self._write_dds(
-                        data=self.file_system.get_file(row["GemIcon"]),
-                        out_path=os.path.join(
-                            self._img_path,
-                            "%s mercenary support icon.dds" % (row_data["icon"]),
-                        ),
-                        parsed_args=parsed_args,
-                    )
+            self._write_icon(parsed_args, row, row_data, "GemIcon", "%s mercenary support icon.dds")
 
         return _lua_modules(
             data,

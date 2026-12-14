@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from functools import partial
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -254,8 +255,10 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli(*args, "Prism")
     assert result.returncode == 0, result.stderr
-    local = {"data_dir": prism_client, "language": "English", "patch": DEFAULT_BUILD.value}
-    assert exporter_cli(*gem_export("Prism", **local).argv) == result
+    export = partial(
+        gem_export, data_dir=prism_client, language="English", patch=DEFAULT_BUILD.value
+    )
+    assert exporter_cli(*export("Prism").argv) == result
     pages = _pages(result.stdout)
     assert set(pages) == {"PrismHot", "PrismCold"}
 
@@ -304,13 +307,11 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         assert selected.returncode == 0, selected.stderr
         assert _pages(selected.stdout) == expected
         request = (
-            gem_export(gem_id=BASE_ID, effect="HotPrismPlayer", **local)
-            if query == BASE_ID
-            else gem_export(query, **local)
+            export(gem_id=BASE_ID, effect="HotPrismPlayer") if query == BASE_ID else export(query)
         )
         assert exporter_cli(*request.argv) == selected
 
-    wrong = exporter_cli(*gem_export("Prism", effect="PrismHot", **local).argv)
+    wrong = exporter_cli(*export("Prism", effect="PrismHot").argv)
     assert wrong.returncode == 1 and not wrong.stdout and "PrismHot" in wrong.stderr
 
 

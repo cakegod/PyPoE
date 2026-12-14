@@ -526,18 +526,17 @@ def test_french_labels_and_paths_round_trip_exactly(
     folder = tmp_path / f"Jeu{space}local"
     folder.mkdir()
     root = local_discovery_source.rename(folder / local_discovery_source.name)
-    source = {"data_dir": root, "language": "French"}
     for kind, name, find, draft in (
         ("item", item, item_find, item_export),
         ("gem", gem, gem_find, gem_export),
     ):
-        query = find(name, **source)
+        query = find(name, data_dir=root, language="French")
         assert query.argv[-1] == name and str(root) in query.argv
         assert exporter_cli(*query.argv) == (0, name + "\n", "")
         raw = exporter_cli(kind, "export", name, "--language", "French", "--data-dir", root)
         assert raw.returncode == 0 and name in raw.stdout
-        assert exporter_cli(*draft(name, **source).argv) == raw
-    inspected = asyncio.run(run_cli(gem_inspect(gem, **source).argv))
+        assert exporter_cli(*draft(name, data_dir=root, language="French").argv) == raw
+    inspected = asyncio.run(run_cli(gem_inspect(gem, data_dir=root, language="French").argv))
     assert inspected.returncode == 0 and not inspected.stderr
     tables = json.loads(inspected.stdout)["source"]["tables"]
     assert tables["BaseItemTypes.dat64"][0]["fields"]["Name"] == gem

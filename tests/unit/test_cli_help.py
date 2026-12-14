@@ -20,8 +20,11 @@ REPO = Path(__file__).resolve().parents[2]
 def _guide_commands():
     cases = []
     for guide in sorted((REPO / "docs" / "guides").glob("*.md")):
-        for number, line in enumerate(guide.read_text(encoding="utf-8").splitlines(), start=1):
+        lines = enumerate(guide.read_text(encoding="utf-8").splitlines(), start=1)
+        for number, line in lines:
             if line.startswith("pypoe "):
+                while line.endswith("\\"):
+                    line = line[:-1] + next(lines)[1]
                 cases.append(pytest.param(line, id=f"{guide.name}:{number}"))
     assert cases, "No pypoe examples found in docs/guides"
     return cases

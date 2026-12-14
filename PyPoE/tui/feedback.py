@@ -53,6 +53,11 @@ ICONS = {
     "changed": "\U000f018a",
     "new": "\U000f0415",
     "live": "\U000f0552",
+    "open": "\U000f0142",
+    "edit": "\U000f03eb",
+    "on": "\U000f0521",
+    "off": "\U000f0522",
+    "run": "\U000f040c",
     "switch": "\U000f04e1",
 }
 

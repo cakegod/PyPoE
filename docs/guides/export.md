@@ -180,6 +180,19 @@ report, including a partial export. This works offline without a wiki preview.
 To [compare against the wiki](release.md#review-a-release), choose **Compare with wiki**
 for the same topic.
 
+![Comparison options with the live source selected](tui-comparison.png)
+
+- **Radio buttons** mark the selected source. **Enter** on Offline copy
+  opens the copy picker; **Esc** returns without changing the source.
+- **Chevrons** open another screen. Choose **Scope** to use a saved review.
+  Select that row again to clear the review and compare the entire topic.
+- **Switches** show On or Off. Press **Space** or **Enter** on Include new
+  pages to change it without starting the comparison.
+- **Pencils** open a text field. Press **Enter** to accept the path, or
+  **Esc** to cancel. **F2** shows full paths.
+- **Play** starts the operation. Press **Enter** on that row or **F5** from
+  the form. A comparison writes local reports, not public edits.
+
 ## Search and save
 
 Try the included unique items without a game install or wiki login.

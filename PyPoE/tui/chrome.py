@@ -71,6 +71,10 @@ ACTION_COLORS = {
     ),
     "live": "#ff8585",
     "pending": "#acb8ca",
+    "on": "#7bd88f",
+    "off": "#acb8ca",
+    "edit": "#f5cb78",
+    "run": "#7bd88f",
     "active": "#7bd88f",
     "new": "#7bd88f",
     "success": "#7bd88f",
@@ -102,7 +106,7 @@ class NavigationLabel(Padding):
 
 
 def navigation_label(
-    key: str, label: str, hint: str = "", *, warning: bool = False
+    key: str, label: str, hint: str = "", *, warning: bool = False, link: bool = False
 ) -> NavigationLabel:
     color = RESOURCE_COLORS.get(key, ACTION_COLORS.get(key, "#89bcff"))
     # Let the row own its background and the foreground of ordinary actions.
@@ -111,7 +115,11 @@ def navigation_label(
     hint_style = "#f2c866" if warning else "#939faf"
     return NavigationLabel(
         Content.assemble((f" {icon(key)} ", f"bold {color}")),
-        Content.assemble((label, label_style), (hint, f"not bold {hint_style}")),
+        Content.assemble(
+            (label, label_style),
+            (hint, f"not bold {hint_style}"),
+            (f"  {icon('open')}" if link else "", "bold #80def0"),
+        ),
     )
 
 

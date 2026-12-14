@@ -15,7 +15,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import HeaderLine, navigation_label, topic_kind
+from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
@@ -67,6 +67,10 @@ class WikiUpdates(Choices):
         if action in ("compare", "draft") and topic:
             return topic_kind(topic)
         return {"advanced": "settings", "modules": "module"}.get(action, action)
+
+    def choice_label(self, key: str, label: str) -> NavigationLabel:
+        name, sep, hint = plain_text(label).partition(" · ")
+        return navigation_label(self.choice_kind(key), name, sep + hint, link=True)
 
     def refresh_choices(self) -> None:
         source = self.app.session.source
@@ -205,6 +209,7 @@ class WikiTask(Screen[None]):
         ("f2", "source_details", "Details"),
         ("f3", "data", "Game data"),
         ("f5", "start", "Run"),
+        ("space", "toggle_new_pages", "Toggle"),
     ]
     DEFAULT_CSS = """
     WikiTask #status { height: auto; max-height: 3; }
@@ -212,7 +217,7 @@ class WikiTask(Screen[None]):
     WikiTask #info { max-height: 3; }
     """
     help_text = (
-        "Use ↑↓ and Enter to change a setting. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
+        "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task.\n\n"
         "Live reads current English pages over the internet; it requires no login. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
         "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
@@ -248,9 +253,8 @@ class WikiTask(Screen[None]):
         self.live = (
             not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
         )
-        self.header = HeaderLine(
-            ("Save " if self.export else "Compare ") + self.topic_label, topic_kind(self.topic)
-        )
+        self.title_text = ("Save " if self.export else "Compare ") + self.topic_label
+        self.header = HeaderLine(self.title_text, topic_kind(self.topic))
         yield self.header
         self.info = Static(id="info", markup=False)
         yield self.info
@@ -276,7 +280,13 @@ class WikiTask(Screen[None]):
         self.refresh_mode("live" if self.live else "run")
 
     def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 19, "compact")
+        compact = event.size.height < 19
+        self.set_class(compact, "compact")
+        if hasattr(self, "form_rows") and compact != self.compact_rows:
+            row = self.actions.highlighted_option
+            self.render_rows(row.id if row and row.id else "run")
+        self.keys.styles.height = 2 if event.size.width < 82 else 1
+        self.update_header()
 
     @property
     def language(self) -> str:
@@ -317,52 +327,94 @@ class WikiTask(Screen[None]):
         lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
         self.app.push_screen(Pages("Task details", "\n".join(lines)))
 
+    def update_header(self) -> None:
+        context = f"PoE {self.source.game} · {self.source.build or 'F3 Data'}"
+        self.header.context.update(context)
+        # Preserve the title gutter and source; the options heading already
+        # names the operation when a long title won't fit next to the build.
+        title = self.title_text
+        if len(title) + len(context) + 14 > self.size.width:
+            title = self.module or self.topic_label.capitalize()
+        self.header.query_one(".view", Static).update(
+            navigation_label(topic_kind(self.topic), title + " ")
+        )
+
     def refresh_mode(self, focus: str = "run") -> None:
         source = self.source
-        self.header.context.update(f"PoE {source.game} · {source.build or 'Game data: F3'}")
+        self.update_header()
         self.status.remove_class("error")
-        rows = []
+        rows: list[Option | None] = []
+        self.enter_hints: dict[str, str] = {}
         verb = "Save drafts" if self.export else "Compare"
+
+        def field(
+            key: str, kind: str, name: str, value: str, action: str, *, link: bool = False
+        ) -> Option:
+            self.enter_hints[key] = action
+            return Option(
+                navigation_label(kind, name.ljust(20), plain_text(value), link=link), id=key
+            )
+
         if self.export:
             self.info.update(f"Local files only · {self.language} · {FORMATS[self.formats[0]]}")
             if len(self.formats) > 1:
-                rows.append(("format", f"Format: {FORMATS[self.formats[0]]} · Enter to switch"))
+                rows.append(
+                    field("format", "switch", "Format", FORMATS[self.formats[0]], "Cycle format")
+                )
             message = "Creates a new folder. No wiki access."
         else:
             self.info.update("English · Local reports · No wiki edits")
             if not self.app.session.offline:
                 rows.append(
-                    (
+                    field(
                         "live",
-                        "Live PoE2Wiki · Internet, no login",
+                        "active" if self.live else "pending",
+                        "Live PoE2Wiki",
+                        "Selected" if self.live else "Use live pages",
+                        "Use live pages",
                     )
                 )
-            copy = copy_label(self.snapshot) if self.snapshot else "Choose or import…"
+            offline = not self.live and self.snapshot is not None
             rows.append(
-                (
+                field(
                     "copy",
-                    "Offline copy: " + copy,
+                    "active" if offline else "pending",
+                    "Offline copy",
+                    "Selected" if offline else "Choose copy",
+                    "Change copy" if offline else "Choose copy",
+                    link=True,
                 )
             )
+            if self.articles or self.topic == "data":
+                rows.append(None)
             if self.articles:
                 rows.append(
-                    (
+                    field(
                         "scope",
-                        "Scope: "
-                        + (
-                            "Saved review · Enter to clear"
-                            if self.reviewed
-                            else "Whole topic · Choose saved review…"
-                        ),
+                        "scope" if not self.reviewed else "back",
+                        "Scope",
+                        "Saved review" if self.reviewed else "Whole topic",
+                        "Clear review" if self.reviewed else "Open reviews",
+                        link=not self.reviewed,
                     )
                 )
             if self.articles or self.topic == "data":
-                rows.append(("create", ("[x]" if self.create else "[ ]") + " Include new pages"))
+                rows.append(
+                    field(
+                        "create",
+                        "on" if self.create else "off",
+                        "Include new pages",
+                        "On" if self.create else "Off",
+                        "Toggle",
+                    )
+                )
             message = (
-                "Reads current pages over the internet."
+                "Reads live pages over the internet."
                 if self.live
                 else "A partial copy may show missing pages."
             )
+            if offline and self.snapshot:
+                message = f"{copy_label(self.snapshot)} · {message}"
             if not self.live and not self.snapshot:
                 focus = "copy"
                 message = (
@@ -370,20 +422,19 @@ class WikiTask(Screen[None]):
                     if self.app.session.offline
                     else "Choose a saved copy or download one."
                 )
-        rows.extend(
-            [
-                (
-                    "folder",
-                    ("New folder: " if self.export else "Reports: ")
-                    + (
-                        str(self.output)
-                        if len(str(self.output)) < 30
-                        else "…/" + self.output.name[-28:]
-                    ),
-                ),
-                ("run", verb + " · " + self.topic_label),
-            ]
+        path = str(self.output)
+        rows.append(
+            field(
+                "folder",
+                "edit",
+                "New folder" if self.export else "Reports folder",
+                path if len(path) < 30 else "…/" + self.output.name[-28:],
+                "Edit path",
+            )
         )
+        rows.append(None)
+        rows.append(Option(navigation_label("run", f"{verb} {self.topic_label}", "  F5"), id="run"))
+        self.enter_hints["run"] = verb
         if (
             not source.root
             or (source.game == 2 and not source.build)
@@ -392,27 +443,44 @@ class WikiTask(Screen[None]):
             message = (
                 f"Choose game version {self.required_build or 'and folder'} in Game data (F3)."
             )
-            rows.insert(0, ("data", "Choose game data…"))
+            rows.insert(0, field("data", "data", "Game data", "Set up", "Open setup", link=True))
             focus = "data"
         badge = "LOCAL" if self.export else "READ ONLY" if self.live else "OFFLINE"
         self.status.show(f"{badge} · {message}", "warning" if focus == "data" else "info")
-        kinds = {
-            "live": "active" if self.live else "pending",
-            "copy": "pending" if self.live else "active",
-            "run": topic_kind(self.topic),
-            "format": "switch",
-            "create": "new",
-        }
+        self.form_rows = rows
+        self.render_rows(focus)
+        self.actions.border_title = "Draft options" if self.export else "Comparison options"
+        self.actions.focus()
+        self.update_keys()
+
+    def render_rows(self, focus: str) -> None:
+        self.compact_rows = self.size.height < 19
+        # OptionList stores a divider on the preceding option. Rebuild wrappers
+        # rather than carrying a wide layout's dividers across a resize.
         self.actions.set_options(
             [
-                Option(navigation_label(kinds.get(key, key), plain_text(label)), id=key)
-                for key, label in rows
+                Option(row.prompt, id=row.id) if row else None
+                for row in self.form_rows
+                if row or not self.compact_rows
             ]
         )
         self.focus_setting(focus)
-        self.actions.border_title = "Settings · Enter to choose"
-        self.keys.update(f"F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
-        self.actions.focus()
+
+    def update_keys(self) -> None:
+        option = self.actions.highlighted_option
+        if self.busy or option is None or option.id not in self.enter_hints:
+            return
+        verb = "Save drafts" if self.export else "Compare"
+        hint = "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
+        self.keys.update(f"{hint}  F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
+
+    def on_option_list_option_highlighted(self) -> None:
+        self.update_keys()
+
+    def action_toggle_new_pages(self) -> None:
+        row = self.actions.highlighted_option
+        if not self.busy and row and row.id == "create":
+            self.actions.action_select()
 
     def focus_setting(self, key: str) -> None:
         self.actions.highlighted = next(

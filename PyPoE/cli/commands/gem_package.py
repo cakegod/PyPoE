@@ -20,14 +20,15 @@ from PyPoE.cli.cdn_filesystem import CdnFileSystem
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
-from PyPoE.support.diagnostics import console
+from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds
+from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gems.source import gem_name_matches, gem_variants, select_gem
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox, legacy_gem_draft
 from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
 
 
@@ -55,6 +56,11 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
     else:
         add_destination(parser, directory=True)
         add_read_language(parser)
+        parser.add_argument(
+            "--legacy",
+            action="store_true",
+            help="Use individual level fields for older wiki readers. Fixed-level skills require the compact reader.",
+        )
         parser.set_defaults(allow_download=False)
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
@@ -78,20 +84,56 @@ def build_gem_drafts(command: BuilderCommand, source, args: argparse.Namespace):
     return base, selected
 
 
-def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
+def _export_all(
+    context: DataContext, output: Path, digest: str, debug: bool, *, legacy: bool = False
+) -> int:
     from PyPoE.cli.release_inventory import build_inventory
 
     with new_directory(output) as folder:
         inventory = build_inventory(context, {"gems"}, folder, digest, debug)
         pages = inventory.pages["gems"]
+        withheld = []
+        level_warnings = []
         for index, page in enumerate(pages, 1):
+            text = page.text
+            review = bool(page.hold)
+            if legacy:
+                try:
+                    fields = article_fields(text)
+                    text = legacy_gem_draft(fields)
+                except ValueError as exc:
+                    withheld.append(
+                        {"name": page.title, "id": page.identity[1], "reason": str(exc)}
+                    )
+                    continue
+                if minimum := fields.get("gem_min_level"):
+                    review = True
+                    level_warnings.append(
+                        {"name": page.title, "id": page.identity[1], "gem_min_level": minimum}
+                    )
             # Display names repeat even when the underlying variants are distinct.
             name = page_filename(page.title, "Gem")[:55].rstrip(" .")
-            flag = " - review" if page.hold else ""
+            flag = " - review" if review else ""
             with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
-                file.write(page.text.rstrip() + "\n")
-    console(f"Saved {len(pages):,} gem drafts in {output}. Check gems.json before publishing.")
-    if inventory.failures or not pages:
+                file.write(text.rstrip() + "\n")
+        count = len(pages) - len(withheld)
+        if legacy:
+            path = folder / "gems.json"
+            audit = json.loads(path.read_bytes())
+            audit["legacy"] = {
+                "saved": count,
+                "withheld": withheld,
+                "ranges_starting_at_one": level_warnings,
+            }
+            path.write_text(
+                json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+    console(f"Saved {count:,} gem drafts in {output}. Check gems.json before publishing.")
+    if level_warnings:
+        console(
+            f"Review {len(level_warnings):,} ranges. The legacy reader always starts at level 1."
+        )
+    if inventory.failures or withheld or not pages:
         console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")
         return 1
     return 0
@@ -104,8 +146,9 @@ def export_gem_package(args: argparse.Namespace) -> int:
         raise ValueError(f"Gem output already exists: {output}")
     root, args.patch = gem_source(args)
     language = read_language(args)
+    legacy = getattr(args, "legacy", False)
     version = query = None
-    if not (output or args.data_dir or args.debug):
+    if not (output or args.data_dir or args.debug or legacy):
         query = gem_cache.query_key(args.gem, args.effect)
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
@@ -116,7 +159,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
     digest = pinned_index_sha256(root, args.patch)
     context = DataContext(str(root), language, args.patch)
     if getattr(args, "all", False):
-        return _export_all(context, output, digest, args.debug)
+        return _export_all(context, output, digest, args.debug, legacy=legacy)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
         workspace = TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent)
@@ -138,7 +181,15 @@ def export_gem_package(args: argparse.Namespace) -> int:
         source = command.open(".", args, context)
         base, selected = build_gem_drafts(command, source, args)
         if temp is None:
-            text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
+            drafts = (format_item_infobox(data).rstrip() for data in selected)
+            if legacy and any(data.get("gem_min_level") for data in selected):
+                console(
+                    "The legacy reader always starts at level 1. Check gem_min_level.",
+                    msg=Msg.warning,
+                )
+            text = "\n\n".join(
+                legacy_gem_draft(article_fields(draft)) if legacy else draft for draft in drafts
+            )
             if version and query:
                 gem_cache.store(root, version, {query: text})
             write_output(text, target, overwrite=False)

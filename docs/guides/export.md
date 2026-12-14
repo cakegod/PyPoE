@@ -142,7 +142,7 @@ paths in full. When several formats are available, press **F6** to switch betwee
 
 | PoE 2 topic | Files | CLI release topic |
 | --- | --- | --- |
-| Gems | Wikitext and gem audit | `gem` |
+| Gems | Compact or legacy wikitext and gem audit | `gem` |
 | Base items | Wikitext or Lua | `item` |
 | Modifiers | Wikitext or Lua | `mod` |
 | Passive skills | Wikitext or Lua | `passive` |
@@ -209,6 +209,10 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   public variant gets its own numbered file. Check drafts marked `review`
   against `gems.json`. If a variant fails, the command reports an error and
   leaves that gem's variants out. Other drafts are still available.
+- For an older Item and Skill reader, add `--legacy` to `gem export` or
+  choose **Legacy wikitext** with **F6** in the bulk export screen.
+  [Check the level limits](poe2-skill-rendering.md#draft-for-an-older-reader)
+  before using any of these drafts.
 - To save gem text **and artwork**, use `pypoe gem package "Ice Nova" --output-dir ice-nova`.
   Choose a new folder. Add `--allow-download` only if you want to fetch
   missing artwork from the matching game build.

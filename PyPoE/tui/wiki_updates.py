@@ -33,7 +33,7 @@ TOPICS = {
     "module": "Lua modules",
     "data": "game tables",
 }
-FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
+FORMATS = {"wikitext": "Wikitext", "legacy": "Legacy wikitext", "lua": "Lua"}
 
 
 class WikiUpdates(Screen[None]):

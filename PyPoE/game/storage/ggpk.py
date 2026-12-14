@@ -22,7 +22,9 @@ from PyPoE.support.mixins import ReprMixin
 
 __all__ = ["GGPKFile"]
 
-# Errors
+_I32 = struct.Struct("<i")
+_U32 = struct.Struct("<I")
+_I64 = struct.Struct("<q")
 
 
 class GGPKException(Exception):
@@ -94,6 +96,12 @@ def _digest_bytes(digest: int) -> bytes:
     return digest.to_bytes(32, "big")
 
 
+def _payload_bytes(data: bytes | None) -> bytes:
+    if data is None:  # BytesIO(None) would silently turn a failed read into an empty file.
+        raise TypeError("a bytes-like object is required, not 'NoneType'")
+    return data
+
+
 class BaseRecord(ReprMixin):
     """
     Attributes
@@ -155,7 +163,7 @@ class BaseRecord(ReprMixin):
         ggpkfile : GGPKFile
             GGPKFile instance
         """
-        ggpkfile.write(struct.pack("<I", self.length))
+        ggpkfile.write(_U32.pack(self.length))
         ggpkfile.write(self.tag)
 
 
@@ -186,6 +194,54 @@ class MixinRecord:
         # Account for null bytes
         self._name_length = len(name) + 1
 
+    @doc(doc=BaseRecord.read)
+    def read(self: "DirectoryRecord | FileRecord", ggpkfile: ReadBuffer) -> None:
+        self._name_length = _I32.unpack(ggpkfile.read(4))[0]
+        is_directory = issubclass(type(self), DirectoryRecord)
+        if is_directory:
+            self.entries_length = _I32.unpack(ggpkfile.read(4))[0]
+        self.hash = int.from_bytes(ggpkfile.read(32), "big")
+        width = self._container.wchar_width
+        self._name = ggpkfile.read(width * (self._name_length - 1)).decode(
+            self._container.wchar_encoding
+        )
+        ggpkfile.seek(width, os.SEEK_CUR)  # Null terminator
+
+        if is_directory:
+            self.entries = []
+            for _ in range(self.entries_length):
+                self.entries.append(
+                    DirectoryRecordEntry(
+                        hash=_U32.unpack(ggpkfile.read(4))[0],
+                        offset=_I64.unpack(ggpkfile.read(8))[0],
+                    )
+                )
+        else:
+            self.data_start = ggpkfile.tell()
+            # Length, tag, name length and digest precede the terminated name.
+            self.data_length = self.length - 44 - self._name_length * width
+            ggpkfile.seek(self.data_length, os.SEEK_CUR)
+
+    @doc(doc=BaseRecord.write)
+    def write(self: "DirectoryRecord | FileRecord", ggpkfile: WriteBuffer) -> None:
+        # Validate and encode before emitting any part of the header.
+        digest = _digest_bytes(self.hash)
+        is_directory = issubclass(type(self), DirectoryRecord)
+        if is_directory and len(self.entries) != self.entries_length:
+            raise ValueError("Numbers of entries must match with length")
+        name = self._name.encode(self._container.wchar_encoding)
+        super().write(ggpkfile)
+        ggpkfile.write(_I32.pack(self._name_length))
+        if is_directory:
+            ggpkfile.write(_I32.pack(self.entries_length))
+        ggpkfile.write(digest)
+        ggpkfile.write(name)
+        ggpkfile.write(b"\x00" * self._container.wchar_width)
+        if is_directory:
+            for entry in self.entries:
+                ggpkfile.write(_U32.pack(entry.hash))
+                ggpkfile.write(_I64.pack(entry.offset))
+
 
 @doc(append=BaseRecord)
 class GGPKRecord(BaseRecord):
@@ -207,16 +263,16 @@ class GGPKRecord(BaseRecord):
 
     @doc(doc=BaseRecord.read)
     def read(self, ggpkfile: ReadBuffer) -> None:
-        self._container.version = GGPKVersion(struct.unpack("<i", ggpkfile.read(4))[0])
-        self.offsets = [struct.unpack("<q", ggpkfile.read(8))[0] for _i in range(2)]
+        self._container.version = GGPKVersion(_I32.unpack(ggpkfile.read(4))[0])
+        self.offsets = [_I64.unpack(ggpkfile.read(8))[0] for _i in range(2)]
 
     @doc(doc=BaseRecord.write)
     def write(self, ggpkfile: WriteBuffer) -> None:
         # Write length & tag
         super().write(ggpkfile)
-        ggpkfile.write(struct.pack("<i", int(self._container.version)))
+        ggpkfile.write(_I32.pack(int(self._container.version)))
         for offset in self.offsets:
-            ggpkfile.write(struct.pack("<q", offset))
+            ggpkfile.write(_I64.pack(offset))
 
 
 class DirectoryRecordEntry(ReprMixin):
@@ -276,47 +332,6 @@ class DirectoryRecord(MixinRecord, BaseRecord):
 
     def __init__(self, container: "GGPKFile", span: RecordSpan) -> None:
         super().__init__(container, span)
-
-    @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile: ReadBuffer) -> None:
-        self._name_length = struct.unpack("<i", ggpkfile.read(4))[0]
-        self.entries_length = struct.unpack("<i", ggpkfile.read(4))[0]
-        self.hash = int.from_bytes(ggpkfile.read(32), "big")
-        # UTF-16/32 characters
-        wchar_width = self._container.wchar_width
-        self._name = ggpkfile.read(wchar_width * (self._name_length - 1)).decode(
-            self._container.wchar_encoding
-        )
-        # Null Termination
-        ggpkfile.seek(wchar_width, os.SEEK_CUR)
-        self.entries = []
-        for _i in range(0, self.entries_length):
-            self.entries.append(
-                DirectoryRecordEntry(
-                    hash=struct.unpack("<I", ggpkfile.read(4))[0],
-                    offset=struct.unpack("<q", ggpkfile.read(8))[0],
-                )
-            )
-
-    @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile: WriteBuffer) -> None:
-        # Error Checking & variable preparation
-        hash_bytes = _digest_bytes(self.hash)
-        if len(self.entries) != self.entries_length:
-            raise ValueError("Numbers of entries must match with length")
-        name_str = self._name.encode(self._container.wchar_encoding)
-        # Write length & tag
-        super().write(ggpkfile)
-        ggpkfile.write(struct.pack("<i", self._name_length))
-        ggpkfile.write(struct.pack("<i", self.entries_length))
-        # Fixed 32-bytes
-        ggpkfile.write(hash_bytes)
-        ggpkfile.write(name_str)
-        ggpkfile.write(b"\x00" * self._container.wchar_width)
-        # TODO: len(self.entries)
-        for entry in self.entries:
-            ggpkfile.write(struct.pack("<I", entry.hash))
-            ggpkfile.write(struct.pack("<q", entry.offset))
 
 
 @doc(append=BaseRecord)
@@ -380,11 +395,8 @@ class FileRecord(MixinRecord, BaseRecord):
 
         # The buffer object is taken care of in get_read_buffer if it's a file
         buffer.seek(self.data_start)
-        memfile = io.BytesIO()
-        memfile.write(buffer.read(self.data_length))
-        # Set the pointer to the beginning
-        memfile.seek(0)
-        return memfile
+        # Keep the read result temporary so a traceback cannot pin a rejected buffer view.
+        return io.BytesIO(_payload_bytes(buffer.read(self.data_length)))
 
     def extract_to(self, directory: str, name: str | None = None) -> None:
         """
@@ -402,39 +414,6 @@ class FileRecord(MixinRecord, BaseRecord):
         with open(path, "bw") as exfile:
             # TODO Mem leak?
             exfile.write(self.extract().read())
-
-    @doc(doc=BaseRecord.read)
-    def read(self, ggpkfile: ReadBuffer) -> None:
-        self._name_length = struct.unpack("<i", ggpkfile.read(4))[0]
-        self.hash = int.from_bytes(ggpkfile.read(32), "big")
-        # UTF-16/32 characters
-        wchar_width = self._container.wchar_width
-        self._name = ggpkfile.read(wchar_width * (self._name_length - 1)).decode(
-            self._container.wchar_encoding
-        )
-        # Null Termination
-        ggpkfile.seek(wchar_width, os.SEEK_CUR)
-        self.data_start = ggpkfile.tell()
-        # Length 4B - Tag 4B - STRLen 4B - Hash 32B + STR ?B
-        self.data_length = self.length - 44 - self._name_length * wchar_width
-
-        ggpkfile.seek(self.data_length, os.SEEK_CUR)
-
-    @doc(doc=BaseRecord.write)
-    def write(self, ggpkfile: WriteBuffer) -> None:
-        # Error checking & variable preparation first
-        hash_bytes = _digest_bytes(self.hash)
-
-        name_str = self._name.encode(self._container.wchar_encoding)
-        # Write length & tag
-        super().write(ggpkfile)
-        ggpkfile.write(struct.pack("<i", self._name_length))
-        # Fixed 32-bytes
-        ggpkfile.write(hash_bytes)
-        ggpkfile.write(name_str)
-        ggpkfile.write(b"\x00" * self._container.wchar_width)
-
-        # TODO: Write File Contents here?
 
 
 @doc(append=BaseRecord)
@@ -454,14 +433,14 @@ class FreeRecord(BaseRecord):
 
     @doc(doc=BaseRecord.read)
     def read(self, ggpkfile: ReadBuffer) -> None:
-        self.next_free = struct.unpack("<q", ggpkfile.read(8))[0]
+        self.next_free = _I64.unpack(ggpkfile.read(8))[0]
         ggpkfile.seek(self.length - 16, os.SEEK_CUR)
 
     @doc(doc=BaseRecord.write)
     def write(self, ggpkfile: WriteBuffer) -> None:
         # Write length & tag
         super().write(ggpkfile)
-        ggpkfile.write(struct.pack("<q", self.next_free))
+        ggpkfile.write(_I64.pack(self.next_free))
 
 
 class DirectoryNode(AbstractFileSystemNode):
@@ -595,7 +574,7 @@ class GGPKFile(AbstractFileReadOnly[None], metaclass=InheritedDocStringsMeta):
     def _read_record(
         self, records: dict[int, BaseRecord], ggpkfile: ReadBuffer, offset: int
     ) -> None:
-        length = struct.unpack("<I", ggpkfile.read(4))[0]
+        length = _U32.unpack(ggpkfile.read(4))[0]
         tag = ggpkfile.read(4)
         span = RecordSpan(offset=offset, length=length)
 

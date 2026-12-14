@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
 
@@ -92,20 +93,30 @@ def _game(game: int) -> str:
     return str(game)
 
 
-def _local_path(value: str | Path, label: str) -> Path:
-    if (
-        not isinstance(value, (str, Path))
-        or not str(value).strip()
-        or "://" in str(value)
-        or str(value).replace("\\", "/").startswith("//")
-        or not is_local_literal(str(value))
-        or str(value) == "-"
-    ):
-        raise ValueError(f"Choose a local {label}.")
+def _exact_patch(patch: str | None) -> None:
+    if not isinstance(patch, str):
+        raise ValueError("Choose an exact patch.")
+    PatchVersion(patch)
+
+
+def _absolute(path: Path, label: str) -> Path:
     try:
-        return Path(value).expanduser().absolute()
+        return path.expanduser().absolute()
     except (OSError, RuntimeError) as exc:
         raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
+
+
+def _local_path(value: str | Path, label: str) -> Path:
+    text = str(value) if isinstance(value, (str, Path)) else ""
+    if (
+        not text.strip()
+        or "://" in text
+        or text.replace("\\", "/").startswith("//")
+        or not is_local_literal(text)
+        or text == "-"
+    ):
+        raise ValueError(f"Choose a local {label}.")
+    return _absolute(Path(value), label)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,7 +166,6 @@ def bulk_export(
     config: str | Path | None = None,
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison."""
-    from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
 
     formats = bulk_formats(topic, game)
@@ -163,9 +173,9 @@ def bulk_export(
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
     if format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
-    if game == 2 and not isinstance(patch, str):
-        raise ValueError("Choose an exact patch.")
-    if patch is not None:
+    if game == 2:
+        _exact_patch(patch)
+    elif patch is not None:
         PatchVersion(patch)
     root = _local_path(data_dir, "game directory")
     folder = _local_path(output_dir, "output directory")
@@ -177,22 +187,12 @@ def bulk_export(
             ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
         )
     lang = ("--language", validate("language", language)) if game == 2 else ()
+    io_args = (*source, *lang, *destination)
     if topic == "module":
         if module not in module_names(game):
             raise ValueError(f"Choose a Lua module available for PoE {game}.")
         return BulkExport(
-            (
-                "module",
-                "export",
-                "--offline",
-                "--game",
-                str(game),
-                *profile,
-                *source,
-                *lang,
-                *destination,
-                module,
-            ),
+            ("module", "export", "--offline", "--game", str(game), *profile, *io_args, module),
             folder,
         )
     return BulkExport(
@@ -205,9 +205,7 @@ def bulk_export(
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
             *(("--game", str(game)) if topic not in {"gem", "ascendancy"} else ()),
             *(("--format", format) if topic != "gem" else ()),
-            *source,
-            *lang,
-            *destination,
+            *io_args,
         ),
         folder,
         folder / "gems.json" if topic == "gem" else None,
@@ -240,6 +238,22 @@ class ReleasePublication(ReleaseRun):
     """A bounded submission of a confirmed selection from one live comparison."""
 
 
+def _release_scope(topic: str, patch: str, root: Path, state: Path, name: str) -> tuple[str, ...]:
+    """Preview and publish pin the same inputs, but each run has a distinct report."""
+    return (
+        "--topic",
+        topic,
+        "--patch",
+        patch,
+        "--data-dir",
+        str(root),
+        "--state-dir",
+        str(state),
+        "--run-id",
+        name,
+    )
+
+
 def release_publish(
     preview: ReleasePreview, *, reviewed: str | Path, digest: str, limit: int, create: bool
 ) -> ReleasePublication:
@@ -264,16 +278,7 @@ def release_publish(
             "release",
             "publish",
             "--no-input",
-            "--topic",
-            preview.topic,
-            "--patch",
-            preview.patch,
-            "--data-dir",
-            str(preview.data_dir),
-            "--state-dir",
-            str(state),
-            "--run-id",
-            name,
+            *_release_scope(preview.topic, preview.patch, preview.data_dir, state, name),
             "--reviewed",
             str(_local_path(reviewed, "reviewed changes")),
             "--reviewed-sha256",
@@ -299,16 +304,13 @@ def release_preview(
     reviewed: str | Path | None = None,
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
-    from PyPoE.game.source.builds import PatchVersion
     from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
 
     if _game(game) != "2":
         raise ValueError("Release previews are only available for PoE 2.")
     if not isinstance(topic, str) or topic not in TOPICS:
         raise ValueError("Choose one release topic.")
-    if not isinstance(patch, str):
-        raise ValueError("Choose an exact patch.")
-    PatchVersion(patch)
+    _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
     if type(create) is not bool:
@@ -332,16 +334,7 @@ def release_preview(
             "release",
             "preview",
             *mode,
-            "--topic",
-            topic,
-            "--patch",
-            patch,
-            "--data-dir",
-            str(root),
-            "--state-dir",
-            str(state),
-            "--run-id",
-            name,
+            *_release_scope(topic, patch, root, state, name),
             *_option("--reviewed", reviewed),
             *(("--create",) if create else ()),
         ),
@@ -364,18 +357,11 @@ class BuildVerification:
     tables: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        from PyPoE.game.source.builds import PatchVersion
-
         _game(self.game)
-        if not isinstance(self.patch, str):
-            raise ValueError("Choose an exact patch.")
-        PatchVersion(self.patch)
+        _exact_patch(self.patch)
         if not isinstance(self.cache_dir, Path) or not str(self.cache_dir).strip():
             raise ValueError("Choose a local cache parent.")
-        try:
-            parent = self.cache_dir.expanduser().absolute()
-        except (OSError, RuntimeError) as exc:
-            raise ValueError("Could not resolve the cache parent. Use an absolute path.") from exc
+        parent = _absolute(self.cache_dir, "cache parent")
         if not str(parent).isprintable():
             raise ValueError("Choose a cache parent without control characters.")
         object.__setattr__(self, "cache_dir", parent)
@@ -436,23 +422,17 @@ def _local_request(
     effect: str | None = None,
     output: Path | None = None,
 ) -> LocalRequest:
-    from PyPoE.game.source.builds import PatchVersion
     from PyPoE.support.settings import validate
 
     if not isinstance(data_dir, (str, Path)) or not str(data_dir).strip() or "://" in str(data_dir):
         raise ValueError("Choose a local data directory.")
-    try:
-        root = Path(data_dir).expanduser().absolute()
-    except (OSError, RuntimeError) as exc:
-        raise ValueError("Could not resolve the data directory. Use an absolute path.") from exc
+    root = _absolute(Path(data_dir), "data directory")
     valid_operand = str.isprintable if by_id else is_local_literal
     if not isinstance(value, str) or not valid_operand(value) or not is_local_literal(str(root)):
         raise ValueError("Names and directories cannot contain control characters.")
     language = validate("language", language)
     if patch is not None:
-        if not isinstance(patch, str):
-            raise ValueError("Choose an exact patch.")
-        PatchVersion(patch)
+        _exact_patch(patch)
     item_options = (
         ("--game", "2", "--format", "wikitext") if resource == "item" and action == "export" else ()
     )
@@ -569,17 +549,18 @@ def gem_export(
     )
 
 
+def _table_patch(game: int, patch: str | None, error: str) -> tuple[str, ...]:
+    if patch is None:
+        return ()
+    if game != 2:
+        raise ValueError(error)
+    return _option("--patch", PatchVersion(patch).value)
+
+
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:
     """Look up bundled schema labels, not the contents of a game installation."""
-    if patch is not None:
-        from PyPoE.game.source.builds import PatchVersion
-
-        if game != 2:
-            raise ValueError("Table names vary by patch only for PoE 2.")
-        patch = PatchVersion(patch).value
-    return TableInvocation(
-        ("table", "find", "--game", _game(game), *_option("--patch", patch), *_operand(query))
-    )
+    layout = _table_patch(game, patch, "Table names vary by patch only for PoE 2.")
+    return TableInvocation(("table", "find", "--game", _game(game), *layout, *_operand(query)))
 
 
 def table_export(
@@ -605,13 +586,8 @@ def table_export(
         "json",
         *_option("--data-dir", data_dir),
         *_option("--language", language),
+        *_table_patch(game, patch, "An explicit layout requires PoE 2."),
     ]
-    if patch is not None:
-        from PyPoE.game.source.builds import PatchVersion
-
-        if game != 2:
-            raise ValueError("An explicit layout requires PoE 2.")
-        args.extend(_option("--patch", PatchVersion(patch).value))
     if compact:
         args.append("--compact")
     if objects:

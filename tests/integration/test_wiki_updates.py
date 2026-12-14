@@ -226,3 +226,18 @@ def test_pinned_area_release(client, tmp_path):
     expected = vale.text.replace("}}", "|screenshot = Vale.jpg\n}}") + "\nHistory."
     old = expected.replace("= 5\n", "= 4\n")
     check_pages(tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected)
+
+
+def test_pinned_ascendancy_release(client, tmp_path):
+    context, digest = client
+    inventory = build_inventory(context, {"ascendancies"}, tmp_path, digest)
+    assert not inventory.failures
+    classes = {p.internal_name: p for p in inventory.pages["ascendancies"]}
+    assert len(classes) == 27 and "Ranger2" not in classes
+    deadeye = classes["Ranger1"]
+    assert deadeye.title == "Deadeye" and "|name = Deadeye" in deadeye.text
+    shaman = classes["Druid2"]
+    assert "too long.<br>You are vengeance incarnate.''" in shaman.text
+    expected = "Introduction.\n" + deadeye.text + "\n== Strategy ==\nEditor's notes."
+    old = expected.replace("name = Deadeye", "name = Ranger1")
+    check_pages(tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected)

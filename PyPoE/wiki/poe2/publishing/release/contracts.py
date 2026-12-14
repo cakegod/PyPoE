@@ -157,9 +157,12 @@ class Projection:
                 or after.get("rarity_id", "normal") != "normal"
             ):
                 raise ValueError("Generated Item identity, class or rarity mismatch")
-        elif self.topic != "ascendancies" and (
-            not after.get("id") or (self.internal_name and after["id"] != self.internal_name)
-        ):
+        elif self.topic == "ascendancies":
+            if not after.get("name") or (
+                self.internal_name and after["name"] not in (self.title, self.internal_name)
+            ):
+                raise ValueError("Generated ascendancy identity mismatch")
+        elif not after.get("id") or (self.internal_name and after["id"] != self.internal_name):
             raise ValueError(f"Generated {family.template} game ID mismatch")
         if base.missing:
             if self.match_only:
@@ -175,7 +178,11 @@ class Projection:
             ):
                 raise ValueError("Item identity, class or rarity mismatch")
         elif self.topic == "ascendancies":
-            if not before.get("name") or before["name"] not in (self.internal_name, after["name"]):
+            if (
+                not before.get("name")
+                or before["name"] not in (self.internal_name, after["name"])
+                or (before.get("id") and before["id"] != self.internal_name)
+            ):
                 raise ValueError("Ascendancy identity mismatch")
         elif before.get("id") != after["id"]:
             raise ValueError(f"{family.template} game ID mismatch")

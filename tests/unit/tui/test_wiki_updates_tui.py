@@ -205,7 +205,10 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     asyncio.run(exercise())
 
 
-def test_item_actions_keep_the_selected_build_and_switch_only_the_file_format(editor, tmp_path):
+@pytest.mark.parametrize("topic", ["item", "mod"])
+def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, topic):
+    from textual.widgets import OptionList
+
     app, calls = editor
     from PyPoE.tui.review import Pages
 
@@ -218,12 +221,15 @@ def test_item_actions_keep_the_selected_build_and_switch_only_the_file_format(ed
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("f4", *"wiki", "enter", "down", "down", "enter")
+            await pilot.press("f4", *"wiki", "enter")
+            actions = app.screen.query_one("#actions", OptionList)
+            actions.highlighted = actions.get_option_index("Preview-" + topic)
+            await pilot.press("enter")
             form = app.screen
             form.snapshot.value = str(tmp_path / "pages")
             preview = form.request()
             assert isinstance(preview, contract.ReleasePreview)
-            assert preview.argv[preview.argv.index("--topic") + 1] == "item"
+            assert preview.argv[preview.argv.index("--topic") + 1] == topic
             assert "--offline" in preview.argv and "--live" not in preview.argv
             await pilot.press("escape", "down", "enter")
             form = app.screen
@@ -234,7 +240,7 @@ def test_item_actions_keep_the_selected_build_and_switch_only_the_file_format(ed
                 await app.write_task
             assert calls == [
                 contract.bulk_export(
-                    "item",
+                    topic,
                     game=2,
                     data_dir=tmp_path,
                     language="French",

@@ -135,15 +135,22 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Choose a local build in **F3** and open **Wiki updates**. Pick **Export gems**
-or **Export base items**. Check the build, language and source folder.
-For base items, press **F6** if you want Lua instead of wikitext.
+Use **F3** to choose a local build. Open **Wiki updates** and choose
+**Export** for the topic you need. Check the build, language and source folder.
+When several formats are available, press **F6** to switch between them.
+
+| PoE 2 topic | Files | CLI release topic |
+| --- | --- | --- |
+| Gems | Wikitext and gem audit | `gem` |
+| Base items | Wikitext or Lua | `item` |
+| Modifiers | Wikitext or Lua | `mod` |
+
 Accept the suggested new folder or type another name, then press **F5**.
 The browser shows where it saved the files and any errors. This works
 offline without a wiki preview.
 
-To [compare against the wiki](release.md#review-a-release), use **Preview gems**
-in the same menu.
+To [compare against the wiki](release.md#review-a-release), choose **Preview**
+for the same topic.
 
 ## Search and save
 

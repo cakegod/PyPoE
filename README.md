@@ -53,6 +53,10 @@ online artwork and fonts, or published wiki cards. **F8** toggles text mode,
 **F7** opens the wiki in a browser.
 Use `pypoe --offline tui` to keep browsing entirely local.
 
+To check a patch, select a PoE 2 build and choose **Wiki updates → Preview
+gems**. [Compare against a saved wiki or read live pages](docs/guides/release.md#review-a-release).
+All reports stay on your computer.
+
 The [optional terminal browser](docs/guides/export.md#terminal-browser)
 can also show rows from a local game table. Try it with the small PoE 1
 fixture included in the checkout:

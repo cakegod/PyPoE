@@ -12,6 +12,7 @@ from PyPoE.cli.data_paths import gem_source
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
+from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.comparison import (
     compare_audits,
     validate_baseline,
@@ -94,17 +95,10 @@ def audit(args: argparse.Namespace) -> int:
         for finding in item["findings"]
         if finding["severity"] == "review"
     )
-    labels = {
-        "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
-        "no_description": "Missing description",
-        "repeated_section_lines": "Repeated lines across sections",
-    }
     if reasons:
         lines.append("Most common findings (may overlap):")
         for reason, count in reasons.most_common(3):
-            lines.append(
-                f"  {count:>4}  {labels.get(reason, reason.replace('_', ' ').capitalize())}"
-            )
+            lines.append(f"  {count:>4}  {finding_label(reason)}")
     if build.rendering_warnings and not args.debug:
         console(f"{build.rendering_warnings} rendering warnings. Use --debug for details.")
     for item in records:

@@ -21,10 +21,12 @@ from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
+from PyPoE.tui.wiki_updates import WikiUpdates
 
 ACTIONS = {
     **RESOURCES,
     "all": "Search all resources",
+    "wiki": "Wiki updates",
     "data": "Game Data",
     "settings": "Settings",
     "help": "CLI reference",
@@ -83,6 +85,10 @@ class Shell(App[None]):
 
     def on_resize(self, event: events.Resize) -> None:
         self.screen.set_class(event.size.height < 19, "compact")
+        narrow = event.size.width < 70
+        if hasattr(self, "home") and narrow != self.home.has_class("narrow"):
+            self.home.set_class(narrow, "narrow")
+            self.update_home()
 
     def __init__(
         self,
@@ -163,6 +169,7 @@ class Shell(App[None]):
             "unique": "Bundled snapshot",
             "table": "Local rows and bundled schemas",
             "all": "Search across resources",
+            "wiki": "Compare pages and review changes",
             "data": "Switch, download or verify builds",
             "settings": "Language and preferences",
             "help": "Command-line help",
@@ -171,9 +178,10 @@ class Shell(App[None]):
         options = []
         for key, label in ACTIONS.items():
             hint = descriptions[key]
-            if key in ("gem", "item") and (not source.root or source.game != 2):
+            if key in ("gem", "item", "wiki") and (not source.root or source.game != 2):
                 hint = "Requires local PoE 2 data"
-            options.append(Option(resource_label(key, f"{label:<23}", f" {hint}"), id=key))
+            suffix = f" {hint}" if self.size.width >= 70 else ""
+            options.append(Option(resource_label(key, f"{label:<23}", suffix), id=key))
         self.home.set_options(options)
         self.home.highlighted = pos
         self.recent.display = bool(self.session.recent)
@@ -245,12 +253,15 @@ class Shell(App[None]):
         if key in ("data", "settings"):
             self.push_screen(Manage(key == "settings"), self.managed)
             return
-        if key in ("gem", "item") and (
+        if key in ("gem", "item", "wiki") and (
             not self.session.source.root or self.session.source.game != 2
         ):
             self.pending_resource = key
             self.notify("Select local PoE 2 data first.")
             self.push_screen(Manage(), self.managed)
+            return
+        if key == "wiki":
+            self.push_screen(WikiUpdates())
             return
         if key in RESOURCES:
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]

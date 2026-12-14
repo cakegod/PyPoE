@@ -15,6 +15,18 @@ from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import process_keywords, use_data_context
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
 
+_LABELS = {
+    "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
+    "no_description": "Missing description",
+    "repeated_section_lines": "Repeated lines across sections",
+    "engraving_tier_outside_projection": "No playable level for this engraving tier",
+    "unlocalized_tooltip": "Tooltip contains untranslated text",
+}
+
+
+def finding_label(check: str) -> str:
+    return _LABELS.get(check, check.replace("_", " ").capitalize())
+
 
 def _canonical(value: str, key: str) -> object:
     field = normalized_field(key, value)

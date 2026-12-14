@@ -40,12 +40,14 @@ async def sample(args):
     session.select(args.root, args.build)
     app = Shell(session=session)
     if args.published:
-        from textual.widgets import Static
+        from textual_image.widget import Image
 
-        app.image_widget = Static
+        app.image_widget = Image
         app.published = True
     data = defaultdict(list)
-    counts = defaultdict(int)
+    counts: defaultdict[str, float] = defaultdict(
+        int, dict.fromkeys(("memory hits", "disk hits", "discarded", "process starts"), 0)
+    )
     spawn = asyncio.create_subprocess_exec
 
     def elapsed(label, start):
@@ -116,7 +118,10 @@ async def sample(args):
                 await asyncio.sleep(0.001)
             view = app.screen
             await painted(view, lambda: bool(view.filtered), "first group", start)
-            await painted(view, lambda: view.loaded, "names", start)
+            if view.loaded:
+                elapsed("names", start)
+            else:
+                await painted(view, lambda: view.loaded, "names", start)
             if view.failures:
                 raise RuntimeError(view.failures)
             entries = view.filtered.copy()
@@ -124,10 +129,11 @@ async def sample(args):
                 indices = [
                     i
                     for i, (k, n) in enumerate(entries)
-                    if k == kind and (kind != "table" or n == "ItemClasses")
+                    if k == kind and (kind != "table" or n == "ItemClasses.dat")
                 ]
                 await select(view, indices[0], kind + " first")
-                elapsed(kind + " since open", start)
+                if kind == entries[0][0]:
+                    elapsed(kind + " since open", start)
                 if kind != "table":
                     for i in indices[1 : args.warm + 1]:
                         await select(view, i, kind + " distinct")
@@ -138,11 +144,12 @@ async def sample(args):
                         await asyncio.sleep(0.005)
                     await select(view, indices[0], kind + " backtrack")
             for query in ("a", "an", "a-n", "", *list(session.aliases)[:1]):
+                expected = view._matching_names(query, query.casefold())
                 before = clock()
                 view.search.value = query
                 await painted(
                     view,
-                    lambda q=query: view.filtered == view._matching_names(q, q.casefold()),
+                    lambda rows=expected: view.filtered == rows,
                     "search",
                     before,
                 )

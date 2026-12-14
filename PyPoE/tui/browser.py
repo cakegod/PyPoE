@@ -27,7 +27,7 @@ from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
-from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
+from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
 from PyPoE.tui.save import SaveNew, SaveSpec
 from PyPoE.tui.session import RESOURCES, Source
 from PyPoE.tui.tables import Table, _decode
@@ -200,6 +200,11 @@ class Browser(Screen[None]):
         self.reload()
 
     def reload(self) -> None:
+        if self.generation and self.source == self.app.session.source:
+            for kind in RESOURCES:
+                self.app.session.names.pop((self.source, kind), None)
+            if self.app.gems:
+                self.app.gems.invalidate()
         self.generation += 1
         self.rows.clear()
         self.aliases.clear()
@@ -272,6 +277,7 @@ class Browser(Screen[None]):
         if self.limited:
             kinds = ["unique", "table"]
         groups: dict[str, list[tuple[str, str]]] = {}
+        all_cached = all((source, k) in self.app.session.names for k in kinds)
 
         async def index(kind: str) -> None:
             key = (source, kind)
@@ -285,7 +291,9 @@ class Browser(Screen[None]):
                     if result.returncode:
                         raise ValueError(_literal(result.stderr))
                     names = _names(result.stdout, 4096, valid=is_local_label)
-                    if kind == "unique":
+                    if kind == "unique" and self.app.gems and self.app.gems.aliases is not None:
+                        self.app.session.aliases = self.app.gems.aliases
+                    elif kind == "unique":
                         from PyPoE.wiki.poe2.uniques import UniquesParser
 
                         parser = await asyncio.to_thread(UniquesParser, None)
@@ -306,8 +314,10 @@ class Browser(Screen[None]):
             groups[kind] = entries
             for entry in entries:
                 self.rows[entry] = SearchRow(*entry, self.kind == "all")
-            self.entries = [e for k in kinds for e in groups.get(k, ())]
             self.loaded = len(groups) == len(kinds)
+            if not self.loaded and all_cached:
+                return
+            self.entries = [e for k in kinds for e in groups.get(k, ())]
             # Keep an explicit selection by identity. A provisional search hit
             # must not steal focus or start a read before higher ranks arrive.
             position = (
@@ -486,9 +496,19 @@ class Browser(Screen[None]):
         if immediate or now - self.last_selection > 0.1:
             self.flush.set()
         self.last_selection = now
-        self.status.show(f"{self.count_label} · Loading {plain_text(entry[1])}…", "working")
+        kind, name = entry
+        try:
+            argv = self.source.export(kind, name)
+            self.diagnostics = shlex.join(("pypoe", *argv))
+            if self.app.gems and (cached := self.app.gems.cached(self.source, kind, name)):
+                self._display_preview(entry, *cached)
+                return
+        except (ValueError, RuntimeError, OSError) as exc:
+            self._preview_error(exc)
+            return
+        self.status.show(f"{self.count_label} · Loading {plain_text(name)}…", "working")
         self.run_worker(
-            self.preview(self.sequence, entry, self.flush), group="preview", exclusive=True
+            self.preview(self.sequence, entry, argv, self.flush), group="preview", exclusive=True
         )
 
     def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
@@ -501,54 +521,53 @@ class Browser(Screen[None]):
         }[label]
         self.results.border_title = f"{RESOURCES[kind]} · {mode}"
 
-    async def preview(self, sequence: int, entry: tuple[str, str], flush: asyncio.Event) -> None:
+    async def preview(
+        self, sequence: int, entry: tuple[str, str], argv: tuple[str, ...], flush: asyncio.Event
+    ) -> None:
         kind, name = entry
         try:
-            argv = self.source.export(kind, name)
-            self.diagnostics = shlex.join(("pypoe", *argv))
-            icon = None
-            with self.status.activity("Generating preview", plain_text(name)):
+            with self.status.activity(f"{self.count_label} · Generating preview", plain_text(name)):
                 result, icon = await self.read_resource(self.source, kind, name, argv, flush)
-            if sequence != self.sequence:
-                return
-            self.icon_id = icon
-            diagnostics = _literal(result.stderr)
-            self.diagnostics += "\n\n" + diagnostics
-            if result.returncode:
-                raise ValueError(diagnostics or f"CLI exit {result.returncode}")
-            if not result.stdout.strip():
-                raise ValueError("Empty preview.")
-            if kind == "table":
-                if len(result.stdout) > LIMIT:
-                    raise ValueError(
-                        "Over 64 KiB. No partial rows shown. F2 for the export command."
-                    )
-                self.table = _decode(name, result.stdout)
-                self.row = 0
-                self.render_row()
-                self.ready = self.table.previewable
-            else:
-                if len(result.stdout) > LIMIT:
-                    raise ValueError(
-                        "Over 64 KiB. No partial cards shown. F2 for the export command."
-                    )
-                self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
-                card = render_infobox(kind, self.draft)
-                self._card_status(kind, name)
-                self.details.add_class("wiki-card")
-                self.body.update(card)
-                self.ready = True
-                self.call_after_refresh(self._published_if_current, sequence)
-            self.details.scroll_home(animate=False)
+            if sequence == self.sequence:
+                self._display_preview(entry, result, icon)
         except (ValueError, RuntimeError, OSError) as exc:
-            if sequence != self.sequence:
-                return
-            reason = plain_text(str(exc).strip() or "Read timed out.")
-            self.status.show(
-                "Preview failed · F2 Details\n" + " ".join(reason.split())[:78], "error"
-            )
-            self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
-            self.body.update(reason)
+            if sequence == self.sequence:
+                self._preview_error(exc)
+
+    def _display_preview(self, entry: tuple[str, str], result: Result, icon: str | None) -> None:
+        kind, name = entry
+        self.icon_id = icon
+        diagnostics = _literal(result.stderr)
+        self.diagnostics += "\n\n" + diagnostics
+        if result.returncode:
+            raise ValueError(diagnostics or f"CLI exit {result.returncode}")
+        if not result.stdout.strip():
+            raise ValueError("Empty preview.")
+        if kind == "table":
+            if len(result.stdout) > LIMIT:
+                raise ValueError("Over 64 KiB. No partial rows shown. F2 for the export command.")
+            self.table = _decode(name, result.stdout)
+            self.row = 0
+            self.render_row()
+            self.ready = self.table.previewable
+        else:
+            if len(result.stdout) > LIMIT:
+                raise ValueError("Over 64 KiB. No partial cards shown. F2 for the export command.")
+            self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
+            card = render_infobox(kind, self.draft)
+            self._card_status(kind, name)
+            self.details.add_class("wiki-card")
+            self.body.update(card)
+            self.ready = True
+            self.call_after_refresh(self._published_if_current, self.sequence)
+        self.details.scroll_home(animate=False)
+        self.preview_keys()
+
+    def _preview_error(self, exc: Exception) -> None:
+        reason = plain_text(str(exc).strip() or "Read timed out.")
+        self.status.show("Preview failed · F2 Details\n" + " ".join(reason.split())[:78], "error")
+        self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
+        self.body.update(reason)
         self.preview_keys()
 
     def preview_keys(self) -> None:

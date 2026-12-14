@@ -17,6 +17,7 @@ from PyPoE.support.names import suggestion
 
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import Table
+    from PyPoE.game.storage.filesystem import FileSystem
 
 
 class DatExportError(ValueError):
@@ -81,7 +82,9 @@ class LoadedTable:
     reader: Table
 
 
-def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
+def iter_dat_files(
+    plan: ExportPlan, data_root: Path, *, file_system: FileSystem | None = None
+) -> Iterator[LoadedTable]:
     from tqdm import tqdm
 
     from PyPoE.game.formats.dat import DatFile
@@ -89,7 +92,8 @@ def iter_dat_files(plan: ExportPlan, data_root: Path) -> Iterator[LoadedTable]:
 
     console(f"Reading DAT tables from {data_root}")
     sequel = plan.specification.sequel
-    file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
+    if file_system is None:
+        file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
     found = False
     skipped = 0
     for table in tqdm(plan.tables, desc="Tables", unit="table", disable=diagnostics.quiet or None):

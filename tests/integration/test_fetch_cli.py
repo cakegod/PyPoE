@@ -889,6 +889,13 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
         cache_manifest.pinned_index_sha256(root, patch)
 
 
+def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path):
+    root = tmp_path / "1.2.3"
+    assert cache_manifest.poe2_build(root) == fetch.PatchVersion("1.2.3")
+    with pytest.raises(ValueError, match=r"Requested build 1.2.4, folder identifies 1.2.3"):
+        cache_manifest.poe2_build(root, fetch.PatchVersion("1.2.4"))
+
+
 def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_path):
     run, root, calls, _ = fetch_fixture
     assert run() == 0

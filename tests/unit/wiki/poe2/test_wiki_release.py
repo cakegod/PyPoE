@@ -43,6 +43,18 @@ BOW = Projection(
 )
 
 
+@pytest.mark.parametrize(
+    "projection",
+    [
+        replace(GEM, key=ItemKey("Metadata/Spark", "SparkPlayer", "Other")),
+        replace(GEM, text=GEM.text + "\nExtra"),
+    ],
+)
+def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection):
+    with pytest.raises(ValueError, match=r"identity|single infobox"):
+        projection.merge(Snapshot("Old Spark", 1, 10, OLD, "now"))
+
+
 class Wiki:
     def __init__(self):
         self.pages = {

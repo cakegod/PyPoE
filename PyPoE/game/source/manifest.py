@@ -119,13 +119,14 @@ def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersio
     """Choose a layout from the cache manifest, explicit build or versioned folder."""
     if manifest := checked_manifest(root, requested):
         return manifest.patch
-    if requested is not None:
-        return requested
     try:
-        return PatchVersion(root.name)
+        detected = PatchVersion(root.name)
     except ValueError:
-        # Unversioned loose files historically use the base layout.
-        return None
+        # An explicit layout is needed only if the folder doesn't identify one.
+        return requested
+    if requested is not None and detected != requested:
+        raise ValueError(f"Requested build {requested.value}, folder identifies {detected.value}")
+    return detected
 
 
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:

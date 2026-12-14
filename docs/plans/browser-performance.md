@@ -120,3 +120,78 @@ on a pinned local build. Exercise partial failures, language changes and repeate
 open/close cycles; verify no orphan workers or unbounded memory growth. Keep
 wall-clock thresholds out of shared CI. Publish before/after numbers per step,
 including regressions and missing targets, before removing any fallback.
+
+## Implementation results
+
+Run from the checkout, substituting a local build and its patch, for example:
+
+```sh
+python -m tools.browser_benchmark .cache/pypoe2/1.0.0.2.8 1.0.0.2.8 --kind all --warm 4 --runs 3
+python -m tools.browser_benchmark .cache/pypoe2/1.0.0.2.8 1.0.0.2.8 --kind gem --warm 4 --runs 30
+```
+
+Each trial uses a private XDG cache, first empty and then populated, in two
+fresh interpreters. `--profile DIR` records child function profiles for
+`pstats` (import, context, decode, translation, lookup and formatting); do not
+use profiled timings for acceptance. Measurements are offline unless
+`--published` explicitly enables network-backed cards. The headless refresh
+callback is a paint proxy, not a physical terminal frame. Linux RSS sums the
+process tree, including shared pages. Other platforms may report zero.
+
+### Checks by phase
+
+1. The pre-change headless item probe started seven processes for discovery,
+   selections, backtracking and an ID. The first, next and repeated item took
+   1,185 / 1,516 / 1,230 ms through refresh in that run.
+2. The shared reader returned the first item after indexing in 88 ms and the
+   next in 327 ms **before UI work**. Eight mixed item and gem requests,
+   including name lists and an exact ID, matched CLI stdout byte for byte.
+3. In the first item cache probe, a fresh interpreter reopened with six disk
+   hits and six subsequent memory hits. The first disk-backed draft painted
+   in 24 ms. Busy writes no longer block the reply.
+4. A broad All query originally spent 94 ms just binding prebuilt rows.
+   Fixed-height logical rows now defer styling to Textual's viewport. In the
+   final cold All trials the mixed binding sample had median 9.55 ms, p95
+   20.86 ms (27 calls, not just broad queries). Search-to-refresh still costs
+   more than binding alone.
+5. The sample render cost an immediate Abiding Hex request about 460 ms and
+   did not materially help an immediate Ice Nova. The reader now prepares
+   only requested data. In separate Ice Nova traces the outer translation
+   read fell from 858 to 300 ms with identical output. During development,
+   30 cold gem sessions gave 1,448 / 2,164 ms median/p95 first draft and
+   139 / 377 ms for 120 distinct-within-session selections. Source edits and
+   concurrent tests invalidated some reopen samples; these are not final
+   acceptance numbers.
+6. A warm unique read took 2 ms before UI work. The canonical table index,
+   unique index, alias and canonical drafts, and `ItemClasses.dat` JSON all
+   matched CLI bytes. `BaseItemTypes.dat` and `Stats.dat` exceeded 64 KiB and
+   correctly returned no rows. The raw table reader shares the compatible
+   filesystem, not the wiki builder's dereferenced values.
+
+### Final offline All smoke run
+
+Three cold/reopen pairs, four additional distinct selections per non-table
+kind, same build and host as above. Values are **median milliseconds through
+refresh**. First drafts are in gem, item, unique, table order in each session;
+only gems were selected immediately after open. They are not independent
+cold starts by kind.
+
+| Metric | Empty cache | Reopened |
+| --- | ---: | ---: |
+| First searchable group | 170 | 117 |
+| All names | 2,244 | 174 |
+| First gem | 2,254 | 41 |
+| Open through first gem | 4,116 | 216 |
+| First item | 382 | 57 |
+| First unique | 189 | 54 |
+| First table | 149 | 50 |
+| Next distinct gem / item / unique | 120 / 116 / 87 | 77 / 44 / 43 |
+| Revisit gem / item / unique | 57 / 56 / 42 | 47 / 36 / 19 |
+| Search | 48 | 51 |
+| Reader or CLI starts | 1 | 0 |
+| Combined peak RSS (MiB) | 617 | 78 |
+
+All three reopened sessions had 21 disk hits each. The small final sample
+is not a p95 qualification. Cold indexing, first gem, reopened All and search
+missed their budgets even at the median. Warm tail latency remains variable;
+keep the fallbacks. Published mode was not benchmarked against live services.

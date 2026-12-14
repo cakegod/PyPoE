@@ -159,7 +159,7 @@ def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
 
     try:
         if not tables:
-            expect(b"Choose a destination")
+            expect(b"Browse bundled unique items")
             os.write(host, b"\x1b[B\x1b[B\r")
         expect(b"Find a bundled schema name" if tables else b"Search by name")
         os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")

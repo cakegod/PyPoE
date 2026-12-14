@@ -310,3 +310,25 @@ def test_table_cells_keep_json_literals_and_escape_nonprinting_text(ui):
     assert table.row_text(0) == 'Id: [false, null, "Épée"]'
     assert table.row_text(1) == r'Id: {"x": "a\u202fb"}'
     assert table.row_text(2) == r'Id: "[red]\n"'
+
+
+def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(monkeypatch):
+    from types import SimpleNamespace
+
+    from PyPoE.game.storage.filesystem import FileSystem
+    from PyPoE.tui import gem_reader
+
+    root = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
+    context = SimpleNamespace(
+        base_path=str(root),
+        file_system=FileSystem(root_path=str(root)),
+        language="English",
+        specification=load(),
+    )
+    expected = StringIO()
+    plan = ExportPlan.select(context.specification, [TABLE], Language("English"))
+    write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
+    assert gem_reader._table_preview(context, TABLE) == expected.getvalue() + "\n"
+    monkeypatch.setattr(gem_reader, "LIMIT", 256)
+    with pytest.raises(ValueError, match="No partial rows"):
+        gem_reader._table_preview(context, TABLE)

@@ -13,7 +13,7 @@ from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import table_candidates
 from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
@@ -22,16 +22,17 @@ from PyPoE.support.settings import LANGUAGES, config, validate
 from PyPoE.table_export.plan import DatExportError, ExportPlan, iter_dat_files
 
 
-def _search_schema(args: Namespace) -> Specification:
-    if args.game == 2:
-        return schemas.load_for_poe2_patch(args.patch or DEFAULT_BUILD)
+def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
+    """Bundled names never need a local game installation."""
+    if game == 2:
+        return schemas.load_for_poe2_patch(patch or DEFAULT_BUILD)
     return schemas.load()
 
 
 def list_tables(args: Namespace) -> int:
     if args.patch and args.game != 2:
         raise UsageError("Table names vary by patch only for PoE 2.")
-    specification = _search_schema(args)
+    specification = search_schema(args.game, args.patch)
     try:
         names = matching_names(specification, args.query, "table")
     except NoNameMatches:
@@ -76,7 +77,7 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
     except FileNotFoundError:
         # Give a spelling correction before asking for a potentially large download.
         if names:
-            ExportPlan.select(_search_schema(args), names, Language(language))
+            ExportPlan.select(search_schema(args.game, args.patch), names, Language(language))
         raise
     language = table_language(root, args.game, language)
     if args.game == 2:

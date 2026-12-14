@@ -42,7 +42,7 @@ def copy_label(path: Path) -> str:
 
 class WikiCopies(Choices):
     kind = "copies"
-    heading = "Offline wiki copies"
+    heading = "Offline copies"
     prompt = "Filter downloads and imports"
     help_text = (
         "A copy contains English PoE2Wiki page text and revision numbers, not game data. "

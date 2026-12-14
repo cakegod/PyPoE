@@ -221,7 +221,7 @@ class SavedReview(Choices):
 
             topic = next(k for k, v in TOPICS.items() if v == self.changes[0].topic)
             if self.app.session.source.game != 2:
-                self.problem("Switch to PoE 2 in Game Data before comparing.")
+                self.problem("Switch to PoE 2 in Game data before comparing.")
                 return
             self.app.push_screen(
                 WikiTask(

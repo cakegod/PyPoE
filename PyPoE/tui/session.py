@@ -42,9 +42,9 @@ class Source:
 
     def directory(self) -> Path:
         if not self.root:
-            raise ValueError("Choose a game folder or cached build in Game Data (F3).")
+            raise ValueError("Choose a game folder or cached build in Game data (F3).")
         if (self.selected or self.root).resolve() != self.root or not self.root.is_dir():
-            raise ValueError("The game folder changed. Select it again in Game Data (F3).")
+            raise ValueError("The game folder changed. Select it again in Game data (F3).")
         return self.root
 
     def find(self, kind: str) -> tuple[str, ...]:
@@ -85,7 +85,7 @@ class Source:
         if kind == "gem":
             if not self.build:
                 raise ValueError(
-                    "Gem details need a known build. Use Game Data (F3) to select a build or identify this folder."
+                    "Gem details need a known build. Use Game data (F3) to select a build or identify this folder."
                 )
             return contract.gem_export(
                 None if by_id else name,
@@ -207,7 +207,7 @@ class Session:
                     None,
                 )
                 if not root:
-                    self.warning = "No game data found. Open Game Data (F3) to add a folder or download a build."
+                    self.warning = "No game data found. Open Game data (F3) to add a folder or download a build."
                     return
             self.select(str(root))
         except (ValueError, RuntimeError, OSError) as exc:

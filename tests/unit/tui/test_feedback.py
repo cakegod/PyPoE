@@ -223,3 +223,31 @@ def test_nerd_font_selection_and_continuous_row(tmp_path, monkeypatch):
     restored = Session(path)
     restored.discover()
     assert restored.icons == "nerd"
+
+
+def test_home_sections_reclaim_space_before_scrolling(monkeypatch):
+    monkeypatch.setenv("PYPOE_ICONS", "unicode")
+    session = Session()
+    session.recent = ["unique"]
+
+    async def exercise():
+        app = Shell(session=session)
+        async with app.run_test(size=(100, 32)) as pilot:
+            lines = screen_text(app).splitlines()
+            assert "Destinations" not in screen_text(app)
+            for section in ("BROWSE", "WIKI", "MANAGE"):
+                i = next(i for i, line in enumerate(lines) if section in line)
+                assert "──" in lines[i] and not lines[i + 1].strip()
+            await pilot.press("end", "up")
+            for size in [(80, 22), (48, 14), (80, 24)]:
+                await pilot.resize_terminal(*size)
+                await pilot.pause()
+                assert app.home.highlighted_option.id == "settings"
+                assert "Settings" in screen_text(app)
+                if size[1] >= 22:
+                    assert app.home.virtual_size.height <= app.home.size.height
+                    assert "CLI reference" in screen_text(app)
+            await pilot.press("f4", *"offline wiki copies")
+            assert app.screen.items.highlighted_option.id == "copies"
+
+    asyncio.run(exercise())

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from textual import events
 from textual.app import App, ComposeResult
+from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
@@ -15,7 +16,7 @@ from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import CONTRAST_THEME, POE_THEME, SHELL_CSS, HeaderLine, navigation_label
-from PyPoE.tui.feedback import KeyBar, StatusLine, icon
+from PyPoE.tui.feedback import KeyBar, StatusLine, ascii_icons, icon
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -32,8 +33,8 @@ ACTIONS = {
     "all": "Search all resources",
     "wiki": "Wiki tools",
     "history": "Review history",
-    "copies": "Offline wiki copies",
-    "data": "Game Data",
+    "copies": "Offline copies",
+    "data": "Game data",
     "settings": "Settings",
     "help": "CLI reference",
 }
@@ -42,10 +43,68 @@ ACTIONS = {
 ALIASES = {
     "wiki": "compare draft wikitext export differences update outdated",
     "history": "saved reviews batches",
-    "copies": "download snapshot import audit",
+    "copies": "wiki download snapshot import audit",
     "data": "version build download",
     "help": "help commands",
 }
+
+
+class Destinations(Matches):
+    """Use spare rows for grouping, never at the expense of an action."""
+
+    app: Shell
+
+    def on_resize(self) -> None:
+        self.populate()
+        super().on_resize()
+
+    def populate(self) -> None:
+        source = self.app.session.source
+        limited = not source.root or source.game != 2
+        # Allow three cells of option padding and one for the scrollbar.
+        width = self.size.width - 4
+        descriptions = {
+            "gem": ("Browse skills and support gems", "Skills and supports"),
+            "item": ("Browse equipment base types", "Equipment types"),
+            "unique": ("Browse bundled unique items", "Bundled"),
+            "table": ("Inspect game tables and schemas", "Local" if source.root else "Schemas"),
+            "wiki": ("Compare articles or save drafts", "Compare or draft"),
+            "copies": ("Manage downloaded wiki pages", "Wiki pages"),
+            "history": ("Resume previous comparisons", "Past comparisons"),
+            "data": ("Manage builds and installations", "Set up" if limited else "Switch builds"),
+            "settings": ("Configure language, theme and icons", "Appearance"),
+            "help": ("Explore command-line tools", "Commands"),
+        }
+        if source.game == 1:
+            descriptions["wiki"] = ("Save local drafts and Lua modules", "Save drafts")
+        if limited:
+            for key in ("gem", "item"):
+                descriptions[key] = ("Set up local PoE 2 data (F3)", "Set up PoE 2")
+        sections = {"gem": "BROWSE", "wiki": "WIKI", "data": "MANAGE"}
+        spare = self.size.height - len(descriptions) - len(sections)
+        column = min(26, max(17, width // 3))
+        remaining = width - column - 4  # fixed icon gutter
+        rule = "-" if ascii_icons() else "─"
+        options = []
+        for key, label in ACTIONS.items():
+            if key == "all":
+                continue  # Search is the persistent input, not a second destination.
+            if key in sections:
+                title = sections[key]
+                heading = Content.assemble(
+                    "\n" if spare >= 2 and key != "gem" else "",
+                    (title, "bold #daba80"),
+                    ("  " + rule * max(0, width - len(title) - 2), "#404957"),
+                    "\n" if spare >= 5 else "",
+                )
+                options.append(Option(heading, disabled=True))
+            hint = next((h for h in descriptions[key] if len(h) <= remaining), "")
+            warning = limited and key in ("gem", "item")
+            text = label.ljust(column) if hint else label
+            options.append(Option(navigation_label(key, text, hint, warning=warning), id=key))
+        pos = self.highlighted or 1
+        self.set_options(options)
+        self.highlighted = pos
 
 
 class Palette(ModalScreen[str | None]):
@@ -124,7 +183,7 @@ class Shell(App[None]):
     AUTO_FOCUS = "#home"
     BINDINGS = [
         ("f1", "context_help", "Help"),
-        ("f3", "data", "Game Data"),
+        ("f3", "data", "Game data"),
         ("f4,ctrl+p", "palette", "Menu"),
         ("slash", "global_search", "Search all"),
         ("1", "recent_resource(0)", "Recent"),
@@ -135,10 +194,6 @@ class Shell(App[None]):
 
     def on_resize(self, event: events.Resize) -> None:
         self.screen.set_class(event.size.height < 19, "compact")
-        narrow = event.size.width < 70
-        if hasattr(self, "home") and narrow != self.home.has_class("narrow"):
-            self.home.set_class(narrow, "narrow")
-            self.update_home()
 
     def __init__(
         self,
@@ -190,8 +245,7 @@ class Shell(App[None]):
         yield header
         self.warning = StatusLine(id="warning", markup=False)
         yield self.warning
-        self.home = Matches(id="home", markup=False)
-        self.home.border_title = "Destinations"
+        self.home = Destinations(id="home", markup=False)
         yield self.home
         self.recent = Static(id="recent")
         yield self.recent
@@ -204,7 +258,7 @@ class Shell(App[None]):
         self.search.border_title = "Search"
         yield self.search
         yield KeyBar(
-            "Enter Open  / Search  F3 Data  F4 Menu  F1 Help  Ctrl+Q Quit",
+            "↑↓ Navigate  Enter Open  / Search  F3 Data  F4 Menu  F1 Help  Ctrl+Q Quit",
             id="keys",
         )
 
@@ -215,51 +269,8 @@ class Shell(App[None]):
 
     def update_home(self) -> None:
         source = self.session.source
-        descriptions = {
-            "gem": "Skills and support gems",
-            "item": "Base types and requirements",
-            "unique": "Included unique item database",
-            "table": "Local rows and bundled schemas",
-            "all": "Search across resources",
-            "wiki": "Compare pages or save drafts",
-            "copies": "Download or import wiki pages",
-            "history": "Reopen comparisons and selections",
-            "data": "Switch, download or verify builds",
-            "settings": "Language and preferences",
-            "help": "Command-line help",
-        }
-        narrow = self.size.width < 70
         limited = not source.root or source.game != 2
-        pos = self.home.highlighted or 1
-        options = []
-        for key, label in ACTIONS.items():
-            if key == "all":
-                continue  # Search is the persistent input, not a second destination.
-            section = {"gem": "Browse", "wiki": "Wiki", "data": "Manage"}.get(key)
-            if section:
-                from textual.content import Content
-
-                options.append(
-                    Option(Content.assemble((section.upper(), "bold #e5c07b")), disabled=True)
-                )
-            hint = descriptions[key]
-            setup = key in ("gem", "item") and limited
-            if setup:
-                hint = "Set up PoE 2" if narrow else "Set up local PoE 2 data (F3)"
-            elif key == "wiki" and source.game == 1:
-                hint = "Save local drafts and Lua modules"
-            if narrow and not setup:
-                hint = {
-                    "unique": "Bundled",
-                    "table": "Local" if source.root else "Schemas",
-                    "data": "Setup" if limited else "Switch",
-                }.get(key, "")
-            width = 21 if narrow else 24
-            options.append(
-                Option(navigation_label(key, f"{label:<{width}}", hint, warning=setup), id=key)
-            )
-        self.home.set_options(options)
-        self.home.highlighted = pos
+        self.home.populate()
         self.recent.display = bool(self.session.recent)
         self.recent.update(
             f"{icon('history')} Recent: "
@@ -272,7 +283,7 @@ class Shell(App[None]):
         self.warning.display = bool(warning)
         self.warning.show(plain_text(warning), "warning")
         self.search.placeholder = (
-            "Search uniques and schemas" if limited else "Search all resources"
+            "Search uniques and schemas" if limited else "Search gems, items, uniques and tables"
         )
 
     def on_key(self, event: events.Key) -> None:

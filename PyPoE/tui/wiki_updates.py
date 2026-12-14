@@ -47,7 +47,7 @@ class WikiUpdates(Choices):
     help_text = (
         "Compare checks local game data against English PoE2Wiki pages. It saves reports and opens a review, not a wiki edit.\n\n"
         "Save drafts generates files from game data alone, in the chosen language where supported.\n\n"
-        "Review history reopens comparisons. Offline wiki copies are downloaded pages, not game builds. "
+        "Review history reopens comparisons. Offline copies are downloaded pages, not game builds. "
         "Advanced tools work with Lua modules and game tables.\n\nType a topic or task to filter. F3 manages game data."
     )
 
@@ -95,7 +95,7 @@ class WikiUpdates(Choices):
                         ),
                         (
                             "copies",
-                            "Offline wiki copies · Download or import",
+                            "Offline copies · Download or import",
                             "snapshot pages audit",
                         ),
                     ]
@@ -393,7 +393,7 @@ class WikiTask(Screen[None]):
             or (self.required_build and self.required_build != source.build)
         ):
             message = (
-                f"Choose game version {self.required_build or 'and folder'} in Game Data (F3)."
+                f"Choose game version {self.required_build or 'and folder'} in Game data (F3)."
             )
             rows.insert(0, ("data", "Choose game data…"))
             focus = "data"
@@ -487,7 +487,7 @@ class WikiTask(Screen[None]):
         source = self.source
         if not source.root or (source.game == 2 and not source.build):
             self.focus_setting("data")
-            raise ValueError("Choose a game folder and version in Game Data (F3).")
+            raise ValueError("Choose a game folder and version in Game data (F3).")
         if self.required_build and self.required_build != source.build:
             raise ValueError(f"This review needs game version {self.required_build} (F3).")
         if self.export:

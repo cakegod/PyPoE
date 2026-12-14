@@ -59,7 +59,7 @@ class Manage(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(
-            "Settings" if self.settings else "Game Data", "settings" if self.settings else "data"
+            "Settings" if self.settings else "Game data", "settings" if self.settings else "data"
         )
         yield self.header
         self.info = Static(markup=False, id="info")

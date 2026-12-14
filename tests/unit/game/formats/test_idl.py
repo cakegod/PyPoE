@@ -68,6 +68,14 @@ class TestIDLRecord:
         )
         assert not record == 5, "Record should not be equal to other data types"
 
+    def test_ne(self):
+        record = IDLRecord(*data[0])
+        other = IDLRecord(*data[0])
+        assert not (record != other)
+        other.y2 += 1
+        assert record != other
+        assert record.__ne__(object()) is NotImplemented
+
     def test_repr(self, idl_record):
         record, values = idl_record
         arguments = ", ".join(
@@ -88,6 +96,27 @@ class TestIDLFile:
         for invalid in (5, "test", object()):
             with pytest.raises(TypeError):
                 idl_file.append(invalid)
+
+    def test_extend_iterator(self, idl_file, idl_records, idl_record_extra):
+        idl_file.append(idl_record_extra)
+        idl_file.extend(iter(idl_records))
+        assert idl_file == [idl_record_extra, *idl_records]
+
+    def test_extend_failure_is_atomic(self, idl_file, idl_records):
+        first, second, third = idl_records
+        idl_file.append(first)
+
+        def interrupted(record):
+            yield second
+            yield record
+            raise RuntimeError("read failed")
+
+        with pytest.raises(TypeError, match="IDLRecord"):
+            idl_file.extend(interrupted(None))
+        assert idl_file == [first]
+        with pytest.raises(RuntimeError, match="read failed"):
+            idl_file.extend(interrupted(third))
+        assert idl_file == [first]
 
     def test_read(self, idl_file, idl_records):
         idl_file.read(idl_path)

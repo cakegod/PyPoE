@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from PyPoE.cli.commands import gem_audit, gem_package
-from PyPoE.cli.contract import gem_export
+from PyPoE.cli.contract import bulk_export, gem_export
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -249,6 +249,44 @@ def _row_values(page, field):
         for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
         if name == field
     ]
+
+
+def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client, tmp_path):
+    request = bulk_export(
+        "gem",
+        game=2,
+        patch=DEFAULT_BUILD.value,
+        language="English",
+        data_dir=prism_client,
+        output_dir=tmp_path / "gem drafts",
+    )
+    result = exporter_cli(*request.argv)
+    assert result.returncode == 0, result.stderr
+    drafts = sorted(request.directory.glob("*.wiki"))
+    assert len(drafts) == 2
+    audit = json.loads((request.directory / "gems.json").read_bytes())
+    assert audit["build"] == DEFAULT_BUILD.value and len(audit["records"]) == 2
+    one = exporter_cli(
+        "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
+    )
+    assert _pages("\n".join(p.read_text(encoding="utf-8") for p in drafts)) == _pages(one.stdout)
+    drafts[0].write_text("Editor changes", encoding="utf-8")
+    assert exporter_cli(*request.argv).returncode
+    assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ("--all",),
+        ("--all", "--output-dir", "folder", "--effect", "Prism"),
+        ("--output-dir", "folder", "Prism"),
+        ("--all", "-o", "file"),
+        ("--all", "--output-dir", "folder", "Prism"),
+    ],
+)
+def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(exporter_cli, options):
+    assert exporter_cli("gem", "export", *options).returncode == 2
 
 
 def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cli, prism_client):

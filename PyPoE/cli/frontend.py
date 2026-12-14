@@ -165,8 +165,8 @@ def _gems(gem: CommandParser) -> None:
         (
             "export",
             partial(_gem_export, package=False),
-            "Print or save a gem infobox",
-            'export -o ice.wiki "Ice Nova"',
+            "Make a gem infobox or save all gem drafts",
+            'export -o ice.wiki "Ice Nova"\n  pypoe gem export --all --output-dir gems',
         ),
         (
             "package",
@@ -190,6 +190,12 @@ def _gems(gem: CommandParser) -> None:
             selection.add_argument(
                 "--id", dest="gem_id", metavar="ID", help="Exact base metadata ID"
             )
+            if name == "export":
+                selection.add_argument(
+                    "--all",
+                    action="store_true",
+                    help="Save all gem drafts and checks in --output-dir",
+                )
         add_data_arguments(task)
 
 
@@ -200,6 +206,13 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
         if args.fail_on_change and args.baseline is None:
             task.error("--fail-on-change requires --baseline")
         return
+    if args.action == "export":
+        if args.all:
+            if not args.output_dir or args.effect:
+                task.error("Use --all with --output-dir DIR and no --effect.")
+            return
+        if args.output_dir:
+            task.error("--output-dir requires --all. For one gem, use -o FILE.")
     if args.action == "inspect" and args.base_revision is not None:
         if args.article is None:
             task.error("--base-revision requires --article")

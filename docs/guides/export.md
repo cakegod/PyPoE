@@ -178,6 +178,11 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   right item. The draft keeps its in-game name.
 - Omit the output option to print the text. A file export refuses to replace
   existing files. The guided exporter suggests an unused name.
+- To save **all gem drafts** without a wiki connection, run
+  `pypoe gem export --all --output-dir gems`. Choose a new folder. Each
+  public variant gets its own numbered file. Check drafts marked `review`
+  against `gems.json`. If a variant fails, the command reports an error and
+  leaves that gem's variants out. Other drafts are still available.
 - To save gem text **and artwork**, use `pypoe gem package "Ice Nova" --output-dir ice-nova`.
   Choose a new folder. Add `--allow-download` only if you want to fetch
   missing artwork from the matching game build.

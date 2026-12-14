@@ -97,6 +97,7 @@ def _local_path(value: str | Path, label: str) -> Path:
         not isinstance(value, (str, Path))
         or not str(value).strip()
         or "://" in str(value)
+        or str(value).replace("\\", "/").startswith("//")
         or not is_local_literal(str(value))
         or str(value) == "-"
     ):
@@ -105,6 +106,51 @@ def _local_path(value: str | Path, label: str) -> Path:
         return Path(value).expanduser().absolute()
     except (OSError, RuntimeError) as exc:
         raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class BulkExport:
+    argv: tuple[str, ...]
+    directory: Path
+
+
+def bulk_export(
+    topic: str,
+    *,
+    game: int,
+    patch: str,
+    data_dir: str | Path,
+    output_dir: str | Path,
+    language: str,
+) -> BulkExport:
+    """Save local drafts independently of a wiki comparison."""
+    from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.support.settings import validate
+
+    if _game(game) != "2" or topic != "gem":
+        raise ValueError(f"No bulk export for {topic} in PoE {game}.")
+    if not isinstance(patch, str):
+        raise ValueError("Choose an exact patch.")
+    PatchVersion(patch)
+    root = _local_path(data_dir, "game directory")
+    folder = _local_path(output_dir, "output directory")
+    return BulkExport(
+        (
+            topic,
+            "export",
+            "--offline",
+            "--all",
+            "--patch",
+            patch,
+            "--data-dir",
+            str(root),
+            "--language",
+            validate("language", language),
+            "--output-dir",
+            str(folder),
+        ),
+        folder,
+    )
 
 
 @dataclass(frozen=True, slots=True)

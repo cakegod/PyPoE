@@ -208,6 +208,15 @@ class Browser(Screen[None]):
                 gem_card.warm(self.app.renderer), group="warm-card", exit_on_error=False
             )
 
+    async def read_resource(self, source: Source, kind: str, name: str, argv: tuple[str, ...]):
+        if kind in ("gem", "item") and self.app.gems and source.game == 2 and source.build:
+            try:
+                return await self.app.gems.read(source, name, kind=kind)
+            except (OSError, ValueError, RuntimeError):
+                # Broken transport only; normal validation errors are Result values.
+                pass
+        return await self.app.runner(argv), None
+
     async def load_names(self) -> None:
         source = self.source
         kinds = list(RESOURCES) if self.kind == "all" else [self.kind]
@@ -224,10 +233,7 @@ class Browser(Screen[None]):
             try:
                 if key not in cache:
                     argv = source.find(kind)
-                    if kind == "gem" and self.app.gems and source.build:
-                        result, _ = await self.app.gems.read(source)
-                    else:
-                        result = await self.app.runner(argv)
+                    result, _ = await self.read_resource(source, kind, "", argv)
                     if result.returncode:
                         raise ValueError(_literal(result.stderr))
                     cache[key] = _names(result.stdout, 4096, valid=is_local_label)
@@ -430,10 +436,7 @@ class Browser(Screen[None]):
             self.diagnostics = shlex.join(("pypoe", *argv))
             icon = None
             with self.status.activity("Generating preview", plain_text(name)):
-                if kind == "gem" and self.app.gems:
-                    result, icon = await self.app.gems.read(self.source, name)
-                else:
-                    result = await self.app.runner(argv)
+                result, icon = await self.read_resource(self.source, kind, name, argv)
             if sequence != self.sequence:
                 return
             self.icon_id = icon

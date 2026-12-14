@@ -27,7 +27,7 @@ def test_new_reader_reuses_only_drafts_with_matching_inputs(tmp_path, monkeypatc
     monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: version)
 
     async def read(reader, selected, name):
-        calls.append(name)
+        calls.append(name.selector)
         return Result(0, version.encode(), b""), "icon"
 
     monkeypatch.setattr(gem_reader.GemReader, "_read", read)
@@ -56,7 +56,7 @@ def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monkeypatch
         async def read(selected, name):
             started.set()
             await unblock.wait()
-            return Result(0, name.encode(), b""), name
+            return Result(0, name.selector.encode(), b""), name.selector
 
         monkeypatch.setattr(reader, "_read", read)
         task = asyncio.create_task(reader.read(source, "first"))
@@ -66,6 +66,29 @@ def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monkeypatch
         unblock.set()
         result, icon = await reader.read(source, "second")
         assert result.stdout == b"second" and icon == "second"
+        await reader.close()
+
+    asyncio.run(exercise())
+
+
+def test_shared_reader_keeps_kind_and_selector_separate(tmp_path, monkeypatch):
+    reader = gem_reader.GemReader()
+    source = Source(root=tmp_path, build="1.2.3")
+    calls = []
+    monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: None)
+
+    async def read(selected, request):
+        calls.append(request)
+        return Result(0, request.kind.encode(), b""), ""
+
+    async def exercise():
+        monkeypatch.setattr(reader, "_read", read)
+        for kind in ("gem", "item", "gem"):
+            for name in ("", "Shared", "Metadata/Items/X"):
+                result, _ = await reader.read(source, name, kind=kind)
+                assert result.stdout == kind.encode()
+        assert len(calls) == 6
+        assert [r.operation for r in calls] == ["names", "name", "id"] * 2
         await reader.close()
 
     asyncio.run(exercise())

@@ -16,6 +16,7 @@ from textual.widgets import Input, Static
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 
@@ -50,7 +51,7 @@ class Pages(Screen[None]):
         self.panel = VerticalScroll(self.content_text, id="messages")
         yield self.panel
         report = f"F2 {self.report.name}   " if self.report else ""
-        yield Static(f"↑↓ Scroll   ←→ Page   {report}Esc Back", id="keys")
+        yield KeyBar(f"↑↓ Scroll   ←→ Page   {report}Esc Back", id="keys")
 
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():
@@ -174,7 +175,7 @@ class ReviewScreen(Screen[None]):
             info = "Comparison complete · No wiki edits"
         if "snapshot" in report:
             info += "\nIncomplete copies can make pages look missing."
-        yield Static(
+        yield StatusLine(
             info,
             id="status",
             classes="error" if self.exit_code or not self.review.completed else "",
@@ -193,7 +194,7 @@ class ReviewScreen(Screen[None]):
         )
         self.search.display = False
         yield self.search
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_mount(self) -> None:

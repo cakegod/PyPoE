@@ -3,13 +3,16 @@
 from collections.abc import Set
 from dataclasses import dataclass
 
+from rich.segment import Segment
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
+from textual.strip import Strip
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from PyPoE.tui.feedback import KeyBar, icon
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
 
 
@@ -53,6 +56,23 @@ def _reason(mode: Mode) -> str:
 
 class Matches(OptionList):
     """Keep the current option in view when the pane changes size."""
+
+    def render_line(self, y: int) -> Strip:
+        line = super().render_line(y)
+        # Textual maps wrapped option lines to (index, offset). Replace just
+        # the leading padding cell, keeping the prompt and mouse metadata intact.
+        row = y + self.scroll_offset.y
+        if (
+            self.highlighted is not None
+            and row < len(self._lines)
+            and self._lines[row] == (self.highlighted, 0)
+            and line.cell_length
+        ):
+            first = next(iter(line))
+            if first.text.startswith(" "):
+                cursor = icon("focus" if self.has_focus else "selected")
+                return Strip.join([Strip([Segment(cursor, first.style)]), line.crop(1)])
+        return line
 
     def on_resize(self) -> None:
         self.call_after_refresh(self.scroll_to_highlight)
@@ -138,7 +158,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self.brief = Static(id="task-brief", markup=False)
         yield self.brief
         yield self.search
-        self.keys = Static(id="task-keys", markup=False)
+        self.keys = KeyBar(id="task-keys", markup=False)
         yield self.keys
 
     def on_mount(self) -> None:

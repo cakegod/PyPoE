@@ -17,6 +17,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
@@ -251,9 +252,9 @@ class WikiTask(Screen[None]):
         yield self.actions
         self.custom_folder = False
         self.output = self.new_folder() if self.export else session.reports
-        self.status = Static(markup=False, id="status")
+        self.status = StatusLine(markup=False, id="status")
         yield self.status
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def new_folder(self) -> Path:

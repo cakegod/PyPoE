@@ -11,6 +11,7 @@ from textual.worker import Worker
 
 from PyPoE.cli.contract import BuildVerification
 from PyPoE.tui.app import _literal
+from PyPoE.tui.feedback import StatusLine
 from PyPoE.tui.read_form import ReadForm
 from PyPoE.tui.runner import Result
 
@@ -56,7 +57,7 @@ class BuildVerify(ReadForm[BuildVerification]):
 
     def compose(self) -> ComposeResult:
         yield Static("Verify a build · Offline · Read only", id="verify-title")
-        self.status = Static(self.default_status, id="verify-status", markup=False)
+        self.status = StatusLine(self.default_status, id="verify-status", markup=False)
         yield self.status
         with Vertical(id="verify-form") as self.form:
             self.game = Input(placeholder="1 or 2", id="verify-game")

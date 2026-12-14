@@ -15,6 +15,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -45,7 +46,7 @@ class PublishBatch(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Prepare live edits")
-        self.status = Static(id="status", markup=False)
+        self.status = StatusLine(id="status", markup=False)
         yield self.status
         self.limit = Input("1", id="limit", type="integer", select_on_focus=True)
         self.limit.border_title = "Maximum live edits"
@@ -53,7 +54,7 @@ class PublishBatch(ModalScreen[None]):
         self.summary = Static(markup=False)
         self.messages = VerticalScroll(self.summary, id="messages")
         yield self.messages
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_mount(self) -> None:

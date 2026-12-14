@@ -12,9 +12,10 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePublication
-from PyPoE.tui.app import Runner, plain_text, save_result
+from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import POE_THEME, SHELL_CSS, HeaderLine, resource_label
+from PyPoE.tui.feedback import KeyBar
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -65,13 +66,13 @@ class Palette(ModalScreen[str | None]):
         ]
 
     def compose(self) -> ComposeResult:
-        self.items = OptionList(*self._choices(), id="commands")
+        self.items = Matches(*self._choices(), id="commands")
         self.items.border_title = "Go to"
         yield self.items
         self.search = Input(placeholder="Filter destinations", select_on_focus=False)
         self.search.border_title = "Search"
         yield self.search
-        yield Static("Enter Open  Esc Back", id="keys")
+        yield KeyBar("Enter Open  Esc Back", id="keys")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         self.items.set_options(self._choices(event.value))
@@ -177,7 +178,7 @@ class Shell(App[None]):
         header = HeaderLine("Home")
         self.context = header.context
         yield header
-        self.home = OptionList(id="home", markup=False)
+        self.home = Matches(id="home", markup=False)
         self.home.border_title = "Choose a destination"
         yield self.home
         self.recent = Static(id="recent")
@@ -192,7 +193,7 @@ class Shell(App[None]):
         )
         self.search.border_title = "Search"
         yield self.search
-        yield Static(
+        yield KeyBar(
             "↑↓ Browse  Enter Open  / Search all  F3 Game Data  F4 Menu  F1 Help  Ctrl+Q Quit",
             id="keys",
         )
@@ -371,7 +372,8 @@ class Shell(App[None]):
 
     async def save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
         try:
-            error, diagnostics = await save_result(self.runner, target, argv)
+            with dialog.status.activity("Creating local file", target.name):
+                error, diagnostics = await save_result(self.runner, target, argv)
             if dialog.is_mounted:
                 dialog.finish(error, diagnostics)
         finally:

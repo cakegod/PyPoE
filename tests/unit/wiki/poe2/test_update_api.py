@@ -285,3 +285,38 @@ def test_conflict_is_a_single_explicit_refusal(monkeypatch):
         api._request("POST", action="edit")
     assert info.value.code == "editconflict"
     request.assert_called_once()
+
+
+@pytest.mark.parametrize(("rights", "limit"), [([], 50), (["apihighlimits"], 500)])
+def test_read_login_checks_actual_rights_without_an_edit_token(monkeypatch, rights, limit):
+    api = WikiAPI()
+    request = Mock(
+        side_effect=[
+            {"query": {"tokens": {"logintoken": "t"}}},
+            {"login": {"result": "Success"}},
+            {"query": {"userinfo": {"rights": rights}}},
+        ]
+    )
+    monkeypatch.setattr(api, "_request", request)
+    api.login_reader("Name@Preview", "password")
+    assert api.title_limit == limit and api.list_limit == 10 * limit
+    assert not api.account and not api.csrf
+    assert request.call_args.kwargs["uiprop"] == "rights"
+
+
+def test_large_content_response_follows_revision_continuation(monkeypatch):
+    api = WikiAPI()
+    request = Mock(
+        side_effect=[
+            {
+                "query": {"pages": [page("A", 1), {"title": "B"}]},
+                "curtimestamp": "now",
+                "continue": {"rvcontinue": "next"},
+            },
+            {"query": {"pages": [{"title": "A"}, page("B", 2)]}, "curtimestamp": "later"},
+        ]
+    )
+    monkeypatch.setattr(api, "_request", request)
+    pages = api.snapshots(["A", "B"])
+    assert request.call_args.kwargs["rvcontinue"] == "next"
+    assert pages["A"].text == "Text A" and pages["B"].text == "Text B"

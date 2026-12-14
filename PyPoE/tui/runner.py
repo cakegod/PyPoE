@@ -104,7 +104,10 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
 
 async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
-    return await _run(argv, durable, _RUNTIME_PATHS)
+    environment = _RUNTIME_PATHS
+    if argv[:3] == ("release", "preview", "--live") and "--login-reader" in argv:
+        environment = (*environment, "PYPOE_READ_USER", "PYPOE_READ_PASSWORD")
+    return await _run(argv, durable, environment)
 
 
 async def run_publication(request: ReleasePublication) -> Result:

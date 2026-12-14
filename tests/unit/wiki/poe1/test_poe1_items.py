@@ -91,3 +91,39 @@ def test_local_item_templates(name, item_parser):
             assert fields["base_item_id"].startswith("Metadata/Items/")
         else:
             assert fields["metadata_id"].startswith("Metadata/Items/")
+
+
+def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(monkeypatch):
+    class Essence(dict):
+        def __missing__(self, key):
+            return None
+
+    labels = {
+        "EssenceModLevelRestriction": {"Text": "Maximum {0}"},
+        "EssenceCategoryWand": {"Text": "Wands"},
+        "EssenceCategoryBoots": {"Text": "Boots"},
+        "EssenceCategoryArmour": {"Text": "Armour"},
+        "EssenceCategoryOther": {"Text": "Other {0}"},
+    }
+    source = object.__new__(ItemsParser)
+    tables = {"ClientStrings.dat64": Namespace(index={"Id": labels})}
+    monkeypatch.setattr(source, "rr", tables, raising=False)
+    monkeypatch.setattr(source, "_get_stats", lambda mod: [mod])
+    essence = Essence(
+        ItemLevelRestriction=12,
+        Display_Items_ModsKey="Core",
+        Display_Wand_ModsKey="Power",
+        Display_Bow_ModsKey="Core",
+        Display_Armour_ModsKey="Defence",
+        Display_Gloves_ModsKey="Defence",
+        Display_Boots_ModsKey="Speed",
+    )
+    fields = {"description": "Intro"}
+    assert source._essence_extra(fields, None, essence)
+    assert fields == {
+        "is_essence": True,
+        "description": (
+            "Intro<br>Maximum 12<br><br>Wands: Power<br>Boots: Speed"
+            "<br>Other Armour: Defence<br>Other Items: Core"
+        ),
+    }

@@ -29,6 +29,17 @@ from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import Row
 
+# Wiki display order: per-item exceptions, then their category fallback.
+_ESSENCE_CATEGORIES = (
+    (None, ("OneHandWeapon", "TwoHandWeapon")),
+    ("MeleeWeapon", ()),
+    ("RangedWeapon", ("Wand", "Bow")),
+    ("Weapon", ("TwoHandMeleeWeapon",)),
+    ("Armour", ("Gloves", "Boots", "BodyArmour", "Helmet", "Shield")),
+    ("Quiver", ()),
+    ("Jewellery", ("Amulet", "Ring", "Belt")),
+)
+
 
 @runtime_checkable
 class GemAttribute(Protocol):
@@ -620,38 +631,13 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
     def _essence_extra(self, infobox, base_item_type, essence):
         infobox["is_essence"] = True
-
-        #
-        # Essence description
-        #
-        def get_str(k):
-            return self.rr["ClientStrings.dat64"].index["Id"]["EssenceCategory%s" % k]["Text"]
-
-        essence_categories = OrderedDict(
-            (
-                (
-                    None,
-                    ("OneHandWeapon", "TwoHandWeapon"),
-                ),
-                (
-                    "MeleeWeapon",
-                    (),
-                ),
-                (
-                    "RangedWeapon",
-                    ("Wand", "Bow"),
-                ),
-                (
-                    "Weapon",
-                    ("TwoHandMeleeWeapon",),
-                ),
-                ("Armour", ("Gloves", "Boots", "BodyArmour", "Helmet", "Shield")),
-                ("Quiver", ()),
-                ("Jewellery", ("Amulet", "Ring", "Belt")),
-            )
-        )
-
         out = []
+
+        def category_text(key):
+            return self.rr["ClientStrings.dat64"].index["Id"][f"EssenceCategory{key}"]["Text"]
+
+        def add_line(text, mod):
+            out.append("%s: %s" % (text, "<br>".join(self._get_stats(mod=mod))))
 
         if essence["ItemLevelRestriction"] != 0:
             out.append(
@@ -661,42 +647,27 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             )
             out[-1] += "<br>"
 
-        def add_line(text, mod):
-            nonlocal out
-            out.append("%s: %s" % (text, "<br>".join(self._get_stats(mod=mod))))
-
         item_mod = essence["Display_Items_ModsKey"]
-
-        for category, rows in essence_categories.items():
-            if category is None:
-                category_mod = None
-            else:
-                category_mod = essence["Display_%s_ModsKey" % category]
-
-            cur = len(out)
-            for row_key in rows:
-                mod = essence["Display_%s_ModsKey" % row_key]
-                if mod is None:
+        for category, rows in _ESSENCE_CATEGORIES:
+            category_mod = essence[f"Display_{category}_ModsKey"] if category is not None else None
+            start = len(out)
+            for key in rows:
+                mod = essence[f"Display_{key}_ModsKey"]
+                if mod is None or mod == category_mod or mod == item_mod:
                     continue
-                if mod == category_mod:
-                    continue
-                if mod == item_mod:
-                    continue
-
-                add_line(get_str(row_key), mod)
+                add_line(category_text(key), mod)
 
             if category_mod is not None and category_mod != item_mod:
-                text = get_str(category)
-                if cur != len(out):
-                    text = get_str("Other").replace("{0}", text)
+                text = category_text(category)
+                if start != len(out):
+                    text = category_text("Other").replace("{0}", text)
                 add_line(text, category_mod)
 
         if item_mod:
             # TODO: Can't find items in clientstrings
-            add_line(get_str("Other").replace("{0}", "Items"), item_mod)
+            add_line(category_text("Other").replace("{0}", "Items"), item_mod)
 
         infobox["description"] += "<br>" + "<br>".join(out)
-
         return True
 
     _type_essence = poe1_component(

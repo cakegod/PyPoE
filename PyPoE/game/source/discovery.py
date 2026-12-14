@@ -68,7 +68,7 @@ def _is_poe2_root(value: object) -> bool:
         return True
     if not ((path / Index.PATH).is_file() or (path / "Content.ggpk").is_file()):
         return False
-    index = FileSystem(str(path)).index
+    index = FileSystem(str(path), sparse_lookup=True).index
     if index is None:
         return False
     try:
@@ -98,38 +98,32 @@ def resolve_data_root(
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
     game_flag = "" if poe2 else " --game 1"
 
-    def has_data(path: Path) -> bool:
-        return (path / Index.PATH).is_file() or (
-            path / ("Data/Balance" if poe2 else "Data")
-        ).is_dir()
+    cached_patch = patch
+    if patch is None:
+        if poe2:
+            if env_path := os.environ.get("PYPOE2_DATA_DIR"):
+                return _local_path(env_path)
+            if configured := settings.get("poe2_data_dir"):
+                return _local_path(configured)
+            if base_path and _is_poe2_root(base_path):
+                return _local_path(base_path)
+        elif ggpk_path := settings.get("ggpk_path"):
+            return _local_path(ggpk_path)
+        cached_patch = DEFAULT_BUILD if poe2 else None
 
+    for path in _cached_roots(cache, cached_patch):
+        if (path / Index.PATH).is_file() or (path / ("Data/Balance" if poe2 else "Data")).is_dir():
+            # PoE 2 validates the build when choosing its schema. PoE 1 has one layout.
+            if patch is not None and not poe2:
+                from PyPoE.game.source.manifest import checked_manifest
+
+                checked_manifest(path, patch)
+            return path
     if patch is not None:
-        for path in _cached_roots(cache, patch):
-            if has_data(path):
-                # PoE 2 validates the build when choosing its schema. PoE 1 has one layout.
-                if not poe2:
-                    from PyPoE.game.source.manifest import checked_manifest
-
-                    checked_manifest(path, patch)
-                return path
         raise FileNotFoundError(
             f"Patch {patch.value} not found in {cache}. Run: pypoe build download --patch {patch.value}{game_flag}"
             " (or use --data-dir DIR for a custom cache)."
         )
-
-    if poe2:
-        if env_path := os.environ.get("PYPOE2_DATA_DIR"):
-            return _local_path(env_path)
-        if data_dir := settings.get("poe2_data_dir"):
-            return _local_path(data_dir)
-        if base_path and _is_poe2_root(base_path):
-            return _local_path(base_path)
-    elif ggpk_path := settings.get("ggpk_path"):
-        return _local_path(ggpk_path)
-
-    for path in _cached_roots(cache, DEFAULT_BUILD if poe2 else None):
-        if has_data(path):
-            return path
 
     if poe2:
         fallback = settings.option.get("ggpk_path")

@@ -64,3 +64,35 @@ def test_checkout_cache_is_found_outside_the_checkout(tmp_path, monkeypatch):
     index.parent.mkdir(parents=True)
     index.touch()
     assert discovery.resolve_data_root(poe2=True, patch=patch) == index.parents[1]
+
+
+@pytest.mark.parametrize("poe2", [False, True])
+def test_explicit_build_ignores_local_overrides_and_never_uses_another_patch(
+    tmp_path, monkeypatch, poe2
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
+    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "not-the-build"))
+    config = discovery.Settings()
+    config.option["poe2_data_dir"] = config.option["ggpk_path"] = "missing"
+    cache = tmp_path / (discovery.DEFAULT_CACHE_POE2 if poe2 else discovery.DEFAULT_CACHE_POE1)
+    patch = discovery.PatchVersion("1.2.3")
+    root = cache / patch.value
+    (root / ("Data/Balance" if poe2 else "Data")).mkdir(parents=True)
+    assert discovery.resolve_data_root(poe2=poe2, patch=patch, settings=config) == root
+    with pytest.raises(FileNotFoundError, match=r"Patch 1\.2\.4 not found"):
+        discovery.resolve_data_root(
+            poe2=poe2, patch=discovery.PatchVersion("1.2.4"), settings=config
+        )
+
+
+def test_poe1_only_checks_the_manifest_for_an_explicit_patch(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
+    patch = discovery.PatchVersion("3.4.5")
+    root = tmp_path / discovery.DEFAULT_CACHE_POE1 / patch.value
+    (root / "Data").mkdir(parents=True)
+    (root / "manifest.json").write_text("{}", encoding="utf-8")
+    assert discovery.resolve_data_root(poe2=False, settings=discovery.Settings()) == root
+    with pytest.raises(ValueError, match="Invalid patch manifest"):
+        discovery.resolve_data_root(poe2=False, patch=patch)

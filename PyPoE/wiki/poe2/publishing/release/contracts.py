@@ -142,8 +142,6 @@ class Projection:
             raise ValueError("Article has bot restrictions")
         if HISTORICAL.search(base.text):
             raise ValueError("Article is marked as historical or unreleased")
-        if self.topic == "gems" and not base.missing:
-            return merge_gem(base.text, self.text)
         source = ArticleTemplate.read(self.text, family.template)
         after = source.fields
         if str(source.template) != self.text.strip():
@@ -164,6 +162,8 @@ class Projection:
                 raise ValueError("Generated ascendancy identity mismatch")
         elif not after.get("id") or (self.internal_name and after["id"] != self.internal_name):
             raise ValueError(f"Generated {family.template} game ID mismatch")
+        if self.topic == "gems" and not base.missing:
+            return merge_gem(base.text, self.text)
         if base.missing:
             if self.match_only:
                 raise ValueError("A local draft name cannot be used to create an article")

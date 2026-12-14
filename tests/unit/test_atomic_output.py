@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from PyPoE.cli.arguments import new_directory, write_output
@@ -59,3 +61,24 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(tmp
         competing_save(folder)
     assert (destination / "first.wiki").read_text() == "editor notes"
     assert list(tmp_path.iterdir()) == [destination]
+
+
+def test_staged_artwork_keeps_a_racing_directory(tmp_path):
+    from PyPoE.cli.commands.export import _image_workspace
+
+    images = tmp_path / "art"
+
+    def competing_save(workspace):
+        staged = Path(workspace, "img")
+        staged.mkdir()
+        (staged / "icon.png").write_bytes(b"fresh")
+        images.mkdir()
+        (images / "icon.png").write_bytes(b"editor")
+
+    with (
+        pytest.raises(ValueError, match="Choose a new --images-dir"),
+        _image_workspace(images, None) as workspace,
+    ):
+        competing_save(workspace)
+    assert (images / "icon.png").read_bytes() == b"editor"
+    assert list(tmp_path.iterdir()) == [images]

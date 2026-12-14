@@ -18,7 +18,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
-from PyPoE.tui.chrome import POE_THEME
+from PyPoE.tui.chrome import POE_THEME, ResourceName
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
@@ -405,7 +405,8 @@ class PreviewApp(App[None]):
             self.details.focus()
         elif names:
             self._search_stderr = stderr
-            self.matches.add_options(names)
+            kind = self.find_mode.task_id.partition("-")[0]
+            self.matches.add_options(ResourceName(kind, name) for name in names)
             self.matches.highlighted = 0
             self._show_matches()
         else:

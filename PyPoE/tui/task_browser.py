@@ -12,6 +12,7 @@ from textual.strip import Strip
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from PyPoE.tui.chrome import RESOURCE_COLORS, navigation_label
 from PyPoE.tui.feedback import KeyBar, icon
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
 
@@ -28,6 +29,25 @@ class BrowserState:
 
     query: str = ""
     highlighted: TaskChoice | None = None
+
+
+def _task_kind(task: Task) -> str:
+    family = task.id.partition("-")[0]
+    if family in RESOURCE_COLORS:
+        return family
+    return {
+        "build": "data",
+        "config": "settings",
+        "schema": "table",
+        "wiki": "wiki",
+        "release": "compare",
+        "site": "wiki",
+        "skill": "gem",
+        "mastery": "passive",
+        "map": "area",
+        "incursion": "area",
+        "batch": "draft",
+    }.get(family, "help")
 
 
 def _can_open(task: Task, mode: Mode, available: Set[TaskChoice]) -> bool:
@@ -216,7 +236,12 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             else f"All tasks · {len(tasks)} found · {len(first)} open here"
         )
         options: list[Option | None] = [
-            Option(f"{'Open' if task.id in first else 'Help'}  {task.label}", id=task.id)
+            Option(
+                navigation_label(
+                    _task_kind(task), f"{'Open' if task.id in first else 'Help'}  {task.label}"
+                ),
+                id=task.id,
+            )
             for task in self._tasks
         ]
         if 0 < len(first) < len(options) and self._tasks[0].id in first:
@@ -239,7 +264,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self.note.update("")
             self.modes.clear_options()
             return
-        self.label.update(task.label)
+        self.label.update(navigation_label(_task_kind(task), task.label))
         self.summary.update(task.purpose)
         self.help_line.update(task.help_command)
         self.brief.update(task.help_command)

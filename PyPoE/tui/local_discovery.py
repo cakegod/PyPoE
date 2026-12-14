@@ -17,6 +17,7 @@ from textual.worker import Worker
 
 from PyPoE.cli.contract import is_local_label
 from PyPoE.tui.app import Invocation, Matches, Readout, Runner, _literal, _names, plain_text
+from PyPoE.tui.chrome import ResourceName
 from PyPoE.tui.feedback import StatusLine
 from PyPoE.tui.read_form import ReadForm
 from PyPoE.tui.runner import LIMIT, Result, run_cli
@@ -37,8 +38,8 @@ class LocalRead(Invocation, Protocol):
 class _Name(Option):
     """Distinguish spaces and literal escapes on screen. Never parse the label back."""
 
-    def __init__(self, value: str) -> None:
-        super().__init__(plain_text(value.replace("\\", "\\\\")))
+    def __init__(self, kind: str, value: str) -> None:
+        super().__init__(ResourceName(kind, plain_text(value.replace("\\", "\\\\"))))
         self.value = value
 
 
@@ -275,7 +276,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
         if self._task_id == "gem-find" and self.matches.display:
             selected = self.matches.highlighted
             self.matches.set_options(
-                [_Name(row.value) for row in self.matches.options if isinstance(row, _Name)]
+                [_Name("gem", row.value) for row in self.matches.options if isinstance(row, _Name)]
             )
             self.matches.highlighted = selected
             self.matches.call_after_refresh(self.matches.scroll_to_highlight)
@@ -330,7 +331,8 @@ class LocalDiscovery(ReadForm[LocalRead]):
             self.text.update("Try another search or leave it blank to list all names.")
             self._show(self.details, "No matches", keys)
             return
-        self.matches.set_options(_Name(name) for name in names)
+        kind = self._task_id.partition("-")[0]
+        self.matches.set_options(_Name(kind, name) for name in names)
         self.matches.highlighted = 0
         if self._task_id == "gem-find":
             keys = "Enter Inspect form\n" + keys

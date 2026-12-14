@@ -2,8 +2,9 @@
 
 from collections.abc import Mapping
 
-from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
+from PyPoE.wiki.columns import ColumnMap, lua_column, project
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
@@ -86,24 +87,9 @@ class OTStatsParser(BaseParser):
     _merge_custom_translations = True
 
     def main(self, parsed_args):
-        tables = {}
-        for name in ("Character", "Monster"):
-            stats = []
-            for stat, value in self.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
-                if value == 0:
-                    continue
-                translation = self.tc["stat_descriptions.csd"].get_translation(
-                    tags=[stat], values=[value], full_result=True
-                )
-                stats.append(
-                    {
-                        "name": name,
-                        "id": stat,
-                        "value": value,
-                        "stat_text": strip_keywords(self._format_tr(translation)) or "",
-                    }
-                )
-            tables[f"{name.lower()}_stats"] = stats
+        tables = {
+            f"{name.lower()}_stats": ot_stats(self, name, strip_keywords) for name in OT_NAMES
+        }
         return _modules("Data tables", tables)
 
 
@@ -118,72 +104,44 @@ class MinimapIconsParser(BaseParser):
 class MonsterParser(BaseParser):
     """Extract monster information"""
 
-    _TABLES: dict[str, dict[str, ColumnMap]] = {
-        "monster_types": {
-            "MonsterTypes.dat64": (
-                lua_column("Id", "id"),
-                lua_column("Armour", "armour_multiplier", lambda v: v / 100),
-                lua_column("Evasion", "evasion_multiplier", lambda v: v / 100),
-                lua_column("EnergyShieldFromLife", "energy_shield_multiplier", lambda v: v / 100),
-                lua_column("DamageSpread", "damage_spread", lambda v: v / 100),
-                lua_column(
-                    "MonsterResistances", "monster_resistance_ids", lambda v: list(map(game_id, v))
-                ),
-            ),
-        },
-        "monster_resistances": {
-            "MonsterResistances.dat64": (
-                lua_column("Id", "id"),
-                # PoE 2 has numbered lists, not the PoE 1 scalar difficulty columns.
-                *(
-                    lua_column(f"{element}{i}", f"{element.lower()}{i}")
-                    for element in ("Fire", "Cold", "Lightning", "Chaos")
-                    for i in range(1, 6)
-                ),
-            ),
-        },
-        "monster_base_stats": {
-            "DefaultMonsterStats.dat64": (
-                lua_column("DisplayLevel", "level", int),
-                lua_column("Damage", "damage"),
-                lua_column("Evasion", "evasion"),
-                lua_column("Armour", "armour"),
-                lua_column("Accuracy", "accuracy"),
-                lua_column("MonsterLife", "life"),
-                lua_column("Experience", "experience"),
-                lua_column("AllyLife", "summon_life"),
-            ),
-        },
-        "monster_map_multipliers": {
-            "MonsterMapDifficulty.dat64": (
-                # stat1Key -> map_hidden_monster_life_+%_final
-                lua_column("LifePercentIncrease", "life"),
-                # stat2key -> map_hidden_monster_damage_+%_final
-                lua_column("DamagePercentIncrease", "damage"),
-            ),
-            "MonsterMapBossDifficulty.dat64": (
-                # stat1Key -> map_hidden_monster_life_+%_final
-                lua_column("BossLifePercentIncrease", "boss_life"),
-                # stat2key -> map_hidden_monster_damage_+%_final
-                lua_column("BossDamagePercentIncrease", "boss_damage"),
-                # stat1Key -> monster_dropped_item_quantity_+%
-                lua_column("BossIncItemQuantity", "boss_item_quantity"),
-                # stat2key -> monster_dropped_item_rarity_+%
-                lua_column("BossIncItemRarity", "boss_item_rarity"),
-            ),
-        },
-    }
+    _TYPES = (
+        lua_column("Id", "id"),
+        lua_column("Armour", "armour_multiplier", lambda v: v / 100),
+        lua_column("Evasion", "evasion_multiplier", lambda v: v / 100),
+        lua_column("EnergyShieldFromLife", "energy_shield_multiplier", lambda v: v / 100),
+        lua_column("DamageSpread", "damage_spread", lambda v: v / 100),
+        lua_column("MonsterResistances", "monster_resistance_ids", lambda v: list(map(game_id, v))),
+    )
+
+    _RESISTANCES = (
+        lua_column("Id", "id"),
+        # PoE 2 has numbered lists, not the PoE 1 scalar difficulty columns.
+        *(
+            lua_column(f"{element}{i}", f"{element.lower()}{i}")
+            for element in ("Fire", "Cold", "Lightning", "Chaos")
+            for i in range(1, 6)
+        ),
+    )
+
+    _BASE_STATS = (
+        lua_column("DisplayLevel", "level", int),
+        lua_column("Damage", "damage"),
+        lua_column("Evasion", "evasion"),
+        lua_column("Armour", "armour"),
+        lua_column("Accuracy", "accuracy"),
+        lua_column("MonsterLife", "life"),
+        lua_column("Experience", "experience"),
+        lua_column("AllyLife", "summon_life"),
+    )
 
     def main(self, parsed_args):
-        tables = {
-            name: merge_rows(
-                self.rr,
-                columns,
-                level="MapLevel" if name == "monster_map_multipliers" else None,
-                required=True,
-            )
-            for name, columns in self._TABLES.items()
-        }
+        tables = monster_tables(
+            self.rr,
+            types=self._TYPES,
+            resistances=self._RESISTANCES,
+            base_stats=self._BASE_STATS,
+            required=True,
+        )
         return _modules("Monster", tables)
 
 

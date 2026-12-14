@@ -18,7 +18,9 @@ from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
+from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -50,7 +52,12 @@ class WikiUpdates(Screen[None]):
         header = HeaderLine("Wiki updates")
         header.context.update(f"PoE {self.source.game} · {self.source.build or 'Local files'}")
         yield header
-        yield Static("Compare pages or save drafts. No wiki edits.", id="info")
+        yield Static(
+            "Compare articles, review batches or save drafts."
+            if self.source.game == 2
+            else "Save local drafts for review.",
+            id="info",
+        )
         self.actions = Matches(id="actions")
         yield self.actions
         self.search = Input(placeholder="Find a topic or action", id="query")
@@ -125,7 +132,8 @@ class WikiTask(Screen[None]):
         ("f2", "source_details", "Source"),
         ("f5", "start", "Start"),
         ("f6", "mode", "Switch source"),
-        ("f7", "create", "Include new catalog"),
+        ("f7", "create", "Include new pages"),
+        ("f8", "selection", "Use reviewed changes"),
     ]
     DEFAULT_CSS = """
     WikiTask HeaderLine { margin: 0 0 1 0; }
@@ -147,6 +155,8 @@ class WikiTask(Screen[None]):
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.live = False
         self.create = False
+        self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
+        self.selected_only = False
         self.busy = False
 
     def compose(self) -> ComposeResult:
@@ -159,6 +169,10 @@ class WikiTask(Screen[None]):
         self.snapshot = Input(placeholder="Path to pages.jsonl.gz", id="snapshot")
         self.snapshot.border_title = "Saved wiki snapshot"
         yield self.snapshot
+        self.reviewed = Input(placeholder="Path to reviewed.jsonl", id="reviewed")
+        self.reviewed.border_title = "Reviewed changes"
+        self.reviewed.display = False
+        yield self.reviewed
         folder = Path("releases").absolute()
         if self.export:
             name = self.module or self.topic_label
@@ -195,11 +209,14 @@ class WikiTask(Screen[None]):
             lines.extend(
                 ["", "Live wiki" if self.live else self.snapshot.value or "Choose a snapshot"]
             )
+            if self.selected_only:
+                lines.extend(["", "Reviewed changes", self.reviewed.value])
         lines.extend(["", "New folder" if self.export else "Reports folder", self.output.value])
         self.app.push_screen(Pages("Selected data", "\n".join(lines)))
 
     def refresh_mode(self) -> None:
         self.snapshot.display = not self.live and not self.export
+        self.reviewed.display = self.selected_only
         self.status.remove_class("error")
         if self.export:
             self.mode.update(f"Offline · {self.language} · {FORMATS[self.formats[0]]}")
@@ -214,8 +231,10 @@ class WikiTask(Screen[None]):
             else "Snapshot · Compare English pages offline"
         )
         switch = "" if self.app.session.offline else "F6 File  " if self.live else "F6 Live  "
-        if self.topic == "data":
+        if self.topic == "data" or self.articles:
             switch += "F7 Existing only  " if self.create else "F7 Include new  "
+        if self.articles:
+            switch += "F8 Full topic  " if self.selected_only else "F8 Selection  "
         self.keys.update(f"F5 Compare  {switch}F2 Source  Esc Back")
         self.status.update(
             "This comparison only saves local reports."
@@ -233,9 +252,17 @@ class WikiTask(Screen[None]):
         return "English"
 
     def action_create(self) -> None:
-        if not self.busy and not self.export and self.topic == "data":
+        if not self.busy and not self.export and (self.topic == "data" or self.articles):
             self.create = not self.create
             self.refresh_mode()
+
+    def action_selection(self) -> None:
+        if self.busy or not self.articles:
+            return
+        self.selected_only = not self.selected_only
+        self.refresh_mode()
+        if self.selected_only:
+            self.reviewed.focus()
 
     def action_mode(self) -> None:
         if self.busy:
@@ -254,6 +281,8 @@ class WikiTask(Screen[None]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.snapshot and event.value:
+            (self.reviewed if self.selected_only else self.output).focus()
+        elif event.input is self.reviewed and event.value:
             self.output.focus()
         else:
             self.action_start()
@@ -286,6 +315,7 @@ class WikiTask(Screen[None]):
             snapshot=None if self.live else self.snapshot.value,
             live=self.live,
             create=self.create,
+            reviewed=self.reviewed.value if self.selected_only else None,
         )
 
     def action_start(self) -> None:
@@ -297,7 +327,7 @@ class WikiTask(Screen[None]):
             self.problem(str(exc))
             return
         self.busy = True
-        self.output.disabled = self.snapshot.disabled = True
+        self.output.disabled = self.snapshot.disabled = self.reviewed.disabled = True
         self.status.remove_class("error")
         self.keys.update("Saving local files. No wiki edits.")
         self.app.write_task = asyncio.create_task(self.execute(request))
@@ -340,12 +370,14 @@ class WikiTask(Screen[None]):
                 message = ("Check reports in " if failed else "Reports saved in ") + str(
                     request.directory
                 )
-                self.app.push_screen(ReviewScreen(review, result.returncode, error))
+                self.app.push_screen(
+                    ReviewScreen(review, result.returncode, error, preview=request)
+                )
         except (OSError, RuntimeError, ValueError) as exc:
             message, failed = str(exc) or "The command timed out.", True
         finally:
             timer.stop()
-            self.output.disabled = self.snapshot.disabled = False
+            self.output.disabled = self.snapshot.disabled = self.reviewed.disabled = False
             self.busy = False
             self.app.write_task = None
             self.refresh_mode()

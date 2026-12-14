@@ -57,7 +57,29 @@ Check the folder and build shown. Comparisons use English pages.
 4. Press **Esc** to return and **F2** for files, including `coverage.jsonl`
    and `gems.json` for gems, `tables.json` for the catalog or individual Lua drafts. Check any
    errors even if the comparison finished.
-   The browser never publishes changes.
+
+### Select and publish from the TUI
+
+Gems, base items, modifiers, passives, areas and ascendancies share these
+controls. In the preview form, **F7** includes proposed new articles.
+**F8** narrows a comparison to a previously saved selection. Both are optional.
+
+1. After a successful comparison, open **F5 Changes**. Use **Enter** to read
+   a diff, **Space** to mark a change and **F6** to toggle all matching
+   articles across all pages of the filtered list. Problems stay out of the batch.
+2. Press **Ctrl+S** to save a new `reviewed.jsonl` in the run folder.
+   Offline and snapshot sessions stop here. To resume online, choose the
+   same topic and build, **F6 Live**, **F8 Selection** and the saved path.
+   Enable **F7** if the selection includes new pages. Compare again.
+3. After a live comparison, check the selected titles and the maximum edit
+   count. The default is one. **Enter** opens confirmation. **Esc** cancels.
+   **F9** submits the confirmed batch to the release CLI. It needs the
+   [bot environment settings](#credentials-and-recovery) in the process
+   that launched the TUI. The TUI never prompts for a password.
+4. Check the number of verified saves and the live pilot before increasing
+   the limit. The CLI rechecks the selection fingerprint and every live
+   revision. An edited selection requires another review. Reader upgrades
+   remain separate from article batches.
 
 For the same live comparison from the command line, run
 

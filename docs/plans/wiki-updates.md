@@ -49,6 +49,38 @@ returned 1 and kept its reports for 11 unknown tables. Another 18 readable
 tables have missing or duplicate keys. Check `unindexed` in `tables.json`
 for exact row numbers. The 302 absent schema entries have no client file.
 
+### Reviewed batches and remaining work
+
+The [shared workflow](../guides/release.md#select-and-publish-from-the-tui)
+covers gems, items, modifiers, passives, areas and ascendancies. The TUI
+saves selected preview rows. A separate live confirmation invokes the same
+release CLI with an edit limit and the selection's SHA-256. Each new patch
+needs a fresh comparison. The [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py)
+use a simulated wiki for all six topics. The [keyboard tests](../../tests/unit/tui/test_wiki_updates_tui.py)
+cover selection, cancellation, offline restrictions and simulated submission.
+
+Remaining work as of 2026-12-14, using the English 1.0.0.3.3 client and a
+read-only snapshot of Item transclusions, potential targets and gem readers:
+
+- [ ] Resolve the six client tooltip holds. Check Summon Companion and
+  Crossbow Shot for ammunition and companion effects, Elemental Siphon and
+  Conduit of the Stormy Seas for radius text, Parry for its dash stun timer,
+  and Hoarfrost for an unused trigger label and untranslated damage.
+- [ ] Review the wiki decisions separately. The snapshot produced 875 possible
+  updates, 309 possible creations and 199 held records, including historical
+  pages. Leave conflicting titles and IDs untouched until confirmed. The six
+  fully ambiguous titles are Claw Stab, Elemental Penetration, Fragment,
+  Parry, Rending Dash and Storm Caster. Recheck availability before creation.
+- [ ] Review and test the compact stylesheet and Skill and Item modules in a
+  wiki sandbox before deployment. No live reader or page changes have been made.
+- [ ] Pilot one approved article and verify its saved revision, render and
+  Cargo rows before scaling up. Verify the 52 proposed new item-granted skill
+  articles, the Coiling Bolts ID correction and 12 item corrections separately.
+  For Agnar, confirm FangsOfAgnarDividePlayer exists in Cargo before changing
+  the item's inherent skill ID. Avoid duplicate creation in the general batch.
+- [ ] Run the full suite after the TUI changes. Repeat the two PoE 1 pinned
+  checks below. Live publishing has only been exercised with simulated writes.
+
 ### PoE 1 local exports
 
 | Resource | Workflow | Validation |
@@ -119,7 +151,8 @@ mean the wiki is current.
 
 ## Out of scope for this rollout
 
-Keep publishing in the existing CLI. Do not add TUI credential handling, a new
+Keep publishing in the existing CLI. The TUI can invoke it for an explicitly
+confirmed batch. Do not add TUI credential prompts, a new
 job database, another manifest format or a second diff engine. Reuse scoped
 build downloads, release logs and recovery. Defer full-client extraction, media
 conversion, archive deduplication, restoration, generic build comparison and

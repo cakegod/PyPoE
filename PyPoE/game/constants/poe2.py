@@ -114,6 +114,9 @@ class MOD_GENERATION_TYPE(NumericEnum):
 MOD_TRANSLATION_MAP = {
     **COMMON_MOD_TRANSLATIONS,
     "STRONGBOX": "chest_stat_descriptions.csd",
+    "SYNTHESIS_A": "map_stat_descriptions.csd",
+    "SYNTHESIS_BONUS": "map_stat_descriptions.csd",
+    "HEIST_AREA": "map_stat_descriptions.csd",
     "SANCTUM_RELIC": "sanctum_relic_stat_descriptions.csd",
     "EXPEDITION_RELIC": "expedition_relic_special_stat_descriptions.csd",
     "TABLET": "tablet_stat_descriptions.csd",

@@ -1,5 +1,7 @@
 """PoE 2 modifier infoboxes."""
 
+import re
+
 from PyPoE.game.formats.dat import DatValue, Table
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
@@ -16,6 +18,17 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import ModSelection, Row
+
+_RUNE_ICON = re.compile(r"<<ExpedRune\w+>>\s*")
+
+
+def _mod_name(name: str) -> str:
+    """A coloured tooltip has a one-line title above its effect descriptions."""
+    if name.startswith("<"):
+        title = _RUNE_ICON.sub("", name.splitlines()[0])
+        if match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title):
+            return parser.strip_keywords(match[1])
+    return name
 
 
 def _stat_link(mod: Row, key: str):
@@ -47,10 +60,24 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         Column("Domain", "domain"),
         Column("GenerationType", "generation_type"),
         Column("Level", "required_level", when=positive),
-        Column("Name", "name", when=bool),
+        Column("Name", "name", _mod_name, when=bool),
         Column("ModType", "mod_type", name_of, when=bool),
         Column("ImplicitTags", "tags", joined_ids, when=bool),
     )
+
+    def _map_descriptions(self, mod, stats):
+        domain = getattr(mod["Domain"], "name", None)
+        if domain == "DESECRATED" and any(game_id(t) == "map" for t in mod["SpawnWeight_Tags"]):
+            return "map_stat_descriptions.csd"
+        if domain == "AREA" and self.specification.poe2_patch:
+            # Endgame includes regular maps but overrides some of their wording.
+            basic = self.tc["map_stat_descriptions.csd"]
+            endgame = "endgame_map_stat_descriptions.csd"
+            if any(
+                not basic.describes(stat) and self.tc[endgame].describes(stat) for stat in stats
+            ):
+                return endgame
+        return None
 
     def export(self, parsed_args, mods):
         pages = ExporterResult()
@@ -73,8 +100,20 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             stats, values = self._read_mod_stats(
                 mod, buff["StatsKey"] if buff else [], read_stat=_stat_link
             )
-            lines = self._get_stats(stats, values, mod)
-            infobox["stat_text"] = parser.process_keywords("<br>".join(lines))
+            self.page_issues = []
+            lines = self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
+            text = _RUNE_ICON.sub("", "<br>".join(lines))
+            name = mod["Name"] or ""
+            if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):
+                self.page_issues.append("Client marks the modifier as unfinished or unused")
+            if "<Monster Mod>" in text:
+                self.page_issues.append("Client description has an unresolved monster modifier")
+            columns = mod.keys()
+            if "BuffTemplate2" in columns and mod["BuffTemplate2"]:
+                self.page_issues.append(
+                    "The modifier has a second buff that this template cannot show"
+                )
+            infobox["stat_text"] = parser.process_keywords(text)
             add_stat_ranges(infobox, stats, values)
             add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 
@@ -82,6 +121,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 ModWikiCondition(infobox, parsed_args),
                 title="Modifier:" + self._format_wiki_title(game_id(mod)),
                 out_file=f"mod_{infobox['id']}.txt",
+                hold=". ".join(self.page_issues),
             )
 
         return pages

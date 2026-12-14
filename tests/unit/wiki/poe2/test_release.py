@@ -167,3 +167,14 @@ def test_local_variant_names_never_become_wiki_titles():
     index.add(found)
     [match] = index.resolve([page], {})
     assert match.page == found and not match.reason
+
+
+def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
+    base = Snapshot("Modifier:X", 7, 9, "{{Mod|id=X|stat_text=Manual}}", "now", 10004)
+    source = Projection("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
+    with pytest.raises(ValueError, match="No replacement"):
+        source.merge(base)
+    missing = replace(base, page_id=0, revision=0, text="")
+    for generated in ("{{Mod|stat_text=Text}}", "{{Mod|id=Y}}"):
+        with pytest.raises(ValueError, match="game ID"):
+            replace(source, text=generated).merge(missing)

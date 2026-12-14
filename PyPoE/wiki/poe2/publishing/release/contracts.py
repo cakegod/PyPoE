@@ -157,6 +157,10 @@ class Projection:
                 or after.get("rarity_id", "normal") != "normal"
             ):
                 raise ValueError("Generated Item identity, class or rarity mismatch")
+        elif self.topic != "ascendancies" and (
+            not after.get("id") or (self.internal_name and after["id"] != self.internal_name)
+        ):
+            raise ValueError(f"Generated {family.template} game ID mismatch")
         if base.missing:
             if self.match_only:
                 raise ValueError("A local draft name cannot be used to create an article")
@@ -173,8 +177,10 @@ class Projection:
         elif self.topic == "ascendancies":
             if not before.get("name") or before["name"] not in (self.internal_name, after["name"]):
                 raise ValueError("Ascendancy identity mismatch")
-        elif not after.get("id") or before.get("id") != after["id"]:
+        elif before.get("id") != after["id"]:
             raise ValueError(f"{family.template} game ID mismatch")
+        if self.topic == "mods" and before.get("stat_text") and not after.get("stat_text"):
+            raise ValueError("No replacement for the existing modifier description")
         if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
             "false",
             "no",

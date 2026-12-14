@@ -9,7 +9,7 @@ from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
-from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
 from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
@@ -121,3 +121,54 @@ def test_pinned_item_release(client, tmp_path):
     problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8")
     assert problems.count("No article matches this metadata ID") == 2
     assert "Ambiguous wiki identity" in problems
+
+
+def check_pages(tmp_path, changed, current, other, namespace, old, expected):
+    """Only one page is eligible. A different game record occupies the third title."""
+    wiki = SnapshotWiki(
+        [
+            Snapshot(changed.title, 1, 21, old, "now", namespace),
+            Snapshot(current.title, 2, 22, current.text, "now", namespace),
+            Snapshot(other.title, 3, 23, current.text, "now", namespace),
+        ]
+    )
+    topic = changed.topic
+    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+        changes = compare_wiki(wiki, log, [changed, current, other], {topic}, create=True)
+        assert log.counts[topic] == {"update": 1, "current": 1, "review": 1}
+        [change] = changes[topic]
+        assert change.title == changed.title and change.text == expected
+    problem = json.loads((log.directory / "todos.jsonl").read_bytes())
+    assert problem["title"] == other.title and "mismatch" in problem["reason"]
+
+
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
+def test_pinned_mod_release(client, tmp_path):
+    context, digest = client
+    inventory = build_inventory(context, {"mods"}, tmp_path, digest)
+    assert not inventory.failures
+    mods = {p.internal_name: p for p in inventory.pages["mods"]}
+    assert len(mods) == 18697
+    strength = mods["Strength1"]
+    f = ArticleTemplate.read(strength.text, "Mod").fields
+    assert (f["stat1_id"], f["stat1_min"], f["stat1_max"]) == ("additional_strength", "5", "8")
+    assert (f["spawn_weight1_tag"], f["spawn_weight1_value"]) == ("ring", "1")
+    assert f["stat_text"] == "+(5-8) to [[Strength]]"
+    assert "25% more [[Waystone]]s" in mods["MapAbyssalOverrun"].text
+    assert "Merging Radius" in mods["EndgameCorruptionMergingRadius"].text
+    assert "second buff" in mods["ExpeditionMonsterModRuneArcane"].hold
+    assert "Hidden" in mods["ExpeditionMonsterModRuneFire"].text
+    assert not any("<rgb(" in page.text or "<<ExpedRune" in page.text for page in mods.values())
+
+    expected = strength.text.replace("}}", "|tier_text = Editor's choice\n}}") + "\nHistory."
+    old = expected.replace("+(5-8)", "+(5-7)")
+    check_pages(
+        tmp_path,
+        strength,
+        mods["ExpeditionMonsterModRuneFire"],
+        mods["Strength2"],
+        10004,
+        old,
+        expected,
+    )

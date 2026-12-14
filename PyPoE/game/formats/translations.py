@@ -1560,6 +1560,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
             match = match_next
         self._translations = list(entries.values())
 
+    def describes(self, stat: str) -> bool:
+        """Check one stat without copying the index of every included file."""
+        return bool(self._lookup(TranslationId(stat)))
+
     def _lookup(self, key: TranslationId) -> list[Translation] | None:
         local = self._hash.get(key)
         if local is None and self._included is not None:

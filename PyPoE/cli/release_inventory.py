@@ -92,14 +92,21 @@ def _build_job(
             "fetched_at": source.fetched_at,
             "reference_only": True,
         }
-    for args.start, args.end in job.windows(source):
+
+    def window(start: int, end: int | None) -> Iterator[Projection]:
+        args.start, args.end = start, end
         try:
             pages = job.command.build(source, args)
         except Exception as exc:
-            inventory.failures.append(
-                (topic, f"{job.name} rows {args.start}..{args.end}", f"{type(exc).__name__}: {exc}")
-            )
-            continue
+            # One malformed record should not hide every good page in its window.
+            if isinstance(exc, ValueError) and end is not None and end - start > 1:
+                middle = (start + end) // 2
+                yield from window(start, middle)
+                yield from window(middle, end)
+                return
+            label = job.name if end is None else f"{job.name} rows {start}..{end - 1}"
+            inventory.failures.append((topic, label, f"{type(exc).__name__}: {exc}"))
+            return
         inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
         for page in pages:
             try:
@@ -108,6 +115,9 @@ def _build_job(
                 inventory.failures.append(
                     (topic, page.out_file or job.name, f"{type(exc).__name__}: {exc}")
                 )
+
+    for start, end in job.windows(source):
+        yield from window(start, end)
 
 
 def build_inventory(

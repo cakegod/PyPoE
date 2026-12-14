@@ -4,6 +4,7 @@ from collections.abc import Set
 from dataclasses import dataclass
 
 from rich.segment import Segment
+from rich.style import Style
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -91,7 +92,10 @@ class Matches(OptionList):
             first = next(iter(line))
             if first.text.startswith(" "):
                 cursor = icon("focus" if self.has_focus else "selected")
-                return Strip.join([Strip([Segment(cursor, first.style)]), line.crop(1)])
+                style = (first.style or Style()) + Style(
+                    color="#74edff" if self.has_focus else "#acb8ca", bold=False
+                )
+                return Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
         return line
 
     def on_resize(self) -> None:

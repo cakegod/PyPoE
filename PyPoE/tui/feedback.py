@@ -16,54 +16,66 @@ from textual.widgets import Static
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.runner import progress_listener
+from PyPoE.tui.session import ICON_MODES
 
+# Unicode, ASCII, Nerd Fonts v3 (Material Design Icons). Keep the cursor a
+# one-cell bar rather than a font-dependent pictogram.
 ICONS = {
-    "gem": ("◆", "G"),
-    "item": ("◇", "I"),
-    "unique": ("★", "*"),
-    "table": ("▦", "#"),
-    "all": ("⌕", "/"),
-    "wiki": ("✎", "W"),
-    "history": ("◷", "H"),
-    "copies": ("▣", "C"),
-    "data": ("↓", "D"),
-    "settings": ("≡", "S"),
-    "mod": ("±", "M"),
-    "passive": ("◉", "P"),
-    "area": ("△", "A"),
-    "ascendancy": ("▲", "^"),
-    "module": ("λ", "L"),
-    "compare": ("≠", "~"),
-    "draft": ("✎", "D"),
-    "folder": ("▱", "F"),
-    "file": ("▤", "F"),
-    "back": ("←", "<"),
-    "scope": ("◎", "O"),
-    "import": ("→", ">"),
-    "help": ("?", "?"),
-    "success": ("✓", "+"),
-    "error": ("✗", "x"),
-    "warning": ("⚠", "!"),
-    "working": ("⟳", "~"),
-    "info": ("·", "-"),
-    "active": ("●", "*"),
-    "pending": ("○", "o"),
-    "focus": ("▶", ">"),
-    "selected": ("▷", ":"),
-    "changed": ("≠", "~"),
-    "new": ("+", "+"),
-    "live": ("↑", "^"),
-    "switch": ("⇄", "/"),
+    "gem": ("◆", "G", "\U000f01c8"),
+    "item": ("◇", "I", "\U000f04e5"),
+    "unique": ("★", "*", "\U000f04ce"),
+    "table": ("▦", "#", "\U000f04eb"),
+    "all": ("⌕", "/", "\U000f0349"),
+    "wiki": ("▧", "W", "\U000f168c"),
+    "history": ("◴", "H", "\U000f02da"),
+    "copies": ("▣", "C", "\U000f0193"),
+    "data": ("▤", "D", "\U000f01bc"),
+    "settings": ("⚙", "S", "\U000f0493"),
+    "mod": ("±", "M", "\U000f0992"),
+    "passive": ("◉", "P", "\U000f0561"),
+    "area": ("△", "A", "\U000f034d"),
+    "ascendancy": ("▲", "^", "\U000f01a5"),
+    "module": ("λ", "L", "\U000f08b1"),
+    "compare": ("≠", "~", "\U000f018a"),
+    "draft": ("✎", "D", "\U000f11e7"),
+    "folder": ("▱", "F", "\U000f024b"),
+    "file": ("▤", "F", "\U000f0214"),
+    "back": ("←", "<", "\U000f004d"),
+    "scope": ("◎", "O", "\U000f04fe"),
+    "import": ("→", ">", "\U000f01da"),
+    "help": ("⌘", "?", "\U000f018d"),
+    "success": ("✓", "+", "\U000f05e0"),
+    "error": ("✗", "x", "\U000f0028"),
+    "warning": ("⚠", "!", "\U000f0026"),
+    "working": ("⟳", "~", "\U000f04e6"),
+    "info": ("·", "-", "\U000f02fc"),
+    "active": ("●", "*", "\U000f05e1"),
+    "pending": ("○", "o", "\U000f043d"),
+    "focus": ("▌", ">", "▌"),
+    "selected": ("┆", ":", "┆"),
+    "changed": ("≠", "~", "\U000f018a"),
+    "new": ("+", "+", "\U000f0415"),
+    "live": ("↑", "^", "\U000f0552"),
+    "switch": ("⇄", "/", "\U000f04e1"),
 }
 
 
-def ascii_icons() -> bool:
+def icon_override() -> str | None:
+    mode = os.getenv("PYPOE_ICONS", "").lower()
+    return mode if mode in ICON_MODES else None
+
+
+def icon_mode() -> str:
     session = getattr(active_app.get(None), "session", None)
-    return os.getenv("PYPOE_ICONS", getattr(session, "icons", "unicode")) == "ascii"
+    return icon_override() or getattr(session, "icons", "unicode")
+
+
+def ascii_icons() -> bool:
+    return icon_mode() == "ascii"
 
 
 def icon(name: str) -> str:
-    return ICONS.get(name, ICONS["info"])[int(ascii_icons())]
+    return ICONS.get(name, ICONS["info"])[tuple(ICON_MODES).index(icon_mode())]
 
 
 class KeyBar(Static):

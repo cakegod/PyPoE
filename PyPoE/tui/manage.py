@@ -20,7 +20,8 @@ from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, default_path
 from PyPoE.tui.app import Matches, Readout, _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine, navigation_label
-from PyPoE.tui.feedback import KeyBar, StatusLine, ascii_icons, icon
+from PyPoE.tui.feedback import KeyBar, StatusLine, icon, icon_mode, icon_override
+from PyPoE.tui.session import ICON_MODES
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -105,6 +106,7 @@ class Manage(ModalScreen[None]):
                 for name in LANGUAGES
             ]
             selected = selected or source.language
+            override = " (PYPOE_ICONS)" if icon_override() else ""
             options.extend(
                 [
                     Option(
@@ -112,9 +114,7 @@ class Manage(ModalScreen[None]):
                         id="theme",
                     ),
                     Option(
-                        navigation_label(
-                            "settings", f"Icons: {'ASCII' if ascii_icons() else 'Unicode'}"
-                        ),
+                        navigation_label("settings", f"Icons: {ICON_MODES[icon_mode()]}{override}"),
                         id="icons",
                     ),
                     Option(navigation_label("data", "Game, build and folder…"), id="data"),
@@ -206,7 +206,22 @@ class Manage(ModalScreen[None]):
                     self.app.push_screen(Manage(), lambda _: self.refresh_menu(selected="data"))
                     return
                 if action == "icons":
-                    self.session.icons = "ascii" if self.session.icons == "unicode" else "unicode"
+                    if icon_override():
+                        self.message.show(
+                            "Unset PYPOE_ICONS to change the icon preference.", "warning"
+                        )
+                        return
+                    modes = tuple(ICON_MODES)
+                    self.session.icons = modes[(modes.index(self.session.icons) + 1) % len(modes)]
+                    self.header.query_one(".view", Static).update(
+                        navigation_label("settings", "Settings ")
+                    )
+                    if self.session.icons == "nerd":
+                        self.refresh_menu(
+                            "Use a Nerd Font v3 in your terminal. Enter switches back to Unicode.",
+                            selected=action,
+                        )
+                        return
                 elif action == "theme":
                     self.app.theme = self.session.theme = (
                         "contrast" if self.session.theme == "wraeclast" else "wraeclast"

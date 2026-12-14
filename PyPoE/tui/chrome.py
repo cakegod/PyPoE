@@ -66,13 +66,9 @@ def topic_kind(topic: str) -> str:
 
 
 ACTION_COLORS = {
-    "wiki": "#e5c07b",
-    "history": "#b8b4ff",
-    "copies": "#81caff",
-    "settings": "#acb8ca",
-    "folder": "#e5c07b",
-    "file": "#acb8ca",
-    "draft": "#7bd88f",
+    **dict.fromkeys(
+        ("wiki", "history", "copies", "compare", "draft", "scope", "import"), "#d0a6ff"
+    ),
     "live": "#ff8585",
     "pending": "#acb8ca",
     "active": "#7bd88f",
@@ -109,9 +105,13 @@ def navigation_label(
     key: str, label: str, hint: str = "", *, warning: bool = False
 ) -> NavigationLabel:
     color = RESOURCE_COLORS.get(key, ACTION_COLORS.get(key, "#89bcff"))
+    # Let the row own its background and the foreground of ordinary actions.
+    # Semantic resource colors stay stable, even under the cursor.
+    label_style = f"bold {color}" if key in RESOURCE_COLORS else "bold"
+    hint_style = "#f2c866" if warning else "#939faf"
     return NavigationLabel(
-        Content.assemble((f" {icon(key)} ", f"bold {color} on #222731")),
-        Content.assemble((label, color), (hint, "#f2c866" if warning else "#acb8ca")),
+        Content.assemble((f" {icon(key)} ", f"not bold {color}")),
+        Content.assemble((label, label_style), (hint, f"not bold {hint_style}")),
     )
 
 

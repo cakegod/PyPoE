@@ -18,6 +18,7 @@ from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.support.settings import Settings, validate
 
+ICON_MODES = {"unicode": "Unicode", "ascii": "ASCII", "nerd": "Nerd Fonts v3"}
 RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
 
 
@@ -174,7 +175,8 @@ class Session:
                 saved = {}
             if not switching:
                 self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
-                self.icons = "ascii" if saved.get("icons") == "ascii" else "unicode"
+                icons = saved.get("icons")
+                self.icons = icons if isinstance(icons, str) and icons in ICON_MODES else "unicode"
             game = game or (1 if saved.get("game") == "1" else 2)
             language = (
                 self.source.language

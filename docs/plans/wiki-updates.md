@@ -26,7 +26,7 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 3 | Modifiers | `mod` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_poe2_mods_custom_hidden.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 5 | Areas | `area` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | Pending |
+| 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 7 | Lua modules | `module` | Pending | Pending | Pending |
 | 8 | Game tables | `data` | Pending | Pending | Pending |
 

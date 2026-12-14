@@ -7,6 +7,7 @@ from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING
 
+from textual import events
 from textual.app import ComposeResult
 from textual.screen import Screen
 from textual.widgets import Input, OptionList, Static
@@ -28,6 +29,7 @@ TOPICS = {
     "mod": "modifiers",
     "passive": "passive skills",
     "area": "areas",
+    "ascendancy": "ascendancies",
 }
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
@@ -58,11 +60,12 @@ class WikiUpdates(Screen[None]):
         self.filter("")
 
     def filter(self, query: str) -> None:
+        terms = query.casefold().split()
         options = [
             Option(f"{action} {name}", id=f"{action}-{topic}")
             for topic, name in TOPICS.items()
             for action in ("Preview", "Export")
-            if query.casefold() in f"{action} {name}".casefold()
+            if all(term in f"{action} {name} {topic}".casefold() for term in terms)
         ]
         self.actions.set_options(options)
         self.actions.highlighted = 0 if options else None
@@ -103,11 +106,15 @@ class WikiTask(Screen[None]):
     AUTO_FOCUS = "#snapshot"
     BINDINGS = [
         ("escape", "back", "Back"),
+        ("f2", "source_details", "Source"),
         ("f5", "start", "Start"),
         ("f6", "mode", "Switch source"),
     ]
     DEFAULT_CSS = """
     WikiTask HeaderLine { margin: 0 0 1 0; }
+    WikiTask.narrow HeaderLine { margin: 0; }
+    WikiTask.narrow .brand { display: none; }
+    WikiTask.narrow .view { margin-left: 0; }
     WikiTask #source-path { max-height: 2; padding: 0 1; }
     WikiTask #status { height: auto; max-height: 3; }
     WikiTask #keys { dock: bottom; }
@@ -151,13 +158,32 @@ class WikiTask(Screen[None]):
     def on_mount(self) -> None:
         self.refresh_mode()
 
+    def on_resize(self, event: events.Resize) -> None:
+        self.set_class(event.size.width < 58, "narrow")
+
+    def action_source_details(self) -> None:
+        if self.busy:
+            return
+        source = self.source
+        lines = [
+            f"PoE {source.game} · {source.build}",
+            str(source.root),
+            source.language if self.export else "English",
+        ]
+        if not self.export:
+            lines.extend(
+                ["", "Live wiki" if self.live else self.snapshot.value or "Choose a snapshot"]
+            )
+        lines.extend(["", "New folder" if self.export else "Reports folder", self.output.value])
+        self.app.push_screen(Pages("Selected data", "\n".join(lines)))
+
     def refresh_mode(self) -> None:
         self.snapshot.display = not self.live and not self.export
         self.status.remove_class("error")
         if self.export:
             self.mode.update(f"Offline · {self.source.language} · {FORMATS[self.formats[0]]}")
-            switch = f"F6 Use {FORMATS[self.formats[1]]}   " if len(self.formats) > 1 else ""
-            self.keys.update(f"F5 Export   {switch}Esc Back")
+            switch = f"F6 {FORMATS[self.formats[1]]}  " if len(self.formats) > 1 else ""
+            self.keys.update(f"F5 Export  {switch}F2 Source  Esc Back")
             self.status.update("Choose a new folder. Existing files are safe.")
             self.output.focus()
             return
@@ -166,12 +192,8 @@ class WikiTask(Screen[None]):
             if self.live
             else "Snapshot · Compare English pages offline"
         )
-        switch = (
-            ""
-            if self.app.session.offline
-            else "F6 " + ("Use file" if self.live else "Use live wiki")
-        )
-        self.keys.update("   ".join(filter(None, ("F5 Compare", switch, "Esc Back"))))
+        switch = "" if self.app.session.offline else "F6 File  " if self.live else "F6 Live  "
+        self.keys.update(f"F5 Compare  {switch}F2 Source  Esc Back")
         self.status.update(
             "This comparison only saves local reports."
             if self.live

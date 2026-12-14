@@ -160,3 +160,23 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(tables, drafts, pr
     assert "Conflicting" in problems and "disabled area" in problems
     del tables["MapPins.datc64"]
     assert "MapPins" in drafts("area", success=False)
+
+
+def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, drafts, preview):
+    tables.add(
+        "Ascendancy.dat",
+        {"Id": "Ranger1", "Name": "Deadeye", "FlavourText": "Aim \r\ntrue."},
+        {"Id": "Ranger2", "Name": "Unused", "Disabled": True},
+        {"Id": "Ranger3", "Name": "Pathfinder", "FlavourText": "[DNT]"},
+    )
+    files = drafts("ascendancy")
+    assert set(files) == {"ascendancy_Ranger1.txt"}
+    text = files["ascendancy_Ranger1.txt"]
+    assert "|name = Deadeye" in text and "''Aim<br>true.''" in text
+    expected = "Introduction.\n" + text.rstrip() + "\nHistory."
+    page = Snapshot("Deadeye", 1, 2, expected.replace("Deadeye", "Ranger1"), "now")
+    folder = preview("ascendancy", page)
+    assert json.loads((folder / "plan.jsonl").read_bytes())["after"] == expected
+    assert "Pathfinder" in (folder / "todos.jsonl").read_text()
+    del tables["Ascendancy.dat"]
+    assert "Ascendancy" in drafts("ascendancy", success=False)

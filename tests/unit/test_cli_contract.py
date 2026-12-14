@@ -53,7 +53,7 @@ _ROUTES = {
     "passive export": f"{_PAGE} --game --language --filter-id --alternate:0 {_IMAGES}",
     "area export": f"{_PAGE} --game --language --filter-id",
     "monster export": f"{_PAGE} --game --filter-id",
-    "ascendancy export": f"{_PAGE} {_IMAGES}",
+    "ascendancy export": f"{_PAGE} --language {_IMAGES}",
     "mastery export": f"{_PAGE} --filter-id {_IMAGES}",
     "incursion export": f"{_PAGE} {_IMAGES}",
     "module export": f"module --game {_SOURCE} {_OUTPUT} {_IMAGES}",

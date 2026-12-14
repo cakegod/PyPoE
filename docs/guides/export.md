@@ -133,6 +133,16 @@ Table exports contain all rows. For tables or formatted rows over 64 KiB,
 use the command under **F2**. Neither **Esc** nor **Ctrl+Q** interrupts a
 confirmed save or download. For scripts and pipes use the CLI directly.
 
+### Export a whole topic
+
+After choosing a local build in **F3**, open **Wiki updates → Export gems**.
+Check the build, language and source folder. Accept the suggested new folder
+or type another name, then press **F5**. The browser shows where it saved
+the files and any errors. This works offline without a wiki preview.
+
+To [compare against the wiki](release.md#review-a-release), use **Preview gems**
+in the same menu.
+
 ## Search and save
 
 Try the included unique items without a game install or wiki login.

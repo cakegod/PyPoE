@@ -1,4 +1,4 @@
-"""Choose a release topic, then run a read-only comparison in the background."""
+"""Compare an English wiki topic or save drafts directly from local data."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.review import ReviewScreen
+from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import Source
 from PyPoE.wiki.poe2.publishing.release.review import Review
 
@@ -35,11 +35,14 @@ class WikiUpdates(Screen[None]):
         header = HeaderLine("Wiki updates")
         header.context.update(f"PoE {self.source.game} · {self.source.build}")
         yield header
-        yield Static(
-            "Compare English pages and save reports. No changes go to the wiki.", id="info"
-        )
+        yield Static("Compare English pages or save local drafts. No wiki edits.", id="info")
         actions = OptionList(
-            *(Option("Preview " + name, id=key) for key, name in TOPICS.items()), id="actions"
+            *(
+                Option(f"{action} {name}", id=f"{action}-{topic}")
+                for topic, name in TOPICS.items()
+                for action in ("Preview", "Export")
+            ),
+            id="actions",
         )
         actions.border_title = "PoE2Wiki"
         yield actions
@@ -47,34 +50,38 @@ class WikiUpdates(Screen[None]):
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if event.option.id:
-            self.app.push_screen(Preview(self.source, event.option.id))
+            action, topic = event.option.id.split("-")
+            self.app.push_screen(WikiTask(self.source, topic, export=action == "Export"))
 
 
-class Preview(Screen[None]):
+class WikiTask(Screen[None]):
     app: Shell
     AUTO_FOCUS = "#snapshot"
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("f5", "compare", "Compare"),
+        ("f5", "start", "Start"),
         ("f6", "mode", "Switch source"),
     ]
     DEFAULT_CSS = """
-    Preview HeaderLine { margin: 0 0 1 0; }
-    Preview #source-path { max-height: 2; padding: 0 1; }
-    Preview #status { height: auto; max-height: 3; }
-    Preview #keys { dock: bottom; }
+    WikiTask HeaderLine { margin: 0 0 1 0; }
+    WikiTask #source-path { max-height: 2; padding: 0 1; }
+    WikiTask #status { height: auto; max-height: 3; }
+    WikiTask #keys { dock: bottom; }
     """
 
-    def __init__(self, source: Source, topic: str):
+    def __init__(self, source: Source, topic: str, *, export: bool):
         super().__init__()
         self.source = source
         self.topic = topic
+        self.export = export
+        self.topic_label = TOPICS[topic]
         self.live = False
         self.busy = False
 
     def compose(self) -> ComposeResult:
-        header = HeaderLine("Preview " + TOPICS[self.topic])
-        header.context.update(f"{self.source.build} · English")
+        header = HeaderLine(("Export " if self.export else "Preview ") + self.topic_label)
+        language = self.source.language if self.export else "English"
+        header.context.update(f"{self.source.build} · {language}")
         yield header
         yield Static(plain_text(str(self.source.root)), id="source-path", markup=False)
         self.mode = Static(id="info")
@@ -82,8 +89,15 @@ class Preview(Screen[None]):
         self.snapshot = Input(placeholder="Path to pages.jsonl.gz", id="snapshot")
         self.snapshot.border_title = "Saved wiki snapshot"
         yield self.snapshot
-        self.output = Input(str(Path("releases").absolute()), id="state-dir", select_on_focus=True)
-        self.output.border_title = "Reports folder"
+        folder = Path("releases").absolute()
+        if self.export:
+            folder = Path(f"{self.topic_label} {self.source.build}").absolute()
+            index = 1
+            while folder.exists() or folder.is_symlink():
+                index += 1
+                folder = folder.with_name(f"{self.topic_label} {self.source.build} ({index})")
+        self.output = Input(str(folder), id="state-dir", select_on_focus=True)
+        self.output.border_title = "New folder" if self.export else "Reports folder"
         yield self.output
         self.status = Static(markup=False, id="status")
         yield self.status
@@ -94,7 +108,13 @@ class Preview(Screen[None]):
         self.refresh_mode()
 
     def refresh_mode(self) -> None:
-        self.snapshot.display = not self.live
+        self.snapshot.display = not self.live and not self.export
+        if self.export:
+            self.mode.update(f"Offline · Save all {self.topic_label} from this build")
+            self.keys.update("F5 Export   Esc Back")
+            self.status.update("Choose a new folder. Existing files are safe.")
+            self.output.focus()
+            return
         self.mode.update(
             "Live · Read PoE2Wiki now" if self.live else "Snapshot · Read a saved wiki offline"
         )
@@ -113,7 +133,7 @@ class Preview(Screen[None]):
         (self.output if self.live else self.snapshot).focus()
 
     def action_mode(self) -> None:
-        if not self.busy and not self.app.session.offline:
+        if not self.export and not self.busy and not self.app.session.offline:
             self.live = not self.live
             self.refresh_mode()
 
@@ -125,58 +145,81 @@ class Preview(Screen[None]):
         if event.input is self.snapshot and event.value:
             self.output.focus()
         else:
-            self.action_compare()
+            self.action_start()
 
-    def action_compare(self) -> None:
-        if self.busy:
+    def request(self) -> contract.BulkExport | contract.ReleasePreview:
+        source = self.source
+        if not source.build:
+            raise ValueError("Choose an exact build in Game Data (F3).")
+        if self.export:
+            export = contract.bulk_export(
+                self.topic,
+                game=source.game,
+                patch=source.build,
+                language=source.language,
+                data_dir=source.directory(),
+                output_dir=self.output.value,
+            )
+            if export.directory.exists() or export.directory.is_symlink():
+                raise ValueError("That folder already exists. Choose a new name.")
+            return export
+        return contract.release_preview(
+            self.topic,
+            game=source.game,
+            patch=source.build,
+            data_dir=source.directory(),
+            state_dir=self.output.value,
+            snapshot=None if self.live else self.snapshot.value,
+            live=self.live,
+        )
+
+    def action_start(self) -> None:
+        if self.busy or self.app.write_task:
             return
         try:
-            if not self.source.build:
-                raise ValueError("Choose an exact build in Game Data (F3).")
-            request = contract.release_preview(
-                self.topic,
-                patch=self.source.build,
-                data_dir=self.source.directory(),
-                state_dir=self.output.value,
-                snapshot=None if self.live else self.snapshot.value,
-                live=self.live,
-                game=self.source.game,
-            )
+            request = self.request()
         except (ValueError, OSError) as exc:
             self.problem(str(exc))
             return
         self.busy = True
         self.output.disabled = self.snapshot.disabled = True
         self.status.remove_class("error")
-        self.keys.update("Writing local reports. No wiki edits.")
-        self.app.write_task = asyncio.create_task(self.compare(request))
+        self.keys.update("Saving local files. No wiki edits.")
+        self.app.write_task = asyncio.create_task(self.execute(request))
 
     def problem(self, message: str) -> None:
         self.status.add_class("error")
         self.status.update(plain_text(message))
 
-    async def compare(self, request: contract.ReleasePreview) -> None:
+    async def execute(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
         start = monotonic()
+        verb = "Exporting" if self.export else "Comparing"
 
         def progress() -> None:
             self.status.update(
-                f"Comparing {TOPICS[self.topic]} · {int(monotonic() - start)}s\n{request.directory}"
+                f"{verb} {self.topic_label} · {int(monotonic() - start)}s\n{request.directory}"
             )
 
         progress()
         timer = self.set_interval(1, progress)
-        message, failed = "Preview interrupted.", True
+        message, failed = "Interrupted. Check the destination.", True
         try:
             result = await self.app.runner(request.argv, durable=True)
-            if not request.directory.is_dir():
-                raise ValueError(
-                    _literal(result.stderr) or "No report was saved. Check the reports folder."
-                )
-            review = await asyncio.to_thread(Review.read, request.directory)
-            message, failed = f"Reports saved in {request.directory}", False
-            self.app.push_screen(ReviewScreen(review, result.returncode, _literal(result.stderr)))
+            error = _literal(result.stderr)
+            if isinstance(request, contract.BulkExport):
+                failed = bool(result.returncode) or not request.directory.is_dir()
+                message = (
+                    "Export incomplete" if failed else "Export complete"
+                ) + f"\n{request.directory}"
+                self.app.push_screen(Pages(f"Export {self.topic_label}", f"{message}\n\n{error}"))
+            else:
+                if not request.directory.is_dir():
+                    raise ValueError(error or "No report was saved. Check the reports folder.")
+                review = await asyncio.to_thread(Review.read, request.directory)
+                message, failed = f"Reports saved in {request.directory}", not review.completed
+                self.app.push_screen(ReviewScreen(review, result.returncode, error))
         except (OSError, RuntimeError, ValueError) as exc:
-            message, failed = str(exc) or "The preview timed out.", True
+            message, failed = str(exc) or "The command timed out.", True
         finally:
             timer.stop()
             self.output.disabled = self.snapshot.disabled = False

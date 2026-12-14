@@ -41,6 +41,7 @@ from PyPoE.wiki.poe2.item_constants import (
     LANG,
     REQUIRED_LEVEL_BY_ID,
     TITLES,
+    WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.page_results import ExporterResult
@@ -553,23 +554,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
         ),
         **dict.fromkeys(
-            (
-                "Claw",
-                "Dagger",
-                "One Hand Sword",
-                "One Hand Axe",
-                "One Hand Mace",
-                "Bow",
-                "Two Hand Sword",
-                "Two Hand Axe",
-                "Two Hand Mace",
-                "Talisman",
-                "FishingRod",
-                "Warstaff",
-                "Spear",
-                "Crossbow",
-                "Flail",
-            ),
+            WEAPON_CLASSES,
             (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
         ),
         "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),

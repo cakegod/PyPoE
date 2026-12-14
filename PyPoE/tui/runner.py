@@ -1,13 +1,23 @@
 """Run a local PyPoE request without sharing the terminal or app state."""
 
 import asyncio
+import json
+import math
 import os
+import secrets
 import sys
+from collections.abc import Callable
 from contextlib import suppress
+from contextvars import ContextVar
 from pathlib import Path
 from typing import NamedTuple
 
 from PyPoE.cli.contract import ReleasePublication
+from PyPoE.support.progress import CHANNEL, Progress
+
+progress_listener: ContextVar[Callable[[Progress], None] | None] = ContextVar(
+    "progress_listener", default=None
+)
 
 # Keep one extra byte as an overflow marker. Never use these previews to save files.
 LIMIT = 64 * 1024
@@ -43,6 +53,55 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
     return bytes(data)
 
 
+async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str) -> bytes:
+    """Strip only this run's frames, even after diagnostic capture fills up."""
+    listener = progress_listener.get()
+    if not listener or stream is None:
+        return await _drain(stream, limit)
+    marker = b"\x1e" + tag.encode() + b":"
+    data = bytearray()
+    pending = b""
+    while chunk := await stream.read(16384):
+        pending += chunk
+        while pending:
+            index = pending.find(b"\x1e")
+            if index != 0:
+                count = len(pending) if index < 0 else index
+                data.extend(pending[: min(count, limit + 1 - len(data))])
+                pending = pending[count:]
+                continue
+            end = pending.find(b"\n")
+            if (
+                end < 0
+                and len(pending) < 4096
+                and (pending.startswith(marker) or marker.startswith(pending))
+            ):
+                break
+            if 0 < end < 4096 and pending.startswith(marker):
+                try:
+                    event = Progress(**json.loads(pending[len(marker) : end]))
+                    if (
+                        all(
+                            isinstance(v, str) and v.isprintable()
+                            for v in (event.phase, event.unit, event.detail)
+                        )
+                        and all(
+                            type(n) is int and 0 <= n < 2**63 for n in (event.done, event.total)
+                        )
+                        and math.isfinite(event.rate)
+                        and event.rate >= 0
+                    ):
+                        listener(event)
+                        pending = pending[end + 1 :]
+                        continue
+                except (ValueError, TypeError, OverflowError, RecursionError):
+                    pass
+            if len(data) <= limit:
+                data.append(30)
+            pending = pending[1:]
+    return bytes(data) + pending[: limit + 1 - len(data)]
+
+
 async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     return await _run(argv, durable, _RUNTIME_PATHS)
@@ -61,6 +120,10 @@ async def run_publication(request: ReleasePublication) -> Result:
 
 
 async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...]) -> Result:
+    env = {key: os.environ[key] for key in environment if key in os.environ}
+    tag = secrets.token_hex(16)
+    if progress_listener.get():
+        env[CHANNEL] = tag
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-B",
@@ -71,7 +134,7 @@ async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...
         "PyPoE",
         *argv,
         cwd=Path(__file__).resolve().parents[2],
-        env={key: os.environ[key] for key in environment if key in os.environ},
+        env=env,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
@@ -79,7 +142,9 @@ async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...
     # Keep both readers alive until the child exits, even on cancellation: waiting
     # for a child while either pipe is full can deadlock.
     limit = REPORT_LIMIT if argv[:2] == ("gem", "inspect") else LIMIT
-    done = asyncio.gather(process.wait(), _drain(process.stdout, limit), _drain(process.stderr))
+    done = asyncio.gather(
+        process.wait(), _drain(process.stdout, limit), _diagnostics(process.stderr, LIMIT, tag)
+    )
     try:
         async with asyncio.timeout(None if durable else 30):
             status, stdout, stderr = await asyncio.shield(done)

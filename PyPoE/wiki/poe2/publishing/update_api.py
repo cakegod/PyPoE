@@ -7,6 +7,8 @@ from urllib.parse import quote_plus
 
 import requests
 
+from PyPoE.support.progress import report_progress
+
 API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
 
@@ -141,6 +143,7 @@ class WikiAPI:
             raise ValueError("Enter one wiki page title per argument")
         found = {}
         for titles_encoded in _batches(names):
+            report_progress("Reading revisions", len(found), len(names), "pages")
             result = self._request(
                 "GET",
                 action="query",

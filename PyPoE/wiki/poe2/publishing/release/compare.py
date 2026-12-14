@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
@@ -197,13 +198,15 @@ def compare_wiki(
                 f"Last confirmed in {record.build}. Check removal or a changed game ID.",
                 revision=record.revision,
             )
+    report_progress("Discovering wiki pages")
     titles = dict.fromkeys(_discover(api, topics))
     titles.update(dict.fromkeys(source.title for source in ready if not source.match_only))
     pages = api.snapshots(titles)
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()
     items = topics.intersection({"items", "gems"})
-    for page in unique.values():
+    for number, page in enumerate(unique.values()):
+        report_progress("Indexing wiki", number, len(unique), "pages")
         if items and page.namespace == 0 and "{{" in page.text:
             index.add(page)
         if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
@@ -218,7 +221,14 @@ def compare_wiki(
                 )
     changes: dict[str, list[Change]] = defaultdict(list)
     matched = set()
-    for match in index.resolve(ready, pages):
+    for number, match in enumerate(index.resolve(ready, pages)):
+        report_progress(
+            "Comparing",
+            number,
+            len(ready),
+            "records",
+            detail=f"{sum(map(len, changes.values())):,} changes",
+        )
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)
         if change := _compare(match, log, create, selection):

@@ -24,6 +24,7 @@ except ImportError:  # Windows
 
 from PyPoE.support import diagnostics
 from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import parser as wiki_parser
@@ -65,6 +66,7 @@ class PageFiles:
         self.manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
         self.stream.write(frame)
         self.digest.update(frame)
+        report_progress("Writing drafts", self.digest.pages, unit="pages")
 
 
 @dataclass(slots=True)

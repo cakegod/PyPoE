@@ -22,7 +22,6 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from shutil import copyfileobj
 from urllib.parse import quote
 
 from PyPoE import __version__
@@ -47,6 +46,7 @@ from PyPoE.support import diagnostics
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.exit_codes import ExitCode
+from PyPoE.support.progress import report_progress
 
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"
@@ -108,7 +108,22 @@ def download(url: str, destination: Path) -> None:
     try:
         with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
             with destination.open("wb") as handle:
-                copyfileobj(response, handle, length=1024 * 1024)
+                size = getattr(response, "length", None) or 0
+                received = 0
+                start = time.monotonic()
+                name = url.rsplit("/", 1)[-1]
+                while block := response.read(256 * 1024):
+                    handle.write(block)
+                    received += len(block)
+                    elapsed = time.monotonic() - start
+                    report_progress(
+                        "Downloading",
+                        received,
+                        size,
+                        "bytes",
+                        detail=name,
+                        rate=received / elapsed if elapsed > 0.1 else 0,
+                    )
     except urllib.error.URLError as exc:
         reason = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc.reason)
         raise RuntimeError(f"Could not download {url.rsplit('/', 1)[-1]} ({reason}).") from exc
@@ -235,6 +250,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     game, patch, mode = request.game, request.patch, request.mode
     cache = request.cache
     manifest_path = cache / "manifest.json"
+    report_progress("Reading manifest")
     manifest = load_manifest(manifest_path)
     if manifest is not None and manifest.patch != patch:
         manifest = None
@@ -258,6 +274,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
     # for validation, but don't sort millions of hashes for those few lookups.
     single_table = names is not None and len(names) == 1
     if not force and index_digest and file_matches(index_path, index_digest):
+        report_progress("Reading cached index")
         index = read_index(index_path, sparse_lookup=single_table)
         files[Index.PATH] = index_digest
     elif check:
@@ -266,12 +283,15 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
         console(f"Getting the PoE {game.value} file list for build {patch.value}…")
         index_path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(index_path) as temporary:
+            report_progress("Requesting game index")
             download(base_url + "/" + index_path.name, temporary)
+            report_progress("Validating index")
             index = read_index(temporary, sparse_lookup=single_table)
             files[Index.PATH] = FileDigest.from_file(temporary)
         if files[Index.PATH] != index_digest:
             manifest = None
 
+    report_progress("Resolving required files")
     if names is None:
         tables = all_poe2_tables(index, patch) if game is FetchGame.POE2 else all_poe1_tables(index)
         if not tables:
@@ -348,6 +368,9 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             sorted(bundle_records), desc="Game data", unit="file", disable=diagnostics.quiet or None
         ):
             relative = f"Bundles2/{bundle_path(name)}"
+            report_progress(
+                "Checking bundles", len(files) - 1, len(bundle_records), "files", detail=name
+            )
             path = cache / relative
             expected = manifest_files.get(relative)
             if expected and file_matches(path, expected):
@@ -355,7 +378,13 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
             with atomic_output(path) as temporary:
+                report_progress(
+                    "Requesting bundle", len(files) - 1, len(bundle_records), "files", detail=name
+                )
                 download(base_url + "/" + name, temporary)
+                report_progress(
+                    "Verifying bundle", len(files) - 1, len(bundle_records), "files", detail=name
+                )
                 verify_bundle(temporary, bundle_records[name])
                 digest = FileDigest.from_file(temporary)
             files[relative] = digest
@@ -371,6 +400,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             )
         raise
 
+    report_progress("Saving manifest", len(bundle_records), len(bundle_records), "files")
     manifest = save_manifest(
         manifest_path, CacheManifest(patch, files, table_bundles, partial=names is not None)
     )

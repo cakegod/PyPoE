@@ -3,6 +3,7 @@
 import time
 from collections.abc import Callable, Sequence
 
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
@@ -61,7 +62,14 @@ class ReleaseWriter:
         self.authenticate()
         saved: list[tuple[Change, int | None]] = []
         try:
-            for change in changes:
+            for number, change in enumerate(changes):
+                report_progress(
+                    "Publishing batch",
+                    number,
+                    len(changes),
+                    "checked",
+                    detail=f"{len(saved)} written, {number - len(saved)} skipped",
+                )
                 self.pace()
                 self.log.checkpoint(change)
                 try:
@@ -80,9 +88,13 @@ class ReleaseWriter:
                 self._verify(saved)
 
     def _verify(self, saved: list[tuple[Change, int | None]]) -> None:
+        report_progress("Rechecking saved revisions")
         pages = self.api.snapshots([change.title for change, _ in saved])
         failed = []
-        for change, revision in saved:
+        for number, (change, revision) in enumerate(saved):
+            report_progress(
+                "Verifying batch", number, len(saved), "edits", detail=f"{len(failed)} failed"
+            )
             page = pages[change.title]
             if (
                 page is None

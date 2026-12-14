@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.storage.bundle import Index
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.progress import report_progress
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,4 +208,9 @@ def cache_is_valid(
         if not bundle:
             return False
         files.add(f"Bundles2/{bundle_path(bundle)}")
-    return all(file_matches(cache / path, manifest.files.get(path)) for path in files)
+    for done, path in enumerate(files):
+        report_progress("Verifying cache", done, len(files), "files", detail=path)
+        if not file_matches(cache / path, manifest.files.get(path)):
+            return False
+    report_progress("Verified cache", len(files), len(files), "files")
+    return True

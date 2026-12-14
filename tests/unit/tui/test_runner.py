@@ -134,3 +134,39 @@ Path(sys.argv[1]).write_bytes(b"complete")
         assert process.returncode == 0 and target.read_bytes() == b"complete"
 
     asyncio.run(exercise())
+
+
+def test_progress_survives_fragmentation_and_full_diagnostics():
+    async def exercise():
+        stream = asyncio.StreamReader()
+        events = []
+        token = runner.progress_listener.set(events.append)
+        try:
+            job = asyncio.create_task(runner._diagnostics(stream, 8, "test"))
+            for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
+                stream.feed_data(bytes([char]))
+                await asyncio.sleep(0)
+            stream.feed_eof()
+            assert await job == b"warning!!"
+            assert events == [runner.Progress("Checking", 4, 5)]
+        finally:
+            runner.progress_listener.reset(token)
+
+    asyncio.run(exercise())
+
+
+def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
+    async def exercise():
+        events = []
+        token = runner.progress_listener.set(events.append)
+        try:
+            result = await runner.run_cli(
+                ("build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path))
+            )
+            assert result.returncode and b"incomplete" in result.stderr
+            assert b"\x1e" not in result.stderr
+            assert runner.Progress("Reading manifest") in events
+        finally:
+            runner.progress_listener.reset(token)
+
+    asyncio.run(exercise())

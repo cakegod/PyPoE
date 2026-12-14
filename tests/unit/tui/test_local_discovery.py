@@ -210,7 +210,8 @@ def test_ambiguous_gem_reports_choices_and_only_explicit_id_is_used(form):
     asyncio.run(exercise())
 
 
-def test_invalid_or_clipped_json_never_becomes_a_source_summary(form):
+@pytest.mark.parametrize("full", [False, True])
+def test_invalid_or_clipped_json_never_becomes_a_source_summary(form, full):
     from PyPoE.tui.local_discovery import _inspect
 
     request = contract.gem_inspect(gem_id=GEM_ID, data_dir=".", language="French", patch="1.2")
@@ -232,12 +233,16 @@ def test_invalid_or_clipped_json_never_becomes_a_source_summary(form):
         _report(source={"tables": {}}),
     ):
         with pytest.raises(ValueError, match="complete gem source"):
-            _inspect(data, request, GEM_ID)
+            _inspect(data, request, GEM_ID, full=full)
     with pytest.raises(ValueError, match="complete gem source"):
-        _inspect(valid, request, "Metadata/Other")
+        _inspect(valid, request, "Metadata/Other", full=full)
     with pytest.raises(ValueError, match="No partial report"):
-        _inspect(valid.ljust(LIMIT + 1), request, GEM_ID)
-    assert "[Preview truncated]" in _inspect(valid.ljust(LIMIT), request, GEM_ID)
+        _inspect(valid.ljust(LIMIT + 1), request, GEM_ID, full=full)
+    result = _inspect(valid.ljust(LIMIT), request, GEM_ID, full=full)
+    if full:
+        assert result == valid.decode().ljust(LIMIT)
+    else:
+        assert "[Preview truncated]" in result
 
 
 def test_late_selection_and_cancelled_reads_do_not_open_an_inspection(form):

@@ -38,10 +38,17 @@ class Palette(ModalScreen[str | None]):
     AUTO_FOCUS = "Input"
     BINDINGS = [("escape", "dismiss", "Close"), ("down", "browse", "Browse")]
 
+    @staticmethod
+    def _choices(query: str = "") -> list[Option]:
+        needle = query.casefold()
+        return [
+            Option(resource_label(key, label), id=key)
+            for key, label in ACTIONS.items()
+            if not needle or needle in label.casefold()
+        ]
+
     def compose(self) -> ComposeResult:
-        self.items = OptionList(
-            *(Option(resource_label(k, v), id=k) for k, v in ACTIONS.items()), id="commands"
-        )
+        self.items = OptionList(*self._choices(), id="commands")
         self.items.border_title = "Go to"
         yield self.items
         search = Input(placeholder="Filter commands")
@@ -50,14 +57,7 @@ class Palette(ModalScreen[str | None]):
         yield Static("Enter Open  Esc Back", id="keys")
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        self.items.set_options(
-            [
-                Option(resource_label(k, v), id=k)
-                for k, v in ACTIONS.items()
-                if event.value.casefold() in v.casefold()
-            ]
-        )
-
+        self.items.set_options(self._choices(event.value))
         self.items.highlighted = 0
 
     def action_browse(self) -> None:

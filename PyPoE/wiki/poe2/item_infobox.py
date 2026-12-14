@@ -2,12 +2,14 @@
 
 import re
 from collections.abc import Mapping
+from itertools import count
 from textwrap import indent
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Text
 
-from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_table_rows
+from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES, decode_gem, gem_table_rows
 from PyPoE.wiki.wikitext import format_template
 
 
@@ -88,3 +90,54 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
                 for node in parse(str(formatted[key])).nodes
             )
     return format_template(formatted, "Item", 0, parameter_indent=4, break_before=breaks)
+
+
+def legacy_gem_draft(fields: Mapping[str, str]) -> str:
+    """Expand one generated Item for readers that iterate level1, level2, … and stop at a gap."""
+    data = decode_gem(fields)
+    if data.pop("gem_format", None) != str(GEM_FORMAT):
+        raise ValueError("Expected a newly generated gem infobox")
+    if (fixed := data.pop("gem_fixed_level", None)) and fixed != "1":
+        raise ValueError(f"The legacy reader cannot represent a fixed skill at level {fixed}")
+
+    def rows(key: str) -> list[list[str]]:
+        return gem_table_rows(key, data.pop(key, ""))[1:]
+
+    # The current public reader has one stat block. Preserve each effect and its heading.
+    sections = []
+    for i in count(1):
+        prefix = f"skill_section{i}_"
+        if prefix + "text" not in data:
+            break
+        label = data.pop(prefix + "name", "")
+        data.pop(prefix + "kind", None)
+        body = "<br>".join(line.strip() for line in data.pop(prefix + "text").splitlines())
+        sections.append(f"'''{label}'''<br>{body}" if label else body)
+    if any(key.startswith("skill_section") for key in data):
+        raise ValueError("Legacy gem requires consecutive effect sections with text")
+    if sections:
+        data["stat_text"] = "<br>".join(filter(None, [data.get("stat_text"), *sections]))
+    for field, value in rows("gem_static"):
+        data[f"static_{field}"] = value
+    levels = gem_table_rows("gem_levels", data.pop("gem_levels", ""))
+    if levels:
+        for level, *values in levels[1:]:
+            data[f"level{level}"] = "True"
+            for name, value in zip(levels[0][1:], values, strict=True):
+                if value:
+                    data[f"level{level}_{name}"] = value
+    for level, text_value in rows("gem_level_text"):
+        data[f"level{level}_stat_text"] = text_value
+    for table in ("gem_stats", "gem_quality_stats"):
+        for group, slot, stat, value in rows(table):
+            if table == "gem_quality_stats":
+                prefix = f"quality_type{group}"
+            else:
+                prefix = "static" if group == "0" else f"level{group}"
+            data[f"{prefix}_stat{slot}_id"] = stat
+            data[f"{prefix}_stat{slot}_value"] = value
+
+    draft = format_template(data, "Item", 40)
+    if article_fields(draft) != data:
+        raise ValueError("Legacy gem arguments changed during wikitext formatting")
+    return draft

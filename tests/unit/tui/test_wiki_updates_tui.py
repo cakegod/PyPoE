@@ -153,8 +153,9 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 
 
 @pytest.mark.parametrize("fail", [False, True])
+@pytest.mark.parametrize("legacy", [False, True])
 def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
-    editor, tmp_path, monkeypatch, fail
+    editor, tmp_path, monkeypatch, fail, legacy
 ):
     from PyPoE.cli.commands import gem_package
     from PyPoE.tui.review import Pages
@@ -182,6 +183,9 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             await pilot.press("f4", *"wiki", "enter", "down", "enter")
             form = app.screen
             await pilot.press("f6")
+            assert form.formats[0] == "legacy"
+            if not legacy:
+                await pilot.press("f6")
             assert form.export and not form.live and not form.snapshot.display
             form.output.value = str(tmp_path)
             await pilot.press("f5")
@@ -193,12 +197,18 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             await pilot.pause()
             [argv] = calls
             assert argv[:4] == ("gem", "export", "--offline", "--all")
+            assert ("--legacy" in argv) == legacy
             assert isinstance(app.screen, Pages)
             assert str(output) in app.screen.data
             assert ("Export incomplete" in app.screen.data) == fail
             drafts = sorted(output.glob("*.wiki"))
             assert len(drafts) == (1 if fail else 2)
-            assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
+            assert "review" in drafts[0].name
+            if legacy:
+                assert "gem_format" not in drafts[0].read_text()
+                assert "ArrowPlayer" in drafts[0].read_text()
+            else:
+                assert drafts[0].read_text().strip() == infobox(0)
             assert (output / "gems.json").is_file()
             await pilot.press("f2")
             assert isinstance(app.screen, Pages) and app.screen.data == output / "gems.json"

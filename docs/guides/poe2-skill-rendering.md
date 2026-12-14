@@ -79,6 +79,25 @@ you explicitly add `--allow-download` to fetch it from GGG's CDN. Use
 navigation, release information, quality metadata and icon overrides when
 merging an infobox. For batch review, use the [release workflow](release.md).
 
+## Draft for an older reader
+
+To inspect an item-granted skill on a wiki that still reads individual level
+arguments, run
+
+```sh
+pypoe gem export --legacy --patch BUILD --id Metadata/Items/Gems/SkillGemFangsOfAgnar --effect FangsOfAgnarDividePlayer -o fangs.wiki
+pypoe gem export --legacy --patch BUILD --all --output-dir older-gems
+```
+
+The local drafts use `level1`, `level2` and individual stat slots. Named
+effects share one `stat_text` block. The older reader always starts its
+range at level 1. Check `legacy.ranges_starting_at_one` in `gems.json`
+for gems whose playable minimum is higher. The exporter withholds a fixed
+skill above level 1 because that reader stops at the first missing level.
+The bulk command returns a nonzero exit code and lists those records in
+`legacy.withheld`. The complete compact audit stays in the same file.
+Release comparisons and publishing always use compact infoboxes.
+
 ## Edit a compact infobox
 
 In `{{Item}}` with `gem_format = 3`, keep descriptions and translated quality

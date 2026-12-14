@@ -214,3 +214,24 @@ time.sleep(30)
         assert children[0].returncode is not None
 
     asyncio.run(exercise())
+
+
+def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
+    from PyPoE.tui.session import ReaderLogin
+
+    spawn = asyncio.create_subprocess_exec
+    reader = ReaderLogin("Test@Reader", "test-generated-secret", 500)
+    seen = []
+
+    async def child(*args, **kwargs):
+        assert reader.password not in args and reader.user not in args
+        env = kwargs["env"]
+        seen.append((env.get("PYPOE_READ_USER"), env.get("PYPOE_READ_PASSWORD")))
+        return await spawn(sys.executable, "-c", "pass", **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    live = ("release", "preview", "--live")
+    asyncio.run(runner.run_cli((*live, "--login-reader"), reader=reader))
+    asyncio.run(runner.run_cli(live, reader=reader))
+    asyncio.run(runner.run_cli(("release", "publish"), reader=reader))
+    assert seen == [(reader.user, reader.password), (None, None), (None, None)]

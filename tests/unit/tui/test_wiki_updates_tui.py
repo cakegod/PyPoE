@@ -667,7 +667,10 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
     asyncio.run(exercise())
 
 
-def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path):
+def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path, monkeypatch):
+    from PyPoE.tui.reader_login import ReaderSetup
+
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(lambda u, p: 500))
     app, calls = editor
     app.session.offline = False
 
@@ -685,6 +688,14 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             assert "exhaustive" in form.request().argv
             form.focus_setting("reader")
             await pilot.press("space")
+            setup = app.screen
+            assert isinstance(setup, ReaderSetup)
+            setup.user.value = "Reader@Preview"
+            setup.password.value = "test-password"
+            await pilot.press("enter", "enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.screen is form
             assert "--login-reader" in form.request().argv
             path = tmp_path / "pages"
             path.touch()
@@ -740,5 +751,104 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
             if operation == "live":
                 await pilot.press("f5", "escape")
                 assert not app.write_task and len(stopped) == 2
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("size", [(48, 14), (84, 28)])
+def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, monkeypatch, size):
+    from PyPoE.tui.reader_login import ReaderSetup
+
+    app, calls = editor
+    app.session.offline = False
+    urls = []
+    checks = []
+    monkeypatch.delenv("PYPOE_READ_USER", raising=False)
+    monkeypatch.delenv("PYPOE_READ_PASSWORD", raising=False)
+    monkeypatch.setattr(app, "open_url", urls.append)
+
+    def check(user, password):
+        checks.append(user)
+        if len(checks) == 1:
+            raise ValueError("Invalid password")
+        return 500
+
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+
+    async def exercise():
+        async with app.run_test(size=size) as pilot:
+            form = await open_preview(app, pilot)
+            form.focus_setting("reader")
+            await pilot.press("enter", "f2")
+            setup = app.screen
+            assert isinstance(setup, ReaderSetup) and setup.password.password
+            assert urls == ["https://www.poe2wiki.net/wiki/Special:BotPasswords"]
+            assert setup.keys.region.bottom <= size[1]
+            await pilot.press("enter")
+            assert "Account@Preview" in str(setup.status.content)
+            setup.user.value = "Reader@Preview"
+            await pilot.press("enter", "enter")
+            assert not checks and setup.password.has_focus and setup.status.has_class("error")
+            setup.password.value = "bad-password"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            assert app.screen is setup and "Login failed" in str(setup.status.content)
+            assert not app.session.reader and not calls and not setup.password.value
+            setup.password.value = "generated-test-password"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.screen is form and "500" in str(form.status.content)
+            assert "generated-test-password" not in repr(app.session.reader)
+            assert "generated-test-password" not in repr(app.session.preferences())
+            assert "generated-test-password" not in repr(form.request())
+            assert "--login-reader" in form.request().argv
+            await pilot.press("enter", "escape")
+            assert app.session.reader and not calls
+            await pilot.press("enter", "f6")
+            assert not app.session.reader and "--login-reader" not in form.request().argv
+            assert not calls
+
+    asyncio.run(exercise())
+
+
+def test_failed_reader_session_returns_to_login_instead_of_review(editor):
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin
+
+    app, calls = editor
+    app.session.offline = False
+    app.session.reader = ReaderLogin("Test@Reader", "invalid-test-value", 500)
+
+    async def failed(argv, *, durable=False):
+        calls.append(argv)
+        folder = app.session.reports / app.session.source.build / argv[argv.index("--run-id") + 1]
+        folder.mkdir(parents=True)
+        (folder / "report.json").write_text(
+            json.dumps(
+                {
+                    "run_id": folder.name,
+                    "mode": "preview",
+                    "counts": {},
+                    "reader_login_failed": True,
+                }
+            )
+        )
+        return Result(1, b"", b"Reader login failed")
+
+    app.runner = failed
+
+    async def exercise():
+        async with app.run_test() as pilot:
+            form = await open_preview(app, pilot)
+            await pilot.press("f5")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert isinstance(app.screen, ReaderSetup)
+            assert "Reader login failed" in str(app.screen.status.content)
+            await pilot.press("f6")
+            assert app.screen is form and not form.busy and len(calls) == 1
+            assert "--login-reader" not in form.request().argv
 
     asyncio.run(exercise())

@@ -310,7 +310,13 @@ def run(args: argparse.Namespace) -> int:
                         raise ValueError(
                             "Set PYPOE_READ_USER and PYPOE_READ_PASSWORD for a read-only Bot Password."
                         )
-                    api.login_reader(user, password)
+                    try:
+                        api.login_reader(user, password)
+                    except (ValueError, KeyError) as exc:
+                        log.metadata["reader_login_failed"] = True
+                        raise ValueError(
+                            "Reader login failed. Check the Bot Password and connection."
+                        ) from exc
                     log.metadata["read_batch_limit"] = api.title_limit
                     console(f"Authenticated reads · up to {api.title_limit} pages per batch")
                 cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PyPoE.cli import contract
@@ -104,11 +104,19 @@ class Source:
         ).argv
 
 
+@dataclass(frozen=True, slots=True)
+class ReaderLogin:
+    user: str
+    password: str = field(repr=False)
+    title_limit: int
+
+
 class Session:
     def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
         self.path = path
         self.offline = offline
         self.wiki_copy: Path | None = None
+        self.reader: ReaderLogin | None = None
         self.reports = Path("releases").absolute()
         self.source = Source()
         self.warning = ""

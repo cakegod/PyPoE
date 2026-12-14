@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
+from PyPoE.tui.session import ReaderLogin
 
 progress_listener: ContextVar[Callable[[Progress], None] | None] = ContextVar(
     "progress_listener", default=None
@@ -117,10 +118,14 @@ def stop_progress(task: asyncio.Task[object]) -> None:
     asyncio.get_running_loop().call_soon(stop)
 
 
-async def run_cli(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+async def run_cli(
+    argv: tuple[str, ...], *, durable: bool = False, reader: ReaderLogin | None = None
+) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     environment = _RUNTIME_PATHS
     if argv[:3] == ("release", "preview", "--live") and "--login-reader" in argv:
+        if reader is not None:
+            return await _run(argv, durable, environment, reader=reader)
         environment = (*environment, "PYPOE_READ_USER", "PYPOE_READ_PASSWORD")
     return await _run(argv, durable, environment)
 
@@ -137,8 +142,16 @@ async def run_publication(request: ReleasePublication) -> Result:
     return await _run(argv, True, (*_RUNTIME_PATHS, "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"))
 
 
-async def _run(argv: tuple[str, ...], durable: bool, environment: tuple[str, ...]) -> Result:
+async def _run(
+    argv: tuple[str, ...],
+    durable: bool,
+    environment: tuple[str, ...],
+    *,
+    reader: ReaderLogin | None = None,
+) -> Result:
     env = {key: os.environ[key] for key in environment if key in os.environ}
+    if reader is not None:
+        env.update(PYPOE_READ_USER=reader.user, PYPOE_READ_PASSWORD=reader.password)
     tag = secrets.token_hex(16)
     if progress_listener.get():
         env[CHANNEL] = tag

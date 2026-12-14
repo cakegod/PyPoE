@@ -89,6 +89,27 @@ def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path):
     assert report.read_text().endswith("Changed files\n\ndata/a\ndata/z\n")
 
 
+def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
+    compared = []
+
+    class CheckedDigest(int):
+        def __ne__(self, other):
+            compared.append(int(self))
+            if self == 2:
+                raise ValueError("unreadable hash")
+            return super().__ne__(other)
+
+    new = _read({"z": b"", "added": b"", "b": b"", "a": b""})
+    old = _read({"a": b"", "gone": b"", "z": b"", "b": b""})
+    for digest, path in enumerate(("a", "b", "z", "added"), start=1):
+        new[path].record.hash = CheckedDigest(digest)
+    report = tmp_path / "diff.txt"
+    with pytest.raises(ValueError, match="unreadable hash"):
+        new.diff(old, str(report))
+    assert compared == [1, 2]
+    assert not report.exists()
+
+
 def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
     (tmp_path / "Content.ggpk").write_bytes(_archive({"Data": {"a": b"ggpk", "b": b""}}))
     (tmp_path / "loose").write_bytes(b"disk")

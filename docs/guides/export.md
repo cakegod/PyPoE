@@ -243,6 +243,15 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   For example, use `pypoe module export keywords --output-dir keywords` to save
   the keyword rows and their lookup table. A single module such as
   `pypoe module export tags -o tags.lua` can still go directly to a file or stdout.
+- For the English PoE 2 game table catalog, use
+  `pypoe table catalog --offline --patch BUILD --data-dir CLIENT_DIR --output-dir catalog`.
+  The new directory contains `catalog.lua`, its hashed Lua shards under `data/`,
+  and `tables.json`. A partial export saves the readable tables and returns exit
+  code 1. Check `tables.json` before using the output.
+- In **Wiki updates**, select a named Lua module or **Export game tables** from
+  your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
+  and that game's named modules. PoE 1 exports use the CLI profile's language.
+  The PoE 1 base item action passes `--exclude-gems`.
 - For a local batch, use `pypoe batch export --output-dir pages` with an empty folder.
   This writes thousands of files. Omit `--output-dir pages` to render and print a summary.
   Add `--wiki-titles titles.json` with a JSON list of existing titles, such as

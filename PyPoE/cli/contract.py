@@ -116,23 +116,42 @@ class BulkExport:
 
 def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     """The first format is the editor default. No choices means no export."""
-    if _game(game) == "2":
+    game_number = _game(game)
+    if topic == "module":
+        return ("lua",)
+    if game_number == "2":
+        if topic == "data":
+            return ("lua",)
         if topic == "gem":
             return ("wikitext",)
         if topic in ("item", "mod", "passive", "area", "ascendancy"):
             return ("wikitext", "lua")
+    elif topic in {"item", "mod"}:
+        return ("wikitext",)
     return ()
+
+
+def module_names(game: int) -> tuple[str, ...]:
+    if _game(game) == "1":
+        from PyPoE.cli.commands.export import LUA_POE1
+
+        return tuple(sorted(LUA_POE1))
+    from PyPoE.wiki.poe2.lua import MODULES
+
+    return tuple(sorted(MODULES))
 
 
 def bulk_export(
     topic: str,
     *,
     game: int,
-    patch: str,
+    patch: str | None,
     data_dir: str | Path,
     output_dir: str | Path,
     language: str,
     format: str = "wikitext",
+    module: str | None = None,
+    config: str | Path | None = None,
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison."""
     from PyPoE.game.source.builds import PatchVersion
@@ -143,27 +162,49 @@ def bulk_export(
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
     if format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
-    if not isinstance(patch, str):
+    if game == 2 and not isinstance(patch, str):
         raise ValueError("Choose an exact patch.")
-    PatchVersion(patch)
+    if patch is not None:
+        PatchVersion(patch)
     root = _local_path(data_dir, "game directory")
     folder = _local_path(output_dir, "output directory")
+    source = (*_option("--patch", patch if game == 2 else None), "--data-dir", str(root))
+    destination = ("--output-dir", str(folder))
+    profile = _option("--config", _local_path(config, "profile") if config else None)
+    if topic == "data":
+        return BulkExport(("table", "catalog", "--offline", *source, *destination), folder)
+    lang = ("--language", validate("language", language)) if game == 2 else ()
+    if topic == "module":
+        if module not in module_names(game):
+            raise ValueError(f"Choose a Lua module available for PoE {game}.")
+        return BulkExport(
+            (
+                "module",
+                "export",
+                "--offline",
+                "--game",
+                str(game),
+                *profile,
+                *source,
+                *lang,
+                *destination,
+                module,
+            ),
+            folder,
+        )
     return BulkExport(
         (
             topic,
             "export",
             "--offline",
             "--all",
+            *profile,
+            *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
             *(("--game", str(game)) if topic not in {"gem", "ascendancy"} else ()),
             *(("--format", format) if topic != "gem" else ()),
-            "--patch",
-            patch,
-            "--data-dir",
-            str(root),
-            "--language",
-            validate("language", language),
-            "--output-dir",
-            str(folder),
+            *source,
+            *lang,
+            *destination,
         ),
         folder,
     )

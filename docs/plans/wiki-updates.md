@@ -27,14 +27,27 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 5 | Areas | `area` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 7 | Lua modules | `module` | Pending | Pending | Pending |
-| 8 | Game tables | `data` | Pending | Pending | Pending |
+| 7 | Lua modules | `module` | [Fixture checked](../../tests/unit/wiki/poe2/test_local_release.py) | [Offline checked](../../tests/unit/wiki/poe2/test_local_release.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
+| 8 | Game tables | `data` | [Fixture checked](../../tests/unit/wiki/poe2/test_catalog.py) | [Offline checked](../../tests/integration/test_fetch_cli.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
 
 The tracker records **validation for this rollout**, not whether code exists.
 Mark a cell done when its phase passes, linking the test or review evidence.
 Use the same checks for supported PoE 1 local exports, starting with base items
 and modifiers. Track those separately from PoE 2 release previews; a pass for
 one game does not establish support for the other.
+
+The adversarial recheck added regressions for [mismatched gem projections](../../tests/unit/wiki/poe2/test_wiki_release.py)
+and [conflicting local build pins](../../tests/integration/test_fetch_cli.py).
+Repeat the six existing pinned-client checks when the PoE 2 cache is available.
+Lua modules and game tables still need review against representative records
+from an actual client build.
+
+### PoE 1 local exports
+
+| Resource | Workflow | Validation |
+| --- | --- | --- |
+| Base items | **Wiki updates → Export base items**, or `item export --game 1 --all --exclude-gems --data-dir CLIENT_DIR --output-dir items` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
+| Modifiers | **Wiki updates → Export modifiers**, or `mod export --game 1 --all --data-dir CLIENT_DIR --output-dir mods` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
 
 ## Checklist for each resource
 

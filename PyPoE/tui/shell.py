@@ -178,8 +178,10 @@ class Shell(App[None]):
         options = []
         for key, label in ACTIONS.items():
             hint = descriptions[key]
-            if key in ("gem", "item", "wiki") and (not source.root or source.game != 2):
+            if key in ("gem", "item") and (not source.root or source.game != 2):
                 hint = "Requires local PoE 2 data"
+            elif key == "wiki" and not source.root:
+                hint = "Requires local game data"
             suffix = f" {hint}" if self.size.width >= 70 else ""
             options.append(Option(resource_label(key, f"{label:<23}", suffix), id=key))
         self.home.set_options(options)
@@ -253,11 +255,16 @@ class Shell(App[None]):
         if key in ("data", "settings"):
             self.push_screen(Manage(key == "settings"), self.managed)
             return
-        if key in ("gem", "item", "wiki") and (
-            not self.session.source.root or self.session.source.game != 2
+        source = self.session.source
+        if (key in ("gem", "item") and (not source.root or source.game != 2)) or (
+            key == "wiki" and not source.root
         ):
             self.pending_resource = key
-            self.notify("Select local PoE 2 data first.")
+            self.notify(
+                "Select local game data first."
+                if key == "wiki"
+                else "Select local PoE 2 data first."
+            )
             self.push_screen(Manage(), self.managed)
             return
         if key == "wiki":
@@ -277,7 +284,11 @@ class Shell(App[None]):
             self.gems.invalidate()
         self.update_home()
         pending, self.pending_resource = self.pending_resource, None
-        if pending and self.session.source.game == 2 and self.session.source.root:
+        if (
+            pending
+            and self.session.source.root
+            and (pending == "wiki" or self.session.source.game == 2)
+        ):
             self.navigate(pending)
             return
         if isinstance(self.screen, Browser):

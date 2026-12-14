@@ -68,6 +68,56 @@ def preview(tmp_path, exporter_cli):
     return run
 
 
+def test_module_export_matches_offline_preview(
+    tables, preview, exporter_cli, tmp_path, monkeypatch
+):
+    from PyPoE.cli import release_inventory
+    from PyPoE.wiki.poe2.builders import release_jobs
+    from PyPoE.wiki.poe2.publishing.release.review import Review
+
+    tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
+    jobs = tuple(job for job in release_jobs() if job.name == "lua gemtags")
+    monkeypatch.setattr(release_inventory, "release_jobs", lambda: jobs)
+    target = tmp_path / "modules"
+    command = bulk_export(
+        "module",
+        game=2,
+        patch=BUILD,
+        language="English",
+        data_dir=tmp_path,
+        output_dir=target,
+        format="lua",
+        module="gemtags",
+    )
+    assert exporter_cli(*command.argv).returncode == 0
+    [draft] = target.glob("*.lua")
+    text = draft.read_text().strip()
+    assert "ice = {" in text and "tag = 'Cold'" in text
+    page = Snapshot("Module:Game/gem tags", 3, 10, text, "now", 828, "Scribunto")
+    for model, before, state in (
+        ("Scribunto", text, "current"),
+        ("Scribunto", text.replace("Cold", "Ice"), "review"),
+        ("wikitext", text, "review"),
+    ):
+        directory = preview(
+            "module", Snapshot(page.title, 3, 10, before, "now", page.namespace, model)
+        )
+        report = Review.read(directory)
+        assert report.report["counts"]["modules"] == {state: 1}
+        assert not report.changes
+        if before != text:
+            [saved] = (directory / "modules").glob("*.lua")
+            assert saved.read_text() == text
+            [decision] = report.problems
+            assert "-\t\ttag = 'Ice'," in decision.detail()
+            assert "+\t\ttag = 'Cold'," in decision.detail()
+        else:
+            assert not (directory / "modules").exists()
+    bad = (*command.argv[:-2], str(tmp_path / "missing drafts"), "minimap")
+    missing = exporter_cli(*bad)
+    assert missing.returncode != 0 and "MinimapIcons" in missing.stderr
+
+
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     tables, drafts, preview, tmp_path, exporter_cli
 ):

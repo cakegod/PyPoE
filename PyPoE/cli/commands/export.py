@@ -128,6 +128,9 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     if kind == "item":
         selectors.add_argument(
+            "--exclude-gems", action="store_true", help="Exclude skill and support gems"
+        )
+        selectors.add_argument(
             "--filter-name",
             dest="re_name",
             metavar="REGEX",
@@ -203,6 +206,14 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         _add_map(actions)
     elif kind == "table":
         _add_table(actions)
+        catalog = actions.add_parser(
+            "catalog",
+            help="Export PoE 2 game tables as wiki Lua",
+            epilog="Example:\n  pypoe table catalog --offline --patch 1.0.0.2.8 --output-dir catalog",
+        )
+        add_data_arguments(catalog)
+        catalog.add_argument("--output-dir", type=output_directory, required=True, metavar="DIR")
+        catalog.set_defaults(func=_catalog)
     elif kind == "batch":
         actions.add_parser(
             "export",
@@ -322,7 +333,28 @@ def _lua(lua: argparse.ArgumentParser) -> None:
     _output(lua, lua=True)
     add_game(lua)
     add_data_arguments(lua)
+    add_read_language(lua)
     lua.set_defaults(func=_pages, needs_config=True, kind="lua")
+
+
+def _catalog(args: argparse.Namespace) -> int:
+    from PyPoE.cli.catalog_builder import build_catalog
+    from PyPoE.cli.data_paths import gem_source
+    from PyPoE.game.formats.identity import Language
+    from PyPoE.game.source.manifest import pinned_index_sha256
+    from PyPoE.wiki.poe2.parser import DataContext
+
+    if args.output_dir.exists() or args.output_dir.is_symlink():
+        raise ValueError(f"{args.output_dir} already exists. Choose a new destination.")
+    root, patch = gem_source(args)
+    pinned_index_sha256(root, patch)
+    with new_directory(args.output_dir) as folder:
+        catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
+    console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
+    if catalog.failures or not catalog.tables:
+        console(f"Check {args.output_dir / 'tables.json'} for unreadable or missing tables.")
+        return 1
+    return 0
 
 
 def _batch(parser: argparse.ArgumentParser) -> None:
@@ -549,7 +581,9 @@ def _pages(args: argparse.Namespace) -> int:
     )
     args.format = "module" if lua_records else "template"
     args.include_gems = args.game == 1
-    args.exclude_gems = args.kind == "item" and args.game == 2
+    args.exclude_gems = args.kind == "item" and (
+        args.game == 2 or getattr(args, "exclude_gems", False)
+    )
     args.english_file_link = getattr(args, "english_file_link", True)
     if args.game == 1:
         args.data_root = str(
@@ -577,7 +611,7 @@ def _pages(args: argparse.Namespace) -> int:
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
         if not pages:
-            if args.exclude_gems:
+            if args.exclude_gems and args.game == 2:
                 raise ValueError(
                     "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
                 )

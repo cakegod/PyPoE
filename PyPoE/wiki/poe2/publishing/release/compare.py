@@ -3,14 +3,17 @@
 import re
 from collections import defaultdict
 from collections.abc import Iterable
+from hashlib import sha256
 from pathlib import Path
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
+from PyPoE.wiki.poe2.titles import normalize_title
 
 
 def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
@@ -61,12 +64,27 @@ def _reference(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
 
 
 def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
+    if (
+        normalize_title(page.title) != normalize_title(source.title)
+        or page.namespace != 828
+        or (not page.missing and page.model != "Scribunto")
+    ):
+        log.note(
+            source.topic,
+            "review",
+            source.title,
+            "Expected a direct Scribunto module target",
+            revision=page.revision,
+        )
+        return
     if page.text.rstrip() == source.text:
         log.note(source.topic, "current", page.title, revision=page.revision)
         return
     folder = log.directory / "modules"
     folder.mkdir(exist_ok=True)
-    name = re.sub(r"[^\w.-]", "_", source.title) + ".lua"
+    stem = re.sub(r"[^\w.-]", "_", source.title)[:120]
+    digest = sha256(source.title.encode()).hexdigest()[:16]
+    name = f"{stem}-{digest}.lua"
     (folder / name).write_text(source.text, encoding="utf-8")
     log.note(
         source.topic,
@@ -74,6 +92,7 @@ def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
         page.title,
         "Generated Lua data needs a site maintainer",
         file=str(Path("modules") / name),
+        diff=article_diff(page.text, source.text),
         revision=page.revision,
     )
 

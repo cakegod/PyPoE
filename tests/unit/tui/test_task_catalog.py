@@ -94,11 +94,12 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         ("config", "unset"),
     }
     # The remaining commands all have at least one mode without persistent
-    # effects. In particular, "gem package" always saves a directory.
+    # effects. Gem packages and table catalogs always save a directory.
     assert routes(Effect.LOCAL_READ) == set(commands) - {
         ("config", "set"),
         ("config", "unset"),
         ("gem", "package"),
+        ("table", "catalog"),
         ("build", "download"),
         ("wiki", "preview"),
         ("wiki", "apply"),

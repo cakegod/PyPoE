@@ -55,7 +55,8 @@ Check the folder and build shown. Comparisons use English pages.
    proposed changes. Use **/** to find a title, then **Enter** to select the
    list and **Enter** to open the difference. Use **←** and **→** for more pages.
 4. Press **Esc** to return and **F2** for files, including `coverage.jsonl`
-   and `gems.json`. Check any errors even if the comparison finished.
+   and `gems.json` for gems or `tables.json` for the table catalog. Check any
+   errors even if the comparison finished.
    The browser never publishes changes.
 
 For the same live comparison from the command line, run
@@ -82,6 +83,11 @@ together. A completed comparison still needs an editor to review it.
   publishing requires at least one topic or explicit `--all`. `--create` includes
   new articles and the first table catalog. Updating an existing catalog can
   also create data modules, which must be verified before activation.
+- **Preview Lua modules** shows differences in the review entries and saves
+  changed Lua drafts under the run's `modules/` directory for a site maintainer.
+  **Preview game tables** uses **F7** to include the first catalog when the
+  wiki has none. Saved snapshots can omit the immutable data shards, so use a
+  fresh live comparison to verify which shards already exist before publishing.
 - Inspect reader changes with `pypoe site export --live --output-dir site`. Review the
   diffs and installation order in `site.json`. Merge local customizations
   manually. `--install-site` on a release includes missing readers and known

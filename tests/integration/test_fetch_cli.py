@@ -11,6 +11,7 @@ import pytest
 
 from PyPoE.cli.contract import (
     build_verify,
+    bulk_export,
     gem_export,
     gem_find,
     gem_inspect,
@@ -940,6 +941,26 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
         "Module:PyPoE/catalog",
     ]
     assert json.loads(report.read_text())["sources"]["data"]["tables"] == 1
+    assert calls == []
+    draft = bulk_export(
+        "data",
+        game=2,
+        patch="0.0.0",
+        language="French",
+        data_dir=root,
+        output_dir=tmp_path / "catalog",
+        format="lua",
+    )
+    assert main_cli(draft.argv) == 0
+    for name in ("catalog.lua", "tables.json", f"data/{path.name}"):
+        assert (draft.directory / name).read_bytes() == (report.parent / name).read_bytes()
+    assert main_cli(draft.argv) != 0
+    (root / "Bundles2" / BUNDLE).unlink()
+    args = (*draft.argv[:-1], str(tmp_path / "incomplete"))
+    assert main_cli(args) == 1
+    incomplete = json.loads((tmp_path / "incomplete" / "tables.json").read_bytes())
+    assert incomplete["ItemClasses"]["status"] == "error"
+    assert "missing" in incomplete["ItemClasses"]["reason"]
     assert calls == []
 
 

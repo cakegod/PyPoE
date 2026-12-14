@@ -173,10 +173,7 @@ class ReleaseLog(ExitStack):
             print(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
         print(f"PoE 2 {self.build} · {totals['saved']:,} saved · {self.directory}")
         failed = (
-            not completed
-            or totals["error"] > 0
-            or totals["conflict"] > 0
-            or (self.publish and totals["blocked"] > 0)
+            not completed or totals["error"] > 0 or totals["conflict"] > 0 or totals["blocked"] > 0
         )
         if not self.publish and not failed:
             if "snapshot" in self.metadata:

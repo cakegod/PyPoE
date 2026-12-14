@@ -30,6 +30,8 @@ TOPICS = {
     "passive": "passive skills",
     "area": "areas",
     "ascendancy": "ascendancies",
+    "module": "Lua modules",
+    "data": "game tables",
 }
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
@@ -46,7 +48,7 @@ class WikiUpdates(Screen[None]):
     def compose(self) -> ComposeResult:
         self.source = self.app.session.source
         header = HeaderLine("Wiki updates")
-        header.context.update(f"PoE {self.source.game} · {self.source.build}")
+        header.context.update(f"PoE {self.source.game} · {self.source.build or 'Local files'}")
         yield header
         yield Static("Compare pages or save drafts. No wiki edits.", id="info")
         self.actions = Matches(id="actions")
@@ -61,16 +63,27 @@ class WikiUpdates(Screen[None]):
 
     def filter(self, query: str) -> None:
         terms = query.casefold().split()
+        game = self.source.game
+        actions = []
+        for topic, name in TOPICS.items():
+            if game == 2:
+                actions.append((f"Preview {name}", f"Preview-{topic}"))
+            if topic == "module":
+                actions.extend(
+                    (f"Export Lua module: {module}", f"Export-module:{module}")
+                    for module in contract.module_names(game)
+                )
+            elif contract.bulk_formats(topic, game):
+                actions.append((f"Export {name}", f"Export-{topic}"))
         options = [
-            Option(f"{action} {name}", id=f"{action}-{topic}")
-            for topic, name in TOPICS.items()
-            for action in ("Preview", "Export")
-            if all(term in f"{action} {name} {topic}".casefold() for term in terms)
+            Option(label, id=key)
+            for label, key in actions
+            if all(term in f"{label} {key}".casefold() for term in terms)
         ]
         self.actions.set_options(options)
         self.actions.highlighted = 0 if options else None
         self.actions.border_title = (
-            f"PoE2Wiki · {len(options)} actions" if options else "No matches"
+            f"PoE {game} · {len(options)} actions" if options else "No matches"
         )
 
     def action_search(self) -> None:
@@ -97,8 +110,11 @@ class WikiUpdates(Screen[None]):
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if event.option.id:
-            action, topic = event.option.id.split("-")
-            self.app.push_screen(WikiTask(self.source, topic, export=action == "Export"))
+            action, topic = event.option.id.split("-", 1)
+            topic, _, module = topic.partition(":")
+            self.app.push_screen(
+                WikiTask(self.source, topic, export=action == "Export", module=module or None)
+            )
 
 
 class WikiTask(Screen[None]):
@@ -109,6 +125,7 @@ class WikiTask(Screen[None]):
         ("f2", "source_details", "Source"),
         ("f5", "start", "Start"),
         ("f6", "mode", "Switch source"),
+        ("f7", "create", "Include new catalog"),
     ]
     DEFAULT_CSS = """
     WikiTask HeaderLine { margin: 0 0 1 0; }
@@ -120,19 +137,21 @@ class WikiTask(Screen[None]):
     WikiTask #keys { dock: bottom; }
     """
 
-    def __init__(self, source: Source, topic: str, *, export: bool):
+    def __init__(self, source: Source, topic: str, *, export: bool, module: str | None = None):
         super().__init__()
         self.source = source
         self.topic = topic
         self.export = export
-        self.topic_label = TOPICS[topic]
+        self.module = module
+        self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.live = False
+        self.create = False
         self.busy = False
 
     def compose(self) -> ComposeResult:
         header = HeaderLine(("Export " if self.export else "Preview ") + self.topic_label)
-        header.context.update(f"PoE {self.source.game} · {self.source.build}")
+        header.context.update(f"PoE {self.source.game} · {self.source.build or 'Local files'}")
         yield header
         yield Static(plain_text(str(self.source.root)), id="source-path", markup=False)
         self.mode = Static(id="info")
@@ -142,7 +161,8 @@ class WikiTask(Screen[None]):
         yield self.snapshot
         folder = Path("releases").absolute()
         if self.export:
-            folder = Path(f"{self.topic_label} {self.source.build}").absolute()
+            name = self.module or self.topic_label
+            folder = Path(f"{name} {self.source.build or 'drafts'}").absolute()
             index = 1
             while folder.exists() or folder.is_symlink():
                 index += 1
@@ -166,9 +186,9 @@ class WikiTask(Screen[None]):
             return
         source = self.source
         lines = [
-            f"PoE {source.game} · {source.build}",
+            f"PoE {source.game} · {source.build or 'Local files'}",
             str(source.root),
-            source.language if self.export else "English",
+            self.language,
         ]
         if not self.export:
             lines.extend(
@@ -181,7 +201,7 @@ class WikiTask(Screen[None]):
         self.snapshot.display = not self.live and not self.export
         self.status.remove_class("error")
         if self.export:
-            self.mode.update(f"Offline · {self.source.language} · {FORMATS[self.formats[0]]}")
+            self.mode.update(f"Offline · {self.language} · {FORMATS[self.formats[0]]}")
             switch = f"F6 {FORMATS[self.formats[1]]}  " if len(self.formats) > 1 else ""
             self.keys.update(f"F5 Export  {switch}F2 Source  Esc Back")
             self.status.update("Choose a new folder. Existing files are safe.")
@@ -193,6 +213,8 @@ class WikiTask(Screen[None]):
             else "Snapshot · Compare English pages offline"
         )
         switch = "" if self.app.session.offline else "F6 File  " if self.live else "F6 Live  "
+        if self.topic == "data":
+            switch += "F7 Existing only  " if self.create else "F7 Include new  "
         self.keys.update(f"F5 Compare  {switch}F2 Source  Esc Back")
         self.status.update(
             "This comparison only saves local reports."
@@ -200,6 +222,19 @@ class WikiTask(Screen[None]):
             else "A partial snapshot can show missing pages."
         )
         (self.output if self.live else self.snapshot).focus()
+
+    @property
+    def language(self) -> str:
+        if self.export and self.source.game == 1:
+            return "Profile language"
+        if self.export and self.source.game == 2 and self.topic != "data":
+            return self.source.language
+        return "English"
+
+    def action_create(self) -> None:
+        if not self.busy and not self.export and self.topic == "data":
+            self.create = not self.create
+            self.refresh_mode()
 
     def action_mode(self) -> None:
         if self.busy:
@@ -224,17 +259,19 @@ class WikiTask(Screen[None]):
 
     def request(self) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
-        if not source.build:
+        if source.game == 2 and not source.build:
             raise ValueError("Choose an exact build in Game Data (F3).")
         if self.export:
             export = contract.bulk_export(
                 self.topic,
                 game=source.game,
                 patch=source.build,
-                language=source.language,
+                language=self.language,
                 data_dir=source.directory(),
                 output_dir=self.output.value,
                 format=self.formats[0],
+                module=self.module,
+                config=self.app.session.path if source.game == 1 else None,
             )
             if export.directory.exists() or export.directory.is_symlink():
                 raise ValueError("That folder already exists. Choose a new name.")
@@ -242,11 +279,12 @@ class WikiTask(Screen[None]):
         return contract.release_preview(
             self.topic,
             game=source.game,
-            patch=source.build,
+            patch=source.build or "",
             data_dir=source.directory(),
             state_dir=self.output.value,
             snapshot=None if self.live else self.snapshot.value,
             live=self.live,
+            create=self.create,
         )
 
     def action_start(self) -> None:

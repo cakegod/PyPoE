@@ -1218,6 +1218,14 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         items = [
             base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
         ]
+        if getattr(parsed_args, "exclude_gems", False):
+            items = [
+                row
+                for row in items
+                if game_id(row["ItemClassesKey"]) not in ("Active Skill Gem", "Support Skill Gem")
+            ]
+            if not items:
+                return ExporterResult()
         console("%s items left for processing." % len(items))
 
         console("Loading additional files - this may take a while...")

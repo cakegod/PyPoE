@@ -8,7 +8,7 @@ import pytest
 
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats import dat
-from PyPoE.game.schemas import load
+from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 
@@ -488,3 +488,28 @@ def test_relational_reader_defers_foreign_keys_and_enums(rr_temp_dir, use_dat_va
     assert rows[1]["ForeignKey"] is target
     assert rows[1]["ForeignKeyOffset"] is target
     assert rows[1]["ForeignKey"] is target
+
+
+@pytest.mark.parametrize("build", ["1.0.0.1", "1.0.0.2.8"])
+def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build):
+    schema = load_for_poe2_patch(build)
+    table = dat.Table("Affinities.dat", specification=schema, x64=True)
+    # Seven padded foreign keys, then seven signed values, both numbered from one.
+    row = struct.pack("<Q8xiQQ8x", 4, -23, 8, 41)
+    row += b"".join(struct.pack("<Q8x", 2**32 + i) for i in range(1, 8))
+    row += struct.pack("<7i", -1, -2, -3, -4, -5, -6, -7)
+    raw = struct.pack("<I", 1) + row + dat.DAT_FILE_MAGIC_NUMBER + test_str_enc
+    (record,) = table.read(raw)
+    assert table.cast_size == len(row)
+    assert record["Unknown0"] == -23 and record["Id"] == test_str
+    for i in range(1, 8):
+        name = f"Stat{i}"
+        assert table.specification.fields[name].key == "Stats.dat"
+        assert record[name] == 2**32 + i
+        assert record[f"Unknown{i}"] == -i
+
+
+def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers():
+    fields = load_for_poe2_patch("1.0.0.2.8")["ItemVisualIdentity.dat"].fields
+    assert list(fields)[-7:] == ["Key0", *(f"Unknown{i}" for i in range(29, 35))]
+    assert all(fields[f"Unknown{i}"].type == "ref|string" for i in range(29, 35))

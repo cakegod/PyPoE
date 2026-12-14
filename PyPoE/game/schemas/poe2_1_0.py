@@ -12,6 +12,11 @@ specification = Specification(2, base)
 specification.poe2_patch = (1, 0, 0, 1)
 
 
+def _columns(kind: str, *names: str, key: str | None = None) -> list[Field]:
+    """Fields with the same physical layout, in on-disk order."""
+    return [Field(kind, name=name, key=key) for name in names]
+
+
 def _fields(name: str) -> list[Field]:
     return list(base[name].fields.values())
 
@@ -64,11 +69,7 @@ _replace(
     columns[0],
     columns[2],
     Field("ref|out", name="Key0", key="MiscAnimated.dat"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
-    Field("ref|string", name="Unknown3"),
-    Field("ref|string", name="Unknown4"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4"),
 )
 
 columns = _fields("EndgameMapAtlas.dat")
@@ -98,9 +99,7 @@ _replace(
     "GrantedEffectStatSets.dat",
     *columns[:9],
     Field("bool", name="UseSetAttackMulti"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
 )
 
 columns = _fields("GrantedEffectStatSetsPerLevel.dat")
@@ -218,9 +217,7 @@ _replace(
     "PassiveSkills.dat",
     *columns[:18],
     *columns[19:],
-    Field("bool", name="Flag8"),
-    Field("bool", name="Flag9"),
-    Field("bool", name="Flag10"),
+    *_columns("bool", "Flag8", "Flag9", "Flag10"),
     Field("ref|out", name="Key0"),
     Field("bool", name="Flag11"),
     Field("bool", name="Flag12"),
@@ -269,9 +266,7 @@ _replace("WorldAreaLeagueChances.dat", *columns[:23], Field("int", name="Unknown
 # Tables with additional trailing columns.
 _extend(
     "Achievements.dat",
-    Field("ref|string", name="Unknown4"),
-    Field("ref|string", name="Unknown5"),
-    Field("ref|string", name="Unknown6"),
+    *_columns("ref|string", "Unknown4", "Unknown5", "Unknown6"),
 )
 _extend(
     "ActiveSkills.dat",
@@ -299,9 +294,7 @@ _extend("AwardDisplay.dat", Field("float", name="Unknown6"))
 _extend("BaseItemTypes.dat", Field("int", name="Unknown1"), Field("bool", name="Flag2"))
 _extend(
     "BeyondFactions.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-    Field("ref|out", name="Key2"),
+    *_columns("ref|out", "Key0", "Key1", "Key2"),
     Field("bool", name="Flag0"),
 )
 _extend("BuffDefinitions.dat", Field("ref|out", name="Key1"))
@@ -320,11 +313,7 @@ _extend("CurrencyItems.dat", Field("ref|out", name="Key0", key="QuestFlags.dat")
 _extend(
     "DamageCalculationTypes.dat",
     Field("ref|out", name="Key0", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Keys0", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Keys1", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Keys2", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Keys3", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Keys4", key="Stats.dat"),
+    *_columns("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3", "Keys4", key="Stats.dat"),
 )
 _extend(
     "DestructiveDamageEffects.dat",
@@ -346,9 +335,7 @@ _extend(
 # Each row has three additional bytes after ContentFamily. Their meaning is unknown.
 _extend(
     "EndgameMapContentVisualIdentity.dat",
-    Field("ubyte", name="Unknown0"),
-    Field("ubyte", name="Unknown1"),
-    Field("ubyte", name="Unknown2"),
+    *_columns("ubyte", "Unknown0", "Unknown1", "Unknown2"),
 )
 _extend(
     "EndgameMapPins.dat",
@@ -367,9 +354,7 @@ _extend("GeometryAttack.dat", Field("int", name="Unknown28"))
 _extend(
     "GeometryProjectiles.dat",
     Field("int", name="Unknown10"),
-    Field("ref|string", name="Unknown11"),
-    Field("ref|string", name="Unknown12"),
-    Field("ref|string", name="Unknown13"),
+    *_columns("ref|string", "Unknown11", "Unknown12", "Unknown13"),
 )
 _extend("GraphicalItemReceptacle.dat", Field("bool", name="Flag3"))
 _extend("GroundEffects.dat", Field("bool", name="Flag7"), Field("bool", name="Flag8"))
@@ -391,12 +376,9 @@ _extend(
     "ItemVisualIdentity.dat",
     Field("bool", name="Flag3"),
     Field("ref|out", name="Key0", key="CharacterAudioEvents.dat"),
-    Field("ref|string", name="Unknown29"),
-    Field("ref|string", name="Unknown30"),
-    Field("ref|string", name="Unknown31"),
-    Field("ref|string", name="Unknown32"),
-    Field("ref|string", name="Unknown33"),
-    Field("ref|string", name="Unknown34"),
+    *_columns(
+        "ref|string", "Unknown29", "Unknown30", "Unknown31", "Unknown32", "Unknown33", "Unknown34"
+    ),
 )
 _extend(
     "ItemVisualsReplacedWithStat.dat", Field("ref|out", name="Key0", key="ItemVisualIdentity.dat")
@@ -426,14 +408,9 @@ _extend("MiscEffectPacks.dat", Field("uint", name="Unknown3"))
 _extend("MonsterVarieties.dat", Field("ref|list|ref|out", name="Keys3"))
 _extend(
     "NPCAudio.dat",
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|list|ref|out", name="Keys1"),
-    Field("ref|list|ref|out", name="Keys2"),
-    Field("ref|list|ref|out", name="Keys3"),
+    *_columns("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3"),
     Field("ref|list|int", name="Data3"),
-    Field("ref|list|byte", name="Data4"),
-    Field("ref|list|byte", name="Data5"),
-    Field("ref|list|byte", name="Data6"),
+    *_columns("ref|list|byte", "Data4", "Data5", "Data6"),
 )
 _extend(
     "NPCs.dat",
@@ -474,10 +451,7 @@ _extend(
 )
 _extend(
     "VisualPinProperties.dat",
-    Field("bool", name="Flag3"),
-    Field("bool", name="Flag4"),
-    Field("bool", name="Flag5"),
-    Field("bool", name="Flag6"),
+    *_columns("bool", "Flag3", "Flag4", "Flag5", "Flag6"),
 )
 _extend("WieldableClasses.dat", Field("int", name="Unknown1"))
 _extend("WorldDescriptionButton.dat", Field("bool", name="Flag1"))
@@ -490,20 +464,12 @@ _new(
     Field("int", name="Unknown0"),
     Field("ref|string", name="Id", unique=True),
     Field("ref|out", name="Key0"),
-    Field("ref|out", name="Stat1", key="Stats.dat"),
-    Field("ref|out", name="Stat2", key="Stats.dat"),
-    Field("ref|out", name="Stat3", key="Stats.dat"),
-    Field("ref|out", name="Stat4", key="Stats.dat"),
-    Field("ref|out", name="Stat5", key="Stats.dat"),
-    Field("ref|out", name="Stat6", key="Stats.dat"),
-    Field("ref|out", name="Stat7", key="Stats.dat"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
-    Field("int", name="Unknown7"),
+    *_columns(
+        "ref|out", "Stat1", "Stat2", "Stat3", "Stat4", "Stat5", "Stat6", "Stat7", key="Stats.dat"
+    ),
+    *_columns(
+        "int", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"
+    ),
 )
 _new("AffinityStats.dat", Field("ref|out", name="Key0"), Field("ref|out", name="Key1"))
 _new(
@@ -521,9 +487,7 @@ _new(
 _new(
     "AssassinCoinQuests.dat",
     Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-    Field("ref|out", name="Key2"),
+    *_columns("ref|out", "Key0", "Key1", "Key2"),
     Field("int", name="Unknown0"),
     Field("ref|out", name="QuestFlag", key="QuestFlags.dat"),
     Field("int", name="Unknown1"),
@@ -532,10 +496,7 @@ _new(
     "BuffCustomConsumptions.dat",
     Field("ref|string", name="Id", unique=True),
     Field("ref|list|int", name="Data0"),
-    Field("ref|out", name="Stat1", key="Stats.dat"),
-    Field("ref|out", name="Stat2", key="Stats.dat"),
-    Field("ref|out", name="Stat3", key="Stats.dat"),
-    Field("ref|out", name="Stat4", key="Stats.dat"),
+    *_columns("ref|out", "Stat1", "Stat2", "Stat3", "Stat4", key="Stats.dat"),
 )
 _new(
     "CharacterSkillDisplayMods.dat",
@@ -563,31 +524,27 @@ _new(
 )
 _new(
     "ConquerorsBalancePerLevel.dat",
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
-    Field("int", name="Unknown7"),
+    *_columns(
+        "int",
+        "Unknown0",
+        "Unknown1",
+        "Unknown2",
+        "Unknown3",
+        "Unknown4",
+        "Unknown5",
+        "Unknown6",
+        "Unknown7",
+    ),
 )
 _new(
     "ConquerorsBalancePerMapTier.dat",
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
+    *_columns("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5"),
 )
 _new("ConquerorsBastionDialogueOnOpen.dat", Field("ref|out", name="NPCTalk", key="NPCTalk.dat"))
 _new(
     "ConquerorsCastleEvents.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
 )
 _new(
     "ConquerorsCastleRecruits.dat",
@@ -618,9 +575,7 @@ _new(
 _new(
     "ConquerorsCommanders.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
     Field("int", name="Unknown3"),
     Field("ref|string", name="Unknown4"),
     Field("ref|string", name="Unknown5"),
@@ -643,12 +598,7 @@ _new(
 )
 _new(
     "ConquerorsEndgameCastleBalance.dat",
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
+    *_columns("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5"),
 )
 _new(
     "ConquerorsEndgameContentDifficulty.dat",
@@ -663,12 +613,8 @@ _new(
 _new(
     "ConquerorsFactions.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("float", name="Unknown0"),
-    Field("float", name="Unknown1"),
-    Field("float", name="Unknown2"),
-    Field("ref|string", name="Unknown3"),
-    Field("ref|string", name="Unknown4"),
-    Field("ref|string", name="Unknown5"),
+    *_columns("float", "Unknown0", "Unknown1", "Unknown2"),
+    *_columns("ref|string", "Unknown3", "Unknown4", "Unknown5"),
     Field("ref|out", name="Colour", key="Colours.dat"),
     Field("int", name="Unknown6"),
     Field("ref|out", name="SoundEffect1", key="SoundEffects.dat"),
@@ -684,9 +630,7 @@ _new(
 )
 _new(
     "ConquerorsHumanPacksPerArea.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-    Field("ref|out", name="Key2"),
+    *_columns("ref|out", "Key0", "Key1", "Key2"),
 )
 _new(
     "ConquerorsMissionEnemyTroops.dat",
@@ -706,12 +650,7 @@ _new(
     Field("int", name="Unknown0"),
     Field("int", name="Unknown1"),
     Field("ref|out", name="WorldArea", key="WorldAreas.dat"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
-    Field("int", name="Unknown7"),
+    *_columns("int", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
     Field("ref|out", name="QuestFlag1", key="QuestFlags.dat"),
     Field("ref|out", name="QuestFlag2", key="QuestFlags.dat"),
     Field("ref|out", name="Key1"),
@@ -727,10 +666,7 @@ _new(
 _new(
     "ConquerorsNotifications.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
-    Field("ref|string", name="Unknown3"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3"),
     Field("ref|out", name="SoundEffect", key="SoundEffects.dat"),
 )
 _new(
@@ -801,11 +737,7 @@ _new(
     Field("int", name="Unknown1"),
     Field("int", name="Unknown2"),
     Field("ref|out", name="ConquerorsTroopTag1", key="ConquerorsTroopTags.dat"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
-    Field("int", name="Unknown7"),
+    *_columns("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
     Field("ref|out", name="ConquerorsTroopTag2", key="ConquerorsTroopTags.dat"),
     Field("ref|out", name="ConquerorsTroopResistance1", key="ConquerorsTroopResistances.dat"),
     Field("ref|out", name="ConquerorsTroopResistance2", key="ConquerorsTroopResistances.dat"),
@@ -840,9 +772,7 @@ _new(
     Field("int", name="Unknown4"),
     Field("int", name="Unknown5"),
     Field("float", name="Unknown6"),
-    Field("ref|string", name="Unknown7"),
-    Field("ref|string", name="Unknown8"),
-    Field("ref|string", name="Unknown9"),
+    *_columns("ref|string", "Unknown7", "Unknown8", "Unknown9"),
     Field("ref|string", name="Description"),
     Field("ref|out", name="NPCTextAudio1", key="NPCTextAudio.dat"),
     Field("ref|out", name="NPCTextAudio2", key="NPCTextAudio.dat"),
@@ -872,9 +802,7 @@ _new(
     "ConquerorsUnitTypes.dat",
     Field("ref|string", name="Unknown0"),
     Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
+    *_columns("int", "Unknown1", "Unknown2", "Unknown3"),
     Field("bool", name="Flag0"),
     Field("ref|out", name="Key0"),
     Field("bool", name="Flag1"),
@@ -934,10 +862,7 @@ _new(
 _new(
     "DuplicantType.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-    Field("bool", name="Flag2"),
-    Field("bool", name="Flag3"),
+    *_columns("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
     Field("ref|out", name="Stat1", key="Stats.dat"),
     Field("bool", name="Flag4"),
     Field("short", name="Unknown0"),
@@ -953,9 +878,7 @@ _new(
     Field("ref|out", name="DuplicantType", key="DuplicantType.dat"),
     Field("ref|out", name="MiscEffectPack1", key="MiscEffectPacks.dat"),
     Field("ref|out", name="MiscEffectPack2", key="MiscEffectPacks.dat"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
+    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
     Field("ref|out", name="MiscAnimated", key="MiscAnimated.dat"),
 )
 _new(
@@ -1025,10 +948,7 @@ _new(
     Field("ref|list|int", name="Data0"),
     Field("ref|string", name="Unknown0"),
     Field("ref|out", name="FilterGroup", key="FilterSearchCategory.dat"),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-    Field("bool", name="Flag2"),
-    Field("bool", name="Flag3"),
+    *_columns("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
     Field("ref|out", name="KeywordPopup", key="KeywordPopups.dat"),
     Field("ref|string", name="Name"),
 )
@@ -1054,14 +974,9 @@ _new(
 _new(
     "GenericItemContainerSlot.dat",
     Field("ref|out", name="GenericItemContainerLayout", key="GenericItemContainerLayout.dat"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
+    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
     Field("bool", name="Flag0"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
+    *_columns("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6"),
     Field("ref|out", name="GenericItemContainerSlotId", key="GenericItemContainerSlotId.dat"),
 )
 _new("GenericItemContainerSlotId.dat", Field("ref|string", name="Id", unique=True))
@@ -1081,9 +996,7 @@ _new(
     "IndexableMonsterMods.dat",
     Field("int", name="Index"),
     Field("int", name="ModsRow"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
+    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
 )
 _new(
     "InsultingCryAudioEvents.dat",
@@ -1099,13 +1012,9 @@ _new(
 _new(
     "ItemBoxPaperDollInventoryLayout.dat",
     Field("ref|out", name="Inventory", key="Inventories.dat"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("int", name="Unknown6"),
+    *_columns(
+        "int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6"
+    ),
     Field("bool", name="Flag0"),
 )
 _new(
@@ -1113,9 +1022,7 @@ _new(
     Field("ref|string", name="Id", unique=True),
     Field("bool", name="Flag0"),
     Field("bool", name="Flag1"),
-    Field("ref|out", name="SoundEffect1", key="SoundEffects.dat"),
-    Field("ref|out", name="SoundEffect2", key="SoundEffects.dat"),
-    Field("ref|out", name="SoundEffect3", key="SoundEffects.dat"),
+    *_columns("ref|out", "SoundEffect1", "SoundEffect2", "SoundEffect3", key="SoundEffects.dat"),
 )
 _new(
     "MeleeTrailsAdditive.dat",
@@ -1152,9 +1059,7 @@ _new(
 _new(
     "NPCPromptObjects.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="MiscAnimated1", key="MiscAnimated.dat"),
-    Field("ref|out", name="MiscAnimated2", key="MiscAnimated.dat"),
-    Field("ref|out", name="MiscAnimated3", key="MiscAnimated.dat"),
+    *_columns("ref|out", "MiscAnimated1", "MiscAnimated2", "MiscAnimated3", key="MiscAnimated.dat"),
     Field("int", name="Unknown0"),
     Field("ref|out", name="MinimapIcon", key="MinimapIcons.dat"),
 )
@@ -1220,12 +1125,8 @@ _new(
 _new(
     "VeiledModArt.dat",
     Field("ref|string", name="Id", unique=True),
-    Field("ref|list|ref|string", name="Data0"),
-    Field("ref|list|ref|string", name="Data1"),
-    Field("ref|list|ref|string", name="Data2"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
+    *_columns("ref|list|ref|string", "Data0", "Data1", "Data2"),
+    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
     Field("ref|list|ref|string", name="Data3"),
     Field("ref|string", name="Unknown3"),
 )

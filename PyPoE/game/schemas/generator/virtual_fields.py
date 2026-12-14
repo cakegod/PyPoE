@@ -1,5 +1,16 @@
 from PyPoE.game.schemas.fields import Alias, VirtualField, Zip
 
+_STAT_VALUES = ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value")
+
+_MOD_STATS = {
+    "Stat1Zip": ("StatsKey1", "Stat1Min", "Stat1Max"),
+    "Stat2Zip": ("StatsKey2", "Stat2Min", "Stat2Max"),
+    "Stat3Zip": ("StatsKey3", "Stat3Min", "Stat3Max"),
+    "Stat4Zip": ("StatsKey4", "Stat4Min", "Stat4Max"),
+    "Stat5Zip": ("StatsKey5", "Stat5Min", "Stat5Max"),
+    "Stat6Zip": ("StatsKey6", "Stat6Min", "Stat6Max"),
+}
+
 VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
     1: {
         "AfflictionStartDialogue": [Alias("Achievements", "NecropolisAchievements")],
@@ -32,17 +43,7 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
         "GrantedEffectsPerLevel": [
             VirtualField(
                 name="StatValues",
-                fields=(
-                    "Stat1Value",
-                    "Stat2Value",
-                    "Stat3Value",
-                    "Stat4Value",
-                    "Stat5Value",
-                    "Stat6Value",
-                    "Stat7Value",
-                    "Stat8Value",
-                    "Stat9Value",
-                ),
+                fields=(*_STAT_VALUES, "Stat6Value", "Stat7Value", "Stat8Value", "Stat9Value"),
             ),
             VirtualField(
                 name="StatFloats",
@@ -96,27 +97,9 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
         "Mods": [
             Alias("BuffTemplate", "BuffTemplate1"),
             Zip("SpawnWeight", ("SpawnWeight_TagsKeys", "SpawnWeight_Values")),
-            VirtualField(name="Stat1Zip", fields=("StatsKey1", "Stat1Min", "Stat1Max")),
-            VirtualField(name="Stat2Zip", fields=("StatsKey2", "Stat2Min", "Stat2Max")),
-            VirtualField(name="Stat3Zip", fields=("StatsKey3", "Stat3Min", "Stat3Max")),
-            VirtualField(name="Stat4Zip", fields=("StatsKey4", "Stat4Min", "Stat4Max")),
-            VirtualField(name="Stat5Zip", fields=("StatsKey5", "Stat5Min", "Stat5Max")),
-            VirtualField(name="Stat6Zip", fields=("StatsKey6", "Stat6Min", "Stat6Max")),
-            VirtualField(
-                name="StatsKeys",
-                fields=(
-                    "StatsKey1",
-                    "StatsKey2",
-                    "StatsKey3",
-                    "StatsKey4",
-                    "StatsKey5",
-                    "StatsKey6",
-                ),
-            ),
-            VirtualField(
-                name="Stats",
-                fields=("Stat1Zip", "Stat2Zip", "Stat3Zip", "Stat4Zip", "Stat5Zip", "Stat6Zip"),
-            ),
+            *(VirtualField(name=name, fields=fields) for name, fields in _MOD_STATS.items()),
+            VirtualField(name="StatsKeys", fields=tuple(key for key, _, _ in _MOD_STATS.values())),
+            VirtualField(name="Stats", fields=tuple(_MOD_STATS)),
             Zip("GenerationWeight", ("GenerationWeight_TagsKeys", "GenerationWeight_Values")),
         ],
         "MonsterTypes": [Alias("MonsterResistancesKey", "Resistances")],
@@ -128,10 +111,7 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
             Alias("BossDescription", "CapturedMonsterDescription"),
         ],
         "PassiveSkills": [
-            VirtualField(
-                name="StatValues",
-                fields=("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
-            ),
+            VirtualField(name="StatValues", fields=_STAT_VALUES),
             Zip("StatsZip", ("Stats", "StatValues")),
             VirtualField(
                 name="StatValuesHardmode",
@@ -147,7 +127,7 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
             Alias("ReminderTextKeys", "ReminderStrings"),
         ],
         "PassiveSkillMasteryEffects": [
-            VirtualField(name="StatValues", fields=("Stat1Value", "Stat2Value", "Stat3Value")),
+            VirtualField(name="StatValues", fields=_STAT_VALUES[:3]),
             Zip("StatsZip", ("Stats", "StatValues")),
         ],
         "PassiveSkillOverrides": [Alias("PassiveSkillOverrideTypesKey", "Type")],

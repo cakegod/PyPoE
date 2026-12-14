@@ -71,6 +71,10 @@ opens a searchable menu. Press a number on Home to reopen a recent resource.
 **F1** gives contextual help. The separate CLI reference shows commands without
 running them. **Esc** goes back and **Ctrl+Q** quits.
 
+The arrow beside a selected row changes when focus moves to another control.
+**Esc** clears a filter before leaving the view. If local PoE 2 data is missing,
+search covers only bundled uniques and table schemas. **F3** opens setup.
+
 **Search and preview.** Start typing to filter. Use **↓** to focus the
 results, **↑↓** to browse, **Enter** for details, and **/** from the list to
 return to the query. On wide terminals the preview appears beside the list.
@@ -120,9 +124,17 @@ on request. You can also enter a specific version. Review the build and
 cache destination, then **Ctrl+D** to download missing or damaged files.
 `pypoe --offline tui` disables both network actions. No wiki changes are made.
 
-**Settings.** Choose the language with **Enter**. Missing translations may
+**Operation feedback.** Watch the activity line for the current phase and
+elapsed time. File and page counts refer to the current phase. A download's
+byte count, speed and ETA refer to the **current file**, not the whole build.
+A percentage appears only when the total is known. “No update” reports the
+age of the last progress message; it does not mean the operation failed.
+Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
+
+**Settings.** Choose the language, contrast theme or ASCII icons with **Enter**.
+Set `PYPOE_ICONS=ascii` to override the icon preference at launch. Missing translations may
 fall back to English. Changes apply to the session; **Ctrl+S** in Settings
-saves the current game, folder, build, language and recent resources to
+saves appearance, game, folder, build, language and recent resources to
 `[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
 
 **Save new.** Press **Ctrl+S** on a draft or complete, nonempty table preview,

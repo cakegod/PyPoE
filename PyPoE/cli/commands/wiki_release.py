@@ -79,6 +79,12 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             choices=("smart", "quick", "exhaustive"),
             help="Live gem/item discovery: smart (default), quick (titles only), or exhaustive",
         )
+        parser.add_argument(
+            "--seed-dump",
+            type=Path,
+            metavar="FILE",
+            help="Seed the live preview cache with trusted PoE2Wiki XML (.gz/.bz2 supported)",
+        )
         parser.set_defaults(no_input=True, limit=None, batch_size=25)
     parser.add_argument(
         "--run-id",
@@ -243,6 +249,12 @@ def run(args: argparse.Namespace) -> int:
     )
     if not args.publish and args.discovery and not item_preview:
         raise ValueError("--discovery requires a live gem or item preview without todos")
+    if (
+        not args.publish
+        and args.seed_dump
+        and (not args.live or args.discovery == "quick" or not (item_preview or "todos" in topics))
+    ):
+        raise ValueError("--seed-dump requires live item, gem or todo discovery, not Quick")
     selection = None
     if args.reviewed is not None:
         if args.install_site:
@@ -302,8 +314,14 @@ def run(args: argparse.Namespace) -> int:
                     log.metadata["read_batch_limit"] = api.title_limit
                     console(f"Authenticated reads · up to {api.title_limit} pages per batch")
                 cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
+                if not args.publish and args.seed_dump:
+                    from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
+
+                    log.metadata["seed_pages"] = seed_dump(args.seed_dump.expanduser(), cache)
                 if "todos" in topics:
-                    reader = SnapshotWiki(import_wiki(api, cache, NAMESPACES))
+                    reader = SnapshotWiki(
+                        import_wiki(api, cache, NAMESPACES, preview=not args.publish)
+                    )
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context
@@ -325,7 +343,7 @@ def run(args: argparse.Namespace) -> int:
                     stats: dict[str, int] = {}
                     log.metadata["item_index"] = stats
                     item_pages = import_wiki(
-                        api, cache, [0], items_only=True, exclude=exclude, stats=stats
+                        api, cache, [0], items_only=True, exclude=exclude, stats=stats, preview=True
                     )
             log.metadata["sources"] = inventory.sources
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}

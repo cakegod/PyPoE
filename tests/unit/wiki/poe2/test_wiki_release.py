@@ -157,7 +157,7 @@ def wiki(monkeypatch, tmp_path):
     api = Wiki()
     monkeypatch.setattr(update_api, "WikiAPI", lambda: api)
 
-    def imported(*args, items_only=False, exclude=None, stats=None):
+    def imported(*args, items_only=False, exclude=None, stats=None, preview=False):
         if items_only:
             return [
                 p

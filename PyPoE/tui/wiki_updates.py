@@ -243,6 +243,7 @@ class WikiTask(Screen[None]):
         self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.discovery = ("smart", "quick", "exhaustive")
+        self.seed_dump: Path | None = None
         self.login_reader = False
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
@@ -398,6 +399,16 @@ class WikiTask(Screen[None]):
                         "Cycle discovery",
                     )
                 )
+                if self.discovery[0] != "quick":
+                    rows.append(
+                        field(
+                            "seed",
+                            "edit",
+                            "Seed from XML",
+                            self.seed_dump.name if self.seed_dump else "Optional",
+                            "Clear dump" if self.seed_dump else "Choose dump",
+                        )
+                    )
             if self.live:
                 rows.append(
                     field(
@@ -548,6 +559,18 @@ class WikiTask(Screen[None]):
         elif key == "discovery":
             self.discovery = self.discovery[1:] + self.discovery[:1]
             self.refresh_mode("discovery")
+        elif key == "seed":
+            if self.seed_dump:
+                self.seed_dump = None
+                self.refresh_mode("seed")
+            else:
+                self.app.push_screen(
+                    LocalPath(
+                        "Wiki XML dump",
+                        "Trusted PoE2Wiki XML, .xml.gz or .xml.bz2. Live revisions are checked.",
+                    ),
+                    self.set_dump,
+                )
         elif key == "reader":
             self.login_reader = not self.login_reader
             self.refresh_mode("reader")
@@ -560,6 +583,11 @@ class WikiTask(Screen[None]):
                 self.refresh_mode("scope")
             else:
                 self.app.push_screen(History(self.topic, self.source.build or ""), self.set_review)
+
+    def set_dump(self, path: Path | None) -> None:
+        if path:
+            self.seed_dump = path
+            self.refresh_mode("seed")
 
     def set_copy(self, path: Path | None) -> None:
         if path:
@@ -630,6 +658,7 @@ class WikiTask(Screen[None]):
             snapshot=None if self.live else self.snapshot,
             live=self.live,
             login_reader=self.live and self.login_reader,
+            seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
             reviewed=self.reviewed,

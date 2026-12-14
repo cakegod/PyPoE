@@ -675,9 +675,12 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
         async with app.run_test() as pilot:
             form = await open_preview(app, pilot)
             assert "smart" in form.request().argv
+            form.set_dump(tmp_path / "dump.xml")
+            assert "--seed-dump" in form.request().argv
             form.focus_setting("discovery")
             await pilot.press("enter")
             assert "quick" in form.request().argv and "renamed" in str(form.status.content)
+            assert "--seed-dump" not in form.request().argv
             await pilot.press("enter")
             assert "exhaustive" in form.request().argv
             form.focus_setting("reader")
@@ -686,7 +689,9 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             path = tmp_path / "pages"
             path.touch()
             form.set_copy(path)
-            assert not {"--discovery", "--login-reader"}.intersection(form.request().argv)
+            assert not {"--discovery", "--login-reader", "--seed-dump"}.intersection(
+                form.request().argv
+            )
             assert not calls
 
     asyncio.run(exercise())

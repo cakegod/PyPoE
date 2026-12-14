@@ -31,7 +31,7 @@ def editor(tmp_path, monkeypatch):
     calls = []
 
     async def runner(argv, *, durable=False):
-        assert durable and argv[:2] == ("release", "preview")
+        assert durable
         calls.append(argv)
         await asyncio.sleep(0)
         return Result(main_cli(argv), b"X" * (LIMIT + 1), b"")
@@ -148,6 +148,59 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             await pilot.press("enter", "right")
             assert isinstance(app.screen, Pages) and app.screen.index == 1
             assert not (tmp_path / "profile.ini").exists()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
+    editor, tmp_path, monkeypatch, fail
+):
+    from PyPoE.cli.commands import gem_package
+    from PyPoE.tui.review import Pages
+
+    app, calls = editor
+    app.session.offline = False
+    output = tmp_path / "new drafts"
+    monkeypatch.setattr(gem_package, "pinned_index_sha256", lambda *_: "b" * 64)
+    first, second = gem(0), gem(1)
+    first.update(name="Spark", status="review", findings=[{"check": "no_description"}])
+    second.update(name="Spark")
+    if fail:
+        second.update(status="error", findings=[{"check": "projection_failed"}])
+    records = [first, second]
+    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
+
+    def project(context, **kwargs):
+        assert context.language == "French"
+        return GemBuild(records, texts, Counter(r["status"] for r in records), 0)
+
+    monkeypatch.setattr(release_inventory, "project_gems", project)
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press("f4", *"wiki", "enter", "down", "enter")
+            form = app.screen
+            await pilot.press("f6")
+            assert form.export and not form.live and not form.snapshot.display
+            form.output.value = str(tmp_path)
+            await pilot.press("f5")
+            assert not calls and form.status.has_class("error")
+            form.output.value = str(output)
+            await pilot.press("f5")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            [argv] = calls
+            assert argv[:4] == ("gem", "export", "--offline", "--all")
+            assert isinstance(app.screen, Pages)
+            assert str(output) in app.screen.data
+            assert ("Export incomplete" in app.screen.data) == fail
+            drafts = sorted(output.glob("*.wiki"))
+            assert len(drafts) == (1 if fail else 2)
+            assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
+            assert (output / "gems.json").is_file()
+            assert not (tmp_path / "releases").exists()
 
     asyncio.run(exercise())
 

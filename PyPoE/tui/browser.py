@@ -21,6 +21,7 @@ from PyPoE.support.names import is_local_label
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
 from PyPoE.tui.chrome import HeaderLine, resource_label
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT
@@ -54,7 +55,7 @@ class Report(ModalScreen[None]):
         self.text = Static(markup=False)
         self.panel = VerticalScroll(self.text, id="messages")
         yield self.panel
-        yield Static("←→ Page  ↑↓ Scroll  Esc Back", id="keys")
+        yield KeyBar("←→ Page  ↑↓ Scroll  Esc Back", id="keys")
 
     def on_mount(self) -> None:
         self.run_worker(self.load_report)
@@ -135,7 +136,7 @@ class Browser(Screen[None]):
         yield header
         with Vertical(id="results") as results:
             results.border_title = "Results"
-            self.status = Static(id="status", markup=False)
+            self.status = StatusLine(id="status", markup=False)
             yield self.status
             with Horizontal():
                 self.matches = Matches(id="matches", markup=False)
@@ -153,7 +154,7 @@ class Browser(Screen[None]):
         )
         self.search.border_title = "Search"
         yield self.search
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_mount(self) -> None:

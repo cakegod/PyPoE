@@ -16,7 +16,8 @@ from PyPoE.cli import contract
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, default_path
-from PyPoE.tui.app import Readout, _literal, plain_text
+from PyPoE.tui.app import Matches, Readout, _literal, plain_text
+from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -41,15 +42,15 @@ class Manage(ModalScreen[None]):
         yield Static("PyPoE / " + ("Settings" if self.settings else "Game Data"), id="source")
         self.info = Static(markup=False, id="info")
         yield self.info
-        self.actions = OptionList(id="actions", markup=False)
+        self.actions = Matches(id="actions", markup=False)
         self.actions.border_title = "Language" if self.settings else "Builds and actions"
         yield self.actions
         self.field = Input(select_on_focus=True)
         self.field.display = False
         yield self.field
-        self.message = Static(markup=False, id="status")
+        self.message = StatusLine(markup=False, id="status")
         yield self.message
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_mount(self) -> None:

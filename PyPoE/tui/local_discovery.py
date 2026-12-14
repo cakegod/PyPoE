@@ -17,6 +17,7 @@ from textual.worker import Worker
 
 from PyPoE.cli.contract import is_local_label
 from PyPoE.tui.app import Invocation, Matches, Readout, Runner, _literal, _names, plain_text
+from PyPoE.tui.feedback import StatusLine
 from PyPoE.tui.read_form import ReadForm
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 
@@ -161,7 +162,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
 
         source, name = self._prefill or (None, "")
         yield Static(f"PoE 2 · {self._action_label} · Offline", id="local-title")
-        self.status = Static(self.default_status, id="local-status", markup=False)
+        self.status = StatusLine(self.default_status, id="local-status", markup=False)
         yield self.status
         with Vertical(id="local-editor") as self.editor:
             self.directory = Input(

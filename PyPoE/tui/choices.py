@@ -14,6 +14,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -31,9 +32,9 @@ class LocalPath(ModalScreen[Path | None]):
         yield HeaderLine(self.label)
         yield Static(self.hint, id="info", markup=False)
         yield Input(self.value, placeholder=self.label)
-        self.status = Static(id="status", markup=False, classes="error")
+        self.status = StatusLine(id="status", markup=False, classes="error")
         yield self.status
-        yield Static("Enter Use path   Esc Cancel", id="keys")
+        yield KeyBar("Enter Use path   Esc Cancel", id="keys")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
@@ -72,9 +73,9 @@ class Choices(Screen):
         self.search = Input(placeholder=self.prompt, id="query", select_on_focus=False)
         self.search.display = False
         yield self.search
-        self.status = Static(id="status", markup=False)
+        self.status = StatusLine(id="status", markup=False)
         yield self.status
-        self.keys = Static("Type to filter  Enter Choose  F1 Help  Esc Back", id="keys")
+        self.keys = KeyBar("Type to filter  Enter Choose  F1 Help  Esc Back", id="keys")
         yield self.keys
 
     def on_resize(self, event: events.Resize) -> None:

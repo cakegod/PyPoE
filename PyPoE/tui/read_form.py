@@ -14,6 +14,7 @@ from textual.widgets import Static
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.app import Invocation, Runner, _literal
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.runner import Result, run_cli
 
 Request = TypeVar("Request", bound=Invocation)
@@ -26,7 +27,7 @@ class ReadForm(ModalScreen[None], Generic[Request]):
     default_status: str
     cancelled_message: str
     short_height: int
-    status: Static
+    status: StatusLine
     DEFAULT_CSS = """
     ReadForm { background: $surface; }
     ReadForm Horizontal { height: 3; align-vertical: middle; }
@@ -51,7 +52,7 @@ class ReadForm(ModalScreen[None], Generic[Request]):
         self.details.display = False
         self._views = (editor, self.details, *results)
         yield self.details
-        self.keys = Static(self.EDIT_KEYS, id=f"{prefix}-keys")
+        self.keys = KeyBar(self.EDIT_KEYS, id=f"{prefix}-keys")
         yield self.keys
 
     def on_resize(self, event: events.Resize) -> None:
@@ -108,7 +109,8 @@ class ReadForm(ModalScreen[None], Generic[Request]):
         self._show(self.details, status, "Esc Cancel  Ctrl+Q Quit")
 
         async def read() -> Result:
-            return await self._runner(request.argv)
+            with self.status.activity(status):
+                return await self._runner(request.argv)
 
         self._job = self.run_worker(read, exit_on_error=False)
 

@@ -18,6 +18,8 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
+from PyPoE.tui.chrome import POE_THEME
+from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
 from PyPoE.tui.task_browser import BrowserState, Matches, TaskBrowser, TaskChoice
@@ -90,7 +92,7 @@ class Readout(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         yield Static(self._source, id="source", markup=False)
         yield VerticalScroll(Static(self._text, markup=False), id="messages")
-        yield Static("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
+        yield KeyBar("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
 
 
 class PreviewApp(App[None]):
@@ -139,6 +141,8 @@ class PreviewApp(App[None]):
         runner: Runner,
     ) -> None:
         super().__init__()
+        self.register_theme(POE_THEME)
+        self.theme = POE_THEME.name
         self._find = find
         self._export = export
         self._runner = runner
@@ -166,7 +170,7 @@ class PreviewApp(App[None]):
             yield self.task_hint
         self.search_box = Input(placeholder="Name or part of a name", id="query")
         yield self.search_box
-        self.status = Static(self.prompt, id="status", markup=False)
+        self.status = StatusLine(self.prompt, id="status", markup=False)
         yield self.status
         self.diagnostics = Static(id="diagnostics", markup=False)
         yield self.diagnostics
@@ -177,7 +181,7 @@ class PreviewApp(App[None]):
             self.replay = Static(id="replay", markup=False)
             self.details = VerticalScroll(self.body, self.replay, id="details", can_focus=False)
             yield self.details
-        self.keys = Static(id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_resize(self, event: events.Resize) -> None:
@@ -348,7 +352,8 @@ class PreviewApp(App[None]):
     async def _load(self, query: str, name: str | None) -> Reply:
         request = self._export(name) if name is not None else self._find(query)
         argv = request.argv
-        return Reply(argv, await self._runner(argv))
+        with self.status.activity("Preparing preview" if name else "Searching"):
+            return Reply(argv, await self._runner(argv))
 
     def _preview_content(self, name: str, data: bytes) -> tuple[str, str]:
         raise NotImplementedError
@@ -476,7 +481,8 @@ class PreviewApp(App[None]):
 
     async def _save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
         try:
-            error, diagnostics = await save_result(self._runner, target, argv)
+            with dialog.status.activity("Creating local file", target.name):
+                error, diagnostics = await save_result(self._runner, target, argv)
             if self.is_running and dialog.is_mounted:
                 dialog.finish(error, diagnostics)
         finally:

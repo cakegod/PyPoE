@@ -6,32 +6,43 @@ from textual.content import Content
 from textual.theme import Theme
 from textual.widgets import Static
 
+from PyPoE.tui.feedback import icon
+
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.
 RESOURCE_COLORS = {
-    "gem": "#1ba29b",
-    "item": "#c8c8c8",
-    "unique": "#af6025",
-    "table": "#8888ff",
+    "gem": "#50e0c3",
+    "item": "#e1e4eb",
+    "unique": "#ffa45d",
+    "table": "#b8b4ff",
 }
 
 POE_THEME = Theme(
     name="wraeclast",
-    primary="#ebd6a3",
-    secondary="#d6cebe",
-    accent="#f5d899",
-    foreground="#f3ead8",
-    background="#100f0e",
-    surface="#171512",
-    panel="#241f19",
-    success="#99e6a3",
-    warning="#ffd700",
-    error="#ffbfb4",
+    primary="#e5c07b",
+    secondary="#acb8ca",
+    accent="#67d8ef",
+    foreground="#e6e8eb",
+    background="#101114",
+    surface="#191c22",
+    panel="#222731",
+    success="#7bd88f",
+    warning="#f2c866",
+    error="#ff8585",
 )
 
 
 def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") -> Content:
     color = RESOURCE_COLORS.get(key, POE_THEME.primary)
-    return Content.assemble(prefix, (label, color), suffix)
+    return Content.assemble(prefix, (label, color), (suffix, "#acb8ca"))
+
+
+def navigation_label(key: str, label: str, hint: str = "", *, warning: bool = False) -> Content:
+    color = RESOURCE_COLORS.get(key, "#89bcff")
+    return Content.assemble(
+        (f"{icon(key)} ", color),
+        (label, color if key in RESOURCE_COLORS else "bold"),
+        (hint, "#f2c866" if warning else "#acb8ca"),
+    )
 
 
 class HeaderLine(Horizontal):
@@ -49,43 +60,50 @@ class HeaderLine(Horizontal):
 
 
 SHELL_CSS = """
-$line: #62513a;
-$bronze: #917446;
+$line: #485466;
+$bronze: #66758a;
 Screen, ModalScreen, TaskBrowser {
     background: $background; color: $foreground; padding: 0 1;
     scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line;
 }
-HeaderLine { height: 1; margin: 1 0; }
+HeaderLine { height: 1; margin: 0 0 1 0; }
 HeaderLine .brand, HeaderLine .view { width: auto; text-style: bold; color: $background; }
 HeaderLine .brand { background: $primary; }
-HeaderLine .view { background: $panel; color: $accent; margin-left: 1; }
-HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; }
+HeaderLine .view { background: $panel; color: $accent; margin-left: 1; max-width: 75%; text-overflow: ellipsis; text-wrap: nowrap; }
+HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
 #source, #task-heading, #task-label { background: $background; color: $accent; text-style: bold; padding: 0 1; }
 #source, #task-heading { margin: 1 0; }
 #info, #recent { padding: 0 1; color: $secondary; }
 #recent { height: 1; }
-#warning, #status.error { color: $error; }
+#warning, #status.warning { color: $warning; }
+#status.error { color: $error; }
+#status.success { color: $success; }
+#status.working { color: #c9abff; }
 #warning { max-height: 2; }
-#status { color: $accent; padding: 0 1; max-height: 2; }
-#keys, #task-keys { color: $secondary; background: $background; padding: 0 1; }
+#status { color: #89bcff; padding: 0 1; max-height: 3; }
+#keys, #task-keys { color: $foreground; background: $panel; padding: 0 1; }
 OptionList, OptionList:focus {
     border: none; background: $background; background-tint: transparent;
     padding: 0; color: $foreground; scrollbar-size: 1 1;
 }
 OptionList > .option-list--option { padding: 0 1; }
-OptionList > .option-list--option-hover { background: #2e261b; }
-OptionList > .option-list--option-highlighted, OptionList:focus > .option-list--option-highlighted {
-    color: #fff1ce; background: #282520; text-style: bold;
+OptionList > .option-list--option-hover { background: #303947; }
+OptionList > .option-list--option-highlighted { color: $foreground; background: #292f3b; }
+OptionList:focus > .option-list--option-highlighted {
+    color: #ffffff; background: #19415a; text-style: bold;
+}
+#home:focus, #actions:focus, #commands:focus, #results:focus, #messages:focus, #reference:focus {
+    border: solid $accent; border-title-color: $accent;
 }
 #home, #actions, #commands, #results, #messages, #reference {
-    height: 1fr; border: solid $bronze; border-title-color: $accent;
+    height: 1fr; border: solid $bronze; border-title-color: $primary;
     border-title-style: bold; background: $background; padding: 0;
 }
 #messages { padding: 0 1; }
 #matches, #details, #messages { scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line; }
 #matches { width: 36%; height: 1fr; }
 #details, #task-details { width: 1fr; border-left: solid $line; padding: 0 1; }
-#details:focus { border-left: solid $primary; }
+#details:focus { border-left: solid $accent; }
 #details.wiki-card { align-horizontal: center; }
 #published-card { width: auto; height: auto; max-width: 100%; background: #000000; }
 #details.wiki-card > Static { max-width: 72; text-align: center; }
@@ -95,11 +113,12 @@ Input, Input:focus {
     height: 3; background: $background; padding: 0 1; color: $foreground;
     border: round $line; border-title-color: $secondary;
 }
-Input:focus { border: round $primary; border-title-color: $foreground; }
+Input:focus { border: round $accent; border-title-color: $foreground; }
 Input > .input--placeholder { color: $secondary; }
 Input > .input--cursor { color: $background; background: $accent; }
-Input > .input--selection { background: #403422; color: $foreground; }
+Input > .input--selection { background: #294861; color: $foreground; }
 Screen.compact HeaderLine, Screen.compact #source, Screen.compact #task-heading { margin: 0; }
-Screen.compact Input { border: none; border-left: solid $primary; height: 1; }
-Screen.compact #recent { display: none; }
+Screen.compact Input { border: none; border-left: solid $line; height: 1; }
+Screen.compact Input:focus { border-left: solid $accent; background: $panel; }
+Screen.compact #recent { text-wrap: nowrap; text-overflow: ellipsis; }
 """

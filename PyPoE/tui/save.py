@@ -9,6 +9,9 @@ from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 
+from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.feedback import KeyBar, StatusLine
+
 
 def _destination(value: str) -> Path:
     portable = value.replace("\\", "/")
@@ -51,8 +54,9 @@ class SaveNew(ModalScreen[None]):
         self._phase = "edit"
 
     def compose(self) -> ComposeResult:
-        yield Static(f"Save new · {self.spec.title}", id="source", markup=False)
-        self.status = Static("New local file", id="status", markup=False)
+
+        yield HeaderLine(f"Save new · {self.spec.title}")
+        self.status = StatusLine("New local file", id="status", markup=False)
         yield self.status
         self.destination = Input(
             placeholder=f"Path to a new {self.spec.required_suffix or '.wiki'} file",
@@ -63,7 +67,7 @@ class SaveNew(ModalScreen[None]):
         self.text = Static(self.spec.subject, markup=False)
         self.messages = VerticalScroll(self.text, id="messages")
         yield self.messages
-        self.keys = Static("Enter Review  Esc Back", id="keys")
+        self.keys = KeyBar("Enter Review  Esc Back", id="keys")
         yield self.keys
 
     def _edit(self, error: str = "") -> None:
@@ -114,14 +118,14 @@ class SaveNew(ModalScreen[None]):
             return
         self._phase = "saving"
         self.status.update("Saving new file…")
-        self.keys.update("Please wait. Esc and quit won't cancel the save.")
+        self.keys.update("Saving locally. Back and quit locked.")
 
     def finish(self, error: str, diagnostics: str) -> None:
         if error:
             self._edit(error)
             return
         self._phase = "saved"
-        self.status.update("New file saved")
+        self.status.show("New file saved", "success")
         log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
         self.text.update(f"{self.spec.subject}\nSaved to: {self._target}{log}")
         self.messages.scroll_home(animate=False)

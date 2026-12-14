@@ -2,7 +2,13 @@
 
 from collections.abc import Iterator
 
-from PyPoE.wiki.items import LEGACY_MAP_FRAGMENTS, ItemTitles, numbered_items
+from PyPoE.wiki.items import (
+    LEGACY_MAP_FRAGMENTS,
+    ItemTitles,
+    heist_test_items,
+    named_items,
+    numbered_items,
+)
 from PyPoE.wiki.selection import ItemExclusions
 
 _PANTHEON_PAGES = {
@@ -115,18 +121,17 @@ _SUFFIXES = {
         "Metadata/Items/Currency/CurrencyAncestralSilverCoin": "",
         "Metadata/Items/Currency/CurrencyAfflictionOrbHardMode": " (generic)",
         # Hideout decorations
-        "Metadata/Items/Hideout/HideoutLightningCoil": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutVollConfession": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutRaptureDevice": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutBeastLoreObject": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutEncampmentLetters": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutPrisonTorturedevice8": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutColossusSword": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutChestVaal": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutIncaPyramid": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutRitualTotem": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutCharredSkeleton": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutVaalWhispySmoke": " (hideout decoration)",
+        **dict.fromkeys(
+            named_items(
+                "Hideout/Hideout",
+                """
+                LightningCoil VollConfession RaptureDevice BeastLoreObject EncampmentLetters
+                PrisonTorturedevice8 ColossusSword ChestVaal IncaPyramid RitualTotem
+                CharredSkeleton VaalWhispySmoke
+                """,
+            ),
+            " (hideout decoration)",
+        ),
         "Metadata/Items/Hideout/HideoutLionStatueKneeling": "",  # Sitting Lion Statue
         "Metadata/Items/Hideout/HideoutChurchRuins": " (hideout decoration)",
         "Metadata/Items/Hideout/HideoutIncaLetter": " (hideout decoration)",
@@ -281,62 +286,21 @@ def _scarabs(count: int, *kinds: str) -> Iterator[str]:
 _IDS = frozenset(
     {
         # Skill Gems
-        "Metadata/Items/Gems/SkillGemBackstab",
-        "Metadata/Items/Gems/SkillGemBlindingAura",
-        "Metadata/Items/Gems/SkillGemBlitz",
-        "Metadata/Items/Gems/SkillGemBloodOffering",
-        "Metadata/Items/Gems/SkillGemBloodWhirl",
-        "Metadata/Items/Gems/SkillGemBoneArmour",
-        "Metadata/Items/Gems/SkillGemCaptureMonster",
-        "Metadata/Items/Gems/SkillGemCoilingAssault",
-        "Metadata/Items/Gems/SkillGemComboStrike",
-        "Metadata/Items/Gems/SkillGemDamageInfusion",
-        "Metadata/Items/Gems/SkillGemDeathAura",
-        "Metadata/Items/Gems/SkillGemDiscorectangleSlam",
-        "Metadata/Items/Gems/SkillGemElementalProjectiles",
-        "Metadata/Items/Gems/SkillGemEnvy",
-        "Metadata/Items/Gems/SkillGemFireWeapon",
-        "Metadata/Items/Gems/SkillGemGluttonyOfElements",
-        "Metadata/Items/Gems/SkillGemHeraldOfBlood",
-        "Metadata/Items/Gems/SkillGemIceFire",
-        "Metadata/Items/Gems/SkillGemIcefire",
-        "Metadata/Items/Gems/SkillGemIgnite",
-        "Metadata/Items/Gems/SkillGemInfernalSwarm",
-        "Metadata/Items/Gems/SkillGemInfernalSweep",
-        "Metadata/Items/Gems/SkillGemLightningChannel",
-        "Metadata/Items/Gems/SkillGemLightningCircle",
-        "Metadata/Items/Gems/SkillGemLightningTendrilsChannelled",
-        "Metadata/Items/Gems/SkillGemNewBladeVortex",
-        "Metadata/Items/Gems/SkillGemNewPunishment",
-        "Metadata/Items/Gems/SkillGemNewShockNova",
-        "Metadata/Items/Gems/SkillGemProjectilePortal",
-        "Metadata/Items/Gems/SkillGemQuickBlock",
-        "Metadata/Items/Gems/SkillGemRendingSteel",
-        "Metadata/Items/Gems/SkillGemReplicate",
-        "Metadata/Items/Gems/SkillGemRighteousLightning",
-        "Metadata/Items/Gems/SkillGemRiptide",
-        "Metadata/Items/Gems/SkillGemSerpentStrike",
-        "Metadata/Items/Gems/SkillGemShadowBlades",
-        "Metadata/Items/Gems/SkillGemSlashTotem",
-        "Metadata/Items/Gems/SkillGemSliceAndDice",
-        "Metadata/Items/Gems/SkillGemSnipe",
-        "Metadata/Items/Gems/SkillGemSpectralSpinningWeapon",
-        "Metadata/Items/Gems/SkillGemStaticTether",
-        "Metadata/Items/Gems/SkillGemSummonSkeletonsChannelled",
-        "Metadata/Items/Gems/SkillGemTouchOfGod",
-        "Metadata/Items/Gems/SkillGemVaalFireTrap",
-        "Metadata/Items/Gems/SkillGemVaalFleshOffering",
-        "Metadata/Items/Gems/SkillGemVaalHeavyStrike",
-        "Metadata/Items/Gems/SkillGemVaalSweep",
-        "Metadata/Items/Gems/SkillGemVortexMine",
-        "Metadata/Items/Gems/SkillGemWandTeleport",
-        "Metadata/Items/Gems/SkillGemNewPhaseRun",
-        "Metadata/Items/Gems/SkillGemNewArcticArmour",
-        "Metadata/Items/Gems/SkillGemFlammableShot",
-        "Metadata/Items/Gems/SkillGemCallOfTheWild",
-        "Metadata/Items/Gems/SkillGemPlaytestAttack",
-        "Metadata/Items/Gems/SkillGemPlaytestSpell",
-        "Metadata/Items/Gems/SkillGemPlaytestSlam",
+        *named_items(
+            "Gems/SkillGem",
+            """
+            Backstab BlindingAura Blitz BloodOffering BloodWhirl BoneArmour CaptureMonster
+            CoilingAssault ComboStrike DamageInfusion DeathAura DiscorectangleSlam
+            ElementalProjectiles Envy FireWeapon GluttonyOfElements HeraldOfBlood
+            IceFire Icefire Ignite InfernalSwarm InfernalSweep LightningChannel LightningCircle
+            LightningTendrilsChannelled NewBladeVortex NewPunishment NewShockNova
+            ProjectilePortal QuickBlock RendingSteel Replicate RighteousLightning Riptide
+            SerpentStrike ShadowBlades SlashTotem SliceAndDice Snipe SpectralSpinningWeapon
+            StaticTether SummonSkeletonsChannelled TouchOfGod VaalFireTrap VaalFleshOffering
+            VaalHeavyStrike VaalSweep VortexMine WandTeleport NewPhaseRun NewArcticArmour
+            FlammableShot CallOfTheWild PlaytestAttack PlaytestSpell PlaytestSlam
+            """,
+        ),
         "Metadata/Items/Gem/SkillGemCallMercenary",
         "Metadata/Items/Gems/SupportGemHarrowingThrong",
         "Metadata/Items/Gems/SupportGemEdify",
@@ -353,15 +317,13 @@ _IDS = frozenset(
         "Metadata/Items/Flasks/FlaskLife2Royale",
         "Metadata/Items/Flasks/FlaskLife3Royale",
         # Support Gems
-        "Metadata/Items/Gems/SupportGemCastLinkedCursesOnCurse",
-        "Metadata/Items/Gems/SupportGemHandcastRapidFire",
-        "Metadata/Items/Gems/SupportGemSplit",
-        "Metadata/Items/Gems/SupportGemReturn",
-        "Metadata/Items/Gems/SupportGemTemporaryForTutorial",
-        "Metadata/Items/Gems/SupportGemVaalSoulHarvesting",
-        "Metadata/Items/Gems/SupportGemConflagration",
-        "Metadata/Items/Gems/SupportGemDivineBlessing",
-        "Metadata/Items/Gems/SupportGemEarthbreaker",
+        *named_items(
+            "Gems/SupportGem",
+            """
+            CastLinkedCursesOnCurse HandcastRapidFire Split Return TemporaryForTutorial
+            VaalSoulHarvesting Conflagration DivineBlessing Earthbreaker
+            """,
+        ),
         # Cosmetic items
         *_box_items("MysteryBox"),
         "Metadata/Items/MicrotransactionCurrency/MysteryBox3x3",
@@ -648,29 +610,7 @@ _IDS = frozenset(
         # Hideout decorations
         # Hideout totem test variants, not needed
         "Metadata/Items/Hideout/HideoutTotemPoleTest",
-        "Metadata/Items/Hideout/HideoutTotemPole2Test",
-        "Metadata/Items/Hideout/HideoutTotemPole3Test",
-        "Metadata/Items/Hideout/HideoutTotemPole4Test",
-        "Metadata/Items/Hideout/HideoutTotemPole5Test",
-        "Metadata/Items/Hideout/HideoutTotemPole6Test",
-        "Metadata/Items/Hideout/HideoutTotemPole7Test",
-        "Metadata/Items/Hideout/HideoutTotemPole8Test",
-        "Metadata/Items/Hideout/HideoutTotemPole9Test",
-        "Metadata/Items/Hideout/HideoutTotemPole10Test",
-        "Metadata/Items/Hideout/HideoutTotemPole11Test",
-        "Metadata/Items/Hideout/HideoutTotemPole12Test",
-        "Metadata/Items/Hideout/HideoutTotemPole13Test",
-        "Metadata/Items/Hideout/HideoutTotemPole14Test",
-        "Metadata/Items/Hideout/HideoutTotemPole15Test",
-        "Metadata/Items/Hideout/HideoutTotemPole16Test",
-        "Metadata/Items/Hideout/HideoutTotemPole17Test",
-        "Metadata/Items/Hideout/HideoutTotemPole18Test",
-        "Metadata/Items/Hideout/HideoutTotemPole19Test",
-        "Metadata/Items/Hideout/HideoutTotemPole20Test",
-        "Metadata/Items/Hideout/HideoutTotemPole21Test",
-        "Metadata/Items/Hideout/HideoutTotemPole22Test",
-        "Metadata/Items/Hideout/HideoutTotemPole23Test",
-        "Metadata/Items/Hideout/HideoutTotemPole24Test",
+        *(f"Metadata/Items/Hideout/HideoutTotemPole{n}Test" for n in range(2, 25)),
         "Metadata/Items/Hideout/HideoutTeleport",
         "Metadata/Items/Hideout/HideoutTelepad",
         "Metadata/Items/Hideout/HideoutTeleportProxy",
@@ -702,46 +642,24 @@ _IDS = frozenset(
         *numbered_items("Delve/DelveSocketableCurrencyUpgrade", range(1, 5)),
         *numbered_items("Delve/DelveSocketableCurrencyReroll", range(1, 5)),
         # Non-stackable incubators from before 3.16.0
-        "Metadata/Items/Currency/CurrencyIncubationEssence",
-        "Metadata/Items/Currency/CurrencyIncubationCurrency",
-        "Metadata/Items/Currency/CurrencyIncubationUniques",
-        "Metadata/Items/Currency/CurrencyIncubationMaps",
-        "Metadata/Items/Currency/CurrencyIncubationUniqueMaps",
-        "Metadata/Items/Currency/CurrencyIncubationAbyss",
-        "Metadata/Items/Currency/CurrencyIncubationFragments",
-        "Metadata/Items/Currency/CurrencyIncubationScarabs",
-        "Metadata/Items/Currency/CurrencyIncubationEssenceHigh",
-        "Metadata/Items/Currency/CurrencyIncubationFossils",
-        "Metadata/Items/Currency/CurrencyIncubationPerandus",
-        "Metadata/Items/Currency/CurrencyIncubationDivination",
-        "Metadata/Items/Currency/CurrencyIncubationTalismans",
-        "Metadata/Items/Currency/CurrencyIncubationLabyrinthHelm",
-        "Metadata/Items/Currency/CurrencyIncubationArmour6Linked",
-        "Metadata/Items/Currency/CurrencyIncubationCurrencyMid",
-        "Metadata/Items/Currency/CurrencyIncubationUniqueLeague",
-        "Metadata/Items/Currency/CurrencyIncubationArmourShaperElder",
-        "Metadata/Items/Currency/CurrencyIncubationWeaponShaperElder",
-        "Metadata/Items/Currency/CurrencyIncubationTrinketShaperElder",
-        "Metadata/Items/Currency/CurrencyIncubationMapElder",
-        "Metadata/Items/Currency/CurrencyIncubationBreach",
-        "Metadata/Items/Currency/CurrencyIncubationHarbingerShard",
-        "Metadata/Items/Currency/CurrencyIncubationGem",
-        "Metadata/Items/Currency/CurrencyIncubationGeneric",
-        "Metadata/Items/Currency/CurrencyIncubationGemLow",
-        "Metadata/Items/Currency/CurrencyIncubationBestiary",
-        "Metadata/Items/Currency/CurrencyIncubationBlight",
-        "Metadata/Items/Currency/CurrencyIncubationMetamorph",
-        "Metadata/Items/Currency/CurrencyIncubationDelirium",
+        *named_items(
+            "Currency/CurrencyIncubation",
+            """
+            Essence Currency Uniques Maps UniqueMaps Abyss Fragments Scarabs EssenceHigh
+            Fossils Perandus Divination Talismans LabyrinthHelm Armour6Linked CurrencyMid
+            UniqueLeague ArmourShaperElder WeaponShaperElder TrinketShaperElder MapElder
+            Breach HarbingerShard Gem Generic GemLow Bestiary Blight Metamorph Delirium
+            """,
+        ),
         *LEGACY_MAP_FRAGMENTS,
         # Watchstones (removed from the game in 3.17.0)
         "Metadata/Items/AtlasUpgrades/AtlasRegionUpgradeFinal",
-        *numbered_items("AtlasUpgrades/AtlasRegionUpgrade1_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasRegionUpgrade2_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasRegionUpgrade3_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasRegionUpgrade4_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasUpgradeCraftable1_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasUpgradeCraftable2_", range(1, 9)),
-        *numbered_items("AtlasUpgrades/AtlasUpgradeCraftable3_", range(1, 9)),
+        *(
+            f"Metadata/Items/AtlasUpgrades/{kind}{tier}_{region}"
+            for kind, tiers in (("AtlasRegionUpgrade", 4), ("AtlasUpgradeCraftable", 3))
+            for tier in range(1, tiers + 1)
+            for region in range(1, 9)
+        ),
         # Old Maven invitations (removed from the game in 3.17.0)
         *numbered_items("MapFragments/Maven/MavenMapOutsideTopLeft", range(1, 6)),
         *numbered_items("MapFragments/Maven/MavenMapInsideTopLeft", range(1, 6)),
@@ -753,47 +671,18 @@ _IDS = frozenset(
         *numbered_items("MapFragments/Maven/MavenMapOutsideBottomRight", range(1, 6)),
         *numbered_items("MapFragments/Maven/MavenMapVoid", range(1, 7)),
         # Invocations (only present for sanctum league)
-        "Metadata/Items/Currency/SanctumCurrencyAcrobatics",
-        "Metadata/Items/Currency/SanctumCurrencyAncestralBond",
-        "Metadata/Items/Currency/SanctumCurrencyArrowDancing",
-        "Metadata/Items/Currency/SanctumCurrencyAvatarOfFire",
-        "Metadata/Items/Currency/SanctumCurrencyBloodMagic",
-        "Metadata/Items/Currency/SanctumCurrencyCallToArms",
-        "Metadata/Items/Currency/SanctumCurrencyConduit",
-        "Metadata/Items/Currency/SanctumCurrencyCrimsonDance",
-        "Metadata/Items/Currency/SanctumCurrencyDivineShield",
-        "Metadata/Items/Currency/SanctumCurrencyEldritchBattery",
-        "Metadata/Items/Currency/SanctumCurrencyElementalEquilibrium",
-        "Metadata/Items/Currency/SanctumCurrencyElementalOverload",
-        "Metadata/Items/Currency/SanctumCurrencyEternalYouth",
-        "Metadata/Items/Currency/SanctumCurrencyGhostDance",
-        "Metadata/Items/Currency/SanctumCurrencyGhostReaver",
-        "Metadata/Items/Currency/SanctumCurrencyGlancingBlows",
-        "Metadata/Items/Currency/SanctumCurrencyDoomsday",
-        "Metadata/Items/Currency/SanctumCurrencyImbalancedGuard",
-        "Metadata/Items/Currency/SanctumCurrencyIronGrip",
-        "Metadata/Items/Currency/SanctumCurrencyIronReflexes",
-        "Metadata/Items/Currency/SanctumCurrencyIronWill",
-        "Metadata/Items/Currency/SanctumCurrencyLetheShade",
-        "Metadata/Items/Currency/SanctumCurrencyMagebane",
-        "Metadata/Items/Currency/SanctumCurrencyMindoverMatter",
-        "Metadata/Items/Currency/SanctumCurrencyMinionInstability",
-        "Metadata/Items/Currency/SanctumCurrencyPainAttunement",
-        "Metadata/Items/Currency/SanctumCurrencyPerfectAgony",
-        "Metadata/Items/Currency/SanctumCurrencyPointBlank",
-        "Metadata/Items/Currency/SanctumCurrencyPreciseTechnique",
-        "Metadata/Items/Currency/SanctumCurrencyResoluteTechnique",
-        "Metadata/Items/Currency/SanctumCurrencyRunebinder",
-        "Metadata/Items/Currency/SanctumCurrencySolipsism",
-        "Metadata/Items/Currency/SanctumCurrencySupremeEgo",
-        "Metadata/Items/Currency/SanctumCurrencyTheAgnostic",
-        "Metadata/Items/Currency/SanctumCurrencyTheImpaler",
-        "Metadata/Items/Currency/SanctumCurrencyUnwaveringStance",
-        "Metadata/Items/Currency/SanctumCurrencyVaalPact",
-        "Metadata/Items/Currency/SanctumCurrencyVersatileCombatant",
-        "Metadata/Items/Currency/SanctumCurrencyWickedWard",
-        "Metadata/Items/Currency/SanctumCurrencyWindDancer",
-        "Metadata/Items/Currency/SanctumCurrencyZealotsOath",
+        *named_items(
+            "Currency/SanctumCurrency",
+            """
+            Acrobatics AncestralBond ArrowDancing AvatarOfFire BloodMagic CallToArms Conduit
+            CrimsonDance DivineShield EldritchBattery ElementalEquilibrium ElementalOverload
+            EternalYouth GhostDance GhostReaver GlancingBlows Doomsday ImbalancedGuard
+            IronGrip IronReflexes IronWill LetheShade Magebane MindoverMatter
+            MinionInstability PainAttunement PerfectAgony PointBlank PreciseTechnique
+            ResoluteTechnique Runebinder Solipsism SupremeEgo TheAgnostic TheImpaler
+            UnwaveringStance VaalPact VersatileCombatant WickedWard WindDancer ZealotsOath
+            """,
+        ),
         # Old Sanctum relics, maybe?
         *numbered_items("Relics/Relic1x", range(2, 5)),
         "Metadata/Items/Relics/Relic2x1",
@@ -888,10 +777,7 @@ _IDS = frozenset(
         # Misc
         "Metadata/Items/QuestItems/Labyrinth/Trinkets/VialOfPower",
         "Metadata/Items/QuestItems/Labyrinth/Trinkets/BlackRoseOfAnarchy",
-        "Metadata/Items/Heist/HeistEquipmentToolTest",
-        "Metadata/Items/Heist/HeistEquipmentWeaponTest",
-        "Metadata/Items/Heist/HeistEquipmentUtilityTest",
-        "Metadata/Items/Heist/HeistEquipmentRewardTest",
+        *heist_test_items(),
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",
         "Metadata/Items/Weapons/TwoHandWeapons/Bows/EtherealBow1",
         "Metadata/Items/Armours/BodyArmours/BodyStrTemp",

@@ -24,6 +24,15 @@ def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
     return (f"Metadata/Items/{prefix}{number}" for number in numbers)
 
 
+def named_items(prefix: str, members: str) -> Iterable[str]:
+    """Build exact client IDs for the whitespace-separated members of one item family."""
+    return (f"Metadata/Items/{prefix}{member}" for member in members.split())
+
+
+def heist_test_items() -> Iterable[str]:
+    return named_items("Heist/HeistEquipment", "ToolTest WeaponTest UtilityTest RewardTest")
+
+
 # Both games exclude these legacy fragments from item exports.
 LEGACY_MAP_FRAGMENTS = (
     *numbered_items("MapFragments/VaalFragment1_", range(1, 5)),

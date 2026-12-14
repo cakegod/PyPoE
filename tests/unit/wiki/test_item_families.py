@@ -1,4 +1,4 @@
-"""Numbered wiki exceptions are exact IDs, not prefix matches."""
+"""Wiki item exceptions are exact IDs, not prefix matches."""
 
 import pytest
 
@@ -27,11 +27,30 @@ def test_fragment_titles_use_the_number_of_pieces_in_each_family():
         ("Scarabs/ScarabBreachNew6", "Scarabs/ScarabBreach5"),
         ("Scarabs/ScarabMisc11", "Scarabs/ScarabMisc12"),
         ("ItemisedCorpses/DeathKnightMid", "ItemisedCorpses/OakMid"),
+        ("Hideout/HideoutTotemPoleTest", "Hideout/HideoutTotemPole1Test"),
+        ("Hideout/HideoutTotemPole24Test", "Hideout/HideoutTotemPole25Test"),
+        ("Gems/SkillGemIcefire", "Gems/SkillGemIceFireNew"),
+        ("Gems/SkillGemIceFire", "Gems/SkillGemIcefireNew"),
+        ("Gem/SkillGemCallMercenary", "Gems/SkillGemCallMercenary"),
+        ("Gems/SupportGemReturn", "Gems/SupportGemReturn2"),
+        ("Currency/SanctumCurrencyMindoverMatter", "Currency/SanctumCurrencyMindOverMatter"),
+        ("Currency/CurrencyIncubationGemLow", "Currency/CurrencyIncubationGemHigh"),
+        ("AtlasUpgrades/AtlasUpgradeCraftable3_8", "AtlasUpgrades/AtlasUpgradeCraftable4_1"),
+        ("AtlasUpgrades/AtlasRegionUpgrade4_8", "AtlasUpgrades/AtlasRegionUpgrade4_9"),
     ],
 )
 def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
     assert "Metadata/Items/" + excluded in poe1.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe1.EXCLUSIONS.ids
+
+
+def test_hideout_lion_keeps_its_empty_suffix_among_decorations():
+    suffixes = poe1.TITLES.suffixes["English"]
+    prefix = "Metadata/Items/Hideout/Hideout"
+    assert suffixes[prefix + "LightningCoil"] == " (hideout decoration)"
+    assert suffixes[prefix + "VaalWhispySmoke"] == " (hideout decoration)"
+    assert suffixes[prefix + "LionStatueKneeling"] == ""
+    assert suffixes[prefix + "ChurchRuins"] == " (hideout decoration)"
 
 
 def test_atlas_books_separate_display_names_sparse_icons_and_exclusions():
@@ -48,6 +67,34 @@ def test_shared_legacy_fragments_have_a_fixed_upper_bound(items):
     prefix = "Metadata/Items/MapFragments/VaalFragment1_"
     assert items.EXCLUSIONS.matches(prefix + "4", "MapFragment")
     assert not items.EXCLUSIONS.matches(prefix + "5", "MapFragment")
+
+
+@pytest.mark.parametrize("items", [poe1, poe2])
+def test_heist_test_equipment_is_excluded_in_both_clients(items):
+    for kind in ("Tool", "Weapon", "Utility", "Reward"):
+        prefix = "Metadata/Items/Heist/HeistEquipment" + kind
+        assert prefix + "Test" in items.EXCLUSIONS.ids
+        assert prefix + "1" not in items.EXCLUSIONS.ids
+
+
+@pytest.mark.parametrize(
+    ("excluded", "visible"),
+    [
+        ("Gems/SkillGemCastWhileChannelling", "Gem/SkillGemCastWhileChannelling"),
+        ("Currency/CurrencyItemiseCapturedMonster", "Currency/CurrencyItemizeCapturedMonster"),
+        (
+            "Currency/CurrencyItemisedCapturedMonster",
+            "Currency/CurrencyItemisedCapturedMonsterShard",
+        ),
+        ("Currency/CurrencyUpgradeToRareShard", "Currency/CurrencyUpgradeToRare"),
+        ("Currency/CurrencyKiwiFeather", "Currency/CurrencyKiwiFeather1"),
+        ("MapFragments/UberUberElderVaultKey", "MapFragments/UberElderVaultKey"),
+        ("MapFragments/340VaultKey", "MapFragments/341VaultKey"),
+    ],
+)
+def test_poe2_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
+    assert "Metadata/Items/" + excluded in poe2.EXCLUSIONS.ids
+    assert "Metadata/Items/" + visible not in poe2.EXCLUSIONS.ids
 
 
 def test_default_attack_icons_do_not_decide_title_or_visibility():

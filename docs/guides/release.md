@@ -43,9 +43,9 @@ Start with a narrow scope. For gems, [check the build and readers](poe2-skill-re
 before changing articles.
 
 In the [terminal browser](export.md#terminal-browser), use **F3** to choose a
-local PoE 2 build. Open **Wiki updates**, choose **Preview gems** or
-**Preview base items** and check the folder and build shown. Comparisons use
-English pages.
+local PoE 2 build. Open **Wiki updates** and choose **Preview** for a
+[supported topic](export.md#export-a-whole-topic), such as **Preview gems**.
+Check the folder and build shown. Comparisons use English pages.
 
 1. Paste the path to a [saved wiki snapshot](#compare-against-a-saved-wiki),
    or press **F6** to read the live wiki. Offline mode only accepts a file.

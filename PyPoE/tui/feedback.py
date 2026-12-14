@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from time import monotonic
 
 from rich.cells import cell_len
+from textual._context import active_app
 from textual.content import Content
 from textual.widgets import Static
 
@@ -43,8 +44,13 @@ ICONS = {
 }
 
 
+def ascii_icons() -> bool:
+    session = getattr(active_app.get(None), "session", None)
+    return os.getenv("PYPOE_ICONS", getattr(session, "icons", "unicode")) == "ascii"
+
+
 def icon(name: str) -> str:
-    return ICONS.get(name, ICONS["info"])[int(os.getenv("PYPOE_ICONS") == "ascii")]
+    return ICONS.get(name, ICONS["info"])[int(ascii_icons())]
 
 
 class KeyBar(Static):
@@ -65,7 +71,7 @@ class KeyBar(Static):
             groups.sort(
                 key=lambda group: (
                     0
-                    if group.startswith(("Enter ", "F5 ", "F9 ", "Ctrl+S "))
+                    if group.startswith(("Enter ", "F5 ", "F9 ", "Ctrl+D ", "Ctrl+S "))
                     else 1
                     if group.startswith("Esc ")
                     else 2
@@ -75,7 +81,7 @@ class KeyBar(Static):
             key, _, label = group.partition(" ")
             if not key:
                 continue
-            if os.getenv("PYPOE_ICONS") == "ascii":
+            if ascii_icons():
                 key = {"↑↓": "Up/Dn", "←→": "L/R"}.get(key, key)
             if compact:
                 label = {

@@ -118,7 +118,7 @@ class SaveNew(ModalScreen[None]):
             return
         self._phase = "saving"
         self.status.update("Saving new file…")
-        self.keys.update("Saving locally. Back and quit locked.")
+        self.keys.update("Please wait. Back and quit locked.")
 
     def finish(self, error: str, diagnostics: str) -> None:
         if error:

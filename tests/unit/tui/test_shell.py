@@ -390,3 +390,63 @@ def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui):
                 assert [name for _, name in browser.filtered] == expected
 
     asyncio.run(exercise())
+
+
+def test_all_streams_groups_preserving_selection_and_deferred_enter(ui):
+    app, _ = ui
+    release = asyncio.Event()
+    previews = []
+
+    async def runner(argv, *, durable=False):
+        if argv[1] == "find":
+            if argv[0] == "gem":
+                await release.wait()
+            return Result(0, b"Ice Nova\n", b"")
+        previews.append(argv[0])
+        return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
+
+    async def exercise():
+        app.runner = runner
+        app.initial = "all"
+        async with app.run_test() as pilot:
+            view = app.screen
+            await pilot.press("i", "c", "e", "enter")
+            assert not view.loaded and view.filtered and not previews
+            release.set()
+            await settle(app, pilot)
+            assert view.details.has_focus and view.current == ("gem", "Ice Nova")
+            assert previews == ["gem"]
+            release.clear()
+            app.session.names.clear()
+            view.search.value = ""
+            view.reload()
+            await pilot.pause()
+            await pilot.press("down")
+            selected = view.current
+            assert selected and selected[0] != "gem"
+            release.set()
+            await settle(app, pilot)
+            assert view.current == selected == view.filtered[view.matches.highlighted]
+
+    asyncio.run(exercise())
+
+
+def test_large_list_keeps_logical_navigation_and_lazy_labels(ui):
+    from PyPoE.tui.browser import _label
+
+    app, _ = ui
+    app.session.names[app.session.source, "item"] = [f"Item {i}" for i in range(3000)]
+    app.initial = "item"
+
+    async def exercise():
+        _label.cache_clear()
+        async with app.run_test(size=(65, 18)) as pilot:
+            await pilot.pause()
+            view = app.screen
+            assert view.matches.option_count == 3000 and _label.cache_info().misses < 100
+            await pilot.press("down", "end")
+            assert view.current == ("item", "Item 2999")
+            await pilot.press("home")
+            assert view.current == ("item", "Item 0")
+
+    asyncio.run(exercise())

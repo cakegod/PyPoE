@@ -7,6 +7,7 @@ import hashlib
 import io
 import re
 import shlex
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from textual import events
@@ -14,6 +15,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
 from textual.screen import ModalScreen, Screen
+from textual.visual import Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
@@ -32,6 +34,34 @@ from PyPoE.tui.tables import Table, _decode
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
+
+
+@lru_cache(maxsize=256)
+def _label(kind: str, label: str, width: int):
+    row = navigation_label(kind, label)
+    text = row.text.truncate(max(1, width - row.badge.cell_length - 1), ellipsis=True)
+    # Padding owns the visual, so use the truncated content for layout too.
+    return type(row)(row.badge, text)
+
+
+class SearchRow(Visual):
+    """One logical line. Only the viewport needs styled content or wrapping work."""
+
+    def __init__(self, kind: str, name: str, mixed: bool):
+        self.kind = kind
+        self.folded = name.casefold()
+        self.compact = re.sub(r"[\W_]", "", self.folded)
+        label = plain_text(name.replace("\\", "\\\\"))
+        self.label = f"{RESOURCES[kind]} · {label}" if mixed else label
+
+    def get_height(self, rules, width):
+        return 1
+
+    def get_optimal_width(self, rules, container_width):
+        return container_width
+
+    def render_strips(self, width, height, style, options):
+        return _label(self.kind, self.label, width).render_strips(width, 1, style, options)[:1]
 
 
 class Report(ModalScreen[None]):
@@ -134,6 +164,9 @@ class Browser(Screen[None]):
         self.flush = asyncio.Event()
         self.ready = False
         self.loaded = False
+        self.generation = 0
+        self.rows: dict[tuple[str, str], SearchRow] = {}
+        self.aliases: list[tuple[str, str]] = []
 
     def compose(self) -> ComposeResult:
         header = HeaderLine(RESOURCES.get(self.kind, "All resources"), self.kind)
@@ -167,6 +200,9 @@ class Browser(Screen[None]):
         self.reload()
 
     def reload(self) -> None:
+        self.generation += 1
+        self.rows.clear()
+        self.aliases.clear()
         self.loaded = False
         self.submitted = False
         self.reset_preview()
@@ -177,6 +213,7 @@ class Browser(Screen[None]):
         self.source = self.app.session.source
         self.key = (self.source, self.kind)
         query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
+        self.initial_query = query
         self.search.value = query
         label = (
             "PoE 2 · Included unique item database"
@@ -198,7 +235,7 @@ class Browser(Screen[None]):
         self.status.show("Loading names…", "working")
         self.search.focus()
         self.layout_panes()
-        self.run_worker(self.load_names, group="names", exclusive=True)
+        self.run_worker(self.load_names(self.generation), group="names", exclusive=True)
         if (
             self.kind == "gem"
             and self.app.gems
@@ -229,60 +266,74 @@ class Browser(Screen[None]):
             await coalesce(flush)
         return await self.app.runner(argv), None
 
-    async def load_names(self) -> None:
+    async def load_names(self, generation: int) -> None:
         source = self.source
         kinds = list(RESOURCES) if self.kind == "all" else [self.kind]
-        if self.kind == "all":
-            kinds = (
-                ["unique", "table"]
-                if source.game == 1
-                else [k for k in kinds if source.root or k in ("unique", "table")]
-            )
+        if self.limited:
+            kinds = ["unique", "table"]
+        groups: dict[str, list[tuple[str, str]]] = {}
 
-        async def load(kind: str) -> list[tuple[str, str]]:
+        async def index(kind: str) -> None:
             key = (source, kind)
             cache = self.app.session.names
+            entries = []
             try:
                 if key not in cache:
-                    argv = source.find(kind)
-                    result, _ = await self.read_resource(source, kind, "", argv)
+                    result, _ = await self.read_resource(source, kind, "", source.find(kind))
+                    if generation != self.generation:
+                        return
                     if result.returncode:
                         raise ValueError(_literal(result.stderr))
-                    cache[key] = _names(result.stdout, 4096, valid=is_local_label)
+                    names = _names(result.stdout, 4096, valid=is_local_label)
                     if kind == "unique":
-                        # The CLI lists canonical names only for an empty query.
                         from PyPoE.wiki.poe2.uniques import UniquesParser
 
-                        self.app.session.aliases = UniquesParser(None).aliases
-                return [(kind, n) for n in cache[key]]
+                        parser = await asyncio.to_thread(UniquesParser, None)
+                        if generation != self.generation:
+                            return
+                        self.app.session.aliases = parser.aliases
+                    cache[key] = names
+                if kind == "unique":
+                    self.aliases = [
+                        (alias.casefold(), target)
+                        for alias, target in self.app.session.aliases.items()
+                    ]
+                entries = [(kind, n) for n in cache[key]]
             except (ValueError, RuntimeError, OSError) as exc:
+                if generation != self.generation:
+                    return
                 self.failures.append(f"{RESOURCES[kind]}: {exc or 'Timed out'}")
-                return []
+            groups[kind] = entries
+            for entry in entries:
+                self.rows[entry] = SearchRow(*entry, self.kind == "all")
+            self.entries = [e for k in kinds for e in groups.get(k, ())]
+            self.loaded = len(groups) == len(kinds)
+            # Keep an explicit selection by identity. A provisional search hit
+            # must not steal focus or start a read before higher ranks arrive.
+            position = (
+                self.initial if self.loaded and self.initial_query == self.search.value else 0
+            )
+            self.filter_names(position, keep=self.current)
+            if not self.loaded:
+                remaining = ", ".join(RESOURCES[k] for k in kinds if k not in groups)
+                self.results.border_title = (
+                    f"Indexed {len(groups)}/{len(kinds)} · Loading {remaining}"
+                )
+            elif self.submitted and self.filtered:
+                self.open_preview()
+            elif not self.ready:
+                self.results.border_title = "Results"
+            elif self.current and not self.table:
+                self._card_status(*self.current)
 
-        pending = set(kinds)
-
-        async def index(kind: str) -> list[tuple[str, str]]:
-            entries = await load(kind)
-            pending.remove(kind)
-            if pending and source == self.source:
-                self.results.border_title = f"Indexed {len(kinds) - len(pending)}/{len(kinds)}"
-            return entries
-
-        with self.status.activity("Indexing " + ", ".join(RESOURCES[k] for k in kinds)):
-            groups = await asyncio.gather(*(index(k) for k in kinds))
-        if source != self.source:
-            return
-        self.results.border_title = "Results"
-        self.entries = [entry for group in groups for entry in group]
-        self.loaded = True
-        self.filter_names(self.initial)
-        if self.submitted and self.filtered:
-            self.open_preview()
+        await asyncio.gather(*(index(kind) for kind in kinds))
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input is self.search and event.value == self.search.value:
             self.submitted = False
-            if self.loaded:
+            if event.value != self.initial_query:
+                self.initial = 0
+            if self.loaded or self.entries:
                 self.filter_names(0)
 
     def _matching_names(self, raw: str, needle: str) -> list[tuple[str, str]]:
@@ -290,33 +341,33 @@ class Browser(Screen[None]):
             return self.entries.copy()
         if raw.startswith("Metadata/") and self.kind in ("gem", "item"):
             return [(self.kind, raw)]
-        found = [e for e in self.entries if needle in e[1].casefold()]
-        if self.kind in ("unique", "all"):
-            aliases = self.app.session.aliases
-            targets = {target for alias, target in aliases.items() if needle in alias.casefold()}
-            if targets:
-                found.extend(
-                    e
-                    for e in self.entries
-                    if e[0] == "unique" and e[1] in targets and e not in found
-                )
+        found = [e for e in self.entries if needle in self.rows[e].folded]
+        targets = {target for alias, target in self.aliases if needle in alias}
+        if targets:
+            seen = set(found)
+            for entry in self.entries:
+                if entry[0] == "unique" and entry[1] in targets and entry not in seen:
+                    seen.add(entry)
+                    found.append(entry)
         if found:
-            found.sort(key=lambda e: e[1].casefold() != needle)
+            found.sort(key=lambda e: self.rows[e].folded != needle)
         elif compact := re.sub(r"[\W_]", "", needle):
-            found = [e for e in self.entries if compact in re.sub(r"[\W_]", "", e[1].casefold())]
+            found = [e for e in self.entries if compact in self.rows[e].compact]
         return found
 
-    def filter_names(self, index: int) -> None:
+    def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.search.value
         needle = raw.casefold().strip()
         self.filtered = self._matching_names(raw, needle)
-        options = []
-        for kind, name in self.filtered:
-            label = plain_text(name.replace("\\", "\\\\"))
-            if self.kind == "all":
-                label = f"{RESOURCES[kind]} · {label}"
-            options.append(Option(navigation_label(kind, label)))
-        self.matches.set_options(options)
+        if keep and keep in self.filtered:
+            index = self.filtered.index(keep)
+        else:
+            keep = None
+        # Textual owns scrolling, mouse metadata and keyboard navigation. The
+        # lightweight logical rows never allocate off-screen Rich content.
+        self.matches.set_options(
+            Option(self.rows.get(entry) or SearchRow(*entry, False)) for entry in self.filtered
+        )
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
         if self.failures:
@@ -327,7 +378,7 @@ class Browser(Screen[None]):
             index = min(index, count - 1)
             self.matches.highlighted = index
             self.matches.call_after_refresh(self.matches.scroll_to_highlight)
-            if needle:
+            if (needle and self.loaded) or keep:
                 if self.current != self.filtered[index]:
                     self.select_preview()
                 elif previous != status:
@@ -341,6 +392,9 @@ class Browser(Screen[None]):
         if count:
             self.status.show(status, "warning" if self.failures else "info")
             self.body.update("Select a result to preview it.")
+            return
+        if not self.loaded:
+            self.status.show("Indexing remaining resources…", "working")
             return
         if self.failures:
             message = "Incomplete search · F2 Details\n" + plain_text(self.failures[0])[:90]
@@ -409,6 +463,7 @@ class Browser(Screen[None]):
             self.open_preview()
 
     def open_preview(self) -> None:
+        self.submitted = False
         self.details.display = True
         self.details.focus()
         self.select_preview(immediate=True)

@@ -1,10 +1,12 @@
 """Reconcile English client records with a deliberately small, offline wiki."""
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 
+from PyPoE.cli.contract import bulk_export, module_names
 from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
@@ -241,3 +243,67 @@ def test_pinned_ascendancy_release(client, tmp_path):
     expected = "Introduction.\n" + deadeye.text + "\n== Strategy ==\nEditor's notes."
     old = expected.replace("name = Deadeye", "name = Ranger1")
     check_pages(tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected)
+
+
+@pytest.fixture(scope="module")
+def modules(client, tmp_path_factory):
+    context, digest = client
+    inventory = build_inventory(context, {"modules"}, tmp_path_factory.mktemp("modules"), digest)
+    assert not inventory.failures
+    assert len(inventory.skipped) == 42
+    assert (
+        "modules",
+        "G3-whiptonguechimeral",
+        "Missing monster in pack entry 109",
+    ) in inventory.skipped
+    assert ("modules", "IceFragment", "Keyword link has no matching client ID") in inventory.skipped
+    return {p.title: p for p in inventory.pages["modules"]}
+
+
+def test_pinned_module_release(modules, tmp_path):
+    assert len(modules) == 13
+    packs = modules["Module:Monster_packs/data"]
+    assert "min_count = 2," in packs.text and "ExpeditionSubArea_Kalguur_Act3" in packs.text
+    tags = modules["Module:Game/tags"]
+    icons = modules["Module:Minimap/minimap_icons"]
+    old = packs.text.replace("boss_chance = 33,", "boss_chance = 20,", 1)
+    wiki = SnapshotWiki(
+        [
+            Snapshot(packs.title, 1, 21, old, "now", 828, "Scribunto"),
+            Snapshot(tags.title, 2, 22, tags.text, "now", 828, "Scribunto"),
+            Snapshot(icons.title, 3, 23, icons.text, "now", 828, "wikitext"),
+        ]
+    )
+    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+        compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True)
+        assert log.counts["modules"] == {"review": 2, "current": 1}
+    assert not (log.directory / "plan.jsonl").read_bytes()
+    [draft] = (log.directory / "modules").glob("*.lua")
+    assert draft.read_text(encoding="utf-8") == packs.text
+    changed, blocked = map(json.loads, (log.directory / "todos.jsonl").read_bytes().splitlines())
+    assert "boss_chance = 20," in changed["diff"] and "boss_chance = 33," in changed["diff"]
+    assert "direct Scribunto" in blocked["reason"]
+
+
+def test_pinned_module_cli_matches_inventory(modules, exporter_cli, tmp_path, poe_path, lua):
+    drafts = []
+    for name in module_names(2):
+        request = bulk_export(
+            "module",
+            game=2,
+            data_dir=poe_path,
+            patch=PATCH.value,
+            language="English",
+            format="lua",
+            module=name,
+            output_dir=tmp_path / name,
+        )
+        result = exporter_cli(*request.argv)
+        assert result.returncode == 0, result.stderr
+        drafts.extend(request.directory.glob("*.lua"))
+    assert sorted(p.read_text(encoding="utf-8").strip() for p in drafts) == sorted(
+        p.text for p in modules.values()
+    )
+    subprocess.run(
+        [lua, Path(__file__).with_name("wiki_modules.lua"), *drafts], check=True, timeout=15
+    )

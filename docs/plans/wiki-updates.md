@@ -27,7 +27,7 @@ first usable resource. Reuse any existing functionality that passes the checks.
 | 4 | Passive skills | `passive` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 5 | Areas | `area` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 6 | Ascendancies | `ascendancy` | [Verified](../../tests/integration/test_wiki_updates.py) | [Verified](../../tests/unit/wiki/poe2/test_local_release.py) | [Verified](../../tests/unit/tui/test_wiki_updates_tui.py) |
-| 7 | Lua modules | `module` | [Fixture checked](../../tests/unit/wiki/poe2/test_local_release.py) | [Offline checked](../../tests/unit/wiki/poe2/test_local_release.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
+| 7 | Lua modules | `module` | [Verified](../../tests/integration/wiki_modules.lua) | [Verified](../../tests/integration/test_wiki_updates.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
 | 8 | Game tables | `data` | [Fixture checked](../../tests/unit/wiki/poe2/test_catalog.py) | [Offline checked](../../tests/integration/test_fetch_cli.py) | [Offline checked](../../tests/unit/tui/test_wiki_updates_tui.py) |
 
 The tracker records **validation for this rollout**, not whether code exists.
@@ -38,9 +38,10 @@ one game does not establish support for the other.
 
 The adversarial recheck added regressions for [mismatched gem projections](../../tests/unit/wiki/poe2/test_wiki_release.py)
 and [conflicting local build pins](../../tests/integration/test_fetch_cli.py).
-Repeat the six existing pinned-client checks when the PoE 2 cache is available.
-Lua modules and game tables still need review against representative records
-from an actual client build.
+The six article checks passed again on PoE 2 `1.0.0.2.8`. All 13 Lua drafts
+matched the CLI and loaded in Lua 5.1. The module preview flags 31 pack entries
+without a monster, eight inconsistent additional monster counts and three
+keyword links without a client ID. These need editor review.
 
 ### PoE 1 local exports
 

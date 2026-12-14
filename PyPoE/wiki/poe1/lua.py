@@ -623,7 +623,6 @@ class MonsterParser(parser.BaseParser):
     _ENUM_DATA = {
         "monster_map_multipliers": {
             "MonsterMapDifficulty.dat64": (
-                lua_column("MapLevel", "level"),
                 # stat1Key -> map_hidden_monster_life_+%_final
                 lua_column("LifePercentIncrease", "life"),
                 # stat2key -> map_hidden_monster_damage_+%_final
@@ -641,10 +640,7 @@ class MonsterParser(parser.BaseParser):
             ),
         },
         "monster_life_scaling": {
-            "MagicMonsterLifeScalingPerLevel.dat64": (
-                lua_column("Level", "level"),
-                lua_column("Life", "magic"),
-            ),
+            "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
             "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
         },
     }
@@ -665,7 +661,8 @@ class MonsterParser(parser.BaseParser):
         }
 
         for key, tables in self._ENUM_DATA.items():
-            data[key] = merge_rows(self.rr, tables, required=True)
+            level = "MapLevel" if key == "monster_map_multipliers" else "Level"
+            data[key] = merge_rows(self.rr, tables, level=level, required=True)
 
         return _lua_modules(data, "Monster")
 

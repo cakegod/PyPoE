@@ -1,5 +1,7 @@
 from argparse import Namespace
 
+import pytest
+
 from PyPoE.wiki.poe2 import lua
 
 
@@ -21,3 +23,55 @@ def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch):
     )
     assert lookup.candidates[0].title == "Module:Keyword/keywords_lookup"
     assert lookup.render() == "local data = {\n\tArmour = 1,\n}\nreturn data"
+
+
+def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(monkeypatch):
+    with pytest.raises(ValueError, match=r"duplicate lookup ID.*Armour"):
+        lua._indexed_rows([{"Id": "Armour"}] * 2, ())
+
+    class Tag(dict):
+        rowid = 0
+
+    builder = object.__new__(lua.GemTagsParser)
+    rows = [Tag(Id="a", Name="[Cold]"), Tag(Id="b", Name="Cold")]
+    monkeypatch.setattr(builder, "rr", {"GemTags.dat64": rows}, raising=False)
+    with pytest.raises(ValueError, match=r"duplicate gem tag label.*Cold"):
+        builder.main(Namespace())
+
+
+def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(monkeypatch):
+    class Pack(dict):
+        __hash__ = object.__hash__
+
+    wolf = {"Id": "Wolf", "Name": "Hungry Wolf"}
+    pack = Pack(
+        Id="wolves",
+        MinCount=2,
+        MaxCount=4,
+        BossCount=1,
+        BossMonsterSpawnChance=33,
+        Unknown1="unrelated",
+        Data0=[9],
+        BossMonsters=[wolf],
+        WorldAreas=[{"Id": "A", "Name": "One"}, {"Id": "B", "Name": "Two"}, {"Id": "NULL"}],
+        AdditionalMonsters=[wolf],
+        AdditionalCounts=[1, 2],
+    )
+    builder = object.__new__(lua.MonsterPackParser)
+    monkeypatch.setattr(builder, "rr", {"MonsterPacks.dat64": [pack]}, raising=False)
+    entries = [
+        {"MonsterVarietiesKey": None, "Id": "missing"},
+        {"MonsterVarietiesKey": wolf, "Weight": 0},
+    ]
+    monkeypatch.setattr(builder, "_index_for", lambda *_: {pack: entries})
+    pages = builder.main(Namespace())
+    text = " ".join(pages[0].render().split())
+    assert "min_count = 2, max_count = 4, boss_count = 1, boss_chance = 33" in text
+    assert "area_id = 'A', name = 'One', }, { area_id = 'B', name = 'Two'" in text
+    assert "weight = 0" in text and "weight = 9" not in text and "NULL" not in text
+    assert "boss_monsters = { { monster_id = 'Wolf'" in text
+    assert "additional_monsters = { { monster_id = 'Wolf', name = 'Hungry Wolf', } }" in text
+    assert pages.skipped == [
+        ("wolves", "Missing monster in pack entry missing"),
+        ("wolves", "Mismatched additional monster counts. Counts omitted."),
+    ]

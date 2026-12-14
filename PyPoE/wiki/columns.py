@@ -81,13 +81,21 @@ def lua_column(source: str, target: str, format: Callable[..., object] | None = 
 
 
 def merge_rows(
-    reader: RelationalReader, tables: Mapping[str, ColumnMap], *, required: bool = False
+    reader: RelationalReader | Mapping[str, Iterable[Mapping[str, object]]],
+    tables: Mapping[str, ColumnMap],
+    *,
+    level: str | None = None,
+    required: bool = False,
 ) -> list[dict[str, object]]:
-    """Lua scaling tables share an ordinal level axis and can have different lengths."""
-    rows: list[dict[str, object]] = []
+    """Join scaling tables by client level. Boss rows can start 65 levels earlier."""
+    rows: dict[int, dict[str, object]] = {}
     for name, columns in tables.items():
+        seen = set()
         for index, row in enumerate(reader[name]):
-            if index == len(rows):
-                rows.append({})
-            rows[index].update(project(row, columns, required=required))
-    return rows
+            key = row[level] if level else index
+            if not isinstance(key, int) or key in seen:
+                raise ValueError(f"{name} row {index}: missing or duplicate {level} {key!r}")
+            seen.add(key)
+            fields = rows.setdefault(key, {"level": key} if level else {})
+            fields.update(project(row, columns, required=required))
+    return [rows[k] for k in sorted(rows)]

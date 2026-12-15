@@ -126,7 +126,7 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             app.screen.destination.value = str(target)
             await p.press("enter")
             assert not target.exists()
-            await p.press("ctrl+s")
+            await p.press("down", "enter")
             assert calls[-1][1] and target.read_text() == "draft"
             await p.press("escape", "escape", "escape")
             assert not browser.search.value and browser.search.has_focus
@@ -148,7 +148,11 @@ def test_palette_global_search_and_language_switch(ui):
             await p.press("slash")
             await settle(app, p)
             assert len(app.screen.filtered) == 12
-            await p.press("f4", *"settings", "enter", "down", "enter", "ctrl+s", "escape")
+            await p.press("f4", *"settings", "enter", "down", "enter", "escape")
+            assert app.session.source.language == "French"
+            await p.press(
+                "f4", *"settings", "enter", "down", "enter", "end", "up", "enter", "escape"
+            )
             await settle(app, p)
             assert app.screen.source.language == "German"
             assert "German" in app.session.path.read_text()
@@ -180,7 +184,12 @@ def test_verify_is_immediate_download_requires_confirmation(ui):
             data.field.value = "1.3.0"
             await p.press("enter")
             assert data.mode == "confirm" and not calls
-            await p.press("ctrl+d")
+            await p.press("up", "enter")
+            assert data.mode == "menu" and not calls
+            data.actions.highlighted = data.actions.get_option_index("specific")
+            await p.press("enter")
+            data.field.value = "1.3.0"
+            await p.press("enter", "down", "enter")
             await settle(app, p)
             argv, durable = calls.pop()
             assert durable and argv[:2] == ("build", "download")

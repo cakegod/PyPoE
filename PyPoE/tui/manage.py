@@ -215,15 +215,10 @@ class Manage(ModalScreen[None]):
             self.row_actions.update("Enter Select")
             return
         option = self.actions.highlighted_option
-        if option and option.id == "save":
-            self.row_actions.update("Enter Save changes")
-        elif option and option.id == "cancel":
-            dirty = any(row.id == "save" for row in self.actions.options)
-            self.row_actions.update("Enter Cancel" if dirty else "Enter Back")
-        else:
-            self.row_actions.update(
-                "Enter Toggle" if option and option.id in {"theme", "icons"} else "Enter Open"
-            )
+        verb = {"language": "Change", "theme": "Toggle", "icons": "Change"}.get(
+            option.id if option else None, "Open"
+        )
+        self.row_actions.update(f"Enter {verb}")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
         self.mode = mode

@@ -129,7 +129,7 @@ class RowActions(Static):
         target = self.screen.focused
         if isinstance(target, OptionList) and target.highlighted_option:
             prompt = target.highlighted_option.prompt
-            if isinstance(prompt, CommandLabel) and text.startswith("Enter "):
+            if isinstance(prompt, CommandLabel) and text.partition(" ")[0] == "Enter":
                 return "Enter" if inline else f"Enter {prompt.label}"
         return text
 

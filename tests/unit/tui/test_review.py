@@ -647,3 +647,31 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
             assert isinstance(shell.screen, Pages)
 
     asyncio.run(exercise())
+
+
+def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
+    from PyPoE.tui.review import ReviewScreen
+
+    folder = comparison(shell.session.reports)
+    plan = folder / "plan.jsonl"
+    title = "測試" * 40
+    plan.write_text(plan.read_text().replace("Mod 001", title))
+    screen = ReviewScreen(Review.read(folder), 0, history=True)
+
+    async def exercise():
+        async with shell.run_test(size=(250, 40)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            row = screen.results.render_line(0).text
+            assert screen.results.region.width > 220
+            assert row.index("Enter View diff") < 60 and "Space Mark" in row
+            await pilot.press("down")
+            row = screen.results.render_line(1).text
+            assert title in row and "Enter View diff" in row
+            await pilot.resize_terminal(102, 30)
+            await pilot.pause()
+            rendered = "\n".join(line.text for line in screen._compositor.render_strips())
+            assert rendered.count("測") == rendered.count("試") == 40
+            assert "Enter View diff" in rendered and "Space Mark" in rendered
+
+    asyncio.run(exercise())

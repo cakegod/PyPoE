@@ -736,8 +736,13 @@ class ReviewScreen(Screen[None]):
 
     def update_keys(self) -> None:
         back = "Esc Clear" if self.search.display else "Esc Back"
+        index = self.results.highlighted
+        entry = self.entries[self.start + index] if index is not None and self.entries else None
+        actions = (
+            "Enter View diff" if entry and entry.selectable else "Enter Details" if entry else ""
+        )
         if self.search.has_focus:
-            self.row_actions.update("Enter Open" if self.entries else "")
+            self.row_actions.update(actions)
             self.keys.update(
                 f"↓ Results  Esc Clear  {GLOBAL_KEYS}"
                 if self.entries
@@ -747,12 +752,8 @@ class ReviewScreen(Screen[None]):
             self.row_actions.update("Enter Choose")
             self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
         else:
-            index = self.results.highlighted
-            actions = "Enter Open"
-            if self.selectable and index is not None:
-                entry = self.entries[self.start + index]
-                if entry.selectable:
-                    actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
+            if self.selectable and entry and entry.selectable:
+                actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
             self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")

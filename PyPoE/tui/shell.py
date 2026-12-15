@@ -35,7 +35,7 @@ from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, task_screen, topic_tasks
+from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, task_screen, task_verb, topic_tasks
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
@@ -209,10 +209,16 @@ class Shell(TerminalApp):
         if event.widget in (self.home, self.search):
             self.home_keys()
 
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        if event.option_list is self.home:
+            self.home_keys()
+
     def home_keys(self) -> None:
         if self.search.value:
             move = "↓ Results" if self.search.has_focus else "↑↓ Move"
-            self.row_actions.update("Enter Open")
+            option = self.home.highlighted_option
+            verb = task_verb(option.id or "") if option else "Open"
+            self.row_actions.update(f"Enter {verb}")
             self.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
         elif self.search.has_focus:
             self.row_actions.update("")

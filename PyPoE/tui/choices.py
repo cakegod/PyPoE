@@ -89,9 +89,9 @@ class Choices(Screen):
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
         self.actions = Matches(id="actions", classes="inline-actions", markup=False)
-        yield self.actions
         self.info = Static(id="info", markup=False)
         yield self.info
+        yield self.actions
         self.search = Input(
             placeholder=self.prompt, id="query", select_on_focus=False, max_length=512
         )
@@ -120,7 +120,17 @@ class Choices(Screen):
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         kind = self.choice_kind(key)
-        if key in {"root", "download", "import", "live", "prepare", "recheck", "back", "start"}:
+        if key in {
+            "root",
+            "download",
+            "import",
+            "live",
+            "prepare",
+            "recheck",
+            "back",
+            "start",
+            "file",
+        }:
             return CommandLabel(kind, plain_text(label))
         return navigation_label(kind, plain_text(label))
 
@@ -148,6 +158,17 @@ class Choices(Screen):
     def on_descendant_focus(self) -> None:
         self.update_keys()
 
+    def on_option_list_option_highlighted(self) -> None:
+        self.update_keys()
+
+    def enter_verb(self, key: str) -> str:
+        return {
+            "history": "Resume",
+            "file": "View",
+            "language": "Select",
+            "copies": "Use copy",
+        }.get(self.kind, "Open")
+
     def update_keys(self) -> None:
         if self.actions.disabled:
             self.row_actions.update("")
@@ -159,7 +180,12 @@ class Choices(Screen):
             return
         move = "↓ Results" if self.search.has_focus else "↑↓ Move"
         hint = "" if self.search.display else "  Type to filter"
-        self.row_actions.update("Enter Open")
+        option = self.actions.highlighted_option
+        if option and isinstance(option.prompt, CommandLabel):
+            hint = f"Enter {option.prompt.label}" if self.search.has_focus else "Enter"
+        else:
+            hint = f"Enter {self.enter_verb(option.id or '')}" if option else ""
+        self.row_actions.update(hint)
         self.keys.update(f"{move}{hint}  {back}  {GLOBAL_KEYS}")
 
     def refresh_choices(self) -> None:

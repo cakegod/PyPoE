@@ -46,21 +46,32 @@ preview again to publish: older previews did not check for incomplete drafts.
 
 ### Terminal UI
 
-Open **Wiki → Check artwork**. Enter page titles separated by `|`, a local
-`.wiki` file, a directory of `.wiki` files, a saved unheld JSONL draft batch,
-or a JSON mapping as described below. Select the matching PoE 2 build first.
-**Ctrl+R** confirms a live read and creates a new local preview folder;
-**Ctrl+O** opens an existing folder, including offline. In an article review,
-**Ctrl+G** checks the proposed text of marked articles in the current results,
-or the highlighted change if nothing is marked. The item and gem browsers
-also offer **Check artwork** in their action menus.
+From an article review, choose **Check artwork**. It checks the proposed text
+of marked articles, or just the highlighted change when nothing is marked.
+**Mark all** switches to **Unmark all**; with a filter, the toggle affects
+only the matches. Clear the filter to see all marks. The item and gem browsers
+also offer **Check artwork** for the current draft. You do not need to retype
+its title or create a live page first.
 
-Browse the client PNGs with the arrow keys. **Enter** shows file details,
-source notes and hashes. **Space** marks a missing file. **Ctrl+A** marks or
-clears eligible unambiguous matches, not every file in the folder. **Ctrl+U**
-lists the complete marked set for confirmation, including filtered-out marks.
-The active wiki account must have upload permission. Uploading never edits
-articles, replaces existing files or approves an article review.
+1. Confirm the read-only check. Enable bundle downloads if you need missing
+   client textures. No files are uploaded by checking or marking articles.
+2. Click a filename to preview the client image. **Enter** opens details.
+   **On wiki** means the file exists. **On wiki !** means the image dimensions
+   or pixels differ. Neither can be selected for upload. Recheck old saved
+   previews to compare pixels instead of just file hashes.
+3. For a **Missing** file, click its `[ ]`, choose **Include file**, or press
+   **Space**. Repeat to remove it. **Mark all** and **Unmark all** toggle
+   eligible files in the filtered list. Shared filenames need a manual choice.
+4. Choose **Review upload** to confirm the exact files. If marks are hidden,
+   choose **Show hidden marks** first. An account with upload permission is
+   required. Uploads never edit articles or replace files. Publish article
+   changes separately, after the assets.
+
+For a standalone check, use **Wiki → Check artwork**. Supply page titles
+separated by `|`, a local `.wiki` file, a directory of `.wiki` files, a saved
+unheld JSONL draft batch, or a JSON mapping as described below. Select the
+matching PoE 2 build first. **Open saved** reopens a preview folder offline.
+New previews default to the configured reports directory (`releases/`).
 
 ### Shared files
 
@@ -129,8 +140,11 @@ it cannot force replacement of a conflicting source or an existing file.
 
 Read `plan.json` and inspect `images/`. Only `missing` entries are eligible.
 `present` means the wiki has a file, not that it matches. `--check-existing`
-compares the PNG file SHA-1 for known sources (`identical` or `different`).
-Different compression can change the hash without changing the pixels.
+checks the file SHA-1 for known sources (`identical`). If hashes differ, it
+checks the wiki original against the reported digest and compares dimensions
+and decoded RGBA pixels (`pixel_match` or `pixel_mismatch`). If that comparison
+is unavailable, the file remains `present` and the plan records why. Old
+`different` rows indicate unequal file hashes, not necessarily different pixels.
 `unmapped` means no client source was found for a missing linked file;
 `reserved` and `conflict` block ambiguous names or sources. A shared placeholder
 on an article can require a separate template change; uploading never rewrites links.

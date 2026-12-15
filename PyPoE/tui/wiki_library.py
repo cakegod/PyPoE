@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import topic_kind
+from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
-from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.review import Review, valid_counts
 
 
 def metadata(folder: Path) -> dict:
@@ -24,16 +25,21 @@ def metadata(folder: Path) -> dict:
             record = json.loads(report.read_bytes())
             if isinstance(record, dict):
                 return record
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         pass
     return {}
 
 
-def timestamp(folder: Path, field: str | None) -> str:
+def local_time(field: object) -> datetime | None:
     try:
-        return datetime.fromisoformat(field or "").astimezone().strftime("%Y-%m-%d %H:%M")
+        return datetime.fromisoformat(field).astimezone() if isinstance(field, str) else None
     except (ValueError, TypeError, OverflowError, OSError):
-        return folder.name
+        return None
+
+
+def timestamp(folder: Path, field: str | None) -> str:
+    when = local_time(field)
+    return when.strftime("%Y-%m-%d %H:%M") if when else folder.name
 
 
 def copy_label(path: Path) -> str:
@@ -212,6 +218,7 @@ class WikiCopies(Choices):
 
 
 class History(Choices):
+    DEFAULT_CSS = "History.compact #info { display: none; }"
     kind = "history"
     heading = "Review history"
     prompt = "Filter by topic, version or date"
@@ -233,7 +240,9 @@ class History(Choices):
         self.files.clear()
         self.kinds: dict[str, str] = {}
         self.rows = []
-        for report in sorted(self.root.glob("*/*/report.json"), reverse=True):
+        self.labels: dict[str, NavigationLabel] = {}
+        runs = []
+        for report in self.root.glob("*/*/report.json"):
             folder = report.parent
             if folder.is_symlink() or folder.parent.is_symlink():
                 continue
@@ -252,27 +261,43 @@ class History(Choices):
                 or not all(isinstance(t, str) for t in topics)
             ):
                 continue
-            when = timestamp(folder, record.get("finished"))
+            finished = local_time(record.get("finished"))
+            when = finished.strftime("%Y-%m-%d %H:%M:%S") if finished else folder.name
             source = "offline" if "snapshot" in record else "live"
             label = f"{', '.join(topics)} · {build} · {when} · {source}"
-            if not record.get("completed"):
+            if record.get("completed") is not True or not valid_counts(record.get("counts")):
                 label += " · incomplete"
             kind = next(
                 (topic_kind(k) for k, v in TOPICS.items() if topics == [v] and k != "todo"),
                 self.kind,
             )
+            runs.append((finished.timestamp() if finished else float("-inf"), folder, label, kind))
+        duplicates = Counter(label for _, _, label, _ in runs)
+        for _, folder, label, kind in sorted(runs, reverse=True):
+            if duplicates[label] > 1:
+                label += f" · {folder.name}"
             self.add(folder, None, label, kind)
-            for path in sorted(folder.glob("reviewed*.jsonl"), reverse=True):
-                if path.is_file() and not path.is_symlink():
-                    suffix = path.stem.removeprefix("reviewed").strip("-") or "1"
-                    self.add(folder, path, f"Saved review {suffix} · {label}", kind)
+            saved = []
+            for path in folder.glob("reviewed*.jsonl"):
+                suffix = "1" if path.stem == "reviewed" else path.stem.removeprefix("reviewed-")
+                if suffix.isdecimal() and path.is_file() and not path.is_symlink():
+                    saved.append((int(suffix), path))
+            for number, path in sorted(saved, reverse=True):
+                self.add(folder, path, f"Saved review {number} · {label}", kind)
         self.refresh_choices()
+
+    def choice_label(self, key: str, label: str) -> NavigationLabel:
+        # Keep options fresh for event identity but don't restyle thousands
+        # of unchanged labels on every keystroke. A rescan clears this cache.
+        if key not in self.labels:
+            self.labels[key] = super().choice_label(key, label)
+        return self.labels[key]
 
     def choice_kind(self, key: str) -> str:
         return self.kinds.get(key, super().choice_kind(key))
 
     def add(self, folder: Path, path: Path | None, label: str, kind: str) -> None:
-        key = str(len(self.files))
+        key = str((path or folder).relative_to(self.root))
         self.files[key] = folder, path
         self.kinds[key] = kind
         self.rows.append((key, label, "comparison" if path is None else "selection"))

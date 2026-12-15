@@ -11,8 +11,19 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar
+from PyPoE.tui.feedback import KeyBar, usable
 from PyPoE.tui.icons import icon
+
+
+class Document(VerticalScroll):
+    """Keep the end of a readout visible when its lines reflow."""
+
+    def action_scroll_end(self) -> None:
+        self.anchor()
+
+    def scroll_home(self, **kwargs) -> None:
+        self.anchor(False)
+        super().scroll_home(**kwargs)
 
 
 class Matches(OptionList):
@@ -64,11 +75,16 @@ class Matches(OptionList):
     def on_resize(self) -> None:
         self.call_after_refresh(self.scroll_to_highlight)
 
-    def action_select(self) -> None:
+    def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
+        if not usable(self.app.size) or not self.scrollable_content_region:
+            return False
         previous = self.scroll_offset
         self.scroll_to_highlight()
-        if self.scroll_offset == previous and self.scrollable_content_region:
+        return self.scroll_offset == previous
+
+    def action_select(self) -> None:
+        if self.reveal_highlight():
             super().action_select()
 
     def restore(self, key: str | None) -> None:
@@ -86,6 +102,19 @@ class TerminalApp(App[None]):
     VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
 
     async def on_event(self, event: events.Event) -> None:
+        if isinstance(event, events.Resize):
+            small = not usable(event.size)
+            for screen in self.screen_stack:
+                for bar in screen.query(KeyBar):
+                    bar.set_class(small, "too-small")
+                if small:
+                    for choices in screen.query(Confirmation):
+                        if choices.option_count:
+                            choices.highlighted = 0
+        elif isinstance(event, (events.InputEvent, events.Paste)) and not usable(self.size):
+            if not isinstance(event, events.Key) or event.key not in {"escape", "ctrl+q"}:
+                return
+
         # Route input before Textual queues it on the list. With buffered keys,
         # waiting for the first character to bubble can lose spaces or select
         # the previous row when the final Enter is already in the queue.
@@ -133,7 +162,7 @@ class Confirm(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.title_text, "warning")
         self.actions = Confirmation(markup=False)
-        self.actions.details = VerticalScroll(
+        self.actions.details = Document(
             Static(self.message, markup=False), id="messages", can_focus=False
         )
         yield self.actions.details

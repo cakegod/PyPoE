@@ -384,8 +384,13 @@ class Shell(TerminalApp):
             self.write_task = None
 
     async def action_quit(self) -> None:
-        if not self.write_task:
-            await super().action_quit()
+        if self.write_task:
+            return
+        for screen in reversed(self.screen_stack):
+            guard = getattr(screen, "guard_quit", None)
+            if guard and guard():
+                return
+        await super().action_quit()
 
     async def on_unmount(self) -> None:
         if self.gems:

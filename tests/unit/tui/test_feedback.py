@@ -447,3 +447,57 @@ def test_source_and_menu_titles_fit_across_resizes(tmp_path):
             assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
 
     asyncio.run(exercise())
+
+
+def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
+    from textual.events import Paste
+
+    from PyPoE.tui.controls import Confirm
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press(*"game")
+            await pilot.resize_terminal(12, 8)
+            await pilot.pause()
+            assert "Resize" in screen_text(app)
+            app.post_message(Paste("settings"))
+            await pilot.press("down", "enter", "x")
+            assert app.focused is app.search and app.search.value == "game"
+            await pilot.resize_terminal(34, 10)
+            await pilot.pause()
+            assert "Resize" not in screen_text(app)
+            decisions = []
+            dialog = Confirm("Replace", "Existing data", "Replace")
+            await app.push_screen(dialog, decisions.append)
+            await pilot.press("down")
+            assert dialog.actions.highlighted == 1
+            await pilot.resize_terminal(34, 9)
+            await pilot.press("down", "enter")
+            assert not decisions
+            await pilot.resize_terminal(34, 10)
+            await pilot.press("enter")
+            assert decisions == [False]
+
+    asyncio.run(exercise())
+
+
+def test_document_pins_end_through_reflow_until_manual_scroll():
+    from PyPoE.tui.app import Readout
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(34, 10)) as pilot:
+            await app.push_screen(Readout("Guide", "First " + "Long paragraph " * 160 + "Last"))
+            await pilot.press("end")
+            for width in (92, 34):
+                await pilot.resize_terminal(width, 12)
+                await pilot.pause()
+                assert "Last" in screen_text(app)
+            await pilot.press("home")
+            await pilot.pause(0.35)
+            await pilot.resize_terminal(60, 16)
+            await pilot.pause()
+            assert "First" in screen_text(app) and "Last" not in screen_text(app)
+
+    asyncio.run(exercise())

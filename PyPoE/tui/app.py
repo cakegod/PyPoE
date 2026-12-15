@@ -12,14 +12,14 @@ from typing import Literal, NamedTuple, Protocol
 
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, VerticalScroll
+from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.chrome import POE_THEME, ResourceName
-from PyPoE.tui.controls import Matches, TerminalApp
+from PyPoE.tui.controls import Document, Matches, TerminalApp
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
@@ -92,7 +92,7 @@ class Readout(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         yield Static(self._source, id="source", markup=False)
-        yield VerticalScroll(Static(self._text, markup=False), id="messages")
+        yield Document(Static(self._text, markup=False), id="messages")
         yield KeyBar("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
 
 
@@ -179,7 +179,7 @@ class PreviewApp(TerminalApp):
             yield self.matches
             self.body = Static(self.intro, id="body", markup=False)
             self.replay = Static(id="replay", markup=False)
-            self.details = VerticalScroll(self.body, self.replay, id="details", can_focus=False)
+            self.details = Document(self.body, self.replay, id="details", can_focus=False)
             yield self.details
         self.keys = KeyBar(id="keys")
         yield self.keys

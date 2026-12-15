@@ -10,6 +10,7 @@ from time import monotonic
 
 from rich.cells import cell_len
 from textual.content import Content
+from textual.geometry import Size
 from textual.widgets import Static
 
 from PyPoE.support.progress import Progress
@@ -18,13 +19,25 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
 
 
+def usable(size: Size) -> bool:
+    return size.width >= 34 and size.height >= 10
+
+
 class KeyBar(Static):
     """Keep whole key/action pairs; prioritize the primary action and escape."""
 
-    DEFAULT_CSS = "KeyBar { height: auto; max-height: 2; background: $panel; color: $foreground; }"
+    DEFAULT_CSS = """
+    KeyBar { height: auto; max-height: 2; background: $panel; color: $foreground; }
+    KeyBar.too-small { dock: bottom; color: $warning; }
+    """
+
+    def on_mount(self) -> None:
+        self.set_class(not usable(self.app.size), "too-small")
 
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
+        if self.has_class("too-small"):
+            return Content("Resize to 34x10" if width >= 15 else "Resize\n34x10")
         groups = re.split(r" {2,}|\n", str(self.content).strip())
         if len(groups) == 1 and len(groups[0].split()) > 4:
             return Content(groups[0])

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, VerticalScroll
+from textual.containers import Horizontal
 from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.visual import Visual
@@ -24,7 +24,7 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
-from PyPoE.tui.controls import Confirm, Matches
+from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
@@ -94,7 +94,7 @@ class Report(ModalScreen[None]):
         self.title_bar = StatusLine(id="status", markup=False)
         yield self.title_bar
         self.text = Static(markup=False)
-        self.panel = VerticalScroll(self.text, id="messages")
+        self.panel = Document(self.text, id="messages")
         yield self.panel
         yield KeyBar("←→ Page  ↑↓ Scroll  Esc Back", id="keys")
 
@@ -191,7 +191,7 @@ class Browser(Screen[None]):
             yield self.matches
             self.body = Static(markup=False)
             self.picture = None
-            with VerticalScroll(id="details") as self.details:
+            with Document(id="details") as self.details:
                 yield self.body
                 if self.app.image_widget:
                     self.picture = self.app.image_widget(id="published-card")

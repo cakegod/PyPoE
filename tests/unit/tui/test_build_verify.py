@@ -94,7 +94,9 @@ def test_review_selected_tables_then_explicitly_choose_whole_build(
             await pilot.press("shift+tab")
             assert screen.tables.has_focus
             screen.scope.focus()
-            await pilot.press("right", "space", "f5")
+            await pilot.press("right", "space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "Whole build" in str(screen.status.content)
             assert "ItemClasses" not in str(screen.text.content)
             whole = contract.build_verify(game=2, patch="1.2", cache_dir=parent)
@@ -112,17 +114,22 @@ def test_no_defaults_no_network_shares_and_no_silent_widening(form):
 
     async def exercise():
         async with form(runner) as (pilot, screen):
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "game" in str(screen.status.content)
             await _fill(pilot, screen, ".")
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "Choose selected" in str(screen.status.content)
             screen.scope.focus()
-            await pilot.press("space", "f5")
+            await pilot.press("space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "at least one" in str(screen.status.content)
             for value in ("", "Stats\n\nWords", "Stats\n \nWords", "Stats\x1b[2J", "X" * 8193):
                 screen.tables.text = value
-                await pilot.press("f5")
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert screen.form.display and screen.status.has_class("error")
             screen.tables.text = "Words"
             for value in (
@@ -134,12 +141,14 @@ def test_no_defaults_no_network_shares_and_no_silent_widening(form):
                 r"\\host\share",
             ):
                 screen.parent_dir.value = value
-                await pilot.press("f5")
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert screen.form.display and screen.status.has_class("error")
             screen.parent_dir.value = "."
             for value in ("latest", "", "1.2 --force"):
                 screen.patch.value = value
-                await pilot.press("f5")
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert screen.form.display and screen.status.has_class("error")
             assert not runner.calls
 
@@ -154,14 +163,17 @@ def test_input_change_invalidates_review_and_empty_reports_are_not_success(form)
             await _fill(pilot, screen, "cache")
             await pilot.press("right", "space")
             for changed in ("1.3", "2 --force"):
-                await pilot.press("f5")
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 screen.patch.value = changed
                 await pilot.press("enter")
                 assert not runner.calls and screen.form.display and screen.scope.has_focus
                 assert "changed" in str(screen.status.content)
                 screen.patch.value = "1.2"
             for expected in ("empty response", "No conclusion", "no process"):
-                await pilot.press("f5", "enter")
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
+                await pilot.press("enter")
                 assert screen.status.has_class("error") and expected in str(screen.text.content)
                 assert "pypoe build verify --offline" in str(screen.text.content)
                 assert "build download" not in str(screen.text.content)
@@ -187,7 +199,10 @@ def test_cancellation_reaps_the_read_and_ignores_late_results(form, end):
 
         async with form(hold) as (pilot, screen):
             await _fill(pilot, screen, ".")
-            await pilot.press("right", "space", "f5", "enter", "enter")
+            await pilot.press("right", "space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "enter")
             assert len(calls) == 1 and "Esc Cancel" in str(screen.keys.content)
             await pilot.press(end)
             if end == "escape":
@@ -210,7 +225,10 @@ def test_real_incomplete_cli_never_runs_the_repair_hint(form, tmp_path):
     async def exercise():
         async with form(run) as (pilot, screen):
             await _fill(pilot, screen, parent)
-            await pilot.press("right", "space", "f5", "enter")
+            await pilot.press("right", "space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             await pilot.app.workers.wait_for_complete()
             await pilot.pause()
             assert screen.status.content == "Check failed · CLI exit 1"

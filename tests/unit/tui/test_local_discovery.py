@@ -77,7 +77,7 @@ def test_choose_one_qualified_name_then_review_inspect_separately(form, size, tm
             await pilot.press("f", "enter", "tab", "1", ".", "2", "enter")
             assert screen.language.value == "French" and screen.term.has_focus
             screen.term.value = "--force"
-            await pilot.press("f5", "f5")
+            await pilot.press("tab", "enter", "f5")
             assert screen.details.has_focus and not calls
             text = str(screen.text.content)
             assert "Search: '--force'" in text and "Missing translations" in text
@@ -87,9 +87,9 @@ def test_choose_one_qualified_name_then_review_inspect_separately(form, size, tm
             assert calls == [find.argv] and screen.matches.option_count == 2
             assert screen.matches.highlighted == 0
             assert "Warnings" in str(screen.keys.content)
-            await pilot.press("f2")
+            await pilot.press("tab", "enter")
             assert r"Warning: [red]\u001b[2J" in pilot.app.screen._text
-            await pilot.press("escape", "down")
+            await pilot.press("escape", "shift+tab", "down")
             await pilot.resize_terminal(50, 16)
             await pilot.press("enter")
             child = pilot.app.screen
@@ -97,9 +97,12 @@ def test_choose_one_qualified_name_then_review_inspect_separately(form, size, tm
             assert child.term.value == "Arc (Rouge) [R]"
             assert child.directory.value == str(root)
             assert child.patch.value == "1.2" and child.language.value == "French"
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert child.editor.display and "Select Name" in str(child.status.content)
-            await pilot.press("space", "f5")
+            await pilot.press("space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert calls == [find.argv]
             assert "Gem name: 'Arc (Rouge) [R]'" in str(child.text.content)
             await pilot.press("enter", "enter")
@@ -119,26 +122,34 @@ def test_choose_one_qualified_name_then_review_inspect_separately(form, size, tm
 def test_no_ambient_configuration_invalid_or_stale_reviews(form):
     async def exercise():
         async with form("item-find") as (pilot, screen, calls):
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "Choose a language" in str(screen.status.content)
             screen.language.value = "French"
             await pilot.pause()
             assert not screen.status.has_class("error")
             for path in ("", " ", "https://example.invalid", r"\\other\share", "//other/share"):
                 screen.directory.value = path
-                await pilot.press("f5")
+                await pilot.pause()
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert screen.editor.display and screen.status.has_class("error")
             screen.directory.value = "."
             for patch in ("latest", " ", "1.2 --force"):
                 screen.patch.value = patch
-                await pilot.press("f5")
+                await pilot.pause()
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert screen.editor.display and screen.status.has_class("error")
             screen.patch.value = ""
             screen.term.value = "x" * 8200
-            await pilot.press("f5")
+            await pilot.pause()
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "too long" in str(screen.status.content)
             screen.term.value = ""
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             screen.language.value = "English"
             await pilot.press("enter")
             assert screen.editor.display and "changed" in str(screen.status.content)
@@ -161,14 +172,23 @@ def test_item_results_are_names_only_and_no_matches_is_not_an_error(form):
         async with form("item-find", *replies) as (pilot, screen, calls):
             screen.directory.value = "."
             screen.language.value = "English"
-            await pilot.press("f5", "enter")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             assert screen.status.content == "No matches" and not screen.status.has_class("error")
             assert calls == [contract.item_find("", data_dir=".", language="English").argv]
-            await pilot.press("escape", "f5", "enter", "enter")
+            await pilot.press("escape")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "enter")
             assert screen.matches.highlighted_option.prompt == "[red] Urn"
             assert pilot.app.screen is screen and len(calls) == 2
             for error in ("oversized", "oversized", "timed out", "no process"):
-                await pilot.press("escape", "f5", "enter")
+                await pilot.press("escape")
+                await pilot.pause()
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
+                await pilot.press("enter")
                 assert screen.status.has_class("error") and error in str(screen.text.content)
                 assert not screen.matches.option_count
             assert len(calls) == len(replies)
@@ -189,16 +209,23 @@ def test_ambiguous_gem_reports_choices_and_only_explicit_id_is_used(form):
             await pilot.press("space")
             for bad in ("", " ", GEM_ID):
                 screen.term.value = bad
-                await pilot.press("f5")
+                await pilot.pause()
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
                 assert not calls and screen.status.has_class("error")
             screen.term.value = "Arc"
-            await pilot.press("f5", "enter", "enter")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "enter")
             assert "Metadata/First or Metadata/Other" in str(screen.text.content)
             assert GEM_ID not in str(screen.text.content) and len(calls) == 1
-            await pilot.press("escape", "right", "space", "f5")
+            await pilot.press("escape", "right", "space")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert screen.editor.display and "Metadata/" in str(screen.status.content)
             screen.term.value = GEM_ID
-            await pilot.press("f5")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
             assert "Metadata ID" in str(screen.text.content) and len(calls) == 1
             await pilot.press("enter")
             assert (
@@ -260,12 +287,19 @@ def test_late_selection_and_cancelled_reads_do_not_open_an_inspection(form):
         async with form("gem-find", runner=run) as (pilot, screen, calls):
             screen.directory.value = "."
             screen.language.value = "English"
-            await pilot.press("f5", "enter", "enter", "escape")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "enter", "escape")
             assert stopped.is_set() and len(calls) == 1 and not screen.matches.option_count
-            await pilot.press("f5", "enter")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             rows = screen.matches
             stale = rows.OptionSelected(rows, rows.highlighted_option, rows.highlighted)
-            await pilot.press("escape", "f5", "enter")
+            await pilot.press("escape")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             screen.post_message(stale)
             await pilot.pause()
             assert pilot.app.screen is screen and len(calls) == 3 and rows.has_focus
@@ -286,7 +320,9 @@ def test_quit_waits_for_a_running_read(form):
         async with form("item-find", runner=hold) as (pilot, screen, calls):
             screen.directory.value = "."
             screen.language.value = "French"
-            await pilot.press("f5", "enter", "ctrl+q")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "ctrl+q")
         assert stopped.is_set() and len(calls) == 1
 
     asyncio.run(exercise())
@@ -299,7 +335,9 @@ def test_real_cli_does_not_fall_back_from_a_missing_directory(form, tmp_path):
         async with form("gem-find", runner=run_cli) as (pilot, screen, calls):
             screen.directory.value = str(missing)
             screen.language.value = "French"
-            await pilot.press("f5", "enter")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             await pilot.app.workers.wait_for_complete()
             await pilot.pause()
             assert screen.status.has_class("error") and str(missing) in str(screen.text.content)
@@ -319,7 +357,9 @@ def test_literal_spaces_and_escapes_do_not_alias_or_enable_other_controls(form):
         async with form("gem-find", Result(0, raw, b""), *replies) as (pilot, screen, calls):
             screen.directory.value = "."
             screen.language.value = "French"
-            await pilot.press("f5", "enter")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter")
             assert [o.prompt for o in screen.matches.options] == [
                 "Arc bleu",
                 r"Arc\u00a0bleu",
@@ -330,7 +370,11 @@ def test_literal_spaces_and_escapes_do_not_alias_or_enable_other_controls(form):
             assert pilot.app.screen.term.value == names[-1]
             await pilot.press("escape")
             for _ in bad:
-                await pilot.press("escape", "f5", "enter")
+                await pilot.press("escape")
+                await pilot.pause()
+                pilot.app.screen.review_button.press()
+                await pilot.pause()
+                await pilot.press("enter")
                 assert not screen.matches.option_count and screen.status.has_class("error")
             assert len(calls) == 1 + len(bad)
 
@@ -346,7 +390,9 @@ def test_queued_gem_choices_cannot_cross_or_duplicate_a_modal(form):
         async with form("gem-find", Result(0, names, b"")) as (pilot, screen, calls):
             screen.directory.value = "."
             screen.language.value = "French"
-            await pilot.press("f5", "enter", "end")
+            pilot.app.screen.review_button.press()
+            await pilot.pause()
+            await pilot.press("enter", "end")
             rows = screen.matches
             assert rows.highlighted == 74 and rows.has_focus
             depth = len(pilot.app.screen_stack)
@@ -409,6 +455,8 @@ def test_covered_editor_cannot_review_or_dispatch_a_read(form):
                 await screen.action_back()
                 await pilot.pause()
                 assert pilot.app.screen is overlay and screen._phase == phase and not calls
-                await pilot.press("escape", "f5")
+                await pilot.press("escape")
+                if phase == "edit":
+                    await pilot.press("shift+tab", "enter")
 
     asyncio.run(exercise())

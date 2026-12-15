@@ -39,7 +39,6 @@ class BuildVerify(ReadForm[BuildVerification]):
     cancelled_message = "Check cancelled. No conclusion."
     AUTO_FOCUS = "#verify-game"
     BINDINGS = [
-        ("f5", "review", "Review"),
         ("enter", "verify", "Verify"),
         ("escape", "back", "Back"),
     ]

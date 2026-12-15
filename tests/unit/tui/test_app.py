@@ -241,14 +241,18 @@ def test_stderr_is_readable_and_restored_without_rerunning(new_app, size):
                     await pilot.press("enter")
                 elif app.details.has_focus:
                     await pilot.press("escape")
-                assert "F2" in app.export_screenshot()
-                await pilot.press("f2")
+                assert "Actions" in app.export_screenshot()
+                await pilot.press(
+                    *(() if app.details.has_focus else ("tab",)), "enter", *"diag", "enter"
+                )
                 assert marker not in app.export_screenshot()
                 await pilot.press("end")
                 await pilot.wait_for_scheduled_animations()
                 assert marker in app.export_screenshot()
                 await pilot.press("escape")
                 assert app.matches.highlighted == 1
+                if app.task_hint.has_focus:
+                    await pilot.press("shift+tab")
                 assert (app.details if marker == "DraftSentinel" else app.matches).has_focus
             assert runner.calls == [("find-test", ""), ("draft-test", "Last")]
 

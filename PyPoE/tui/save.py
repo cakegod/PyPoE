@@ -45,7 +45,7 @@ class SaveNew(ModalScreen[None]):
     """The input, review and result live above an unchanged preview."""
 
     AUTO_FOCUS = "#destination"
-    BINDINGS = [("escape", "back", "Back"), ("ctrl+s", "confirm", "Create file")]
+    BINDINGS = [("escape", "back", "Back")]
 
     def __init__(self, spec: SaveSpec, start: Callable[[Path], None]) -> None:
         super().__init__()

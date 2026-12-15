@@ -82,7 +82,7 @@ def _names(data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprin
 
 class Readout(ModalScreen[None]):
     AUTO_FOCUS = "#messages"
-    BINDINGS = [("escape,f2,f3", "dismiss", "Back")]
+    BINDINGS = [("escape", "dismiss", "Back")]
 
     def __init__(self, source: str, text: str) -> None:
         super().__init__()
@@ -112,9 +112,6 @@ class PreviewApp(App[None]):
     AUTO_FOCUS = "#query"
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("f2", "diagnostics", "Diagnostics"),
-        ("ctrl+s", "save_new", "Save new"),
-        ("f4", "all_tasks", "All tasks"),
         ("enter", "actions", "Actions"),
     ]
     CSS = """
@@ -254,7 +251,7 @@ class PreviewApp(App[None]):
         rows = []
         option = self._current_option()
         if option and self._save_spec(str(option.prompt)):
-            rows.append(("save", "Save new local file…", "export"))
+            rows.append(("save", "Save as…", "export"))
         if self._stderr:
             rows.append(("diagnostics", "Diagnostics", "warnings"))
         if self.has_source:
@@ -340,7 +337,7 @@ class PreviewApp(App[None]):
         if stderr:
             source = self.kind.lower() if preview else "search"
             first_line = stderr.partition("\n")[0]
-            self.diagnostics.update(f"F2 Show {source} stderr: {first_line}")
+            self.diagnostics.update(f"Actions → Diagnostics · {source}: {first_line}")
         self.body.update(text)
         self.replay.update("")
         self.details.scroll_home(animate=False)

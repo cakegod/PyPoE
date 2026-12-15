@@ -87,14 +87,14 @@ def test_real_child_collision_retries_same_source_without_saving_preview(
             assert app.details.has_focus and "Actions" in app.export_screenshot()
             preview, replay = app.body.content, app.replay.content
             assert "[Preview truncated]" in str(preview)
-            await pilot.press("ctrl+s")
+            await pilot.press("enter", "enter")
             dialog = app.screen
             dialog.destination.value = occupied.name
             await pilot.press("enter")
             assert str(occupied) in str(dialog.text.content) and name in str(dialog.text.content)
             assert "database" in app.export_screenshot()
             assert len(calls) == 2 and not occupied.exists()
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             if app._saving:
                 await app._saving
             await pilot.pause()
@@ -108,7 +108,7 @@ def test_real_child_collision_retries_same_source_without_saving_preview(
             assert not target.parent.exists()
             row["flavour_text"] += "FreshTail"
             refresh()
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             if app._saving:
                 await app._saving
             await pilot.pause()
@@ -168,13 +168,13 @@ def test_confirmation_is_exclusive_and_normal_quit_waits_for_the_result(view, tm
 
     async def exercise():
         async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.press("ctrl+s", "enter", "down", "ctrl+s", "enter", "ctrl+s")
+            await pilot.press("ctrl+s", "enter", "down", "ctrl+s", "enter", "enter", "enter")
             dialog = app.screen
             assert dialog.destination.has_focus and len(calls) == 2
             dialog.destination.value = str(target)
             await pilot.press("ctrl+s", "enter", "escape")
             assert dialog.destination.has_focus and not target.exists() and len(calls) == 2
-            await pilot.press("enter", "ctrl+s", "ctrl+s", "escape", "ctrl+q")
+            await pilot.press("enter", "ctrl+s", "down", "enter", "escape", "ctrl+q")
             await pilot.resize_terminal(40, 12)
             assert app.screen is dialog and "wait" in app.export_screenshot()
             assert len(calls) == 3 and not target.exists()
@@ -205,7 +205,7 @@ def test_editing_path_or_changing_selection_invalidates_confirmation(view, tmp_p
 
     async def exercise():
         async with app.run_test(size=(50, 16)) as pilot:
-            await pilot.press("q", "enter", "enter", "ctrl+s")
+            await pilot.press("q", "enter", "enter", "enter", "enter")
             dialog = app.screen
             for value in ("", "-", "https://example.invalid/path", "//host/share", "dir/", "dir/."):
                 dialog.destination.value = value
@@ -214,13 +214,13 @@ def test_editing_path_or_changing_selection_invalidates_confirmation(view, tmp_p
             dialog.destination.value = app.search_box.value
             await pilot.press("enter")
             dialog.destination.value = str(tmp_path / "changed")
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             assert dialog.destination.has_focus and "destination changed" in str(
                 dialog.text.content
             )
             await pilot.press("enter")
             app.matches.highlighted = 1
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             assert dialog.destination.has_focus and "selection changed" in str(dialog.text.content)
             assert len(calls) == 2 and not list(tmp_path.iterdir())
 
@@ -243,11 +243,11 @@ def test_interrupted_or_unverified_save_keeps_an_editable_path(view, tmp_path):
 
     async def exercise():
         async with app.run_test(size=(50, 16)) as pilot:
-            await pilot.press("enter", "enter", "ctrl+s")
+            await pilot.press("enter", "enter", "enter", "enter")
             dialog = app.screen
             dialog.destination.value = str(target)
             for _ in range(2):
-                await pilot.press("enter", "ctrl+s")
+                await pilot.press("enter", "down", "enter")
                 assert dialog.destination.has_focus and dialog.destination.value == str(target)
                 assert dialog.status.has_class("error")
                 assert "saved" not in app.export_screenshot()
@@ -277,9 +277,9 @@ def test_teardown_does_not_cancel_an_inflight_save(view, tmp_path):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("enter", "enter", "ctrl+s")
+            await pilot.press("enter", "enter", "enter", "enter")
             app.screen.destination.value = str(target)
-            await pilot.press("enter", "ctrl+s")
+            await pilot.press("enter", "down", "enter")
             assert started.is_set() and not release.is_set()
         assert target.read_bytes() == b"finished" and app._saving is None
 
@@ -327,11 +327,11 @@ def test_table_save_refuses_source_shadow_and_late_collision_then_exports_fresh_
                 await pilot.press("enter")
                 await app.workers.wait_for_complete()
                 await pilot.pause()
-            await pilot.press("right", "f3")
+            await pilot.press("right", "enter", *"source", "enter")
             details = app.export_screenshot()
             assert "French" in details and "English" in details
             assert "Resolved" in details and "Selected" in details
-            await pilot.press("escape", "ctrl+s")
+            await pilot.press("escape", "enter", "enter")
             dialog = app.screen
             assert isinstance(dialog, SaveNew)
             preview = app.body.content, app.replay.content
@@ -353,7 +353,7 @@ def test_table_save_refuses_source_shadow_and_late_collision_then_exports_fresh_
             assert f"Selected path: {alias}" in str(dialog.text.content)
             alias.unlink()
             alias.symlink_to(other, target_is_directory=True)
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             assert "directory changed" in str(dialog.text.content)
             assert dialog.destination.has_focus and dialog.destination.value == wrong.name
             assert not wrong.exists() and len(calls) == 2

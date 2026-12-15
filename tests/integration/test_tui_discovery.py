@@ -77,7 +77,7 @@ def test_public_forms_preserve_french_selectors_and_do_not_attest_a_layout(poe2_
             form.language.value = "French"
             form.patch.value = patch
             form.term.value = "Gemme"
-            await pilot.press("f5")
+            await pilot.press("shift+tab", "enter")
             review = str(form.text.content)
             assert "Requested schema: " + patch in review and "Build not verified." in review
             assert shlex.split(review.splitlines()[-1]) == ["pypoe", *find.argv]
@@ -97,7 +97,7 @@ def test_public_forms_preserve_french_selectors_and_do_not_attest_a_layout(poe2_
                 child = app.screen
                 assert isinstance(child, LocalDiscovery) and child is not form
                 assert child.term.value == name
-                await pilot.press("space", "f5")
+                await pilot.press("space", "tab", "enter")
                 request = contract.gem_inspect(name, **options)
                 assert shlex.split(str(child.text.content).splitlines()[-1]) == [
                     "pypoe",
@@ -118,7 +118,7 @@ def test_public_forms_preserve_french_selectors_and_do_not_attest_a_layout(poe2_
                 json.dumps({"patch": "0.0.0", "files": {}, "tables": {}})
             )
             conflict = snapshot()
-            await pilot.press("f5", "enter")
+            await pilot.press("enter", "enter")
             await settle(pilot)
             assert form.status.has_class("error") and "cache contains 0.0.0" in str(
                 form.text.content

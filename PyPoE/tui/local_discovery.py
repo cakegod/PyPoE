@@ -68,7 +68,7 @@ def _inspect(
 
     if len(data) > limit:
         raise ValueError(
-            f"Over the {limit // 1024} KiB limit. No partial report shown. F2 for CLI."
+            f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
         )
     try:
         text = data.decode()
@@ -108,7 +108,7 @@ def _inspect(
         f"{item}\nCLI patch: {patch} · Requested language: {request.language}\n"
         "CLI SHA-256 digests do not verify the build.\n"
         f"Index: {hashes[0]}\nSource: {hashes[1]}\n\n"
-        f"JSON preview · F2 for the command\n{_literal(data)}"
+        f"JSON preview · see Source for the command\n{_literal(data)}"
     )
 
 
@@ -120,9 +120,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
     cancelled_message = "Read cancelled. No result."
     AUTO_FOCUS = "#local-directory"
     BINDINGS = [
-        ("f5", "review", "Review"),
         ("enter", "read", "Run"),
-        ("f2", "source", "Source"),
         ("escape", "back", "Back"),
     ]
     DEFAULT_CSS = """
@@ -215,10 +213,6 @@ class LocalDiscovery(ReadForm[LocalRead]):
             event.stop()
             self.action_source()
 
-    def _edit(self, message: str = "", *, error: bool = False) -> None:
-        self.source_button.display = False
-        super()._edit(message, error=error)
-
     def on_mount(self) -> None:
         if self._prefill:
             self.selector.focus()
@@ -268,6 +262,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
         return request
 
     def _edit(self, message: str = "", *, error: bool = False) -> None:
+        self.source_button.display = False
         self._gem_id = None
         self._review_text = ""
         self._stderr = ""
@@ -323,7 +318,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
             keys = "↑↓ Scroll  Tab Warnings  Esc Edit"
         try:
             if isinstance(job.error, TimeoutError):
-                raise ValueError("Read timed out. F2 shows the command to retry in a terminal.")
+                raise ValueError("Read timed out. Source shows the command to retry in a terminal.")
             if job.error:
                 raise ValueError(_literal(str(job.error).encode(errors="replace"))) from job.error
             if job.is_cancelled or result is None:

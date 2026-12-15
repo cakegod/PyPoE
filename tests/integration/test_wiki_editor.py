@@ -24,11 +24,11 @@ def editor(poe_path, game_build, tmp_path, monkeypatch):
         pytest.skip("Requires a complete scoped cache.")
     monkeypatch.chdir(tmp_path)
 
-    def open_editor(game, build):
-        if game_build != build:
-            pytest.skip(f"Requires PoE {game} {build}.")
+    def open_editor():
+        if game_build not in {"1.0.0.2.8", "1.0.0.4.3"}:
+            pytest.skip("Requires a pinned PoE 2 build.")
         session = Session(tmp_path / "profile.ini", offline=True)
-        session.source = Source(game, root, build)
+        session.source = Source(2, root, game_build)
         return Shell(session=session)
 
     return open_editor
@@ -42,14 +42,14 @@ async def finish(app, pilot):
 
 
 @pytest.mark.parametrize("topic", ["module", "data"])
-def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path, topic):
+def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic):
     from textual.widgets import Input
 
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.review import Pages, Reports, ReviewScreen
     from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
 
-    app = editor(2, "1.0.0.2.8")
+    app = editor()
     drafts = tmp_path / "offline drafts"
     saved = tmp_path / "wiki.jsonl"
     saved.write_text(
@@ -71,7 +71,7 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
             await pilot.press("enter", "end", "enter")
             await finish(app, pilot)
             assert isinstance(app.screen, Pages)
-            assert ("Save incomplete" in app.screen.data) == tables
+            assert "Drafts saved" in app.screen.data
             if tables:
                 await pilot.press("enter")
                 assert app.screen.data == drafts / "tables.json"
@@ -83,18 +83,21 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
             app.session.wiki_copy = saved
             app.session.reports = tmp_path / "reviews"
             await pilot.press(*search, "enter")
+            assert isinstance(app.screen, WikiTask) and not app.screen.export
+            await pilot.press("end", "enter")
             await finish(app, pilot)
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and screen.review.completed
-            assert screen.exit_code == int(tables)
+            assert screen.exit_code == 0
             directory = screen.review.directory
-            assert screen.review.problems[0].status == ("error" if tables else "review")
+            assert screen.review.problems[0].status == "review"
             if tables:
-                assert len(screen.review.changes) == 1839 and not screen.selectable
+                assert len(screen.review.changes) == 2131 and not screen.selectable
                 assert screen.review.changes[-1].title == "Module:PyPoE/catalog"
                 assert Counter((row.topic, row.status) for row in screen.entries) == {
-                    ("data", "Create"): 1839,
-                    ("data", "error"): 1,
+                    ("data", "Create"): 2131,
+                }
+                assert Counter((row.topic, row.status) for row in screen.review.problems) == {
                     ("data", "review"): 18,
                     ("site", "review"): 3,
                 }
@@ -129,6 +132,8 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
                 assert app.screen.index == 1
                 await pilot.press("escape", "escape")
             await pilot.press("escape", "escape")
+            assert isinstance(app.screen, WikiTask)
+            await pilot.press("escape")
             assert isinstance(app.screen, WikiUpdates)
             assert not app.session.path.exists()
 

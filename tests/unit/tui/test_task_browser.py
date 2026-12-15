@@ -93,7 +93,7 @@ def test_keyboard_browsing_returns_one_view_request_only(browser, size):
 def test_refine_empty_result_resize_and_back_preserve_the_task(browser):
     async def exercise():
         async with browser() as (ui, pilot, screen, state, outcomes):
-            await pilot.press("enter", "end")
+            await pilot.press("down", "end")
             assert state.highlighted == ui.TaskChoice("config-unset", "reset")
             for size in ((40, 12), (80, 24), (50, 16)):
                 await pilot.resize_terminal(*size)
@@ -114,7 +114,7 @@ def test_refine_empty_result_resize_and_back_preserve_the_task(browser):
             screen.search.value = ""
             await pilot.pause()
             assert screen.rows.highlighted_option.id == "config-unset"
-            await pilot.press("enter", "enter")
+            await pilot.press("enter")
             await pilot.resize_terminal(80, 24)
             await pilot.press("escape")
             assert screen.rows.has_focus and screen.rows.highlighted_option.id == "config-unset"
@@ -212,12 +212,12 @@ def test_stale_selection_replacement_and_revocation_never_dispatch(browser):
     async def exercise():
         offers = {TaskChoice("unique-find", "bundled"), TaskChoice("table-find", "schema")}
         async with browser(offers=offers) as (_, pilot, screen, state, outcomes):
-            await pilot.press("enter")
+            await pilot.press("down")
             stale_task = selection(screen.rows)
             await pilot.press("enter")
             stale_mode = selection(screen.modes)
             await pilot.press("escape", "slash", *"table")
-            await pilot.press("enter")
+            await pilot.press("down")
             screen.post_message(stale_task)
             await pilot.pause()
             assert screen.rows.has_focus

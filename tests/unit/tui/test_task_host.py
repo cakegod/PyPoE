@@ -79,10 +79,10 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             for size in ((80, 24), (50, 16), (40, 12)):
                 await pilot.resize_terminal(*size)
                 await pilot.pause()
-                assert "F4 All tasks" in _visible(app) and not app.details.max_scroll_y
+                assert "Actions…" in _visible(app) and not app.details.max_scroll_y
                 if not table:
                     assert "pypoe tui table --help" in _visible(app)
-            await pilot.press("q", "f4")
+            await pilot.press("q", "tab", "enter", *"tasks", "enter")
             picker = app.screen
             assert isinstance(picker, browser.TaskBrowser)
             assert app._task_views.keys() == tasks | {
@@ -97,13 +97,13 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             assert app.screen is picker
             picker.search.value = "unique find" if table else "table find"
             await pilot.pause()
-            await pilot.press("enter", "enter", "enter")
+            await pilot.press("enter", "enter")
             assert "No view in this session" in str(picker.note.content)
             assert app.screen is picker and not calls
             await pilot.press("escape", "slash")
             picker.search.value = "table" if table else "unique"
             await pilot.pause()
-            await pilot.press("enter", "down", "enter", "enter")
+            await pilot.press("down", "down", "enter", "enter")
             assert app.screen is host and app.search_box.has_focus and app.search_box.value == "q"
             assert not calls
 
@@ -114,7 +114,7 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             assert app.screen.search.value == ("table" if table else "unique")
             assert app.screen.rows.highlighted_option.id == app.preview_mode.task_id
             app.post_message(old)
-            await pilot.press("enter", "enter", "enter")
+            await pilot.press("enter", "enter")
             assert app.matches.has_focus and app.matches.highlighted == 1
             assert calls == expected[:1]
             await pilot.press("enter", "right")
@@ -127,10 +127,10 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("escape")
             assert app.details.has_focus and "Chosen" in _visible(app)
             await pilot.press(
-                "f4", *("table" if table else "unique"), "enter", "home", "enter", "enter"
+                "f4", *("table" if table else "unique"), "down", "home", "enter", "enter"
             )
             assert app.search_box.has_focus and app.search_box.value == "q"
-            await pilot.press("f4", "enter", "down", "enter", "enter")
+            await pilot.press("f4", "down", "down", "enter", "enter")
             assert app.details.has_focus and app.matches.highlighted == 1
             assert (app.body.content, app.replay.content, app.status.content) == original
             assert calls == expected
@@ -147,7 +147,7 @@ def test_revoked_or_late_task_callback_cannot_steal_a_new_picker(ui):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("f4", "enter", "enter")
+            await pilot.press("f4", "enter")
             old = app.screen
             assert app._task_state.highlighted == choice
             del app._task_views[choice]
@@ -159,7 +159,7 @@ def test_revoked_or_late_task_callback_cannot_steal_a_new_picker(ui):
             current = app.screen
             app._open_task(old, choice)
             assert app._picker is current and not opened
-            await pilot.press("enter", "enter", "enter")
+            await pilot.press("enter", "enter")
             assert opened == [choice]
             app._open_task(current, choice)
             assert opened == [choice]
@@ -199,7 +199,7 @@ def test_tasks_never_cover_a_job_readout_or_save_review(ui, tmp_path):
                 await pilot.press("f4")
                 assert app.screen is readout
                 await pilot.press("escape")
-            await pilot.press("ctrl+s")
+            await pilot.press("enter", "enter")
             dialog = app.screen
             await pilot.press("f4")
             assert app.screen is dialog and dialog.destination.has_focus
@@ -263,7 +263,7 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
             await pilot.press("f4")
             app.screen.search.value = "build verify"
             await pilot.pause()
-            await pilot.press("enter", "enter", "enter")
+            await pilot.press("enter", "enter")
             form = app.screen
             assert isinstance(form, BuildVerify) and form.game.has_focus
             assert not (form.game.value or form.patch.value or form.parent_dir.value)
@@ -319,7 +319,7 @@ def test_direct_discovery_never_inherits_a_table_or_runs_on_open(ui, tmp_path, r
             picker = app.screen
             picker.search.value = route
             await pilot.pause()
-            await pilot.press("enter", "enter", "enter")
+            await pilot.press("enter", "enter")
             screen = app.screen
             assert isinstance(screen, LocalDiscovery) and screen.directory.has_focus
             assert not screen.directory.value and not isinstance(screen.language.value, str)

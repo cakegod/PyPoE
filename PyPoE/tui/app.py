@@ -14,7 +14,7 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Input, OptionList, Static
+from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
@@ -106,6 +106,7 @@ class PreviewApp(App[None]):
     find_mode: TaskChoice
     preview_mode: TaskChoice
     max_matches = 1024
+    has_source = False
 
     ENABLE_COMMAND_PALETTE = False
     AUTO_FOCUS = "#query"
@@ -114,6 +115,7 @@ class PreviewApp(App[None]):
         ("f2", "diagnostics", "Diagnostics"),
         ("ctrl+s", "save_new", "Save new"),
         ("f4", "all_tasks", "All tasks"),
+        ("enter", "actions", "Actions"),
     ]
     CSS = """
     #toolbar { height: auto; background: $primary-background; }
@@ -166,7 +168,7 @@ class PreviewApp(App[None]):
     def compose(self) -> ComposeResult:
         with Horizontal(id="toolbar"):
             yield Static(self.heading, id="source", markup=False)
-            self.task_hint = Static("F4 All tasks", id="tasks-key")
+            self.task_hint = Button("Actions…", id="tasks-key", compact=True)
             yield self.task_hint
         self.search_box = Input(placeholder="Name or part of a name", id="query")
         yield self.search_box
@@ -210,12 +212,14 @@ class PreviewApp(App[None]):
         self.task_hint.display = self._job is None
         if self._job:
             hint = "Esc Cancel"
+        elif self.task_hint.has_focus:
+            hint = "Enter Actions"
         elif self.matches.has_focus:
             hint = "↑↓ Move  Enter Preview  Esc Back"
         elif self.details.has_focus:
             hint = self._preview_keys() if self.replay.content else "↑↓ Scroll  Esc Back"
         else:
-            hint = "Enter Search"
+            hint = "Enter Search  Tab Actions"
         self.keys.update(f"{hint}  Ctrl+Q Quit")
 
     def _preview_keys(self) -> str:
@@ -229,6 +233,50 @@ class PreviewApp(App[None]):
             and self._saving is None
             and self._picker is None
         )
+
+    @property
+    def write_task(self) -> asyncio.Task[None] | None:
+        return self._saving
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button is self.task_hint:
+            self.show_actions()
+
+    def action_actions(self) -> None:
+        if self.details.has_focus:
+            self.show_actions()
+
+    def show_actions(self) -> None:
+        from PyPoE.tui.choices import ActionMenu
+
+        if not self._host_ready():
+            return
+        rows = []
+        option = self._current_option()
+        if option and self._save_spec(str(option.prompt)):
+            rows.append(("save", "Save new local file…", "export"))
+        if self._stderr:
+            rows.append(("diagnostics", "Diagnostics", "warnings"))
+        if self.has_source:
+            rows.append(("source", "Table source", ""))
+        rows.append(("tasks", "All tasks", ""))
+        self.push_screen(ActionMenu("Actions", rows), self.choose_action)
+
+    def choose_action(self, action: str | None) -> None:
+        if not self._host_ready():
+            return
+        if action == "save":
+            self.screen.set_focus(self.details)
+            self.action_save_new()
+        elif action == "diagnostics":
+            self.action_diagnostics()
+        elif action == "source":
+            self.action_source()
+        elif action == "tasks":
+            self.action_all_tasks()
+
+    def action_source(self) -> None:
+        """Overridden by previews with a local source."""
 
     def action_all_tasks(self) -> None:
         if self._host_ready():
@@ -502,11 +550,11 @@ class UniqueApp(PreviewApp):
     heading = "PoE 2 uniques · Included unique item database"
     prompt = "Preview a wiki draft"
     intro = (
-        "Enter part of a name, like hail, or leave blank for all."
-        "\nPreview a draft. Saving is optional. No publishing."
+        "Type a name or leave blank for all."
+        "\nPreview only. No wiki edits."
         "\n\nLocal tables: pypoe tui table --help"
     )
-    pick = "Preview a draft without saving it. Ctrl+S in the preview starts Save new."
+    pick = "Preview a draft without saving it. Enter in the preview opens Actions."
     kind = "Draft"
 
     def __init__(self, commands: UniqueCommands, runner: Runner = run_cli) -> None:
@@ -518,7 +566,7 @@ class UniqueApp(PreviewApp):
         return f"Draft: {name}", _literal(data)
 
     def _preview_keys(self) -> str:
-        return "↑↓ Scroll  End Commands\nCtrl+S Save new  Esc Back"
+        return "↑↓ Scroll  Enter Actions  Esc Back"
 
     def _save_spec(self, name: str) -> SaveSpec:
         return SaveSpec(

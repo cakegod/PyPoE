@@ -8,6 +8,7 @@ import sys
 import time
 import warnings
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from PyPoE.cli.arguments import file_or_stdout
@@ -269,12 +270,13 @@ def update(args: argparse.Namespace) -> int:
     if getattr(args, "assets_dir", None):
         from PyPoE.cli.commands.wiki_assets import stage_assets
 
+        proposed = {edit.page_id: edit.after for edit in edits}
         stage_assets(
             api,
             root,
             patch,
             args.assets_dir,
-            snapshots,
+            [replace(p, text=proposed.get(p.page_id, p.text)) for p in snapshots],
             allow_download=args.allow_download,
             check_existing=args.check_existing,
         )

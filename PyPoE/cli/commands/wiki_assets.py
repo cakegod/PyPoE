@@ -7,6 +7,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from io import BytesIO
+from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -38,8 +39,34 @@ def _mapping(path: Path) -> list[Artwork]:
     return [Artwork(name, source, "explicit") for name, source in pairs]
 
 
-def _drafts(paths):
+def _batch(file: Path, patch: PatchVersion):
+    count = 0
+    with file.open(encoding="utf-8") as stream:
+        for count, line in enumerate(stream, 1):
+            row = json.loads(line)
+            if (
+                not isinstance(row, dict)
+                or row.get("build") != patch.value
+                or row.get("status") != "unheld"
+                or row.get("hold")
+                or row.get("match_only")
+                or not all(
+                    isinstance(row.get(k), str) and row[k].strip() for k in ("title", "text")
+                )
+            ):
+                raise ValueError(
+                    f"{file}:{count}: expected an unheld draft for build {patch.value}"
+                )
+            yield f"{file}:{count} ({row['title']})", row["text"]
+    if not count:
+        raise ValueError(f"Empty draft batch: {file}")
+
+
+def _drafts(paths, patch):
     for path in paths:
+        if path.is_file() and path.suffix == ".jsonl":
+            yield from _batch(path, patch)
+            continue
         files = sorted(path.rglob("*.wiki")) if path.is_dir() else [path]
         if not files:
             raise ValueError(f"No .wiki drafts in {path}")
@@ -149,7 +176,13 @@ def stage_assets(
         )
         texts = [(p.title, p.text) for p in pages]
         files, issues = _stage(
-            folder, api, context, pages, (*texts, *_drafts(drafts)), mappings, check_existing
+            folder,
+            api,
+            context,
+            pages,
+            chain(texts, _drafts(drafts, patch)),
+            mappings,
+            check_existing,
         )
         plan = {
             "format": 1,

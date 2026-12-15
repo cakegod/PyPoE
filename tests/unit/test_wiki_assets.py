@@ -120,3 +120,25 @@ def test_upload_verification_failure_never_retries(plan):
     with pytest.raises(ValueError, match="Cannot verify"):
         assets._apply(api, folder, ["A.png"], False)
     api.upload_png.assert_called_once()
+
+
+def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
+    draft = tmp_path / "drafts" / "gem.wiki"
+    draft.parent.mkdir()
+    draft.write_text("{{Item}}")
+    batch = tmp_path / "areas.jsonl"
+    row = {"build": DEFAULT_BUILD.value, "status": "unheld", "title": "Forest", "text": "{{Area}}"}
+    batch.write_text(json.dumps(row) + "\n")
+    assert list(assets._drafts([draft.parent, batch], DEFAULT_BUILD)) == [
+        (str(draft), "{{Item}}"),
+        (f"{batch}:1 (Forest)", "{{Area}}"),
+    ]
+    for change in (
+        {"build": "1.0.0.0"},
+        {"status": "held"},
+        {"match_only": True},
+        {"hold": "check this"},
+    ):
+        batch.write_text(json.dumps(row | change))
+        with pytest.raises(ValueError, match="expected an unheld draft"):
+            list(assets._drafts([batch], DEFAULT_BUILD))

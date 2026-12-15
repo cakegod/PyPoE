@@ -27,7 +27,7 @@ from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
-from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
+from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
@@ -218,12 +218,19 @@ class WikiUpdates(Choices):
                     direct=kind == "compare" and self.section != "preferences",
                     preferences=self.section == "preferences",
                     module=topic if kind == "module" else None,
-                )
+                ),
+                self.preferences_applied,
             )
 
-    def selected_copy(self, path: Path | None) -> None:
-        if path:
+    def preferences_applied(self, message: str | None) -> None:
+        if message:
+            self.status.show(message, "success")
+
+    def selected_copy(self, choice: CopyChoice) -> None:
+        if isinstance(choice, Path):
             self.status.show("Offline copy selected for comparisons.", "success")
+        elif choice == "live":
+            self.status.show("Live wiki selected. Comparisons require approval.", "info")
 
 
 @dataclass(frozen=True)
@@ -247,7 +254,7 @@ class Recheck:
         raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
-class WikiTask(Screen[None]):
+class WikiTask(Screen[str | None]):
     app: Shell
     AUTO_FOCUS = "#actions"
     BINDINGS = [
@@ -461,7 +468,7 @@ class WikiTask(Screen[None]):
                 message = ""
                 if self.discovery[0] == "quick":
                     message = "Titles only. May miss renamed or duplicate articles."
-            elif self.snapshot and not self.live:
+            elif not self.live and self.snapshot and self.has_copy():
                 message = f"{copy_label(self.snapshot)} · Partial copies may show missing pages."
         if self.export or self.preferences:
             cwd = Path.cwd()
@@ -487,10 +494,14 @@ class WikiTask(Screen[None]):
             action = "data"
             verb = "Game data"
             message = f"Choose {self.required_build or 'a build'} in Game data."
-        elif not self.export and not self.live and not (self.snapshot and self.snapshot.is_file()):
+        elif not self.export and not self.live and not self.has_copy():
             action = "copies"
             verb = "Offline copies"
-            message = "Select saved pages in Offline copies."
+            message = (
+                "Saved copy unavailable. Choose Offline copies."
+                if self.snapshot
+                else "Select saved pages in Offline copies."
+            )
         link = action != "run"
         self.enter_hints[action] = verb
         icon = action if link else "save" if self.preferences or self.export else "run"
@@ -501,6 +512,9 @@ class WikiTask(Screen[None]):
         self.actions.restore(action if focus == "run" else focus)
         self.actions.focus()
         self.update_keys()
+
+    def has_copy(self) -> bool:
+        return available_copy(self.snapshot, root=self.app.session.wiki_cache.parent)
 
     def has_data(self) -> bool:
         if self.source.game == 2 and not self.source.build:
@@ -552,7 +566,7 @@ class WikiTask(Screen[None]):
 
             self.app.push_screen(Manage(), self.data_selected)
         elif key == "copies":
-            self.app.push_screen(WikiCopies(), self.set_copy)
+            self.app.push_screen(WikiCopies(for_comparison=True), self.set_copy)
         elif key == "details":
             self.action_source_details()
         elif key == "folder":
@@ -594,11 +608,16 @@ class WikiTask(Screen[None]):
             self.seed_dump = path
             self.refresh_mode("seed")
 
-    def set_copy(self, path: Path | None) -> None:
-        if path:
-            self.snapshot = path
+    def set_copy(self, choice: CopyChoice) -> None:
+        if choice == "live" and not self.app.session.offline:
+            self.snapshot = None
+            self.live = True
+        elif isinstance(choice, Path):
+            self.snapshot = choice
             self.live = False
-            self.refresh_mode()
+        elif choice is not None:
+            return
+        self.refresh_mode()
 
     def set_folder(self, path: Path | None) -> None:
         if path:
@@ -643,13 +662,9 @@ class WikiTask(Screen[None]):
             raise ValueError("Choose a folder for reports, not a file.")
         if self.live and self.app.session.offline:
             raise ValueError("Live reads are unavailable offline. Choose an offline copy.")
-        if not self.live and (not self.snapshot or not self.snapshot.is_file()):
-            self.actions.restore("copies")
-            raise ValueError(
-                "Choose Offline copy to import saved pages."
-                if self.app.session.offline
-                else "Choose Offline copy to download or import saved pages."
-            )
+        if not self.live and not self.has_copy():
+            self.refresh_mode("copies")
+            raise ValueError("Saved copy unavailable. Choose Offline copies.")
         if self.reviewed and (not reviewed or not reviewed[0].is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
         return contract.release_preview(
@@ -685,8 +700,10 @@ class WikiTask(Screen[None]):
                 self.seed_dump,
                 self.create,
             )
-            self.app.notify(f"Preferences applied for {self.topic_label} this session.")
-            self.dismiss()
+            self.dismiss(f"Preferences applied for {self.topic_label} this session.")
+            return
+        if not self.export and not self.live and not self.has_copy():
+            self.refresh_mode("copies")
             return
         if self.live:
             reader = self.app.session.reader

@@ -625,6 +625,8 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
             await pilot.press("escape", "enter")
             assert not session.language_warning and "absent" in session.warning
             assert "language = English" in profile.read_text()
+            assert "Preferences saved." in screen_text(app)
+            assert "absent" in str(app.warning.content)
 
     asyncio.run(exercise())
 
@@ -653,6 +655,10 @@ def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, m
                 await pilot.press("enter")
                 assert dialog.destination.value == "old" and "Paste one" in screen_text(app)
                 assert dialog.destination.has_focus and not writes
+            await pilot.press("backspace", "d", "enter")
+            assert dialog._phase == "review"
+            assert not writes
+            await pilot.press("escape")
             dialog.destination.value = "taken"
             await pilot.press("enter")
             assert "already exists" in str(dialog.text.content) and not writes
@@ -664,6 +670,34 @@ def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, m
             assert "clean.wiki" in screen_text(app)
             await pilot.press("down", "enter")
             assert writes == [tmp_path / "clean.wiki"]
+
+    asyncio.run(exercise())
+
+
+def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
+    from PyPoE.tui.wiki_library import WikiCopies
+
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    (folder / "report.json").write_text('{"pages":1,"source":"offline"}')
+    copy = folder / "pages.jsonl.gz"
+    copy.touch()
+
+    async def exercise():
+        session = Session(offline=True)
+        session.wiki_cache = tmp_path / "revisions.sqlite"
+        app = Shell(session=session)
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press(*"offline copies", "enter")
+            assert isinstance(app.screen, WikiCopies) and not session.wiki_copy
+            await pilot.press("enter")
+            assert session.wiki_copy == copy and app.screen is app.home.screen
+            assert "Offline copy selected." in screen_text(app)
+            assert "Choose Game data" in str(app.warning.content)
+            await pilot.press(*"settings", "enter")
+            assert "Offline copy selected." not in screen_text(app)
+            await pilot.press("escape")
+            assert not app.notice.display and app.warning.display
 
     asyncio.run(exercise())
 

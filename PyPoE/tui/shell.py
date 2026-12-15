@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import Literal
 
 from textual import events
 from textual.app import ComposeResult
@@ -164,6 +165,8 @@ class Shell(TerminalApp):
         self.header = HeaderLine("Home", "home")
         self.context = self.header.context
         yield self.header
+        self.notice = StatusLine(id="notice", markup=False)
+        yield self.notice
         self.warning = StatusLine(id="warning", markup=False)
         yield self.warning
         self.home = Destinations(id="home", markup=False)
@@ -185,13 +188,15 @@ class Shell(TerminalApp):
         if self.initial:
             self.navigate(self.initial)
 
-    def update_home(self) -> None:
+    def update_home(self, notice: str = "") -> None:
         source = self.session.source
         self.filter_home()
         self.context.update(source.summary)
         warning = self.session.warning
         if not warning or warning.startswith("No game data found."):
             warning = "Choose Game data for setup" if not source.root else ""
+        self.notice.display = bool(notice)
+        self.notice.show(notice, "success")
         self.warning.display = bool(warning)
         self.warning.show(plain_text(warning), "warning")
 
@@ -274,6 +279,7 @@ class Shell(TerminalApp):
     def navigate(self, key: str | None) -> None:
         if not key or self.screen is not self.home.screen:
             return
+        self.notice.display = False
         if key == "browse":
             rows = [(k, v, "") for k, v in RESOURCES.items()]
             rows.append(("all", "All resources", "search"))
@@ -310,12 +316,7 @@ class Shell(TerminalApp):
             self.push_screen(History())
             return
         if key == "copies":
-            self.push_screen(
-                WikiCopies(),
-                lambda path: (
-                    self.notify("Offline copy selected for comparisons.") if path else None
-                ),
-            )
+            self.push_screen(WikiCopies(), self.copy_changed)
             return
         if key in ("gem", "item") and (not source.root or source.game != 2):
             self.pending_resource = key
@@ -340,13 +341,16 @@ class Shell(TerminalApp):
         self.header.refresh_icon()
         if self.gems and not self.session.names:
             self.gems.invalidate()
-        self.update_home()
-        if menu and menu.saved and not self.session.warning:
-            self.warning.display = True
-            self.warning.show("Preferences saved.", "success")
+        self.update_home("Preferences saved." if menu and menu.saved else "")
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
+
+    def copy_changed(self, selection: Path | Literal["live"] | None) -> None:
+        if selection == "live":
+            self.update_home("Live wiki selected.")
+        elif selection is not None:
+            self.update_home("Offline copy selected.")
 
     def confirm_browser(self, url: str) -> None:
         if not self.session.offline:

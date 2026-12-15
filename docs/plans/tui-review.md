@@ -7,23 +7,32 @@ seen and the open items.
 Started 2026-12-15 from `e35ef4fe` on `fix/survey`. The earlier usability record
 is [terminal-usability.md](terminal-usability.md).
 
-## How the interface is checked
+## How to repeat the checks
 
-- **Real terminal.** Run `pypoe --offline tui` and
-  `pypoe tui table --data-dir DIR` in a pseudo-terminal, send real keys, and
-  capture the screen as plain text and with colour codes at 96×26, 48×14 and
-  34×10. Resize a running session and capture again. Captures are temporary
-  evidence during a review; this file keeps the conclusions.
-- **Automated gates.** `pytest tests/unit/tui tests/integration/test_tui_cli.py
-  tests/integration/test_tui_discovery.py`, `ruff check`, `ruff format --check`
-  and `ty check`. A change that can affect an export also runs the PoE 2 export
-  gate when a `1.0.0.2.6` build cache is present.
-- **What cannot be checked here.** This workspace has no PoE 2 build cache and
-  no wiki access. Local unique previews, table schema browsing, help, settings,
-  game-data validation, wiki forms and empty states are exercised for real.
-  Saved PoE 2 exports, live comparisons and publication are covered by the
-  simulated-runner tests only. No screen is described as looking right unless
-  its capture was read.
+1. Build and install the wheel with the optional TUI dependency, then run
+   `pypoe --offline tui` outside the source checkout. Use a disposable working
+   folder and `pypoe --config FILE --offline tui` for preference and wiki
+   fixtures. This isolates saved settings, caches and review files.
+2. Repeat at 96×24, 48×14 and 34×10. Resize while a document, search,
+   confirmation or validation error is open. Check visible focus, the current
+   selection, the next action and preservation of typed input. Include a
+   terminal smaller than 34×10: only Back and Quit may act below that floor,
+   and enlarging must not leave a previous confirmation armed.
+3. Exercise the actual commands and compare successful outputs, not just
+   completion messages. Neither an empty result nor a render-only check
+   establishes that an export is complete.
+4. Run the offline regression checks:
+
+   ```sh
+   pytest tests/unit/tui tests/integration/test_tui_cli.py tests/integration/test_tui_discovery.py
+   pytest tests/unit/test_cli_help.py
+   ```
+
+   Add the pinned slow editor tests with a complete local data cache. Use
+   simulated responses for network, publisher and credential behavior.
+   See [Terminal usability](terminal-usability.md#how-to-check-a-change)
+   for that procedure. Captures used during this pass were temporary;
+   the evidence and its limits are recorded below.
 
 ## Entry points
 
@@ -58,55 +67,56 @@ The launch code imports only `Session` and `Shell`.
 | `SavedReview` (`Choices`) | Review → Save review | Return to the review or open the saved selection file | menu keys |
 | `WikiCopies` (`Choices`) | Wiki → Offline copies | Choose a saved copy, download English pages, import a wiki audit file, switch back to live | menu keys, Esc Stop while busy |
 | `History` (`Choices`) | Wiki → Review history | Reopen a comparison or saved marks; browse another reports folder | menu keys |
-| `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter Choose, Tab Source/Actions, F1 Help (advertised), Esc Back; prompts use Enter Apply |
+| `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter Choose, Tab Source/Actions, F1 Help, Esc Back; prompts use Enter Apply |
 | `Manage` (Settings) | Home → Settings; `setting:*` destinations | Language, Appearance, Wiki account, Icons, Load cards, Wiki preferences, Save changes, Cancel/Back | ↑↓ Move, Enter Choose, Space Toggle on Load cards, Esc Back/Cancel |
 | `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter Choose/Password/Review, Esc Cancel/Back; confirmation before sign-in |
-| `TaskBrowser` (modal, reference) | Help → CLI reference | Search 38 commands, read purpose and modes; reference only, never runs | typing, Enter Modes/Tasks, `/` Filter, Esc Clear/Close |
+| `TaskBrowser` (modal, reference) | Help → CLI reference | Search 38 commands, read purpose and scroll all 84 mode descriptions; never runs a command | typing, Enter Modes/Tasks, `/` Filter, Esc Clear/Close |
 | `UniqueApp`/`TableApp`/`PreviewApp`, `LocalDiscovery`, `BuildVerify`, `ReadForm` | No public entry point (tests only) | Not reachable from `pypoe tui` or `pypoe tui table` | see the modules |
 
 ## Shared interactions
 
-- Typing on any list focuses its search field and filters immediately.
-  `Esc` clears a filter first, then goes back one level.
-- Long lists keep the highlighted row in view on resize. The focused row has
-  a `▌` rail and accent colour; an unfocused selected row has `┆`.
-- Every operation that reads from the network, writes files or publishes has
-  its own confirmation with **Cancel** first. No navigation or highlighting
-  starts one.
-- The status line uses the same semantic icons and colours across screens
-  (`error`, `warning`, `working`, `success`, `info`). Key bars wrap whole
-  key/action pairs and keep the primary action and `Esc` first on narrow
-  terminals.
-- Settings changes preview immediately and only persist with **Save changes**;
-  `Esc` restores the original language, theme, icons and card preference.
+- Typing on a searchable list focuses its filter. Esc clears the filter
+  before returning. Where Space marks a row or toggles a setting, it does not
+  switch to the filter.
+- Arrows stay within the list. A focused row uses a `▌` rail and a selected,
+  unfocused row uses `┆`, so focus does not depend on color. Enter or Space
+  reveals a selected row first if manual scrolling has hidden it.
+- Screen-level actions use status text on the relevant screen. Confirmations
+  begin on **Cancel**. Reading more details does not move that choice.
+  Navigation never authorizes a live lookup, download or publication.
+- Settings preview immediately. **Save changes** persists the changed
+  preferences; Esc restores the original values. A recovered preference does
+  not clear an unrelated warning.
+- End keeps a scrollable document at its bottom through reflow; a new report
+  page starts at the top. Selections use the updated filter, and pending
+  keystrokes are discarded if an action opens a different screen.
 
-## Reviewed areas
+## Workflow evidence
 
-| Area | Evidence seen | Changes | Status |
-| --- | --- | --- | --- |
-| Baseline pull and suites | Fast-forward `c2491693..e35ef4fe` (290 commits); 230 TUI tests pass in 338 s; `ruff`/`ty` clean | none yet | reviewed |
-| Home and navigation | Real PTY at 96×26, 48×14, 34×10; live resize; search `uniques`, `data`, `game`, `settings`, `help`; F1 | pending | in progress |
-| Browse menu and `Browser` (uniques, table schemas) | Real PTY 96×26, 48×14; preview Widow's Reign; Actions; table preview failure and schema list | pending | in progress |
-| Game data and Settings | Real PTY 96×26, 48×14, 34×10; Tab focus Source; F1 does nothing in the modal although Game data advertises it | pending | in progress |
-| Wiki menus and `WikiTask` | Real PTY 96×26, 34×10; offline workflows and topic list; Saves form shows New folder, Details and Game data shortcut | pending | in progress |
-| Help and CLI reference | Real PTY 96×26; Help → Using PyPoE; CLI reference 38 commands and modes | CLI help still mentions F3/F4 (inert) | open |
-| Test-only screens | Not reachable from a public entry point | none yet | open |
-| Wiki comparison, review, history, copies, publication, sign-in | Read in code and tests only; no data, copy or network here | none yet | open |
-| Docs and guides | `pypoe tui --help` text lists F3/F4; `docs/guides/export.md` says Tab switches Home sections | pending | in progress |
+| Area | Workflows and states exercised | Evidence and limits |
+| --- | --- | --- |
+| Home, Browse and first-run menus | Search destinations; open Game data and Settings without an installed game; open F1 and restore selection; switch between local resources and menu actions | Installed terminal at 34×10 and 80×24, plus focus/layout tests across five other sizes. No inert F3/F4 shortcuts in CLI help. |
+| Search and command selection | Correct a typo immediately before Enter; arrow to a result after editing; recover from no matches; find Mjölner without entering the accent; choose exact ItemClasses over Chanceableitemclasses | Real terminal key bursts plus Textual interaction tests. The original source spelling and table identity are retained for export. |
+| CLI Reference and guide | Search for commands, open one mode, read full details, return to its selection and filter | All 84 modes exercised at 34×10 in the Textual harness, including End and Esc. Installed-wheel help smoke check; 158 CLI help and guide parser regression cases. No effectful commands were run from the reference. |
+| Local draft preview and Save | Open an item draft, inspect a held draft, review the target, save to a new file, and reread the resulting warning. Reject occupied paths and ambiguous multiline pastes without writing or stealing focus | Installed terminal uses actual local export. Textual tests cover literal selector, failing runner, destination collision and queued input, including both terminal and clipboard paste. |
+| Table browser | Read rows on both sides of the preview limit, distinguish sampled from complete output, restore a missing table and Retry, fail honestly for a still absent table, save a new full table | Installed terminal previewed all 29 tables available in the partial PoE 2 1.0.0.2.8 cache. At 34×10 the five over-limit exports (BaseItemTypes, ItemVisualIdentity, MicrotransactionPortalVariations, ModFamily and Words) matched the corresponding local CLI exports byte for byte. The largest was 11,018,120 bytes. |
+| Documents, small layouts and resizing | End in Help or a long readout; switch report pages; shrink below the usable floor while typing or while a confirmation is armed | Document and report harness checks plus terminal captures. Below 34×10, unsafe actions do not fire; restoring size retains input and resets confirmation to Cancel. |
+| Game data and Settings | Select a folder, fail verification and correct one table name, retain saved settings through both launch paths, repair invalid language with the displayed English fallback, retry failed preference save | Local terminal and offline fixtures. Explicit table launch never recovers from a bad folder by silently selecting a different source. Preference and copy feedback stays on the owning screen. |
+| Wiki account and network choices | Verify/sign out using a fake reader, recheck a changed saved-login identity, and block quit during a credential write. Confirm build, download, comparison and publication effects separately | Tests use fake network and keyring; native keyrings do not provide an atomic compare-and-delete operation. Actual keyring, graphics, CDN and live-wiki operations were not exercised in this pass. |
+| Wiki menus and draft/comparison forms | Pick a topic/format and a local destination, review details, retry offline copy import, recover when a selected local copy disappears, and avoid silently switching to the live wiki | Local terminal fixtures and simulated runner; draft and compare retain form options when returning from setup. Live reads are never triggered just by returning from a form. |
+| Review and warnings | Keep an article selected after save, reopen its diff instead of saving again, reveal a hidden mark before batch actions, leave and return to search/warnings, and cancel a slow diff after focus moves | Installed terminal with synthetic comparisons, plus selection and delayed-worker tests. Saved-file replacement, deletion and damage are treated as recoverable problems, not as permission to act on a different batch. |
+| Publish review | Read the target, build, account and count, page through titles, shrink while armed, and return to Cancel | Terminal with a simulated runner at 34×10 and 77×22. No writes to the wiki; this verifies the confirmation interface, not actual publication. |
+| Review History | Sort by parsed time and versioned review number, preserve position through filtering, reopen valid results despite damaged neighbours, and prevent a late read from overriding a newer choice | Installed terminal with local comparison fixtures. A synthetic 4,000-row archive measured roughly 21 ms median for filter rebuilding after the initial render; this is a local CPU measurement, not end-to-end keyboard latency. |
 
-## Open items
+## Remaining limits
 
-- Remove the stale F3/F4 and “Tab switches sections” claims from help and the
-  guide.
-- Make F1 context help work in the modal screens that define `help_text`
-  (`Manage` and `ReaderSetup`), or stop advertising it.
-- Review the remaining reachable screens in a real terminal where data allows,
-  and record the limitation for live/wiki screens.
-- Decide whether the test-only `PreviewApp`/`UniqueApp`/`TableApp`,
-  `LocalDiscovery`, `BuildVerify` and `ReadForm` components should be deleted
-  or exposed again.
-
-## Decisions needed from a person
-
-- None yet. The test-only components are a product decision: delete the old
-  task-host screens, or provide a public entry point for them.
+- The PoE 2 cache checked here is partial. Availability and preview/export
+  correctness of other tables, all draft topics on complete builds and the
+  full editor integration are not implied by the cached-table results.
+- Real network services, signing in with a real account, retrying an actual
+  publication and available terminal graphics protocols need separate tests.
+- The screen inventory is not a claim that every combination of data,
+  platform, access rights and terminal behavior has been exercised.
+  `PreviewApp`, `LocalDiscovery`, `BuildVerify` and `ReadForm`
+  are exercised in tests but remain unreachable from public entry points.
+  Retiring or exposing them is a separate product decision.

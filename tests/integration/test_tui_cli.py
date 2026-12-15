@@ -89,17 +89,25 @@ def test_default_opens_home_and_propagates_textual_failure(exporter_cli, apps):
 
 
 @pytest.mark.parametrize(
-    ("flags", "game", "language"),
-    [([], 2, "English"), (["--game", "1", "--language", "fReNcH"], 1, "French")],
+    ("flags", "saved", "game", "language"),
+    [
+        ([], None, 2, "English"),
+        ([], "French", 2, "French"),
+        ([], "Invalid", 2, "English"),
+        (["--game", "1", "--language", "fReNcH"], "German", 1, "French"),
+    ],
 )
-def test_table_launch_uses_only_explicit_directory_and_command_defaults(
-    exporter_cli, apps, monkeypatch, tmp_path, flags, game, language
+def test_table_launch_uses_explicit_directory_and_resolves_language(
+    exporter_cli, apps, monkeypatch, tmp_path, flags, saved, game, language
 ):
     apps.return_value.return_code = None
     monkeypatch.setenv("PYPOE2_DATA_DIR", "absent")
     root = tmp_path / "Fábio's game data"
     root.mkdir()
-    result = exporter_cli("--config", ".", "tui", "table", "--data-dir", root.name, *flags)
+    profile = tmp_path / "settings.conf"
+    if saved is not None:
+        profile.write_text(f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
+    result = exporter_cli("--config", profile, "tui", "table", "--data-dir", root.name, *flags)
     assert result.returncode == 0 and not result.stdout and not result.stderr
     kwargs = apps.call_args.kwargs
     assert kwargs["initial"] == "table"

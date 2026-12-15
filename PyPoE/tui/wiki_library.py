@@ -7,6 +7,7 @@ import json
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
@@ -42,6 +43,23 @@ def timestamp(folder: Path, field: str | None) -> str:
     return when.strftime("%Y-%m-%d %H:%M") if when else folder.name
 
 
+CopyChoice = Path | Literal["live"] | None
+
+
+def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
+    """A selected copy must still be a regular file in its own folder."""
+    try:
+        return bool(
+            path
+            and not path.is_symlink()
+            and not path.parent.is_symlink()
+            and not (root and path.is_relative_to(root) and root.is_symlink())
+            and path.is_file()
+        )
+    except OSError:
+        return False
+
+
 def copy_label(path: Path) -> str:
     report = metadata(path.parent)
     date = timestamp(path.parent, report.get("last_read"))
@@ -49,10 +67,11 @@ def copy_label(path: Path) -> str:
 
 
 class WikiCopies(Choices):
+    DEFAULT_CSS = "WikiCopies.compact #info { display: none; }"
     kind = "copies"
     heading = "Offline copies"
     prompt = "Filter downloads and imports"
-    help_text = (
+    guide = (
         "A copy contains English PoE2Wiki page text and revision numbers, not game data. "
         "Use it for repeated comparisons without a connection. It cannot be published from.\n\n"
         "Download reads public pages using the account shown at confirmation. Import checks a PyPoE wiki audit file "
@@ -62,9 +81,20 @@ class WikiCopies(Choices):
         "run pypoe wiki audit --live --output-dir audit and transfer audit/pages.jsonl.gz."
     )
 
-    def __init__(self) -> None:
+    def __init__(self, *, for_comparison: bool = False) -> None:
         super().__init__()
+        self.for_comparison = for_comparison
         self.files: dict[str, Path] = {}
+        self.import_path: Path | None = None
+        self.copy_error = ""
+
+    @property
+    def help_text(self) -> str:
+        return f"{self.copy_error}\n\n{self.guide}" if self.copy_error else self.guide
+
+    def show_error(self, summary: str, details: str) -> None:
+        self.copy_error = plain_text(details)
+        self.status.show(f"{summary} · F1 Details", "error")
 
     def on_mount(self) -> None:
         self.root = self.app.session.wiki_cache.parent
@@ -74,7 +104,7 @@ class WikiCopies(Choices):
         self.files.clear()
         self.rows = []
         for path in sorted(self.root.glob("*/pages.jsonl.gz"), reverse=True):
-            if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            if not available_copy(path, root=self.root):
                 continue
             report = metadata(path.parent)
             count = report.get("pages")
@@ -105,8 +135,9 @@ class WikiCopies(Choices):
         )
         rows = list(self.rows)
         if not offline:
-            if self.app.session.wiki_copy:
-                rows.append(("live", "Use live wiki for future comparisons", "source online"))
+            if self.for_comparison or self.app.session.wiki_copy:
+                scope = "this comparison" if self.for_comparison else "future comparisons"
+                rows.append(("live", f"Use live wiki for {scope}", "source online"))
             rows.append(("download", "Download English PoE2Wiki…", "live refresh snapshot"))
         rows.append(("import", "Import a wiki audit file…", "pages.jsonl.gz snapshot file offline"))
         self.render_choices(rows, "Choose a copy" if self.files else "No copies saved yet")
@@ -123,14 +154,15 @@ class WikiCopies(Choices):
             self.app.push_screen(
                 LocalPath(
                     "Wiki audit file",
-                    "Use pages.jsonl.gz from a PyPoE wiki audit. This saves a local copy; no network access.",
+                    "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
+                    str(self.import_path) if self.import_path else "",
                 ),
                 self.import_file,
             )
         elif key == "live" and not self.app.session.offline:
-            self.app.session.wiki_copy = None
-            self.app.notify("Live wiki selected. Each comparison requires approval.")
-            self.dismiss()
+            if not self.for_comparison:
+                self.app.session.wiki_copy = None
+            self.dismiss("live")
         elif key == "download":
             reader = self.app.session.reader
 
@@ -153,19 +185,28 @@ class WikiCopies(Choices):
                 approved,
             )
         elif key in self.files:
-            self.app.session.wiki_copy = self.files[key]
-            self.dismiss(self.files[key])
+            path = self.files[key]
+            if not available_copy(path, root=self.root):
+                self.scan()
+                self.show_error("Copy unavailable", f"{path} is missing or is a link.")
+                return
+            if not self.for_comparison:
+                self.app.session.wiki_copy = path
+            self.dismiss(path)
 
     def import_file(self, path: Path | None) -> None:
         if path is not None:
-            if not path.is_file():
-                self.problem("Choose an existing wiki audit file.")
-                return
             self.start(path)
 
     def start(self, path: Path | None) -> None:
         if self.app.write_task or (path is None and self.app.session.offline):
             return
+        if path is not None:
+            self.import_path = path
+            if not available_copy(path):
+                self.show_error("Import failed", f"Choose an existing wiki audit file: {path}")
+                return
+        self.copy_error = ""
         self.actions.disabled = self.search.disabled = True
         self.status.remove_class("error")
         self.keys.update("Esc Stop  No wiki edits")
@@ -184,6 +225,10 @@ class WikiCopies(Choices):
             )
         )
         try:
+            if path is not None and not available_copy(path):
+                raise ValueError(f"{path} is missing or is a link.")
+            if self.root.is_symlink():
+                raise ValueError(f"Choose a copy directory that is not a link: {self.root}")
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages"
             ):
@@ -203,13 +248,16 @@ class WikiCopies(Choices):
                 self.search.display = False
                 self.refresh_choices()
             self.actions.restore(saved)
+            if path is not None:
+                self.import_path = None
             self.status.show("Copy saved. Choose it to use for comparisons.", "success")
         except asyncio.CancelledError:
             self.status.show(
                 "Import stopped." if path else "Download stopped. Cached batches kept.", "warning"
             )
         except (ValueError, RuntimeError, OSError) as exc:
-            self.problem(str(exc) or "Could not save this copy.")
+            summary = "Import failed" if path else "Download failed"
+            self.show_error(summary, str(exc) or "Could not save this copy.")
         finally:
             self.app.write_task = None
             self.actions.disabled = self.search.disabled = False

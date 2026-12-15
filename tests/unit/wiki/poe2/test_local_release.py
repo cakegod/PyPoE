@@ -231,6 +231,53 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
     assert "MapPins" in drafts("area", success=False)
 
 
+@pytest.mark.parametrize("failure", ["build", "render"])
+def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
+    tables, tmp_path, exporter_cli, monkeypatch, failure
+):
+    from PyPoE.wiki.poe2.areas import WikiCondition
+
+    common = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
+    tables.add(
+        "WorldAreas.datc64",
+        common | {"Id": "East", "Name": "East Gate"},
+        common
+        | {
+            "Id": "West",
+            "Name": "West Gate",
+            "AreaLevel": None if failure == "build" else 20,
+        },
+    )
+    tables["MapPins.datc64"] = tables["EndgameMaps.datc64"] = []
+    if failure == "render":
+        render = WikiCondition.render
+
+        def fail(condition):
+            if condition.data["id"] == "West":
+                raise IndexError("Missing rendering data")
+            return render(condition)
+
+        monkeypatch.setattr(WikiCondition, "render", fail)
+
+    target = tmp_path / "drafts"
+    result = exporter_cli(
+        "area",
+        "export",
+        "East Gate",
+        "West Gate",
+        "--quiet",
+        "--data-dir",
+        tmp_path,
+        "--patch",
+        BUILD,
+        "--output-dir",
+        target,
+    )
+    assert result.returncode == 1 and not result.stdout and not target.exists()
+    assert "Cannot export 'West Gate'" in result.stderr
+    assert "East Gate" not in result.stderr and "Traceback" not in result.stderr
+
+
 def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, drafts, preview):
     tables.add(
         "Ascendancy.dat",

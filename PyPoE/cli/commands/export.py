@@ -6,6 +6,7 @@ import argparse
 import re
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -579,16 +580,18 @@ def _build_pages(command: BuilderCommand, source, args: argparse.Namespace):
         selection = argparse.Namespace(**(vars(args) | {selector: [term]}))
         try:
             result = command.build(source, selection)
-        except (KeyError, OSError, ValueError) as exc:
+            problems = result.failures or result.skipped
+            if not result or problems:
+                reason = problems[0][1] if problems else "No matching exportable record"
+                if args.kind == "item":
+                    reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
+                missing.append(f"{term!r}: {reason}")
+                continue
+            # Render with the original operand in scope so deferred errors
+            # identify the requested record before any destination is opened.
+            pages.extend(replace(page, text=page.render()) for page in result)
+        except (LookupError, OSError, TypeError, ValueError) as exc:
             missing.append(f"{term!r}: {exc}")
-            continue
-        problems = result.failures or result.skipped
-        if not result or problems:
-            reason = problems[0][1] if problems else "No matching exportable record"
-            if args.kind == "item":
-                reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
-            missing.append(f"{term!r}: {reason}")
-        pages.extend(result)
     if missing:
         raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
     return pages

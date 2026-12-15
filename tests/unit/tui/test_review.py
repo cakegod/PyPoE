@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 
@@ -61,6 +62,29 @@ def shell(tmp_path, monkeypatch):
     session = Session(tmp_path / "test.ini", offline=True)
     session.source = Source(2, tmp_path.resolve(), BUILD)
     return Shell(session=session, runner=unexpected)
+
+
+def test_wiki_preferences_report_success_in_the_returning_menu(shell, monkeypatch):
+    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+
+    def unexpected(*args, **kwargs):
+        pytest.fail(f"Unexpected toast: {args}")
+
+    monkeypatch.setattr(shell, "notify", unexpected)
+    menu = WikiUpdates("preferences")
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(menu)
+            await pilot.press(*"areas", "enter")
+            form = shell.screen
+            assert isinstance(form, WikiTask) and form.preferences
+            await pilot.press("space", "enter")
+            assert shell.screen is menu and menu.status.has_class("success")
+            assert "Preferences applied for areas" in str(menu.status.content)
+            assert shell.session.wiki_options["area"] == ("smart", None, False)
+
+    asyncio.run(exercise())
 
 
 @pytest.mark.parametrize("bad_count", [True, -1, 0.3, "1", None, []])
@@ -378,5 +402,216 @@ def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
             await shell.workers.wait_for_complete()
             await pilot.pause()
             assert shell.screen is screen and not screen.status.display
+
+    asyncio.run(exercise())
+
+
+def wiki_copy(session, name="saved"):
+    folder = session.wiki_cache.parent / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "report.json").write_text('{"pages":1}')
+    path = folder / "pages.jsonl.gz"
+    path.touch()
+    return path
+
+
+@pytest.mark.parametrize("damage", ["deleted", "symlink", "symlinked-parent", "symlinked-root"])
+def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage):
+    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui.wiki_library import WikiCopies
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    session = shell.session
+    session.offline = False
+    original = wiki_copy(session)
+    replacement = wiki_copy(session, "another")
+    session.wiki_copy = original
+    form = WikiTask(session.source, "area", export=False)
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(form)
+            await pilot.pause()
+            assert form.actions.highlighted_option.id == "run"
+            if damage in {"symlinked-parent", "symlinked-root"}:
+                directory = (
+                    original.parent if damage == "symlinked-parent" else session.wiki_cache.parent
+                )
+                moved = directory.with_name("moved")
+                directory.rename(moved)
+                directory.symlink_to(moved, target_is_directory=True)
+            else:
+                original.unlink()
+                if damage == "symlink":
+                    original.symlink_to(replacement)
+            await pilot.press("enter")
+            assert form.actions.highlighted_option.id == "copies"
+            assert "unavailable" in str(form.status.content)
+            assert not form.live and not shell.write_task
+            await pilot.press("enter", "escape")
+            assert shell.screen is form and not form.live
+            assert form.snapshot == original and session.wiki_copy == original
+            await pilot.press("enter")
+            assert isinstance(shell.screen, WikiCopies)
+            assert original not in shell.screen.files.values()
+            await pilot.press(*"use live wiki", "enter")
+            assert shell.screen is form and form.live and not shell.write_task
+            assert not form.snapshot and session.wiki_copy == original
+            await pilot.press("enter")
+            assert isinstance(shell.screen, Confirm) and not shell.write_task
+            assert "Read pages from www.poe2wiki.net" in shell.screen.message
+            await pilot.press("escape")
+            assert shell.screen is form and form.live
+
+    asyncio.run(exercise())
+
+
+def test_chooser_does_not_select_stale_row(shell):
+    from PyPoE.tui.wiki_library import WikiCopies
+
+    original = wiki_copy(shell.session)
+    copies = WikiCopies()
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(copies)
+            await pilot.pause()
+            original.unlink()
+            await pilot.press("enter")
+            assert shell.screen is copies and not copies.files and not shell.session.wiki_copy
+            assert copies.actions.highlighted_option.id == "import"
+            assert "Copy unavailable" in str(copies.status.content)
+
+    asyncio.run(exercise())
+
+
+def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
+    from textual.widgets import Input
+
+    from PyPoE.tui.review import Pages
+    from PyPoE.tui.runner import Result
+    from PyPoE.tui.wiki_library import WikiCopies
+
+    path = tmp_path / "import with spaces.jsonl"
+    path.touch()
+    copies = WikiCopies()
+    calls = []
+    error = "Copy could not be read. " + "Long audit error. " * 12 + "Specific line 101."
+
+    async def audit(argv, *, durable=False):
+        assert durable and argv[:3] == ("wiki", "audit", "--offline")
+        assert argv[argv.index("--wiki-snapshot") + 1] == str(path)
+        calls.append(argv)
+        if len(calls) == 1:
+            return Result(1, b"", error.encode())
+        folder = Path(argv[argv.index("--output-dir") + 1])
+        folder.mkdir(parents=True)
+        (folder / "pages.jsonl.gz").touch()
+        (folder / "report.json").write_text('{"pages":1}')
+        return Result(0, b"", b"")
+
+    shell.runner = audit
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(copies)
+            await pilot.press("enter")
+            shell.screen.query_one(Input).value = str(path)
+            await pilot.press("enter")
+            if shell.write_task:
+                await shell.write_task
+            await pilot.pause()
+            displayed = "\n".join(line.text for line in copies._compositor.render_strips())
+            assert "Import failed" in displayed and "Import a wiki" in displayed
+            await pilot.press("f1")
+            assert isinstance(shell.screen, Pages) and error in shell.screen.data
+            await pilot.press("escape", "enter")
+            field = shell.screen.query_one(Input)
+            assert field.value == str(path) and field.has_focus
+            await pilot.press("escape", "enter", "enter")
+            if shell.write_task:
+                await shell.write_task
+            await pilot.pause()
+            assert len(calls) == 2 and not copies.import_path and not copies.copy_error
+            assert copies.status.has_class("success")
+            assert not shell.session.wiki_copy
+            await pilot.press("enter")
+            assert shell.session.wiki_copy and shell.session.wiki_copy.is_file()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("kind", ["comparison", "saved-review"])
+def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, kind):
+    from threading import Event
+
+    from PyPoE.tui.publish import SavedReview
+    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.wiki_library import History
+
+    folder = comparison(shell.session.reports)
+    review = Review.read(folder)
+    marked = set(review.changes)
+    selection = review.save_selection(marked)
+    started, release = Event(), Event()
+
+    def delayed():
+        started.set()
+        release.wait(5)
+        if kind == "saved-review":
+            return selection.path.read_text()
+        raise ValueError("late comparison error")
+
+    if kind == "saved-review":
+        monkeypatch.setattr(SavedReview, "read_file", lambda self: delayed())
+    else:
+        monkeypatch.setattr(History, "open_review", staticmethod(lambda *_: delayed()))
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            if kind == "saved-review":
+                owner = ReviewScreen(review, 0, history=True, marked=marked, saved=selection)
+                await shell.push_screen(owner)
+                screen = SavedReview(selection, owner)
+                await shell.push_screen(screen)
+                await pilot.press("down")
+            else:
+                screen = History()
+                await shell.push_screen(screen)
+            await pilot.pause()
+            try:
+                await pilot.press("enter")
+                assert await asyncio.to_thread(started.wait, 2)
+                assert screen.status.has_class("working")
+                await pilot.press("f1")
+                help_page = shell.screen
+                assert isinstance(help_page, Pages) and help_page.heading == "Help"
+                await pilot.press("escape")
+                assert shell.screen is screen and not screen.status.has_class("working")
+            finally:
+                release.set()
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert shell.screen is screen
+
+    asyncio.run(exercise())
+
+
+def test_replacement_copy_only_applies_to_the_current_comparison(shell):
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    session = shell.session
+    session.wiki_copy = original = wiki_copy(session)
+    original.unlink()
+    replacement = wiki_copy(session, "another")
+    form = WikiTask(session.source, "area", export=False)
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(form)
+            await pilot.press("enter", "enter")
+            assert shell.screen is form and session.wiki_copy == original
+            assert form.snapshot == replacement and not form.live and not shell.write_task
+            assert "--offline" in form.request().argv
 
     asyncio.run(exercise())

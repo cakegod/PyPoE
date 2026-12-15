@@ -288,7 +288,7 @@ def test_bottom_search_from_home_and_browser(ui):
         async with app.run_test(size=(80, 24)) as p:
             assert app.search.region.y >= app.home.region.bottom
             await p.press(*"wiki", "enter")
-            assert app.screen.heading == "Wiki tools"
+            assert app.screen.heading == "Wiki"
             await p.press("escape", "escape")
             await p.press(*"ice")
             assert app.search.has_focus and app.search.value == "ice"

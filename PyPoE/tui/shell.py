@@ -317,19 +317,21 @@ class Shell(TerminalApp):
         text = getattr(self.screen, "save_error", "") or getattr(self.screen, "help_text", None)
         if not text:
             text = (
-                "Type on Home to find destinations or search resources. Open a resource and press Enter in Details for actions. Game data selects a game folder or downloads a build. Settings manages language, contrast, icons and your wiki account.\n\n"
-                "Wiki: compare a topic against English wiki pages or generate local files. Live reads require internet, not a login. Offline copies store page text for later comparisons. Review history reopens comparisons. Publishing is always separate.\n\n"
-                "Use arrows to browse, Enter to choose, Esc to go back, F2 opens Settings, Ctrl+Q quits. The CLI reference lists commands without running them."
+                "Type a name to search local resources, or a task such as “compare gems” to go straight to it. "
+                "Open Details for the actions available on a resource.\n\n"
+                "Choose Game data to use a local folder or download a build. "
+                "Bundled unique items and table names work without setup.\n\n"
+                "Wiki can create local drafts and compare pages. Publishing needs separate approval."
             )
         self.push_screen(Pages("Help", shortcut_help(self.screen, text)))
 
+    @property
+    def settings_open(self) -> bool:
+        return any(isinstance(screen, Manage) and screen.settings for screen in self.screen_stack)
+
     def action_open_settings(self) -> None:
-        if self.write_task:
-            return
         current = self.screen
-        if isinstance(current, ModalScreen) and not (
-            isinstance(current, Manage) and not current.settings
-        ):
+        if self.write_task or self.settings_open or isinstance(current, ModalScreen):
             return
         if current is self.home.screen:
             self.home.focus()

@@ -270,7 +270,7 @@ Matches.inline-actions { width: auto; min-width: 44; max-width: 88; }
 Matches.inline-actions > .option-list--option { padding: 0 19 0 2; }
 Matches.commands > .option-list--option { padding: 0 10 0 2; }
 WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--option {
-    padding: 0 29 0 2;
+    padding: 0 24 0 2;
 }
 ReviewScreen #results { width: 1fr; max-width: 100%; }
 ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }

@@ -153,7 +153,7 @@ class AssetReview(Screen):
                 self.body = Static(markup=False)
                 yield self.body
         self.actions = Matches(id="asset-actions", classes="inline-actions commands", markup=False)
-        self.actions.border_title = "Actions · Tab"
+        self.actions.border_title = "Actions"
         yield self.actions
         self.search = Input(
             placeholder="Filter filename, article or status", id="query", select_on_focus=False

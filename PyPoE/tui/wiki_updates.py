@@ -289,7 +289,6 @@ class WikiTask(Screen[str | None]):
     AUTO_FOCUS = "#actions"
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("space", "toggle_new_pages", "Toggle"),
     ]
     DEFAULT_CSS = """
     WikiTask #status { height: auto; max-height: 3; }
@@ -589,18 +588,10 @@ class WikiTask(Screen[str | None]):
         if option is None or option.id not in self.enter_hints:
             self.row_actions.update("")
             return
-        if option.id == "create":
-            self.row_actions.update("Enter Toggle  Space Toggle")
-        else:
-            self.row_actions.update(f"Enter {self.enter_hints[option.id]}")
+        self.row_actions.update(f"Enter {self.enter_hints[option.id]}")
 
     def on_option_list_option_highlighted(self) -> None:
         self.update_keys()
-
-    def action_toggle_new_pages(self) -> None:
-        row = self.actions.highlighted_option
-        if not self.busy and row and row.id == "create":
-            self.actions.action_select()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if self.busy or not self.is_active or event.option is not self.actions.highlighted_option:

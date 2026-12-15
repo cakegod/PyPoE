@@ -1,6 +1,7 @@
 """Shared list navigation, search routing and cancel-first confirmations."""
 
 from collections import deque
+from typing import TYPE_CHECKING
 
 from rich.cells import cell_len
 from rich.segment import Segment
@@ -64,6 +65,11 @@ class Document(VerticalScroll):
 class Matches(OptionList):
     """Keep the current option in view when the pane changes size."""
 
+    if TYPE_CHECKING:
+
+        @property
+        def app(self) -> "TerminalApp": ...
+
     search_field: Input | None = None
     click_selects = False
     clicked = False
@@ -103,9 +109,15 @@ class Matches(OptionList):
     def on_mount(self) -> None:
         if self.has_class("inline-actions") and self.app.minimum_size == MINIMUM:
             self.hints = self.screen.query_one(RowActions)
+            self.watch(self, "highlighted", self.hints.place_hint, init=False)
 
     def with_hint(self, line: Strip, base: Style) -> Strip:
-        if not self.has_focus or self.hints is None or not self.hints.content or self.disabled:
+        if (
+            not self.has_focus
+            or self.hints is None
+            or not self.hints.has_class("inlined")
+            or self.disabled
+        ):
             return line
         # The option padding reserves this column before wrapping, so even
         # long or double-width titles keep every cell and their mouse target.
@@ -268,8 +280,6 @@ class TerminalApp(App[None]):
             for screen in self.screen_stack:
                 for bar in screen.query(KeyBar):
                     bar.set_class(small, "too-small")
-                for line in screen.query(RowActions):
-                    line.set_class(small, "too-small")
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:

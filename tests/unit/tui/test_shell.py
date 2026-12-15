@@ -702,6 +702,9 @@ def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui):
             menu = app.screen
             assert isinstance(menu, ActionMenu)
             assert menu.actions.highlighted_option.id == "French"
+            assert "F2 Settings" not in str(menu.keys.render())
+            await pilot.press("f2")
+            assert app.screen is menu
             await pilot.press("slash", "g", "e", "r")
             assert menu.actions.highlighted_option.id == "German"
             await pilot.press("escape")

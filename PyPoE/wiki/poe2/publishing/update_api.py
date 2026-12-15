@@ -1,5 +1,6 @@
 """Revision-pinned MediaWiki reads and writes for PoE2Wiki."""
 
+import hashlib
 import os
 import time
 from collections.abc import Iterable, Iterator
@@ -350,14 +351,20 @@ class WikiAPI:
                             raise ValueError("Unexpected wiki image namespace")
                         yield page["title"], image["title"][5:]
 
-    def file_states(self, names: Iterable[str]) -> dict[str, str | None]:
+    def file_states(
+        self, names: Iterable[str], *, urls: dict[str, str] | None = None
+    ) -> dict[str, str | None]:
         """Return SHA-1, '' for reserved names, or None only for confirmed absence."""
         titles = list(dict.fromkeys("File:" + name for name in names))
         result = {}
         for batch in _batches(titles, self.title_limit):
             requested = set(batch.split("|"))
             for query, _ in page_queries(
-                self, titles=batch, prop="info|imageinfo", iiprop="sha1", iilimit=1
+                self,
+                titles=batch,
+                prop="info|imageinfo",
+                iiprop="sha1|url" if urls is not None else "sha1",
+                iilimit=1,
             ):
                 for row in query["pages"]:
                     title = row.get("title")
@@ -367,6 +374,10 @@ class WikiAPI:
                     digest = ""
                     if row.get("imageinfo"):
                         digest = row["imageinfo"][0].get("sha1", "")
+                        if urls is not None and isinstance(
+                            url := row["imageinfo"][0].get("url"), str
+                        ):
+                            urls[title[5:]] = url
                         if not isinstance(digest, str):
                             raise ValueError(f"Invalid image metadata for {title}")
                     elif (
@@ -381,6 +392,27 @@ class WikiAPI:
             if requested:
                 raise ValueError("Incomplete wiki file lookup")
         return result
+
+    def image_bytes(self, url: str, expected: str) -> bytes:
+        """Fetch only the bounded, same-site original pinned by the file lookup."""
+        if not url.startswith("https://www.poe2wiki.net/images/"):
+            raise ValueError("No trusted wiki image URL")
+        data = bytearray()
+        try:
+            with self.session.get(
+                url, timeout=(10, 20), allow_redirects=False, stream=True
+            ) as response:
+                if response.status_code != 200:
+                    raise ValueError("Wiki image download failed")
+                for block in response.iter_content(64 * 1024):
+                    if len(data) + len(block) > 16 * 1024 * 1024:
+                        raise ValueError("Wiki image too large for comparison")
+                    data.extend(block)
+        except requests.RequestException as exc:
+            raise ValueError("Wiki image download failed") from exc
+        if hashlib.sha1(data, usedforsecurity=False).hexdigest() != expected:
+            raise ValueError("Wiki image changed during comparison")
+        return bytes(data)
 
     def image_for_sha1(self, digest: str) -> str | None:
         """Find one current local wiki image with these exact bytes, independent of title."""

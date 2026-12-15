@@ -60,7 +60,7 @@ def test_review_and_upload_only_missing_and_verify(plan):
     api, folder, rows = plan
     assert {name: r["status"] for name, r in rows.items()} == {
         "A.png": "missing",
-        "B.png": "different",
+        "B.png": "present",
         "C.png": "reserved",
         "D.png": "conflict",
         "Photo.jpg": "unmapped",
@@ -216,3 +216,47 @@ def test_duplicate_batch_blocks_before_first_upload(plan):
         assets._apply(api, folder, [], False)
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("color", "expected"),
+    [("red", "pixel_match"), ("blue", "pixel_mismatch"), ((255, 0, 0, 100), "pixel_mismatch")],
+)
+def test_compare_pixel_values_instead_of_png_encoding(tmp_path, monkeypatch, color, expected):
+    api = Mock(spec=WikiAPI)
+    api.linked_images.return_value = []
+
+    def lookup(names, *, urls):
+        urls["Rune.png"] = "https://www.poe2wiki.net/images/r.png"
+        return {"Rune.png": "a" * 40}
+
+    api.file_states.side_effect = lookup
+
+    def png(fill, level):
+        buf = BytesIO()
+        Image.new("RGBA", (108, 108), fill).save(buf, format="PNG", compress_level=level)
+        return buf.getvalue()
+
+    api.image_bytes.return_value = png(color, 9)
+    monkeypatch.setattr(assets, "_render", lambda *_: (png("red", 0), (108, 108)))
+    mapping = tmp_path / "map.json"
+    mapping.write_text('{"Rune.png":"Art/Rune.dds"}')
+    rows, _ = assets._stage(tmp_path, api, Mock(), [], [], [mapping], True)
+    assert rows[0]["status"] == expected
+    assert rows[0]["remote_sha1"] != rows[0]["sha1"]
+
+
+def test_reject_untrusted_or_changed_images():
+    api = WikiAPI()
+    api.session = Mock()
+    with pytest.raises(ValueError, match="trusted"):
+        api.image_bytes("https://elsewhere.test/images/x.png", "0" * 40)
+    api.session.get.assert_not_called()
+    from contextlib import nullcontext
+
+    response = Mock(status_code=200)
+    response.iter_content.return_value = [b"another file"]
+    api.session.get.return_value = nullcontext(response)
+    with pytest.raises(ValueError, match="changed"):
+        api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
+    assert not api.session.get.call_args.kwargs["allow_redirects"]

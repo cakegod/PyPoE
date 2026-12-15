@@ -1156,3 +1156,19 @@ def test_failed_table_can_only_be_retained_with_intact_dependencies(wiki, tmp_pa
     wiki.pages[damaged] = original
     assert run(tmp_path, "publish", "--topic", "data", "--patch", current.build) == 0
     assert read_manifest(wiki.pages[CATALOG].text)["Two"] == old.tables["Two"]
+
+
+def test_catalog_preview_reports_cumulative_module_progress(wiki, tmp_path, monkeypatch):
+    catalog = make_catalog(wiki, tmp_path)
+    for number in range(41):
+        catalog.store(str(number))
+    progress = Mock()
+    monkeypatch.setattr(
+        "PyPoE.wiki.poe2.publishing.release.publish_catalog.report_progress", progress
+    )
+    assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
+    assert [
+        event.args[1:]
+        for event in progress.call_args_list
+        if event.args[0] == "Comparing game table modules"
+    ] == [(count, 43, "modules") for count in (0, 20, 40, 43)]

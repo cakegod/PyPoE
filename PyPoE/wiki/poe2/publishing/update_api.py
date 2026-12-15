@@ -246,8 +246,12 @@ class WikiAPI:
         if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
             raise ValueError("Enter one wiki page title per argument")
         found = {}
-        for titles_encoded in _batches(names, self.title_limit):
-            report_progress("Reading revisions", len(found), len(names), "pages")
+        # A single request has no intermediate progress. Keep the caller's
+        # stage and global counter instead of resetting it to 0/N for each group.
+        batches = list(_batches(names, self.title_limit))
+        for titles_encoded in batches:
+            if len(batches) > 1:
+                report_progress("Reading revisions", len(found), len(names), "pages")
             pages: dict[str, Snapshot] = {}
             partial = []
             invalid = set()
@@ -314,6 +318,8 @@ class WikiAPI:
                 found[name] = None if title in seen or (seen and page and page.missing) else page
             if pages.keys() - targets:
                 raise ValueError("Unexpected wiki page in the title lookup")
+        if len(batches) > 1:
+            report_progress("Reading revisions", len(found), len(names), "pages")
         return found
 
     def snapshot(self, title: str) -> Snapshot:

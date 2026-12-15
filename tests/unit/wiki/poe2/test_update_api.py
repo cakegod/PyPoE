@@ -407,3 +407,22 @@ def test_direct_lookup_rejects_unexpected_or_conflicting_continuation_metadata(m
     monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
     with pytest.raises(ValueError, match="wiki"):
         api.snapshots(["A"])
+
+
+def test_single_group_preserves_outer_progress_and_multiple_batches_finish(monkeypatch):
+    api = WikiAPI()
+    api.title_limit = 2
+    progress = Mock()
+    monkeypatch.setattr(update_api, "report_progress", progress)
+
+    def read(method, **params):
+        pages = [
+            {"title": title, "ns": 0, "missing": True} for title in params["titles"].split("|")
+        ]
+        return {"curtimestamp": "now", "query": {"pages": pages}}
+
+    monkeypatch.setattr(api, "_request", read)
+    api.snapshots(["A", "B"])
+    progress.assert_not_called()
+    api.snapshots(["A", "B", "C"])
+    assert progress.call_args_list == [call("Reading revisions", n, 3, "pages") for n in (0, 2, 3)]

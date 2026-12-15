@@ -22,7 +22,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
-from PyPoE.tui.controls import Confirm, Document, Matches
+from PyPoE.tui.controls import Confirm, Document, MarkableMatches, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages, count_text
 from PyPoE.tui.session import PublisherLogin
@@ -77,21 +77,6 @@ def _validate(plan):
             if not isinstance(path, str) or not isinstance(role, str):
                 raise ValueError("Invalid artwork source")
     return sorted(plan["files"], key=lambda row: row["status"] != "missing")
-
-
-class AssetMatches(Matches):
-    """Click a name to preview it, or its checkbox to toggle it in place."""
-
-    async def _on_click(self, event: events.Click) -> None:
-        event.stop()
-        event.prevent_default()
-        index = event.style.meta.get("option")
-        if index is None or self.disabled:
-            return
-        self.focus()
-        self.highlighted = index
-        if event.style.meta.get("mark_file"):
-            self.screen.action_mark()
 
 
 class AssetReview(Screen):
@@ -154,7 +139,8 @@ class AssetReview(Screen):
         self.info = Static(id="info", markup=False)
         yield self.info
         with Horizontal():
-            self.matches = AssetMatches(id="matches", markup=False)
+            self.matches = MarkableMatches(id="matches", markup=False)
+            self.matches.preview_on_click = True
             yield self.matches
             with Document(id="details", can_focus=False) as self.details:
                 self.picture = (
@@ -247,7 +233,7 @@ class AssetReview(Screen):
                 mark = "[x]" if name in self.marked else "[ ]"
             prompt = Text(plain_text(f"{mark} {label:10} {name}"))
             if self.can_include(row):
-                prompt.stylize(Style(meta={"mark_file": True}), 0, len(mark))
+                prompt.stylize(Style(meta={"toggle_mark": True}), 0, len(mark))
             options.append(Option(prompt, id=name))
             self.filtered.append(row)
         self.matches.set_options(options)

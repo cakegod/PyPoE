@@ -184,6 +184,27 @@ class Matches(OptionList):
         self.call_after_refresh(self.scroll_to_highlight)
 
 
+class MarkableMatches(Matches):
+    """Only a click on the visible mark should act like Space."""
+
+    preview_on_click = False
+
+    async def _on_click(self, event: events.Click) -> None:
+        toggle = event.style.meta.get("toggle_mark")
+        if not toggle and not self.preview_on_click:
+            await super()._on_click(event)
+            return
+        event.stop()
+        event.prevent_default()
+        index = event.style.meta.get("option")
+        if index is None or self.disabled or not self.screen.is_active:
+            return
+        self.focus()
+        self.highlighted = index
+        if toggle:
+            await self.app.run_action("mark", self.screen)
+
+
 class TerminalApp(App[None]):
     minimum_size = MINIMUM
     TITLE = "PyPoE"

@@ -13,6 +13,7 @@ from textual import events
 from textual.app import ComposeResult
 from textual.content import Content
 from textual.screen import Screen
+from textual.style import Style
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
@@ -26,7 +27,7 @@ from PyPoE.tui.chrome import (
     navigation_label,
     semantic_color,
 )
-from PyPoE.tui.controls import Confirm, Document, Matches
+from PyPoE.tui.controls import Confirm, Document, MarkableMatches, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -201,7 +202,7 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Check artwork reads the live wiki for all marks (including hidden ones), or the highlighted change if none are marked. Game bundles controls missing client downloads. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. Mark all toggles all matching changes across pages. More options includes warnings, reports and local saves. Publishing always requires confirmation."
+    help_text = "Type to filter titles. Enter opens a diff. Click a checkbox or press Space to toggle a change. Check artwork reads the live wiki for all marks (including hidden ones), or the highlighted change if none are marked. Game bundles controls missing client downloads. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. Mark all toggles all matching changes across pages. More options includes warnings, reports and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 7; }
@@ -323,7 +324,9 @@ class ReviewScreen(Screen[None]):
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
-        self.results = Matches(id="results", classes="inline-actions article-list", markup=False)
+        self.results = MarkableMatches(
+            id="results", classes="inline-actions article-list", markup=False
+        )
         yield self.results
         self.batch_actions = Matches(id="batch", classes="inline-actions commands", markup=False)
         self.batch_actions.display = False
@@ -674,7 +677,10 @@ class ReviewScreen(Screen[None]):
             options.append(
                 NavigationLabel(
                     Content.assemble(
-                        (mark, "not bold"),
+                        (
+                            mark,
+                            Style.from_meta({"toggle_mark": True}) if mark.strip() else "not bold",
+                        ),
                         (icon_slot(glyph), f"not bold {color}"),
                         (f" {plain_text(status):<10}", color),
                     ),

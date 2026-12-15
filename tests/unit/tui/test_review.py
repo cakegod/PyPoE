@@ -675,3 +675,32 @@ def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
             assert "Enter View diff" in rendered and "Space Mark" in rendered
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("icons", ["nerd", "minimal"])
+def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
+    from PyPoE.tui.icons import icon
+    from PyPoE.tui.review import Pages, ReviewScreen
+
+    shell.session.icons = icons
+    review = Review.read(comparison(shell.session.reports))
+    screen = ReviewScreen(review, 0, history=True)
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            for symbol, expected in [("off", {review.changes[1]}), ("on", set())]:
+                y, line = next(
+                    (y, row.text)
+                    for y, row in enumerate(screen._compositor.render_strips())
+                    if "Mod 001" in row.text
+                )
+                await pilot.click(offset=(line.index(icon(symbol)), y))
+                assert shell.screen is screen and screen.chosen == expected
+            await pilot.click(offset=(line.index("Mod 001"), y))
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(shell.screen, Pages) and "+new 1" in shell.screen.data
+
+    asyncio.run(exercise())

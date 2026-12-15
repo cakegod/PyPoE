@@ -147,12 +147,8 @@ async def run_publication(request: ReleasePublication, publisher: PublisherLogin
     reader = publisher.reader
     create = "--create" in argv
     PublisherLogin.resolve(reader, create=create)
-    limit = int(argv[argv.index("--limit") + 1])
-    if limit < 1:
-        raise ValueError("Expected a positive edit limit.")
-    return await _run(
-        argv, True, _RUNTIME_PATHS, channel=WikiChannel(reader, limit=limit, create=create)
-    )
+    channel = await asyncio.to_thread(WikiChannel.reviewed, reader, argv)
+    return await _run(argv, True, _RUNTIME_PATHS, channel=channel)
 
 
 async def _run(

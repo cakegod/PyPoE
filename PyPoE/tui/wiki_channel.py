@@ -5,22 +5,89 @@ import json
 import socket
 import sys
 from contextlib import suppress
+from pathlib import Path
 
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.poe2.publishing.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal
+from PyPoE.wiki.wikitext import content_digest
 
 
 class WikiChannel:
-    def __init__(self, reader: ReaderLogin, *, limit: int = 0, create: bool = False) -> None:
+    def __init__(self, reader: ReaderLogin) -> None:
         if reader.closed or not reader.api or not reader.api.reader_name:
             raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         self.reader = reader
         self.account = reader.api.reader_name
-        self.publishing = limit > 0
-        self.remaining = limit
-        self.create = create
+        self.publishing = False
+        self.remaining = 0
+        self._approved: set[tuple[str | int, int, str]] = set()
         self._token = ""
+
+    @classmethod
+    def reviewed(cls, reader: ReaderLogin, argv: tuple[str, ...]) -> "WikiChannel":
+        """Independently pin the approved targets even if the child is interrupted."""
+        from PyPoE.wiki.poe2.publishing.release import TOPICS
+        from PyPoE.wiki.poe2.publishing.release.selection import Selection
+
+        def option(flag: str) -> str:
+            index = argv.index(flag)
+            if argv.count(flag) != 1 or index + 1 == len(argv):
+                raise ValueError(f"Expected one {flag} value.")
+            return argv[index + 1]
+
+        channel = cls(reader)
+        channel.remaining = int(option("--limit"))
+        if channel.remaining < 1:
+            raise ValueError("Expected a positive edit limit.")
+        selection = Selection.read(
+            Path(option("--reviewed")),
+            {TOPICS.get(option("--topic"), "")},
+            create="--create" in argv,
+        )
+        if selection.digest != option("--reviewed-sha256"):
+            raise ValueError("The reviewed file changed. Confirm again before publishing.")
+        channel._approved = {
+            (row.page_id or title, row.revision, row.after)
+            for title, row in selection.pending.items()
+        }
+        channel.publishing = True
+        return channel
+
+    def _authorize_edit(self, values: dict) -> None:
+        if (
+            not self._token
+            or not self.remaining
+            or values.get("token") != "job"
+            or values.get("assert") != "user"
+            or values.get("assertuser") != self.account
+            or not isinstance(values.get("text"), str)
+        ):
+            raise ValueError("This Wiki edit was not approved.")
+        fields = {
+            "action",
+            "text",
+            "summary",
+            "starttimestamp",
+            "maxlag",
+            "token",
+            "assert",
+            "assertuser",
+            "bot",
+        }
+        after = content_digest(values["text"])
+        if values.get("nocreate") == 1 and "title" not in values and "createonly" not in values:
+            fields.update(("pageid", "baserevid", "nocreate"))
+            key = (values.get("pageid"), values.get("baserevid"), after)
+        elif values.get("createonly") == 1 and "pageid" not in values and "nocreate" not in values:
+            fields.update(("title", "createonly", "contentmodel"))
+            key = (values.get("title"), 0, after)
+        else:
+            raise ValueError("Expected a revision-pinned edit or an approved creation.")
+        if values.keys() - fields or key not in self._approved:
+            raise ValueError("This change does not match the confirmed review.")
+        self._approved.remove(key)
+        self.remaining -= 1
 
     def exchange(self, method: str, values: dict) -> dict:
         if self.reader.closed:
@@ -45,21 +112,14 @@ class WikiChannel:
                 return {
                     "query": {"userinfo": {"name": self.account}, "tokens": {"csrftoken": "job"}}
                 }
-        elif (
-            method == "POST"
-            and action == "edit"
-            and self.remaining > 0
-            and self._token
-            and values.get("assert") == "user"
-            and values.get("assertuser") == self.account
-            and values.get("token") == "job"
-            and (
-                (values.get("nocreate") == 1 and values.get("pageid") and values.get("baserevid"))
-                or (self.create and values.get("createonly") == 1 and values.get("title"))
-            )
-        ):
-            self.remaining -= 1
-            return self.reader.request(method, {**values, "token": self._token}, publishing=True)
+        elif method == "POST" and self.publishing:
+            if action == "parse":  # Render a representative gem before enabling edits.
+                return self.reader.request(method, values, publishing=True)
+            if action == "edit":
+                self._authorize_edit(values)
+                return self.reader.request(
+                    method, {**values, "token": self._token}, publishing=True
+                )
         raise ValueError("This Wiki request was not approved for this task.")
 
     def _reply(self, packet: bytes) -> bytes:

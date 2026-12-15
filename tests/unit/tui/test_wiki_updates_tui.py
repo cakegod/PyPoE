@@ -65,7 +65,9 @@ def infobox(index):
 
 
 async def open_preview(app, pilot):
-    await pilot.press(*"settings", "enter", "end", "up", "enter", "enter")
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    await app.push_screen(WikiTask(app.session.source, "gem", export=False))
     await pilot.pause()
     return app.screen
 
@@ -112,7 +114,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert not form.live and not calls
             form.set_copy(pages)
             form.set_folder(tmp_path / "release reviews")
-            await pilot.press("f5")
+            await pilot.press("end", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -144,7 +146,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert "Cast time: 2 → 1" in app.screen.data
             await pilot.press("right")
             assert app.screen.index == 1
-            await pilot.press("escape", "f2")
+            await pilot.press("escape", "tab", "end", "enter", *"reports", "enter")
             assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
                 p.name for p in app.screen.paths
             }
@@ -185,15 +187,15 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("f4", *"wiki", "enter", *"draft", "enter", "enter")
+            await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
             form = app.screen
             await pilot.press("f6")
             assert form.export and not form.live and form.snapshot is None
             form.set_folder(tmp_path)
-            await pilot.press("f5")
+            await pilot.press("end", "enter")
             assert not calls and form.status.has_class("error")
             form.set_folder(output)
-            await pilot.press("f5")
+            await pilot.press("end", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -206,7 +208,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             assert len(drafts) == (1 if fail else 2)
             assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
             assert (output / "gems.json").is_file()
-            await pilot.press("f2")
+            await pilot.press("enter")
             assert isinstance(app.screen, Pages) and app.screen.data == output / "gems.json"
             assert not (tmp_path / "releases").exists()
 
@@ -229,14 +231,14 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("f4", *"wiki", "enter")
+            await pilot.press(*"wiki", "enter")
             actions = app.screen.query_one("#actions", OptionList)
             await pilot.press("slash", *("modifier" if topic == "mod" else topic))
             assert actions.option_count == 2
             await pilot.press("enter")
             form = app.screen
             assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
-            await pilot.press("f2")
+            await pilot.press("home", "enter")
             assert isinstance(app.screen, Pages)
             assert str(tmp_path) in app.screen.data and "English" in app.screen.data
             await pilot.press("escape")
@@ -250,7 +252,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             form = app.screen
             assert form.export and form.formats[0] == "wikitext"
             form.set_folder(tmp_path / "drafts")
-            await pilot.press("home", "enter", "f5")
+            await pilot.press("home", "enter", "end", "enter")
             if app.write_task:
                 await app.write_task
             assert calls == [
@@ -449,7 +451,7 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
 
     async def exercise():
         async with app.run_test(size=(80, 20)) as pilot:
-            await pilot.press("f4", *"wiki", "enter", "slash", *"preview")
+            await pilot.press(*"wiki", "enter", "slash", *"preview")
             menu = app.screen
             assert bool(menu.actions.option_count) == (game == 2)
             menu.search.value = search
@@ -459,7 +461,7 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
             await pilot.press("enter")
             form = app.screen
             form.set_folder(tmp_path / "drafts")
-            await pilot.press("f5")
+            await pilot.press("end", "enter")
             if app.write_task:
                 await app.write_task
             [argv] = calls
@@ -478,12 +480,12 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
 
     async def exercise():
         async with app.run_test(size=(80, 20)) as pilot:
-            await pilot.press("f4", *"wiki", "enter", "slash", *"preview game tables", "enter")
+            await pilot.press(*"settings", "enter", "end", "up", "enter", *"tables", "enter")
             form = app.screen
             (tmp_path / "pages.jsonl").touch()
             form.set_copy(tmp_path / "pages.jsonl")
             assert "--create" not in form.request().argv
-            await pilot.press("home", "down", "enter")
+            await pilot.press("home", "space")
             argv = form.request().argv
             assert "--create" in argv and "--offline" in argv
             assert argv[argv.index("--topic") + 1] == "data"
@@ -498,7 +500,7 @@ def test_module_draft_suggestions_reuse_the_portable_name(editor, tmp_path):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("f4", *"wiki", "enter", "slash", *"export minimap", "enter")
+            await pilot.press(*"wiki", "enter", "slash", *"export minimap", "enter")
             assert app.screen.output == tmp_path / "minimap drafts (2)"
 
     asyncio.run(exercise())
@@ -519,8 +521,9 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
         async with app.run_test() as pilot:
             form = await open_preview(app, pilot)
             assert form.live and not calls
-            await pilot.press("home", "enter")
-            assert form.live and form.snapshot is None and not calls
+            assert not {"reader", "data", "copy", "scope"}.intersection(
+                o.id for o in form.actions.options
+            )
             await pilot.press("enter", "down", "enter")
             if app.write_task:
                 await app.write_task
@@ -529,10 +532,8 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
             assert "--wiki-snapshot" not in argv
             assert app.screen is form and not form.busy
             assert "Missing local data [items]" in str(form.status.content)
-            await pilot.press("home", "down", "enter")
-            from PyPoE.tui.wiki_library import WikiCopies
-
-            assert isinstance(app.screen, WikiCopies) and len(calls) == 1
+            await pilot.press("enter", "escape")
+            assert len(calls) == 1
 
     asyncio.run(exercise())
 
@@ -546,26 +547,24 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("f4", *"wiki", "enter")
+            await pilot.press(*"wiki", "enter")
             menu = app.screen
-            assert menu.actions.option_count == 12
+            assert menu.actions.option_count == 10
             for term, key in [
                 ("draft", "draft"),
                 ("review", "history"),
                 ("snapshot", "copies"),
-                ("settings", "compare"),
             ]:
                 await pilot.press(*term)
                 assert menu.actions.highlighted_option.id == key
                 await pilot.press("escape")
-            await pilot.press(*"settings", "enter", "enter", "f5")
+            await pilot.press("enter")
             form = app.screen
-            assert form.status.region.bottom <= 14 and "F3" in str(form.status.content)
-            await pilot.press("f3")
-            assert isinstance(app.screen, Manage)
+            assert form.status.region.bottom <= 14 and "Game data" in str(form.status.content)
+            assert not isinstance(form, Manage)
             app.session.source = Source(2, tmp_path, "1.0.0.2.8")
-            await pilot.press("escape", "f5")
-            assert form.status.region.bottom <= 14 and "Offline copy" in str(form.status.content)
+            await pilot.press("escape", "enter")
+            assert "Offline copies" in str(app.screen.status.content)
             await pilot.press("f1")
             assert isinstance(app.screen, Pages) and "revision" in app.screen.data
             assert not calls
@@ -586,8 +585,7 @@ def test_import_copy_and_compare_without_pasting_internal_paths(editor, tmp_path
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            form = await open_preview(app, pilot)
-            await pilot.press("enter")
+            await pilot.press(*"wiki", "enter", *"copies", "enter")
             copies = app.screen
             assert isinstance(copies, WikiCopies)
             assert copies.actions.option_count == 1
@@ -602,7 +600,8 @@ def test_import_copy_and_compare_without_pasting_internal_paths(editor, tmp_path
             assert copies.actions.option_count == 2, copies.status.content
             assert "1 page" in str(copies.actions.highlighted_option.prompt)
             await pilot.press("enter")
-            assert app.screen is form and not form.live
+            form = await open_preview(app, pilot)
+            assert not form.live
             assert form.snapshot.is_file() and form.snapshot != pages
             assert str(form.snapshot) in form.request().argv
 
@@ -629,7 +628,7 @@ def test_download_requires_explicit_confirmation_without_a_game(editor):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("f4", *"copies", "enter", "enter", "escape", "enter")
+            await pilot.press(*"copies", "enter", "enter", "escape", "enter")
             assert not calls
             await pilot.press("down", "enter")
             if app.write_task:
@@ -646,7 +645,6 @@ def test_download_requires_explicit_confirmation_without_a_game(editor):
 def test_history_restores_exact_selection_and_requires_new_comparison(editor, tmp_path):
     from PyPoE.tui.publish import SavedReview
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_updates import WikiTask
 
     app, calls = editor
     app.session.offline = False
@@ -686,19 +684,17 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("f4", *"history", "enter", "down", "enter")
+            await pilot.press(*"history", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
             assert isinstance(app.screen, ReviewScreen) and len(app.screen.chosen) == 1
-            await pilot.press("ctrl+s")
+            await pilot.press("tab", "end", "enter", *"save", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
             assert isinstance(app.screen, SavedReview)
-            await pilot.press("end", "enter", "f9")
-            assert isinstance(app.screen, WikiTask) and app.screen.live and not calls
-            assert "--reviewed" in app.screen.request().argv
-            await pilot.press("escape", "escape")
+            assert not calls and "recheck" not in {o.id for o in app.screen.actions.options}
+            await pilot.press("escape", "home")
             previous = set(job.directory.glob("reviewed*.jsonl"))
 
             async def recheck(argv, *, durable=False):
@@ -715,7 +711,7 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
                 return Result(0, b"", b"")
 
             app.runner = recheck
-            await pilot.press("down", "enter")
+            await pilot.press("enter")
             assert not calls
             await pilot.press("down", "enter")
             await pilot.pause()
@@ -738,7 +734,8 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
 
     async def exercise():
         async with app.run_test() as pilot:
-            form = await open_preview(app, pilot)
+            await pilot.press(*"settings", "enter", "end", "up", "enter", "enter")
+            form = app.screen
             assert "smart" in form.request().argv
             form.set_dump(tmp_path / "dump.xml")
             assert "--seed-dump" in form.request().argv
@@ -749,6 +746,10 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             await pilot.press("enter")
             assert "exhaustive" in form.request().argv
             assert "reader" not in {opt.id for opt in form.actions.options}
+            await pilot.press("end", "enter")
+            assert not calls and app.session.wiki_options["gem"][0] == "exhaustive"
+            form = await open_preview(app, pilot)
+            assert "exhaustive" in form.request().argv
             app.session.reader = ReaderLogin("Test@Reader", "test-password", 500)
             assert "--login-reader" in form.request().argv
             path = tmp_path / "pages"
@@ -782,12 +783,12 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
             path = tmp_path / "pages.jsonl"
             path.touch()
             if operation in ("download", "import"):
-                await pilot.press("f4", *"copies", "enter")
+                await pilot.press(*"copies", "enter")
                 form = app.screen
                 form.start(path if operation == "import" else None)
             else:
                 if operation == "draft":
-                    await pilot.press("f4", *"wiki", "enter", *"draft", "enter", "enter")
+                    await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
                     form = app.screen
                 else:
                     form = await open_preview(app, pilot)
@@ -1038,7 +1039,9 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2
             await pilot.press("m", "a", "p")
             assert screen.search.has_focus and "Space" not in str(screen.keys.content)
-            await pilot.press("escape", "down", "f2", "escape")
+            await pilot.press(
+                "escape", "down", "tab", "end", "enter", *"reports", "enter", "escape"
+            )
             assert screen.results.highlighted == 1 and screen.results.has_focus
             await pilot.press("up")
             await pilot.press("space", "down", "space", "down", "enter", "down", "enter")

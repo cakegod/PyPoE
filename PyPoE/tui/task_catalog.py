@@ -255,6 +255,15 @@ TASKS = (
         ),
     ),
     Task(
+        ("wiki", "login"),
+        "Manage publishing login",
+        "Manage the interactive CLI's saved Bot Password separately from the TUI login.",
+        (
+            Mode("save", "Verify online and save in the OS keyring.", Effect.REMOTE_SAVE),
+            Mode("forget", "Delete from the OS keyring with --forget.", Effect.LOCAL_WRITE),
+        ),
+    ),
+    Task(
         ("wiki", "preview"),
         "Preview item edits",
         "Compare existing live wiki articles with a local build.",

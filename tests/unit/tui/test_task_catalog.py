@@ -75,6 +75,7 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         ("schema", "generate"),
         ("wiki", "preview"),
         ("wiki", "audit"),
+        ("wiki", "login"),
         ("site", "export"),
         ("release", "preview"),
     }
@@ -92,6 +93,7 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         ("start",),
         ("config", "set"),
         ("config", "unset"),
+        ("wiki", "login"),
     }
     # The remaining commands all have at least one mode without persistent
     # effects. Gem packages and table catalogs always save a directory.
@@ -104,6 +106,7 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         ("wiki", "preview"),
         ("wiki", "apply"),
         ("wiki", "audit"),
+        ("wiki", "login"),
         ("site", "export"),
         ("release", "preview"),
         ("release", "publish"),

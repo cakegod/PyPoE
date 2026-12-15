@@ -142,6 +142,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def update_keys(self) -> None:
         if self.busy:
+            self.row_actions.update("")
             return
         if not self.user.display:
             self.row_actions.update("Enter Choose")

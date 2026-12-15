@@ -147,6 +147,7 @@ class Choices(Screen):
 
     def update_keys(self) -> None:
         if self.actions.disabled:
+            self.row_actions.update("")
             return
         back = "Esc Clear" if self.search.display else "Esc Back"
         global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"

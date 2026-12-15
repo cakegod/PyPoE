@@ -699,6 +699,21 @@ def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
     asyncio.run(exercise())
 
 
+def test_help_keeps_search_actions_out_of_selected_item():
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.press("tab")
+            assert app.search.has_focus
+            await pilot.press("f1")
+            navigation, selected, global_keys = str(app.screen.data).split("\n\n")[:3]
+            assert navigation == "Navigation\n↓ List\nEnter Search all\nEsc Back"
+            assert selected == "Selected item\nNone"
+            assert global_keys == "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit"
+
+    asyncio.run(exercise())
+
+
 @pytest.mark.parametrize("size", [(48, 14), (80, 24)])
 def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
     from PyPoE.tui.review import Pages

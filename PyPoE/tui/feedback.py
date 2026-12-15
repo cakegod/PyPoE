@@ -15,55 +15,59 @@ from textual.widgets import Static
 from PyPoE.support.progress import Progress
 from PyPoE.tui.runner import progress_listener
 
-# Nerd Fonts v3, Material Design Icons. Cursor rails are terminal line art.
+# Single-cell symbols, never the only indication of the action or outcome.
 ICONS = {
-    "home": "\U000f02dc",
-    "gem": "\U000f0b8a",
-    "item": "\U000f0787",
-    "unique": "\U000f04ce",
-    "table": "\U000f04eb",
-    "all": "\U000f0349",
-    "wiki": "\U000f168c",
-    "history": "\U000f1442",
-    "copies": "\U000f0193",
-    "data": "\U000f164b",
-    "settings": "\U000f0493",
-    "mod": "\U000f0992",
-    "passive": "\U000f0561",
-    "area": "\U000f034d",
-    "ascendancy": "\U000f01a5",
-    "module": "\U000f08b1",
-    "compare": "\U000f018a",
-    "draft": "\U000f11e7",
-    "folder": "\U000f024b",
-    "file": "\U000f0214",
-    "back": "\U000f004d",
-    "scope": "\U000f04fe",
-    "import": "\U000f01da",
-    "help": "\U000f018d",
-    "success": "\U000f05e0",
-    "error": "\U000f0028",
-    "warning": "\U000f0026",
-    "working": "\U000f04e6",
-    "info": "\U000f02fc",
-    "active": "\U000f043e",
-    "pending": "\U000f043d",
     "focus": "▌",
     "selected": "┆",
-    "changed": "\U000f018a",
-    "new": "\U000f0415",
-    "live": "\U000f0552",
-    "open": "\U000f0142",
-    "edit": "\U000f03eb",
-    "on": "\U000f0521",
-    "off": "\U000f0522",
-    "run": "\U000f040c",
-    "switch": "\U000f04e1",
+    "open": "→",
+    "back": "←",
+    "success": "✓",
+    "error": "✗",
+    "warning": "!",
+    "working": "…",
+    "info": "i",
+    "active": "●",
+    "pending": "○",
+    "on": "☑",
+    "off": "☐",
+    "changed": "~",
+    "new": "+",
+    "edit": "✎",
+    "switch": "↔",
+    "live": "↑",
+    "download": "↓",
+    "import": "↓",
+    "run": "▷",
+    "save": "↓",
+    "files": "≡",
+    "file": "≡",
+    "issues": "!",
+    "missing": "?",
+    "toggle": "☑",
+    "gem": "◇",
+    "item": "□",
+    "unique": "◆",
+    "table": "≡",
+    "mod": "±",
+    "passive": "○",
+    "area": "△",
+    "ascendancy": "↑",
+    "module": "≡",
+    "help": "?",
+    "history": "↶",
+    "reader": "@",
+    "settings": "≡",
+    "data": "≡",
+    "compare": "~",
+    "draft": "✎",
+    "folder": "▸",
+    "all": "*",
+    "copies": "≡",
 }
 
 
 def icon(name: str) -> str:
-    return ICONS.get(name, ICONS["info"])
+    return ICONS.get(name, "·")
 
 
 class KeyBar(Static):
@@ -101,7 +105,9 @@ class KeyBar(Static):
                     "Save preferences": "Save",
                     "Use language": "Use",
                 }.get(label, label)
-            action = Content.assemble((key, "bold #80def0"), f" {label}" if label else "")
+            action = Content.assemble(
+                (key, f"bold {self.app.current_theme.accent}"), f" {label}" if label else ""
+            )
             size = cell_len(str(action))
             if size > width:
                 continue

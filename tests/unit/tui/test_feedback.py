@@ -50,14 +50,14 @@ def test_first_run_palette_and_settings(tmp_path):
         app = Shell(session=session)
         async with app.run_test(size=(48, 14)) as pilot:
             assert "Choose Game data" in screen_text(app)
-            await pilot.press("f4", *"zzz")
-            assert "No matches" in screen_text(app) and "Enter Open" not in screen_text(app)
+            await pilot.press(*"zzz")
+            assert "Search resources" in screen_text(app) and "Enter Open" in screen_text(app)
             await pilot.press("escape", *"settings", "enter")
             menu = app.screen
             menu.actions.highlighted = menu.actions.get_option_index("theme")
             await pilot.press("enter")
-            assert "Unsaved:" in screen_text(app) and not path.exists()
-            await pilot.press("ctrl+s")
+            assert "Changes not saved" in screen_text(app) and not path.exists()
+            await pilot.press("end", "up", "enter")
             assert not session.changed_preferences()
 
     asyncio.run(exercise())
@@ -77,13 +77,13 @@ def test_compact_search_scope_and_failed_preview():
     async def exercise():
         app = Shell(session=Session(), runner=runner)
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("/", *"zzz")
+            await pilot.press(*"zzz", "enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
             text = screen_text(app)
             assert "not searched" in text and "Enter Actions" in text
             await pilot.press("enter")
-            assert "Game data" in screen_text(app) and "Source and commands" in screen_text(app)
+            assert "Game data" not in screen_text(app) and "Technical details" in screen_text(app)
             await pilot.press("escape")
             await pilot.press("escape", "a")
             await app.workers.wait_for_complete()
@@ -115,7 +115,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
         app = Shell(session=Session(), runner=runner)
         async with app.run_test(size=(48, 14)) as pilot:
             try:
-                await pilot.press("f3", "end", "enter", "enter", "down", "enter")
+                await pilot.press(*"build", "enter", "end", "enter", "enter", "down", "enter")
                 await pilot.pause()
                 text = screen_text(app)
                 for label in (
@@ -158,9 +158,11 @@ def test_topic_badges_match_home_in_wiki_tools():
     async def exercise():
         app = Shell(session=Session())
         async with app.run_test(size=(48, 14)) as pilot:
-            column = check(app.home, 1, "gem", "Gems")
-            assert check(app.home, 2, "item", "Base items") == column
-            await pilot.press("f4", *"wiki tools", "enter")
+            await pilot.press("enter")
+            column = check(app.screen.actions, 0, "gem", "Gems")
+            assert check(app.screen.actions, 1, "item", "Base items") == column
+            await pilot.press("escape")
+            await pilot.press(*"wiki tools", "enter")
 
             for i, (kind, label) in enumerate(
                 [
@@ -181,7 +183,7 @@ def test_topic_badges_match_home_in_wiki_tools():
     asyncio.run(exercise())
 
 
-def test_nerd_font_continuous_row():
+def test_standard_symbols_and_continuous_row():
     async def exercise():
         app = Shell(session=Session())
         async with app.run_test(size=(84, 28)) as pilot:
@@ -190,14 +192,14 @@ def test_nerd_font_continuous_row():
             row = next(
                 line for line in app.screen._compositor.render_strips() if "Settings" in line.text
             )
-            assert "\U000f0493" in row.text
+            assert icon("settings") in row.text and not any(ord(c) >= 0xF0000 for c in row.text)
             segments = [
                 s
                 for s in row.crop(row.text.index(icon("focus")))
                 if s.text.strip() and s.text != "│"
             ]
             assert len({s.style.bgcolor for s in segments}) == 1
-            assert segments[0].style.color.get_truecolor().hex == "#74edff"
+            assert segments[0].style.color.get_truecolor().hex == "#67d8ef"
             assert next(s for s in segments if "Settings" in s.text).style.bold
             assert not segments[-1].style.bold
 
@@ -211,11 +213,13 @@ def test_home_sections_reclaim_space_before_scrolling():
     async def exercise():
         app = Shell(session=session)
         async with app.run_test(size=(100, 32)) as pilot:
-            lines = screen_text(app).splitlines()
-            assert "Destinations" not in screen_text(app)
-            for section in ("BROWSE", "WIKI", "MANAGE"):
-                i = next(i for i, line in enumerate(lines) if section in line)
-                assert "──" in lines[i] and not lines[i + 1].strip()
+            assert [o.id for o in app.home.options] == [
+                "browse",
+                "wiki",
+                "data",
+                "settings",
+                "help",
+            ]
             await pilot.press("end", "up")
             for size in [(80, 22), (48, 14), (80, 24)]:
                 await pilot.resize_terminal(*size)
@@ -225,8 +229,8 @@ def test_home_sections_reclaim_space_before_scrolling():
                 if size[1] >= 22:
                     assert app.home.virtual_size.height <= app.home.size.height
                     assert "CLI reference" in screen_text(app)
-            await pilot.press("f4", *"offline wiki copies")
-            assert app.screen.items.highlighted_option.id == "copies"
+            await pilot.press(*"offline wiki copies")
+            assert app.home.highlighted_option.id == "copies"
 
     asyncio.run(exercise())
 
@@ -242,16 +246,16 @@ def test_navigation_keeps_absolute_label_columns(size):
                 return next(line.text.index(label) for line in lines if label in line.text)
 
             title = position("Home")
-            column = position("Gems")
-            await pilot.press("f4", *"wiki tools", "enter")
+            column = position("Browse")
+            await pilot.press(*"wiki tools", "enter")
             assert position("Wiki tools") == title
             assert position("Gems") == column
-            await pilot.press(*"settings", "enter")
+            await pilot.press("escape", *"settings", "enter", "end", "up", "enter")
             assert position("Comparison settings") == title
             assert position("Gems") == column
             await pilot.press("enter")
-            assert position("Compare gems") == title
-            assert position("Live PoE2Wiki") == column
+            assert position("Configure gems") == title
+            assert position("Article matching") == column
 
     asyncio.run(exercise())
 
@@ -265,18 +269,14 @@ def test_wiki_control_types_and_resize(tmp_path):
         session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
         app = Shell(session=session)
         async with app.run_test(size=(80, 24)) as pilot:
-            await pilot.press("f4", *"wiki", "enter")
+            await pilot.press(*"wiki", "enter")
             assert "Gems" in screen_text(app)
-            await pilot.press(*"settings", "enter", "enter")
-            assert "Enter Compare" in screen_text(app)
-            await pilot.press("home")
+            await pilot.press("escape", *"settings", "enter", "end", "up", "enter", "enter")
             form = app.screen
-            assert "Use live pages" in screen_text(app)
-            await pilot.press("down", "space")
-            assert app.screen is form and "Enter Choose copy" in screen_text(app)
-            await pilot.press("down")
-            assert "Enter Cycle discovery" in screen_text(app)
-            await pilot.press("down", "down", "down", "down")
+            assert "Apply for session" in screen_text(app)
+            await pilot.press("home")
+            assert "Enter Change matching" in screen_text(app)
+            await pilot.press("down", "down")
             assert "Space Toggle" in screen_text(app)
             assert icon("off") in screen_text(app)
             await pilot.press("space")
@@ -294,6 +294,38 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.press("escape", "end", "space")
             assert app.screen is form and not app.write_task
             assert form.actions.highlighted_option.id == "run"
-            assert "Compare gems" in screen_text(app)
+            assert "Apply for session" in screen_text(app)
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("theme", ["wraeclast", "contrast"])
+def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
+    from textual.color import Color
+
+    from PyPoE.tui.chrome import semantic_color
+
+    def luminance(code):
+        rgb = Color.parse(code).rgb
+
+        def linear(channel):
+            value = channel / 255
+            return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+        return sum(linear(v) * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722), strict=True))
+
+    async def exercise():
+        session = Session()
+        session.theme = theme
+        app = Shell(session=session)
+        async with app.run_test(size=(48, 14)):
+            assert all(ord(c) < 0xE000 for c in ICONS.values())
+            assert semantic_color("success") != semantic_color("run")
+            assert semantic_color("error") != semantic_color("live")
+            assert semantic_color("warning") == app.current_theme.warning
+            for role in ["focus", "secondary", "error", "success", "warning", "new", "changed"]:
+                assert (luminance(semantic_color(role)) + 0.05) / (
+                    luminance("#123952") + 0.05
+                ) >= 4.5
 
     asyncio.run(exercise())

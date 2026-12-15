@@ -615,3 +615,35 @@ def test_replacement_copy_only_applies_to_the_current_comparison(shell):
             assert "--offline" in form.request().argv
 
     asyncio.run(exercise())
+
+
+def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
+    from PyPoE.tui.review import Pages, ReviewScreen
+
+    folder = comparison(shell.session.reports, count=102, warnings=1, discovery="quick")
+    screen = ReviewScreen(Review.read(folder), 0, history=True)
+
+    async def exercise():
+        async with shell.run_test(size=(80, 24)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("space", "tab", "down", "right")
+            assert screen.start == 0
+            assert screen.batch_actions.highlighted_option.id == "warnings"
+            await pilot.press("enter")
+            assert screen.mode == "warnings"
+            await pilot.press("escape")
+            await pilot.resize_terminal(34, 10)
+            await pilot.press("slash", "0", "down")
+            lines = [line.text for line in screen._compositor.render_strips()]
+            assert any("Mod 000" in line and "▌" in line for line in lines), lines
+            assert "Esc Clear" in str(screen.keys.content)
+            await pilot.press("tab")
+            assert "Esc Clear" in str(screen.keys.content)
+            await pilot.press("up", "down", "space")
+            assert len(screen.chosen) == 2
+            await pilot.press("enter")
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(shell.screen, Pages)
+
+    asyncio.run(exercise())

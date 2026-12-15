@@ -10,6 +10,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 
@@ -67,6 +68,9 @@ class SaveNew(ModalScreen[None]):
         self.text = Static(self.spec.subject, markup=False)
         self.messages = VerticalScroll(self.text, id="messages")
         yield self.messages
+        self.confirmation = Confirmation(markup=False)
+        self.confirmation.display = False
+        yield self.confirmation
         self.keys = KeyBar("Enter Review  Esc Back", id="keys")
         yield self.keys
 
@@ -78,6 +82,7 @@ class SaveNew(ModalScreen[None]):
         self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
         self.keys.update("Enter Review  Tab Details  Esc Back")
+        self.confirmation.display = False
         self.destination.display = True
         self.destination.focus()
 
@@ -103,8 +108,18 @@ class SaveNew(ModalScreen[None]):
             "\nCreates missing folders. No wiki requests or downloads."
         )
         self.messages.scroll_home(animate=False)
-        self.messages.focus()
-        self.keys.update("Ctrl+S Create file  ↑↓ Scroll  Esc Edit")
+        self.confirmation.display = True
+        self.confirmation.offer("Create file")
+        self.keys.update("↑↓ Move  Enter Choose  Esc Edit  Tab Details")
+
+    def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
+        event.stop()
+        if self._phase != "review" or event.option is not self.confirmation.highlighted_option:
+            return
+        if event.option_id == "confirm":
+            self.action_confirm()
+        else:
+            self._edit()
 
     def action_confirm(self) -> None:
         if self._phase != "review" or self._target is None:
@@ -117,6 +132,8 @@ class SaveNew(ModalScreen[None]):
             self._edit(str(exc))
             return
         self._phase = "saving"
+        self.confirmation.display = False
+        self.messages.focus()
         self.status.update("Saving new file…")
         self.keys.update("Please wait. Back and quit locked.")
 

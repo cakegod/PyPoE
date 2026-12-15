@@ -20,6 +20,7 @@ from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, default_path
 from PyPoE.tui.app import Matches, Readout, _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 
 if TYPE_CHECKING:
@@ -30,7 +31,6 @@ class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("ctrl+d", "download", "Download"),
         ("ctrl+s", "save", "Save preferences"),
     ]
     AUTO_FOCUS = "#actions"
@@ -43,8 +43,8 @@ class Manage(ModalScreen[None]):
     """
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
-        "Verification checks the local manifest. Downloads require Ctrl+D after review. "
-        "In Settings, changes apply immediately. Ctrl+S writes the current session preferences; Esc keeps them only for this session."
+        "Verification checks the local manifest. Review the destination before confirming a download. "
+        "In Settings, preview changes, then choose Save preferences. Cancel or Esc restores the previous settings."
     )
 
     def on_resize(self, event: events.Resize) -> None:
@@ -67,6 +67,9 @@ class Manage(ModalScreen[None]):
         self.actions = Matches(id="actions", markup=False)
         self.actions.border_title = "Language" if self.settings else "Builds and actions"
         yield self.actions
+        self.confirmation = Confirmation(markup=False)
+        self.confirmation.display = False
+        yield self.confirmation
         self.field = Input(select_on_focus=True)
         self.field.display = False
         yield self.field
@@ -77,12 +80,14 @@ class Manage(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self.session = self.app.session
+        self.original = self.session.source, self.session.theme, self.session.warning
         self.refresh_menu(self.session.warning, "warning")
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.remove_class("confirming")
         self.mode = "menu"
         self.summary.scroll_home(animate=False)
+        self.confirmation.display = False
         self.actions.display = True
         self.field.display = False
         source = self.session.source
@@ -91,8 +96,8 @@ class Manage(ModalScreen[None]):
         options = []
         if self.settings:
             dirty = self.session.changed_preferences()
-            self.actions.border_title = "Preferences · Session changes apply immediately"
-            info = f"{source.summary}\nCtrl+S saves all preferences and recent resources.\n{self.session.path or default_path()}"
+            self.actions.border_title = "Preferences"
+            info = f"{source.summary}\nSave includes game data and recent resources.\n{self.session.path or default_path()}"
             if dirty:
                 message = "Unsaved: " + ", ".join(dirty) + (". " + message if message else "")
                 if kind != "error":
@@ -118,7 +123,13 @@ class Manage(ModalScreen[None]):
                     ),
                 ]
             )
-            self.keys.update("Enter Change  Ctrl+S Save preferences  Esc Back  F1 Help")
+            options.extend(
+                [
+                    Option(navigation_label("success", "Save preferences"), id="save"),
+                    Option(navigation_label("back", "Cancel"), id="cancel"),
+                ]
+            )
+            self.keys.update("↑↓ Move  Enter Choose  Esc Cancel")
         else:
             try:
                 self.roots = cached_roots(poe2=source.game == 2)
@@ -191,6 +202,16 @@ class Manage(ModalScreen[None]):
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (
+            self.mode == "confirm"
+            and self.is_active
+            and event.option is self.confirmation.highlighted_option
+        ):
+            if event.option_id == "confirm":
+                self.action_download()
+            else:
+                self.action_back()
+            return
+        if (
             self.mode != "menu"
             or not self.is_active
             or event.option is not self.actions.highlighted_option
@@ -200,6 +221,12 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         try:
             if self.settings:
+                if action == "cancel":
+                    self.action_back()
+                    return
+                if action == "save":
+                    self.action_save()
+                    return
                 if action == "data":
                     self.app.push_screen(Manage(), lambda _: self.refresh_menu(selected="data"))
                     return
@@ -293,15 +320,17 @@ class Manage(ModalScreen[None]):
             )
         )
         self.add_class("confirming")
-        self.summary.focus()
+        self.confirmation.display = True
+        self.confirmation.offer("Download build")
         self.summary.scroll_home(animate=False)
         self.message.show("May replace damaged files. Not started.", "warning")
-        self.keys.update("Ctrl+D Download  ↑↓ Scroll  Esc Cancel")
+        self.keys.update(Confirmation.HINT + "  Tab Details")
 
     def action_download(self) -> None:
         if self.mode != "confirm" or self.session.offline or not self.is_active:
             return
         self.mode = "download"
+        self.confirmation.display = False
         self.remove_class("confirming")
         self.info.update(
             f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
@@ -349,6 +378,7 @@ class Manage(ModalScreen[None]):
         if self.settings and self.mode == "menu":
             try:
                 self.session.persist()
+                self.original = self.session.source, self.session.theme, self.session.warning
                 self.refresh_menu(
                     "Preferences saved.",
                     "success",
@@ -361,6 +391,9 @@ class Manage(ModalScreen[None]):
 
     def action_back(self) -> None:
         if self.mode == "menu":
+            if self.settings:
+                self.session.source, self.session.theme, self.session.warning = self.original
+                self.app.theme = self.session.theme
             self.dismiss()
         elif self.mode != "download":
             self.workers.cancel_group(self, "check")

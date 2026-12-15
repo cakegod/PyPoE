@@ -353,8 +353,11 @@ def run(args: argparse.Namespace) -> int:
                     )
             log.metadata["sources"] = inventory.sources
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}
-            for group, title, reason in inventory.skipped:
-                log.note(group, "review", title, reason)
+            # Skipped records have no proposed edit. A missing selected
+            # projection is reported by the batch preflight as a conflict.
+            if selection is None:
+                for group, title, reason in inventory.skipped:
+                    log.note(group, "review", title, reason)
             for group, title, reason in inventory.failures:
                 log.note(group, "error", title, reason)
             console("Matching wiki pages to game data…")

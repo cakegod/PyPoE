@@ -175,11 +175,16 @@ def compare_wiki(
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
 ) -> dict[str, list[Change]]:
+    # Keep the full local inventory for duplicate identity checks. Only Item
+    # articles need broad wiki discovery to resolve renamed or ambiguous IDs.
+    scoped = selection is not None and not topics.intersection({"items", "gems"})
     ready = []
     for source in sources:
         if not source.title.strip() or re.search(
             r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", source.title
         ):
+            if selection is not None:
+                continue
             log.note(
                 source.topic,
                 "review",
@@ -191,7 +196,7 @@ def compare_wiki(
     delta, absent = log.baseline.compare(ready)
     log.metadata["client_delta"] = delta
     for topic, record in absent:
-        if not log.counts[topic]["error"]:
+        if selection is None and not log.counts[topic]["error"]:
             log.note(
                 topic,
                 "unmatched",
@@ -207,6 +212,8 @@ def compare_wiki(
     # The item index isn't a complete namespace. Resolve other titles (including
     # redirects, missing pages and mixed-topic targets) through the live API.
     for source in ready:
+        if scoped and selection and normalize_title(source.title)[0] not in selection.source_titles:
+            continue
         if not source.match_only and source.title not in pages:
             titles[source.title] = None
     if item_pages is not None:
@@ -241,6 +248,8 @@ def compare_wiki(
             "records",
             detail=f"{sum(map(len, changes.values())):,} changes · {unmatched:,} unmatched",
         )
+        if scoped and match.projection.title not in pages:
+            continue
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)
         else:

@@ -119,6 +119,11 @@ class ReleaseLog(ExitStack):
             {
                 "topic": change.topic,
                 "title": base.title,
+                **(
+                    {"source_title": change.source.title}
+                    if change.source and change.source.title != base.title
+                    else {}
+                ),
                 "page_id": base.page_id,
                 "revision": base.revision,
                 "before": base.text,

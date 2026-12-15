@@ -14,7 +14,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import (
     CommandLabel,
@@ -27,7 +27,8 @@ from PyPoE.tui.chrome import (
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
-from PyPoE.tui.review import Pages, ReviewScreen, count_text
+from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
@@ -414,7 +415,7 @@ class WikiTask(Screen[str | None]):
                 ]
             )
         lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
-        self.app.push_screen(Pages("Task details", "\n".join(lines)))
+        self.app.push_screen(Readout("Task details", "\n".join(lines)))
 
     def update_header(self) -> None:
         context = f"PoE {self.source.game} · {self.source.build or 'No build'}"
@@ -815,7 +816,7 @@ class WikiTask(Screen[str | None]):
                 outcome = "error" if failed else "success"
                 title = f"{icon_slot(outcome)} Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
                 self.app.push_screen(
-                    Pages(title, f"{message}\n\n{error}", report=report, outcome=outcome)
+                    Readout(title, f"{message}\n\n{error}", report=report, outcome=outcome)
                 )
             else:
                 if not request.directory.is_dir():

@@ -46,7 +46,8 @@ def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic)
     from textual.widgets import Input
 
     from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.review import Pages, Reports, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import Reports, ReviewScreen
     from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
 
     app = editor()
@@ -70,7 +71,7 @@ def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic)
             app.screen.query_one(Input).value = str(drafts)
             await pilot.press("enter", "end", "enter")
             await finish(app, pilot)
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert "Drafts saved" in app.screen.data
             if tables:
                 await pilot.press("enter")
@@ -114,7 +115,7 @@ def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic)
                     "review": 40,
                 }
                 await pilot.press("slash", *"monster packs", "enter")
-                assert isinstance(app.screen, Pages)
+                assert isinstance(app.screen, Readout)
                 await pilot.press("escape", "escape")
             await pilot.press("tab", "end", "enter", *"reports", "enter")
             reports = app.screen
@@ -127,7 +128,7 @@ def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic)
                 assert pack.stat().st_size > LIMIT
                 assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")
                 await pilot.press(*"packs_data", "enter")
-                assert isinstance(app.screen, Pages) and app.screen.data == pack
+                assert isinstance(app.screen, Readout) and app.screen.data == pack
                 await pilot.press("right")
                 assert app.screen.index == 1
                 await pilot.press("escape", "escape")

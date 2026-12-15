@@ -16,11 +16,12 @@ from textual.widgets.option_list import Option
 from textual.worker import Worker
 
 from PyPoE.cli.contract import is_local_label
-from PyPoE.tui.app import Invocation, Readout, Runner, _literal, _names, plain_text
+from PyPoE.tui.app import Invocation, Runner, _literal, _names
 from PyPoE.tui.chrome import ResourceName
 from PyPoE.tui.controls import Matches
 from PyPoE.tui.feedback import StatusLine
 from PyPoE.tui.read_form import ReadForm
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 
 if TYPE_CHECKING:

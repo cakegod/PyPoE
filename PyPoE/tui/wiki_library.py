@@ -9,11 +9,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
-from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader
+from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection, valid_counts
@@ -388,7 +389,7 @@ class History(Choices):
                 "Opening saved review…" if path else "Opening comparison…",
                 lambda: self.open_review(folder, path),
                 lambda opened: self.show_review(*opened),
-                lambda error: self.app.push_screen(Pages("Could not reopen review", error)),
+                lambda error: self.app.push_screen(Readout("Could not reopen review", error)),
             )
 
     @staticmethod

@@ -12,10 +12,10 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
+from PyPoE.tui.readout import plain_text
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell

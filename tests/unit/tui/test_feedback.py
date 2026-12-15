@@ -507,7 +507,7 @@ def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
 
 
 def test_document_pins_end_through_reflow_until_manual_scroll():
-    from PyPoE.tui.app import Readout
+    from PyPoE.tui.readout import Readout
 
     async def exercise():
         app = Shell(session=Session())
@@ -529,7 +529,7 @@ def test_document_pins_end_through_reflow_until_manual_scroll():
 
 def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
     from PyPoE.tui import manage
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     monkeypatch.setattr(manage, "cached_roots", lambda **_: ())
 
@@ -549,7 +549,7 @@ def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatc
                 await pilot.press("down")
                 selected = menu.actions.highlighted_option
                 await pilot.press("f1")
-                assert isinstance(app.screen, Pages)
+                assert isinstance(app.screen, Readout)
                 await pilot.press("escape")
                 assert app.screen is menu and menu.actions.highlighted_option is selected
                 await pilot.press("escape")
@@ -743,7 +743,7 @@ def test_help_keeps_search_actions_out_of_selected_item():
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 36)])
 def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
     from PyPoE.tui.session import Source
 
     async def exercise():
@@ -769,7 +769,7 @@ def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
             await pilot.press("up", "up")
             assert str(form.keys.content) == footer
             await pilot.press("f1")
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             help_text = str(app.screen.data)
             selected = "\n".join(first.split("  "))
             assert "Navigation\n↑↓ Move\nEsc Back" in help_text
@@ -1032,5 +1032,41 @@ def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeyp
             text = screen_text(app)
             assert "test-secret" not in text
             assert ("Wiki sign-in failed" in text) == (mode == "failed")
+
+    asyncio.run(exercise())
+
+
+def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(tmp_path):
+    from PyPoE.tui.readout import Readout
+
+    async def exercise():
+        app = Shell(session=Session(offline=True))
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press("f1")
+            help_view = app.screen
+            assert isinstance(help_view, Readout)
+            assert "Page" not in screen_text(app)
+            assert str(help_view.keys.content) == "Esc Back  Ctrl+Q Quit"
+            await pilot.press("escape")
+            document = Readout("Test", "Line\n" * 46)
+            await app.push_screen(document)
+            await pilot.pause()
+            assert "↑↓ Scroll" in str(document.keys.content)
+            assert "Page" not in str(document.keys.content)
+            await pilot.resize_terminal(110, 64)
+            await pilot.pause()
+            assert "Scroll" not in str(document.keys.content)
+            path = tmp_path / "utf8.txt"
+            path.write_text("é" * Readout.SIZE + "雪")
+            file = Readout(path.name, path)
+            await app.push_screen(file)
+            await pilot.pause()
+            assert "←→ Page" in str(file.keys.content)
+            await pilot.press("right")
+            assert str(file.content_text.content) == "雪"
+            assert "Scroll" not in str(file.keys.content)
+            await pilot.press("left")
+            assert str(file.content_text.content) == "é" * Readout.SIZE
+            assert "↑↓ Scroll" in str(file.keys.content)
 
     asyncio.run(exercise())

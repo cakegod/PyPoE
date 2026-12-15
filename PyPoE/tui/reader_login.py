@@ -13,10 +13,10 @@ from textual.widgets import Input
 from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.readout import plain_text
 from PyPoE.tui.session import ReaderLogin
 
 if TYPE_CHECKING:

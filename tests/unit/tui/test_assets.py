@@ -683,7 +683,7 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
 
 def test_artwork_filter_navigation_matches_article_review(editor, folder):
     from PyPoE.tui.asset_review import AssetReview
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     app, _ = editor
 
@@ -694,7 +694,7 @@ def test_artwork_filter_navigation_matches_article_review(editor, folder):
             await pilot.press("down", "space", "slash", "escape")
             assert app.screen is screen and not screen.search.display
             await pilot.press("tab", *"key miss", "enter")
-            assert isinstance(app.screen, Pages) and "Key.png" in app.screen.data
+            assert isinstance(app.screen, Readout) and "Key.png" in app.screen.data
             await pilot.press("escape", "escape")
             assert screen.current["name"] == "Orb.png" and screen.matches.has_focus
             await pilot.press(*"nothing", "enter")
@@ -740,7 +740,7 @@ def test_verified_does_not_claim_an_upload_if_file_appeared_in_the_meantime(edit
 
 def test_source_notes_can_be_read_even_without_any_file_rows(editor, folder):
     from PyPoE.tui.asset_review import AssetReview
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     app, _ = editor
     path = folder / "plan.json"
@@ -755,6 +755,6 @@ def test_source_notes_can_be_read_even_without_any_file_rows(editor, folder):
             await pilot.pause()
             assert screen.actions.has_focus and screen.actions.highlighted_option.id == "notes"
             await pilot.press("enter")
-            assert isinstance(app.screen, Pages) and "Example: No source" in app.screen.data
+            assert isinstance(app.screen, Readout) and "Example: No source" in app.screen.data
 
     asyncio.run(exercise())

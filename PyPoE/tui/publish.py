@@ -11,12 +11,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader, count_text
+from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
@@ -209,7 +210,7 @@ class SavedReview(Choices):
             self.reader.open(
                 "Opening saved review…",
                 self.read_file,
-                lambda data: self.app.push_screen(Pages(self.selection.path.name, data)),
+                lambda data: self.app.push_screen(Readout(self.selection.path.name, data)),
                 self.invalid_file,
             )
 

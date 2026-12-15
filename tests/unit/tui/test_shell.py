@@ -120,14 +120,17 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
                 assert not durable and "--offline" in argv and "French" in argv and "1.2.3" in argv
             await p.press("enter", *"json", "enter")
             await settle(app, p)
-            assert len(app.screen.pages) > 2
-            source = "".join(app.screen.pages[:-1])
+            assert len(app.screen.data) > 2 * app.screen.SIZE
+            source = app.screen.data
             assert source.startswith('{\n  "report_version": 1,\n')
             assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
             await p.press("right")
             assert app.screen.index == 1
+            assert "pypoe gem inspect" not in app.screen.data
+            await p.press("escape", "enter", "end", "enter")
+            assert app.screen.data.count("pypoe gem inspect") == 1
             await p.press("escape", "enter", "down", "enter")
-            assert "{{Item" in app.screen._text
+            assert "{{Item" in app.screen.data
             await p.press("escape", "enter", "enter")
             target = tmp_path / "draft.wiki"
             app.screen.destination.value = str(target)
@@ -263,7 +266,7 @@ def test_first_run_and_source_change_return_to_search(ui, tmp_path):
             assert app.screen.search.value == ""
             assert app.screen.source.build == "1.2.3" and "1.2.3" in calls[-1][0]
             await p.press("enter", "enter", *"technical", "enter")
-            assert "1.2.3" in app.screen._text
+            assert "1.2.3" in app.screen.data
 
     asyncio.run(exercise())
 
@@ -395,7 +398,7 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
             await settle(app, pilot)
             assert app.screen is view and view.picture.display and titles == ["Ice Nova"]
             await pilot.press("enter", *"wikitext", "enter")
-            assert titles == ["Ice Nova"] and "{{Item" in app.screen._text
+            assert titles == ["Ice Nova"] and "{{Item" in app.screen.data
             await pilot.press("escape", "escape", "slash", "x")
             assert not view.picture.display and view.picture.image is None
 
@@ -940,8 +943,8 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
             assert isinstance(reference, CLIReference)
             assert reference.actions.option_count == len(list(_parser().command_index())) + 1
             await pilot.press(*"release publish", "enter")
-            assert "Usage: pypoe release publish" in app.screen._text
-            assert "--reviewed-sha256" in app.screen._text
+            assert "Usage: pypoe release publish" in app.screen.data
+            assert "--reviewed-sha256" in app.screen.data
             assert not calls
             await pilot.press("escape")
             assert app.screen is reference and reference.search.value == "release publish"
@@ -949,7 +952,7 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
             await pilot.pause()
             assert [row.id for row in reference.actions.options] == ["item find"]
             await pilot.press("escape", "home", "enter")
-            assert "--offline" in app.screen._text
+            assert "--offline" in app.screen.data
             await pilot.press("escape", "escape")
             assert app.home.highlighted_option.id == "reference"
 

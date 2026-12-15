@@ -8,7 +8,6 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 
-from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.content import Content
@@ -18,7 +17,6 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import (
     CommandLabel,
@@ -26,9 +24,10 @@ from PyPoE.tui.chrome import (
     NavigationLabel,
     semantic_color,
 )
-from PyPoE.tui.controls import DiscardMarks, Document, MarkableMatches, Matches
+from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
@@ -103,81 +102,6 @@ class SelectionReader:
 
         worker = self.actions.run_worker(deliver())
         self.stop = cancel
-
-
-class Pages(Screen[None]):
-    """Page long diffs and reports without sending them through the console buffer."""
-
-    AUTO_FOCUS = "#messages"
-    BINDINGS = [
-        ("escape", "dismiss", "Back"),
-        ("enter", "report", "Open report"),
-        ("left", "page(-1)", "Previous"),
-        ("right", "page(1)", "Next"),
-    ]
-    SIZE = 12000
-
-    def __init__(
-        self, title: str, data: str | Path, *, report: Path | None = None, outcome: str = ""
-    ):
-        super().__init__()
-        self.heading = title
-        self.data = data
-        self.report = report
-        self.outcome = outcome
-        self.offsets = [0]
-        self.index = 0
-
-    def compose(self) -> ComposeResult:
-        self.heading_bar = Static(plain_text(self.heading), id="source", markup=False)
-        self.heading_bar.styles.margin = 0
-        self.heading_bar.styles.max_height = 2
-        if self.outcome:
-            self.heading_bar.styles.color = semantic_color(self.outcome)
-        yield self.heading_bar
-        if self.report:
-            yield RowActions("Enter View report", markup=False)
-        self.content_text = Static(markup=False)
-        self.panel = Document(self.content_text, id="messages")
-        yield self.panel
-        yield KeyBar("↑↓ Scroll   ←→ Page   Esc Back", id="keys")
-
-    def action_report(self) -> None:
-        if self.report and not self.report.is_symlink():
-            self.app.push_screen(Pages(str(self.report), self.report))
-
-    def on_mount(self) -> None:
-        self.action_page(0)
-
-    def action_page(self, delta: int) -> None:
-        index = self.index + delta
-        if not 0 <= index < len(self.offsets):
-            return
-        start = self.offsets[index]
-        try:
-            if isinstance(self.data, Path):
-                with self.data.open(encoding="utf-8") as stream:
-                    stream.seek(start)
-                    text = stream.read(self.SIZE)
-                    end = stream.tell()
-                    more = bool(stream.read(1))
-            else:
-                end = start + self.SIZE
-                text = self.data[start:end]
-                more = end < len(self.data)
-        except (OSError, UnicodeError) as exc:
-            self.content_text.update(plain_text(str(exc)))
-            return
-        self.index = index
-        if more and len(self.offsets) == index + 1:
-            self.offsets.append(end)
-        self.panel.border_title = f"Page {index + 1}" + (" · More →" if more else "")
-        content = Text(plain_text(text) or "This file is empty.")
-        if isinstance(self.data, str):
-            content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
-            content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
-        self.content_text.update(content)
-        self.panel.scroll_home(animate=False)
 
 
 def count_text(n: int, noun: str) -> str:
@@ -570,7 +494,7 @@ class ReviewScreen(Screen[None]):
                     self.app.push_screen(SavedReview(saved, self))
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
-            self.app.push_screen(Pages("Could not save selection", str(exc)))
+            self.app.push_screen(Readout("Could not save selection", str(exc)))
         finally:
             self.app.write_task = None
 
@@ -889,8 +813,10 @@ class ReviewScreen(Screen[None]):
         self.reader.open(
             "Opening article diff…",
             lambda: entry.detail(summarize=True),
-            lambda detail: self.app.push_screen(Pages(self.label(entry), detail)),
-            lambda error: self.app.push_screen(Pages("Could not read the record", error)),
+            lambda detail: self.app.push_screen(
+                Readout(self.label(entry), detail, diff=entry.selectable)
+            ),
+            lambda error: self.app.push_screen(Readout("Could not read the record", error)),
         )
 
 
@@ -904,4 +830,4 @@ class Reports(ActionMenu):
     def choose(self, key: str) -> None:
         path = self.paths[int(key)]
         if not path.is_symlink():
-            self.app.push_screen(Pages(str(path), path))
+            self.app.push_screen(Readout(path.name, path))

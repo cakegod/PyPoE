@@ -20,12 +20,12 @@ from PyPoE.cli.commands.wiki_assets import stage_assets
 from PyPoE.cli.contract import local_path
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.source.builds import PatchVersion
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.readout import plain_text
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 if TYPE_CHECKING:

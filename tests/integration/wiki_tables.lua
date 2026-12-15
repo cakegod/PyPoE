@@ -27,7 +27,7 @@ local function wire(value)
 end
 
 local expected = assert(io.open(arg[3], 'rb'))
-local seen = {}
+local seen, ambiguous = {}, 0
 while true do
     local name = expected:read('*l')
     if not name then break end
@@ -39,6 +39,17 @@ while true do
     assert(header.count == entry[2] and header.key == entry[3], name)
     for _, part in ipairs(header.parts or {}) do assert(load(part[2])) end
     for _, part in ipairs(header.keyParts or {}) do assert(load(part[2])) end
+    for id, rows in pairs(header.unindexed or {}) do
+        assert(reader.get(name, id) == nil)
+        local matches = reader.rowsForKey(name, id)
+        assert(#matches == #rows)
+        for i, index in ipairs(rows) do
+            assert(matches[i] == index)
+            local actual = reader.get(name, nil, header.key, index)
+            assert(tostring(actual or '') == id)
+            ambiguous = ambiguous + 1
+        end
+    end
     local fields = wire(header.fields)
     assert(expected:read(#fields) == fields, name .. ' fields')
     for i = 0, entry[2] - 1 do
@@ -52,9 +63,11 @@ expected:close()
 for name in pairs(catalog.tables) do assert(seen[name], name) end
 local count = 0
 for _ in pairs(hashes) do count = count + 1 end
-assert(count == 1836)
+assert(count == 1838 and ambiguous == 5402)
 
 local get = reader.get
+assert(get('languages', '1', 'NativeName') == 'Français')
+assert(get('languages', '10', 'Locale') == 'ja-JP')
 assert(get('WeaponTypes', '2216', 'BaseItemType.Name') == 'Crude Bow')
 assert(get('WeaponTypes', '2216', 'DamageMin') == 6 and get('WeaponTypes', '2216', 'DamageMax') == 9)
 assert(get('Mods', 'Strength1', 'Stat1.Id') == 'additional_strength')

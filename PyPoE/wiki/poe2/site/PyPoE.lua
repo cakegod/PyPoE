@@ -94,6 +94,22 @@ local function value(record, data, build, path)
     return list
 end
 
+-- Return zero-based DAT row numbers, never choose between duplicate IDs.
+-- An explicit empty string selects the group with no usable ID.
+function p.rowsForKey(name, id)
+    local data = dataset(name)
+    if not data or data.key == '' or id == nil then return {} end
+    local matches = data.unindexed and data.unindexed[tostring(id)]
+    if matches then
+        local rows = {}
+        for i, number in ipairs(matches) do rows[i] = number end
+        return rows
+    end
+    local index = byKey(data, id)
+    if index and index > 0 then return {index - 1} end
+    return {}
+end
+
 -- Lua callers receive typed fields, including false and zero.
 function p.get(name, id, field, row)
     local record, data, build = lookup(name, id, row)
@@ -146,6 +162,7 @@ function p.main(frame)
     if not info then return args.default or '' end
     if args.view == 'build' then return info[4] end
     if args.view == 'count' then return tostring(info[2]) end
+    if args.view == 'rows' then return display(p.rowsForKey(name, args.id or args[2])) end
     if args.view == 'fields' then return display(load(info[1]).fields) end
     local record, data, build = lookup(name, args.id or args[2], args.row)
     if not record then return args.default or '' end

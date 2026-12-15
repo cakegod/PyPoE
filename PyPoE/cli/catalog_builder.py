@@ -6,8 +6,10 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
-from PyPoE.game.formats.dat import DatFile
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
+from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
 from PyPoE.game.formats.table_paths import poe2_tables, table_is_64bit
+from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.parser import DataContext
@@ -34,26 +36,36 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
         try:
             raw = fs.get_file(entry.path)
             row["sha256"] = sha256(raw).hexdigest()
-            row["count"] = int.from_bytes(raw[:4], "little")
-            if not entry.known:
-                raise ValueError("New client table. Add a schema to decode its fields.")
-            table = DatFile(entry.key, spec).read(
-                raw, use_dat_value=False, x64=table_is_64bit(entry.path)
-            )
-            row["fields"] = list(table.specification.fields)
-            row.update(asdict(catalog.add(name, table)))
+            if entry.known:
+                table = DatFile(entry.key, spec).read(
+                    raw, use_dat_value=False, x64=table_is_64bit(entry.path)
+                )
+                row["fields"] = list(table.specification.fields)
+                dataset = catalog.add(name, table)
+                del table
+            elif entry.path.casefold() == "data/balance/languages.dat":
+                row.update(layout="languages", fields=list(LANGUAGE_SPEC.fields))
+                dataset = catalog.add_rows(name, LANGUAGE_SPEC, read_languages(raw))
+            elif raw == bytes(4) + DAT_FILE_MAGIC_NUMBER:
+                # This proves zero rows, not a layout for a future nonempty build.
+                row.update(layout="empty", fields=[])
+                dataset = catalog.add_rows(name, TableSpec(), [])
+            else:
+                # A .dat extension alone does not establish a DAT row count.
+                row["size"] = len(raw)
+                raise ValueError("Unknown client file layout. Cannot decode its fields.")
+            row.update(asdict(dataset))
             if name in catalog.unindexed:
                 row["unindexed"] = catalog.unindexed[name]
             row["status"] = "ready"
-            del table
         except Exception as exc:
             while len(catalog.shards) > before:
                 _, path = catalog.shards.popitem()
                 path.unlink()
             catalog.failures.add(name)
-            if not entry.known:
+            if not entry.known and entry.path.casefold() != "data/balance/languages.dat":
                 catalog.unsupported.add(name)
-            row["status"] = "error" if entry.known else "unknown"
+            row["status"] = "unknown" if name in catalog.unsupported else "error"
             row["reason"] = f"{type(exc).__name__}: {exc}"
         if number % 32 == 0:
             gc.collect()

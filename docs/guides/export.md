@@ -307,6 +307,11 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   and `absent` for schema tables missing from this client. For a readable table,
   `unindexed` maps duplicate keys to zero-based row numbers. The empty key
   lists rows without an ID. Use `row=` with the same build to inspect those rows.
+  `rowsForKey(tableName, id)` in Lua (or `view=rows` in wikitext) returns all
+  matching row numbers. Use `id=''` in Lua for the blank group. Singular
+  lookups still refuse ambiguous keys. `layout=empty` proves only that the file
+  contains an exact zero-row DAT, not that a future layout is understood.
+  `layout=languages` uses inline strings rather than ordinary DAT offsets.
 - Under **Wiki → Save local drafts**, choose **Lua modules** or **Game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.

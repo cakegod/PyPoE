@@ -373,6 +373,11 @@ class ReviewScreen(Screen[None]):
 
     def on_key(self, event: events.Key) -> None:
         if self.batch_actions.display:
+            if event.key == "tab" and self.search.has_focus:
+                self.batch_actions.focus()
+                event.stop()
+                event.prevent_default()
+                return
             if (
                 event.key == "down"
                 and self.results.has_focus

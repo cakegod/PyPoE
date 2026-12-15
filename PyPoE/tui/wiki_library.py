@@ -275,7 +275,7 @@ class History(Choices):
     prompt = "Filter by topic, version or date"
     help_text = (
         "Open a comparison to read differences or continue marking changes. Saved reviews restore "
-        "your marks. Choose Check online to confirm a live recheck before publishing.\n\n"
+        "your marks. Choose Compare online to confirm a live recheck before publishing.\n\n"
         "Browse another reports folder here without changing where comparisons are saved."
     )
 

@@ -725,6 +725,33 @@ def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
     asyncio.run(exercise())
 
 
+@pytest.mark.parametrize("size", [(102, 30), (144, 40)])
+@pytest.mark.parametrize("offline", [True, False])
+def test_marking_keeps_review_borders_and_selected_title_stationary(shell, size, offline):
+    from PyPoE.tui.review import ReviewScreen
+
+    shell.session.offline = offline
+    folder = comparison(shell.session.reports, count=100, warnings=2)
+    screen = ReviewScreen(Review.read(folder), 0, history=True)
+
+    def geometry():
+        rows = screen._compositor.render_strips()
+        selected = next(i for i, line in enumerate(rows) if "Mod 099" in line.text)
+        return selected, screen.results.region, screen.batch_actions.region, screen.keys.region
+
+    async def exercise():
+        async with shell.run_test(size=size) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("end")
+            before = geometry()
+            for count in (1, 0):
+                await pilot.press("space")
+                assert f"{count} marked" in str(screen.results.border_title)
+                assert geometry() == before
+
+    asyncio.run(exercise())
+
+
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
 def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
     from PyPoE.tui.readout import Readout

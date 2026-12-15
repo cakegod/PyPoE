@@ -21,7 +21,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel
-from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, Matches
+from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import count_text
@@ -91,7 +91,6 @@ class AssetReview(Screen):
     AssetReview #details { width: 1fr; border: round $primary; padding: 0 1; }
     AssetReview #image { width: auto; height: auto; }
     AssetReview #info { max-height: 2; }
-    AssetReview #asset-actions { height: auto; }
     """
     help_text = (
         "The preview shows the local client image. On wiki means the filename exists. "
@@ -150,8 +149,7 @@ class AssetReview(Screen):
                 yield self.picture
                 self.body = Static(markup=False)
                 yield self.body
-        self.actions = Matches(id="asset-actions", classes="inline-actions commands", markup=False)
-        self.actions.border_title = "Actions"
+        self.actions = ReviewActions(id="asset-actions", markup=False)
         yield self.actions
         self.search = Input(
             placeholder="Filter filename, article or status", id="query", select_on_focus=False
@@ -255,7 +253,6 @@ class AssetReview(Screen):
         title = count_text(len(self.rows), "file")
         if len(options) != len(self.rows):
             title = f"{len(options):,} of {title}"
-        self.matches.border_title = title
         verb, names = self.bulk()
         self.bulk_option = self.matches.bulk_action(
             verb,
@@ -265,6 +262,10 @@ class AssetReview(Screen):
         self.hidden = self.marked - {r["name"] for r in self.filtered}
         existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
         eligible = {r["sha256"] for r in self.rows if self.can_include(r)}
+        self.eligible = len(eligible)
+        if eligible:
+            title += f" · {len(self.marked):,} marked"
+        self.matches.border_title = title
         has_choices = not self.groups.keys().isdisjoint(eligible)
         mismatches = sum(r["status"] == "pixel_mismatch" for r in self.rows)
         if not self.rows:
@@ -277,7 +278,7 @@ class AssetReview(Screen):
             summary = "All files on wiki · No replacements"
         else:
             available = count_text(len(eligible), "distinct PNG")
-            summary = f"{existing:,} on wiki · {available} available · {len(self.marked):,} marked"
+            summary = f"{existing:,} on wiki · {available} available"
             if has_choices:
                 summary += " · Choose one name per shared PNG"
         self.info.set_class(bool(self.hidden), "warning")
@@ -294,15 +295,14 @@ class AssetReview(Screen):
         elif self.marked and not self.app.session.offline:
             label = f"Review upload ({len(self.marked):,})…"
             actions.append(Option(CommandLabel("live", label), id="upload"))
-        if self.bulk_option:
+        elif self.eligible and (not self.app.session.offline or self.search.display):
+            actions.append(None)
+        if self.eligible > 1:
             actions.append(self.bulk_option)
         if self.notes:
             label = f"Source notes ({len(self.plan['issues']):,})"
             actions.append(Option(CommandLabel("warning", label), id="notes"))
-        selected = self.actions.highlighted_option if self.actions.has_focus else None
-        self.actions.display = bool(actions)
-        self.actions.set_options(actions)
-        self.actions.restore(selected.id if selected else None)
+        self.actions.offer(actions)
         self.update_keys()
 
     def on_descendant_focus(self):
@@ -507,7 +507,6 @@ class AssetReview(Screen):
                 and previous != name
             ):
                 self.marked.remove(previous)
-                self.status.show(plain_text(f"Switched upload name to {name}"))
             self.marked.symmetric_difference_update([name])
             self.filter()
 

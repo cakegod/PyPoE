@@ -273,6 +273,8 @@ WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--o
     padding: 0 24 0 2;
 }
 ReviewScreen #results { width: 1fr; max-width: 100%; }
+ReviewActions.inline-actions { width: 100%; max-width: 88; }
+ReviewScreen KeyBar, AssetReview KeyBar { min-height: 2; }
 ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }
 #home-search, Choices #query { max-width: 66; }
 Confirm #messages, Manage.confirming #summary, Manage Input, ReaderSetup Input,

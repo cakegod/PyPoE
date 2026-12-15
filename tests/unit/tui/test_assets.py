@@ -337,7 +337,7 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
         async with app.run_test(size=(102, 30)) as pilot:
             review = AssetReview(folder)
             await app.push_screen(review)
-            assert not review.actions.display and not review.marked
+            assert not review.actions.visible and not review.actions.can_focus and not review.marked
             assert "Space Use name" in str(review.hint.content)
             details = review.description(review.current)
             assert "2 references" in details and "Same PNG: Orb.png" in details
@@ -379,8 +379,19 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             await app.push_screen(screen)
             await pilot.pause()
             actions = screen.actions
+
+            def borders():
+                return (
+                    screen.matches.region,
+                    screen.details.region,
+                    actions.region,
+                    screen.keys.region,
+                )
+
+            layout = borders()
             assert "Space Mark" in str(screen.hint.content)
             await pilot.press("space")
+            assert borders() == layout
             assert "Space Unmark" in str(screen.hint.content)
             await pilot.press("tab")
             assert actions.has_focus and screen.marked == {"Key.png"}
@@ -392,6 +403,7 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             assert actions.highlighted_option.prompt.label == "Unmark all"
             await pilot.press("enter")
             assert not screen.marked and actions.highlighted_option.prompt.label == "Mark all"
+            assert borders() == layout
             await pilot.press("shift+tab", "space", "o", "r", "b", "down")
             assert screen.hidden == {"Key.png"}
             assert [o.id for o in actions.options] == ["show"]

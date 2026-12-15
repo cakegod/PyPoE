@@ -190,6 +190,22 @@ class Matches(OptionList):
         self.call_after_refresh(self.scroll_to_highlight)
 
 
+class ReviewActions(Matches):
+    """Reserve rows for commands that appear as the selection changes."""
+
+    DEFAULT_CLASSES = "inline-actions commands"
+    BORDER_TITLE = "Actions"
+
+    def offer(self, slots: list[Option | None]) -> None:
+        selected = self.highlighted_option if self.has_focus else None
+        commands = [option for option in slots if option is not None]
+        self.styles.height = len(slots) + 1
+        self.display = bool(slots)
+        self.visible = self.can_focus = bool(commands)
+        self.set_options(commands)
+        self.restore(selected.id if selected else None)
+
+
 class MarkableMatches(Matches):
     """Only a click on the visible mark should act like Space."""
 
@@ -245,7 +261,7 @@ class MarkableMatches(Matches):
                     movement.append("↑↓ Move")
                 if paged:
                     movement.append("←→ Page")
-            if actions.display:
+            if actions.option_count:
                 movement.append("Tab Actions")
         if not search.display and (has_row or self.option_count):
             movement.append("Type to filter")
@@ -255,7 +271,7 @@ class MarkableMatches(Matches):
 
     def navigate(self, event: events.Key, actions: Matches) -> None:
         """Use the same routes between the filter, results and actions in both reviews."""
-        if not actions.display:
+        if not actions.option_count:
             return
         if event.key == "tab" and self.search_field and self.search_field.has_focus:
             actions.focus()

@@ -476,8 +476,8 @@ def test_large_list_keeps_logical_navigation_and_lazy_labels(ui):
 
 def test_login_search_opens_settings_and_operational_shortcuts_are_inert(ui, monkeypatch):
     from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.manage import Manage
+    from PyPoE.tui.reader_login import ReaderSetup
 
     monkeypatch.setattr(BotLogin, "load", lambda _: None)
     app, calls = ui

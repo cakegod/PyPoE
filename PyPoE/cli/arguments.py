@@ -126,6 +126,29 @@ def page_filename(name: str | None, fallback: str) -> str:
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or fallback).strip(" .") or fallback
 
 
+def suggested_file(name: str, suffix: str, folder: Path = Path()) -> Path:
+    """Offer the same unused, portable filename in the guide and the browser."""
+    stem = page_filename(name, "draft").replace("\u00a0", " ").replace("\u202f", " ")
+    # Leave room for a numbered suffix even on filesystems with byte limits.
+    stem = stem.encode("utf-8")[:200].decode("utf-8", "ignore").rstrip(" .") or "draft"
+    if re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])", stem.partition(".")[0]):
+        stem = "_" + stem
+    path = folder / f"{stem}{suffix}"
+    number = 1
+    while path.exists() or path.is_symlink():
+        number += 1
+        path = folder / f"{stem} ({number}){suffix}"
+    return path
+
+
+def single_value(value: str) -> str:
+    """Accept surrounding shell quotes without interpreting shell syntax."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
 @contextmanager
 def text_output(path: Path | None, *, overwrite: bool = True) -> Generator[TextIO]:
     """Publish a file only after the entire export succeeds."""

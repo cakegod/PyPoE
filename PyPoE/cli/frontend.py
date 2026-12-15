@@ -16,6 +16,7 @@ from PyPoE.cli.arguments import (
     Completion,
     add_wiki_cache,
     add_wiki_reader,
+    nonblank,
     output_directory,
 )
 from PyPoE.cli.console import run
@@ -79,7 +80,16 @@ def _parser() -> CommandParser:
         "start",
         help="Make a wiki draft step by step",
         description="Choose a PoE 2 unique, base item or gem. Save a local draft or print it. Nothing is published.",
-        epilog="Example:\n  pypoe start",
+        epilog='Examples:\n  pypoe start\n  pypoe start unique hail\n  pypoe start gem "Ice Nova"',
+    )
+    start.add_argument(
+        "resource",
+        nargs="?",
+        choices=("unique", "item", "gem"),
+        help="Skip the first question and start with this resource",
+    )
+    start.add_argument(
+        "query", nargs="?", type=nonblank, metavar="TEXT", help="Name or part of a name"
     )
     add_data_arguments(start)
     start.set_defaults(func=_start)

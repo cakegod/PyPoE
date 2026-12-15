@@ -19,7 +19,13 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
+from PyPoE.tui.chrome import (
+    CommandLabel,
+    HeaderLine,
+    NavigationLabel,
+    navigation_label,
+    semantic_color,
+)
 from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
@@ -195,10 +201,10 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Check artwork uses the marked articles or the highlighted change. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. Mark all toggles all matching changes across pages. More options includes warnings, reports and local saves. Publishing always requires confirmation."
+    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Check artwork reads the live wiki for all marks (including hidden ones), or the highlighted change if none are marked. Game bundles controls missing client downloads. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. Mark all toggles all matching changes across pages. More options includes warnings, reports and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 6; }
+    ReviewScreen #batch { height: auto; max-height: 7; }
     ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
@@ -719,7 +725,7 @@ class ReviewScreen(Screen[None]):
                 if self.can_publish:
                     add("publish", f"Publish {label}…")
                 elif self.can_resume:
-                    add("resume", f"Check {label} online…")
+                    add("resume", f"Compare {label} online…")
                 else:
                     add("save", "Save review")
             if self.mode == "changes" and self.review.problems:
@@ -729,15 +735,40 @@ class ReviewScreen(Screen[None]):
                 if selectable:
                     verb = "Unmark" if selectable <= self.chosen else "Mark"
                     add("toggle", f"{verb} all" + (" matches" if self.search.value else ""))
-                if self.chosen and not hidden:
-                    add("artwork", f"Check artwork for {len(self.chosen):,} marked…")
-                elif not self.chosen and self.highlighted_change():
-                    add("artwork", "Check highlighted artwork…")
+                if not self.app.session.offline:
+                    if self.chosen:
+                        scope = f"{len(self.chosen):,} marked"
+                        if hidden:
+                            scope += f" ({hidden:,} hidden)"
+                    else:
+                        scope = (
+                            "highlighted change"
+                            if self.highlighted_change()
+                            else "no change selected"
+                        )
+                    actions.append(
+                        Option(
+                            CommandLabel("artwork", f"Check artwork online · {scope}"),
+                            id="artwork",
+                            disabled=not (self.chosen or self.highlighted_change()),
+                        )
+                    )
+                    actions.append(
+                        Option(
+                            navigation_label(
+                                "switch", "Game bundles   ", self.app.session.artwork_bundle_label
+                            ),
+                            id="bundles",
+                        )
+                    )
             add("more", "More options…")
         self.batch_actions.display = True
         current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
         self.batch_actions.set_options(actions)
-        self.batch_actions.restore(current.id if current else None)
+        target = current.id if current else None
+        if not any(o.id == target and not o.disabled for o in actions):
+            target = next(o.id for o in actions if not o.disabled)
+        self.batch_actions.restore(target)
         self.update_keys()
 
     def highlighted_change(self):
@@ -757,8 +788,10 @@ class ReviewScreen(Screen[None]):
             and self.selectable
             and not self.chosen
             and self.mode == "all"
-            and bool(self.highlighted_change())
-            != any(o.id == "artwork" for o in self.batch_actions.options)
+            and not self.publication
+            and not self.app.session.offline
+            and self.remaining
+            and self.batch_actions.get_option("artwork").disabled == bool(self.highlighted_change())
         ):
             self.refresh_actions(0)
         self.update_keys()
@@ -773,9 +806,9 @@ class ReviewScreen(Screen[None]):
         if self.search.has_focus:
             self.row_actions.update(actions)
             self.keys.update(
-                f"↓ Results  Esc Clear  {GLOBAL_KEYS}"
+                f"↓ Results  Tab Actions  Esc Clear  {GLOBAL_KEYS}"
                 if self.entries
-                else f"Esc Clear  {GLOBAL_KEYS}"
+                else f"Tab Actions  Esc Clear  {GLOBAL_KEYS}"
             )
         elif self.batch_actions.has_focus:
             self.row_actions.update("Enter Choose")
@@ -791,10 +824,8 @@ class ReviewScreen(Screen[None]):
         from PyPoE.tui.artwork import Artwork
 
         if self.selectable and not self.app.write_task:
-            if self.chosen.difference(self.entries):
-                self.reveal_hidden()
-                return
-            decisions = [row for row in self.entries if row in self.chosen]
+            # Filters change the visible rows, not the scope of a marked artwork check.
+            decisions = [row for row in self.remaining if row in self.chosen]
             if not self.chosen and (row := self.highlighted_change()):
                 decisions.append(row)
             if decisions:
@@ -853,6 +884,16 @@ class ReviewScreen(Screen[None]):
                     self.action_mark_filtered()
                 elif event.option_id == "artwork":
                     self.action_artwork()
+                elif event.option_id == "bundles":
+                    try:
+                        self.app.session.toggle_artwork_bundles()
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        self.status.display = True
+                        self.status.show(
+                            plain_text(f"Cannot save game bundle preference: {exc}"), "error"
+                        )
+                    else:
+                        self.refresh_actions(len(self.chosen.difference(self.entries)))
                 elif event.option_id == "more":
                     self.more_options()
                 elif event.option_id == "resume":

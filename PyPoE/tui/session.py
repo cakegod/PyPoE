@@ -217,7 +217,9 @@ class Session:
             self.source = Source(game, language=language)
             self.recent = (
                 self.recent
-                or [k for k in str(saved.get("recent", "")).split() if k in RESOURCES][:3]
+                or [
+                    k for k in str(saved.get("recent", "")).split() if k in RESOURCES or k == "all"
+                ][:3]
             )
             key = f"folder{game}"
             if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and saved.get(key):

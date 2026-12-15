@@ -427,6 +427,12 @@ class Manage(ModalScreen[None]):
             Readout(title, plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))))
         )
 
+    def locate(self, key: str) -> None:
+        """Home shortcuts may open a picker, never toggle a setting."""
+        self.actions.restore(key)
+        if key in {"language", "account", "wiki"}:
+            self.actions.action_select()
+
     def set_language(self, language: str | None) -> None:
         if language:
             self.session.source = replace(self.session.source, language=language)

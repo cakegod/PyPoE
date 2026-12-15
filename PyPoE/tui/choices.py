@@ -20,6 +20,16 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
+def matches_query(query: str, label: str, aliases: str) -> bool:
+    """Match all words in any order. Keep short aliases from matching mid-word."""
+    name = label.casefold()
+    words = aliases.casefold().split()
+    return all(
+        term in name or any(word.startswith(term) for word in words)
+        for term in query.casefold().split()
+    )
+
+
 class LocalPath(ModalScreen[Path | None]):
     BINDINGS = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"
@@ -85,11 +95,7 @@ class Choices(Screen):
         yield self.keys
 
     def matches(self, label: str, aliases: str) -> bool:
-        words = aliases.casefold().split()
-        return all(
-            term in label.casefold() or any(word.startswith(term) for word in words)
-            for term in self.search.value.casefold().split()
-        )
+        return matches_query(self.search.value, label, aliases)
 
     def choice_kind(self, key: str) -> str:
         return {

@@ -13,7 +13,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
-from PyPoE.tui.choices import ActionMenu
+from PyPoE.tui.choices import ActionMenu, matches_query
 from PyPoE.tui.chrome import (
     CONTRAST_THEME,
     POE_THEME,
@@ -33,23 +33,49 @@ from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import TOPICS, WikiUpdates
+from PyPoE.tui.wiki_updates import WikiUpdates, topic_tasks
 
 HOME = {
-    "browse": ("Browse", "Local game resources"),
-    "wiki": ("Wiki", "Compare and update articles"),
-    "data": ("Game data", "Builds and installations"),
-    "settings": ("Settings", "Language, theme, account"),
-    "help": ("Help", "Guide and CLI reference"),
+    "browse": ("Browse", "Local game resources", "search resources"),
+    "wiki": (
+        "Wiki",
+        "Compare and update articles",
+        "tools compare draft export differences update outdated",
+    ),
+    "data": (
+        "Game data",
+        "Builds and installations",
+        "version build download verify folder cache install",
+    ),
+    "settings": ("Settings", "Language, theme, account", "preferences"),
+    "help": ("Help", "Guide and CLI reference", "guide"),
 }
-ALIASES = {
-    "wiki": "tools compare draft export differences update outdated",
-    "copies": "wiki download snapshot import audit",
-    "history": "saved reviews batches",
-    "data": "version build download",
-    "account": "bot login credentials sign in",
-    "reference": "commands",
-}
+
+
+def destinations(session: Session) -> list[tuple[str, str, str]]:
+    rows = [(key, title, terms) for key, (title, _, terms) in HOME.items()]
+    rows.extend((key, title, "") for key, title in RESOURCES.items())
+    rows.extend(
+        [
+            ("reference", "CLI reference", "commands manual"),
+            ("setting:language", "Language", "settings"),
+            ("setting:theme", "Appearance", "settings theme colors contrast"),
+            ("setting:icons", "Icons", "settings unicode font symbols"),
+            ("setting:cards", "Load cards", "settings images graphics illustrations"),
+        ]
+    )
+    if not session.offline:
+        rows.append(("setting:account", "Wiki account", "bot login credentials sign in settings"))
+    if session.source.game == 2:
+        rows.extend(
+            [
+                ("setting:wiki", "Wiki preferences", "settings matching"),
+                ("history", "Review history", "saved reviews batches"),
+                ("copies", "Offline copies", "wiki download snapshot import audit"),
+            ]
+        )
+    rows.extend(topic_tasks(session.source.game))
+    return rows
 
 
 class Destinations(Matches):
@@ -61,39 +87,36 @@ class Destinations(Matches):
         self.populate()
         super().on_resize()
 
+    section = "browse"
+    query = ""
+
     def populate(self) -> None:
         query = self.app.search.value.strip()
-        current = self.highlighted_option if self.has_focus else None
+        current = self.highlighted_option
+        if current and not self.query:
+            self.section = current.id or self.section
         options = []
+        session = self.app.session
         if query:
-            destinations = {key: title for key, (title, _) in HOME.items()}
-            destinations.update(RESOURCES)
-            destinations["reference"] = "CLI reference"
-            if not self.app.session.offline:
-                destinations["account"] = "Wiki account"
-            if self.app.session.source.game == 2:
-                destinations.update(history="Review history", copies="Offline copies")
-                destinations.update(
-                    {f"compare:{key}": f"Compare {label}" for key, label in TOPICS.items()}
-                )
-            for key, label in destinations.items():
-                terms = f"{label.casefold()} {ALIASES.get(key, '')}"
-                if all(word in terms for word in query.casefold().split()):
-                    kind = topic_kind(key[8:]) if key.startswith("compare:") else key
+            for key, label, aliases in destinations(session):
+                if matches_query(query, label, aliases):
+                    group, _, target = key.partition(":")
+                    kind = topic_kind(target) if group in ("compare", "draft") else target or key
                     options.append(Option(navigation_label(kind, label), id=key))
-            options.append(
-                Option(
-                    navigation_label("all", plain_text(f"Search resources for “{query}”")), id="all"
-                )
-            )
+            options.append(Option(navigation_label("all", "Search resources"), id="all"))
+            selected = current.id if query == self.query and current else None
         else:
-            for key, (title, description) in HOME.items():
+            for key, (title, description, _) in HOME.items():
+                if key == "settings" and session.offline:
+                    description = "Language and display"
+                if key == "wiki" and session.source.game == 1:
+                    description = "Save local drafts"
                 hint = description if self.size.width >= 44 else ""
                 options.append(Option(navigation_label(key, title.ljust(12), hint), id=key))
+            selected = self.section
+        self.query = query
         self.set_options(options)
-        self.highlighted = next(
-            (i for i, row in enumerate(options) if current and row.id == current.id), 0
-        )
+        self.restore(selected)
 
 
 class Shell(TerminalApp):
@@ -152,7 +175,7 @@ class Shell(TerminalApp):
         self.home = Destinations(id="home", markup=False)
         yield self.home
         self.search = Input(
-            placeholder="Search all resources",
+            placeholder="Type a resource or task",
             id="home-search",
             select_on_focus=False,
             max_length=512,
@@ -170,23 +193,30 @@ class Shell(TerminalApp):
 
     def update_home(self) -> None:
         source = self.session.source
-        limited = not source.root or source.game != 2
         self.filter_home()
         self.context.update(source.summary)
         warning = self.session.warning
         if not warning or warning.startswith("No game data found."):
-            warning = "Choose Game data to set up PoE 2 gems and items" if limited else ""
+            warning = "Choose Game data for setup" if not source.root else ""
         self.warning.display = bool(warning)
         self.warning.show(plain_text(warning), "warning")
-        self.search.placeholder = "Find a destination or resource"
 
     def filter_home(self) -> None:
         self.home.populate()
-        self.keys.update(
-            "↓ Results  Enter Open  Esc Clear"
-            if self.search.value
-            else "↑↓ Move  Enter Open  Type to search  F1 Help  Ctrl+Q Quit"
-        )
+        self.home_keys()
+
+    def on_descendant_focus(self, event: events.DescendantFocus) -> None:
+        if event.widget in (self.home, self.search):
+            self.home_keys()
+
+    def home_keys(self) -> None:
+        if self.search.value:
+            move = "↓ Results" if self.search.has_focus else "↑↓ Move"
+            self.keys.update(f"{move}  Enter Open  Esc Clear")
+        elif self.search.has_focus:
+            self.keys.update("↓ List  Enter Search all  Esc Back")
+        else:
+            self.keys.update("↑↓ Move  Enter Open  F1 Help  Ctrl+Q Quit")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input is self.search and event.value == self.search.value:
@@ -195,7 +225,7 @@ class Shell(TerminalApp):
     def on_key(self, event: events.Key) -> None:
         if self.screen is not self.home.screen:
             return
-        if self.search.has_focus and event.key == "down":
+        if self.search.has_focus and event.key in ("up", "down"):
             self.home.focus()
             event.stop()
         elif (self.search.has_focus or self.search.value) and event.key == "escape":
@@ -205,6 +235,8 @@ class Shell(TerminalApp):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.search and self.screen is self.home.screen:
+            if event.value != self.search.value:
+                return
             if event.value.strip() and self.home.highlighted_option:
                 self.open_home(self.home.highlighted_option.id)
             else:
@@ -213,6 +245,14 @@ class Shell(TerminalApp):
     def open_home(self, key: str | None) -> None:
         if key == "all":
             self.session.positions[self.session.source, "all"] = (self.search.value, 0)
+        if key in HOME:
+            self.home.section = key
+        elif key and key.startswith("setting:"):
+            self.home.section = "settings"
+        elif key == "reference":
+            self.home.section = "help"
+        else:
+            self.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
         self.home.focus()
         self.search.value = ""
         self.navigate(key)
@@ -224,9 +264,6 @@ class Shell(TerminalApp):
             and event.option is self.home.highlighted_option
         ):
             self.open_home(event.option.id)
-
-    def can_navigate(self) -> bool:
-        return self.screen is self.home.screen or isinstance(self.screen, Browser)
 
     def action_context_help(self) -> None:
         if self.write_task or isinstance(self.screen, Pages):
@@ -241,12 +278,16 @@ class Shell(TerminalApp):
         self.push_screen(Pages("Help", text))
 
     def navigate(self, key: str | None) -> None:
-        if not key or not self.can_navigate():
+        if not key or self.screen is not self.home.screen:
             return
         if key == "browse":
             rows = [(k, v, "") for k, v in RESOURCES.items()]
             rows.append(("all", "All resources", "search"))
-            self.push_screen(ActionMenu("Browse", rows, kind="browse"), self.navigate)
+            recent = self.session.recent
+            self.push_screen(
+                ActionMenu("Browse", rows, kind="browse", initial=recent[0] if recent else None),
+                self.navigate,
+            )
             return
         if key == "help":
             self.push_screen(
@@ -264,11 +305,11 @@ class Shell(TerminalApp):
         if key == "reference":
             self.push_screen(TaskBrowser(self.reference, available=set(), reference=True))
             return
-        if key in ("data", "settings", "account"):
+        if key in ("data", "settings") or key.startswith("setting:"):
             settings = Manage(key != "data")
             self.push_screen(settings, self.managed)
-            if key == "account":
-                settings.call_after_refresh(settings.open_account)
+            if key.startswith("setting:"):
+                settings.call_after_refresh(settings.locate, key.split(":")[1])
             return
         source = self.session.source
         if key == "history":
@@ -287,20 +328,15 @@ class Shell(TerminalApp):
             self.notify("Select local PoE 2 data first.")
             self.push_screen(Manage(), self.managed)
             return
-        if key == "wiki" or key.startswith("compare:"):
+        if key == "wiki" or key.startswith(("compare:", "draft:")):
             wiki = WikiUpdates()
             self.push_screen(wiki)
             if key != "wiki":
-                wiki.call_after_refresh(wiki.choose, key)
+                wiki.call_after_refresh(wiki.open_task, key)
             return
-        if key in RESOURCES:
+        if key in RESOURCES or key == "all":
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]
-        if isinstance(self.screen, Browser):
-            self.screen.remember()
-            self.switch_screen(Browser(key))
-        else:
             self.push_screen(Browser(key))
-        self.update_home()
 
     def managed(self, _: None) -> None:
         self.header.refresh_icon()
@@ -310,13 +346,6 @@ class Shell(TerminalApp):
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
-            return
-        if isinstance(self.screen, Browser):
-            if self.screen.kind in ("gem", "item") and self.session.source.game != 2:
-                self.screen.dismiss()
-            elif self.screen.source != self.session.source or not self.session.names:
-                self.screen.remember()
-                self.screen.reload()
 
     def confirm_browser(self, url: str) -> None:
         if not self.session.offline:

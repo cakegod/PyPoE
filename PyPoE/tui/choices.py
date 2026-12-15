@@ -77,6 +77,48 @@ class LocalPath(ModalScreen[Path | None]):
             self.status.update(plain_text(str(exc)))
 
 
+class ChoiceList(Matches):
+    """Filtered commands keep their selection across edits and resets."""
+
+    before_search: str | None = None
+
+    def populate(self, options: list[Option], title: str = "", initial: str | None = None) -> None:
+        search = self.search_field
+        current = self.highlighted_option
+        key = current.id if current else initial
+        if search and search.value:
+            self.before_search = self.before_search or key
+            if search.has_focus:
+                key = None
+        elif self.before_search:
+            key, self.before_search = self.before_search, None
+        self.set_options(options)
+        self.restore(key)
+        self.border_title = (
+            title if options else "No matches" if search and search.value else "No entries"
+        )
+
+    def shortcuts(self, verb: str = "Open") -> tuple[str, str]:
+        search = self.search_field
+        if not self.option_count:
+            return "", ""
+        move = (
+            "↓ Results"
+            if search and search.has_focus
+            else "↑↓ Move"
+            if self.option_count > 1
+            else ""
+        )
+        if search and not search.display:
+            move += "  Type to filter"
+        option = self.highlighted_option
+        if option and isinstance(option.prompt, CommandLabel):
+            hint = f"Enter {option.prompt.label}" if search and search.has_focus else "Enter"
+        else:
+            hint = f"Enter {verb}" if option else ""
+        return hint, move.strip()
+
+
 class Choices(Screen):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
@@ -96,13 +138,12 @@ class Choices(Screen):
     kind = "wiki"
     prompt = "Type to filter"
     initial: str | None = None
-    before_search: str | None = None
     help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
-        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
+        self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
         self.info = Static(id="info", markup=False)
         yield self.info
         yield self.actions
@@ -154,19 +195,7 @@ class Choices(Screen):
             for key, label, aliases in rows
             if self.matches(label, aliases)
         ]
-        current = self.actions.highlighted_option
-        key = current.id if current else self.initial
-        if self.search.value:
-            self.before_search = self.before_search or key
-            if self.search.has_focus:
-                key = None
-        elif self.before_search:
-            key, self.before_search = self.before_search, None
-        self.actions.set_options(options)
-        self.actions.restore(key)
-        self.actions.border_title = (
-            title if options else "No matches" if self.search.value else "No entries"
-        )
+        self.actions.populate(options, title, self.initial)
         self.update_keys()
 
     def on_descendant_focus(self) -> None:
@@ -188,19 +217,10 @@ class Choices(Screen):
             self.row_actions.update("")
             return
         back = "Esc Clear" if self.search.display else "Esc Back"
-        if not self.actions.option_count:
-            self.row_actions.update("")
-            self.keys.update(f"{back}  {GLOBAL_KEYS}")
-            return
-        move = "↓ Results" if self.search.has_focus else "↑↓ Move"
-        filter_hint = "" if self.search.display else "  Type to filter"
         option = self.actions.highlighted_option
-        if option and isinstance(option.prompt, CommandLabel):
-            hint = f"Enter {option.prompt.label}" if self.search.has_focus else "Enter"
-        else:
-            hint = f"Enter {self.enter_verb(option.id or '')}" if option else ""
+        hint, movement = self.actions.shortcuts(self.enter_verb(option.id or "") if option else "")
         self.row_actions.update(hint)
-        self.keys.update(f"{move}{filter_hint}  {back}  {GLOBAL_KEYS}")
+        self.keys.update(f"{movement}  {back}  {GLOBAL_KEYS}".strip())
 
     def refresh_choices(self) -> None:
         raise NotImplementedError

@@ -192,6 +192,7 @@ class TableApp(PreviewApp):
             f"Table: {name}\n{self._source_info}",
             "Export all rows again from local data.",
             required_suffix=".json",
+            name=name.removesuffix(".dat"),
         )
 
     def _preview_keys(self) -> str:

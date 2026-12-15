@@ -18,14 +18,6 @@ from PyPoE.tui.feedback import MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
 
 
-def single_value(value: str) -> str:
-    """Accept surrounding shell quotes without interpreting shell syntax."""
-    value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-        return value[1:-1]
-    return value
-
-
 class SingleInput(Input):
     """Reject multi-line pastes instead of submitting their first or previous value."""
 
@@ -351,10 +343,10 @@ class Confirmation(Matches):
         if self.details:
             self.details.scroll_page_down()
 
-    def offer(self, action: str, kind: str = "live") -> None:
+    def offer(self, action: str, kind: str = "live", *, cancel: str = "Cancel") -> None:
         self.set_options(
             [
-                Option(CommandLabel("back", "Cancel"), id="cancel"),
+                Option(CommandLabel("back", cancel), id="cancel"),
                 Option(CommandLabel(kind, action), id="confirm"),
             ]
         )

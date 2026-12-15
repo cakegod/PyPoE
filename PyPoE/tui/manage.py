@@ -14,13 +14,14 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
+from PyPoE.cli.arguments import single_value
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES
 from PyPoE.tui.app import Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, single_value
+from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup

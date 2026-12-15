@@ -8,8 +8,9 @@ from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 
+from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirmation, Document, SingleInput, single_value
+from PyPoE.tui.controls import Confirmation, Document, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 
 
@@ -54,6 +55,7 @@ class SaveSpec(NamedTuple):
     subject: str
     effect: str
     required_suffix: str = ""
+    name: str = ""
 
 
 class SaveNew(ModalScreen[None]):
@@ -71,14 +73,24 @@ class SaveNew(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
 
-        yield HeaderLine(f"Save new · {self.spec.title}", "draft")
-        self.status = StatusLine("New local file", id="status", markup=False)
+        yield HeaderLine(f"Save as · {self.spec.title}", "save")
+        self.status = StatusLine("Choose a new local file", id="status", markup=False)
         yield self.status
+        suffix = self.spec.required_suffix or ".wiki"
+        suggestion = ""
+        if self.spec.name:
+            try:
+                suggestion = str(suggested_file(self.spec.name, suffix))
+            except OSError:
+                # A path elsewhere may still work in an inaccessible launch folder.
+                pass
         self.destination = SingleInput(
-            placeholder=f"Path to a new {self.spec.required_suffix or '.wiki'} file",
+            value=suggestion,
+            placeholder=f"Path to a new {suffix} file",
             id="destination",
-            select_on_focus=False,
+            select_on_focus=True,
         )
+        self.destination.border_title = "File name or path"
         yield self.destination
         self.text = Static(self.spec.subject, markup=False)
         self.messages = Document(self.text, id="messages")
@@ -89,18 +101,36 @@ class SaveNew(ModalScreen[None]):
         yield self.confirmation
         self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
-        self.keys = KeyBar("Enter Review  Esc Back", id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
+
+    def on_descendant_focus(self) -> None:
+        if self._phase == "edit":
+            self._edit_keys()
+        elif self._phase == "review":
+            self._review_keys()
+
+    def _review_keys(self) -> None:
+        reading = self.messages.has_focus
+        self.row_actions.update("" if reading else Confirmation.ROW)
+        move = "↑↓ Scroll  Tab Actions" if reading else "↑↓ Move  Tab Details  PgUp/PgDn Details"
+        self.keys.update(f"{move}  Esc Edit path  Ctrl+Q Quit")
+
+    def _edit_keys(self) -> None:
+        move = (
+            "↑↓ Scroll  Tab File name" if self.messages.has_focus else "Enter Review  Tab Details"
+        )
+        self.keys.update(f"{move}  Esc Cancel  Ctrl+Q Quit")
 
     def _edit(self, error: str = "") -> None:
         self._phase = "edit"
         self._target = None
         self.status.set_class(bool(error), "error")
-        self.status.update("Save not confirmed" if error else "New local file")
+        self.status.update("Choose a different path" if error else "Choose a new local file")
         self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
         self.row_actions.update("")
-        self.keys.update("Enter Review  Tab Details  Esc Back")
+        self._edit_keys()
         self.confirmation.display = False
         self.destination.display = True
         self.destination.focus()
@@ -137,9 +167,8 @@ class SaveNew(ModalScreen[None]):
         )
         self.messages.scroll_home(animate=False)
         self.confirmation.display = True
-        self.confirmation.offer("Create file", "save")
-        self.row_actions.update(Confirmation.ROW)
-        self.keys.update(Confirmation.HINT)
+        self.confirmation.offer("Create file", "save", cancel="Edit path")
+        self._review_keys()
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
         event.stop()
@@ -178,7 +207,7 @@ class SaveNew(ModalScreen[None]):
         else:
             self.status.show("New file saved", "success")
         log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
-        self.text.update(f"{self.spec.subject}\nSaved to: {self._target}{log}")
+        self.text.update(f"Saved to: {self._target}\n{self.spec.subject}{log}")
         self.messages.scroll_home(animate=False)
         self.row_actions.update("")
         self.keys.update("↑↓ Scroll  Esc Back  Ctrl+Q Quit")

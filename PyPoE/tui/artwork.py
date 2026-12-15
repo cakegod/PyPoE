@@ -15,6 +15,7 @@ from textual.screen import Screen
 from textual.widgets import Static
 from textual.widgets.option_list import Option
 
+from PyPoE.cli.arguments import single_value
 from PyPoE.cli.commands.wiki_assets import stage_assets
 from PyPoE.cli.contract import local_path
 from PyPoE.game.formats.common import ParserError
@@ -23,7 +24,7 @@ from PyPoE.tui.app import plain_text
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
-from PyPoE.tui.controls import Matches, SingleInput, single_value
+from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 

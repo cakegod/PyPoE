@@ -1068,6 +1068,22 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
             await pilot.press("enter")
             assert len(calls) == 2
 
+            async def interrupted(argv, *, durable=False):
+                assert durable and argv[1] == "publish"
+                calls.append(argv)
+                raise ConnectionError("Disconnected")
+
+            app.runner = interrupted
+            await pilot.press("escape", "tab", "enter", "down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert len(calls) == 3 and app.screen.publication
+            assert [(d.title, d.status) for d in app.screen.entries] == [(titles[1], "Unverified")]
+            await pilot.press("escape")
+            assert app.screen is screen and not screen.can_publish
+            assert screen.batch_actions.highlighted_option.id == "resume"
+
     asyncio.run(exercise())
 
 

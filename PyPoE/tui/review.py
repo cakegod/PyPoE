@@ -390,7 +390,27 @@ class ReviewScreen(Screen[None]):
 
     def resume_review(self) -> None:
         if self.can_resume and self.chosen and not self.app.write_task:
-            self.app.write_task = asyncio.create_task(self.save_selection(resume=True))
+            from PyPoE.tui.wiki_updates import Recheck, WikiTask
+
+            source = self.app.session.source
+            if source.game != 2:
+                self.status.display = True
+                self.status.show("Switch to PoE 2 in Game data before comparing.", "error")
+                return
+            rows = tuple(row for row in self.remaining if row in self.chosen)
+            path = self.saved_path if self.chosen == self.original_marks else None
+            topic = next(k for k, v in TOPICS.items() if v == rows[0].topic)
+            self.app.push_screen(
+                WikiTask(
+                    source,
+                    topic,
+                    export=False,
+                    direct=True,
+                    selection=Recheck(self.review, rows, path),
+                    create=any(row.status == "Create" for row in rows),
+                    build=self.review.report["build"],
+                )
+            )
 
     def action_save_selection(self) -> None:
         self.start_selection(publish=False)
@@ -409,37 +429,12 @@ class ReviewScreen(Screen[None]):
         else:
             self.app.write_task = asyncio.create_task(self.save_selection())
 
-    async def save_selection(self, *, resume: bool = False) -> None:
+    async def save_selection(self) -> None:
         from PyPoE.tui.publish import SavedReview
 
         self.status.display = True
         try:
             chosen = frozenset(self.chosen)
-            if resume:
-                from PyPoE.tui.wiki_updates import WikiTask
-
-                source = self.app.session.source
-                if source.game != 2:
-                    raise ValueError("Switch to PoE 2 in Game data before comparing.")
-                if self.saved_path and chosen == self.original_marks:
-                    path = self.saved_path
-                    if await asyncio.to_thread(self.review.restore, path) != chosen:
-                        raise ValueError("Saved review changed. Open the comparison again.")
-                else:
-                    path = (await asyncio.to_thread(self.review.save_selection, chosen)).path
-                topic = next(k for k, v in TOPICS.items() if v == self.review.changes[0].topic)
-                self.app.push_screen(
-                    WikiTask(
-                        source,
-                        topic,
-                        export=False,
-                        direct=True,
-                        selection=path,
-                        create=any(row.status == "Create" for row in chosen),
-                        build=self.review.report["build"],
-                    )
-                )
-                return
             with self.status.activity(f"Saving {len(chosen):,} changes locally"):
                 saved = await asyncio.to_thread(self.review.save_selection, chosen)
             self.status.show(f"Local selection saved · {saved.path.name}", "success")

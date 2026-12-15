@@ -678,7 +678,9 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
         )
         + "\n"
     )
-    (job.directory / "plan.jsonl").write_text(line)
+    (job.directory / "plan.jsonl").write_text(
+        line + line.replace('"A"', '"B"').replace('"page_id": 1', '"page_id": 2')
+    )
     saved = job.directory / "reviewed.jsonl"
     saved.write_text(line)
 
@@ -688,7 +690,13 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
             await app.workers.wait_for_complete()
             await pilot.pause()
             assert isinstance(app.screen, ReviewScreen) and len(app.screen.chosen) == 1
-            await pilot.press("tab", "end", "enter", *"save", "enter")
+            original = app.screen
+            await pilot.press("down", "space", "tab", "enter")
+            assert "2 selected articles" in app.screen.message and "A\nB" in app.screen.message
+            await pilot.press("escape")
+            assert app.screen is original and len(original.chosen) == 2
+            assert not calls and list(job.directory.glob("reviewed*.jsonl")) == [saved]
+            await pilot.press("up", "space", "tab", "end", "enter", *"save", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()

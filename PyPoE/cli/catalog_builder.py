@@ -8,11 +8,17 @@ from pathlib import Path
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
+from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
 from PyPoE.game.formats.table_paths import poe2_tables, table_is_64bit
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.parser import DataContext
+
+_INLINE = {
+    "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, read_languages),
+    "data/mat_table.dat": ("mat_table", MAT_SPEC, read_mat_table),
+}
 
 
 def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str, dict]]:
@@ -43,9 +49,10 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
                 row["fields"] = list(table.specification.fields)
                 dataset = catalog.add(name, table)
                 del table
-            elif entry.path.casefold() == "data/balance/languages.dat":
-                row.update(layout="languages", fields=list(LANGUAGE_SPEC.fields))
-                dataset = catalog.add_rows(name, LANGUAGE_SPEC, read_languages(raw))
+            elif inline := _INLINE.get(entry.path.casefold()):
+                layout, schema, decode = inline
+                row.update(layout=layout, fields=list(schema.fields))
+                dataset = catalog.add_rows(name, schema, decode(raw))
             elif raw == bytes(4) + DAT_FILE_MAGIC_NUMBER:
                 # This proves zero rows, not a layout for a future nonempty build.
                 row.update(layout="empty", fields=[])
@@ -63,7 +70,7 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
                 _, path = catalog.shards.popitem()
                 path.unlink()
             catalog.failures.add(name)
-            if not entry.known and entry.path.casefold() != "data/balance/languages.dat":
+            if not entry.known and entry.path.casefold() not in _INLINE:
                 catalog.unsupported.add(name)
             row["status"] = "unknown" if name in catalog.unsupported else "error"
             row["reason"] = f"{type(exc).__name__}: {exc}"

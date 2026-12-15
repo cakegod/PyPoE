@@ -19,6 +19,7 @@ from PyPoE.wiki.columns import (
 )
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.card_art import passive_icon
 from PyPoE.wiki.poe2.numeric import validate_range
 from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
@@ -105,11 +106,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
             return
 
         directory, filename = posixpath.split(file_path)
-        icon = filename.removesuffix(".dds")
-        if file_path.startswith("Art/2DArt/SkillIcons/passives/"):
-            folder = posixpath.basename(directory)
-            if folder != "passives":
-                icon += f" ({folder})"
+        icon = passive_icon(file_path)
         infobox["icon"] = icon
 
         if self.parsed_args.store_images:

@@ -375,6 +375,11 @@ class Shell(TerminalApp):
                 settings.call_after_refresh(settings.locate, key.split(":")[1])
             return
         source = self.session.source
+        if key == "artwork":
+            from PyPoE.tui.artwork import Artwork
+
+            self.push_screen(Artwork())
+            return
         if key == "history":
             self.push_screen(History())
             return

@@ -649,6 +649,8 @@ class Browser(Screen[None]):
             rows.append(("save", label, "export"))
         if self.draft:
             rows.append(("draft", "View wikitext", "draft"))
+            if self.source.game == 2:
+                rows.append(("artwork", "Check artwork…", "assets images icons"))
         if self.current and self.current[0] == "gem" and self.source.build:
             rows.append(("report", "View gem JSON", "source"))
         if self.wiki_title():
@@ -673,6 +675,7 @@ class Browser(Screen[None]):
                 "retry": self.retry,
                 "save": self.action_save_new,
                 "draft": self.action_draft,
+                "artwork": self.action_artwork,
                 "report": self.action_report,
                 "wiki": self.action_wiki,
                 "switch": self.action_toggle_card,
@@ -920,6 +923,14 @@ class Browser(Screen[None]):
     def action_report(self) -> None:
         if self.current and self.current[0] == "gem" and self.source.build:
             self.app.push_screen(Report(self.source, self.current[1]))
+
+    def action_artwork(self) -> None:
+        from PyPoE.tui.artwork import Artwork
+
+        if self.draft:
+            self.app.push_screen(
+                Artwork(title=self.wiki_title() or "", draft=self.draft, build=self.source.build)
+            )
 
     def action_draft(self) -> None:
         if self.draft:

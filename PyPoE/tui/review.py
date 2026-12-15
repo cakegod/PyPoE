@@ -207,6 +207,7 @@ class ReviewScreen(Screen[None]):
         ("slash", "search", "Find title"),
         ("down", "browse", "Browse"),
         ("space", "mark", "Mark article"),
+        ("ctrl+g", "artwork", "Check artwork"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -754,15 +755,43 @@ class ReviewScreen(Screen[None]):
         else:
             if self.selectable and entry and entry.selectable:
                 actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
+            if self.selectable and entry and entry.selectable:
+                actions += "  Ctrl+G Artwork"
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
             self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")
+
+    def action_artwork(self) -> None:
+        from PyPoE.tui.artwork import Artwork
+
+        if self.selectable and not self.app.write_task:
+            index = self.results.highlighted
+            decisions = [row for row in self.entries if row in self.chosen]
+            if not self.chosen and index is not None and self.entries:
+                row = self.entries[self.start + index]
+                if row.selectable:
+                    decisions.append(row)
+            if decisions:
+                self.app.push_screen(
+                    Artwork(decisions=decisions, build=self.review.report["build"])
+                )
 
     def more_options(self) -> None:
         missing = sum(p.status == "missing" for p in self.review.problems)
         rows = []
         matches = [row for row in self.entries if row.selectable]
         if self.selectable and matches:
+            n = sum(row in self.chosen for row in matches)
+            if not self.chosen or n:
+                rows.append(
+                    (
+                        "artwork",
+                        f"Check artwork for {n} marked here…"
+                        if n
+                        else "Check highlighted artwork…",
+                        "assets icons",
+                    )
+                )
             verb = "Unmark" if all(row in self.chosen for row in matches) else "Mark"
             rows.append(("toggle", f"{verb} all {len(matches):,} matching changes", ""))
         if (
@@ -785,7 +814,9 @@ class ReviewScreen(Screen[None]):
         self.app.push_screen(ActionMenu("Review options", rows), self.choose_option)
 
     def choose_option(self, key: str | None) -> None:
-        if key == "settings":
+        if key == "artwork":
+            self.action_artwork()
+        elif key == "settings":
             from PyPoE.tui.manage import Manage
 
             self.app.push_screen(Manage(settings=True))

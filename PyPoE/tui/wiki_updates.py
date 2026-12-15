@@ -56,6 +56,7 @@ WORKFLOWS = [
     ("compare", "Compare pages", "wiki preview diff update outdated"),
     ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
     ("copies", "Offline copies", "wiki download snapshot import audit"),
+    ("artwork", "Check artwork", "wiki assets upload images icons png preview"),
 ]
 
 
@@ -161,6 +162,7 @@ class WikiUpdates(Choices):
                 "draft": "Wikitext or Lua",
                 "compare": "Offline copy" if self.app.session.offline else "Live or offline",
                 "history": "Resume a review",
+                "artwork": "Preview PNGs",
                 "copies": "Import saved pages"
                 if self.app.session.offline
                 else "Download or import",
@@ -235,7 +237,11 @@ class WikiUpdates(Choices):
         self.choose(key)
 
     def choose(self, key: str) -> None:
-        if key == "history":
+        if key == "artwork":
+            from PyPoE.tui.artwork import Artwork
+
+            self.app.push_screen(Artwork())
+        elif key == "history":
             self.app.push_screen(History())
         elif key == "copies":
             self.app.push_screen(WikiCopies(), self.selected_copy)

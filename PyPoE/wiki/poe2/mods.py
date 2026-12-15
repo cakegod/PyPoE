@@ -79,9 +79,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 return endgame
         return None
 
-    def _mod_lines(self, mod, stats, values):
+    def _mod_lines(self, mod, stats, values, private):
         if getattr(mod["Domain"], "name", None) != "HEIST_AREA":
-            return self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
+            return self._get_stats(
+                stats, values, mod, self._map_descriptions(mod, stats), retained_private=private
+            )
 
         # Map modifiers also carry contract-specific effects. Neither CSD
         # includes the other. Only route exact, otherwise missing tags.
@@ -102,7 +104,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         for pairs, path in ((normal, "map_stat_descriptions.csd"), (contract, extra)):
             if pairs:
                 keys, amounts = zip(*pairs, strict=True)
-                lines.extend(self._get_stats(keys, amounts, mod, path))
+                lines.extend(self._get_stats(keys, amounts, mod, path, retained_private=private))
         return lines
 
     def export(self, parsed_args, mods):
@@ -131,6 +133,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             columns = mod.keys()
             ranges = {}
             conflicts = set()
+            public = set()
             for i in MOD_STATS_RANGE:
                 key = f"Stat{i}"
                 if key not in columns:
@@ -144,6 +147,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                         )
                     continue
                 stat = game_id(link)
+                if "IsPublic" not in link.keys() or link["IsPublic"] is not False:  # noqa: SIM118
+                    public.add(stat)
                 if i > 1 and f"stat{i - 1}_id" not in infobox:
                     self.page_issues.append(f"Gap in client stat slots before {key}")
                 infobox[f"stat{i}_id"] = stat
@@ -157,7 +162,9 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     del ranges[stat]
                     conflicts.add(stat)
                     self.page_issues.append(f"Conflicting ranges for {stat}; translation omitted")
-            lines = self._mod_lines(mod, list(ranges), list(ranges.values()))
+            lines = self._mod_lines(
+                mod, list(ranges), list(ranges.values()), frozenset(ranges.keys() - public)
+            )
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
             if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):

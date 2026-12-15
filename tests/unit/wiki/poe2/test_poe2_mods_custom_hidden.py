@@ -129,6 +129,25 @@ def test_missing_effect_and_orphan_amounts_require_review(modifier_client, tmp_p
     assert not complete.hold
 
 
+def test_only_retained_private_mod_inputs_can_lack_a_translation(modifier_client, tmp_path):
+    private = {"Id": "internal_flag", "IsPublic": False}
+    context = modifier_client(
+        {"Stat2": private, "Stat2Min": 1, "Stat2Max": 2},
+        {"Stat1": private},
+        {"Stat2": {"Id": "unknown"}, "Stat2Min": 0, "Stat2Max": 1},
+        {"Stat2": {"Id": "visible", "IsPublic": True}, "Stat2Min": 0, "Stat2Max": 1},
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    mixed, empty, unknown, public = inventory.pages["mods"]
+    assert not mixed.hold
+    fields = ArticleTemplate.read(mixed.text, "Mod").fields
+    assert fields["stat_text"] == "100 Power"
+    assert fields["stat2_id"] == "internal_flag" and fields["stat2_max"] == "2"
+    assert "No modifier description" in empty.hold
+    assert "Missing translation for unknown" in unknown.hold
+    assert "Missing translation for visible" in public.hold
+
+
 def test_conflicting_ranges_keep_slots_without_choosing_an_input(modifier_client, tmp_path):
     second = {"Stat2": {"Id": "local_power"}, "Stat2Min": 5, "Stat2Max": 10}
     context = modifier_client(

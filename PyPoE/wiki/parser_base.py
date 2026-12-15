@@ -218,6 +218,8 @@ class ParserPrimitives:
         values: Iterable[int | StatValues] | None = None,
         mod: Row | None = None,
         translation_file: str | None = None,
+        *,
+        retained_private: frozenset[str] = frozenset(),
     ) -> list[str]:
         if translation_file is None:
             if mod is None:
@@ -268,7 +270,11 @@ class ParserPrimitives:
         missing = [
             (key, value)
             for key, value in zip(result.missing_ids, result.missing_values, strict=True)
-            if key not in covered and key not in suppressed
+            if key not in covered
+            and key not in suppressed
+            # A private input with no client line is still retained in the
+            # numeric slots. Do not ignore a defined but unrenderable line.
+            and not (key in retained_private and not dictionary.describes(key))
         ]
         if missing:
             if self.page_issues is not None:

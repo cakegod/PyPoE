@@ -328,24 +328,33 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
 
     app, _ = ui
     app.image_widget = Picture
-    app.published = True
     monkeypatch.setattr(wiki_card, "capture", capture)
     monkeypatch.setattr(app, "open_url", urls.append)
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("enter", *"nova", "enter")
-            await settle(app, pilot)  # Local draft
-            await settle(app, pilot)  # Published image
+            await pilot.press(*"gems", "enter", *"nova", "enter")
+            await settle(app, pilot)
             view = app.screen
+            assert not titles and not urls
+            await pilot.press("enter", *"card", "enter", "enter")
+            assert not titles and not urls
+            if not app.session.offline:
+                await pilot.press("enter", *"card", "enter", "down", "enter")
+                await settle(app, pilot)
             assert titles == ["Ice Nova"] and view.picture.display and not view.body.display
             assert "Published:" in str(view.status.content)
             assert view.picture.image.getvalue() == data.getvalue()
-            await pilot.press("f7", "f8")
+            await pilot.press("enter", *"browser", "enter", "enter")
+            assert not urls
+            await pilot.press("enter", *"browser", "enter", "down", "enter")
+            await pilot.press("enter", *"local text", "enter")
             assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
             assert not view.picture.display and view.body.display
             assert "Draft:" in str(view.status.content)
-            await pilot.press("f8", "ctrl+t")
+            await pilot.press(
+                "enter", *"card", "enter", "down", "enter", "enter", *"wikitext", "enter"
+            )
             assert titles == ["Ice Nova"] and "{{Item" in app.screen._text
             await pilot.press("escape", "escape", "slash", "x")
             assert not view.picture.display and view.picture.image is None
@@ -366,15 +375,16 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
     app, _ = ui
     app.session.offline = offline
     app.image_widget = Static
-    app.published = True
     monkeypatch.setattr(wiki_card, "capture", capture)
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("enter", *"nova", "enter")
-            await settle(app, pilot)  # Local draft
-            await settle(app, pilot)  # Published image
+            await pilot.press(*"gems", "enter", *"nova", "enter")
+            await settle(app, pilot)
             view = app.screen
+            if not app.session.offline:
+                await pilot.press("enter", *"card", "enter", "down", "enter")
+                await settle(app, pilot)
             assert view.body.display and view.ready and not view.picture.display
             assert ("missing card" in view.diagnostics) is not offline
 

@@ -512,7 +512,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
             assert form.live and not calls
             await pilot.press("home", "enter")
             assert form.live and form.snapshot is None and not calls
-            await pilot.press("enter")
+            await pilot.press("enter", "down", "enter")
             if app.write_task:
                 await app.write_task
             [argv] = calls
@@ -707,6 +707,8 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
 
             app.runner = recheck
             await pilot.press("down", "enter")
+            assert not calls
+            await pilot.press("down", "enter")
             await pilot.pause()
             assert len(calls) == 1 and isinstance(app.screen, ReviewScreen)
             assert app.screen.can_publish and len(app.screen.chosen) == 1
@@ -790,7 +792,9 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
                     form = await open_preview(app, pilot)
                     if operation == "offline":
                         form.set_copy(path)
-                await pilot.press("f5")
+                await pilot.press("end", "enter")
+                if operation == "live":
+                    await pilot.press("down", "enter")
             await pilot.pause()
             assert app.write_task and form.actions.disabled and "Esc Stop" in str(form.keys.content)
             await pilot.press("escape")
@@ -800,7 +804,7 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
             assert form.status.has_class("warning")
             assert len(stopped) == 1 and stopped == calls
             if operation == "live":
-                await pilot.press("f5", "escape")
+                await pilot.press("end", "enter", "down", "enter", "escape")
                 assert not app.write_task and len(stopped) == 2
 
     asyncio.run(exercise())
@@ -1025,6 +1029,10 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
     async def exercise():
         async with app.run_test(size=size) as pilot:
             await pilot.press(*"wiki", "enter", *"areas", "enter")
+            assert not calls
+            await pilot.press("up", "enter")
+            assert not calls
+            await pilot.press("enter", "down", "enter")
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2

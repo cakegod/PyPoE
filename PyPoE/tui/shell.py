@@ -16,6 +16,7 @@ from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.chrome import CONTRAST_THEME, POE_THEME, SHELL_CSS, HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
@@ -235,7 +236,6 @@ class Shell(App[None]):
         self.image_widget = None
         self.cell_pixels = 8
         self.sixel_height = 0
-        self.published = False
         self.wiki_cards: dict[str, bytes] = {}
 
     def prepare_graphics(self) -> None:
@@ -251,7 +251,6 @@ class Shell(App[None]):
             if renderable.Image is renderable.SixelImage:
                 self.sixel_height = max(1, widget.get_cell_size().height)
             self.image_widget = widget.Image
-            self.published = True
 
     def compose(self) -> ComposeResult:
         header = HeaderLine("Home", "home")
@@ -288,7 +287,7 @@ class Shell(App[None]):
             f"{icon('history')} Recent: "
             + "   ·   ".join(f"{i} {RESOURCES[k]}" for i, k in enumerate(self.session.recent, 1))
         )
-        self.context.update(source.summary + (" · Online cards" if self.published else ""))
+        self.context.update(source.summary)
         warning = self.session.warning
         if not warning or warning.startswith("No game data found."):
             warning = "Choose Game data to set up PoE 2 gems and items" if limited else ""
@@ -432,6 +431,15 @@ class Shell(App[None]):
             elif self.screen.source != self.session.source or not self.session.names:
                 self.screen.remember()
                 self.screen.reload()
+
+    def confirm_browser(self, url: str) -> None:
+        if not self.session.offline:
+            self.push_screen(
+                Confirm(
+                    "Open external browser?", f"Your browser will open:\n{url}", "Open website"
+                ),
+                lambda yes: self.open_url(url) if yes and not self.session.offline else None,
+            )
 
     async def publish_reviewed(
         self, request: ReleasePublication, publisher: PublisherLogin

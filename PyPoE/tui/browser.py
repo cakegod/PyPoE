@@ -24,6 +24,7 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
+from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.infobox import render_infobox
@@ -241,17 +242,6 @@ class Browser(Screen[None]):
         self.search.focus()
         self.layout_panes()
         self.run_worker(self.load_names(self.generation), group="names", exclusive=True)
-        if (
-            self.kind == "gem"
-            and self.app.gems
-            and self.app.published
-            and not self.app.session.offline
-        ):
-            from PyPoE.tui import gem_card
-
-            self.app.run_worker(
-                gem_card.warm(self.app.renderer), group="warm-card", exit_on_error=False
-            )
 
     async def read_resource(
         self,
@@ -484,8 +474,6 @@ class Browser(Screen[None]):
         if self.current == entry:
             if immediate:
                 self.flush.set()
-            if immediate and self.ready:
-                self.request_published()
             return
         self.reset_preview()
         self.current = entry
@@ -557,7 +545,6 @@ class Browser(Screen[None]):
             self.details.add_class("wiki-card")
             self.body.update(card)
             self.ready = True
-            self.call_after_refresh(self._published_if_current, self.sequence)
         self.details.scroll_home(animate=False)
         self.preview_keys()
 
@@ -593,7 +580,7 @@ class Browser(Screen[None]):
                 rows.append(
                     (
                         "switch",
-                        "Show local text" if self.app.published else "Show wiki card",
+                        "Show local text" if self.picture.display else "Load online card…",
                         "preview",
                     )
                 )
@@ -635,32 +622,38 @@ class Browser(Screen[None]):
 
     def action_wiki(self) -> None:
         if title := self.wiki_title():
-            self.app.open_url(wiki_card.wiki_url(title))
-        elif self.draft and not self.app.session.offline:
-            self.notify("This draft has no single wiki title.")
+            self.app.confirm_browser(wiki_card.wiki_url(title))
 
     def action_toggle_card(self) -> None:
-        if self.picture is None or not self.draft or not self.current or self.app.session.offline:
+        title = self.wiki_title()
+        if self.picture is None or not self.current or not title:
             return
-        self.app.published = not self.app.published
-        self.workers.cancel_group(self, "published")
-        self.show_local()
-        self.details.scroll_home(animate=False)
-        self._card_status(*self.current)
-        self.preview_keys()
-        self.request_published()
-
-    def _published_if_current(self, sequence: int) -> None:
-        if sequence == self.sequence and self.is_active:
-            self.request_published()
-
-    def request_published(self) -> None:
-        if not self.app.published or self.picture is None or self.picture.display:
+        if self.picture.display:
+            self.show_local()
+            self.details.scroll_home(animate=False)
+            self._card_status(*self.current)
             return
-        if title := self.wiki_title():
-            self.run_worker(
-                self.load_published(self.sequence, title), group="published", exclusive=True
-            )
+        sequence = self.sequence
+
+        def load(approved: bool | None) -> None:
+            if (
+                approved
+                and self.is_active
+                and sequence == self.sequence
+                and title == self.wiki_title()
+            ):
+                self.run_worker(
+                    self.load_published(sequence, title), group="published", exclusive=True
+                )
+
+        self.app.push_screen(
+            Confirm(
+                "Load online card?",
+                f"{title}\n\nRead the article or download artwork and fonts from poe2wiki.net and cdn.poe2db.tw for this card. Assets may be cached locally.",
+                "Load this card",
+            ),
+            load,
+        )
 
     async def load_published(self, sequence: int, title: str) -> None:
         if not self.current or self.picture is None:
@@ -685,8 +678,6 @@ class Browser(Screen[None]):
                         del cache[next(iter(cache))]
                     cache[key] = saved
             if key not in cache:
-                if not illustrated:
-                    await asyncio.sleep(0.35)
                 self.status.show(f"{self.count_label} · Loading card…", "working")
                 async with asyncio.timeout(30):
                     if illustrated:
@@ -708,7 +699,7 @@ class Browser(Screen[None]):
                 if len(cache) >= 12:
                     del cache[next(iter(cache))]
                 cache[key] = png
-            if sequence != self.sequence or not self.app.published:
+            if sequence != self.sequence or self.app.session.offline:
                 return
             # With both axes auto, textual-image shrinks tall cards to the
             # viewport height. Preserve native width and scroll vertically.
@@ -724,7 +715,7 @@ class Browser(Screen[None]):
                     min(cols, max(1, self.details.content_size.width - 1)) * self.app.cell_pixels
                 )
                 picture = await asyncio.to_thread(sixel_image, pixels, width, self.app.sixel_height)
-                if sequence != self.sequence or not self.app.published:
+                if sequence != self.sequence or self.app.session.offline:
                     return
             else:
                 picture = io.BytesIO(pixels)

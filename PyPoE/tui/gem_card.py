@@ -192,18 +192,6 @@ def document(
     return "".join(parts) + "</main>"
 
 
-async def warm(renderer: wiki_card.GemRenderer) -> None:
-    """Fetch shared resources only when entering the online gem browser."""
-    await asyncio.gather(
-        renderer.prepare(),
-        asyncio.to_thread(_decoration, _FRAME),
-        asyncio.to_thread(_decoration, _SEPARATOR),
-        asyncio.to_thread(_font, "SmallCaps"),
-        asyncio.to_thread(_font, "Italic"),
-        return_exceptions=True,
-    )
-
-
 async def capture(fields: dict[str, str], icon_id: str, renderer: wiki_card.GemRenderer) -> bytes:
     icons, covers = art_paths(fields, icon_id)
     icon, cover, frame, separator, caps, italic = await asyncio.gather(

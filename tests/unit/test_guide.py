@@ -211,3 +211,30 @@ def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
         assert result.returncode == 1 and not result.stdout
         assert "Unknown PoE 2 build" in result.stderr and "--patch BUILD" in result.stderr
         assert "Download game data now" not in result.stderr
+
+
+def test_start_with_query_and_back_out_of_destination_without_losing_guide(start, unique_catalogue):
+    unique_catalogue("Bow", "Ring")
+    direct = start("-\n", "unique", "bow")
+    assert "|name = Bow" in direct.out
+    assert "Choose 1" not in direct.err and "Name or part" not in direct.err
+    changed = start("back\nRing\n-\n", "unique", "bow")
+    assert "|name = Ring" in changed.out and "|name = Bow" not in changed.out
+    assert not list(Path.cwd().glob("*.wiki"))
+
+
+def test_guide_retries_a_bad_number_and_goes_back_a_page(start, unique_catalogue):
+    unique_catalogue(*(f"Bow {index}" for index in range(1, 11)))
+    result = start("\n4\nback\n2\n-\n", "unique", "bow")
+    assert "Matches 9-10 of 10" in result.err and "Choose 1 to 2" in result.err
+    assert "|name = Bow 2" in result.out
+
+
+def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(start):
+    folder = Path("my drafts")
+    folder.mkdir()
+    original = folder / "Widowhail.wiki"
+    original.write_text("manual edits")
+    result = start("1\nback\n1\n\n'my drafts'\n")
+    assert original.read_text() == "manual edits"
+    assert (folder / "Widowhail (2).wiki").is_file() and not result.out

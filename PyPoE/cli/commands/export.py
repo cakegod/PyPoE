@@ -23,6 +23,7 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
+from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import Msg, console, quiet_mode, review, single_line
 
@@ -235,7 +236,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         catalog = actions.add_parser(
             "catalog",
             help="Export PoE 2 game tables as wiki Lua",
-            epilog="Example:\n  pypoe table catalog --offline --patch 1.0.0.2.8 --output-dir catalog",
+            epilog=f"Example:\n  pypoe table catalog --offline --patch {DEFAULT_BUILD.value} --output-dir catalog",
         )
         add_data_arguments(catalog)
         catalog.add_argument("--output-dir", type=output_directory, required=True, metavar="DIR")

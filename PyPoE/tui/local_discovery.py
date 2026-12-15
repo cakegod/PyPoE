@@ -11,7 +11,7 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Input, OptionList, RadioSet, Select, Static
+from textual.widgets import Button, Input, OptionList, RadioSet, Select, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker
 
@@ -205,7 +205,19 @@ class LocalDiscovery(ReadForm[LocalRead]):
         self.matches = Matches(markup=False, id="local-names")
         self.matches.display = False
         yield self.matches
+        self.source_button = Button("Source and diagnostics", compact=True)
+        self.source_button.display = False
+        yield self.source_button
         yield from self._panels("local", self.editor, self.matches)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button is self.source_button:
+            event.stop()
+            self.action_source()
+
+    def _edit(self, message: str = "", *, error: bool = False) -> None:
+        self.source_button.display = False
+        super()._edit(message, error=error)
 
     def on_mount(self) -> None:
         if self._prefill:
@@ -304,10 +316,11 @@ class LocalDiscovery(ReadForm[LocalRead]):
 
     def _show_result(self, request: LocalRead, job: Worker[Result]) -> None:
         result = job.result
-        keys = "↑↓ Scroll  F2 Source  Esc Edit"
+        self.source_button.display = True
+        keys = "↑↓ Scroll  Tab Source  Esc Edit"
         self._stderr = _literal(result.stderr) if result else ""
         if self._stderr:
-            keys = "↑↓ Scroll  F2 Warnings  Esc Edit"
+            keys = "↑↓ Scroll  Tab Warnings  Esc Edit"
         try:
             if isinstance(job.error, TimeoutError):
                 raise ValueError("Read timed out. F2 shows the command to retry in a terminal.")
@@ -325,7 +338,7 @@ class LocalDiscovery(ReadForm[LocalRead]):
         except (ValueError, OSError) as exc:
             self.text.update(str(exc))
             title = "No preview" if result and result.returncode == 0 else "Read failed"
-            self._show(self.details, title, "↑↓ Scroll  F2 Source  Esc Edit", error=True)
+            self._show(self.details, title, "↑↓ Scroll  Tab Source  Esc Edit", error=True)
             return
         if not names:
             self.text.update("Try another search or leave it blank to list all names.")

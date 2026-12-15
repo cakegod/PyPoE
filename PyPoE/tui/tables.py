@@ -88,6 +88,7 @@ def _decode(name: str, data: bytes) -> Table:
 class TableApp(PreviewApp):
     """Schema discovery is independent of which tables exist in this local build."""
 
+    has_source = True
     find_mode = TaskChoice("table-find", "schema")
     preview_mode = TaskChoice("table-export", "rows")
     prompt = "Find a bundled schema name"
@@ -134,7 +135,7 @@ class TableApp(PreviewApp):
         self.pick = (
             "Some matches may be missing locally. "
             f"Preview up to {LIMIT // 1024} KiB of compact JSON. "
-            "Ctrl+S starts Save new after a full, nonempty preview."
+            "Enter opens Actions after preview."
         )
         self.intro = "Enter part of a name or leave blank for all.\n\n" + self.pick
         self._format = f"PoE {game} compact JSON"
@@ -192,8 +193,7 @@ class TableApp(PreviewApp):
 
     def _preview_keys(self) -> str:
         rows = "←→ Row  Ctrl+←→ First/last  " if self._table and len(self._table.rows) > 1 else ""
-        save = "Ctrl+S Save new  " if self._table and self._table.previewable else ""
-        return f"{rows}↑↓ Scroll\nEnd Commands  {save}Esc Back"
+        return f"{rows}↑↓ Scroll\nEnter Actions  Esc Back"
 
     def action_row(self, target: str) -> None:
         table = self._table

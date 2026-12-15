@@ -112,7 +112,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
         app = Shell(session=Session(), runner=runner)
         async with app.run_test(size=(48, 14)) as pilot:
             try:
-                await pilot.press("f3", "end", "enter", "enter", "ctrl+d")
+                await pilot.press("f3", "end", "enter", "enter", "down", "enter")
                 await pilot.pause()
                 text = screen_text(app)
                 for label in (
@@ -158,9 +158,7 @@ def test_topic_badges_match_home_in_wiki_tools():
             column = check(app.home, 1, "gem", "Gems")
             assert check(app.home, 2, "item", "Base items") == column
             await pilot.press("f4", *"wiki tools", "enter")
-            actions = app.screen.actions
-            assert actions.render_line(1).text.index("changes") == column
-            await pilot.press("enter")
+
             for i, (kind, label) in enumerate(
                 [
                     ("gem", "Gems"),
@@ -172,10 +170,10 @@ def test_topic_badges_match_home_in_wiki_tools():
                 ]
             ):
                 assert check(app.screen.actions, i, kind, label) == column
-            await pilot.press("escape", "down", "enter")
+            await pilot.press(*"draft", "enter")
             assert check(app.screen.actions, 0, "gem", "Gems") == column
-            await pilot.press("escape", *"compare gem")
-            assert check(app.screen.actions, 0, "gem", "Compare gems") == column
+            await pilot.press("escape", "escape", *"compare gem")
+            assert check(app.screen.actions, 0, "gem", "Gems") == column
 
     asyncio.run(exercise())
 
@@ -244,9 +242,9 @@ def test_navigation_keeps_absolute_label_columns(size):
             column = position("Gems")
             await pilot.press("f4", *"wiki tools", "enter")
             assert position("Wiki tools") == title
-            assert position("Compare with wiki") == column
-            await pilot.press("enter")
-            assert position("Compare with wiki") == title
+            assert position("Gems") == column
+            await pilot.press(*"settings", "enter")
+            assert position("Comparison settings") == title
             assert position("Gems") == column
             await pilot.press("enter")
             assert position("Compare gems") == title
@@ -265,8 +263,10 @@ def test_wiki_control_types_and_resize(tmp_path):
         app = Shell(session=session)
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.press("f4", *"wiki", "enter")
-            assert icon("open") in screen_text(app)
-            await pilot.press("enter", "enter")
+            assert "Gems" in screen_text(app)
+            await pilot.press(*"settings", "enter", "enter")
+            assert "Enter Compare" in screen_text(app)
+            await pilot.press("home")
             form = app.screen
             assert "Use live pages" in screen_text(app)
             await pilot.press("down", "space")
@@ -281,8 +281,8 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.resize_terminal(48, 14)
             await pilot.pause()
             assert form.actions.highlighted_option.id == "create"
-            assert "F5 Compare" in screen_text(app)
-            assert "Live PoE2Wiki" in screen_text(app)
+            assert "Space Toggle" in screen_text(app)
+            assert "Include new pages" in screen_text(app)
             await pilot.press("enter", "down")
             assert not form.create and "Enter Edit path" in screen_text(app)
             assert icon("edit") in screen_text(app)
@@ -291,6 +291,6 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.press("escape", "end", "space")
             assert app.screen is form and not app.write_task
             assert form.actions.highlighted_option.id == "run"
-            assert "Compare gems  F5" in screen_text(app)
+            assert "Compare gems" in screen_text(app)
 
     asyncio.run(exercise())

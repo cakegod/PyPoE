@@ -566,7 +566,10 @@ class WikiTask(Screen[None]):
         option = self.actions.highlighted_option
         if self.busy or option is None or option.id not in self.enter_hints:
             return
-        self.keys.update(f"↑↓ Move  Enter {self.enter_hints[option.id]}  F1 Help  Esc Back")
+        activate = (
+            "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
+        )
+        self.keys.update(f"↑↓ Move  {activate}  F1 Help  Esc Back")
 
     def on_option_list_option_highlighted(self) -> None:
         self.update_keys()

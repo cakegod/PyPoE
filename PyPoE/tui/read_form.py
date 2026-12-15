@@ -10,7 +10,7 @@ from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widget import Widget
-from textual.widgets import Static
+from textual.widgets import Button, Static
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.app import Invocation, Runner, _literal
@@ -23,7 +23,7 @@ Request = TypeVar("Request", bound=Invocation)
 class ReadForm(ModalScreen[None], Generic[Request]):
     """Screens own input and presentation. Never dispatch a changed or unreviewed request."""
 
-    EDIT_KEYS = "Tab Next  F5 Review  Esc Back"
+    EDIT_KEYS = "Tab Next  Enter Choose  Esc Back"
     default_status: str
     cancelled_message: str
     short_height: int
@@ -52,8 +52,18 @@ class ReadForm(ModalScreen[None], Generic[Request]):
         self.details.display = False
         self._views = (editor, self.details, *results)
         yield self.details
+        self.review_button = Button("Review…", compact=True)
+        yield self.review_button
         self.keys = KeyBar(self.EDIT_KEYS, id=f"{prefix}-keys")
         yield self.keys
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button is self.review_button and self._phase == "edit":
+            event.stop()
+            self.action_review()
+
+    def action_review(self) -> None:
+        raise NotImplementedError
 
     def on_resize(self, event: events.Resize) -> None:
         self.set_class(event.size.height < self.short_height, "short")
@@ -64,6 +74,7 @@ class ReadForm(ModalScreen[None], Generic[Request]):
         self.keys.update(keys)
         for widget in self._views:
             widget.display = widget is panel
+        self.review_button.display = panel is self.editor
         if panel is self.editor:
             if self._return_focus is not None:
                 self._return_focus.focus()

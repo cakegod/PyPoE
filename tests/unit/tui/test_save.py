@@ -84,7 +84,7 @@ def test_real_child_collision_retries_same_source_without_saving_preview(
                 await pilot.press("enter")
                 await app.workers.wait_for_complete()
                 await pilot.pause()
-            assert app.details.has_focus and "Ctrl+S" in app.export_screenshot()
+            assert app.details.has_focus and "Actions" in app.export_screenshot()
             preview, replay = app.body.content, app.replay.content
             assert "[Preview truncated]" in str(preview)
             await pilot.press("ctrl+s")

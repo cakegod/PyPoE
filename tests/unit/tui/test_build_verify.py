@@ -69,7 +69,7 @@ def test_review_selected_tables_then_explicitly_choose_whole_build(
             assert screen.tables.has_focus
             await pilot.press(*"ItemClasses", "enter", *"--force")
             assert not runner.calls
-            await pilot.press("f5", "f5")
+            await pilot.press("tab", "enter")
             assert not runner.calls and screen.details.has_focus
             assert "Selected tables only" in str(screen.status.content)
             review = str(screen.text.content)
@@ -90,6 +90,8 @@ def test_review_selected_tables_then_explicitly_choose_whole_build(
             assert r"Warning [red]\u001b[2J" in str(screen.text.content)
 
             await pilot.press("escape")
+            assert screen.review_button.has_focus
+            await pilot.press("shift+tab")
             assert screen.tables.has_focus
             screen.scope.focus()
             await pilot.press("right", "space", "f5")

@@ -392,7 +392,6 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 "publish",
                 "save",
                 "toggle",
-                "artwork",
                 "files",
             ]
             assert screen.batch_actions.content_region.height == screen.batch_actions.option_count

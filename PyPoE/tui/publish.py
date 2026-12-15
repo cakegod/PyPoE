@@ -17,9 +17,10 @@ from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text
+from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_label
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
+from PyPoE.wiki.poe2.publishing.release.selection import unique_uploads
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -39,6 +40,8 @@ class PublishBatch(ModalScreen[None]):
         self.owner = owner
         self.changes = changes
         self.creates = sum(row.status == "Create" for row in changes)
+        self.artwork_only = sum(row.status == "Artwork" for row in changes)
+        self.files = sorted({file.name for row in changes for file in row.uploads})
         self.publisher: PublisherLogin | None = None
 
     def compose(self) -> ComposeResult:
@@ -48,12 +51,14 @@ class PublishBatch(ModalScreen[None]):
         yield Static(
             f"{self.preview.patch} · {count_text(len(self.changes), 'article')}", markup=False
         )
-        details = [
-            *(f"{row.status}   {row.title}" for row in self.changes),
-            "",
-            f"{count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
-            "Edits the live wiki. Checks only marked changes and verifies each save.",
-        ]
+        details = [f"{row.status}   {row.title}" for row in self.changes]
+        if self.files:
+            details.extend(["", "Upload missing files only", *self.files])
+        if self.artwork_only:
+            details.append("Artwork-only rows leave the article text unchanged.")
+        if any(row.artwork_notes for row in self.changes):
+            details.append("Files identified for manual review will not be uploaded.")
+        details.extend(["", "Rechecks the selected pages and verifies each wiki write."])
         if self.preview.topic in {"gem", "item"}:
             details.append("Also checks the item index for duplicate game IDs.")
         # Keep the target and scope pinned.
@@ -87,7 +92,7 @@ class PublishBatch(ModalScreen[None]):
             return
         try:
             self.publisher = PublisherLogin.resolve(
-                self.app.session.reader, create=bool(self.creates)
+                self.app.session.reader, create=bool(self.creates), upload=bool(self.files)
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
@@ -99,7 +104,7 @@ class PublishBatch(ModalScreen[None]):
             plain_text(f"www.poe2wiki.net · {self.publisher.user}"),
             "warning",
         )
-        self.actions.offer(f"Publish {count_text(len(self.changes), 'article')}")
+        self.actions.offer(publish_label(self.changes))
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if (
@@ -117,6 +122,9 @@ class PublishBatch(ModalScreen[None]):
     def check_source(self) -> None:
         if self.app.session.offline or not self.preview.live:
             raise ValueError("Publishing requires a live comparison.")
+        files = unique_uploads(file for row in self.changes for file in row.uploads)
+        if len({file.sha256 for file in files.values()}) != len(files):
+            raise ValueError("Identical PNGs have different names. Mark one filename at a time.")
         source = self.app.session.source
         if (
             source.game != 2
@@ -137,19 +145,25 @@ class PublishBatch(ModalScreen[None]):
         try:
             self.check_source()
             if (
-                PublisherLogin.resolve(self.app.session.reader, create=bool(self.creates))
+                PublisherLogin.resolve(
+                    self.app.session.reader, create=bool(self.creates), upload=bool(self.files)
+                )
                 != publisher
             ):
                 raise ValueError("The wiki account changed. Confirm again before publishing.")
             with self.status.activity("Checking selected changes", keys=self.keys):
                 saved = await asyncio.to_thread(self.owner.review.save_selection, self.changes)
-            if saved.count != len(self.changes) or saved.creates != self.creates:
+            if (
+                saved.count != len(self.changes)
+                or saved.creates != self.creates
+                or saved.artwork_only != self.artwork_only
+            ):
                 raise ValueError("The selection changed. Compare again before publishing.")
             request = contract.release_publish(
                 self.preview,
                 reviewed=saved.path,
                 digest=saved.digest,
-                limit=saved.count,
+                limit=saved.count - saved.artwork_only + len(self.files),
                 create=bool(saved.creates),
             )
             # Once dispatched, an interrupted command is not proof that no edit

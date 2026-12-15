@@ -46,39 +46,31 @@ preview again to publish: older previews did not check for incomplete drafts.
 
 ### Terminal UI
 
-From an article review, press **Tab** from the list or filter and choose
-**Check artwork online**. This checks the proposed text of all marked articles,
-including any hidden by the filter. The action shows the count. If there are no
-marks, it checks only the highlighted change. **Mark all** switches to **Unmark
-all**; with a filter, the toggle affects only the matches. Clear the filter to
-see all marks. The item and gem browsers offer the same artwork check for the
-current draft. You do not need to retype its title or create a live page first.
+**Wiki → Compare pages** checks missing artwork during live comparisons of
+gems, base items, passive skills and areas. Each change lists the number of
+missing PNGs. **Enter** shows filenames alongside the text diff. **Artwork**
+means the text is current and only files need uploading. **Needs art** means
+a missing file needs manual attention. Open the row to see why.
 
-1. **Game bundles** defaults to **Local only**. Press **Enter** on that row
-   to allow downloads of missing client bundles from the PoE 2 CDN, or again
-   to turn them off. The choice is saved across screens and restarts.
-   **Check artwork online** starts the read-only check immediately. No files
-   are uploaded. If a check fails, **Enter** retries it. **Esc** from an
-   unmarked preview returns to the original review with its filter intact.
-2. Highlight a filename to preview the client image. **Enter** opens details.
-   **Source notes** lists any problems finding artwork, even if no files were found.
-   **On wiki** means the file exists. **On wiki !** means the image dimensions
-   or pixels differ. Neither can be selected for upload. Recheck old saved
-   previews to compare pixels instead of just file hashes.
-3. For a **Missing** file, click its `[ ]`, press **Space**, or choose
-   **Actions → Mark file**. Repeat to unmark it. **Mark all** and **Unmark all**
-   toggle matching files. Shared PNG groups need a manual name choice.
-4. Choose **Review upload** to confirm the exact files. If marks are hidden,
-   choose **Show … hidden marks** first. An account with upload permission is
-   required. **Verified** means the file matches the client PNG, including if
-   someone else uploaded it since the check. Uploads never edit articles or
-   replace files. Publish article changes separately, after the assets.
+**Space** marks the article and its listed uploads together. **Tab** moves to
+the actions. Review the titles and filenames in one confirmation. PyPoE checks
+the selected articles again, verifies each upload and then saves the text edits.
+It never replaces existing files. Sharing a filename across several selected
+articles requires only one upload. A failed upload stops the edits. Already
+verified uploads remain on the wiki. Compare again before retrying.
+
+**Settings → Game bundles** controls whether PyPoE can download missing
+textures from the matching game CDN. Local bundles are the default. Offline
+copies cannot establish live file availability. Recheck marked articles online
+to include artwork.
 
 For a standalone check, use **Wiki → Check artwork**. Supply page titles
 separated by `|`, a local `.wiki` file, a directory of `.wiki` files, a saved
 unheld JSONL draft batch, or a JSON mapping as described below. Select the
 matching PoE 2 build first. New previews default to the configured reports
-folder (`releases/`). To reopen one, choose **Open saved…** (in offline mode,
+folder (`releases/`). Mark missing files with **Space**, then choose
+**Review upload** to check the list before confirming. To reopen a saved
+preview, choose **Open saved artwork…** (in offline mode,
 **Wiki → Open saved artwork**) and enter the folder or its `plan.json` file.
 Opening a saved preview does not refresh its file statuses. Offline marks
 are temporary and uploading is disabled.
@@ -89,10 +81,10 @@ are temporary and uploading is disabled.
   owners in this check. Conflicting client sources for that filename block it.
 - Filter for `shared` to find shared references and byte-identical PNGs.
   When several missing names have the same PNG, they share a group number.
-  Click `( )`, press **Space**, or choose **Use this name**. The chosen name
+  Click `( )` or press **Space**. The chosen name
   shows `(*)`. Choosing a different name moves the mark, even if the previous
   name is filtered out. Choose the same name again to clear it. **Mark all**
-  skips these choices; the CLI also rejects a duplicate batch.
+  skips these choices. The CLI also rejects a duplicate batch.
   **Reuse** indicates a matching file already seen in the review or verified
   after uploading. Before uploading, both interfaces check for the same SHA-1
   elsewhere on the wiki, even outside the review. An exact match under another
@@ -187,34 +179,32 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
 [supported topic](export.md#export-a-whole-topic), such as **Areas** or
 **Lua modules**. You can also type `compare areas` on Home.
 
-- **Live wiki** asks before reading English pages from PoE2Wiki. Check the topic,
+- **Live PoE2Wiki** asks before reading English pages from PoE2Wiki. Check the topic,
   build and account, then choose **Compare**. Reading can be anonymous. No pages
   are edited. Reports go under `releases/` by default.
 - **Wiki → Offline copies** selects a saved source, downloads pages after
   confirmation, or imports a [wiki audit file](#compare-against-a-saved-wiki).
   Copies contain page text and revisions, not game data, and live in `wiki-copies/`
   under the launch folder. Partial copies can make existing pages look missing.
-  Select **Use live wiki** here to switch back. `--offline` disables live operations.
+  Select **Live PoE2Wiki** here to switch back. `--offline` disables live operations.
 - The Compare form sets topic options such as **Article matching**, **Include new
   pages** and **Reports folder**. Changing options makes no requests.
 - Open differences with **Enter** or click a title. Use **←→** to change pages.
   In article and artwork reviews, type to filter by name or status. Words can
   appear in any order. Press **↓** for results, **Tab** for actions or **Esc**
-  to clear the filter. Check **Warnings** even when a comparison finished. **More options →
-  Reports** opens local files including coverage and Lua drafts.
+  to clear the filter. Check **Warnings** even when a comparison finished. **View reports** opens local files including coverage and Lua drafts.
 
 ### Select and publish from the TUI
 
-1. Sign in under **Settings → Wiki account** with edit rights (and creation
-   rights for new pages). From a live review, **More options → Go to Settings**
-   preserves the selection. Environment credentials never replace your active
-   account automatically.
+1. Press **F2** and open **Wiki account** to sign in with edit rights.
+   New pages require creation rights and PNGs require upload rights.
+   Returning to review preserves your marks.
 2. Click the checkbox or press **Space** on each proposed change. **Actions →
    Mark all** marks matching articles across pages and switches to **Unmark all**.
-   Filtering keeps previously marked articles;
-   the summary counts hidden marks. Warnings cannot be marked.
-3. Press **Tab** or move past the last article. Choose **Publish**. Check **all**
-   titles, the build and account. **Cancel** is selected. Use **↓** then **Enter**
+   Filtering keeps previous marks. **Show hidden marks** reveals selections
+   outside the filter. Warnings cannot be marked.
+3. Press **Tab** and choose the action listing your edits and uploads. Check
+   all titles, files, the build and account. **Cancel** is selected. Use **↓** then **Enter**
    to confirm public edits, or **Esc** to return without saving a selection.
 4. Check the result for each title. The CLI regenerates the marked changes
    and checks their current revisions before writing. It uses the actual reviewed
@@ -307,7 +297,10 @@ also stay in review.
 For a pilot or a batch, copy complete lines from a preview's `plan.jsonl` to
 `reviewed.jsonl`. Keep one line per approved article. Read each diff first.
 The file contains the topic, wiki title, page ID, revision and complete before
-and after text. Remove unwanted rows without editing the remaining rows.
+and after text. A row can include an `uploads` list of missing PNGs with
+checksums. Review those filenames too. Remove unwanted rows without editing
+the remaining rows. For missing local game bundles, `--allow-download`
+permits the matching CDN downloads during preview and publication.
 
 Run the same comparison with the selection. For example, to check an existing
 gem article before a one-page pilot, run
@@ -318,8 +311,10 @@ pypoe release preview --live --patch BUILD --topic gem --state-dir releases --re
 
 Inspect the report and verify that the readers are ready. Only after approval,
 replace `release preview --live` in the command above with `release publish`
-and add `--limit 1` for the first public edit. Keep the same build, topic,
-report location and reviewed file.
+and set `--limit` to cover the text edits plus distinct PNG uploads.
+For example, one article edit with two missing PNGs needs `--limit 3`.
+An artwork-only row uses no page edit. Keep the same build, topic, report
+location and reviewed file.
 
 The selection only narrows the comparison. PyPoE rebuilds the proposed edits
 from the client and reads live pages before saving. It checks every selected

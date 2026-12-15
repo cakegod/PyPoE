@@ -222,13 +222,17 @@ class PublisherLogin:
         return self.reader.user
 
     @classmethod
-    def resolve(cls, reader: ReaderLogin | None, *, create: bool) -> PublisherLogin:
+    def resolve(
+        cls, reader: ReaderLogin | None, *, create: bool, upload: bool = False
+    ) -> PublisherLogin:
         if reader is None or reader.closed:
             raise ValueError("Not signed in. Open Settings → Wiki account.")
         if "edit" not in reader.rights:
             raise ValueError(f"{reader.user} cannot edit. Check Settings → Wiki account.")
         if create and "createpage" not in reader.rights:
             raise ValueError(f"{reader.user} cannot create pages. Check Settings → Wiki account.")
+        if upload and "upload" not in reader.rights:
+            raise ValueError("Account lacks upload rights. Check Settings → Wiki account.")
         return cls(reader)
 
 

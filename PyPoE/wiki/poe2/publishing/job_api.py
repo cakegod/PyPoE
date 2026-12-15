@@ -5,6 +5,7 @@ has no inherited endpoint and continues to use its own WikiAPI.
 """
 
 import atexit
+import base64
 import json
 import os
 import socket
@@ -40,7 +41,19 @@ class JobAPI(WikiAPI):
         endpoint = os.environ.pop(CHANNEL, None)
         return cls(endpoint) if endpoint is not None else None
 
-    def _request(self, method: str, **values: str | int) -> dict:
+    def upload_png(self, name: str, data: bytes, build: str) -> None:
+        # The supervisor independently checks the confirmed file and sends the multipart request.
+        self._request(
+            "upload",
+            filename=name,
+            build=build,
+            token=self.csrf,
+            png=base64.b64encode(data).decode("ascii"),
+        )
+
+    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+        if upload is not None:
+            raise ValueError("Use the reviewed PNG upload operation.")
         packet = json.dumps([method, values], ensure_ascii=False).encode() + b"\n"
         if len(packet) > MAX_REQUEST:
             raise ValueError("Wiki request exceeds the session channel limit.")

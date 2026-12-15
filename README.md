@@ -47,7 +47,7 @@ row shows its shortcuts; press **F1** for the full list of controls.
 
 To preview without saving a draft, run
 `uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
-Select **Browse → Uniques**, type `Widowhail` and press **Enter**. In the preview,
+Select **Browse → Unique items**, type `Widowhail` and press **Enter**. In the preview,
 press **Enter** for actions such as viewing wikitext or saving a local draft.
 **Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
 for local game data automatically. Choose **Game data** to switch builds,
@@ -61,9 +61,9 @@ on Home. Check the build, language and new folder, then press **Enter**.
 The export runs offline.
 
 To check a patch, select a PoE 2 build and choose **Wiki → Compare pages → Areas** (or type
-`areas` on Home). Confirm the live comparison, or select a saved source first
-under **Wiki → Offline copies**. Comparing saves a local report without editing
-pages. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
+`areas` on Home). Choose a live or offline **Source** on the form. Live comparisons include
+[missing artwork](docs/guides/release.md#check-and-upload-artwork) for supported
+articles. Comparing saves a local report without editing pages or uploading files. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
 Use **Settings → Wiki account** to sign in. If you remember the login in the OS
 keyring, PyPoE signs in automatically on future online launches. Use
 `pypoe --offline tui` to skip sign-in and all other network access.

@@ -29,7 +29,12 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.poe2.publishing.release import TOPICS
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
+from PyPoE.wiki.poe2.publishing.release.review import (
+    VERIFIED_STATUSES,
+    Decision,
+    Review,
+    SavedSelection,
+)
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -108,18 +113,33 @@ def count_text(n: int, noun: str) -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+def publish_label(changes) -> str:
+    edits = sum(row.status != "Artwork" for row in changes)
+    files = len({file.name for row in changes for file in row.uploads})
+    parts = []
+    if edits:
+        parts.append(f"Publish {count_text(edits, 'article')}")
+    if files:
+        verb = "upload" if edits else "Upload"
+        parts.append(f"{verb} {count_text(files, 'PNG')}")
+    return " and ".join(parts)
+
+
 def publication_summary(results: list[Decision]) -> tuple[str, str]:
     saved = sum(row.status == "Published" for row in results)
     current = sum(row.status == "Current" for row in results)
-    outstanding = len(results) - saved - current
+    artwork = sum(row.status == "Artwork verified" for row in results)
+    outstanding = len(results) - saved - current - artwork
     message = []
     if saved:
         message.append("Published " + count_text(saved, "article"))
     if current:
         message.append(f"{current:,} already up to date")
+    if artwork:
+        message.append(f"Artwork verified for {count_text(artwork, 'article')}")
     if outstanding:
         message.append(f"Check {count_text(outstanding, 'article')}")
-    level = "success" if not outstanding else "warning" if saved + current else "error"
+    level = "success" if not outstanding else "warning" if saved + current + artwork else "error"
     return " · ".join(message), level
 
 
@@ -137,8 +157,8 @@ class ReviewScreen(Screen[None]):
         if self.history or not self.preview or not self.preview.live:
             text += " Compare marked changes online before publishing."
         return text + (
-            " Artwork checks include all marks, even hidden ones, or just the highlighted change if nothing is marked."
-            " Uploads and publication require separate confirmation."
+            " Marking an article includes its listed missing PNGs. Artwork-only changes leave the page text alone."
+            " Review the filenames and edits together before confirming."
         )
 
     AUTO_FOCUS = "#results"
@@ -175,7 +195,17 @@ class ReviewScreen(Screen[None]):
         self.uncertain: set[tuple[str, str]] = set()
         self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
         self.initial_mode = self.mode
-        self.remaining = list(review.changes)
+        self.remaining = [
+            *review.changes,
+            *(r for r in review.problems if r.status == "artwork_needed"),
+        ]
+        self.problems = [r for r in review.problems if r.status != "artwork_needed"]
+        self.legacy_artwork = (
+            history
+            and "artwork" not in review.report
+            and "snapshot" not in review.report
+            and not any(row.uploads for row in review.changes)
+        )
         self.return_to_articles = False
         self.history = history
         self.saved = saved
@@ -228,7 +258,7 @@ class ReviewScreen(Screen[None]):
             info, level = publication_summary(self.outcomes)
         elif not self.review.completed or self.exit_code:
             info, level = "Comparison incomplete · Check the errors", "error"
-        elif not self.remaining and not self.review.problems:
+        elif not self.remaining and not self.problems:
             current = sum(c.get("current", 0) for c in report.get("counts", {}).values())
             info = (
                 "1 article is up to date."
@@ -255,12 +285,10 @@ class ReviewScreen(Screen[None]):
         )
         self.status.display = bool(info)
         yield self.status
-        issue = self.review.errors or (
-            [self.error] if self.exit_code and not self.review.problems else []
-        )
+        issue = self.review.errors or ([self.error] if self.exit_code and not self.problems else [])
         if self.outcomes and self.error and self.review.errors:
             issue = [self.error]
-        if self.outcomes and self.outcomes[0].status not in {"Current", "Published"} and not issue:
+        if self.outcomes and self.outcomes[0].status not in VERIFIED_STATUSES and not issue:
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
@@ -300,9 +328,7 @@ class ReviewScreen(Screen[None]):
             (row.topic, row.title) for row in results if row.status == "Unverified"
         )
         # A partial run can contain both edited and failed pages in plan.jsonl.
-        resolved = {
-            (row.topic, row.title) for row in results if row.status in {"Current", "Published"}
-        }
+        resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}
         verified = {row for row in batch if (row.topic, row.title) in resolved}
         self.chosen -= verified
         self.original_marks -= verified
@@ -512,10 +538,20 @@ class ReviewScreen(Screen[None]):
         self.results.focus()
 
     def display_status(self, entry: Decision) -> str:
+        if entry.status == "artwork_needed":
+            return "Needs art"
         return entry.status.capitalize()
 
     def label(self, entry: Decision) -> str:
-        return f"{self.display_status(entry):<10} {entry.title}"
+        return f"{self.display_status(entry):<10} {entry.title}{self.artwork_label(entry)}"
+
+    def artwork_label(self, entry: Decision) -> str:
+        if entry.outcome:
+            return ""
+        label = f" · {count_text(len(entry.uploads), 'PNG')} to upload" if entry.uploads else ""
+        if entry.artwork_notes:
+            label += " · Artwork needs review"
+        return label
 
     def filter(self, *, remember: bool = True) -> None:
         if remember:
@@ -524,11 +560,11 @@ class ReviewScreen(Screen[None]):
         if self.outcomes is not None:
             self.entries = list(self.outcomes)
         elif self.mode == "warnings":
-            self.entries = list(self.review.problems)
+            self.entries = list(self.problems)
         elif self.mode == "changes":
             self.entries = list(self.remaining)
         else:
-            self.entries = [*self.review.problems, *self.remaining]
+            self.entries = [*self.problems, *self.remaining]
         self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():
@@ -557,6 +593,9 @@ class ReviewScreen(Screen[None]):
                 else Content("")
             )
             glyph = {
+                "artwork": "changed",
+                "artwork verified": "success",
+                "needs art": "warning",
                 "update": "changed",
                 "create": "new",
                 "published": "success",
@@ -577,7 +616,7 @@ class ReviewScreen(Screen[None]):
                         (icon_slot(glyph), f"not bold {color}"),
                         (f" {plain_text(status):<10}", color),
                     ),
-                    Content(plain_text(row.title)),
+                    Content(plain_text(row.title) + self.artwork_label(row)),
                 )
             )
         self.results.set_options(options)
@@ -608,7 +647,7 @@ class ReviewScreen(Screen[None]):
         def add(key: str, label: str) -> None:
             actions.append(Option(CommandLabel(key, label), id=key))
 
-        if self.publication or (not self.remaining and not self.review.problems):
+        if self.publication or (not self.remaining and not self.problems):
             add("back", "Back to review" if self.publication else "Done")
         else:
             if hidden:
@@ -616,7 +655,7 @@ class ReviewScreen(Screen[None]):
             elif self.chosen:
                 label = count_text(len(self.chosen), "article")
                 if self.can_publish:
-                    add("publish", f"Publish {label}…")
+                    add("publish", publish_label(self.chosen) + "…")
                 elif self.can_resume:
                     add("resume", f"Compare {label} online…")
                 add("save", "Save review")
@@ -624,8 +663,8 @@ class ReviewScreen(Screen[None]):
                 capacity = 1 if self.app.session.offline else 2
                 actions.extend([None] * (capacity - len(actions)))
 
-            if self.review.problems and self.remaining and self.mode == self.initial_mode:
-                add("warnings", f"Warnings ({len(self.review.problems):,})")
+            if self.problems and self.remaining and self.mode == self.initial_mode:
+                add("warnings", f"Warnings ({len(self.problems):,})")
                 if self.mode != "all":
                     add("all", "All articles")
 
@@ -634,7 +673,7 @@ class ReviewScreen(Screen[None]):
                 verb = "Unmark" if rows <= self.chosen else "Mark"
                 if bulk := self.results.bulk_action(verb, len(rows)):
                     actions.append(bulk)
-                if not self.app.session.offline:
+                if self.legacy_artwork and not self.app.session.offline:
                     if self.chosen or self.highlighted_change():
                         scope = "all marks" if self.chosen else "highlighted change"
                         add("artwork", f"{self.app.session.artwork_action} · {scope}")
@@ -661,6 +700,7 @@ class ReviewScreen(Screen[None]):
             event.option_list is self.results
             and self.selectable
             and not self.chosen
+            and self.legacy_artwork
             and self.mode == "all"
             and not self.publication
             and not self.app.session.offline
@@ -678,7 +718,7 @@ class ReviewScreen(Screen[None]):
             mark = "Unmark" if change in self.chosen else "Mark"
         self.results.show_controls(
             self.batch_actions,
-            detail="View diff" if change else "Details",
+            detail="Review" if change and change.uploads else "View diff" if change else "Details",
             mark=mark,
             paged=len(self.entries) > self.SIZE,
         )

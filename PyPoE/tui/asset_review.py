@@ -528,10 +528,7 @@ class AssetReview(Screen):
             raise ValueError("Uploads are disabled offline.")
         if session.source.game != 2 or session.source.build != self.plan["build"]:
             raise ValueError("Select the same PoE 2 build as the artwork plan.")
-        login = PublisherLogin.resolve(session.reader, create=False)
-        if "upload" not in login.reader.rights:
-            raise ValueError("Account lacks upload rights. Check Settings → Wiki account.")
-        return login
+        return PublisherLogin.resolve(session.reader, create=False, upload=True)
 
     def action_upload(self):
         if self.app.write_task or not self.is_active:

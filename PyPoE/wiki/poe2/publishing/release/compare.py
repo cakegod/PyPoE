@@ -13,6 +13,7 @@ from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.selection import Selection
+from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
 from PyPoE.wiki.poe2.titles import normalize_title
@@ -142,6 +143,8 @@ def _compare(
         return None
     try:
         proposed = source.merge(page)
+        if expected and expected.shared_icon:
+            proposed = link_icon(proposed, expected.shared_icon)
     except ValueError as exc:
         log.note(
             topic,
@@ -157,7 +160,12 @@ def _compare(
             return None
         del selection.pending[title]
     return Change(
-        topic, page, proposed, source, expected.uploads if expected and log.publish else ()
+        topic,
+        page,
+        proposed,
+        source,
+        expected.uploads if expected and log.publish else (),
+        shared_icon=expected.shared_icon if expected else "",
     )
 
 

@@ -26,6 +26,7 @@ class Change:
     source: Projection | None = None
     uploads: tuple[Upload, ...] = ()
     artwork_notes: tuple[str, ...] = ()
+    shared_icon: str = ""
 
     @property
     def edits_text(self) -> bool:
@@ -160,6 +161,7 @@ class ReleaseLog(ExitStack):
                 **(
                     {"uploads": [asdict(file) for file in change.uploads]} if change.uploads else {}
                 ),
+                **({"shared_icon": change.shared_icon} if change.shared_icon else {}),
                 **({"artwork_notes": change.artwork_notes} if change.artwork_notes else {}),
             },
         )

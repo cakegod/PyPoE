@@ -6,6 +6,7 @@ import json
 import sys
 import time
 from collections import Counter, defaultdict
+from dataclasses import replace
 from io import BytesIO
 from itertools import chain
 from pathlib import Path
@@ -24,6 +25,7 @@ from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.images import decode_dds, flask_icon
+from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI, sign_in_reader
@@ -104,7 +106,19 @@ def _compare_png(api, url, remote, data):
         )
 
 
-def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_identical=False):
+def _stage(
+    folder,
+    api,
+    context,
+    pages,
+    drafts,
+    mappings,
+    check_existing,
+    keep_identical=False,
+    shared_icons=None,
+):
+    shared_icons = shared_icons or {}
+    shared_names = set(shared_icons.values())
     owners = defaultdict(set)
     sources = defaultdict(set)
     issues = []
@@ -121,7 +135,22 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
             add(str(path), art)
     for owner, text in drafts:
         try:
+            target = shared_icons.get(owner)
+            if target:
+                # The editor approved this specific shared link. Re-resolve
+                # every contributing default texture from the current client.
+                article = ArticleTemplate.read(text)
+                if "inventory_icon" in article.params:
+                    article.template.remove("inventory_icon")
+                text = str(article.code)
             found = list(article_art(context.rr, context.file_system.index, text))
+            if target:
+                if sum(a.role in {"inventory_icon", "flask"} for a in found) != 1:
+                    raise ValueError(f"No unique client inventory icon for {owner}")
+                found = [
+                    replace(art, name=target) if art.role in {"inventory_icon", "flask"} else art
+                    for art in found
+                ]
             if not found:
                 issues.append(
                     [owner, "No automatic client artwork; use --mapping for missing files"]
@@ -129,6 +158,8 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
             for art in found:
                 add(owner, art)
         except ValueError as exc:
+            if owner in shared_icons:
+                raise ValueError(f"Cannot verify the shared icon for {owner}: {exc}") from exc
             issues.append([owner, str(exc)])
     urls = {}
     states = api.file_states(sorted(owners), urls=urls if check_existing else None)
@@ -145,18 +176,26 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
             "sources": sorted(sources[name]),
         }
         files.append(row)
-        if len(sources[name]) > 1:
+        shared = name in shared_names
+        if len(sources[name]) > 1 and not shared:
             row["status"] = "conflict"
         elif remote == "":
             row["status"] = "reserved"
-        elif remote and (not check_existing or not sources[name]):
+        elif remote and not shared and (not check_existing or not sources[name]):
             row["status"] = "present"
         elif not sources[name]:
             row["status"] = "unmapped"
         else:
-            path, role = next(iter(sources[name]))
+            path, role = row["sources"][0]
             try:
                 data, size = _render(context.file_system, Artwork(name, path, role))
+                if shared:
+                    for other, other_role in row["sources"][1:]:
+                        pixels, _ = _render(context.file_system, Artwork(name, other, other_role))
+                        if data != pixels:
+                            raise ValueError("The selected icons are no longer identical.")
+                    # A single verified rendering supplies the upload.
+                    row["sources"] = [(path, role)]
             except (ValueError, OSError, ParserError, NotImplementedError) as exc:
                 row.update(status="unavailable", error=str(exc))
                 continue
@@ -195,6 +234,7 @@ def stage_assets(
     check_existing=False,
     keep_identical=False,
     proposals=(),
+    shared_icons=None,
     log=print,
 ):
     require_new(output)
@@ -214,6 +254,7 @@ def stage_assets(
             mappings,
             check_existing,
             keep_identical,
+            shared_icons,
         )
         plan = {
             "format": 1,

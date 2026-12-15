@@ -1391,3 +1391,124 @@ def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles
     assert not wiki.writes and wiki.upload_png.call_count == 1
     outcomes = Review.read(request.directory, mode="publish").publication_results(review.changes)
     assert [r.status for r in outcomes] == ["Artwork verified", "Artwork verified"]
+
+
+def shared_keys(wiki, tmp_path, monkeypatch):
+    def art(rr, index, text):
+        name = article_fields(text)["name"]
+        assert "inventory_icon" not in article_fields(text)
+        return [Artwork(f"{name} inventory icon.png", f"Art/{name}.dds", "inventory_icon")]
+
+    monkeypatch.setattr(wiki_assets, "article_art", art)
+    keys = []
+    for name in ("Lazarin", "Morukoa", "Rathmire"):
+        text = f"{{{{Item|name={name}|class_id=InstanceLocalItem|rarity_id=normal|metadata_id=Metadata/{name}}}}}"
+        keys.append(Projection("items", name, text, ItemKey(f"Metadata/{name}")))
+    wiki.inventory.pages["items"] = keys
+    wiki.pages["Morukoa"] = Snapshot("Morukoa", 300, 5, keys[1].text, "now")
+    preview = release_preview(
+        "item",
+        patch=DEFAULT_BUILD.value,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        create=True,
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    assert len(review.changes) == 3
+    return preview, review
+
+
+@pytest.mark.parametrize("stem", ["Morukoa", "Vault Key"])
+def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
+    wiki, tmp_path, monkeypatch, stem
+):
+    from PyPoE.wiki.poe2.publishing.release.selection import Selection
+    from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, shared_icons
+
+    preview, review = shared_keys(wiki, tmp_path, monkeypatch)
+    [digest] = shared_icons(review.changes)
+    target = icon_filename(stem)
+    choices = {digest: target}
+    changes = review.with_shared_icons(review.changes, choices)
+    assert len(changes) == 3
+    original = (preview.directory / "plan.jsonl").read_bytes()
+    saved = review.save_selection(review.changes, icons=choices)
+    assert saved.creates == 2 and saved.artwork_only == int(stem == "Morukoa")
+    assert (preview.directory / "plan.jsonl").read_bytes() == original
+    selection = Selection.read(saved.path, {"items"}, create=True)
+    assert list(selection.uploads) == [target] and selection.digest == saved.digest
+    assert selection.edit_count == (2 if stem == "Morukoa" else 3)
+    request = release_publish(
+        preview,
+        reviewed=saved.path,
+        digest=saved.digest,
+        create=True,
+        limit=1 + selection.edit_count,
+    )
+    assert main_cli(request.argv) == 0
+    assert wiki.upload_png.call_count == 1 and wiki.events[1] == ("upload", target)
+    assert len(wiki.writes) == selection.edit_count
+    for line in saved.path.read_text().splitlines():
+        row = json.loads(line)
+        title = row["title"]
+        assert wiki.pages[title].text == row["after"]
+        assert article_fields(row["after"]).get("inventory_icon", title) == stem
+    results = Review.read(request.directory, mode="publish").publication_results(changes)
+    assert all(f"Verified · {target}" in r.outcome for r in results)
+    assert (
+        run(tmp_path, "publish", "--topic", "item", "--reviewed", str(saved.path), "--create") == 0
+    )
+    assert wiki.upload_png.call_count == 1 and len(wiki.writes) == selection.edit_count
+
+
+@pytest.mark.parametrize("failure", ["changed", "different", "occupied", "unapproved", "limit"])
+def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
+    wiki, tmp_path, monkeypatch, failure
+):
+    preview, review = shared_keys(wiki, tmp_path, monkeypatch)
+    target = "Shared inventory icon.png"
+    saved = review.save_selection(
+        review.changes, icons={review.changes[0].uploads[0].sha256: target}
+    )
+    if failure == "changed":
+        wiki.pages["Morukoa"] = replace(wiki.pages["Morukoa"], revision=6)
+    if failure == "different":
+        fs = wiki_assets.CdnFileSystem.return_value
+        old = fs.dds.return_value
+        data = BytesIO()
+        Image.new("RGBA", (4, 4), "red").save(data, format="DDS")
+        fs.dds.side_effect = lambda path: data.getvalue() if "Rathmire" in path else old
+    if failure == "occupied":
+        wiki.files[target] = "d" * 40
+    if failure == "unapproved":
+        saved.path.write_text(
+            saved.path.read_text().replace("Shared inventory", "Unapproved inventory")
+        )
+    request = release_publish(
+        preview,
+        reviewed=saved.path,
+        digest=saved.digest,
+        create=True,
+        limit=3 if failure == "limit" else 4,
+    )
+    assert main_cli(request.argv) == 1
+    assert not wiki.writes and not wiki.enable_edits.called and not wiki.upload_png.called
+
+
+def test_shared_name_only_changes_the_approved_inventory_field():
+    from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, link_icon
+
+    target = "Vault Key inventory icon.png"
+    for value in ("vault Key", "Vault_Key.png", target, "Vault Key.PNG"):
+        assert icon_filename(value) == target
+    for value in ("", "___", "Foo|size_x=3", "File:Foo.png", "X\nY", "../foo", "a" * 250):
+        with pytest.raises(ValueError, match="name"):
+            icon_filename(value)
+    original = "Before\n{{Item\n|name = Key\n|tags = default\n}}\nAfter"
+    linked = link_icon(original, target)
+    assert linked == original.replace("}}", "|inventory_icon = Vault Key\n}}")
+    assert link_icon(linked, target) == linked
+    with pytest.raises(ValueError, match="manual review"):
+        link_icon(linked, "Another inventory icon.png")

@@ -580,19 +580,26 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
 
 
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
-    from PyPoE.tui.browser import ResourceActions
+    from PyPoE.tui.browser import Browser
+    from PyPoE.tui.runner import Result
     from PyPoE.tui.shell import destinations
 
     app, api = editor
 
+    async def run(argv, **kwargs):
+        return Result(0, b"{{Item\n|name = Ice Nova\n}}", b"")
+
+    app.runner = run
+    app.gems = None
+    app.session.names[app.session.source, "gem"] = ["Ice Nova"]
+
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            menu = ResourceActions(
-                "Resource actions",
-                [("save", "Save as…", ""), ("artwork", "Check artwork online", "")],
-            )
+            menu = Browser("gem")
             await app.push_screen(menu)
-            await pilot.press("down", "f2")
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.press("down", "down", "f2")
             settings = app.screen
             ids = [row.id for row in settings.actions.options if row.id not in {"cancel", "save"}]
             indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]

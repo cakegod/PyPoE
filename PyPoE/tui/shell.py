@@ -314,7 +314,7 @@ class Shell(TerminalApp):
         if not text:
             text = (
                 "Type a name to search local resources, or a task such as “compare gems” to go straight to it. "
-                "Open Details for the actions available on a resource.\n\n"
+                "Open a result to see its actions beside the preview.\n\n"
                 "Choose Game data to use a local folder or download a build. "
                 "Bundled unique items and table names work without setup.\n\n"
                 "Wiki can create local drafts and compare pages. Publishing needs separate approval."

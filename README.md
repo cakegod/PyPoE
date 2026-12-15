@@ -47,8 +47,9 @@ row shows its shortcuts; press **F1** for the full list of controls.
 
 To preview without saving a draft, run
 `uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
-Select **Browse → Unique items**, type `Widowhail` and press **Enter**. In the preview,
-press **Enter** for actions such as viewing wikitext or saving a local draft.
+Select **Browse → Unique items** and type `Widowhail` to preview the item.
+Press **Enter** to see its actions beside the preview. Choose **Save as…**
+to create a local draft or **View wikitext** to read it.
 **Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
 for local game data automatically. Choose **Game data** to switch builds,
 add a folder or review a download. Browsing and filtering are local. On Sixel or Kitty graphics terminals,

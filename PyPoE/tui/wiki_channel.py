@@ -1,14 +1,16 @@
 """Serve one isolated CLI job over an inherited socket, never a listening port."""
 
 import asyncio
+import base64
 import json
 import socket
 import sys
 from contextlib import suppress
+from hashlib import sha256
 from pathlib import Path
 from threading import Event
 
-from PyPoE.tui.session import ReaderLogin
+from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.poe2.publishing.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal, read_stop
 from PyPoE.wiki.wikitext import content_digest
@@ -23,6 +25,8 @@ class WikiChannel:
         self.publishing = False
         self.remaining = 0
         self._approved: set[tuple[str | int, int, str]] = set()
+        self._uploads: dict[str, str] = {}
+        self._build = ""
         self._token = ""
 
     @classmethod
@@ -51,7 +55,14 @@ class WikiChannel:
         channel._approved = {
             (row.page_id or title, row.revision, row.after)
             for title, row in selection.pending.items()
+            if row.before != row.after
         }
+        if uploads := selection.uploads:
+            PublisherLogin.resolve(reader, create="--create" in argv, upload=True)
+            if selection.edit_count + len(uploads) > channel.remaining:
+                raise ValueError("The selection exceeds the confirmed wiki write limit.")
+            channel._build = option("--patch")
+            channel._uploads = {name: file.sha256 for name, file in uploads.items()}
         channel.publishing = True
         return channel
 
@@ -85,9 +96,14 @@ class WikiChannel:
             key = (values.get("title"), 0, after)
         else:
             raise ValueError("Expected a revision-pinned edit or an approved creation.")
-        if values.keys() - fields or key not in self._approved:
+        if (
+            not isinstance(key[0], (str, int))
+            or not isinstance(key[1], int)
+            or values.keys() - fields
+            or key not in self._approved
+        ):
             raise ValueError("This change does not match the confirmed review.")
-        self._approved.remove(key)
+        self._approved.remove((key[0], key[1], after))
         self.remaining -= 1
 
     def exchange(self, method: str, values: dict) -> dict:
@@ -95,6 +111,26 @@ class WikiChannel:
             raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         if method == "session":
             return {"account": self.account, "title_limit": self.reader.title_limit}
+        if method == "upload" and self.publishing and self._token and self.remaining:
+            name = values.get("filename")
+            if (
+                name in self._uploads
+                and values.get("build") == self._build
+                and values.get("token") == "job"
+                and isinstance(values.get("png"), str)
+            ):
+                data = base64.b64decode(values["png"], validate=True)
+                if sha256(data).hexdigest() == self._uploads[name]:
+                    del self._uploads[name]
+                    self.remaining -= 1
+                    with self.reader.asset_session() as api:
+                        if api.reader_name != self.account:
+                            raise ValueError("Wiki account changed. Confirm again.")
+                        if api.account != self.account or api.csrf != self._token:
+                            api.enable_edits()
+                        api.upload_png(name, data, self._build)
+                    return {}
+            raise ValueError("This file does not match the confirmed review.")
         action = values.get("action")
         if method == "GET" and action in {"query", "cargoquery", "parse", "expandtemplates"}:
             if "meta" not in values:

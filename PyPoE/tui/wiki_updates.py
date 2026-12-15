@@ -35,7 +35,7 @@ from PyPoE.tui.session import LIVE_WIKI, Session, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
-from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
+from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, ARTWORK_TOPICS
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -354,6 +354,7 @@ class WikiTask(Screen[str | None]):
         self.seed_dump: Path | None = None
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
+        self.check_artwork = not export and RELEASE_TOPICS.get(topic) in ARTWORK_TOPICS
         self.reviewed = selection
         self.required_build = build
         self.busy = False
@@ -754,6 +755,7 @@ class WikiTask(Screen[str | None]):
             snapshot=None if self.live else self.snapshot,
             live=self.live,
             login_reader=self.live and self.app.session.reader is not None,
+            allow_download=self.live and self.check_artwork and self.app.session.artwork_download,
             cache_file=self.app.session.wiki_cache if self.live_items else None,
             seed_dump=self.seed_dump if self.live_items else None,
             discovery=self.matching_mode,
@@ -781,6 +783,8 @@ class WikiTask(Screen[str | None]):
                 "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
             )
 
+            if self.check_artwork:
+                message += f"\nCheck missing artwork · {self.app.session.artwork_bundle_label}. No uploads."
             if self.live_items:
                 message += " Checks the item index for renamed or duplicate articles."
             elif self.topic == "data":

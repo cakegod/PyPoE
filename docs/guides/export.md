@@ -65,7 +65,7 @@ pypoe tui
 pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language English
 ```
 
-**Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **Help**.
+**Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **CLI reference**.
 Use **↑↓** to move and **Enter** to open. Start typing anywhere on Home.
 Try `Widowhail` to find an item, `draft passive` to prepare local drafts,
 or `language` to open the language picker. Search for `icons` to jump to
@@ -75,11 +75,11 @@ Read the shortcut beside the selected row. **Enter Configure** on a Wiki topic
 opens its settings; it does not start the comparison or export. When the label
 already names a command, such as **Save changes**, only **Enter** appears beside it.
 
-If a task and a resource share a name, choose **Search resources** at the
+If a task and a resource share a name, choose **All resources** at the
 end of the list. Without a local PoE 2 build this searches bundled uniques
 and table schemas. Resize to at least 102 columns by 30 rows to interact.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
-**Help → CLI reference** shows commands without running them.
+**CLI reference** shows commands without running them.
 
 If you saved a Wiki account in the OS keyring, the TUI signs in automatically
 at startup unless you use `--offline`. Comparisons and downloads [reuse the
@@ -96,7 +96,7 @@ return to the query. On wide terminals the preview appears beside the list.
 Changing resources preserves the last search and selection for each source
 in this session. In details, **Enter** opens Actions. Choose **Technical details** for paths and diagnostics.
 
-- Uniques use the included PoE 2 unique item database. Gems and base items use local PoE 2
+- Unique items use the included PoE 2 unique item database. Gems and base items use local PoE 2
   files. Paste an exact `Metadata/…` ID to select by ID. **View wikitext** shows the
   local draft. **View gem JSON** opens the gem source (up to 4 MiB;
   **←→** changes pages). Gem details require a known build and a local index.
@@ -150,7 +150,7 @@ age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
 **Settings.** Choose **Language** or **High contrast**, then **Save changes**.
-**Cancel** or **Esc** restores the previous display and language. This does
+**Esc** restores the previous display and language. This does
 not save a game folder, build or search history. **Wiki account** manages the
 active identity. Press **F2** from any main screen to open Settings.
 

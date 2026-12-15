@@ -238,3 +238,72 @@ def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, t
 
     asyncio.run(exercise())
     reader.close()
+
+
+def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_path):
+    import base64
+    import hashlib
+    import json
+
+    from PyPoE.cli.contract import release_preview, release_publish
+    from PyPoE.tui.wiki_channel import WikiChannel
+
+    build = "1.0.0.2.8"
+    data = b"reviewed pixels"
+    file = {
+        "name": "Town.png",
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),
+    }
+    path = tmp_path / "approved"
+    path.write_text(
+        json.dumps(
+            {
+                "topic": "areas",
+                "title": "Town",
+                "page_id": 42,
+                "revision": 7,
+                "before": "text",
+                "after": "text",
+                "uploads": [file],
+            }
+        )
+    )
+    preview = release_preview("area", patch=build, data_dir=tmp_path, state_dir=tmp_path, live=True)
+    job = release_publish(
+        preview,
+        reviewed=path,
+        digest=hashlib.sha256(path.read_bytes()).hexdigest(),
+        limit=1,
+        create=False,
+    )
+    with pytest.raises(ValueError, match="upload rights"):
+        WikiChannel.reviewed(reader, job.argv)
+    reader.rights |= {"upload"}
+    channel = WikiChannel.reviewed(reader, job.argv)
+    assert not channel._approved
+    packet = {
+        "filename": file["name"],
+        "build": build,
+        "token": "job",
+        "png": base64.b64encode(data).decode(),
+    }
+    with pytest.raises(ValueError, match=r"not approved|confirmed review"):
+        channel.exchange("upload", packet)
+    reader.api._request.return_value = {
+        "query": {"userinfo": {"name": "Alice"}, "tokens": {"csrftoken": "private"}}
+    }
+    channel.exchange("GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"})
+    for wrong in (
+        {"filename": "Other.png"},
+        {"build": "1.0.0.0"},
+        {"png": "YWJj"},
+        {"token": "bad"},
+    ):
+        with pytest.raises(ValueError, match=r"not approved|confirmed review"):
+            channel.exchange("upload", packet | wrong)
+    reader.api.upload_png.assert_not_called()
+    channel.exchange("upload", packet)
+    with pytest.raises(ValueError, match=r"not approved|confirmed review"):
+        channel.exchange("upload", packet)
+    reader.api.upload_png.assert_called_once_with("Town.png", data, build)

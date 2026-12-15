@@ -816,3 +816,59 @@ def test_comparison_source_picker_preserves_other_choices_and_session_default(sh
             assert isinstance(shell.screen, Confirm) and not shell.write_task
 
     asyncio.run(exercise())
+
+
+def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(shell):
+    from PyPoE.cli import contract
+    from PyPoE.tui.publish import PublishBatch
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.session import ReaderLogin
+
+    session = shell.session
+    session.offline = False
+    session.reader = ReaderLogin("Test@Bot", "dummy", 500, frozenset({"edit", "upload"}))
+    job = contract.release_preview(
+        "area",
+        patch=BUILD,
+        data_dir=session.source.directory(),
+        state_dir=session.reports,
+        live=True,
+    )
+    folder = comparison(
+        session.reports,
+        job.directory.name,
+        count=2,
+        topics=["areas"],
+        counts={"areas": {"update": 1, "artwork": 1}},
+    )
+    plan = folder / "plan.jsonl"
+    rows = [json.loads(line) for line in plan.read_text().splitlines()]
+    for row in rows:
+        row["topic"] = "areas"
+        row["uploads"] = [{"name": "Town.png", "sha256": "a" * 64, "sha1": "b" * 40}]
+    rows[1]["after"] = rows[1]["before"]
+    plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    screen = ReviewScreen(Review.read(folder), 0, preview=job)
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("space", "down", "space", "tab")
+            assert "artwork" not in [o.id for o in screen.batch_actions.options]
+            assert (
+                screen.batch_actions.highlighted_option.prompt.label
+                == "Publish 1 article and upload 1 PNG…"
+            )
+            await pilot.press("enter")
+            dialog = shell.screen
+            assert isinstance(dialog, PublishBatch) and dialog.actions.highlighted == 0
+            visible = "\n".join(line.text for line in dialog._compositor.render_strips())
+            assert visible.count("Town.png") == 1 and "Mod 000" in visible and "Mod 001" in visible
+            await pilot.press("enter")
+            assert (
+                shell.screen is screen
+                and len(screen.chosen) == 2
+                and not list(folder.glob("reviewed*"))
+            )
+
+    asyncio.run(exercise())

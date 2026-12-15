@@ -415,7 +415,14 @@ class History(Choices):
             return review, set(), None
         marked, digest = review.restore(path)
         creates = sum(row.status == "Create" for row in marked)
-        return review, marked, SavedSelection(path, digest, len(marked) - creates, creates)
+        artwork_only = sum(row.status == "Artwork" for row in marked)
+        return (
+            review,
+            marked,
+            SavedSelection(
+                path, digest, len(marked) - creates - artwork_only, creates, artwork_only
+            ),
+        )
 
     def show_review(
         self, review: Review, marked: set[Decision], saved: SavedSelection | None

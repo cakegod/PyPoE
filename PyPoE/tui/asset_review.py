@@ -22,7 +22,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
-from PyPoE.tui.controls import Confirm, Document, MarkableMatches, Matches
+from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages, count_text
 from PyPoE.tui.session import PublisherLogin
@@ -610,15 +610,16 @@ class AssetReview(Screen):
         if self.search.value:
             self.search.value = ""
             self.matches.focus()
+        elif self.unsaved_marks:
+            self.app.push_screen(
+                DiscardMarks(self.unsaved_marks),
+                lambda discard: self.dismiss() if discard else None,
+            )
         else:
-            if self.marked:
-                self.app.push_screen(
-                    Confirm(
-                        "Leave without uploading?",
-                        f"{len(self.marked)} marked files will be unmarked. Your saved preview will remain.",
-                        "Discard marks",
-                    ),
-                    lambda discard: self.dismiss() if discard else None,
-                )
-            else:
-                self.dismiss()
+            self.dismiss()
+
+    @property
+    def unsaved_marks(self) -> str:
+        if self.marked:
+            return f"{count_text(len(self.marked), 'artwork file')} will be unmarked."
+        return ""

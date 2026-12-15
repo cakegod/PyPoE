@@ -532,3 +532,38 @@ def test_browser_bundle_switch_stays_on_the_same_menu_row(editor):
             api.file_states.assert_not_called()
 
     asyncio.run(exercise())
+
+
+def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.review import Review
+
+    app, api = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            articles = ReviewScreen(Review(folder), 0)
+            await app.push_screen(articles)
+            articles.chosen.add(Mock())
+            art = AssetReview(folder)
+            await app.push_screen(art)
+            await pilot.press("space", "ctrl+q")
+            dialog = app.screen
+            assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
+            assert (
+                "article marks" in dialog.message
+                and "1 artwork file will be unmarked" in dialog.message
+            )
+            await pilot.press("ctrl+q")
+            assert app.screen is dialog
+            await pilot.press("enter")
+            assert app.screen is art and art.marked == {"Key.png"} and articles.chosen
+            await pilot.press("escape")
+            assert "article marks" not in app.screen.message
+            await pilot.press("down", "enter")
+            assert app.screen is articles and articles.chosen
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())

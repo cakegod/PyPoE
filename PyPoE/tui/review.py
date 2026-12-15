@@ -27,7 +27,7 @@ from PyPoE.tui.chrome import (
     navigation_label,
     semantic_color,
 )
-from PyPoE.tui.controls import Confirm, Document, MarkableMatches, Matches
+from PyPoE.tui.controls import DiscardMarks, Document, MarkableMatches, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -244,7 +244,6 @@ class ReviewScreen(Screen[None]):
         self.return_to_articles = False
         self.history = history
         self.saved = saved
-        self.discarding = False
         self.original_marks = frozenset(marked or ())
         self.entries: list[Decision] = []
         self.positions: dict[str, Decision] = {}
@@ -434,34 +433,19 @@ class ReviewScreen(Screen[None]):
             self.action_browse()
         elif self.mode != self.initial_mode:
             self.switch(self.initial_mode)
-        elif not self.guard_quit(back=True):
+        elif self.unsaved_marks:
+            self.app.push_screen(
+                DiscardMarks(self.unsaved_marks),
+                lambda discard: self.dismiss() if discard else None,
+            )
+        else:
             self.dismiss()
 
-    def guard_quit(self, *, back: bool = False) -> bool:
-        if self.discarding:
-            return True
-        if self.chosen == self.original_marks:
-            return False
-
-        def finish(discard: bool | None) -> None:
-            self.discarding = False
-            if discard:
-                if back:
-                    self.dismiss()
-                else:
-                    self.app.exit()
-
-        self.discarding = True
-        self.app.push_screen(
-            Confirm(
-                "Leave review?" if back else "Quit PyPoE?",
-                "Discard unsaved changes to your review marks? Saved files are not changed.",
-                "Discard and leave" if back else "Discard and quit",
-                kind="delete",
-            ),
-            finish,
-        )
-        return True
+    @property
+    def unsaved_marks(self) -> str:
+        if self.chosen != self.original_marks:
+            return "Unsaved changes to article marks will be lost."
+        return ""
 
     def action_files(self) -> None:
         directory = self.review.directory

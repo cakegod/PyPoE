@@ -360,3 +360,13 @@ class Confirm(ModalScreen[bool]):
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.is_active and event.option is self.actions.highlighted_option:
             self.dismiss(event.option_id == "confirm")
+
+
+class DiscardMarks(Confirm):
+    def __init__(self, message: str, *, quit_app: bool = False):
+        super().__init__(
+            "Quit PyPoE?" if quit_app else "Leave review?",
+            message + "\nSaved files will not change.",
+            "Discard and quit" if quit_app else "Discard and leave",
+            kind="delete",
+        )

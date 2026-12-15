@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -33,25 +34,20 @@ def editor(poe_path, game_build, tmp_path, monkeypatch):
     return open_editor
 
 
-async def run_action(app, pilot, search, folder, *, snapshot=None):
-    await pilot.press("f4", *"wiki", "enter", "slash", *search, "enter")
-    form = app.screen
-    form.output.value = str(folder)
-    if snapshot:
-        form.snapshot.value = str(snapshot)
-        if form.topic == "data":
-            await pilot.press("f7")
-    await pilot.press("f5")
+async def finish(app, pilot):
+    await pilot.pause()
     if app.write_task:
         await app.write_task
     await pilot.pause()
-    assert not form.busy and app.screen is not form, str(form.status.content)
-    return form
 
 
 @pytest.mark.parametrize("topic", ["module", "data"])
 def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path, topic):
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from textual.widgets import Input
+
+    from PyPoE.tui.choices import LocalPath
+    from PyPoE.tui.review import Pages, Reports, ReviewScreen
+    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
 
     app = editor(2, "1.0.0.2.8")
     drafts = tmp_path / "offline drafts"
@@ -66,27 +62,44 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
     async def exercise():
         async with app.run_test(size=(80, 22)) as pilot:
             search = "export game tables" if tables else "export packs"
-            await run_action(app, pilot, search, drafts)
+            await pilot.press(*"wiki", "enter", *search, "enter")
+            form = app.screen
+            assert isinstance(form, WikiTask) and form.export
+            await pilot.press("home", "enter")
+            assert isinstance(app.screen, LocalPath)
+            app.screen.query_one(Input).value = str(drafts)
+            await pilot.press("enter", "end", "enter")
+            await finish(app, pilot)
             assert isinstance(app.screen, Pages)
-            assert ("Export incomplete" in app.screen.data) == tables
+            assert ("Save incomplete" in app.screen.data) == tables
             if tables:
-                await pilot.press("f2")
+                await pilot.press("enter")
                 assert app.screen.data == drafts / "tables.json"
                 await pilot.press("right")
                 assert app.screen.index == 1
                 await pilot.press("escape")
             await pilot.press("escape", "escape", "escape", "escape")
             search = "preview game tables" if tables else "preview lua"
-            form = await run_action(app, pilot, search, tmp_path / "reviews", snapshot=saved)
+            app.session.wiki_copy = saved
+            app.session.reports = tmp_path / "reviews"
+            if tables:
+                app.session.wiki_options["data"] = ("smart", None, True)
+            await pilot.press(*search, "enter")
+            await finish(app, pilot)
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and screen.review.completed
             assert screen.exit_code == int(tables)
             directory = screen.review.directory
             assert screen.review.problems[0].status == ("error" if tables else "review")
-            await pilot.press("f5")
             if tables:
-                assert len(screen.entries) == 1837
-                assert screen.entries[-1].title == "Module:PyPoE/catalog"
+                assert len(screen.review.changes) == 1837 and not screen.selectable
+                assert screen.review.changes[-1].title == "Module:PyPoE/catalog"
+                assert Counter((row.topic, row.status) for row in screen.entries) == {
+                    ("data", "Create"): 1837,
+                    ("data", "error"): 11,
+                    ("data", "review"): 18,
+                    ("site", "review"): 3,
+                }
                 assert (drafts / "tables.json").read_bytes() == (
                     directory / "tables.json"
                 ).read_bytes()
@@ -94,21 +107,31 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
                     directory / "catalog.lua"
                 ).read_bytes()
             else:
-                assert len(screen.entries) == 13 and not screen.review.changes
-                await pilot.press("slash", *"monster packs", "enter", "enter")
-                assert isinstance(app.screen, Pages) and len(app.screen.data) > LIMIT
-                assert "ExpeditionSubArea_Kalguur_Act3" in app.screen.data
-                await pilot.press("escape")
-            await pilot.press("f2")
+                assert not screen.review.changes
+                assert Counter(row.status for row in screen.entries) == {
+                    "missing": 13,
+                    "review": 42,
+                }
+                await pilot.press("slash", *"monster packs", "enter")
+                assert isinstance(app.screen, Pages)
+                await pilot.press("escape", "escape")
+            await pilot.press("tab", "end", "enter", *"reports", "enter")
+            reports = app.screen
+            assert isinstance(reports, Reports)
             if tables:
-                assert directory / "tables.json" in screen.entries
+                assert directory / "tables.json" in reports.paths
             else:
-                [pack] = [
-                    p for p in screen.entries if isinstance(p, Path) and "packs_data" in p.name
-                ]
+                [pack] = [p for p in reports.paths if "packs_data" in p.name]
                 assert pack.read_bytes() == (drafts / "lua_module_monster_packs.lua").read_bytes()
+                assert pack.stat().st_size > LIMIT
+                assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")
+                await pilot.press(*"packs_data", "enter")
+                assert isinstance(app.screen, Pages) and app.screen.data == pack
+                await pilot.press("right")
+                assert app.screen.index == 1
+                await pilot.press("escape", "escape")
             await pilot.press("escape", "escape")
-            assert app.screen is form and form.status.has_class("error") == tables
+            assert isinstance(app.screen, WikiUpdates)
             assert not app.session.path.exists()
 
     asyncio.run(exercise())

@@ -154,6 +154,19 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, st
         if "continue" not in response:
             return
         more = response["continue"]
+        # MediaWiki supplies iistart for older versions of a single file.
+        # Only the current version is relevant; file_states still checks that
+        # every requested title was returned, including confirmed absences.
+        if (
+            values.get("prop") == "info|imageinfo"
+            and values.get("iilimit") == 1
+            and isinstance(more, dict)
+            and set(more) == {"continue", "iistart"}
+            and isinstance(more["continue"], str)
+            and isinstance(more["iistart"], str)
+            and more["iistart"]
+        ):
+            return
         if (
             not isinstance(more, dict)
             or not more

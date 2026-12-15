@@ -12,7 +12,7 @@ from PyPoE.tui.task_browser import Matches
 
 
 class Confirmation(Matches):
-    DEFAULT_CSS = "Confirmation { height: 2; border: none; padding: 0; }"
+    DEFAULT_CSS = "Confirmation, Confirmation:focus { height: 2; border: none; padding: 0; }"
     HINT = "↑↓ Move  Enter Choose  Esc Cancel"
 
     def offer(self, action: str) -> None:

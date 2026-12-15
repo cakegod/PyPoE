@@ -96,6 +96,11 @@ For the same live comparison from the command line, run
 pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 ```
 
+Gems and base items share `Template:Item` and can have renamed or duplicate
+articles. Only new live comparisons of these topics need a discovery choice.
+Offline comparisons use the saved pages; reviewed item rechecks always check
+the full item index. Other article topics and Lua modules use page titles.
+
 For live gem and base item comparisons, cycle **Article matching** with Enter or pass
 `--discovery smart|quick|exhaustive` to `release preview --live --topic gem`
 (or `--topic item`):
@@ -104,7 +109,7 @@ For live gem and base item comparisons, cycle **Article matching** with Enter or
   and game metadata IDs. It retains unclassified pages, checks other game
   titles directly and falls back to Exhaustive if Cargo is unavailable.
   Cargo can lag behind edits. Use Exhaustive to investigate missing matches.
-- **Quick** reads game titles directly. It can miss renamed or duplicate
+- **Quick** (CLI only) reads game titles directly. It can miss renamed or duplicate
   articles. Don't rely on it to decide whether to create a new page.
 - **Exhaustive** checks every nonredirect article using `Template:Item`.
   Publishing always performs its own full identity checks.
@@ -140,8 +145,13 @@ also stay in review.
   also create data modules, which must be verified before activation.
 - **Preview Lua modules** shows differences in the review entries and saves
   changed Lua drafts under the run's `modules/` directory for a site maintainer.
-  **Preview game tables** uses **Include new pages** to propose the first catalog when the
-  wiki has none. Saved snapshots can omit the immutable data shards, so use a
+- **Preview game tables** builds the local catalog first, then compares data
+  modules by content hash. The two counters measure different things: client
+  tables and Wiki modules. A live check can take several minutes because modules
+  are read in paced batches of 20. **Include new pages** proposes the first
+  catalog when the wiki has none. For that preview, one complete, empty listing
+  under `Module:PyPoE/data/` can replace individual lookups. Publication always
+  checks the targets. Saved snapshots can omit the immutable data shards, so use a
   fresh live comparison to verify which shards already exist before publishing.
 - Inspect reader changes with `pypoe site export --live --output-dir site`. Review the
   diffs and installation order in `site.json`. Merge local customizations

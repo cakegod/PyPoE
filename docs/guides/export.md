@@ -195,8 +195,11 @@ game tables, press **Enter** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
 To [compare against the wiki](release.md#review-a-release), choose **Wiki → Compare pages**, then a topic.
-On the Compare form, set **Article matching**, **Wiki XML dump**, **Include new
-pages** and **Reports folder**. **Include new pages** is on by default. Choose
+The form describes how the topic is matched. Only a new live comparison of gems
+or base items offers **Article matching** (Smart or Exhaustive). A **Wiki XML
+dump** can help seed these live reads. Other topics use page titles or the game
+table catalog, not the item index. **Include new pages** is on by default where
+available. Choose **Reports folder** to change where the results go. Choose
 **Wiki → Offline copies** for local comparisons, or **Wiki → Review history** to
 reopen a saved review.
 

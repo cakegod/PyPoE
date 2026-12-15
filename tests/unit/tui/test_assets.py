@@ -1,0 +1,142 @@
+"""Exercise live asset navigation with a simulated account and local PNGs only."""
+
+import asyncio
+import hashlib
+import json
+from unittest.mock import Mock
+
+import pytest
+from PIL import Image
+
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI
+
+pytest.importorskip("textual")
+
+
+@pytest.fixture
+def editor(tmp_path, monkeypatch):
+    from PyPoE.tui.session import ReaderLogin, Session, Source
+    from PyPoE.tui.shell import Shell
+
+    monkeypatch.chdir(tmp_path)
+    session = Session(tmp_path / "prefs.ini")
+    session.source = Source(2, tmp_path, DEFAULT_BUILD.value)
+    api = Mock(spec=WikiAPI)
+    api.session = Mock()
+    api.reader_name = "Editor"
+    session.reader = ReaderLogin("Editor@test", "secret", 50, frozenset({"edit", "upload"}), api)
+    return Shell(session=session), api
+
+
+@pytest.fixture
+def folder(tmp_path):
+    output = tmp_path / "art"
+    images = output / "images"
+    images.mkdir(parents=True)
+    rows = []
+    for name, state in [("Key.png", "missing"), ("Orb.png", "missing"), ("Gem.png", "different")]:
+        path = images / name
+        Image.new("RGBA", (10, 8), "green").save(path)
+        rows.append(
+            {
+                "name": name,
+                "status": state,
+                "sources": [["Art/Icon.dds", "inventory_icon"]],
+                "owners": ["Example"],
+                "remote_sha1": None if state == "missing" else "b" * 40,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "sha1": hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest(),
+            }
+        )
+    (output / "plan.json").write_text(
+        json.dumps(
+            {
+                "format": 1,
+                "wiki": API_URL,
+                "build": DEFAULT_BUILD.value,
+                "files": rows,
+                "issues": [],
+                "revisions": {},
+            }
+        )
+    )
+    return output
+
+
+def test_offline_preview_filter_and_mark_only_missing(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+    app.session.offline = True
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            review = AssetReview(folder)
+            await app.push_screen(review)
+            await pilot.pause(0.2)
+            assert review.picture.display and "10 x 8" in str(review.details.border_title)
+            await pilot.press("ctrl+a", "ctrl+u")
+            assert review.marked == {"Key.png", "Orb.png"}
+            assert "offline" in str(review.status.content)
+            await pilot.press("g", "e", "m", "down", "space")
+            assert review.current["name"] == "Gem.png" and "Gem.png" not in review.marked
+            await pilot.press("escape", "ctrl+a")
+            assert not review.marked
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_confirm_only_marked_files_and_verify(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.controls import Confirm
+
+    app, api = editor
+    api.snapshots.return_value = {}
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            review = AssetReview(folder)
+            await app.push_screen(review)
+            api.file_states.side_effect = [{"Key.png": None}, {"Key.png": review.rows[0]["sha1"]}]
+            await pilot.press("space", "ctrl+u")
+            assert isinstance(app.screen, Confirm)
+            assert "Key.png" in app.screen.message and "Orb.png" not in app.screen.message
+            await pilot.press("enter")
+            api.enable_edits.assert_not_called()
+            await pilot.press("ctrl+u", "down", "enter")
+            await pilot.pause()
+            assert not app.write_task and review.verified == {"Key.png"} and not review.marked
+            api.upload_png.assert_called_once_with(
+                "Key.png", (folder / "images/Key.png").read_bytes(), DEFAULT_BUILD.value
+            )
+            api.save.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypatch):
+    from PyPoE.cli.commands import wiki_assets
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+    monkeypatch.setattr(wiki_assets, "time", Mock())
+    api.snapshots.return_value = {}
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            review = AssetReview(folder)
+            await app.push_screen(review)
+            api.file_states.side_effect = [
+                {"Key.png": None, "Orb.png": None},
+                {"Key.png": review.rows[0]["sha1"]},
+                {"Orb.png": None},
+            ]
+            await pilot.press("ctrl+a", "ctrl+u", "down", "enter")
+            await pilot.pause()
+            assert review.verified == {"Key.png"} and review.marked == {"Orb.png"}
+            assert "Cannot verify" in str(review.status.content)
+            assert api.upload_png.call_count == 2
+
+    asyncio.run(exercise())

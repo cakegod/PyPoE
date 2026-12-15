@@ -16,12 +16,12 @@ from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.screen import Screen
-from textual.widgets import Button, Input, Static
+from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.app import plain_text
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages
@@ -106,11 +106,10 @@ class AssetReview(Screen):
     AssetReview #image { width: auto; height: auto; }
     AssetReview #info { max-height: 2; }
     AssetReview #asset-actions { height: auto; }
-    AssetReview #asset-actions Button { width: auto; margin-right: 1; }
     """
     help_text = (
         "The picture is from the client. On wiki means no upload is needed. A different PNG encoding can have identical pixels. "
-        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or choose Include file for a missing image. "
+        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Include file. "
         "Mark all toggles the filtered list; for shared PNGs choose one name manually. Review upload lists the selected files before confirmation. "
         "Uploads never edit articles or overwrite files. Enter shows details. Esc clears the filter or goes back."
     )
@@ -144,7 +143,7 @@ class AssetReview(Screen):
         with Horizontal():
             self.matches = AssetMatches(id="matches", markup=False)
             yield self.matches
-            with Document(id="details") as self.details:
+            with Document(id="details", can_focus=False) as self.details:
                 self.picture = (
                     self.app.image_widget(id="image")
                     if self.app.image_widget
@@ -154,16 +153,9 @@ class AssetReview(Screen):
                 yield self.picture
                 self.body = Static(markup=False)
                 yield self.body
-        with Horizontal(id="asset-actions"):
-            self.include = Button("Include file", id="include", compact=True)
-            self.toggle = Button("Mark all", id="toggle", compact=True)
-            self.upload_button = Button(
-                "Review upload", id="upload", variant="primary", compact=True
-            )
-            self.include.active_effect_duration = self.toggle.active_effect_duration = 0
-            yield self.include
-            yield self.toggle
-            yield self.upload_button
+        self.actions = Matches(id="asset-actions", classes="inline-actions commands", markup=False)
+        self.actions.border_title = "Actions · Tab"
+        yield self.actions
         self.search = Input(
             placeholder="Filter filename, article or status", id="query", select_on_focus=False
         )
@@ -173,10 +165,7 @@ class AssetReview(Screen):
         yield self.status
         self.hint = RowActions(id="row-actions")
         yield self.hint
-        self.keys = KeyBar(
-            "↑↓ Move  Tab Actions  Esc Back  F1 Help",
-            id="keys",
-        )
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def on_mount(self):
@@ -243,15 +232,8 @@ class AssetReview(Screen):
             f"{len(options):,} of {len(self.rows):,} files · {len(self.marked):,} marked"
         )
         verb, names = self.bulk()
-        self.toggle.label = f"{verb} all" + (" matches" if terms else "")
-        self.toggle.disabled = not names
+        self.bulk_label = f"{verb} all" + (" matches" if terms else "") if names else ""
         self.hidden = self.marked - {r["name"] for r in self.filtered}
-        self.upload_button.label = (
-            f"Show {len(self.hidden)} hidden marks"
-            if self.hidden
-            else f"Review upload ({len(self.marked)})…"
-        )
-        self.upload_button.disabled = not self.marked
         existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
         eligible = sum(self.can_include(r) for r in self.rows)
         mismatches = sum(r["status"] == "pixel_mismatch" for r in self.rows)
@@ -270,16 +252,60 @@ class AssetReview(Screen):
         self.info.update(summary)
         self.preview()
 
-    def on_button_pressed(self, event):
-        if self.app.write_task:
-            return
-        self.matches.focus()
-        if event.button is self.include:
-            self.action_mark()
-        elif event.button is self.toggle:
-            self.action_mark_all()
-        elif event.button is self.upload_button:
-            self.action_upload()
+    def refresh_actions(self):
+        actions = []
+        if self.can_include(self.current):
+            remove = self.current["name"] in self.marked
+            label = "Remove file" if remove else "Include file"
+            actions.append(Option(CommandLabel("toggle", label), id="include"))
+        if self.bulk_label:
+            actions.append(Option(CommandLabel("toggle", self.bulk_label), id="toggle"))
+        if self.hidden:
+            label = f"Show {len(self.hidden):,} hidden marks"
+            actions.append(Option(CommandLabel("show", label), id="show"))
+        elif self.marked:
+            label = f"Review upload ({len(self.marked):,})…"
+            actions.append(Option(CommandLabel("live", label), id="upload"))
+        selected = self.actions.highlighted_option if self.actions.has_focus else None
+        self.actions.display = bool(actions)
+        self.actions.set_options(actions)
+        self.actions.restore(selected.id if selected else None)
+        self.update_keys()
+
+    def on_descendant_focus(self):
+        self.update_keys()
+
+    def update_keys(self):
+        if self.actions.has_focus:
+            self.hint.update("Enter Choose")
+            move = "↑↓ Move  Shift+Tab Files"
+        elif self.search.has_focus:
+            self.hint.update("Enter Browse files")
+            move = "↓ Files"
+        else:
+            row = self.current
+            hint = "Enter File details" if row else ""
+            if self.can_include(row):
+                verb = "Remove" if row["name"] in self.marked else "Include"
+                hint = f"Space {verb} file  " + hint
+            self.hint.update(hint)
+            move = "↑↓ Move  Tab " + ("Actions" if self.actions.display else "Filter")
+        back = "Clear" if self.search.value else "Back"
+        self.keys.update(f"{move}  Esc {back}  F1 Help")
+
+    def on_key(self, event: events.Key):
+        if (
+            event.key == "down"
+            and self.matches.has_focus
+            and self.actions.display
+            and self.matches.highlighted == self.matches.option_count - 1
+        ):
+            self.actions.highlighted = 0
+            self.actions.focus()
+            event.stop()
+        elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
+            self.matches.focus()
+            event.stop()
 
     def on_input_changed(self):
         self.filter()
@@ -295,8 +321,9 @@ class AssetReview(Screen):
         i = self.matches.highlighted
         return self.filtered[i] if i is not None and i < len(self.filtered) else None
 
-    def on_option_list_option_highlighted(self):
-        self.preview()
+    def on_option_list_option_highlighted(self, event):
+        if event.option_list is self.matches:
+            self.preview()
 
     def description(self, row):
         state = self.state(row)
@@ -349,13 +376,7 @@ class AssetReview(Screen):
         self.picture.display = False
         self.details.scroll_home(animate=False)
         row = self.current
-        enabled = self.can_include(row)
-        verb = "Remove" if row and row["name"] in self.marked else "Include"
-        self.include.label = verb + " file"
-        self.include.disabled = not enabled
-        self.hint.update(
-            (f"Space {verb} file  " if enabled else "") + ("Enter File details" if row else "")
-        )
+        self.refresh_actions()
         self.details.border_title = "Client artwork"
         if not row:
             self.body.update(
@@ -397,7 +418,20 @@ class AssetReview(Screen):
                 )
 
     def on_option_list_option_selected(self, event):
-        if self.current and not self.app.write_task:
+        if (
+            self.app.write_task
+            or not self.is_active
+            or event.option is not event.option_list.highlighted_option
+        ):
+            return
+        if event.option_list is self.actions:
+            if event.option_id == "include":
+                self.toggle_current()
+            elif event.option_id == "toggle":
+                self.action_mark_all()
+            elif event.option_id in {"show", "upload"}:
+                self.action_upload()
+        elif self.current:
             row = self.current
             details = self.description(row) + plain_text(
                 f"\n\nWiki SHA-1: {row.get('remote_sha1') or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}\n\n{self.notes}"
@@ -405,11 +439,11 @@ class AssetReview(Screen):
             self.app.push_screen(Pages("Artwork details", details))
 
     def action_mark(self):
-        if (
-            (self.matches.has_focus or self.include.has_focus)
-            and self.current
-            and not self.app.write_task
-        ):
+        if self.matches.has_focus:
+            self.toggle_current()
+
+    def toggle_current(self):
+        if self.current and not self.app.write_task:
             if self.state(self.current) != "missing":
                 self.status.show(
                     "Already on wiki. No upload needed."
@@ -434,7 +468,7 @@ class AssetReview(Screen):
             self.filter()
 
     def action_mark_all(self):
-        if (self.matches.has_focus or self.toggle.has_focus) and not self.app.write_task:
+        if (self.matches.has_focus or self.actions.has_focus) and not self.app.write_task:
             self.status.show("")
             verb, names = self.bulk()
             if verb == "Unmark":
@@ -480,7 +514,7 @@ class AssetReview(Screen):
 
         def confirmed(ok):
             if ok and usable(self.app.size) and not self.app.write_task:
-                self.matches.disabled = self.search.disabled = True
+                self.matches.disabled = self.search.disabled = self.actions.disabled = True
                 self.app.write_task = asyncio.create_task(self.upload(login, names))
 
         self.app.push_screen(
@@ -527,7 +561,7 @@ class AssetReview(Screen):
                 if row["name"] in verified:
                     self.live_names[row["sha1"]].add(row["name"])
             self.marked -= verified
-            self.matches.disabled = self.search.disabled = False
+            self.matches.disabled = self.search.disabled = self.actions.disabled = False
             self.filter()
             self.matches.focus()
 

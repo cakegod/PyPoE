@@ -83,6 +83,16 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
     def _infobox(self, passive) -> dict[str, object]:
         raise NotImplementedError
 
+    def _check_stat_slots(self, passive, count: int) -> None:
+        # The values live in fixed columns, separately from the variable-length
+        # list of stat links. Never assign a leftover amount to another stat.
+        if self.page_issues is None:
+            return
+        for key in passive.keys():
+            slot = re.fullmatch(r"Stat(\d+)(?:Value|Min|Max)", key)
+            if slot and int(slot[1]) > count and passive[key]:
+                self.page_issues.append(f"{key} is {passive[key]} but has no stat ID")
+
     def _stat_text(self, stats, values, translation_file: str) -> str:
         lines = self._get_stats(stats, values, translation_file=translation_file)
         return parser.process_keywords("<br>".join(lines))
@@ -245,6 +255,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         stats, values = [], []
         buff_slot = 1
         # Keep the seven client slots. Buffs may reuse a final zero slot.
+        self._check_stat_slots(passive, len(passive["Stats"]))
         for slot, stat in enumerate(passive["Stats"], 1):
             value = passive[f"Stat{slot}Value"]
             buff_slot = slot
@@ -313,6 +324,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
         self._handle_icon(fields, passive)
 
         stats = [game_id(stat) for stat in passive["StatsKeys"]]
+        self._check_stat_slots(passive, len(stats))
         values = [
             (passive[f"Stat{i}Min"], passive[f"Stat{i}Max"]) for i in range(1, len(stats) + 1)
         ]

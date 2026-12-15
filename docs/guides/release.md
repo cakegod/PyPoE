@@ -206,7 +206,13 @@ from a partial capture can still look missing. Snapshots cannot be published.
 ## Credentials and recovery
 
 For publishing, enter an approved MediaWiki Bot Password login (`Account@Bot`)
-and its password at the hidden password prompt. For unattended runs, supply
+and its password at the hidden password prompt. To save a verified login in
+your OS keyring, run `pypoe wiki login`. Interactive `wiki apply` and `release
+publish` reuse it unless you provide credentials through the environment.
+Run `pypoe wiki login` again to replace it or `pypoe wiki login --forget` to
+remove it. No credentials are saved to a file if the keyring is unavailable.
+
+For unattended runs, supply
 `PYPOE_BOT_USER` and `PYPOE_BOT_PASSWORD` through a secret manager and add
 `--no-input`. Keep credentials out of plans and shell history.
 

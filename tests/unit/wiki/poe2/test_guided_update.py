@@ -276,3 +276,52 @@ def test_empty_or_malformed_plan_never_contacts_the_wiki(monkeypatch, tmp_path, 
     assert publish(path) == 1
     assert "invalid plan JSON" in capsys.readouterr().err
     factory.assert_not_called()
+
+
+def test_local_publishing_login(monkeypatch, capsys):
+    from contextlib import nullcontext
+
+    from PyPoE.support import bot_login
+    from PyPoE.support.bot_login import BotLogin
+
+    store = {}
+    vault = Mock()
+    vault.set_password.side_effect = lambda service, key, value: store.update({service: value})
+    vault.get_password.side_effect = lambda service, key: store.get(service)
+    vault.delete_password.side_effect = lambda service, key: store.pop(service)
+    monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
+    monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
+    monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
+    monkeypatch.setattr("builtins.input", lambda prompt: "Bot@Editor")
+    monkeypatch.setattr(wiki_update.getpass, "getpass", lambda prompt: "fake-password")
+    login = Mock(side_effect=ValueError("Rejected"))
+    monkeypatch.setattr(WikiAPI, "login", login)
+    with pytest.raises(ValueError, match="Rejected"):
+        wiki_update.manage_login(False)
+    assert not store
+    login.side_effect = None
+    assert main_cli(["wiki", "login"]) == 0
+    login.assert_called_with("Bot@Editor", "fake-password")
+    assert BotLogin.READER.load() is None
+    monkeypatch.setattr("builtins.input", Mock(side_effect=AssertionError))
+    assert wiki_update._credentials(True) == ("Bot@Editor", "fake-password")
+    with pytest.raises(ValueError, match="PYPOE_BOT_USER"):
+        wiki_update._credentials(False)
+    monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
+    monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other")
+    assert wiki_update._credentials(True) == ("Other@Bot", "other")
+    assert main_cli(["wiki", "login", "--forget"]) == 0
+    assert not store
+    assert "fake-password" not in str(capsys.readouterr())
+
+
+def test_unavailable_keyring_does_not_save(monkeypatch):
+    import keyring
+
+    from PyPoE.support.bot_login import BotLogin
+
+    backend = Mock()
+    monkeypatch.setattr(keyring, "get_keyring", lambda: backend)
+    with pytest.raises(ValueError, match="OS keyring"):
+        BotLogin.READER.save("Reader@Preview", "test")
+    backend.set_password.assert_not_called()

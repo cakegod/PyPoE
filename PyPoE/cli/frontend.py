@@ -238,8 +238,19 @@ def _audit(args: argparse.Namespace) -> int:
     return audit_command(args)
 
 
+def _login(args: argparse.Namespace) -> int:
+    from PyPoE.cli.commands.wiki_update import manage_login
+
+    return manage_login(args.forget)
+
+
 def _wiki(wiki: CommandParser) -> None:
     actions = wiki.commands("action")
+    login = actions.add_parser(
+        "login", help="Verify and save a publishing Bot Password in the OS keyring"
+    )
+    login.add_argument("--forget", action="store_true", help="Delete the saved publishing login")
+    login.set_defaults(func=_login, live=True)
     preview = actions.add_parser(
         "preview",
         help="Compare existing Item articles without editing",

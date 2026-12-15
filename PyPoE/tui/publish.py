@@ -16,7 +16,6 @@ from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine
-from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -84,7 +83,7 @@ class PublishBatch(ModalScreen[None]):
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options(["Cancel", "Bot login…"])
+            self.actions.set_options(["Back"])
             self.actions.highlighted = 0
             return
         self.status.show(
@@ -104,14 +103,8 @@ class PublishBatch(ModalScreen[None]):
             return
         if self.publisher and event.option_index == 1:
             self.action_publish()
-        elif not self.publisher and event.option_index == 1:
-            self.action_login()
         else:
             self.action_back()
-
-    def action_login(self) -> None:
-        if not self.app.write_task and not self.app.session.offline:
-            self.app.push_screen(ReaderSetup(), lambda _: self.configure())
 
     def check_source(self) -> None:
         if self.app.session.offline or not self.preview.live:
@@ -134,6 +127,11 @@ class PublishBatch(ModalScreen[None]):
     async def publish(self, publisher: PublisherLogin) -> None:
         try:
             self.check_source()
+            if (
+                PublisherLogin.resolve(self.app.session.reader, create=bool(self.creates))
+                != publisher
+            ):
+                raise ValueError("The wiki account changed. Confirm again before publishing.")
             with self.status.activity("Checking selected changes"):
                 saved = await asyncio.to_thread(self.owner.review.save_selection, self.changes)
             if saved.count != len(self.changes) or saved.creates != self.creates:

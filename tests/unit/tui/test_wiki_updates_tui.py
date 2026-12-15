@@ -27,6 +27,8 @@ def editor(tmp_path, monkeypatch):
     from PyPoE.tui.shell import Shell
 
     monkeypatch.setattr(BotLogin, "load", lambda _: None)
+    for role in ("BOT", "READ"):
+        monkeypatch.delenv(f"PYPOE_{role}_USER", raising=False)
     monkeypatch.chdir(tmp_path)
     session = Session(tmp_path / "profile.ini", offline=True)
     session.source = Source(2, tmp_path.resolve(), "1.0.0.2.8", "French")
@@ -63,7 +65,7 @@ def infobox(index):
 
 
 async def open_preview(app, pilot):
-    await pilot.press("f4", *"wiki", "enter", *"settings", "enter", "enter")
+    await pilot.press(*"settings", "enter", "end", "up", "enter", "enter")
     await pilot.pause()
     return app.screen
 
@@ -739,16 +741,8 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             assert "--seed-dump" not in form.request().argv
             await pilot.press("enter")
             assert "exhaustive" in form.request().argv
-            form.focus_setting("reader")
-            await pilot.press("enter")
-            setup = app.screen
-            assert isinstance(setup, ReaderSetup)
-            setup.user.value = "Reader@Preview"
-            setup.password.value = "test-password"
-            await pilot.press("enter", "enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert app.screen is form
+            assert "reader" not in {opt.id for opt in form.actions.options}
+            app.session.reader = ReaderLogin("Test@Reader", "test-password", 500)
             assert "--login-reader" in form.request().argv
             path = tmp_path / "pages"
             path.touch()
@@ -832,9 +826,11 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
 
     async def exercise():
         async with app.run_test(size=size) as pilot:
-            form = await open_preview(app, pilot)
-            form.focus_setting("reader")
-            await pilot.press("enter", "tab", "tab", "down", "down", "enter", "tab")
+            await pilot.press(*"settings", "enter", "down", "down")
+            form = app.screen
+            await pilot.press(
+                "enter", "tab", "tab", "down", "down", "enter", "down", "enter", "tab"
+            )
             setup = app.screen
             assert isinstance(setup, ReaderSetup) and setup.password.password
             assert urls == ["https://www.poe2wiki.net/wiki/Special:BotPasswords"]
@@ -845,30 +841,29 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
             await pilot.press("enter", "enter")
             assert not checks and setup.password.has_focus and setup.status.has_class("error")
             setup.password.value = "bad-password"
-            await pilot.press("enter")
+            await pilot.press("enter", "enter")
+            assert not checks
+            await pilot.press("enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert app.screen is setup and "Login failed" in str(setup.status.content)
             assert not app.session.reader and not calls and not setup.password.value
             setup.password.value = "generated-test-password"
-            await pilot.press("enter")
+            await pilot.press("enter", "down", "enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            assert app.screen is form and "500" in str(form.status.content)
+            assert app.screen is form and "Signed in" in str(form.message.content)
             assert "generated-test-password" not in repr(app.session.reader)
             assert "generated-test-password" not in repr(app.session.preferences())
-            assert "generated-test-password" not in repr(form.request())
-            assert "--login-reader" in form.request().argv
             await pilot.press("enter", "escape")
             assert app.session.reader and not calls
             await pilot.press("enter", "down", "down", "enter")
-            assert not app.session.reader and "--login-reader" not in form.request().argv
+            assert not app.session.reader and "Signed out" in str(form.message.content)
             assert not calls
 
     asyncio.run(exercise())
 
 
-def test_failed_reader_session_returns_to_login_instead_of_review(editor):
-    from PyPoE.tui.reader_login import ReaderSetup
+def test_failed_reader_session_reports_settings_without_opening_login(editor):
 
     app, calls = editor
     app.session.offline = False
@@ -895,15 +890,13 @@ def test_failed_reader_session_returns_to_login_instead_of_review(editor):
     async def exercise():
         async with app.run_test() as pilot:
             form = await open_preview(app, pilot)
-            await pilot.press("f5")
+            await pilot.press("enter", "down", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
-            assert isinstance(app.screen, ReaderSetup)
-            assert "Reader login failed" in str(app.screen.status.content)
-            await pilot.press("down", "down", "enter")
             assert app.screen is form and not form.busy and len(calls) == 1
-            assert "--login-reader" not in form.request().argv
+            assert "Settings → Wiki account" in str(form.status.content)
+            assert form.status.has_class("error")
 
     asyncio.run(exercise())
 
@@ -930,8 +923,8 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            form = await open_preview(app, pilot)
-            form.focus_setting("reader")
+            await pilot.press(*"settings", "enter", "down", "down")
+            form = app.screen
             await pilot.press("enter")
             setup = app.screen
             setup.user.value = "Reader@Preview"
@@ -939,16 +932,16 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             assert "Space" not in str(setup.keys.content)
             await pilot.press("tab", "tab", "down")
             assert "Space Toggle" in str(setup.keys.content)
-            await pilot.press("space", "up", "enter")
+            await pilot.press("space", "up", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert not stored and not app.session.reader
             setup.password.value = "generated-test-password"
-            await pilot.press("tab", "enter")
+            await pilot.press("tab", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
             await pilot.press("enter", "down", "down", "enter")
             assert not app.session.reader and stored
-            await pilot.press("enter", "enter")
+            await pilot.press("enter", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert app.session.reader and checks == ["Reader@Preview"] * 2
             await pilot.press("enter", "up", "enter")

@@ -19,7 +19,6 @@ from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topi
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
-from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.runner import run_cli, stop_progress
 from PyPoE.tui.session import Source
@@ -87,15 +86,6 @@ class WikiUpdates(Choices):
                 rows.extend(
                     ("compare:" + key, label.capitalize(), f"{key} preview diff update compare")
                     for key, label in articles
-                )
-                if not self.app.session.offline:
-                    rows.append(("reader", "Bot login…", "sign in account credentials"))
-                rows.append(
-                    (
-                        "compare",
-                        "Comparison settings…",
-                        "options discovery scope English live",
-                    )
                 )
             rows.append(("draft", "Save local drafts · No wiki access", "export wikitext generate"))
             if game == 2:
@@ -211,9 +201,7 @@ class WikiUpdates(Choices):
                 )
 
     def choose(self, key: str) -> None:
-        if key == "reader":
-            self.app.push_screen(ReaderSetup())
-        elif key == "data":
+        if key == "data":
             self.action_data()
         elif key == "history":
             self.app.push_screen(History())
@@ -459,19 +447,6 @@ class WikiTask(Screen[None]):
                             "Clear dump" if self.seed_dump else "Choose dump",
                         )
                     )
-            if self.live:
-                rows.append(
-                    field(
-                        "reader",
-                        "active" if self.app.session.reader else "pending",
-                        "Bot login",
-                        f"Bot · {self.app.session.reader.title_limit}/batch"
-                        if self.app.session.reader
-                        else "Anonymous",
-                        "Set up login",
-                        link=True,
-                    )
-                )
             if self.articles or self.topic == "data":
                 rows.append(None)
             if self.articles:
@@ -631,8 +606,6 @@ class WikiTask(Screen[None]):
                     ),
                     self.set_dump,
                 )
-        elif key == "reader":
-            self.app.push_screen(ReaderSetup(), self.reader_configured)
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
@@ -642,16 +615,6 @@ class WikiTask(Screen[None]):
                 self.refresh_mode("scope")
             else:
                 self.app.push_screen(History(self.topic, self.source.build or ""), self.set_review)
-
-    def reader_configured(self, changed: bool | None) -> None:
-        self.refresh_mode("reader")
-        if changed and (reader := self.app.session.reader):
-            high = reader.title_limit > 50
-            self.status.show(
-                f"Reader verified · Up to {reader.title_limit} pages per batch."
-                + ("" if high else " High-volume access not granted."),
-                "success" if high else "warning",
-            )
 
     def set_dump(self, path: Path | None) -> None:
         if path:
@@ -823,11 +786,9 @@ class WikiTask(Screen[None]):
                     raise ValueError(error or "No report was saved. Check the reports folder.")
                 review = await asyncio.to_thread(Review.read, request.directory)
                 if review.report.get("reader_login_failed"):
-                    message = (
-                        "Reader login failed. Check your Bot Password or choose anonymous reads."
+                    raise ValueError(
+                        "Sign-in failed. Check Settings → Wiki account. No pages edited."
                     )
-                    self.app.push_screen(ReaderSetup(error=message), self.reader_configured)
-                    return
                 failed = bool(result.returncode) or not review.completed
                 message = ("Check reports in " if failed else "Reports saved in ") + str(
                     request.directory

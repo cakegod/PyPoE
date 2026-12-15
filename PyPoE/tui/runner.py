@@ -126,7 +126,7 @@ async def run_cli(
     if argv[:3] == ("release", "preview", "--live") and "--login-reader" in argv:
         if reader is not None:
             return await _run(argv, durable, environment, reader=reader)
-        environment = (*environment, "PYPOE_READ_USER", "PYPOE_READ_PASSWORD")
+        raise ValueError("Select a verified account under Settings → Wiki account.")
     return await _run(argv, durable, environment)
 
 

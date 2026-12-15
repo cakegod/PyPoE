@@ -571,10 +571,16 @@ class ReviewScreen(Screen[None]):
             if count and key != self.mode:
                 rows.append((key, f"{label} ({count:,})", "warnings" if key == "issues" else ""))
         rows.append(("files", "Reports", "files"))
+        if self.can_publish:
+            rows.append(("settings", "Go to Settings", "account"))
         self.app.push_screen(ActionMenu("Review options", rows), self.choose_option)
 
     def choose_option(self, key: str | None) -> None:
-        if key == "files":
+        if key == "settings":
+            from PyPoE.tui.manage import Manage
+
+            self.app.push_screen(Manage(settings=True))
+        elif key == "files":
             self.action_files()
         elif key == "save":
             self.action_save_selection()

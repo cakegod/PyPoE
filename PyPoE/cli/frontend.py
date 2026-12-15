@@ -308,7 +308,7 @@ def _wiki(wiki: CommandParser) -> None:
         type=Path,
         default=[],
         metavar="PATH",
-        help="Read a draft or directory of .wiki files (repeatable)",
+        help="Read .wiki drafts, a directory or an unheld .jsonl batch (repeatable)",
     )
     assets.add_argument(
         "--mapping",

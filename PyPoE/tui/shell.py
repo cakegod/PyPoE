@@ -22,7 +22,7 @@ from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
-from PyPoE.tui.session import RESOURCES, Session
+from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
@@ -401,11 +401,13 @@ class Shell(App[None]):
                 self.screen.remember()
                 self.screen.reload()
 
-    async def publish_reviewed(self, request: ReleasePublication) -> Result:
+    async def publish_reviewed(
+        self, request: ReleasePublication, publisher: PublisherLogin
+    ) -> Result:
         if self.session.offline:
             raise ValueError("Publishing is unavailable offline.")
         if self.runner is run_cli:
-            return await run_publication(request)
+            return await run_publication(request, publisher)
         return await self.runner(request.argv, durable=True)
 
     def start_save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:

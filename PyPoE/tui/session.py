@@ -109,6 +109,31 @@ class ReaderLogin:
     user: str
     password: str = field(repr=False)
     title_limit: int
+    rights: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class PublisherLogin:
+    user: str
+    password: str = field(repr=False)
+
+    @classmethod
+    def resolve(cls, reader: ReaderLogin | None, *, create: bool) -> PublisherLogin:
+        user = os.getenv("PYPOE_BOT_USER")
+        password = os.getenv("PYPOE_BOT_PASSWORD")
+        if user or password:
+            if not user or not password:
+                raise ValueError("Set both PYPOE_BOT_USER and PYPOE_BOT_PASSWORD or unset both.")
+            return cls(user, password)
+        if reader is None:
+            raise ValueError("Sign in with a Bot Password to publish.")
+        if "edit" not in reader.rights:
+            raise ValueError(f"{reader.user} cannot edit. Use a Bot Password with edit rights.")
+        if create and "createpage" not in reader.rights:
+            raise ValueError(
+                f"{reader.user} cannot create pages. Use a Bot Password with creation rights."
+            )
+        return cls(reader.user, reader.password)
 
 
 class Session:

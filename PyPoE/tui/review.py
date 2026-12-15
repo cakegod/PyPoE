@@ -94,7 +94,7 @@ class Pages(Screen[None]):
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. Only a fresh live comparison permits a separate publishing step. F2 lists report files."
+    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. After a live comparison, F8 lists marked pages for confirmation. F9 on that screen publishes them. F2 lists report files."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #info { max-height: 4; }
@@ -110,6 +110,7 @@ class ReviewScreen(Screen[None]):
         ("space", "mark", "Mark article"),
         ("ctrl+a", "mark_filtered", "Mark filtered articles"),
         ("ctrl+s", "save_selection", "Save selection"),
+        ("f8", "confirm_batch", "Publish marked…"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -286,31 +287,43 @@ class ReviewScreen(Screen[None]):
         self.action_page(0)
         self.results.highlighted = index
 
-    def action_save_selection(self) -> None:
-        if self.selectable and not self.chosen:
-            self.app.notify("Mark a change with Space before saving.")
-        elif self.selectable and self.chosen and not self.app.write_task:
-            self.app.write_task = asyncio.create_task(self.save_selection(self.preview))
+    @property
+    def can_publish(self) -> bool:
+        return bool(
+            self.selectable and self.preview and self.preview.live and not self.app.session.offline
+        )
 
-    async def save_selection(self, preview: ReleasePreview | None) -> None:
-        from PyPoE.tui.publish import SavedReview
+    def action_confirm_batch(self) -> None:
+        if self.can_publish:
+            self.start_selection(publish=True)
+
+    def action_save_selection(self) -> None:
+        self.start_selection(publish=False)
+
+    def start_selection(self, *, publish: bool) -> None:
+        if not self.selectable or self.app.write_task:
+            return
+        if not self.chosen:
+            self.app.notify("Mark a change with Space first.")
+            return
+        self.app.write_task = asyncio.create_task(self.save_selection(publish=publish))
+
+    async def save_selection(self, *, publish: bool) -> None:
+        from PyPoE.tui.publish import PublishBatch, SavedReview
 
         try:
             chosen = frozenset(self.chosen)
             with self.status.activity(f"Saving {len(chosen):,} changes locally"):
                 saved = await asyncio.to_thread(self.review.save_selection, chosen)
-            self.status.show(f"Local selection saved · {len(chosen):,} changes", "success")
+            self.status.show(f"Local selection saved · {saved.path.name}", "success")
             if self.app.screen is self:
-                self.app.push_screen(
-                    SavedReview(
-                        preview,
-                        saved,
-                        [d for d in self.review.changes if d in chosen],
-                        self.review.report["build"],
-                    )
-                )
+                changes = [d for d in self.review.changes if d in chosen]
+                if publish and self.can_publish and self.preview:
+                    self.app.push_screen(PublishBatch(self.preview, saved, changes))
+                elif not self.can_publish:
+                    self.app.push_screen(SavedReview(saved, changes, self.review.report["build"]))
         except (OSError, RuntimeError, ValueError) as exc:
-            self.status.show("Selection not saved · Ctrl+S to retry", "error")
+            self.status.show("Selection not saved", "error")
             self.app.push_screen(Pages("Could not save selection", str(exc)))
         finally:
             self.app.write_task = None
@@ -448,7 +461,10 @@ class ReviewScreen(Screen[None]):
         page = " ←→ Page " if len(visible) < len(self.entries) else ""
         keys = f"Enter Open  / Find {page} F2 Reports  Esc Back"
         if self.selectable and self.mode in {"changes", "all"}:
-            keys += "\nSpace Mark  Ctrl+A All matches  Ctrl+S Save"
+            keys += "\nSpace Mark  Ctrl+A All matches"
+            if self.can_publish:
+                keys += "  F8 Publish marked…"
+            keys += "  Ctrl+S Save locally"
         self.keys.update(keys if visible else "/ Find  F2 Reports  Esc Back")
 
     async def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:

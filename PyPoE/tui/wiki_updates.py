@@ -220,7 +220,7 @@ class WikiTask(Screen[None]):
     """
     help_text = (
         "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task. Esc stops it. Completed cache batches are kept.\n\n"
-        "Live reads current English pages over the internet; it requires no login. Open Bot login for higher read limits or to sign in for publishing. F7 saves the verified reader login in your OS keyring; F5 reuses it. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
+        "Live reads current English pages over the internet; it requires no login. Open Bot login for higher read limits or to sign in for publishing. You can save a verified login in your OS keyring. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Smart uses Cargo and the live item index. Quick looks up game titles only and may miss renamed or duplicate articles. Exhaustive checks every item article. Publishing always rechecks all identities.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
         "Comparisons save reports in separate folders. Drafts write new local files only. Neither operation publishes."
@@ -510,16 +510,14 @@ class WikiTask(Screen[None]):
         option = self.actions.highlighted_option
         if self.busy or option is None or option.id not in self.enter_hints:
             return
-        verb = "Save drafts" if self.export else "Compare"
-        hint = "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
-        self.keys.update(f"{hint}  F5 {verb}  F2 Details  F3 Data  F1 Help  Esc Back")
+        self.keys.update(f"↑↓ Move  Enter {self.enter_hints[option.id]}  F1 Help  Esc Back")
 
     def on_option_list_option_highlighted(self) -> None:
         self.update_keys()
 
     def action_toggle_new_pages(self) -> None:
         row = self.actions.highlighted_option
-        if not self.busy and row and row.id in {"create", "reader"}:
+        if not self.busy and row and row.id == "create":
             self.actions.action_select()
 
     def focus_setting(self, key: str) -> None:

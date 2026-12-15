@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING
 from textual import work
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
-from textual.widgets import Input, Static
+from textual.widgets import Input
+from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
+from PyPoE.tui.app import Matches
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.session import ReaderLogin
@@ -24,27 +26,18 @@ if TYPE_CHECKING:
 class ReaderSetup(ModalScreen[bool]):
     app: Shell
     AUTO_FOCUS = "#reader-user"
-    BINDINGS = [
-        ("escape", "back", "Cancel"),
-        ("f2", "create_password", "Create Bot Password"),
-        ("f5", "reuse", "Use saved login"),
-        ("f7", "save", "Verify and save login"),
-        ("f8", "forget", "Forget saved login"),
-        ("f6", "anonymous", "Use anonymous reads"),
-    ]
-    SHORTCUTS = "Enter Verify  F7 Save  F5 Reuse  F8 Forget  F2 Create  F6 Anonymous  Esc Cancel"
+    BINDINGS = [("escape", "back", "Cancel")]
+    SHORTCUTS = "Tab Next  ↑↓ Move  Enter Choose  Esc Cancel"
     DEFAULT_CSS = """
-    ReaderSetup #info { height: auto; max-height: 4; }
-    ReaderSetup #status { height: auto; max-height: 3; }
+    ReaderSetup HeaderLine { margin: 0; }
+    ReaderSetup #status { height: auto; max-height: 2; }
     """
     help_text = (
-        "Press F2 to open Special:BotPasswords on PoE2Wiki. Sign in there and create a Bot Password named Preview. "
-        "Grant basic access and high-volume API access if available. No edit rights are needed.\n\n"
-        "Enter the full login (Account@Preview) and the generated password here. "
-        "Never enter your regular wiki password. Enter verifies the login with PoE2Wiki. "
-        "F7 verifies and saves the login in your OS keyring. F5 signs in with it. "
-        "F6 switches to anonymous reads without deleting it. F8 deletes it and signs out. "
-        "To publish with this login, also grant edit rights and creation rights for new pages. A configured PYPOE_BOT login takes precedence."
+        "Choose Create Bot Password to open Special:BotPasswords. For comparisons use basic access "
+        "and high-volume API access if available. To publish, also grant edit rights and creation rights for new pages. "
+        "A configured PYPOE_BOT login takes precedence for publishing.\n\n"
+        "Use the generated password, never your regular wiki password. Enter verifies the login for this session. "
+        "Choose Sign in and save to keep it in your OS keyring. Signing out leaves the saved login intact."
     )
 
     def __init__(self, *, error: str = "") -> None:
@@ -55,11 +48,6 @@ class ReaderSetup(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Bot login", "live")
-        yield Static(
-            "F2 opens Bot Passwords. For comparisons use basic access. To publish, grant edit rights. "
-            "Use the generated password, not your account password.",
-            id="info",
-        )
         current = self.app.session.reader
         user = current.user if current else os.getenv("PYPOE_READ_USER", "")
         self.user = Input(user, placeholder="Account@Preview", id="reader-user")
@@ -68,8 +56,19 @@ class ReaderSetup(ModalScreen[bool]):
         self.password = Input(
             placeholder="Generated Bot Password", password=True, id="reader-password"
         )
-        self.password.border_title = "Bot Password · F7 saves locally"
+        self.password.border_title = "Bot Password · not your account password"
         yield self.password
+        self.actions = Matches(
+            Option("Sign in for this session", id="session"),
+            Option("Sign in and save in OS keyring", id="save"),
+            Option("Use saved login", id="reuse"),
+            Option("Create Bot Password in browser…", id="create"),
+            Option("Sign out · read anonymously", id="anonymous"),
+            Option("Delete saved login and sign out", id="forget"),
+            id="actions",
+            markup=False,
+        )
+        yield self.actions
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         self.keys = KeyBar(self.SHORTCUTS, id="keys")
@@ -81,7 +80,21 @@ class ReaderSetup(ModalScreen[bool]):
         elif self.saved_password():
             self.status.show("Leave password blank to reuse the configured Bot Password.")
         else:
-            self.status.show("Enter: session only · F7: save in OS keyring.")
+            self.status.show("Publishing requires edit rights.")
+
+    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        if self.busy or event.option is not self.actions.highlighted_option:
+            return
+        if event.option_id in {"session", "save"}:
+            self.submit(False, save=event.option_id == "save")
+        elif event.option_id == "reuse":
+            self.action_reuse()
+        elif event.option_id == "create":
+            self.action_create_password()
+        elif event.option_id == "anonymous":
+            self.action_anonymous()
+        elif event.option_id == "forget":
+            self.action_forget()
 
     def saved_password(self) -> str:
         current = self.app.session.reader
@@ -112,9 +125,6 @@ class ReaderSetup(ModalScreen[bool]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         self.submit(event.input is self.user, save=False)
-
-    def action_save(self) -> None:
-        self.submit(False, save=True)
 
     def action_reuse(self) -> None:
         if not self.busy and not self.app.session.offline:
@@ -152,7 +162,7 @@ class ReaderSetup(ModalScreen[bool]):
         elif focus_password:
             self.password.focus()
         elif not (password := self.password.value.strip() or self.saved_password()):
-            self.status.show("Enter the generated Bot Password. F2 opens setup.", "error")
+            self.status.show("Enter the generated Bot Password.", "error")
             self.password.focus()
         else:
             self.busy = True
@@ -174,7 +184,7 @@ class ReaderSetup(ModalScreen[bool]):
                 with self.status.activity("Reading OS keyring"):
                     login = await asyncio.to_thread(BotLogin.READER.load)
                 if not login:
-                    self.status.show("No saved reader login. Use F7 to save one.", "error")
+                    self.status.show("No saved login. Choose Sign in and save.", "error")
                     return
                 self.user.value = login[0]
             try:

@@ -11,7 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import _literal, plain_text
+from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.feedback import KeyBar, StatusLine
@@ -29,11 +29,8 @@ class PublishBatch(ModalScreen[None]):
     """Saving a selection stays local. A separate confirmation starts the release."""
 
     app: Shell
-    BINDINGS = [
-        ("escape", "back", "Cancel"),
-        ("f2", "login", "Bot login"),
-        ("f9", "publish", "Publish live"),
-    ]
+    BINDINGS = [("escape", "back", "Cancel")]
+    DEFAULT_CSS = "PublishBatch #confirm { height: 2; }"
 
     def __init__(
         self, preview: contract.ReleasePreview, selection: SavedSelection, changes: list[Decision]
@@ -60,6 +57,8 @@ class PublishBatch(ModalScreen[None]):
             Static(plain_text("\n".join(details)), markup=False), id="messages"
         )
         yield self.messages
+        self.actions = Matches(id="confirm", markup=False)
+        yield self.actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -67,7 +66,8 @@ class PublishBatch(ModalScreen[None]):
         self.configure()
 
     def configure(self) -> None:
-        self.messages.focus()
+        self.actions.focus()
+        self.keys.update("↑↓ Move  Enter Choose  Tab Page list  Esc Cancel")
         self.publisher = None
         try:
             self.check_source()
@@ -76,7 +76,8 @@ class PublishBatch(ModalScreen[None]):
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
-            self.keys.update("F2 Bot login  Esc Cancel")
+            self.actions.set_options(["Bot login…", "Cancel"])
+            self.actions.highlighted = 0
             return
         self.status.show(
             plain_text(
@@ -84,7 +85,18 @@ class PublishBatch(ModalScreen[None]):
             ),
             "warning",
         )
-        self.keys.update("F9 Publish live  Esc Cancel  ↑↓ Scroll")
+        self.actions.set_options(["Cancel", f"Publish {self.selection.count:,} live edits"])
+        self.actions.highlighted = 0
+
+    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        if self.app.write_task or event.option is not self.actions.highlighted_option:
+            return
+        if self.publisher and event.option_index == 1:
+            self.action_publish()
+        elif not self.publisher and event.option_index == 0:
+            self.action_login()
+        else:
+            self.action_back()
 
     def action_login(self) -> None:
         if not self.app.write_task and not self.app.session.offline:
@@ -116,6 +128,7 @@ class PublishBatch(ModalScreen[None]):
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
             return
+        self.actions.disabled = True
         self.keys.update("LIVE EDIT · Please wait. Quit locked.")
         self.app.write_task = asyncio.create_task(self.publish(request, self.publisher))
 

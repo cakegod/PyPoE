@@ -358,23 +358,25 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 assert not calls and app.screen is dialog
                 return
             assert app.screen is screen
-            await pilot.press("space", "f8", "f9")
+            await pilot.press("space", "down", "down")
+            assert screen.batch_actions.has_focus and screen.batch_actions.region.height == 2
+            await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls
             assert "Sign in" in str(app.screen.status.content)
             await pilot.press("escape")
             app.session.reader = ReaderLogin("Test@Reader", "test", 500)
-            await pilot.press("f8", "f9")
+            await pilot.press("enter")
             assert not calls and "cannot edit" in str(app.screen.status.content)
             await pilot.press("escape")
             app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
-            await pilot.press("f8")
+            await pilot.press("enter")
             dialog = app.screen
             assert isinstance(dialog, PublishBatch) and not calls
             assert dialog.status.has_class("warning") and dialog.selection.count == 2
             assert "Test@Bot" in str(dialog.status.content)
-            await pilot.press("escape", "f9")
+            await pilot.press("enter")
             assert not calls and app.screen is screen
-            await pilot.press("f8", "f9")
+            await pilot.press("enter", "down", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -693,7 +695,7 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             await pilot.press("enter")
             assert "exhaustive" in form.request().argv
             form.focus_setting("reader")
-            await pilot.press("space")
+            await pilot.press("enter")
             setup = app.screen
             assert isinstance(setup, ReaderSetup)
             setup.user.value = "Reader@Preview"
@@ -785,7 +787,7 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
         async with app.run_test(size=size) as pilot:
             form = await open_preview(app, pilot)
             form.focus_setting("reader")
-            await pilot.press("enter", "f2")
+            await pilot.press("enter", "tab", "tab", "down", "down", "down", "enter", "tab")
             setup = app.screen
             assert isinstance(setup, ReaderSetup) and setup.password.password
             assert urls == ["https://www.poe2wiki.net/wiki/Special:BotPasswords"]
@@ -811,7 +813,7 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
             assert "--login-reader" in form.request().argv
             await pilot.press("enter", "escape")
             assert app.session.reader and not calls
-            await pilot.press("enter", "f6")
+            await pilot.press("enter", "tab", "tab", "end", "up", "enter")
             assert not app.session.reader and "--login-reader" not in form.request().argv
             assert not calls
 
@@ -852,7 +854,7 @@ def test_failed_reader_session_returns_to_login_instead_of_review(editor):
             await pilot.pause()
             assert isinstance(app.screen, ReaderSetup)
             assert "Reader login failed" in str(app.screen.status.content)
-            await pilot.press("f6")
+            await pilot.press("tab", "tab", "end", "up", "enter")
             assert app.screen is form and not form.busy and len(calls) == 1
             assert "--login-reader" not in form.request().argv
 
@@ -887,19 +889,19 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             setup = app.screen
             setup.user.value = "Reader@Preview"
             setup.password.value = "invalid"
-            await pilot.press("f7")
+            await pilot.press("tab", "tab", "down", "enter")
             await app.workers.wait_for_complete()
             assert not stored and not app.session.reader
             setup.password.value = "generated-test-password"
-            await pilot.press("f7")
+            await pilot.press("tab", "enter")
             await app.workers.wait_for_complete()
             assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
-            await pilot.press("enter", "f6")
+            await pilot.press("enter", "tab", "tab", "end", "up", "enter")
             assert not app.session.reader and stored
-            await pilot.press("enter", "f5")
+            await pilot.press("enter", "tab", "tab", "down", "down", "enter")
             await app.workers.wait_for_complete()
             assert app.session.reader and checks == ["Reader@Preview"] * 2
-            await pilot.press("enter", "f8")
+            await pilot.press("enter", "tab", "tab", "end", "enter")
             await app.workers.wait_for_complete()
             assert not app.session.reader and not stored
 

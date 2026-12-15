@@ -295,7 +295,9 @@ class History(Choices):
     async def open_review(self, folder: Path, path: Path | None) -> None:
         try:
             review = await asyncio.to_thread(Review.read, folder)
-            marked = await asyncio.to_thread(review.restore, path) if path else set()
+            marked = set()
+            if path:
+                marked, _ = await asyncio.to_thread(review.restore, path)
             if self.is_active:
                 self.app.push_screen(
                     ReviewScreen(

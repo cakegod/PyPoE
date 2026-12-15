@@ -724,7 +724,13 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
 
             async def recheck(argv, *, durable=False):
                 assert durable and argv[1] == "preview" and "--live" in argv
+                from hashlib import sha256
+
                 assert Path(argv[argv.index("--reviewed") + 1]) == saved
+                assert (
+                    argv[argv.index("--reviewed-sha256") + 1]
+                    == sha256(saved.read_bytes()).hexdigest()
+                )
                 calls.append(argv)
                 folder = job.directory.parent / argv[argv.index("--run-id") + 1]
                 folder.mkdir()

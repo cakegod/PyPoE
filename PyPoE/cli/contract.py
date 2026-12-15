@@ -254,12 +254,18 @@ def _release_scope(topic: str, patch: str, root: Path, state: Path, name: str) -
     )
 
 
+def _review_digest(digest: str) -> str:
+    import re
+
+    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("Choose a verified selection of reviewed changes.")
+    return digest
+
+
 def release_publish(
     preview: ReleasePreview, *, reviewed: str | Path, digest: str, limit: int, create: bool
 ) -> ReleasePublication:
     """Keep the live preview's build, topic and recovery directory for the CLI."""
-    import re
-
     from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
     from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
 
@@ -269,8 +275,6 @@ def release_publish(
         raise ValueError("New articles require a preview with creation enabled.")
     if type(limit) is not int or limit < 1:
         raise ValueError("Choose a positive edit limit.")
-    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
-        raise ValueError("Choose a verified selection of reviewed changes.")
     name = new_run_name()
     state = preview.directory.parent.parent
     return ReleasePublication(
@@ -282,7 +286,7 @@ def release_publish(
             "--reviewed",
             str(local_path(reviewed, "saved review file")),
             "--reviewed-sha256",
-            digest,
+            _review_digest(digest),
             "--limit",
             str(limit),
             *(("--create",) if create else ()),
@@ -305,6 +309,7 @@ def release_preview(
     game: int = 2,
     create: bool = False,
     reviewed: str | Path | None = None,
+    reviewed_sha256: str | None = None,
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
     from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
@@ -330,6 +335,10 @@ def release_preview(
         raise ValueError("Reader login requires a live preview.")
     if type(create) is not bool:
         raise ValueError("Choose whether to include new pages.")
+    if reviewed_sha256 is not None:
+        if reviewed is None:
+            raise ValueError("Choose a saved selection before checking its digest.")
+        _review_digest(reviewed_sha256)
     if reviewed is not None:
         from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
 
@@ -354,6 +363,7 @@ def release_preview(
             *_option("--seed-dump", seed_dump),
             *(("--login-reader",) if login_reader else ()),
             *_option("--reviewed", reviewed),
+            *_option("--reviewed-sha256", reviewed_sha256),
             *(("--create",) if create else ()),
         ),
         state / patch / name,

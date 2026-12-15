@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING, TypeVar
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
+from textual.containers import Horizontal
 from textual.content import Content
 from textual.screen import Screen
-from textual.widgets import Input, Static
+from textual.widgets import Button, Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
@@ -195,10 +196,12 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Ctrl+G checks artwork for marked articles or the highlighted change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
+    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Check artwork uses the marked articles or the highlighted change. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 4; }
+    ReviewScreen #review-actions { height: auto; }
+    ReviewScreen #review-actions Button { width: auto; margin-right: 1; }
     ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
@@ -207,7 +210,6 @@ class ReviewScreen(Screen[None]):
         ("slash", "search", "Find title"),
         ("down", "browse", "Browse"),
         ("space", "mark", "Mark article"),
-        ("ctrl+g", "artwork", "Check artwork"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -324,6 +326,13 @@ class ReviewScreen(Screen[None]):
         self.batch_actions.display = False
         self.batch_actions.border_title = "Actions · Tab"
         yield self.batch_actions
+        with Horizontal(id="review-actions") as self.selection_actions:
+            self.toggle = Button("Mark all", compact=True, id="toggle-articles")
+            self.toggle.active_effect_duration = 0
+            yield self.toggle
+            self.artwork = Button("Check artwork…", compact=True, id="check-artwork")
+            yield self.artwork
+        self.selection_actions.display = False
         self.search = Input(
             placeholder="Filter by title or status", id="query", select_on_focus=False
         )
@@ -723,16 +732,37 @@ class ReviewScreen(Screen[None]):
             if self.mode == "changes" and self.review.problems:
                 add("warnings", f"Warnings ({len(self.review.problems):,})")
             add("more", "More options…")
+        selectable = {row for row in self.entries if row.selectable} if self.selectable else set()
+        self.selection_actions.display = bool(selectable)
+        if selectable:
+            verb = "Unmark" if selectable <= self.chosen else "Mark"
+            self.toggle.label = f"{verb} all" + (" matches" if self.search.value else "")
+            self.artwork.label = (
+                f"Check artwork for {len(self.chosen):,} marked…"
+                if self.chosen
+                else "Check highlighted artwork…"
+            )
+            self.artwork.disabled = bool(hidden) or not (self.chosen or self.highlighted_change())
         self.batch_actions.display = True
         current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
         self.batch_actions.set_options(actions)
         self.batch_actions.restore(current.id if current else None)
         self.update_keys()
 
+    def highlighted_change(self):
+        index = self.results.highlighted
+        if index is not None and self.start + index < len(self.entries):
+            row = self.entries[self.start + index]
+            if row.selectable:
+                return row
+        return None
+
     def on_descendant_focus(self) -> None:
         self.update_keys()
 
     def on_option_list_option_highlighted(self) -> None:
+        if self.selection_actions.display and not self.chosen:
+            self.artwork.disabled = self.highlighted_change() is None
         self.update_keys()
 
     def update_keys(self) -> None:
@@ -755,21 +785,26 @@ class ReviewScreen(Screen[None]):
         else:
             if self.selectable and entry and entry.selectable:
                 actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
-            artwork = "  Ctrl+G Artwork" if self.selectable else ""
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions{page}{artwork}  {back}  {GLOBAL_KEYS}")
+            self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button is self.toggle:
+            self.action_mark_filtered()
+        elif event.button is self.artwork:
+            self.action_artwork()
 
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork
 
         if self.selectable and not self.app.write_task:
-            index = self.results.highlighted
+            if self.chosen.difference(self.entries):
+                self.reveal_hidden()
+                return
             decisions = [row for row in self.entries if row in self.chosen]
-            if not self.chosen and index is not None and self.entries:
-                row = self.entries[self.start + index]
-                if row.selectable:
-                    decisions.append(row)
+            if not self.chosen and (row := self.highlighted_change()):
+                decisions.append(row)
             if decisions:
                 self.app.push_screen(
                     Artwork(decisions=decisions, build=self.review.report["build"])
@@ -801,7 +836,7 @@ class ReviewScreen(Screen[None]):
             rows.append(("settings", "Go to Settings", "account"))
         if self.selectable and matches:
             n = sum(row in self.chosen for row in matches)
-            if not self.chosen or n:
+            if self.chosen.issubset(self.entries):
                 rows.append(
                     (
                         "artwork",

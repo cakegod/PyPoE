@@ -240,8 +240,16 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
         async with app.run_test(size=(102, 30)) as pilot:
             screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
             await app.push_screen(screen)
-            await pilot.press("ctrl+g")
+            await pilot.pause()
+            assert await pilot.click("#toggle-articles")
+            assert len(screen.chosen) == 2 and str(screen.toggle.label) == "Unmark all"
+            assert await pilot.click("#toggle-articles")
+            assert not screen.chosen and str(screen.toggle.label) == "Mark all"
+            screen.results.focus()
+            await pilot.press("down", "space")
+            assert await pilot.click("#check-artwork")
             assert isinstance(app.screen, Artwork)
+            assert not app.screen.query("#art-titles")
             assert list(_proposal_text(app.screen.decisions)) == [("Fire", "new Fire")]
             path.write_text("changed")
             with pytest.raises(ValueError, match="changed"):
@@ -343,5 +351,42 @@ def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder):
             )
             await pilot.press("space")
             assert not screen.marked
+
+    asyncio.run(exercise())
+
+
+def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, monkeypatch):
+    import shutil
+
+    from PyPoE.tui import artwork
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+
+    def stage(api, root, patch, output, pages, **kwargs):
+        assert not pages
+        assert kwargs["proposals"] == [("New item", "{{Item}}")]
+        shutil.copytree(folder, output)
+
+    monkeypatch.setattr(artwork, "stage_assets", stage)
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            form = artwork.Artwork(title="New item", draft="{{Item}}")
+            await app.push_screen(form)
+            folders = set()
+            for _ in range(2):
+                await pilot.pause()
+                assert await pilot.click("#art-check")
+                await pilot.press("down", "enter")
+                if app.write_task:
+                    await app.write_task
+                await pilot.pause()
+                assert isinstance(app.screen, AssetReview)
+                folders.add(app.screen.folder)
+                await pilot.press("escape")
+            assert len(folders) == 2 and all(path.parent == app.session.reports for path in folders)
+            api.snapshots.assert_not_called()
+            api.upload_png.assert_not_called()
 
     asyncio.run(exercise())

@@ -1,12 +1,11 @@
 """One release run from an exact PoE 2 build to verified wiki revisions."""
 
 import argparse
-import os
 import sys
 from itertools import chain
 from pathlib import Path
 
-from PyPoE.cli.arguments import nonblank, output_directory
+from PyPoE.cli.arguments import add_wiki_cache, add_wiki_reader, nonblank, output_directory
 from PyPoE.cli.data_paths import parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
@@ -69,11 +68,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             metavar="FILE",
             help="Compare with pages.jsonl.gz from wiki audit without contacting the wiki",
         )
-        parser.add_argument(
-            "--login-reader",
-            action="store_true",
-            help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD for higher live read limits",
-        )
+        add_wiki_reader(parser)
         parser.add_argument(
             "--discovery",
             choices=("smart", "quick", "exhaustive"),
@@ -132,6 +127,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         metavar="DIR",
         help="Reports, baselines and logs (default: %(default)s)",
     )
+    add_wiki_cache(parser)
     parser.set_defaults(func=run, publish=publish)
 
 
@@ -221,7 +217,7 @@ def run(args: argparse.Namespace) -> int:
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.poe2.parser import DataContext
     from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, sign_in_reader
     from PyPoE.wiki.poe2.publishing.wiki_snapshot import (
         NAMESPACES,
         SnapshotWiki,
@@ -300,22 +296,14 @@ def run(args: argparse.Namespace) -> int:
             else:
                 reader = api = WikiAPI()
                 if login_reader:
-                    user = os.getenv("PYPOE_READ_USER")
-                    password = os.getenv("PYPOE_READ_PASSWORD")
-                    if not user or not password:
-                        raise ValueError(
-                            "Set PYPOE_READ_USER and PYPOE_READ_PASSWORD for a read-only Bot Password."
-                        )
                     try:
-                        api.login_reader(user, password)
-                    except (ValueError, KeyError) as exc:
+                        sign_in_reader(api)
+                    except ValueError:
                         log.metadata["reader_login_failed"] = True
-                        raise ValueError(
-                            "Reader login failed. Check the Bot Password and connection."
-                        ) from exc
+                        raise
                     log.metadata["read_batch_limit"] = api.title_limit
                     console(f"Authenticated reads · up to {api.title_limit} pages per batch")
-                cache = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
+                cache = args.cache.expanduser()
                 if not args.publish and args.seed_dump:
                     from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
 

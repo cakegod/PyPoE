@@ -32,7 +32,7 @@ _OUTPUT = "-o/--output --output-dir"
 _PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images-dir --image-format"
 _GEM = f"gem? --id {_SOURCE}"
-_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id"
+_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id --cache-file"
 _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.
@@ -67,9 +67,9 @@ _ROUTES = {
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki login": "--forget:0",
-    "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
+    "wiki preview": "pages+ --live:0! --login-reader:0 --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
-    "wiki audit": "--output-dir --live:0 --wiki-snapshot --cache-file",
+    "wiki audit": "--output-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file",
     "release preview": f"{_RELEASE} --patch --live:0 --login-reader:0 --discovery --seed-dump --wiki-snapshot",
     "release publish": f"{_RELEASE} --patch! --limit! --batch-size --no-input:0",
     "site export": "--output-dir --live:0",
@@ -231,7 +231,9 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
     assert args.offline and args.create and not args.live and not args.publish
     assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
     assert not request.directory.exists()
-    live = release_preview("gem", patch="1.2", data_dir="data", state_dir="plans", live=True)
+    live = release_preview(
+        "gem", patch="1.2", data_dir="data", state_dir="plans", live=True, cache_file="pages.db"
+    )
     assert "--live" in live.argv and "--offline" not in live.argv
     publish = release_publish(
         live, reviewed="--selected.jsonl", digest="a" * 64, limit=1, create=False
@@ -243,6 +245,7 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
     parsed = _parser().parse_args(publish.argv)
     assert parsed.run_id == publish.directory.name
     assert parsed.reviewed == tmp_path / "--selected.jsonl"
+    assert parsed.cache == live.cache_file == tmp_path / "pages.db"
     assert not publish.directory.exists()
 
 
@@ -260,6 +263,7 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         {"topic": "publish"},
         {"topic": "data", "reviewed": "plan.jsonl"},
         {"reviewed": "https://example.test/plan.jsonl"},
+        {"cache_file": "offline.db"},
         {"reviewed_sha256": "a" * 64},
         {"reviewed": "approved.jsonl", "reviewed_sha256": "invalid"},
     ],

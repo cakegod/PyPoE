@@ -1037,7 +1037,7 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
             }
         return original(method, **params)
 
-    monkeypatch.setattr(wiki_release, "DEFAULT_CACHE_POE2", tmp_path)
+    flags = (*flags, "--cache-file", str(tmp_path / "pages.db"))
     monkeypatch.setattr(wiki_snapshot, "import_wiki", import_wiki)
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)

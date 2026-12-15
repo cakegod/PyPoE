@@ -133,6 +133,7 @@ class Session:
         self.path = path
         self.offline = offline
         self.wiki_copy: Path | None = None
+        self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
         self.wiki_options: dict[str, tuple[str, Path | None, bool]] = {}
         self.reader: ReaderLogin | None = None
         self.reports = Path("releases").absolute()

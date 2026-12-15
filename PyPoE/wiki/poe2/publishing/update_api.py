@@ -1,5 +1,6 @@
 """Revision-pinned MediaWiki reads and writes for PoE2Wiki."""
 
+import os
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -291,3 +292,16 @@ class WikiAPI:
                 f"Could not confirm the edit to {base.title}. Check the wiki before retrying."
             )
         return edit.get("newrevid")
+
+
+def sign_in_reader(api: WikiAPI) -> None:
+    """Only an explicit --login-reader may use these credentials."""
+    user = os.getenv("PYPOE_READ_USER")
+    password = os.getenv("PYPOE_READ_PASSWORD")
+    if not user or not password:
+        raise ValueError("Set PYPOE_READ_USER and PYPOE_READ_PASSWORD for an authenticated read.")
+    report_progress("Signing in to read wiki pages")
+    try:
+        api.login_reader(user, password)
+    except (ValueError, KeyError) as exc:
+        raise ValueError("Reader login failed. Check the Bot Password and connection.") from exc

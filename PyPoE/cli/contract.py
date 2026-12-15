@@ -231,6 +231,7 @@ class ReleasePreview(ReleaseRun):
     data_dir: Path
     live: bool
     create: bool
+    cache_file: Path | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -283,6 +284,7 @@ def release_publish(
             "publish",
             "--no-input",
             *_release_scope(preview.topic, preview.patch, preview.data_dir, state, name),
+            *_option("--cache-file", preview.cache_file),
             "--reviewed",
             str(local_path(reviewed, "saved review file")),
             "--reviewed-sha256",
@@ -310,6 +312,7 @@ def release_preview(
     create: bool = False,
     reviewed: str | Path | None = None,
     reviewed_sha256: str | None = None,
+    cache_file: str | Path | None = None,
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
     from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
@@ -331,6 +334,10 @@ def release_preview(
         if not live or topic not in ("gem", "item", "todo") or discovery == "quick":
             raise ValueError("XML dumps require live item, gem or todo discovery, not Quick.")
         seed_dump = local_path(seed_dump, "wiki XML dump")
+    if cache_file is not None:
+        if not live:
+            raise ValueError("Choose a live comparison to use a wiki revision cache.")
+        cache_file = local_path(cache_file, "wiki revision cache")
     if type(login_reader) is not bool or (login_reader and not live):
         raise ValueError("Reader login requires a live preview.")
     if type(create) is not bool:
@@ -359,6 +366,7 @@ def release_preview(
             "preview",
             *mode,
             *_release_scope(topic, patch, root, state, name),
+            *_option("--cache-file", cache_file),
             *_option("--discovery", discovery),
             *_option("--seed-dump", seed_dump),
             *(("--login-reader",) if login_reader else ()),
@@ -372,6 +380,7 @@ def release_preview(
         root,
         live,
         create,
+        cache_file,
     )
 
 

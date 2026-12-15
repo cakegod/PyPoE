@@ -14,7 +14,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES, HISTORICAL
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, sign_in_reader
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES, import_wiki, read_snapshot
 
 DATA_NAMESPACES = {
@@ -114,6 +114,8 @@ def review(page: Snapshot) -> Review:
 
 
 def audit_command(args) -> int:
+    if args.snapshot and args.login_reader:
+        raise ValueError("--login-reader requires --live")
     output = args.output.expanduser()
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
@@ -134,7 +136,13 @@ def audit_command(args) -> int:
 
 def _write_audit(args, output: Path) -> str:
     api = WikiAPI() if not args.snapshot else None
-    pages = list(import_wiki(api, args.cache, NAMESPACES)) if api else read_snapshot(args.snapshot)
+    if api and args.login_reader:
+        sign_in_reader(api)
+    pages = (
+        import_wiki(api, args.cache.expanduser(), NAMESPACES)
+        if api
+        else read_snapshot(args.snapshot)
+    )
     topics: Counter[str] = Counter()
     namespaces: Counter[str] = Counter()
     issues: Counter[str] = Counter()
@@ -157,9 +165,7 @@ def _write_audit(args, output: Path) -> str:
             )
 
         for number, page in enumerate(pages):
-            report_progress(
-                "Archiving", number, len(pages) if isinstance(pages, list) else 0, "pages"
-            )
+            report_progress("Archiving", number, unit="pages")
             archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
             result = review(page)
             namespaces[NAMESPACES.get(page.namespace) or "Main"] += 1
@@ -195,7 +201,7 @@ def _write_audit(args, output: Path) -> str:
             report_progress("Checking missing links")
             for report in ("Wantedpages", "Wantedtemplates", "Wantedfiles"):
                 try:
-                    for wanted in api.listings("querypage", qppage=report, qplimit=500):
+                    for wanted in api.listings("querypage", qppage=report, qplimit=api.list_limit):
                         issue(report, wanted["title"], links=wanted.get("value"))
                 except ValueError as exc:
                     unavailable.append(str(exc))
@@ -203,6 +209,7 @@ def _write_audit(args, output: Path) -> str:
         "wiki": API_URL,
         "source": str(args.snapshot or "live"),
         "pages": topics.total(),
+        **({"read_batch_limit": api.title_limit} if api and args.login_reader else {}),
         "namespaces": namespaces,
         "first_read": min(stamps, default=None),
         "last_read": max(stamps, default=None),

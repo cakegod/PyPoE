@@ -11,10 +11,16 @@ from pathlib import Path
 from colorama import colorama_text
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import CommandParser, Completion, output_directory
+from PyPoE.cli.arguments import (
+    CommandParser,
+    Completion,
+    add_wiki_cache,
+    add_wiki_reader,
+    output_directory,
+)
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import add_data_arguments, parse_patch
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_BUILD
 
 
 def _start(args: argparse.Namespace) -> int:
@@ -258,6 +264,7 @@ def _wiki(wiki: CommandParser) -> None:
         epilog='Example:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"',
     )
     preview.add_argument("--live", action="store_true", required=True, help="Read the live wiki")
+    add_wiki_reader(preview)
     preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
     preview.add_argument(
         "--patch",
@@ -288,7 +295,7 @@ def _wiki(wiki: CommandParser) -> None:
     audit = actions.add_parser(
         "audit",
         help="Find missing fields, requested pages and editor notes",
-        description="Read live wiki content or a saved snapshot without a login or game installation.",
+        description="Read live wiki content or a saved snapshot. No game installation required.",
         epilog="Example:\n  pypoe wiki audit --live --output-dir audit",
     )
     source = audit.add_mutually_exclusive_group(required=True)
@@ -308,14 +315,8 @@ def _wiki(wiki: CommandParser) -> None:
         metavar="DIR",
         help="Empty report directory (default: %(default)s)",
     )
-    audit.add_argument(
-        "--cache-file",
-        dest="cache",
-        type=Path,
-        default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
-        metavar="FILE",
-        help="Store live revisions for faster refreshes",
-    )
+    add_wiki_reader(audit)
+    add_wiki_cache(audit)
     audit.set_defaults(func=_audit)
 
 

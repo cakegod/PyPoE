@@ -567,3 +567,44 @@ def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(editor
             api.upload_png.assert_not_called()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("offline", [True, False])
+def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offline):
+    from PyPoE.tui.artwork import Artwork
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.choices import LocalPath
+    from PyPoE.tui.controls import SingleInput
+
+    app, api = editor
+    app.session.offline = offline
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            form = Artwork()
+            await app.push_screen(form)
+            await pilot.pause()
+            if offline:
+                assert list(form.query(SingleInput)) == [form.output]
+                assert form.output.has_focus and not form.output.value
+                assert "Enter Open saved" in str(form.hint.content)
+                await pilot.press("enter")
+                assert form.status.has_class("error") and "Choose a local" in str(
+                    form.status.content
+                )
+            else:
+                assert form.titles.has_focus and "Enter Check artwork online" in str(
+                    form.hint.content
+                )
+                form.titles.value = "Do not check this page"
+                await pilot.press("shift+tab", "down")
+                assert "Enter Toggle" in str(form.hint.content)
+                await pilot.press("down", "enter")
+                assert isinstance(app.screen, LocalPath)
+            app.focused.value = f'"{folder / "plan.json"}"'
+            await pilot.press("enter")
+            assert isinstance(app.screen, AssetReview) and app.screen.folder == folder
+            api.snapshots.assert_not_called()
+            api.file_states.assert_not_called()
+
+    asyncio.run(exercise())

@@ -162,7 +162,7 @@ class WikiUpdates(Choices):
                 "draft": "Wikitext or Lua",
                 "compare": "Offline copy" if self.app.session.offline else "Live or offline",
                 "history": "Resume a review",
-                "artwork": "Preview PNGs",
+                "artwork": "Open saved" if self.app.session.offline else "Preview PNGs",
                 "copies": "Import saved pages"
                 if self.app.session.offline
                 else "Download or import",

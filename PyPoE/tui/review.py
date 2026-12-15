@@ -225,6 +225,8 @@ class ReviewScreen(Screen[None]):
         issue = self.review.errors or (
             [self.error] if self.exit_code and not self.review.problems else []
         )
+        if self.outcomes and self.error and self.review.errors:
+            issue = [self.error]
         if self.outcomes and self.outcomes[0].status != "Published" and not issue:
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:

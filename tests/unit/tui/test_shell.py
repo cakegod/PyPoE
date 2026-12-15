@@ -200,6 +200,36 @@ def test_verify_is_immediate_download_requires_confirmation(ui):
     asyncio.run(exercise())
 
 
+def test_version_lookup_does_not_authorize_download(ui, monkeypatch):
+    from PyPoE.game.source import fetch
+    from PyPoE.game.source.builds import PatchVersion
+
+    app, calls = ui
+    lookups = []
+
+    def latest(game):
+        lookups.append(game)
+        return PatchVersion("1.3.0")
+
+    monkeypatch.setattr(fetch, "latest_build", latest)
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"build", "enter")
+            data = app.screen
+            data.actions.highlighted = data.actions.get_option_index("latest")
+            await pilot.press("enter", "up", "enter")
+            assert app.screen is data and not lookups and not calls
+            await pilot.press("enter", "down", "enter")
+            await settle(app, pilot)
+            assert len(lookups) == 1 and not calls
+            assert data.mode == "confirm" and data.confirmation.highlighted_option.id == "cancel"
+            await pilot.press("enter")
+            assert not calls and data.mode == "menu"
+
+    asyncio.run(exercise())
+
+
 def test_first_run_and_source_change_return_to_search(ui, tmp_path):
     from PyPoE.tui.session import Source
 

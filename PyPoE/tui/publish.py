@@ -16,7 +16,7 @@ from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine
-from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
@@ -45,7 +45,7 @@ class PublishBatch(ModalScreen[None]):
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         details = [
-            f"PoE 2 {self.preview.patch} · {len(self.changes) - self.creates:,} updates · {self.creates:,} new pages",
+            f"PoE 2 {self.preview.patch} · {count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
             *(f"{row.status}   {row.title}" for row in self.changes),
             "",
             "Checks live revisions before editing and verifies each save.",
@@ -86,14 +86,10 @@ class PublishBatch(ModalScreen[None]):
             self.actions.highlighted = 0
             return
         self.status.show(
-            plain_text(
-                f"Public edits as {self.publisher.user} · Up to {len(self.changes):,} edits"
-            ),
+            plain_text(f"Public edits as {self.publisher.user} · www.poe2wiki.net"),
             "warning",
         )
-        self.actions.offer(
-            f"Publish {len(self.changes):,} article" + ("s" if len(self.changes) != 1 else "")
-        )
+        self.actions.offer(f"Publish {count_text(len(self.changes), 'article')}")
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if (
@@ -144,13 +140,19 @@ class PublishBatch(ModalScreen[None]):
                 limit=saved.count,
                 create=bool(saved.creates),
             )
-            with self.status.activity("Checking revisions and publishing"):
-                result = await self.app.publish_reviewed(request, publisher)
-            error = _literal(result.stderr)
+            # Once dispatched, an interrupted command is not proof that no edit
+            # reached the wiki. Preserve verified saves and require a recheck
+            # for any title without a final result, even if the runner failed.
+            try:
+                with self.status.activity("Checking revisions and publishing"):
+                    result = await self.app.publish_reviewed(request, publisher)
+                code, error = result.returncode, _literal(result.stderr)
+            except (OSError, RuntimeError) as exc:
+                code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(report, self.changes, results)
-            self.app.switch_screen(ReviewScreen(report, result.returncode, error, outcomes=results))
+            self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
             self.actions.disabled = False
@@ -187,7 +189,7 @@ class SavedReview(Choices):
         self.build = build
 
     def refresh_choices(self) -> None:
-        self.info.update(f"{self.selection.count:,} changes saved. No wiki edits.")
+        self.info.update(f"Saved {count_text(self.selection.count, 'change')}. No wiki edits.")
         rows = [("back", "Continue reviewing", ""), ("file", "Open saved review file", "selection")]
         self.render_choices(rows, "Next steps")
 

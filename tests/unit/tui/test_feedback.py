@@ -67,8 +67,8 @@ def test_first_run_palette_and_settings(tmp_path):
             assert isinstance(menu, Manage)
             menu.actions.highlighted = menu.actions.get_option_index("theme")
             await pilot.press("enter")
-            assert "Changes not saved" in screen_text(app) and not path.exists()
-            await pilot.press("end", "up", "enter")
+            assert "Unsaved changes" in screen_text(app) and not path.exists()
+            await pilot.press("end", "enter")
             assert not session.changed_preferences()
 
     asyncio.run(exercise())
@@ -431,7 +431,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                     ord(c) >= 0xF0000 for c in screen_text(app)
                 )
                 if save:
-                    await pilot.press("end", "up", "enter")
+                    await pilot.press("end", "enter")
                 else:
                     await pilot.press("escape")
                 assert app.session.icons == ("unicode" if save else "nerd")
@@ -641,7 +641,7 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
             broken = tmp_path / "directory"
             broken.mkdir()
             session.path = broken
-            await pilot.press("end", "up", "enter")
+            await pilot.press("end", "enter")
             assert "Save failed" in screen_text(app) and session.language_warning
             await pilot.press("f1")
             assert "settings file" in str(app.screen.content_text.content)
@@ -857,7 +857,7 @@ def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path
             assert "Minimal" in screen_text(app)
             assert icon("gem") == icon("unrecognized") == " "
             assert icon("on") == "☑" and icon("warning") == "!"
-            await pilot.press("end", "up", "enter")
+            await pilot.press("end", "enter")
             assert app.home.render_line(0).text[2:5] == "   "
             assert "Enter Open" in screen_text(app)
             await pilot.press("f2")

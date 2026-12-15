@@ -160,7 +160,7 @@ def test_home_global_search_and_language_switch(ui):
             assert len(app.screen.filtered) == 12
             await p.press("escape", *"settings", "enter", "enter", *"German", "enter", "escape")
             assert app.session.source.language == "French"
-            await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "up", "enter")
+            await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "enter")
             await settle(app, p)
             assert app.session.source.language == "German"
             from PyPoE.support.settings import Settings
@@ -955,5 +955,76 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
             assert "--offline" in app.screen.data
             await pilot.press("escape", "escape")
             assert app.home.highlighted_option.id == "reference"
+
+    asyncio.run(exercise())
+
+
+def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui):
+    from PyPoE.tui.browser import Browser
+
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press(*"gems", "enter")
+            await settle(app, pilot)
+            browser = app.screen
+            assert isinstance(browser, Browser)
+            await pilot.press(*"nova", "enter")
+            await settle(app, pilot)
+            await pilot.press("enter", "f2", "enter", *"German", "enter", "end", "enter")
+            await settle(app, pilot)
+            assert app.screen is browser
+            assert browser.source == app.session.source and browser.source.language == "German"
+            assert browser.search.has_focus and browser.search.value == "nova"
+            assert browser.ready and [argv[1] for argv, _ in calls[-2:]] == ["find", "export"]
+            assert all("German" in argv for argv, _ in calls[-2:])
+            await pilot.press("enter")
+            await settle(app, pilot)
+            assert browser.ready and "German" in calls[-1][0]
+            await pilot.press("enter", "enter")
+            assert "German" in str(app.screen.spec)
+            assert not any(durable for _, durable in calls)
+
+    asyncio.run(exercise())
+
+
+def test_settings_change_updates_wiki_draft_and_preserves_folder(ui, tmp_path):
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press(*"draft gem", "enter")
+            form = app.screen
+            form.set_folder(tmp_path / "my drafts")
+            await pilot.press("f2", "enter", *"German", "enter", "end", "enter")
+            assert app.screen is form and form.language == "German"
+            assert form.output == tmp_path / "my drafts" and not calls
+            assert "German" in form.request().argv
+
+    asyncio.run(exercise())
+
+
+def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_folder(ui, tmp_path):
+    app, calls = ui
+    folder = tmp_path / "another build"
+    folder.mkdir()
+    (folder / "manifest.json").write_text(json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press(*"game data", "enter", "end", "enter")
+            menu = app.screen
+            assert menu.field.has_focus and "Review download" in str(menu.keys.content)
+            await pilot.press("escape")
+            assert menu.actions.highlighted_option is menu.actions.get_option("specific")
+            menu.actions.restore("folder")
+            await pilot.press("enter")
+            assert str(menu.field.border_title) == "Game or build folder"
+            menu.field.value = f'"{folder}"'
+            await pilot.press("enter")
+            assert app.screen is app.home.screen
+            assert app.session.source.root == folder and not calls
+            assert "poe2_data_dir" not in app.session.path.read_text()
 
     asyncio.run(exercise())

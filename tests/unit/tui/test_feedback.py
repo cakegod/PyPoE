@@ -891,3 +891,48 @@ def test_filtered_command_labels_have_one_effect_and_a_local_key():
             assert "Selected item\nEnter Retry" in app.screen.data
 
     asyncio.run(exercise())
+
+
+def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_result(monkeypatch):
+    from threading import Event
+
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin
+
+    started, release = Event(), Event()
+    checks = []
+
+    def check(user, password):
+        checks.append(user)
+        started.set()
+        assert release.wait(5)
+        return ReaderLogin(user, password, 500)
+
+    monkeypatch.setattr(BotLogin, "load", lambda _: None)
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(102, 30)) as pilot:
+            setup = ReaderSetup()
+            await app.push_screen(setup)
+            setup.user.value = "Example@Reader"
+            setup.password.value = "test-secret"
+            try:
+                await pilot.press("enter", "enter", "down", "enter")
+                assert await asyncio.to_thread(started.wait, 1)
+                await pilot.press("enter", "down", "enter")
+                text = screen_text(app)
+                assert "Signing in to PoE2Wiki" in text and "Example@Reader" in text
+                assert "Sign in…" not in text and "Remember login" not in text
+                assert "Esc Cancel" in text and not setup.password.value
+                assert not setup.actions.display and not setup.user.display
+                await pilot.press("escape")
+            finally:
+                release.set()
+            await pilot.pause()
+            assert app.screen is app.home.screen and not app.session.reader
+            assert checks == ["Example@Reader"]
+
+    asyncio.run(exercise())

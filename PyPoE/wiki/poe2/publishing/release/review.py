@@ -92,6 +92,7 @@ class Decision:
     uploads: tuple[Upload, ...] = ()
     artwork_notes: tuple[str, ...] = ()
     shared_icon: str = ""
+    reuse_icon: Upload | None = None
 
     @property
     def selectable(self) -> bool:
@@ -111,6 +112,8 @@ class Decision:
             row = json.loads(self.line(stream))
         if self.path.name == "plan.jsonl":
             artwork = []
+            if self.reuse_icon:
+                artwork.append(f"Use existing file · {self.reuse_icon.name}")
             if self.uploads:
                 artwork.extend(["Upload missing PNGs", *(file.name for file in self.uploads)])
             if self.artwork_notes:
@@ -353,6 +356,7 @@ class Review:
                                 uploads=uploads,
                                 artwork_notes=tuple(notes),
                                 shared_icon=row.get("shared_icon", ""),
+                                reuse_icon=Upload.reused_icon(row),
                             )
                         )
                         offset += len(line)

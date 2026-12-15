@@ -44,6 +44,21 @@ class Upload:
             raise ValueError("Duplicate artwork on one article")
         return uploads
 
+    @classmethod
+    def reused_icon(cls, row: dict) -> "Upload | None":
+        """An existing wiki file is a checked dependency, never an approved upload."""
+        if "reuse_icon" not in row:
+            return None
+        file = cls(**row["reuse_icon"])
+        if (
+            row["topic"] not in {"items", "gems"}
+            or icon_filename(file.name) != file.name
+            or "shared_icon" in row
+            or any(other.name == file.name for other in cls.for_article(row))
+        ):
+            raise ValueError("Invalid shared icon reference")
+        return file
+
 
 def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
     """Two articles may need the same file. They must agree on its bytes."""
@@ -63,6 +78,7 @@ class ReviewedEdit:
     after: str
     uploads: tuple[Upload, ...] = ()
     shared_icon: str = ""
+    reuse_icon: Upload | None = None
 
     def matches(self, page: Snapshot, proposed: str) -> bool:
         if content_digest(proposed) != self.after:
@@ -156,6 +172,7 @@ class Selection:
                         content_digest(after),
                         uploads,
                         shared_icon,
+                        Upload.reused_icon(row),
                     )
                 except (ValueError, KeyError, TypeError) as exc:
                     raise ValueError(f"Invalid --reviewed row {number} in {path}. {exc}") from exc

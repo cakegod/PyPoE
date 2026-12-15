@@ -274,8 +274,11 @@ def run(args: argparse.Namespace) -> int:
     uploads = selection.uploads if selection else {}
     if args.publish and selection and uploads and args.limit < selection.edit_count + len(uploads):
         raise ValueError("Set --limit high enough for all selected article edits and PNG uploads.")
+    uses_existing = selection and any(row.reuse_icon for row in selection.pending.values())
     check_files = (
-        args.live and bool(topics & ARTWORK_TOPICS) and (not args.publish or bool(uploads))
+        args.live
+        and bool(topics & ARTWORK_TOPICS)
+        and (not args.publish or bool(uploads) or uses_existing)
     )
     if args.allow_download and not (
         args.live and topics & ARTWORK_TOPICS and (not args.publish or selection)

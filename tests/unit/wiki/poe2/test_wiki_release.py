@@ -1512,3 +1512,46 @@ def test_shared_name_only_changes_the_approved_inventory_field():
     assert link_icon(linked, target) == linked
     with pytest.raises(ValueError, match="manual review"):
         link_icon(linked, "Another inventory icon.png")
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
+    wiki, tmp_path, monkeypatch, stale
+):
+    _, reviewed = shared_keys(wiki, tmp_path, monkeypatch)
+    target = "Strawberry inventory icon.png"
+    [file] = reviewed.changes[0].uploads
+    wiki.files[target] = file.sha1
+    wiki.image_for_sha1.reset_mock()
+    wiki.image_for_sha1.return_value = target
+    preview = release_preview(
+        "item",
+        patch=DEFAULT_BUILD.value,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        create=True,
+    )
+    assert main_cli(preview.argv) == 0
+    wiki.image_for_sha1.assert_called_once_with(file.sha1)
+    review = Review.read(preview.directory)
+    assert review.completed
+    original = next(row for row in review.changes if row.title == "Morukoa")
+    assert (
+        original.status == "Update" and not original.uploads and original.reuse_icon.name == target
+    )
+    assert "inventory_icon=Strawberry" in original.detail()
+    saved = review.save_selection([original])
+    assert saved.updates == 1 and not saved.artwork_only
+    request = release_publish(
+        preview, reviewed=saved.path, digest=saved.digest, create=False, limit=1
+    )
+    if stale:
+        wiki.files.clear()
+    assert main_cli(request.argv) == int(stale)
+    assert not wiki.upload_png.called
+    if stale:
+        assert not wiki.writes and not wiki.enable_edits.called
+    else:
+        assert len(wiki.writes) == 1
+        assert article_fields(wiki.pages["Morukoa"].text)["inventory_icon"] == "Strawberry"

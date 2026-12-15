@@ -7,7 +7,8 @@ import pytest
 pytest.importorskip("textual")
 
 from PyPoE.support.progress import Progress
-from PyPoE.tui.feedback import ICONS, activity_text, icon
+from PyPoE.tui.feedback import activity_text
+from PyPoE.tui.icons import ICONS, icon, icon_slot
 from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 
@@ -149,8 +150,8 @@ def test_topic_badges_match_home_in_wiki_tools():
     def check(widget, index, kind, title):
         line = widget.render_line(index)
         column = line.text.index(title)
-        assert line.text[column - 4 : column] == f" {icon(kind)}  "
-        for text in (title, f" {icon(kind)} "):
+        assert line.text[column - 3 : column] == icon_slot(kind) + " "
+        for text in (title, icon_slot(kind)):
             segment = next(s for s in line if text in s.text)
             assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS[kind]
         return column
@@ -183,7 +184,7 @@ def test_topic_badges_match_home_in_wiki_tools():
     asyncio.run(exercise())
 
 
-def test_standard_symbols_and_continuous_row():
+def test_nerd_font_default_and_continuous_row():
     async def exercise():
         app = Shell(session=Session())
         async with app.run_test(size=(84, 28)) as pilot:
@@ -192,7 +193,7 @@ def test_standard_symbols_and_continuous_row():
             row = next(
                 line for line in app.screen._compositor.render_strips() if "Settings" in line.text
             )
-            assert icon("settings") in row.text and not any(ord(c) >= 0xF0000 for c in row.text)
+            assert icon("settings") in row.text and ord(icon("settings")) >= 0xF0000
             segments = [
                 s
                 for s in row.crop(row.text.index(icon("focus")))
@@ -317,9 +318,10 @@ def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
     async def exercise():
         session = Session()
         session.theme = theme
+        session.icons = "unicode"
         app = Shell(session=session)
         async with app.run_test(size=(48, 14)):
-            assert all(ord(c) < 0xE000 for c in ICONS.values())
+            assert all(ord(icon(k)) < 0xE000 for k in ICONS)
             assert semantic_color("success") != semantic_color("run")
             assert semantic_color("error") != semantic_color("live")
             assert semantic_color("warning") == app.current_theme.warning
@@ -329,3 +331,67 @@ def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
                 ) >= 4.5
 
     asyncio.run(exercise())
+
+
+def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
+    from rich.cells import cell_len
+
+    for nerd, fallback in ICONS.values():
+        assert 0xF0000 <= ord(nerd) <= 0xFFFFD
+        assert cell_len(nerd) == cell_len(fallback) == 1
+    path = tmp_path / "settings.toml"
+
+    async def exercise():
+        app = Shell(session=Session(path))
+        async with app.run_test(size=(48, 14)) as pilot:
+
+            def columns():
+                for i, (kind, label) in enumerate(
+                    (
+                        ("browse", "Browse"),
+                        ("wiki", "Wiki"),
+                        ("data", "Game data"),
+                        ("settings", "Settings"),
+                        ("help", "Help"),
+                    )
+                ):
+                    row = app.home.render_line(i).text
+                    assert row[2:5] == icon_slot(kind) + " "
+                    assert row.index(label) == 5
+
+            columns()
+            for save in (False, True):
+                await pilot.press(*"settings", "enter")
+                menu = app.screen
+                rows = [menu.actions.render_line(i).text for i in range(4)]
+                assert (
+                    len(
+                        {
+                            row.index(value)
+                            for row, value in zip(
+                                rows,
+                                ("English", "Wraeclast", "Signed out", "Nerd Font"),
+                                strict=True,
+                            )
+                        }
+                    )
+                    == 1
+                )
+                assert rows[0].index(icon("open")) == rows[2].index(icon("open"))
+                menu.actions.highlighted = menu.actions.get_option_index("icons")
+                await pilot.press("enter")
+                assert "Unicode" in screen_text(app) and not any(
+                    ord(c) >= 0xF0000 for c in screen_text(app)
+                )
+                if save:
+                    await pilot.press("end", "up", "enter")
+                else:
+                    await pilot.press("escape")
+                assert app.session.icons == ("unicode" if save else "nerd")
+                columns()
+                assert icon("home") in screen_text(app)
+
+    asyncio.run(exercise())
+    restored = Session(path)
+    restored.discover()
+    assert restored.icons == "unicode"

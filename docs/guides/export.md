@@ -138,10 +138,11 @@ Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 not save a game folder, build or search history. **Wiki account** manages the
 active identity. **Wiki preferences** applies comparison options for this session.
 
-**Symbols.** No icon font is required. A solid cursor shows focus. A check
-inside a box means marked, not published. `+` and `~` indicate proposed
-creations and updates; `✓`, `!` and `✗` accompany outcomes. Text labels remain
-visible without color. Choose **Appearance** for higher contrast.
+**Icons.** The default uses Nerd Fonts v3 Material Design icons. Select a regular
+Nerd Font in your terminal (the Mono variant shrinks icons). For an unpatched
+font, switch **Settings → Icons** to **Unicode** and choose **Save changes**.
+Both sets use the same fixed columns. Text labels and the focus bar remain
+visible without color. **Appearance** switches to higher contrast.
 
 **Save new.** Choose **Save as…** from the actions for a draft or complete, nonempty table preview,
 enter a new local file name (`.json` for tables) and press **Enter** to review.

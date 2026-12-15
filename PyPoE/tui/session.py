@@ -141,6 +141,7 @@ class Session:
         self.names: dict[tuple[Source, str], list[str]] = {}
         self.recent: list[str] = []
         self.theme = "wraeclast"
+        self.icons = "nerd"
         self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
@@ -154,6 +155,7 @@ class Session:
             "language": source.language,
             "recent": tuple(self.recent),
             "theme": self.theme,
+            "icons": self.icons,
         }
 
     def changed_preferences(self) -> list[str]:
@@ -197,6 +199,7 @@ class Session:
             if not isinstance(saved, dict):
                 saved = {}
             if not switching:
+                self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
                 self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
             game = game or (1 if saved.get("game") == "1" else 2)
             language = (
@@ -252,10 +255,10 @@ class Session:
             section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
             section[f"build{source.game}"] = source.build or ""
         section["language"] = source.language
-        section.pop("icons", None)  # Obsolete pre-Nerd-Fonts preference.
+        section["icons"] = self.icons
         section["theme"] = self.theme
         profile.save()
         if appearance_only:
-            self._saved.update(language=source.language, theme=self.theme)
+            self._saved.update(language=source.language, theme=self.theme, icons=self.icons)
         else:
             self._saved = self.preferences()

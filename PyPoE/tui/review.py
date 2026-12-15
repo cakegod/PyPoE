@@ -18,8 +18,9 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import HeaderLine, semantic_color
-from PyPoE.tui.feedback import KeyBar, StatusLine, icon
+from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, semantic_color
+from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 
@@ -494,7 +495,11 @@ class ReviewScreen(Screen[None]):
             status = self.display_status(row)
             mark = ""
             if self.selectable:
-                mark = ("[✓] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
+                mark = (
+                    (icon_slot("on" if row in self.chosen else "off") + " ")
+                    if row.selectable
+                    else "   "
+                )
             glyph = {
                 "update": "changed",
                 "create": "new",
@@ -510,10 +515,13 @@ class ReviewScreen(Screen[None]):
             }.get(status.casefold(), "error")
             color = semantic_color(glyph)
             options.append(
-                Content.assemble(
-                    mark,
-                    (f"{icon(glyph)} {plain_text(status):<10} ", color),
-                    plain_text(row.title),
+                NavigationLabel(
+                    Content.assemble(
+                        (mark, "not bold"),
+                        (icon_slot(glyph), f"not bold {color}"),
+                        (f" {plain_text(status):<10}", color),
+                    ),
+                    Content(plain_text(row.title)),
                 )
             )
         self.results.set_options(options)
@@ -546,21 +554,25 @@ class ReviewScreen(Screen[None]):
         self.results.display = bool(visible or self.search.value)
         self.results.border_subtitle = "No matches · Esc clears filter" if not visible else ""
         actions = []
+
+        def add(key: str, label: str) -> None:
+            actions.append(Option(navigation_label(key, label), id=key))
+
         if self.publication or (not self.remaining and not self.review.problems):
-            actions.append(Option("Back to review" if self.publication else "Done", id="back"))
-            actions.append(Option("View reports", id="files"))
+            add("back", "Back to review" if self.publication else "Done")
+            add("files", "View reports")
         else:
             if self.chosen:
                 label = count_text(len(self.chosen), "article")
                 if self.can_publish:
-                    actions.append(Option(f"↑ Publish {label}…", id="publish"))
+                    add("publish", f"Publish {label}…")
                 elif self.can_resume:
-                    actions.append(Option(f"Check {label} online…", id="resume"))
+                    add("resume", f"Check {label} online…")
                 else:
-                    actions.append(Option("Save review", id="save"))
+                    add("save", "Save review")
             if self.mode == "changes" and self.review.problems:
-                actions.append(Option(f"! Warnings ({len(self.review.problems):,})", id="warnings"))
-            actions.append(Option("More options…", id="more"))
+                add("warnings", f"Warnings ({len(self.review.problems):,})")
+            add("more", "More options…")
         self.batch_actions.display = True
         self.batch_actions.set_options(actions)
         self.batch_actions.highlighted = 0

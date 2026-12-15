@@ -26,7 +26,7 @@ from PyPoE.tui.app import Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.controls import Confirm, Document, Matches
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
@@ -607,27 +607,26 @@ class Browser(Screen[None]):
 
     def preview_keys(self) -> None:
         back = "Esc Clear" if self.search.value else "Esc Back"
-        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.submitted:
             actions = ""
-            hint = f"Esc Cancel  {global_keys}"
+            hint = f"Esc Cancel  {GLOBAL_KEYS}"
         elif self.details.has_focus:
             actions = "Enter Actions"
             if self.table and len(self.table.rows) > 1:
                 actions += "  ←→ Row"
-            hint = f"↑↓ Scroll  Esc Back  {global_keys}"
+            hint = f"↑↓ Scroll  Esc Back  {GLOBAL_KEYS}"
         elif self.filtered:
             actions = "Enter Details"
             if self.matches.has_focus:
-                hint = f"↑↓ Move  / Search  {back}  {global_keys}"
+                hint = f"↑↓ Move  / Search  {back}  {GLOBAL_KEYS}"
             else:
-                hint = f"↓ Browse  {back}  {global_keys}"
+                hint = f"↓ Browse  {back}  {GLOBAL_KEYS}"
         elif self.loaded:
             actions = ""
-            hint = f"Enter Actions  {back}  {global_keys}"
+            hint = f"Enter Actions  {back}  {GLOBAL_KEYS}"
         else:
             actions = ""
-            hint = f"{back}  {global_keys}"
+            hint = f"{back}  {GLOBAL_KEYS}"
         if actions != self.row_actions.content:
             self.row_actions.update(actions)
         if hint != self.keys.content:

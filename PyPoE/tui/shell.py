@@ -25,7 +25,7 @@ from PyPoE.tui.chrome import (
     navigation_label,
 )
 from PyPoE.tui.controls import Confirm, Matches, TerminalApp
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, shortcut_help
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -210,17 +210,16 @@ class Shell(TerminalApp):
             self.home_keys()
 
     def home_keys(self) -> None:
-        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.search.value:
             move = "↓ Results" if self.search.has_focus else "↑↓ Move"
             self.row_actions.update("Enter Open")
-            self.keys.update(f"{move}  Esc Clear  {global_keys}")
+            self.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
         elif self.search.has_focus:
             self.row_actions.update("")
-            self.keys.update(f"↓ List  Enter Search all  Esc Back  {global_keys}")
+            self.keys.update(f"↓ List  Enter Search all  Esc Back  {GLOBAL_KEYS}")
         else:
             self.row_actions.update("Enter Open")
-            self.keys.update(f"↑↓ Move  {global_keys}")
+            self.keys.update(f"↑↓ Move  {GLOBAL_KEYS}")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input is self.search and event.value == self.search.value:

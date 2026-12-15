@@ -21,7 +21,7 @@ from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, semantic_color
 from PyPoE.tui.controls import Confirm, Document, Matches
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -737,17 +737,16 @@ class ReviewScreen(Screen[None]):
         self.update_keys()
 
     def update_keys(self) -> None:
-        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.search.has_focus:
             self.row_actions.update("Enter Open" if self.entries else "")
             self.keys.update(
-                f"↓ Results  Esc Clear  {global_keys}"
+                f"↓ Results  Esc Clear  {GLOBAL_KEYS}"
                 if self.entries
-                else f"Esc Clear  {global_keys}"
+                else f"Esc Clear  {GLOBAL_KEYS}"
             )
         elif self.batch_actions.has_focus:
             self.row_actions.update("Enter Choose")
-            self.keys.update(f"↑↓ Move  Esc Back  {global_keys}")
+            self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
         else:
             index = self.results.highlighted
             actions = "Enter Open"
@@ -757,7 +756,7 @@ class ReviewScreen(Screen[None]):
                     actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions{page}  Esc Back  {global_keys}")
+            self.keys.update(f"↑↓ Move  Tab Actions{page}  Esc Back  {GLOBAL_KEYS}")
 
     def more_options(self) -> None:
         missing = sum(p.status == "missing" for p in self.review.problems)

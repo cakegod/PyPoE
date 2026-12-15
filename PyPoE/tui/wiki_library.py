@@ -208,6 +208,7 @@ class WikiCopies(Choices):
                 return
         self.copy_error = ""
         self.actions.disabled = self.search.disabled = True
+        self.actions.display = False
         self.status.remove_class("error")
         self.row_actions.update("")
         self.keys.update("Esc Stop  No wiki edits")
@@ -261,6 +262,7 @@ class WikiCopies(Choices):
             self.show_error(summary, str(exc) or "Could not save this copy.")
         finally:
             self.app.write_task = None
+            self.actions.display = True
             self.actions.disabled = self.search.disabled = False
             self.actions.focus()
             self.update_keys()

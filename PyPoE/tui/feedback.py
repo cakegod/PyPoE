@@ -259,7 +259,7 @@ class StatusLine(Static):
         kind = next((name for name in self.kinds if self.has_class(name)), "info")
         symbol = icon_slot(kind)
         if kind == "working" and self.frame:
-            symbol = "|/-\\"[self.frame % 4] + " "
+            symbol = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[self.frame % 10] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
         return NavigationLabel(Content.styled(symbol, "not bold"), body)
 
@@ -293,6 +293,7 @@ class StatusLine(Static):
             current, last = event, monotonic()
             tick()
 
+        self.add_class("activity")
         self.show("", "working")
         tick()
         timer = self.set_interval(0.25, tick)
@@ -303,4 +304,4 @@ class StatusLine(Static):
             progress_listener.reset(token)
             timer.stop()
             self.frame = 0
-            self.remove_class("working")
+            self.remove_class("working", "activity")

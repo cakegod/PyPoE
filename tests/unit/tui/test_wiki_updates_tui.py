@@ -805,10 +805,15 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
 def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, operation):
     app, calls = editor
     app.session.offline = operation == "offline"
+    from PyPoE.support.progress import Progress
+    from PyPoE.tui.runner import progress_listener
+
     stopped = []
+    reports = []
 
     async def slow(argv, *, durable=False):
         calls.append(argv)
+        reports.append(progress_listener.get())
         try:
             await asyncio.Event().wait()
         finally:
@@ -838,11 +843,20 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
             await pilot.pause()
             assert app.write_task and form.actions.disabled and "Esc Stop" in str(form.keys.content)
             assert not str(form.row_actions.content)
+            panel = form.status.region
+            assert panel.y < 16 and panel.height == 3
+            if operation == "draft":
+                assert not any(option.id == "run" for option in form.actions.options)
+            reports[0](Progress("Processing", 120, unit="pages", detail="long path " * 24))
+            await pilot.pause()
+            assert form.status.region == panel
+            assert "120 pages" in str(form.status.content)
             await pilot.press("escape")
             await pilot.pause()
             assert app.screen is form and not app.write_task and not form.actions.disabled
             assert "stopped" in str(form.status.content) and not form.status.has_class("working")
             assert form.status.has_class("warning")
+            assert form.actions.display and not form.status.has_class("activity")
             assert len(stopped) == 1 and stopped == calls
             if operation == "live":
                 await pilot.press("end", "enter", "down", "enter", "escape")

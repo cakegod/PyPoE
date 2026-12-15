@@ -327,14 +327,15 @@ def test_upload_buttons_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
     asyncio.run(exercise())
 
 
-def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder):
+@pytest.mark.parametrize("status", ["pixel_match", "pixel_mismatch"])
+def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder, status):
     from PyPoE.tui.asset_review import AssetReview
 
     app, _ = editor
     path = folder / "plan.json"
     data = json.loads(path.read_text())
-    for row, status in zip(data["files"], ("pixel_match", "unavailable", "different"), strict=True):
-        row.update(status=status, remote_sha1="a" * 40)
+    for row, state in zip(data["files"], (status, "unavailable", "different"), strict=True):
+        row.update(status=state, remote_sha1="a" * 40)
     path.write_text(json.dumps(data))
 
     async def exercise():
@@ -342,8 +343,14 @@ def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder):
             screen = AssetReview(folder)
             await app.push_screen(screen)
             assert "No upload needed" in str(screen.info.content)
-            assert all(screen.file_label(r) == "On wiki" for r in screen.rows)
-            assert "Same pixels" in screen.description(screen.rows[0])
+            assert all(screen.file_label(r).startswith("On wiki") for r in screen.rows)
+            if status == "pixel_match":
+                assert "Same pixels" in screen.description(screen.rows[0])
+                assert "!" not in str(screen.info.content)
+            else:
+                assert "1 with different pixels" in str(screen.info.content)
+                assert screen.file_label(screen.rows[0]) == "On wiki !"
+                assert "will not be overwritten" in screen.description(screen.rows[0])
             assert "Pixels not checked" in screen.description(screen.rows[-1])
             assert (
                 screen.include.disabled and screen.toggle.disabled and screen.upload_button.disabled

@@ -205,7 +205,7 @@ class AssetReview(Screen):
         if state == "verified":
             return "Uploaded"
         if row.get("remote_sha1"):
-            return "On wiki"
+            return "On wiki !" if state == "pixel_mismatch" else "On wiki"
         return {"unmapped": "No source", "unavailable": "No preview"}.get(state, state.title())
 
     def can_include(self, row):
@@ -254,11 +254,20 @@ class AssetReview(Screen):
         self.upload_button.disabled = not self.marked
         existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
         eligible = sum(self.can_include(r) for r in self.rows)
-        self.info.update(
-            f"{existing:,} on wiki · {eligible:,} available to upload · {len(self.marked):,} marked for upload"
-            if eligible or not self.rows or existing != len(self.rows)
-            else "All files already on wiki · No upload needed"
-        )
+        mismatches = sum(r["status"] == "pixel_mismatch" for r in self.rows)
+        if not self.rows:
+            summary = (
+                "No image files identified. See source notes."
+                if self.notes
+                else "No artwork found."
+            )
+        elif existing == len(self.rows):
+            summary = "All files already on wiki · No upload needed"
+        else:
+            summary = f"{existing:,} on wiki · {eligible:,} available to upload · {len(self.marked):,} marked for upload"
+        if mismatches:
+            summary += f" · {mismatches:,} with different pixels (!)"
+        self.info.update(summary)
         self.preview()
 
     def on_button_pressed(self, event):
@@ -349,7 +358,9 @@ class AssetReview(Screen):
         )
         self.details.border_title = "Client artwork"
         if not row:
-            self.body.update(plain_text(self.notes or "No matching files."))
+            self.body.update(
+                plain_text(self.notes if self.notes and not self.rows else "No matching files.")
+            )
             return
         self.body.update(self.description(row))
         if row.get("sha256") and (

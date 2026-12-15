@@ -42,25 +42,26 @@ again and review the new diff.
 Start with a narrow scope. For gems, [check the build and readers](poe2-skill-rendering.md)
 before changing articles.
 
-In the [terminal browser](export.md#terminal-browser), use **F3** to choose a
-local PoE 2 build. Open **Wiki tools → Compare with wiki** and choose a
-[supported topic](export.md#export-a-whole-topic), such as **Gems**.
-Use **Advanced** for Lua modules or game tables. Press **F1** for help.
+In the [terminal browser](export.md#terminal-browser), choose a local PoE 2
+build under **Game data**. Type `wiki` on Home and press **Enter**. Choose a
+[supported topic](export.md#export-a-whole-topic), such as **Areas**, to start
+a comparison immediately. Choose **Advanced** for Lua modules or game tables.
 
-1. Check the selected source. **Live PoE2Wiki** reads current English pages
-   over the internet without a login. To work offline, choose **Offline copy**.
-   A copy (also called a snapshot) stores page text and revision numbers,
-   not game data. **Offline wiki copies** on Home lets you download pages or
-   import a [wiki audit file](#compare-against-a-saved-wiki) from another machine.
-   Copies live in `wiki-copies/` under the launch folder. Partial copies can
-   make existing pages look missing. `--offline` disables live reads and downloads.
-2. Review the settings with **↑↓** and **Enter**. Choose **Compare** at the bottom of the list.
-   No wiki edits are made. Each run saves its own reports under `releases/`
-   unless you change **Reports**. **F2** shows full paths.
-3. Open a category with **Enter**, type to find a title, then press **Enter**
-   to focus the list and **Enter** to read a difference. **←→** changes pages.
-   Review the full diff, not just the named fields. Check problems even if the
-   comparison finished. **F2** opens reports, including coverage and Lua drafts.
+- Check the source on the Wiki screen. **Live wiki** reads current English
+  pages over the internet. **Bot login** is optional for comparisons.
+  Choose **Offline wiki copies** to download pages or import a
+  [wiki audit file](#compare-against-a-saved-wiki). Copies contain page text
+  and revisions, not game data, and live in `wiki-copies/` under the launch
+  folder. Partial copies can make existing pages look missing. `--offline`
+  disables live reads and downloads.
+- To change defaults first, choose **Comparison settings** and the topic.
+  Select a source and options, then choose **Compare**. Each run saves its
+  reports under `releases/` unless you change **Reports**. No wiki edits
+  are made. **Details** shows full paths.
+- Successful comparisons open the changes directly. Type to filter titles;
+  **Enter** opens a difference. **←→** changes pages. Review the full diff,
+  not just the named fields. Check problems even if the comparison finished.
+  **More options** opens warnings and reports, including coverage and Lua drafts.
 
 ### Select and publish from the TUI
 
@@ -68,15 +69,14 @@ Gems, base items, modifiers, passives, areas and ascendancies share these
 controls. **Include new pages** proposes creations. **Scope** can limit the
 comparison to a saved review for the same topic and build.
 
-1. After a successful comparison, open **Suggested changes**. Use **Space**
-   to mark a change and **Ctrl+A** to toggle matching articles across all
-   filtered pages. Problems stay out of the selection.
-2. Press **Tab** to move to the actions. Choose **Publish marked** with
-   **Enter**. This saves the selection locally and shows the titles, edit
-   count and account. No separate save or edit limit is needed. To try just
-   one page, mark only that page.
-3. Check the titles and account. **Cancel** is selected by default. Choose
-   **Publish live edits** with **↓** and **Enter**, or **Esc** to go back.
+1. Press **Space** on each change to mark it. **More options → Mark all**
+   selects matching articles across all filtered pages. Filtering does not
+   unmark previously selected articles. Problems cannot be marked.
+2. Move **↓** past the last article or press **Tab** to reach the actions.
+   Choose **Publish marked** with **Enter**. Check the titles, edit count,
+   build and account. No separate save or edit limit is needed.
+3. **Cancel** is selected by default. Choose **Publish live edits** with
+   **↓** and **Enter**, or press **Esc** to return without saving a selection.
    If prompted, choose **Bot login** and sign in with edit rights (and page
    creation rights for new pages). A complete `PYPOE_BOT_USER` and
    `PYPOE_BOT_PASSWORD` pair takes precedence over the session login.
@@ -85,10 +85,14 @@ comparison to a saved review for the same topic and build.
    passives and ascendancies look up only the reviewed titles. Items and gems
    still require broader identity checks to detect duplicates and renames.
 
+After publication, **Esc** returns to the review. Verified saves are removed
+from the pending changes; unverified changes stay marked. Check the live pages
+and any errors before retrying.
+
 **Save marks locally** is optional. **Review history** on Home restores saved
-marks. Offline and reopened reviews cannot be published directly. To recheck
-one online, save the marks and choose **Compare these changes with live pages**.
-Review the new comparison before publishing.
+marks. Offline and reopened reviews cannot be published directly. With network
+access, choose **Resume review** to recheck selected changes live. Review the
+new comparison before publishing.
 
 For the same live comparison from the command line, run
 
@@ -226,16 +230,17 @@ again before resuming.
 
 ### Optional higher read limits
 
-Anonymous reads are the default. In a live comparison, open **Bot login**:
+Anonymous reads are the default. In **Wiki tools**, open **Bot login**:
 
 1. Choose **Create Bot Password in browser** to open [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
    For comparisons only, use basic and high-volume API access if available.
    Grant edit rights only if you intend to publish with this login.
 2. Enter `Account@Preview` and the generated Bot Password, not your account
-   password. Press **Enter** for this session only, or **Tab** to the actions
-   and choose **Sign in and save in OS keyring**.
-3. Next time, choose **Use saved login**. **Sign out** switches to anonymous
-   reads without deleting it. **Delete saved login and sign out** removes it.
+   password. Press **Enter** for this session only, or toggle **Remember login
+   in OS keyring** with **Space**, then choose **Sign in**.
+3. Next time, choose **Sign in** for the saved account. **Sign out** switches
+   to anonymous reads without deleting it. Choose **Manage saved login** and
+   confirm deletion to remove it.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 `--login-reader` to `release preview --live`. The TUI also accepts these

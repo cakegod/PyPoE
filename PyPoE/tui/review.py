@@ -19,7 +19,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, semantic_color
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
 from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
@@ -192,7 +192,7 @@ class ReviewScreen(Screen[None]):
     help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 3; }
+    ReviewScreen #batch { height: auto; max-height: 5; }
     ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
@@ -313,8 +313,9 @@ class ReviewScreen(Screen[None]):
             yield Static(plain_text(issue[0]), id="warning", markup=False)
         self.results = Matches(id="results", classes="inline-actions", markup=False)
         yield self.results
-        self.batch_actions = Matches(id="batch", classes="inline-actions", markup=False)
+        self.batch_actions = Matches(id="batch", classes="inline-actions commands", markup=False)
         self.batch_actions.display = False
+        self.batch_actions.border_title = "Actions · Tab"
         yield self.batch_actions
         self.search = Input(
             placeholder="Filter by title or status", id="query", select_on_focus=False
@@ -436,6 +437,7 @@ class ReviewScreen(Screen[None]):
                 "Leave review?" if back else "Quit PyPoE?",
                 "Discard unsaved changes to your review marks? Saved files are not changed.",
                 "Discard and leave" if back else "Discard and quit",
+                kind="delete",
             ),
             finish,
         )
@@ -695,7 +697,7 @@ class ReviewScreen(Screen[None]):
         actions = []
 
         def add(key: str, label: str) -> None:
-            actions.append(Option(navigation_label(key, label), id=key))
+            actions.append(Option(CommandLabel(key, label), id=key))
 
         if self.publication or (not self.remaining and not self.review.problems):
             add("back", "Back to review" if self.publication else "Done")
@@ -824,7 +826,9 @@ class ReviewScreen(Screen[None]):
 class Reports(ActionMenu):
     def __init__(self, paths: list[Path]):
         self.paths = paths
-        super().__init__("Reports", [(str(i), path.name, "") for i, path in enumerate(paths)])
+        super().__init__(
+            "Reports", [(str(i), path.name, "") for i, path in enumerate(paths)], kind="file"
+        )
 
     def choose(self, key: str) -> None:
         path = self.paths[int(key)]

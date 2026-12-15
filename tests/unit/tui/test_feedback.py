@@ -346,6 +346,9 @@ def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
             assert all(ord(icon(k)) < 0xE000 for k in ICONS)
             assert semantic_color("success") != semantic_color("run")
             assert semantic_color("error") != semantic_color("live")
+            assert semantic_color("publish") == semantic_color("warning")
+            assert semantic_color("delete") == semantic_color("error")
+            assert icon("retry") != icon("action")
             assert semantic_color("warning") == app.current_theme.warning
             for role in ["focus", "secondary", "error", "success", "warning", "new", "changed"]:
                 assert (luminance(semantic_color(role)) + 0.05) / (
@@ -468,6 +471,8 @@ def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
             await app.push_screen(dialog, decisions.append)
             await pilot.press("down")
             assert dialog.actions.highlighted == 1
+            assert "Enter Replace" in screen_text(app) and "Enter Choose" not in screen_text(app)
+            assert dialog.actions.region.y < 10
             await pilot.resize_terminal(102, 29)
             await pilot.press("down", "enter")
             assert not decisions

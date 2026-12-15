@@ -59,12 +59,18 @@ ICONS = {
     "run": ("\U000f040c", "▷"),
     "switch": ("\U000f0fe1", "↔"),
     "missing": ("\U000f0625", "?"),
+    "retry": ("\U000f0450", "↻"),
+    "external": ("\U000f03cc", "↗"),
+    "delete": ("\U000f01b4", "✕"),
     "action": ("\U000f0cdf", ">"),
 }
 
 # Rails are line art in the list padding, not icons in the label gutter.
 RAILS = {"focus": "▌", "selected": "┆"}
 ALIASES = {
+    "preview": "retry",
+    "show": "open",
+    "cancel": "back",
     "account": "reader",
     "issues": "warning",
     "warnings": "warning",

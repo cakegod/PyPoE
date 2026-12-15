@@ -14,7 +14,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.app import plain_text
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.session import ReaderLogin
@@ -65,6 +65,7 @@ class ReaderSetup(ModalScreen[bool]):
         self.password.border_title = "Bot Password · not your account password"
         yield self.password
         self.actions = Matches(id="actions", classes="inline-actions", markup=False)
+        self.actions.border_title = "Actions"
         yield self.actions
         self.status = StatusLine(id="status", markup=False)
         yield self.status
@@ -100,17 +101,20 @@ class ReaderSetup(ModalScreen[bool]):
                 rights.append("Create pages")
             self.status.show(plain_text(f"{current.user} · {' · '.join(rights)}"))
             options = [
-                Option("Done", id="back"),
-                Option("Switch account…", id="switch"),
-                Option("Sign out", id="anonymous"),
+                Option(CommandLabel("back", "Done"), id="back"),
+                Option(CommandLabel("switch", "Switch account…"), id="switch"),
+                Option(CommandLabel("back", "Sign out"), id="anonymous"),
             ]
         elif self.saved_user:
             self.status.show(plain_text(f"Saved account: {self.saved_user}"))
-            options = [Option("Sign in…", id="reuse"), Option("Use another account…", id="switch")]
+            options = [
+                Option(CommandLabel("live", "Sign in…"), id="reuse"),
+                Option(CommandLabel("switch", "Use another account…"), id="switch"),
+            ]
         else:
             self.show_form()
             return
-        options.append(Option("Manage saved login…", id="manage"))
+        options.append(Option(CommandLabel("settings", "Manage saved login…"), id="manage"))
         self.actions.set_options(options)
         self.actions.highlighted = 0
         self.actions.focus()
@@ -120,13 +124,24 @@ class ReaderSetup(ModalScreen[bool]):
     def show_form(self) -> None:
         self.user.display = self.password.display = True
         self.status.show("Use a generated Bot Password. Editing requires edit rights.")
-        options = [Option("Sign in…", id="session"), Option(self.remember_label(), id="remember")]
+        options = [
+            Option(CommandLabel("live", "Sign in…"), id="session"),
+            Option(self.remember_label(), id="remember"),
+        ]
         for role in ("BOT", "READ"):
             if user := os.getenv(f"PYPOE_{role}_USER"):
                 if os.getenv(f"PYPOE_{role}_PASSWORD"):
-                    options.append(Option(plain_text(f"Use {user} · PYPOE_{role}…"), id=role))
+                    options.append(
+                        Option(
+                            CommandLabel("reader", plain_text(f"Use {user} · PYPOE_{role}…")),
+                            id=role,
+                        )
+                    )
         options.extend(
-            [Option("Create Bot Password in browser…", id="create"), Option("Cancel", id="back")]
+            [
+                Option(CommandLabel("external", "Create Bot Password in browser…"), id="create"),
+                Option(CommandLabel("back", "Cancel"), id="back"),
+            ]
         )
         self.actions.set_options(options)
         self.actions.highlighted = 0
@@ -162,8 +177,12 @@ class ReaderSetup(ModalScreen[bool]):
         self.keys.update(self.SHORTCUTS if self.password.display else self.ACCOUNT_KEYS)
         self.update_keys()
 
-    def remember_label(self) -> str:
-        return ("[x]" if self.remember else "[ ]") + " Remember login in OS keyring"
+    def remember_label(self):
+        return navigation_label(
+            "on" if self.remember else "off",
+            "Remember login in OS keyring",
+            "  On" if self.remember else "  Off",
+        )
 
     def toggle_remember(self) -> None:
         self.remember = not self.remember
@@ -236,6 +255,7 @@ class ReaderSetup(ModalScreen[bool]):
                     "Delete saved login?",
                     plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
                     "Delete saved login and sign out",
+                    kind="delete",
                 ),
                 answer,
             )

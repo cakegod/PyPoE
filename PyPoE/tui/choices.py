@@ -12,7 +12,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import plain_text
-from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput, single_value
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 
@@ -119,7 +119,10 @@ class Choices(Screen):
         }.get(key, self.kind if key.isdigit() else key)
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
-        return navigation_label(self.choice_kind(key), plain_text(label))
+        kind = self.choice_kind(key)
+        if key in {"root", "download", "import", "live", "prepare", "recheck", "back", "start"}:
+            return CommandLabel(kind, plain_text(label))
+        return navigation_label(kind, plain_text(label))
 
     def render_choices(self, rows: list[tuple[str, str, str]], title: str = "") -> None:
         options = [
@@ -156,7 +159,7 @@ class Choices(Screen):
             return
         move = "↓ Results" if self.search.has_focus else "↑↓ Move"
         hint = "" if self.search.display else "  Type to filter"
-        self.row_actions.update("Enter Choose")
+        self.row_actions.update("Enter Open")
         self.keys.update(f"{move}{hint}  {back}  {GLOBAL_KEYS}")
 
     def refresh_choices(self) -> None:
@@ -227,7 +230,13 @@ class ActionMenu(Choices):
         self.initial = initial
 
     def refresh_choices(self) -> None:
-        self.render_choices(self.rows)
+        self.render_choices(self.rows, "Actions" if self.kind == "action" else "")
+
+    def choice_label(self, key: str, label: str) -> NavigationLabel:
+        if self.kind != "action":
+            return super().choice_label(key, label)
+        kind = "external" if key == "wiki" else self.choice_kind(key)
+        return CommandLabel(kind, plain_text(label))
 
     def choose(self, key: str) -> None:
         self.dismiss(key)

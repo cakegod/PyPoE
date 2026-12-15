@@ -231,9 +231,11 @@ Anonymous reads are the default. In a live comparison, open **Reader login**:
    Create a separate bot named `Preview` with basic and high-volume API access
    if available. No edit rights are needed.
 2. Enter `Account@Preview` and the generated Bot Password, not your account
-   password. Press **Enter** to verify. The comparison form shows the batch limit.
-3. The TUI remembers this login for the session only. In Reader login, press
-   **F6** to forget it and use anonymous reads, or **Esc** to cancel changes.
+   password. Press **Enter** to verify for this session only, or **F7** to verify
+   and save it in your OS keyring. The comparison form shows the batch limit.
+3. Next time, open **Reader login** and press **F5** to use the saved login.
+   **F6** switches to anonymous reads without deleting it. **F8** removes the
+   saved reader login and signs out. These controls do not affect publishing.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 `--login-reader` to `release preview --live`. The TUI also accepts these

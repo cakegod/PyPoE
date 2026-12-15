@@ -852,3 +852,50 @@ def test_failed_reader_session_returns_to_login_instead_of_review(editor):
             assert "--login-reader" not in form.request().argv
 
     asyncio.run(exercise())
+
+
+def test_reader_login_keyring_controls(editor, monkeypatch):
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+
+    app, _ = editor
+    app.session.offline = False
+    stored = {}
+    checks = []
+    monkeypatch.setattr(BotLogin, "save", lambda role, *pair: stored.update({role: pair}))
+    monkeypatch.setattr(BotLogin, "load", lambda role: stored.get(role))
+    monkeypatch.setattr(BotLogin, "forget", lambda role: stored.pop(role))
+
+    def check(user, password):
+        if password != "generated-test-password":  # noqa: S105
+            raise ValueError
+        checks.append(user)
+        return 500
+
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            form = await open_preview(app, pilot)
+            form.focus_setting("reader")
+            await pilot.press("enter")
+            setup = app.screen
+            setup.user.value = "Reader@Preview"
+            setup.password.value = "invalid"
+            await pilot.press("f7")
+            await app.workers.wait_for_complete()
+            assert not stored and not app.session.reader
+            setup.password.value = "generated-test-password"
+            await pilot.press("f7")
+            await app.workers.wait_for_complete()
+            assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
+            await pilot.press("enter", "f6")
+            assert not app.session.reader and stored
+            await pilot.press("enter", "f5")
+            await app.workers.wait_for_complete()
+            assert app.session.reader and checks == ["Reader@Preview"] * 2
+            await pilot.press("enter", "f8")
+            await app.workers.wait_for_complete()
+            assert not app.session.reader and not stored
+
+    asyncio.run(exercise())

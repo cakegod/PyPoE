@@ -189,6 +189,29 @@ class MarkableMatches(Matches):
 
     preview_on_click = False
 
+    def navigate(self, event: events.Key, actions: Matches) -> None:
+        """Use the same routes between the filter, results and actions in both reviews."""
+        if not actions.display:
+            return
+        if event.key == "tab" and self.search_field and self.search_field.has_focus:
+            actions.focus()
+        elif (
+            event.key == "down"
+            and self.has_focus
+            and (not self.option_count or self.highlighted == self.option_count - 1)
+        ):
+            actions.action_first()
+            actions.focus()
+        elif event.key == "up" and actions.has_focus and actions.highlighted == 0:
+            if self.option_count:
+                self.focus()
+            elif self.search_field and self.search_field.display:
+                self.search_field.focus()
+        else:
+            return
+        event.stop()
+        event.prevent_default()
+
     async def _on_click(self, event: events.Click) -> None:
         toggle = event.style.meta.get("toggle_mark")
         if not toggle and not self.preview_on_click:

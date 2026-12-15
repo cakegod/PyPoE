@@ -374,33 +374,7 @@ class ReviewScreen(Screen[None]):
         self.status.show(f"{summary} · {len(self.remaining):,} left", level)
 
     def on_key(self, event: events.Key) -> None:
-        if self.batch_actions.display:
-            if event.key == "tab" and self.search.has_focus:
-                self.batch_actions.focus()
-                event.stop()
-                event.prevent_default()
-                return
-            if (
-                event.key == "down"
-                and self.results.has_focus
-                and (
-                    not self.results.option_count
-                    or self.results.highlighted == self.results.option_count - 1
-                )
-            ):
-                self.batch_actions.highlighted = 0
-                self.batch_actions.focus()
-                event.stop()
-                return
-            if (
-                self.entries
-                and event.key == "up"
-                and self.batch_actions.has_focus
-                and self.batch_actions.highlighted == 0
-            ):
-                self.results.focus()
-                event.stop()
-                return
+        self.results.navigate(event, self.batch_actions)
 
     def action_search(self) -> None:
         self.search.display = True
@@ -714,7 +688,7 @@ class ReviewScreen(Screen[None]):
             add("files", "View reports")
         else:
             if hidden:
-                add("show", "Show all changes")
+                add("show", f"Show {count_text(hidden, 'hidden mark')}")
             elif self.chosen:
                 label = count_text(len(self.chosen), "article")
                 if self.can_publish:
@@ -806,14 +780,24 @@ class ReviewScreen(Screen[None]):
                 else f"Tab Actions  Esc Clear  {GLOBAL_KEYS}"
             )
         elif self.batch_actions.has_focus:
-            self.row_actions.update("Enter Choose")
-            self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
+            option = self.batch_actions.highlighted_option
+            self.row_actions.update(
+                "Enter Toggle" if option and option.id == "bundles" else "Enter Choose"
+            )
+            previous = (
+                "  Shift+Tab Results"
+                if self.entries
+                else "  Shift+Tab Filter"
+                if self.search.display
+                else ""
+            )
+            self.keys.update(f"↑↓ Move{previous}  {back}  {GLOBAL_KEYS}")
         else:
             if self.selectable and entry and entry.selectable:
                 actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")
+            self.keys.update(f"↑↓ Move  Tab Actions  / Filter{page}  {back}  {GLOBAL_KEYS}")
 
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork

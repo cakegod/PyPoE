@@ -599,6 +599,7 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
                 form.titles.value = "Do not check this page"
                 await pilot.press("shift+tab", "down")
                 assert "Enter Toggle" in str(form.hint.content)
+                assert any("Enter Toggle" in line.text for line in form._compositor.render_strips())
                 await pilot.press("down", "enter")
                 assert isinstance(app.screen, LocalPath)
             app.focused.value = f'"{folder / "plan.json"}"'
@@ -606,5 +607,35 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
             assert isinstance(app.screen, AssetReview) and app.screen.folder == folder
             api.snapshots.assert_not_called()
             api.file_states.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_artwork_filter_navigation_matches_article_review(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.review import Pages
+
+    app, _ = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            await pilot.press("down", "space", "slash", "escape")
+            assert app.screen is screen and not screen.search.display
+            await pilot.press(*"key", "enter")
+            assert isinstance(app.screen, Pages) and "Key.png" in app.screen.data
+            await pilot.press("escape", "escape")
+            assert screen.current["name"] == "Orb.png" and screen.matches.has_focus
+            await pilot.press(*"nothing", "enter")
+            assert screen.search.has_focus and not screen.current
+            assert "Tab Actions" in str(screen.keys.content)
+            assert any("0 of 3 files" in line.text for line in screen._compositor.render_strips())
+            await pilot.press("tab")
+            assert screen.actions.has_focus and screen.actions.highlighted_option.id == "show"
+            assert screen.actions.highlighted_option.prompt.label == "Show 1 hidden mark"
+            await pilot.press("enter")
+            assert not screen.search.display and screen.matches.has_focus
+            assert screen.current["name"] == "Orb.png"
 
     asyncio.run(exercise())

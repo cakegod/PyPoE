@@ -23,7 +23,7 @@ from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, Matches
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.assets import file_name
@@ -90,7 +90,6 @@ class AssetReview(Screen):
         ("down", "browse", "Browse"),
     ]
     DEFAULT_CSS = """
-    AssetReview #matches { width: 45%; height: 1fr; border: round $primary; }
     AssetReview #details { width: 1fr; border: round $primary; padding: 0 1; }
     AssetReview #image { width: auto; height: auto; }
     AssetReview #info { max-height: 2; }
@@ -131,6 +130,7 @@ class AssetReview(Screen):
         self.marked = set()
         self.verified = set()
         self.filtered = []
+        self.before_search = None
         self.sequence = 0
 
     def compose(self) -> ComposeResult:
@@ -158,6 +158,7 @@ class AssetReview(Screen):
         self.search = Input(
             placeholder="Filter filename, article or status", id="query", select_on_focus=False
         )
+        self.search.display = False
         self.matches.search_field = self.search
         yield self.search
         self.status = StatusLine(id="status", markup=False)
@@ -216,6 +217,11 @@ class AssetReview(Screen):
     def filter(self):
         terms = self.search.value.casefold().split()
         selected = self.matches.highlighted_option
+        target = selected.id if selected else None
+        if terms:
+            self.before_search = self.before_search or target
+        elif self.before_search:
+            target, self.before_search = self.before_search, None
         self.filtered = []
         options = []
         for row in self.rows:
@@ -236,8 +242,9 @@ class AssetReview(Screen):
                 prompt.stylize(Style(meta={"toggle_mark": True}), 0, len(mark))
             options.append(Option(prompt, id=name))
             self.filtered.append(row)
+        self.matches.can_focus = bool(options)
         self.matches.set_options(options)
-        self.matches.restore(selected.id if selected else None)
+        self.matches.restore(target)
         self.matches.border_title = (
             f"{len(options):,} of {len(self.rows):,} files · {len(self.marked):,} marked"
         )
@@ -281,7 +288,7 @@ class AssetReview(Screen):
         if self.bulk_label:
             actions.append(Option(CommandLabel("toggle", self.bulk_label), id="toggle"))
         if self.hidden:
-            label = f"Show {len(self.hidden):,} hidden marks"
+            label = f"Show {count_text(len(self.hidden), 'hidden mark')}"
             actions.append(Option(CommandLabel("show", label), id="show"))
         elif self.marked:
             label = f"Review upload ({len(self.marked):,})…"
@@ -298,10 +305,12 @@ class AssetReview(Screen):
     def update_keys(self):
         if self.actions.has_focus:
             self.hint.update("Enter Choose")
-            move = "↑↓ Move  Shift+Tab Files"
+            move = "↑↓ Move  Shift+Tab Results" if self.current else "↑↓ Move  Shift+Tab Filter"
         elif self.search.has_focus:
-            self.hint.update("Enter Browse files")
-            move = "↓ Files"
+            self.hint.update("Enter File details" if self.current else "")
+            move = "↓ Results" if self.current else ""
+            if self.actions.display:
+                move += "  Tab Actions"
         else:
             row = self.current
             hint = "Enter File details" if row else ""
@@ -319,31 +328,34 @@ class AssetReview(Screen):
                 else:
                     hint = f"Space {verb} file  " + hint
             self.hint.update(hint)
-            move = "↑↓ Move  Tab " + ("Actions" if self.actions.display else "Filter")
-        back = "Clear" if self.search.value else "Back"
-        self.keys.update(f"{move}  Esc {back}  F1 Help")
+            move = "↑↓ Move" if row else ""
+            if self.actions.display:
+                move += "  Tab Actions"
+            if row:
+                move += "  / Filter"
+        back = "Clear" if self.search.display else "Back"
+        self.keys.update(f"{move}  Esc {back}  {GLOBAL_KEYS}")
 
     def on_key(self, event: events.Key):
-        if (
-            event.key == "down"
-            and self.matches.has_focus
-            and self.actions.display
-            and self.matches.highlighted == self.matches.option_count - 1
-        ):
-            self.actions.highlighted = 0
-            self.actions.focus()
-            event.stop()
-        elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
-            self.matches.focus()
-            event.stop()
+        self.matches.navigate(event, self.actions)
 
-    def on_input_changed(self):
-        self.filter()
+    def on_input_changed(self, event):
+        if event.value == self.search.value:
+            self.filter()
 
-    def on_input_submitted(self):
-        self.matches.focus()
+    def on_input_submitted(self, event):
+        if event.value == self.search.value and self.current:
+            self.action_browse()
+            self.matches.action_select()
 
     def action_browse(self):
+        if self.current:
+            self.matches.focus()
+
+    def clear_filter(self):
+        self.search.display = False
+        self.search.value = ""
+        self.filter()
         self.matches.focus()
 
     @property
@@ -478,7 +490,7 @@ class AssetReview(Screen):
             self.app.push_screen(Pages("Artwork details", details))
 
     def action_mark(self):
-        if self.matches.has_focus:
+        if self.matches.has_focus and self.matches.reveal_highlight():
             self.toggle_current()
 
     def toggle_current(self):
@@ -533,9 +545,10 @@ class AssetReview(Screen):
         if self.app.write_task or not self.is_active:
             return
         if self.hidden:
-            self.search.value = ""
-            self.filter()
-            self.matches.focus()
+            self.before_search = next(
+                row["name"] for row in self.rows if row["name"] in self.hidden
+            )
+            self.clear_filter()
             self.status.show("Filter cleared. Review all marked files before uploading.")
             return
         names = sorted(self.marked)
@@ -607,9 +620,8 @@ class AssetReview(Screen):
     def action_back(self):
         if self.app.write_task:
             return
-        if self.search.value:
-            self.search.value = ""
-            self.matches.focus()
+        if self.search.display:
+            self.clear_filter()
         elif self.unsaved_marks:
             self.app.push_screen(
                 DiscardMarks(self.unsaved_marks),

@@ -6,12 +6,12 @@ import asyncio
 from pathlib import Path
 
 from textual import events
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePublication
-from PyPoE.tui.app import Matches, Runner, plain_text, save_result
+from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import (
@@ -22,7 +22,7 @@ from PyPoE.tui.chrome import (
     navigation_label,
     topic_kind,
 )
-from PyPoE.tui.controls import Confirm
+from PyPoE.tui.controls import Confirm, Matches, TerminalApp
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
@@ -96,14 +96,10 @@ class Destinations(Matches):
         )
 
 
-class Shell(App[None]):
-    ENABLE_COMMAND_PALETTE = False
+class Shell(TerminalApp):
     AUTO_FOCUS = "#home"
     BINDINGS = [("f1", "context_help", "Help")]
     CSS = SHELL_CSS
-
-    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
-    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
 
     def __init__(
         self,
@@ -161,6 +157,7 @@ class Shell(App[None]):
             select_on_focus=False,
             max_length=512,
         )
+        self.home.search_field = self.search
         self.search.border_title = "Search"
         yield self.search
         self.keys = KeyBar(id="keys")
@@ -192,7 +189,7 @@ class Shell(App[None]):
         )
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        if event.input is self.search:
+        if event.input is self.search and event.value == self.search.value:
             self.filter_home()
 
     def on_key(self, event: events.Key) -> None:
@@ -205,20 +202,6 @@ class Shell(App[None]):
             self.search.value = ""
             self.home.focus()
             event.stop()
-
-    async def on_event(self, event: events.Event) -> None:
-        # Route the very first character to the input before dispatch. With
-        # buffered terminal input, waiting for it to bubble from the list
-        # can send the trailing Enter to a stale destination instead.
-        if (
-            isinstance(event, events.Key)
-            and not event.is_forwarded
-            and event.is_printable
-            and event.character not in (None, " ")
-            and isinstance(self.focused, Destinations)
-        ):
-            self.screen.set_focus(self.search)
-        await super().on_event(event)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.search and self.screen is self.home.screen:

@@ -113,8 +113,6 @@ class WikiCopies(Choices):
             super().action_back()
 
     def choose(self, key: str) -> None:
-        self.search.value = ""
-        self.search.display = False
         if key == "import":
             self.app.push_screen(
                 LocalPath(
@@ -150,7 +148,7 @@ class WikiCopies(Choices):
     def start(self, path: Path | None) -> None:
         if self.app.write_task or (path is None and self.app.session.offline):
             return
-        self.actions.disabled = True
+        self.actions.disabled = self.search.disabled = True
         self.status.remove_class("error")
         self.keys.update("Esc Stop  No wiki edits")
         self.app.write_task = asyncio.create_task(self.capture(path))
@@ -170,10 +168,18 @@ class WikiCopies(Choices):
                     ("wiki", "audit", *source, "--output-dir", str(folder)), durable=True
                 )
             self.scan()
-            if result.returncode or folder / "pages.jsonl.gz" not in self.files.values():
+            saved = next(
+                (key for key, path in self.files.items() if path == folder / "pages.jsonl.gz"), None
+            )
+            if result.returncode or saved is None:
                 raise ValueError(
                     _literal(result.stderr) or "No pages saved. Check the source and try again."
                 )
+            if self.search.display:
+                self.search.value = ""
+                self.search.display = False
+                self.refresh_choices()
+            self.actions.restore(saved)
             self.status.show("Copy saved. Choose it to use for comparisons.", "success")
         except asyncio.CancelledError:
             self.status.show(
@@ -183,10 +189,9 @@ class WikiCopies(Choices):
             self.problem(str(exc) or "Could not save this copy.")
         finally:
             self.app.write_task = None
-            self.actions.disabled = False
-            self.refresh_choices()
+            self.actions.disabled = self.search.disabled = False
             self.actions.focus()
-            self.keys.update("Enter Use copy  F1 Help  Esc Back")
+            self.update_keys()
 
 
 class History(Choices):
@@ -268,8 +273,10 @@ class History(Choices):
                 return
             self.root = path
             self.search.value = ""
+            self.search.display = False
             self.status.show(plain_text(f"Browsing {path}"))
             self.scan()
+            self.actions.action_first()
 
     def choose(self, key: str) -> None:
         if key == "root":

@@ -1,14 +1,103 @@
-"""Small menus, with a consistent, non-filterable confirmation step."""
+"""Shared list navigation, search routing and cancel-first confirmations."""
 
-from textual.app import ComposeResult
+from rich.segment import Segment
+from rich.style import Style
+from textual import events
+from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Static
+from textual.strip import Strip
+from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.feedback import KeyBar
-from PyPoE.tui.task_browser import Matches
+from PyPoE.tui.icons import icon
+
+
+class Matches(OptionList):
+    """Keep the current option in view when the pane changes size."""
+
+    search_field: Input | None = None
+
+    def _step(self, direction: int) -> None:
+        # Never wrap from a safe default to the last (possibly destructive) row.
+        if self.highlighted is None:
+            self.action_first()
+            return
+        index = self.highlighted + direction
+        while 0 <= index < self.option_count:
+            if not self.get_option_at_index(index).disabled:
+                self.highlighted = index
+                return
+            index += direction
+
+    def action_cursor_up(self) -> None:
+        self._step(-1)
+
+    def action_cursor_down(self) -> None:
+        self._step(1)
+
+    def render_line(self, y: int) -> Strip:
+        line = super().render_line(y)
+        # Textual maps wrapped option lines to (index, offset). Replace just
+        # the leading padding cell, keeping the prompt and mouse metadata intact.
+        row = y + self.scroll_offset.y
+        if (
+            self.highlighted is not None
+            and row < len(self._lines)
+            and self._lines[row] == (self.highlighted, 0)
+            and line.cell_length
+        ):
+            first = next(iter(line))
+            if first.text.startswith(" "):
+                cursor = icon("focus" if self.has_focus else "selected")
+                style = (first.style or Style()) + Style(
+                    color=self.app.current_theme.accent
+                    if self.has_focus
+                    else self.app.current_theme.secondary,
+                    bold=False,
+                )
+                return Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
+        return line
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.scroll_to_highlight)
+
+    def action_select(self) -> None:
+        # The mouse wheel can scroll away from the highlight. Reveal it first.
+        previous = self.scroll_offset
+        self.scroll_to_highlight()
+        if self.scroll_offset == previous and self.scrollable_content_region:
+            super().action_select()
+
+    def restore(self, key: str | None) -> None:
+        self.highlighted = next(
+            (i for i, option in enumerate(self.options) if option.id == key),
+            0 if self.option_count else None,
+        )
+        self.call_after_refresh(self.scroll_to_highlight)
+
+
+class TerminalApp(App[None]):
+    ENABLE_COMMAND_PALETTE = False
+    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
+    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
+
+    async def on_event(self, event: events.Event) -> None:
+        # Route input before Textual queues it on the list. With buffered keys,
+        # waiting for the first character to bubble can lose spaces or select
+        # the previous row when the final Enter is already in the queue.
+        typing = isinstance(event, events.Key) and event.is_printable and event.character != " "
+        if (typing or isinstance(event, events.Paste)) and not event.is_forwarded:
+            row = self.focused
+            field = row.search_field if isinstance(row, Matches) and not row.disabled else None
+            if field and not field.disabled:
+                field.display = True
+                self.screen.set_focus(field, scroll_visible=False)
+                if isinstance(event, events.Key) and event.key == "slash":
+                    return
+        await super().on_event(event)
 
 
 class Confirmation(Matches):

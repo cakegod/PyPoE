@@ -3,19 +3,16 @@
 from collections.abc import Set
 from dataclasses import dataclass
 
-from rich.segment import Segment
-from rich.style import Style
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.strip import Strip
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import RESOURCE_COLORS, navigation_label
+from PyPoE.tui.controls import Matches
 from PyPoE.tui.feedback import KeyBar
-from PyPoE.tui.icons import icon
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
 
 
@@ -76,67 +73,6 @@ def _reason(mode: Mode) -> str:
     return "No view in this session."
 
 
-class Matches(OptionList):
-    """Keep the current option in view when the pane changes size."""
-
-    def _step(self, direction: int) -> None:
-        # Never wrap from a safe default to the last (possibly destructive) row.
-        if self.highlighted is None:
-            self.action_first()
-            return
-        index = self.highlighted + direction
-        while 0 <= index < self.option_count:
-            if not self.get_option_at_index(index).disabled:
-                self.highlighted = index
-                return
-            index += direction
-
-    def action_cursor_up(self) -> None:
-        self._step(-1)
-
-    def action_cursor_down(self) -> None:
-        self._step(1)
-
-    def render_line(self, y: int) -> Strip:
-        line = super().render_line(y)
-        # Textual maps wrapped option lines to (index, offset). Replace just
-        # the leading padding cell, keeping the prompt and mouse metadata intact.
-        row = y + self.scroll_offset.y
-        if (
-            self.highlighted is not None
-            and row < len(self._lines)
-            and self._lines[row] == (self.highlighted, 0)
-            and line.cell_length
-        ):
-            first = next(iter(line))
-            if first.text.startswith(" "):
-                cursor = icon("focus" if self.has_focus else "selected")
-                style = (first.style or Style()) + Style(
-                    color=self.app.current_theme.accent
-                    if self.has_focus
-                    else self.app.current_theme.secondary,
-                    bold=False,
-                )
-                return Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
-        return line
-
-    def on_resize(self) -> None:
-        self.call_after_refresh(self.scroll_to_highlight)
-
-    def action_select(self) -> None:
-        # The mouse wheel can scroll away from the highlight. Reveal it first.
-        previous = self.scroll_offset
-        self.scroll_to_highlight()
-        if self.scroll_offset == previous and self.scrollable_content_region:
-            super().action_select()
-
-
-class _Choices(Matches):
-    def restore(self, key: str | None) -> None:
-        self.highlighted = next((i for i, option in enumerate(self.options) if option.id == key), 0)
-        self.call_after_refresh(self.scroll_to_highlight)
-
-
 class TaskBrowser(ModalScreen[TaskChoice | None]):
     """Show every task. Only registered local views can be requested, never run."""
 
@@ -184,11 +120,13 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self._state.query,
             placeholder="Filter by name or command",
             max_length=128,
+            select_on_focus=False,
             id="task-filter",
         )
         self.search.border_title = "Search"
         with Horizontal(id="reference"):
-            self.rows = _Choices(id="task-list", markup=False)
+            self.rows = Matches(id="task-list", markup=False)
+            self.rows.search_field = self.search
             yield self.rows
             with Vertical(id="task-details") as self.details:
                 self.label = Static(id="task-label", markup=False)
@@ -197,7 +135,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
                 yield self.summary
                 self.help_line = Static(id="task-help", markup=False)
                 yield self.help_line
-                self.modes = _Choices(id="task-modes", markup=False)
+                self.modes = Matches(id="task-modes", markup=False)
                 yield self.modes
                 self.note = Static(id="task-note", markup=False)
                 yield self.note
@@ -340,17 +278,6 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
     def action_browse(self) -> None:
         if self.search.has_focus and self._tasks and not self._in_modes:
             self.rows.focus()
-
-    def on_key(self, event: events.Key) -> None:
-        if (
-            self.rows.has_focus
-            and event.is_printable
-            and event.character
-            and event.character != "/"
-        ):
-            self.action_filter()
-            self.search.insert_text_at_cursor(event.character)
-            event.stop()
 
     def action_filter(self) -> None:
         self._in_modes = False

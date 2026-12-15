@@ -17,10 +17,10 @@ from PyPoE.cli import contract
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES
-from PyPoE.tui.app import Matches, Readout, _literal, plain_text
+from PyPoE.tui.app import Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Confirmation
+from PyPoE.tui.controls import Confirm, Confirmation, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup
@@ -259,9 +259,13 @@ class Manage(ModalScreen[None]):
 
                     self.app.push_screen(WikiUpdates("compare"))
                 elif action == "language":
-                    rows = [(lang, lang, "") for lang in LANGUAGES]
+                    rows = [
+                        (lang, lang + (" · Current" if lang == source.language else ""), "")
+                        for lang in LANGUAGES
+                    ]
                     self.app.push_screen(
-                        ActionMenu("Language", rows, kind="language"), self.set_language
+                        ActionMenu("Language", rows, kind="language", initial=source.language),
+                        self.set_language,
                     )
                 elif action == "cards":
                     self.session.load_cards = not self.session.load_cards

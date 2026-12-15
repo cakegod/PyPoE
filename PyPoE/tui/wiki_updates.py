@@ -14,10 +14,10 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import Matches, _literal, plain_text
+from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
-from PyPoE.tui.controls import Confirm
+from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import run_cli, stop_progress
@@ -182,12 +182,7 @@ class WikiUpdates(Choices):
         if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
-            current = self.actions.highlighted_option
             self.refresh_choices()
-            if current:
-                self.actions.highlighted = next(
-                    (i for i, row in enumerate(self.actions.options) if row.id == current.id), 0
-                )
 
     def choose(self, key: str) -> None:
         if key == "history":

@@ -11,10 +11,10 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import Matches, _literal, plain_text
+from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirmation
+from PyPoE.tui.controls import Confirmation, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.session import PublisherLogin

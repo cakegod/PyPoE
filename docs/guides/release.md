@@ -44,6 +44,43 @@ preview again to publish: older previews did not check for incomplete drafts.
 
 ## Check and upload artwork
 
+### Terminal UI
+
+Open **Wiki → Check artwork**. Enter page titles separated by `|`, a local
+`.wiki` file, a directory of `.wiki` files, a saved unheld JSONL draft batch,
+or a JSON mapping as described below. Select the matching PoE 2 build first.
+**Ctrl+R** confirms a live read and creates a new local preview folder;
+**Ctrl+O** opens an existing folder, including offline. In an article review,
+**Ctrl+G** checks the proposed text of marked articles in the current results,
+or the highlighted change if nothing is marked. The item and gem browsers
+also offer **Check artwork** in their action menus.
+
+Browse the client PNGs with the arrow keys. **Enter** shows file details,
+source notes and hashes. **Space** marks a missing file. **Ctrl+A** marks or
+clears eligible unambiguous matches, not every file in the folder. **Ctrl+U**
+lists the complete marked set for confirmation, including filtered-out marks.
+The active wiki account must have upload permission. Uploading never edits
+articles, replaces existing files or approves an article review.
+
+### Shared files
+
+- One filename referenced by multiple pages has one row with all known
+  owners in this check. Conflicting client sources for that filename block it.
+- Filter for `shared` to find shared references and byte-identical PNGs.
+  When several missing names have the same PNG, choose **one** with Space.
+  Bulk marking skips those aliases; the CLI also rejects a duplicate batch.
+  **Reuse** indicates a matching file already seen in the review or verified
+  after uploading. Before uploading, both interfaces check for the same SHA-1
+  elsewhere on the wiki, even outside the review. An exact match under another
+  name stops the upload. A different encoding may have a different hash.
+- Review the article links separately. For example, Morukoa, Rathmire and
+  Sanguar Vault Keys render the same client icon in build `1.0.0.4.3`. If
+  `File:Morukoa Vault Key inventory icon.png` is the chosen file, the other
+  **Item** templates can point to it with `|inventory_icon = Morukoa Vault Key`.
+  Use the stem only. Do not copy this item-specific syntax to unrelated templates.
+
+### Command line
+
 To check files while reviewing a base item, add `--assets-dir` to the item
 preview. An unchanged article can still be missing its icon:
 

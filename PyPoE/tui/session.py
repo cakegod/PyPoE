@@ -230,6 +230,7 @@ class Session:
     def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
         self.path = path
         self.offline = offline
+        self.artwork_download = False
         self.wiki_copy: Path | None = None
         self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
         self._reader: ReaderLogin | None = None
@@ -319,6 +320,7 @@ class Session:
         if not isinstance(saved, dict):
             saved = {}
         if not switching:
+            self.artwork_download = saved.get("artwork_bundles") == "download"
             style = saved.get("icons")
             self.icons = style if isinstance(style, str) and style in ICON_STYLES else "nerd"
             self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
@@ -396,6 +398,21 @@ class Session:
         finally:
             if not switching:
                 self._saved = self.preferences()
+
+    @property
+    def artwork_bundle_label(self) -> str:
+        return "Download missing from PoE 2 CDN" if self.artwork_download else "Local only"
+
+    def toggle_artwork_bundles(self) -> None:
+        """Remember this switch without committing unrelated, unsaved session changes."""
+        profile = Settings()
+        profile.load(self.path)
+        section = profile.document.setdefault("Terminal", {})
+        if not isinstance(section, dict):
+            raise ValueError("Expected a [Terminal] section in settings.")
+        section["artwork_bundles"] = "local" if self.artwork_download else "download"
+        profile.save()
+        self.artwork_download = not self.artwork_download
 
     def persist(self, *, appearance_only: bool = False, repair_language: bool = False) -> None:
         profile = Settings()

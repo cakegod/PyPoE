@@ -54,7 +54,12 @@ missing artwork or a published card. To default to text, switch off
 **Settings → Load cards** and choose **Save changes**.
 Use `pypoe --offline tui` to disable live operations entirely.
 
-To check a patch, select a PoE 2 build and choose **Wiki → Areas** (or type
+To [save local drafts](docs/guides/export.md#export-a-whole-topic), choose
+**Wiki → Save local drafts** and pick a topic. You can also type `draft gems`
+on Home. Check the build, language and new folder, then press **Enter**.
+The export runs offline.
+
+To check a patch, select a PoE 2 build and choose **Wiki → Compare pages → Areas** (or type
 `areas` on Home). Confirm the live comparison, or select a saved source first
 under **Wiki → Offline copies**. Comparing saves a local report without editing
 pages. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).

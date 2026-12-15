@@ -163,8 +163,8 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 ### Export a whole topic
 
 Use **Game data** to choose a local build. Open **Wiki → Save local drafts**
-and choose a topic. For modules and game tables use **Advanced**. You can
-also type a search like `draft passive` in Wiki. Check the build and
+and choose a topic. Type `draft passive` or `export packs` on Home or in
+Wiki to go straight to an export. Check the build and
 language. **Details** shows full paths. Select **Format** and press **Enter**
 to switch formats where available.
 
@@ -184,7 +184,7 @@ The browser shows where it saved the files and any errors. For gems and
 game tables, press **Enter** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
-To [compare against the wiki](release.md#review-a-release), select the topic directly in **Wiki**.
+To [compare against the wiki](release.md#review-a-release), choose **Wiki → Compare pages**, then a topic.
 Use **Settings → Wiki preferences** to adjust article matching, new-page
 proposals and the report location. **Apply for session** does not start a
 comparison. Choose **Wiki → Offline copies** for local comparisons, or
@@ -294,7 +294,7 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   and `absent` for schema tables missing from this client. For a readable table,
   `unindexed` maps duplicate keys to zero-based row numbers. The empty key
   lists rows without an ID. Use `row=` with the same build to inspect those rows.
-- In **Wiki → Advanced**, select a named Lua module or **Save game tables** from
+- Under **Wiki → Save local drafts**, choose **Lua modules** or **Game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.
   The PoE 1 base item action passes `--exclude-gems`.

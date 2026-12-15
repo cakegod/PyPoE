@@ -88,3 +88,10 @@ The original color assertion also failed in a monochrome terminal.
   pages and 42 review notes. The table run had 1,837 proposed pages, 11
   errors and 21 review notes. The scope of the game cache and the wiki
   snapshot matters. These are fixture results, not live wiki statistics.
+- On the original 34×10 Wiki screen, two of ten rows were visible and both
+  started comparisons. All four actions now fit. At 48×14 all eight PoE 2
+  draft topics fit, including modules and tables. From Wiki the first draft
+  takes two Enters instead of six Downs and two Enters. An unfiltered
+  comparison now needs Down and Enter to choose **Compare pages** first.
+  Typing a topic still jumps to it. PoE 1 lists its three local exports
+  directly. Both menus were exercised at 34×10, 48×14 and 80×24.

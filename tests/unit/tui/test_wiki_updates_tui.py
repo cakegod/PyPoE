@@ -425,7 +425,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
 @pytest.mark.parametrize(
     ("game", "search", "label", "action", "operand"),
     [
-        (2, "export gemtags", "Save Lua module: gemtags", ("module", "export"), "gemtags"),
+        (2, "export gemtags", "Save Lua module · Gem tags", ("module", "export"), "gemtags"),
         (2, "export game tables", "Save game tables", ("table", "catalog"), None),
         (1, "export base items", "Save base items", ("item", "export"), None),
         (1, "export modifiers", "Save modifiers", ("mod", "export"), None),
@@ -549,7 +549,7 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
         async with app.run_test(size=(48, 14)) as pilot:
             await pilot.press(*"wiki", "enter")
             menu = app.screen
-            assert menu.actions.option_count == 10
+            assert [o.id for o in menu.actions.options] == ["draft", "compare", "history", "copies"]
             for term, key in [
                 ("draft", "draft"),
                 ("review", "history"),
@@ -558,7 +558,7 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
                 await pilot.press(*term)
                 assert menu.actions.highlighted_option.id == key
                 await pilot.press("escape")
-            await pilot.press("enter")
+            await pilot.press("down", "enter", "enter")
             form = app.screen
             assert form.status.region.bottom <= 14 and "Game data" in str(form.status.content)
             assert not isinstance(form, Manage)
@@ -1141,5 +1141,31 @@ def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):
             assert not screen.results.display and screen.batch_actions.has_focus
             await pilot.press("enter")
             assert app.screen is not screen
+
+    asyncio.run(exercise())
+
+
+def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
+    from PyPoE.tui.wiki_updates import TOPICS, WikiTask
+
+    app, calls = editor
+
+    async def exercise():
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press("down", "enter")
+            wiki = app.screen
+            visible = "\n".join(line.text for line in wiki._compositor.render_strips())
+            for label in ("Save local drafts", "Compare pages", "Review history", "Offline copies"):
+                assert label in visible
+            await pilot.press("enter")
+            topics = app.screen
+            assert [o.id for o in topics.actions.options] == [f"draft:{key}" for key in TOPICS]
+            await pilot.press("end", "up", "enter", *"monster pack", "enter")
+            assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
+            await pilot.press("escape", "escape", "escape")
+            assert app.screen is topics and topics.actions.highlighted_option.id == "draft:module"
+            await pilot.press("escape", "escape", *"export packs", "enter")
+            assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
+            assert not calls
 
     asyncio.run(exercise())

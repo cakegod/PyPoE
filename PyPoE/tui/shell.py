@@ -19,8 +19,8 @@ from PyPoE.tui.chrome import (
     POE_THEME,
     SHELL_CSS,
     HeaderLine,
+    destination_kind,
     navigation_label,
-    topic_kind,
 )
 from PyPoE.tui.controls import Confirm, Matches, TerminalApp
 from PyPoE.tui.feedback import KeyBar, StatusLine
@@ -33,14 +33,14 @@ from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import WikiUpdates, topic_tasks
+from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, topic_tasks
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
     "wiki": (
         "Wiki",
-        "Compare and update articles",
-        "tools compare draft export differences update outdated",
+        "Drafts and comparisons",
+        "tools",
     ),
     "data": (
         "Game data",
@@ -52,7 +52,7 @@ HOME = {
 }
 
 
-def destinations(session: Session) -> list[tuple[str, str, str]]:
+def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]]:
     rows = [(key, title, terms) for key, (title, _, terms) in HOME.items()]
     rows.extend((key, title, "") for key, title in RESOURCES.items())
     rows.extend(
@@ -67,14 +67,9 @@ def destinations(session: Session) -> list[tuple[str, str, str]]:
     if not session.offline:
         rows.append(("setting:account", "Wiki account", "bot login credentials sign in settings"))
     if session.source.game == 2:
-        rows.extend(
-            [
-                ("setting:wiki", "Wiki preferences", "settings matching"),
-                ("history", "Review history", "saved reviews batches"),
-                ("copies", "Offline copies", "wiki download snapshot import audit"),
-            ]
-        )
-    rows.extend(topic_tasks(session.source.game))
+        rows.append(("setting:wiki", "Wiki preferences", "settings matching"))
+        rows.extend(WORKFLOWS)
+    rows.extend(topic_tasks(session.source.game, query))
     return rows
 
 
@@ -98,10 +93,9 @@ class Destinations(Matches):
         options = []
         session = self.app.session
         if query:
-            for key, label, aliases in destinations(session):
+            for key, label, aliases in destinations(session, query):
                 if matches_query(query, label, aliases):
-                    group, _, target = key.partition(":")
-                    kind = topic_kind(target) if group in ("compare", "draft") else target or key
+                    kind = destination_kind(key)
                     options.append(Option(navigation_label(kind, label), id=key))
             options.append(Option(navigation_label("all", "Search resources"), id="all"))
             selected = current.id if query == self.query and current else None
@@ -328,7 +322,10 @@ class Shell(TerminalApp):
             self.notify("Select local PoE 2 data first.")
             self.push_screen(Manage(), self.managed)
             return
-        if key == "wiki" or key.startswith(("compare:", "draft:")):
+        if key in ("draft", "compare"):
+            self.push_screen(WikiUpdates(key))
+            return
+        if key == "wiki" or key.startswith(("compare:", "draft:", "module:")):
             wiki = WikiUpdates()
             self.push_screen(wiki)
             if key != "wiki":

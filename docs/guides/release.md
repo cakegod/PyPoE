@@ -43,9 +43,9 @@ Start with a narrow scope. For gems, [check the build and readers](poe2-skill-re
 before changing articles.
 
 In the [terminal browser](export.md#terminal-browser), choose a local PoE 2
-build under **Game data**. Type `wiki` on Home and press **Enter**. Choose a
-[supported topic](export.md#export-a-whole-topic), such as **Areas**. For Lua modules
-or game tables choose **Advanced**. You can also type a topic on Home.
+build under **Game data**. Choose **Wiki → Compare pages** and pick a
+[supported topic](export.md#export-a-whole-topic), such as **Areas** or
+**Lua modules**. You can also type `compare areas` on Home.
 
 - **Live wiki** asks before reading English pages from PoE2Wiki. Check the topic,
   build and account, then choose **Compare**. Reading can be anonymous. No pages

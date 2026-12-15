@@ -69,6 +69,13 @@ def topic_kind(topic: str) -> str:
     return "table" if topic == "data" else topic
 
 
+def destination_kind(key: str) -> str:
+    group, _, name = key.partition(":")
+    if group == "setting":
+        return name
+    return topic_kind(name) if name and group in ("compare", "draft") else group
+
+
 def semantic_color(key: str) -> str:
     """Reserve success and failure for outcomes, not proposed actions."""
     app = active_app.get(None)

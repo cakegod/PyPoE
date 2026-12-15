@@ -69,6 +69,7 @@ class Manage(ModalScreen[None]):
         yield self.actions
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
+        self.confirmation.details = self.summary
         yield self.confirmation
         self.field = Input(select_on_focus=True)
         self.field.display = False
@@ -324,7 +325,7 @@ class Manage(ModalScreen[None]):
         self.confirmation.offer("Download build")
         self.summary.scroll_home(animate=False)
         self.message.show("May replace damaged files. Not started.", "warning")
-        self.keys.update(Confirmation.HINT + "  Tab Details")
+        self.keys.update(Confirmation.HINT)
 
     def action_download(self) -> None:
         if self.mode != "confirm" or self.session.offline or not self.is_active:

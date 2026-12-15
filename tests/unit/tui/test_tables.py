@@ -270,6 +270,10 @@ def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, t
             assert "French" in app.export_screenshot() and "JSON" in app.export_screenshot()
             assert str(source) in str(dialog.text.content) and TABLE in str(dialog.text.content)
             await pilot.resize_terminal(40, 12)
+            await pilot.press("pagedown")
+            await pilot.wait_for_scheduled_animations()
+            assert dialog.confirmation.highlighted_option.id == "cancel"
+            assert dialog.messages.scroll_y > 0
             await pilot.press("tab", "end")
             await pilot.wait_for_scheduled_animations()
             assert "Changes" in app.export_screenshot()

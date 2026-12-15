@@ -138,7 +138,8 @@ class Session:
         self.reader: ReaderLogin | None = None
         self.reports = Path("releases").absolute()
         self.source = Source()
-        self.warning = ""
+        self.source_warning = ""
+        self.language_warning = ""
         self.names: dict[tuple[Source, str], list[str]] = {}
         self.recent: list[str] = []
         self.theme = "wraeclast"
@@ -147,6 +148,10 @@ class Session:
         self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
+
+    @property
+    def warning(self) -> str:
+        return "\n".join(filter(None, (self.language_warning, self.source_warning)))
 
     def preferences(self) -> dict[str, object]:
         source = self.source
@@ -190,38 +195,65 @@ class Session:
         self.source = Source(
             game, root, detected.value if detected else None, self.source.language, selected
         )
-        self.warning = ""
+        self.source_warning = ""
 
-    def discover(self, game: int | None = None) -> None:
+    def discover(
+        self, game: int | None = None, *, folder: str | None = None, language: str | None = None
+    ) -> None:
         """Keep the CLI's priorities. Never silently replace an explicit broken path."""
-        switching = game is not None
+        switching = game is not None and folder is None
+        config = Settings()
+        self.source_warning = ""
         try:
-            config = Settings()
             config.load(self.path)
-            saved = config.document.get("Terminal", {})
-            if not isinstance(saved, dict):
-                saved = {}
-            if not switching:
-                self.load_cards = str(saved.get("load_cards", "on")).lower() not in {
-                    "off",
-                    "false",
-                    "0",
-                }
-                self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
-                self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
-            game = game or (1 if saved.get("game") == "1" else 2)
-            language = (
-                self.source.language
-                if switching
-                else validate("language", saved.get("language") or config.get("language"))
-            )
-            self.source = Source(game, language=language)
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.source_warning = str(exc)
+            if folder is None:
+                return
+        saved = config.document.get("Terminal", {})
+        if not isinstance(saved, dict):
+            saved = {}
+        if not switching:
+            self.load_cards = str(saved.get("load_cards", "on")).lower() not in {
+                "off",
+                "false",
+                "0",
+            }
+            self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
+            self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
             self.recent = (
                 self.recent
                 or [
                     k for k in str(saved.get("recent", "")).split() if k in RESOURCES or k == "all"
                 ][:3]
             )
+            self.language_warning = ""
+            if language is None:
+                try:
+                    language = validate(
+                        "language", saved.get("language", config.option.get("language", "English"))
+                    )
+                except ValueError:
+                    self.language_warning = (
+                        "Invalid saved language. Using English. Choose Language in Settings."
+                    )
+                    language = "English"
+        game = game or (1 if saved.get("game") == "1" else 2)
+        self.source = Source(game, language=language or self.source.language)
+        if folder is not None:
+            # Command-line locations must never silently fall back to a saved source.
+            from dataclasses import replace
+
+            from PyPoE.cli.commands.tables import table_language
+
+            warning = self.source_warning
+            self.select(folder)
+            self.source_warning = warning
+            actual = table_language(self.source.directory(), game, self.source.language)
+            self.source = replace(self.source, language=actual)
+            self._saved = self.preferences()
+            return
+        try:
             key = f"folder{game}"
             if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and saved.get(key):
                 self.select(str(saved[key]), str(saved.get(f"build{game}", "")) or None)
@@ -241,18 +273,18 @@ class Session:
                     None,
                 )
                 if not root:
-                    self.warning = (
+                    self.source_warning = (
                         "No game data found. Open Game data to add a folder or download a build."
                     )
                     return
             self.select(str(root))
         except (ValueError, RuntimeError, OSError) as exc:
-            self.warning = str(exc)
+            self.source_warning = str(exc)
         finally:
             if not switching:
                 self._saved = self.preferences()
 
-    def persist(self, *, appearance_only: bool = False) -> None:
+    def persist(self, *, appearance_only: bool = False, repair_language: bool = False) -> None:
         profile = Settings()
         profile.load(self.path)
         source = self.source
@@ -264,17 +296,21 @@ class Session:
             section["recent"] = " ".join(self.recent)
             section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
             section[f"build{source.game}"] = source.build or ""
-        section["language"] = source.language
-        section["icons"] = self.icons
-        section["load_cards"] = "on" if self.load_cards else "off"
-        section["theme"] = self.theme
+        current = self.preferences()
+        changed = self.changed_preferences()
+        appearance = {
+            "language": source.language,
+            "icons": self.icons,
+            "load_cards": "on" if self.load_cards else "off",
+            "theme": self.theme,
+        }
+        for key, value in appearance.items():
+            if key in changed or (key == "language" and repair_language) or not appearance_only:
+                section[key] = value
         profile.save()
+        if "language" in changed or repair_language or not appearance_only:
+            self.language_warning = ""
         if appearance_only:
-            self._saved.update(
-                language=source.language,
-                theme=self.theme,
-                icons=self.icons,
-                load_cards=self.load_cards,
-            )
+            self._saved.update({key: current[key] for key in appearance})
         else:
-            self._saved = self.preferences()
+            self._saved = current

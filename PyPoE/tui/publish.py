@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
@@ -15,7 +16,7 @@ from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine, usable
-from PyPoE.tui.review import Pages, ReviewScreen, count_text
+from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
@@ -181,16 +182,13 @@ class SavedReview(Choices):
     kind = "success"
     help_text = "Saving a review never edits the wiki. Only a fresh live comparison can proceed to a separate publishing confirmation."
 
-    def __init__(
-        self,
-        selection: SavedSelection,
-        changes: list[Decision],
-        build: str,
-    ):
+    def __init__(self, selection: SavedSelection, owner: ReviewScreen):
         super().__init__()
         self.selection = selection
-        self.changes = changes
-        self.build = build
+        self.owner = owner
+
+    def on_mount(self) -> None:
+        self.reader = SelectionReader(self.actions, self.status)
 
     def refresh_choices(self) -> None:
         self.info.update(f"Saved {count_text(self.selection.count, 'change')}. No wiki edits.")
@@ -201,4 +199,24 @@ class SavedReview(Choices):
         if key == "back":
             self.dismiss()
         elif key == "file":
-            self.app.push_screen(Pages(str(self.selection.path), self.selection.path))
+            self.reader.open(
+                "Opening saved review…",
+                self.read_file,
+                lambda data: self.app.push_screen(Pages(self.selection.path.name, data)),
+                self.invalid_file,
+            )
+
+    def invalid_file(self, error: str) -> None:
+        self.owner.saved = None
+        self.owner.original_marks = frozenset()
+        self.owner.status.show("File changed. Save again.", "warning")
+        self.problem(error)
+
+    def read_file(self) -> str:
+        # Page the exact bytes that passed validation, never reopen a replacement.
+        path = self.selection.path
+        if not path.is_symlink() and path.is_file():
+            data = path.read_bytes()
+            if sha256(data).hexdigest() == self.selection.digest:
+                return data.decode("utf-8")
+        raise ValueError("Saved review changed. Save it again.")

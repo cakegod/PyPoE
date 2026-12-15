@@ -51,7 +51,11 @@ class BotLogin(StrEnum):
                 raise ValueError
             return pair[0], pair[1]
 
-    def forget(self) -> None:
+    def forget(self, *, expected: tuple[str, str] | None = None) -> bool:
+        """Check the reviewed pair immediately before deletion. Keyrings lack atomic compare-and-delete."""
         with _vault() as vault:
-            if vault.get_password(self.value, "login") is not None:
-                vault.delete_password(self.value, "login")
+            raw = vault.get_password(self.value, "login")
+            if raw is None or (expected is not None and json.loads(raw) != list(expected)):
+                return False
+            vault.delete_password(self.value, "login")
+            return True

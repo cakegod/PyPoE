@@ -173,6 +173,8 @@ class Review:
 
     def restore(self, path: Path) -> tuple[set[Decision], str]:
         """Restore only byte-identical rows of this comparison, never live authorization."""
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Saved review is missing or is a link. Save your marks again.")
         digest = sha256()
         hashes = []
         with path.open("rb") as stream:

@@ -122,6 +122,43 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     assert evidence.missing == {"Trigger": {2}}
 
 
+def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(monkeypatch):
+    base = stat_set("Base", "Command")
+    pulse = stat_set("Pulse", "Pulse")
+    command = Row(Id="Command", StatSet=base, AdditionalStatSets=[])
+    active = Row(StatDescription="pulse.csd", DisplayedName="Pulse", ActiveSkillTypes=[])
+    action = Row(Id="Action", ActiveSkill=active, StatSet=pulse, AdditionalStatSets=[])
+
+    def row(n):
+        return Row(
+            GemLevel=n,
+            FloatStats=[{"Id": "power"}],
+            BaseResolvedValues=[10 * n],
+            AdditionalStats=[],
+            AdditionalStatsValues=[],
+            SpellCritChance=0,
+            AttackCritChance=0,
+        )
+
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    index = {pulse: [row(3), row(1)]}
+    monkeypatch.setattr(source, "_index_for", lambda *_: index)
+    tf = translations('description\n 1 power\n 1\n # "Power {0}"\n')
+    monkeypatch.setattr(source, "tc", {"pulse.csd": tf}, raising=False)
+
+    def render():
+        evidence = skills.SectionEvidence()
+        sections = source._stat_sections(
+            command, {}, tf, [row(1)], "Command", commands={command: action}, evidence=evidence
+        )
+        return sections[-1][1], evidence.missing
+
+    assert render() == ("Power (10-30)", {"Pulse": {2}})
+    index[pulse] = [row(8), row(21)]
+    assert render() == ("Power 80", {})
+
+
 def test_quality_renders_restricted_and_unrestricted_text_from_zero():
     tf = translations(
         'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'

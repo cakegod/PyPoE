@@ -1,18 +1,55 @@
 """Shared list navigation, search routing and cancel-first confirmations."""
 
+from collections import deque
+
 from rich.segment import Segment
 from rich.style import Style
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
-from textual.screen import ModalScreen
+from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, usable
+from PyPoE.tui.feedback import KeyBar, StatusLine, usable
 from PyPoE.tui.icons import icon
+
+
+def single_value(value: str) -> str:
+    """Accept surrounding shell quotes without interpreting shell syntax."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+class SingleInput(Input):
+    """Reject multi-line pastes instead of submitting their first or previous value."""
+
+    rejected: str | None = None
+
+    def on_paste(self, event: events.Paste) -> None:
+        event.prevent_default()
+        event.stop()
+        self.paste_value(event.text)
+
+    def action_paste(self) -> None:
+        self.paste_value(self.app.clipboard)
+
+    def paste_value(self, text: str) -> None:
+        lines = text.splitlines()
+        if len(lines) != 1 or not lines[0].strip():
+            self.rejected = self.value
+            self.screen.query_one("#status", StatusLine).show("Paste one value at a time.", "error")
+            return
+        self.rejected = None
+        self.replace(lines[0], *self.selection)
+
+    async def action_submit(self) -> None:
+        if self.value != self.rejected:
+            await super().action_submit()
 
 
 class Document(VerticalScroll):
@@ -101,6 +138,36 @@ class TerminalApp(App[None]):
     HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
     VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
 
+    def __init__(self) -> None:
+        super().__init__()
+        self._keys: deque[events.Key | events.Paste] = deque()
+        self._editing: Screen | None = None
+
+    async def _flush_keys(self, screen: Screen) -> None:
+        # A filter change travels through the input and back to the screen.
+        # Let that round trip finish before navigation or submission. Never
+        # replay buffered commands into a newly opened prompt.
+        if screen is not self._editing:
+            return
+        if screen is not self.screen or not usable(self.size):
+            self._keys.clear()
+        if not self._keys:
+            self._editing = None
+            return
+        while self._keys:
+            next_event = self._keys.popleft()
+            await self._route(next_event)
+            if not isinstance(next_event, events.Key) or not next_event.is_printable:
+                break
+            if self._keys and not (
+                isinstance(self._keys[0], events.Key) and self._keys[0].is_printable
+            ):
+                break
+        if self._keys:
+            self.call_after_refresh(self._flush_keys, screen)
+        else:
+            self._editing = None
+
     async def on_event(self, event: events.Event) -> None:
         if isinstance(event, events.Resize):
             small = not usable(event.size)
@@ -115,6 +182,22 @@ class TerminalApp(App[None]):
             if not isinstance(event, events.Key) or event.key not in {"escape", "ctrl+q"}:
                 return
 
+        if isinstance(event, (events.Key, events.Paste)) and not event.is_forwarded:
+            if self._editing is self.screen:
+                self._keys.append(event)
+                return
+            self._keys.clear()
+            self._editing = None
+            if isinstance(self.focused, Input) or (
+                isinstance(self.focused, Matches)
+                and self.focused.search_field
+                and (isinstance(event, events.Paste) or event.is_printable)
+            ):
+                self._editing = self.screen
+                self.call_after_refresh(self._flush_keys, self.screen)
+        await self._route(event)
+
+    async def _route(self, event: events.Event) -> None:
         # Route input before Textual queues it on the list. With buffered keys,
         # waiting for the first character to bubble can lose spaces or select
         # the previous row when the final Enter is already in the queue.
@@ -127,6 +210,20 @@ class TerminalApp(App[None]):
                 self.screen.set_focus(field, scroll_visible=False)
                 if isinstance(event, events.Key) and event.key == "slash":
                     return
+        if (
+            isinstance(event, events.Key)
+            and not event.is_forwarded
+            and isinstance(self.focused, Input)
+        ):
+            # Editing bindings normally bubble back via App while typed characters
+            # act immediately. Resolve both in order, even in a single packet.
+            if event.is_printable:
+                await self.focused._on_key(event)
+                return
+            if event.key != "enter":
+                for binding in self.focused._bindings.key_to_bindings.get(event.key, ()):
+                    if await self.run_action(binding.action, self.focused):
+                        return
         await super().on_event(event)
 
 

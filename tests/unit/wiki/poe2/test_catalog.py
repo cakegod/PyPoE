@@ -7,7 +7,7 @@ import pytest
 
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import Field, TableSpec
-from PyPoE.wiki.poe2.catalog import Catalog, literal, read_manifest
+from PyPoE.wiki.poe2.catalog import Catalog, literal, read_manifest, referenced_shards
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -121,3 +121,14 @@ def test_lua_literals_are_data_and_large_ids_are_exact():
     assert literal({'quote"': "\\x"}) == '{["quote\\""]="\\\\x"}'
     with pytest.raises(ValueError, match="Unrepresentable"):
         literal(float("nan"))
+
+
+def test_generated_directory_lists_every_physical_dependency(tmp_path):
+    catalog = Catalog(tmp_path, "1.0", 1600)
+    root = catalog.add("Records", records())
+    data = catalog.shards[root.digest].read_text()
+    assert referenced_shards(data, root.count) == catalog.shards.keys() - {root.digest}
+    with pytest.raises(ValueError, match="catalog"):
+        referenced_shards(data, root.count + 1)
+    with pytest.raises(ValueError, match="directory"):
+        referenced_shards(data.replace('["keyParts"]', '["other"]'), root.count)

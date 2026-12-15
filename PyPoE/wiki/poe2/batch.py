@@ -14,7 +14,7 @@ import traceback
 from collections.abc import Generator, Iterable, Sequence, Set
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 try:
@@ -23,6 +23,7 @@ except ImportError:  # Windows
     resource = None
 
 from PyPoE.support import diagnostics
+from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
@@ -57,12 +58,17 @@ class PageFiles:
         self.manifest = stack.enter_context((directory / "pages.jsonl").open("w", encoding="utf-8"))
         self.digest = _capture.get() or PageDigest()
 
-    def write(self, title: str, body: bytes) -> None:
-        frame = encode_page(title, body)
-        safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title).strip(" .")
+    def write(self, title: str | None, body: bytes, row: PageResult) -> None:
+        # Empty stream titles designate local drafts, never wiki destinations.
+        frame = encode_page(title or "", body)
+        safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title or row.draft_name or "").strip(" .")
         name = f"{self.digest.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
         (self.directory / name).write_bytes(body)
         entry = {"title": title, "file": name, "text_bytes": len(body)}
+        if title is None:
+            entry["draft_name"] = row.draft_name
+        if row.hold:
+            entry["review"] = row.hold
         self.manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
         self.stream.write(frame)
         self.digest.update(frame)
@@ -76,6 +82,13 @@ class PageCounts:
     updated: int = 0
     blocked: int = 0
     failures: int = 0
+    local_drafts: int = 0
+    held: int = 0
+    skipped: int = 0
+
+    @property
+    def gaps(self) -> bool:
+        return bool(self.failures or self.blocked or self.held or self.skipped or self.local_drafts)
 
     def add(self, other: PageCounts) -> None:
         self.pages += other.pages
@@ -83,6 +96,9 @@ class PageCounts:
         self.updated += other.updated
         self.blocked += other.blocked
         self.failures += other.failures
+        self.local_drafts += other.local_drafts
+        self.held += other.held
+        self.skipped += other.skipped
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,7 +179,10 @@ class AllCommandHandler:
         fail_fast: bool = False,
         files: PageFiles | None = None,
     ) -> PageCounts:
-        counts = PageCounts()
+        counts = PageCounts(
+            skipped=len(getattr(result, "skipped", ())),
+            failures=len(getattr(result, "failures", ())),
+        )
         capture = _capture.get()
         for row in result:
             try:
@@ -174,13 +193,20 @@ class AllCommandHandler:
                 if fail_fast:
                     break
                 continue
-            for candidate in row.candidates:
+            if not row.candidates and not row.draft_name:
+                counts.skipped += 1
+                continue
+            for candidate in row.candidates or (None,):
+                title = candidate.title if candidate else None
                 if files:
-                    files.write(candidate.title, text.encode())
+                    files.write(title, text.encode(), row)
                 elif capture:
-                    capture.update(encode_page(candidate.title, text.encode()))
+                    capture.update(encode_page(title or "", text.encode()))
                 counts.pages += 1
-                if candidate.blocked:
+                counts.held += int(bool(row.hold))
+                if candidate is None:
+                    counts.local_drafts += 1
+                elif candidate.blocked:
                     counts.blocked += 1
                 elif titles is not None:
                     if self._title_key(candidate.title) in titles:
@@ -201,7 +227,7 @@ class AllCommandHandler:
         files: PageFiles | None,
         sampler: MemorySampler | None,
     ) -> str | None:
-        source, args = job.open(data)
+        source, args = job.open(data, exclude_gems=job.name == "items")
         if sampler:
             print(f"INIT {job.name} {sampler.current:.1f} MB", file=sys.stderr, flush=True)
         try:
@@ -304,8 +330,25 @@ class AllCommandHandler:
         else:
             peak = 0.0
         failed = any(row.counts.failures for row in results)
+        results.extend(
+            BuilderReport(job.name, PageCounts(), 0, "stopped after failure")
+            for job in self.jobs[len(results) :]
+        )
         self._print_summary(results, total_time, peak, titles is not None)
+        exclusions = ["skill gems"] if any(job.name == "items" for job in self.jobs) else []
+        report = {
+            "execution_complete": not failed,
+            "coverage_complete": not exclusions
+            and not any(r.not_run or r.counts.gaps for r in results),
+            "excluded": exclusions,
+            "jobs": [asdict(r) for r in results],
+        }
+        if not report["coverage_complete"]:
+            print("Coverage incomplete. Check skipped, held, local-only and excluded records.")
         if files:
+            # Finalize only after the manifest and stream have closed successfully.
+            with atomic_output(files.directory / "report.json") as path:
+                path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             status = "INCOMPLETE" if failed else "WROTE"
             digest = files.digest
             print(
@@ -344,6 +387,11 @@ class AllCommandHandler:
         else:
             print("Peak memory: not available on this platform")
         for row in results:
+            if row.counts.gaps:
+                counts = row.counts
+                print(
+                    f"{row.name}: {counts.local_drafts} local only, {counts.held} held, {counts.skipped} skipped"
+                )
             if row.not_run:
                 print("Not run: %s (%s)" % (row.name, row.not_run))
         print(

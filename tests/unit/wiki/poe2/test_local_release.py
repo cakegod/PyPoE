@@ -185,7 +185,9 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     assert "AlternatePassiveSkills" in drafts("passive", success=False)
 
 
-def test_area_exports_keep_the_area_pin_and_ignore_quest_text(tables, drafts, preview):
+def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
+    tables, drafts, preview, exporter_cli, tmp_path
+):
     boss = {"Id": "Boss"}
     common = {"Name": "Gates", "Act": 2, "AreaLevel": 20, "MaxLevel": 100, "Connections": []}
     tables["WorldAreas.dat"] = tables.add(
@@ -200,6 +202,20 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(tables, drafts, pr
         {"WorldAreasKeys": [east, west], "FlavourText": "An area"},
     ]
     tables["EndgameMaps.datc64"] = [{"WorldArea": west, "FlavourText": "Contradiction"}]
+    result = exporter_cli(
+        "area",
+        "export",
+        "--id",
+        "East",
+        "--id",
+        "Old",
+        "--data-dir",
+        tmp_path,
+        "--patch",
+        BUILD,
+        "--quiet",
+    )
+    assert result.returncode == 1 and not result.stdout and "Old" in result.stderr
     files = drafts("area")
     assert set(files) == {"area_East.txt", "area_West - review.txt"}
     text = files["area_East.txt"]

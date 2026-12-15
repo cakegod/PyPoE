@@ -3,7 +3,6 @@
 import os
 import posixpath
 import re
-import traceback
 from dataclasses import dataclass, field
 from functools import cached_property
 
@@ -188,12 +187,33 @@ class SectionEvidence:
 
     text: dict[str, str] = field(default_factory=dict)
     missing: dict[str, set[int]] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+
+    def check_progression(self, stats, timing):
+        # A standalone skill has no experience table. Only check through
+        # its last evidenced level in the wiki's playable window.
+        known = (stats.keys() | timing.keys()) & set(range(1, 21))
+        expected = set(range(1, max(known, default=0) + 1))
+        for kind, gaps in (
+            ("primary", expected - stats.keys()),
+            ("effect", known - timing.keys()),
+        ):
+            if gaps:
+                levels = ", ".join(map(str, sorted(gaps)))
+                self.warnings.append(f"Missing {kind} level{'s' if len(gaps) > 1 else ''} {levels}")
 
     def check(self, owner, rows, expected):
         # A constant-only set need not have per-level rows. Once it scales,
         # a missing row is not evidence that the stat really fell to zero.
         if rows and not hidden_stat_set(owner) and (gaps := set(expected) - rows.keys()):
             self.missing.setdefault(game_id(owner), set()).update(gaps)
+
+    def standalone_hold(self) -> str:
+        secondary = [
+            f"Missing secondary levels ({owner}): {', '.join(map(str, sorted(levels)))}"
+            for owner, levels in self.missing.items()
+        ]
+        return "; ".join(self.warnings + secondary)
 
 
 class SkillParserShared(parser.BaseParser):
@@ -228,6 +248,9 @@ class SkillParserShared(parser.BaseParser):
         evidence=None,
     ):
         def warn(message: str) -> None:
+            if evidence is not None and not gem_item:
+                evidence.warnings.append(message)
+                return
             diagnostics = getattr(parsed_args, "skill_diagnostics", None)
             if diagnostics is not None:
                 diagnostics[message] += 1
@@ -274,6 +297,8 @@ class SkillParserShared(parser.BaseParser):
         )
         if not levels and not gem_item:
             raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
+        if evidence is not None and not gem_item:
+            evidence.check_progression(set_levels, effect_levels)
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -897,6 +922,10 @@ class SkillParserShared(parser.BaseParser):
                         continue
                     if gem_levels[0] in keys:
                         keys = [key for key in keys if key >= gem_levels[0]]
+                    if evidence is not None:
+                        # A minion action can have its own fixed level. Only
+                        # infer missing keys between its visible endpoints.
+                        evidence.check(owner, axis, range(keys[0], keys[-1] + 1))
                     rows = [axis[key] for key in keys]
                     lead = []
                     if not number:
@@ -949,38 +978,52 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         table.ensure_index("ActiveSkill")
         index = table.index["ActiveSkill"]
         return unique_effects(
-            effect for skill in active_skills if skill["DisplayedName"] for effect in index[skill]
+            effect
+            for skill in active_skills
+            if skill["DisplayedName"]
+            for effect in index.get(skill, ())
         )
 
     def export(self, parsed_args, skills):
         self._image_init(parsed_args=parsed_args)
         console("Found %s skills, parsing..." % len(skills))
         pages = ExporterResult()
-        if not skills:
-            return pages
-        gem_effects = self._index_for("GemEffects.dat64", "GrantedEffect")
+        names = set(getattr(parsed_args, "name", None) or ())
+        ids = set(getattr(parsed_args, "id", None) or ())
+        exact = bool(names or ids)
+        gem_effects = self._index_for("GemEffects.dat64", "GrantedEffect") if skills else {}
         for skill in skills:
-            if skill in gem_effects:
-                console(
-                    f'Skipping gem effect "{game_id(skill)}"; use gem export for its infobox',
-                    msg=Msg.warning,
-                )
-                continue
-            data = {}
+            key = "GrantedEffects"
             try:
-                self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args)
-            except Exception:
-                console(
-                    f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error
-                )
-                console(traceback.format_exc(), msg=Msg.error)
-                continue
-
-            if "skill_id" in data:
+                skill_id = game_id(skill)
+                if not skill_id.strip():
+                    raise ValueError(f"Missing skill ID at row {skill.rowid}")
+                key = skill_id
+                if skill in gem_effects:
+                    pages.skipped.append((key, "Gem effect; use pypoe gem export NAME"))
+                    continue
+                data = {}
+                evidence = SectionEvidence()
+                self._skill(skill, data, parsed_args, evidence=evidence)
+                if data.get("skill_id") != key:
+                    raise ValueError("Missing or incorrect skill_id")
                 pages.add_template(
                     WikiCondition(data, parsed_args),
-                    title="Skill:" + self._format_wiki_title(data["skill_id"]),
-                    out_file=f"skill_{data['skill_id']}.txt",
+                    title="Skill:" + self._format_wiki_title(key),
+                    out_file=f"skill_{key}.txt",
+                    hold=evidence.standalone_hold(),
                 )
-
+                names.discard(data.get("active_skill_name"))
+                ids.discard(key)
+            except Exception as exc:
+                if exact:
+                    raise ValueError(
+                        f"Cannot export {key}: {exc}. Refusing a partial export."
+                    ) from exc
+                pages.failures.append((key, f"{type(exc).__name__}: {exc}"))
+        # One name can resolve to both a standalone effect and a gem. Only
+        # reject a name if no standalone draft satisfied that request.
+        if missing := names | ids:
+            hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""
+            raise ValueError(f"No standalone skill for {', '.join(sorted(missing))}.{hint}")
         return pages

@@ -2,7 +2,6 @@
 
 import argparse
 import sys
-from dataclasses import replace
 from importlib.util import find_spec
 
 from PyPoE.cli.arguments import nonblank
@@ -34,7 +33,7 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
         help="Preview local DAT rows or save a new JSON file",
         description=(
             "Search bundled schema names, then preview a table from the directory you supply. "
-            "No saved settings, installation discovery or downloads. Not all tables may be present. "
+            "Saved display and language preferences apply; no installation discovery or downloads. Not all tables may be present. "
             "Esc returns to Home."
         ),
         epilog=f"Example from the checkout:\n{example}",
@@ -50,9 +49,8 @@ def add_tui(commands: argparse._SubParsersAction) -> None:
     table.add_argument(
         "--language",
         type=_display_value,
-        default="English",
         metavar="NAME",
-        help="Table language (default: %(default)s)",
+        help="Table language (default: saved language or English)",
     )
     table.set_defaults(func=launch)
 
@@ -96,16 +94,8 @@ def launch(args: argparse.Namespace) -> int:
 
     session = None
     if tables:
-        from PyPoE.cli.commands.tables import table_language
-        from PyPoE.tui.session import Source
-
         session = Session(args.config, offline=args.offline)
-        session.source = Source(game=args.game)
-        session.select(args.data_dir)
-        root = session.source.directory()
-        language = table_language(root, args.game, args.language)
-
-        session.source = replace(session.source, language=language)
+        session.discover(args.game, folder=args.data_dir, language=args.language)
     app = Shell(
         config_path=args.config,
         offline=args.offline,

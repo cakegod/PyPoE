@@ -13,7 +13,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
-from PyPoE.tui.controls import Matches
+from PyPoE.tui.controls import Matches, SingleInput, single_value
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
@@ -33,6 +33,7 @@ def matches_query(query: str, label: str, aliases: str) -> bool:
 class LocalPath(ModalScreen[Path | None]):
     BINDINGS = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"
+    DEFAULT_CSS = "LocalPath.compact #info { max-height: 2; }"
 
     def __init__(self, label: str, hint: str, value: str = "", *, new_folder: bool = False):
         super().__init__()
@@ -42,7 +43,7 @@ class LocalPath(ModalScreen[Path | None]):
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.label, "edit")
         yield Static(self.hint, id="info", markup=False)
-        yield Input(self.value, placeholder=self.label)
+        yield SingleInput(self.value, placeholder=self.label)
         self.status = StatusLine(id="status", markup=False, classes="error")
         yield self.status
         yield KeyBar("Enter Use path   Esc Cancel", id="keys")
@@ -50,9 +51,7 @@ class LocalPath(ModalScreen[Path | None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         try:
-            value = event.value.strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-                value = value[1:-1]
+            value = single_value(event.value)
             path = contract.local_path(value, self.label.lower())
             if self.new_folder:
                 if path.exists() or path.is_symlink():

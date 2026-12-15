@@ -7,6 +7,7 @@ import hashlib
 import io
 import re
 import shlex
+import unicodedata
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -31,7 +32,7 @@ from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
-from PyPoE.tui.save import SaveNew, SaveSpec
+from PyPoE.tui.save import SaveNew, SaveSpec, review_warning
 from PyPoE.tui.session import RESOURCES, Source
 from PyPoE.tui.tables import Table, _decode
 
@@ -45,13 +46,19 @@ def _label(kind: str, label: str, width: int, _icons: str):
     return Content.assemble(row.badge, " ", row.text).truncate(max(1, width), ellipsis=True)
 
 
+def _fold(value: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", value.casefold()) if not unicodedata.combining(c)
+    )
+
+
 class SearchOption(Option):
     """Reuse the search index and option across queries. Style only visible rows."""
 
     def __init__(self, entry: tuple[str, str], mixed: bool):
         self.entry = entry
         kind, name = entry
-        self.folded = name.casefold()
+        self.folded = _fold(name)
         self.compact = re.sub(r"[\W_]", "", self.folded)
         label = plain_text(name.replace("\\", "\\\\"))
         super().__init__(SearchRow(kind, f"{RESOURCES[kind]} · {label}" if mixed else label))
@@ -166,6 +173,7 @@ class Browser(Screen[None]):
         self.table: Table | None = None
         self.row = 0
         self.draft = ""
+        self.review_warning = ""
         self.diagnostics = ""
         self.failures: list[str] = []
         self.sequence = 0
@@ -299,8 +307,7 @@ class Browser(Screen[None]):
                     cache[key] = names
                 if kind == "unique":
                     self.aliases = [
-                        (alias.casefold(), target)
-                        for alias, target in self.app.session.aliases.items()
+                        (_fold(alias), target) for alias, target in self.app.session.aliases.items()
                     ]
                 entries = [(kind, n) for n in cache[key]]
             except (ValueError, RuntimeError, OSError) as exc:
@@ -353,7 +360,14 @@ class Browser(Screen[None]):
                     seen.add(entry)
                     found.append(entry)
         if found:
-            found.sort(key=lambda e: self.rows[e].folded != needle)
+
+            def rank(entry):
+                name = self.rows[entry].folded
+                return name != needle and not (
+                    entry[0] == "table" and name.removesuffix(".dat") == needle
+                )
+
+            found.sort(key=rank)
         elif compact := re.sub(r"[\W_]", "", needle):
             found = [e for e in self.entries if compact in self.rows[e].compact]
         return found
@@ -366,7 +380,7 @@ class Browser(Screen[None]):
 
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.last_query = self.search.value
-        needle = raw.casefold().strip()
+        needle = _fold(raw).strip()
         matches = self._matching_names(raw, needle)
         if matches != self.filtered:
             self.filtered = matches
@@ -438,7 +452,7 @@ class Browser(Screen[None]):
         self.ready = False
         self.preview_failed = False
         self.table = None
-        self.draft = self.diagnostics = ""
+        self.draft = self.diagnostics = self.review_warning = ""
         if clear:
             self.details.remove_class("wiki-card")
             self.body.update("")
@@ -520,6 +534,9 @@ class Browser(Screen[None]):
         )
 
     def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
+        if self.review_warning:
+            self.status.show("Needs review\n" + self.review_warning, "warning")
+            return
         prefix = f"{self.count_label} · {label}: "
         self.status.show(resource_label(kind, plain_text(name), prefix=prefix))
 
@@ -555,6 +572,7 @@ class Browser(Screen[None]):
         else:
             if len(result.stdout) > LIMIT:
                 raise ValueError("Over 64 KiB. No partial cards shown. See Source and commands.")
+            self.review_warning = review_warning(diagnostics)
             self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
             card = render_infobox(kind, self.draft)
             self._card_status(kind, name)
@@ -877,6 +895,8 @@ class Browser(Screen[None]):
         kind, name = self.current
         source = self.source
         info = "Included unique item database" if kind == "unique" else source.label
+        if self.review_warning:
+            info = f"Needs review: {self.review_warning}\n{info}"
         spec = SaveSpec(
             RESOURCES[kind],
             plain_text(f"{name}\n{info}"),

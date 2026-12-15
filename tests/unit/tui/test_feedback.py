@@ -511,7 +511,9 @@ def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatc
 
     async def exercise():
         session = Session(tmp_path / "empty.conf", offline=True)
-        session.warning = "No game data found. Open Game data to add a folder or download a build."
+        session.source_warning = (
+            "No game data found. Open Game data to add a folder or download a build."
+        )
         app = Shell(session=session)
         async with app.run_test(size=(34, 10)) as pilot:
             for name in ("game", "settings"):
@@ -527,5 +529,178 @@ def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatc
                 await pilot.press("escape")
                 assert app.screen is menu and menu.actions.highlighted_option is selected
                 await pilot.press("escape")
+
+    asyncio.run(exercise())
+
+
+def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkeypatch):
+    from contextlib import nullcontext
+    from threading import Event
+    from unittest.mock import Mock
+
+    from PyPoE.support import bot_login
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin
+
+    pending = Event()
+    proceed = Event()
+    vault = Mock()
+    monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
+    saved = '["Preview@Reader","initial-secret"]'
+    vault.get_password.return_value = saved
+
+    def delete(*args):
+        pending.set()
+        assert proceed.wait(5)
+
+    vault.delete_password.side_effect = delete
+
+    async def exercise():
+        session = Session()
+        session.reader = ReaderLogin("Preview@Reader", "fake", 500)
+        app = Shell(session=session)
+        async with app.run_test(size=(34, 10)) as pilot:
+            setup = ReaderSetup()
+            await app.push_screen(setup)
+            for stale in (None, '["Replacement@Reader","fake"]', '["Preview@Reader","rotated"]'):
+                vault.get_password.return_value = saved
+                await pilot.press("end", "enter")
+                await app.workers.wait_for_complete()
+                assert "initial-secret" not in screen_text(app)
+                vault.get_password.return_value = stale
+                await pilot.press("down", "enter")
+                await app.workers.wait_for_complete()
+                assert app.screen is setup and session.reader
+                assert "Nothing deleted" in str(setup.status.content)
+                vault.delete_password.assert_not_called()
+            vault.get_password.return_value = saved
+            await pilot.press("end", "enter")
+            await app.workers.wait_for_complete()
+            try:
+                await pilot.press("down", "enter")
+                assert await asyncio.to_thread(pending.wait, 1)
+                await pilot.press("escape", "ctrl+q")
+                assert app.is_running and app.screen is setup and setup.writing
+            finally:
+                proceed.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert not session.reader
+            vault.delete_password.assert_called_once()
+
+    asyncio.run(exercise())
+
+
+def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_path):
+    profile = tmp_path / "settings.conf"
+    profile.write_text(
+        "[Terminal]\ngame = 1\nfolder1 = absent\nlanguage = Broken\nicons = unicode\nload_cards = off\n"
+    )
+    folder = tmp_path / "data"
+    (folder / "Data" / "Balance").mkdir(parents=True)
+    explicit = Session(profile)
+    explicit.discover(2, folder=str(folder), language="French")
+    assert explicit.source.language == "French" and explicit.source.root == folder
+    assert explicit.icons == "unicode" and not explicit.load_cards
+    explicit.theme = "contrast"
+    explicit.persist(appearance_only=True)
+    assert "language = Broken" in profile.read_text() and "folder1 = absent" in profile.read_text()
+
+    async def exercise():
+        session = Session(profile, offline=True)
+        session.discover()
+        assert session.source.language == "English" and "absent" in session.warning
+        assert session.language_warning and session.theme == "contrast"
+        app = Shell(session=session)
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press(*"settings", "enter", "enter", "enter")
+            broken = tmp_path / "directory"
+            broken.mkdir()
+            session.path = broken
+            await pilot.press("end", "up", "enter")
+            assert "Save failed" in screen_text(app) and session.language_warning
+            await pilot.press("f1")
+            assert "settings file" in str(app.screen.content_text.content)
+            session.path = profile
+            await pilot.press("escape", "enter")
+            assert not session.language_warning and "absent" in session.warning
+            assert "language = English" in profile.read_text()
+
+    asyncio.run(exercise())
+
+
+def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, monkeypatch):
+    from textual import events
+
+    from PyPoE.tui.save import SaveNew, SaveSpec
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "taken").mkdir()
+    writes = []
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(34, 10)) as pilot:
+            dialog = SaveNew(SaveSpec("Draft", "A long source path " * 4, "Save"), writes.append)
+            await app.push_screen(dialog)
+            await pilot.press(*"old")
+            for key in ("terminal", "clipboard"):
+                if key == "terminal":
+                    app.post_message(events.Paste("one\ntwo"))
+                else:
+                    app.copy_to_clipboard("one\ntwo")
+                    await pilot.press("ctrl+v")
+                await pilot.press("enter")
+                assert dialog.destination.value == "old" and "Paste one" in screen_text(app)
+                assert dialog.destination.has_focus and not writes
+            dialog.destination.value = "taken"
+            await pilot.press("enter")
+            assert "already exists" in str(dialog.text.content) and not writes
+            assert dialog.destination.has_focus and dialog.destination.value == "taken"
+            dialog.destination.value = '  "clean.wiki"  '
+            await pilot.pause()
+            assert not dialog.status.has_class("error")
+            await pilot.press("enter")
+            assert "clean.wiki" in screen_text(app)
+            await pilot.press("down", "enter")
+            assert writes == [tmp_path / "clean.wiki"]
+
+    asyncio.run(exercise())
+
+
+def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_path, monkeypatch):
+    from textual import events
+
+    from PyPoE.tui.runner import Result
+
+    monkeypatch.chdir(tmp_path)
+    draft = b"{{Item\n|name = Mjolner\n}}"
+
+    async def run(argv, *, durable=False):
+        if "find" in argv:
+            return Result(0, "Other Mjölner\nMjölner\n".encode(), b"")
+        if durable:
+            assert "Mjölner" in argv
+            (tmp_path / "saved.wiki").write_bytes(draft)
+        issue = "Rechecked" if durable else "Unverified"
+        return Result(0, b"" if durable else draft, f"Review Mjölner · {issue}".encode())
+
+    async def exercise():
+        app = Shell(session=Session(offline=True), initial="unique", runner=run)
+        async with app.run_test(size=(34, 10)) as pilot:
+            await app.workers.wait_for_complete()
+            await pilot.press(*"mjolnex")
+            for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):
+                app.post_message(events.Key(key, char))
+            await pilot.pause()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.screen.details.has_focus and app.screen.current == ("unique", "Mjölner")
+            assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
+            await pilot.press("enter", "enter")
+            app.screen.destination.value = "saved.wiki"
+            await pilot.press("enter", "down", "enter")
+            assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)
+            assert (tmp_path / "saved.wiki").read_bytes() == draft
 
     asyncio.run(exercise())

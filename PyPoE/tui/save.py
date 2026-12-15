@@ -5,16 +5,16 @@ from pathlib import Path
 from typing import NamedTuple
 
 from textual.app import ComposeResult
-from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirmation
+from PyPoE.tui.controls import Confirmation, Document, SingleInput, single_value
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 
 def _destination(value: str) -> Path:
+    value = single_value(value)
     portable = value.replace("\\", "/")
     if (
         not value.strip()
@@ -26,12 +26,27 @@ def _destination(value: str) -> Path:
     ):
         raise ValueError("Choose a local file name, not a directory, URL or stdout.")
     path = Path(value).expanduser()
-    # Resolve the folder shown for review, never a leaf symlink. The CLI must
-    # reject an existing link itself rather than write to whatever it points at.
+    # Never follow an occupied leaf. The CLI repeats its own check at creation.
+    if path.exists() or path.is_symlink():
+        raise ValueError("That name already exists. Choose a new file.")
+    for parent in path.parents:
+        if parent.exists() or parent.is_symlink():
+            if not parent.is_dir():
+                raise ValueError("A parent is not a folder. Choose a different path.")
+            break
     target = path.parent.resolve() / path.name
     if not str(target).isprintable():
         raise ValueError("Choose a folder without control characters.")
     return target
+
+
+def review_warning(diagnostics: str) -> str:
+    """Summarize holds; the complete diagnostic is still available in Details."""
+    return "\n".join(
+        line.partition(" · ")[2] or line.removeprefix("Review ")
+        for line in diagnostics.splitlines()
+        if line.startswith("Review ")
+    )
 
 
 class SaveSpec(NamedTuple):
@@ -59,14 +74,14 @@ class SaveNew(ModalScreen[None]):
         yield HeaderLine(f"Save new · {self.spec.title}", "draft")
         self.status = StatusLine("New local file", id="status", markup=False)
         yield self.status
-        self.destination = Input(
+        self.destination = SingleInput(
             placeholder=f"Path to a new {self.spec.required_suffix or '.wiki'} file",
             id="destination",
             select_on_focus=False,
         )
         yield self.destination
         self.text = Static(self.spec.subject, markup=False)
-        self.messages = VerticalScroll(self.text, id="messages")
+        self.messages = Document(self.text, id="messages")
         yield self.messages
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
@@ -87,6 +102,14 @@ class SaveNew(ModalScreen[None]):
         self.destination.display = True
         self.destination.focus()
 
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if (
+            self._phase == "edit"
+            and self.status.has_class("error")
+            and event.value != self.destination.rejected
+        ):
+            self._edit()
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         if self._phase != "edit" or event.value != self.destination.value:
@@ -102,9 +125,9 @@ class SaveNew(ModalScreen[None]):
         self._phase = "review"
         self.destination.display = False
         self.status.set_class(False, "error")
-        self.status.update("Review · Never overwrite or publish")
+        self.status.update("Review · New file only")
         self.text.update(
-            f"{self.spec.subject}\nCreate: {self._target}\n\n"
+            f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n"
             f"{self.spec.effect} Changes since preview will be included."
             "\nCreates missing folders. No wiki requests or downloads."
         )
@@ -143,7 +166,11 @@ class SaveNew(ModalScreen[None]):
             self._edit(error)
             return
         self._phase = "saved"
-        self.status.show("New file saved", "success")
+        warning = review_warning(diagnostics)
+        if warning:
+            self.status.show("Saved · Needs review\n" + warning, "warning")
+        else:
+            self.status.show("New file saved", "success")
         log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
         self.text.update(f"{self.spec.subject}\nSaved to: {self._target}{log}")
         self.messages.scroll_home(animate=False)

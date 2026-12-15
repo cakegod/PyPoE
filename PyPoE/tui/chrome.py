@@ -256,8 +256,9 @@ WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--o
 }
 ReviewScreen #results { width: 1fr; max-width: 100%; }
 ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }
-#home { min-width: 66; }
-Confirm #messages, Manage.confirming #summary { max-width: 88; }
+#home-search, Choices #query { max-width: 66; }
+Confirm #messages, Manage.confirming #summary, Manage Input, ReaderSetup Input,
+LocalPath Input, SaveNew Input, SaveNew #messages { max-width: 88; }
 OptionList > .option-list--option-hover { background: #303947; }
 OptionList > .option-list--option-highlighted { color: $foreground; background: $panel; }
 Matches.commands, Matches.commands:focus {
@@ -279,7 +280,7 @@ OptionList:focus > .option-list--option-highlighted {
 #messages:focus, #reference:focus {
     border: solid $accent; border-title-color: $accent;
 }
-#home { height: 1fr; padding-top: 1; }
+#home { height: 1fr; min-width: 66; padding-top: 1; }
 #messages, #reference {
     height: 1fr; border: solid $bronze; border-title-color: $primary;
     border-title-style: bold; background: $background; padding: 0;

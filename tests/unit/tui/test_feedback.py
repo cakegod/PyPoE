@@ -141,9 +141,14 @@ def test_transfer_feedback_is_visible_during_protected_write():
                 assert "quit locked" in next(
                     line for line in text.splitlines() if "Downloading file" in line
                 )
-                await pilot.resize_terminal(140, 38)
+                await pilot.resize_terminal(250, 48)
                 await pilot.pause(0.35)
                 assert "[#####-----]" in screen_text(app)
+                assert app.screen.message.region.width <= 96
+                line = next(
+                    line for line in screen_text(app).splitlines() if "Downloading file" in line
+                )
+                assert line.index("quit locked") < 96
             finally:
                 finish.set()
                 await pilot.pause()
@@ -852,3 +857,28 @@ def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path
     restored = Session(path)
     restored.discover()
     assert restored.icons == "minimal"
+
+
+def test_filtered_command_labels_have_one_effect_and_a_local_key():
+    from PyPoE.tui.choices import ActionMenu
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(250, 48)) as pilot:
+            label = "Save selected articles for a later comparison"
+            menu = ActionMenu("Review options", [("save", label, ""), ("retry", "Retry", "")])
+            await app.push_screen(menu)
+            await pilot.pause()
+            row = menu.actions.render_line(0)
+            assert row.text.count(label) == 1 and row.text.rstrip().endswith("Enter")
+            assert "[" not in row.text and "]" not in row.text
+            assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
+            assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
+            await pilot.press("r", "e", "t", "down")
+            assert menu.search.region.width <= 66
+            row = menu.actions.render_line(0).text
+            assert row.count("Retry") == 1 and row.index("Enter") < 40
+            await pilot.press("f1")
+            assert "Selected item\nEnter Retry" in app.screen.data
+
+    asyncio.run(exercise())

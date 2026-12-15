@@ -173,6 +173,7 @@ def wiki(monkeypatch, tmp_path):
     def inventory(_context, topics, _output, _digest, _debug):
         return release_inventory.Inventory(
             pages={topic: pages for topic, pages in api.inventory.pages.items() if topic in topics},
+            skipped=api.inventory.skipped,
             catalog=api.inventory.catalog if "data" in topics else None,
         )
 
@@ -892,3 +893,23 @@ def test_reader_failure_signals_setup_without_logging_credentials(wiki, tmp_path
     [todos] = tmp_path.glob("*/*/todos.jsonl")
     assert BOT_PASSWORD not in todos.read_text()
     assert not wiki.login.called
+
+
+def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki, tmp_path):
+    zones = ["MapSwarm", "MapMezzanine", "Other"]
+    wiki.inventory.pages["areas"] = [
+        Projection("areas", f"Area:{zone}", "{{Area|id=" + zone + "}}") for zone in zones
+    ]
+    wiki.inventory.skipped.append(("areas", "G1_10", "Internal zone"))
+    flags = ("--topic", "area", "--create")
+    assert run(tmp_path, "preview", *flags) == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    review = Review.read(plan.parent)
+    assert review.problems[0].title == "G1_10"
+    chosen = review.save_selection(review.changes[:2])
+    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    assert run(tmp_path, "publish", *flags, "--reviewed", str(chosen.path)) == 0
+    expected = ["Area:MapSwarm", "Area:MapMezzanine"]
+    assert [list(call.args[0]) for call in wiki.snapshots.call_args_list] == [expected, expected]
+    assert [title for title, _ in wiki.writes] == expected
+    assert reports(tmp_path)[-1]["counts"] == {"areas": {"create": 2, "saved": 2}}

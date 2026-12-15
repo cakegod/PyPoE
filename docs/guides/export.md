@@ -66,24 +66,26 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
 ```
 
 **Home.** Choose Gems, Base items, Uniques or Tables with **↑↓** and
-**Enter**. Press **/** to search across resources. **F4** or **Ctrl+P**
-opens a searchable menu. Press a number on Home to reopen a recent resource.
+**Enter**. Or type to find destinations and choose **Search resources**
+to search across resources. **Tab** switches sections. Number keys on Home
+reopen recent resources.
 **F1** gives contextual help. The separate CLI reference shows commands without
 running them. **Esc** goes back and **Ctrl+Q** quits.
 
 The arrow beside a selected row changes when focus moves to another control.
 **Esc** clears a filter before leaving the view. If local PoE 2 data is missing,
-search covers only bundled uniques and table schemas. **F3** opens setup.
+search covers only bundled uniques and table schemas. Choose **Game data** to set up a build.
 
 **Search and preview.** Start typing to filter. Use **↓** to focus the
 results, **↑↓** to browse, **Enter** for details, and **/** from the list to
 return to the query. On wide terminals the preview appears beside the list.
 Changing resources preserves the last search and selection for each source
-in this session. **F2** shows the source, CLI commands and diagnostics.
+in this session. In details, **Enter** opens Actions. Choose **Source and
+commands** for paths and diagnostics.
 
 - Uniques use the included PoE 2 unique item database. Gems and base items use local PoE 2
-  files. Paste an exact `Metadata/…` ID to select by ID. **Ctrl+T** shows the
-  local draft wikitext. **F6** on a gem opens its source JSON (up to 4 MiB;
+  files. Paste an exact `Metadata/…` ID to select by ID. **View wikitext** shows the
+  local draft. **View gem JSON** opens the gem source (up to 4 MiB;
   **←→** changes pages). Gem details require a known build and a local index.
 - **Illustrated cards.** On Sixel or Kitty graphics terminals, active gems use
   the selected build's draft with a top-left skill icon, right-hand cover,
@@ -92,8 +94,8 @@ in this session. **F2** shows the source, CLI commands and diagnostics.
   Gems without cover artwork show only their header icon. Drafts are
   rendered locally, not uploaded. Other resources can display a published
   MediaWiki card by title; its contents may differ from the selected build.
-  **F8** toggles the text preview for this session. **F7** opens the wiki in
-  your browser. **Ctrl+S** always exports the local draft. Multiple-variant
+  From Actions, switch previews or open the wiki in your browser.
+  **Save new local file** always exports the local draft. Multiple-variant
   drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser
   explicitly, run `uv run --locked --extra tui playwright install chromium`.
@@ -109,7 +111,7 @@ in this session. **F2** shows the source, CLI commands and diagnostics.
   row. The second launch example opens Tables directly with an explicit
   directory, game and language instead of discovering a source.
 
-**Game data (F3).** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
+**Game data.** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
 or the CLI's configured folder and local cache discovery. If the default
 build isn't present, other versioned caches can be used. PyPoE reads the
 build from the manifest or versioned folder, not the latest remote version.
@@ -121,7 +123,7 @@ specific tables. **Esc** cancels a check. Neither check repairs files.
 
 **Download latest build** contacts the version service
 on request. You can also enter a specific version. Review the build and
-cache destination, then **Ctrl+D** to download missing or damaged files.
+cache destination, then select **Download build** to fetch missing or damaged files.
 `pypoe --offline tui` disables both network actions. No wiki changes are made.
 
 **Operation feedback.** Watch the activity line for the current phase and
@@ -132,8 +134,8 @@ age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
 **Settings.** Use **Enter** to choose a language or theme.
-Missing translations may fall back to English. Changes apply to the session; **Ctrl+S** in Settings
-saves appearance, game, folder, build, language and recent resources to
+Missing translations may fall back to English. **Cancel** or **Esc** restores
+previous preferences. **Save preferences** saves appearance, game, folder, build, language and recent resources to
 `[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
 
 **Icons.** Configure your terminal to use a Nerd Font v3 (for example,
@@ -145,20 +147,20 @@ setting and `PYPOE_ICONS` override no longer apply.
 
 ![Home with Settings selected in Alacritty using MesloLGM Nerd Font](tui-home.png)
 
-**Save new.** Press **Ctrl+S** on a draft or complete, nonempty table preview,
+**Save new.** Choose **Save new local file** from the actions for a draft or complete, nonempty table preview,
 enter a new local file name (`.json` for tables) and press **Enter** to review.
-**Ctrl+S** creates the file, including missing folders, without overwriting
+Select **Create file** to create the file and missing folders without overwriting
 existing files. PyPoE exports again, so changes since preview are included.
 Table exports contain all rows. For tables or formatted rows over 64 KiB,
-use the command under **F2**. Neither **Esc** nor **Ctrl+Q** interrupts a
+use the command under **Source and commands**. Neither **Esc** nor **Ctrl+Q** interrupts a
 confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Use **F3** to choose a local build. Open **Wiki tools → Save local drafts**
+Use **Game data** to choose a local build. Open **Wiki tools → Save local drafts**
 and choose a topic. For modules and game tables use **Advanced**. You can
 also type a search like `draft passive` in Wiki tools. Check the build and
-language. **F2** shows full paths. Select **Format** and press **Enter**
+language. **Details** shows full paths. Select **Format** and press **Enter**
 to switch formats where available.
 
 | PoE 2 topic | Files | CLI release topic |
@@ -172,13 +174,13 @@ to switch formats where available.
 | Lua modules | One or more Lua drafts per named exporter | `module` |
 | Game tables | Lua catalog, data pages and `tables.json` | `data` |
 
-Accept the suggested new folder or select **New folder** to change it, then press **F5**.
+Accept the suggested new folder or select **New folder** to change it, then select **Save drafts**.
 The browser shows where it saved the files and any errors. For gems and
-game tables, press **F2** on the result screen to page through the full
+game tables, press **Enter** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
-To [compare against the wiki](release.md#review-a-release), choose **Compare with wiki**
-for the same topic.
+To [compare against the wiki](release.md#review-a-release), select the topic directly in **Wiki tools**.
+Choose **Comparison settings** first to adjust the following options.
 
 ![Comparison options with the live source selected](tui-comparison.png)
 
@@ -189,9 +191,8 @@ for the same topic.
 - **Switches** show On or Off. Press **Space** or **Enter** on Include new
   pages to change it without starting the comparison.
 - **Pencils** open a text field. Press **Enter** to accept the path, or
-  **Esc** to cancel. **F2** shows full paths.
-- **Play** starts the operation. Press **Enter** on that row or **F5** from
-  the form. A comparison writes local reports, not public edits.
+  **Esc** to cancel. **Details** shows full paths.
+- **Play** starts the operation. Press **Enter** on **Compare**. A comparison writes local reports, not public edits.
 - **Esc Stop** interrupts a comparison, draft export, wiki download or copy
   import. Wait for the controls to return before restarting. Completed wiki
   cache batches are kept. Interrupted reports and draft folders may be partial.

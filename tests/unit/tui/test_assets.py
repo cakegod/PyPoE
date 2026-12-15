@@ -162,7 +162,9 @@ def test_wiki_artwork_saved_offline(editor, folder):
             form.output.value = str(folder)
             await pilot.press("ctrl+r")
             assert "Offline" in str(form.status.content)
-            await pilot.press("ctrl+o")
+            await pilot.press("tab")
+            assert form.controls.highlighted_option.id == "open"
+            await pilot.press("enter")
             assert isinstance(app.screen, AssetReview)
             api.snapshots.assert_not_called()
             api.file_states.assert_not_called()
@@ -241,13 +243,16 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
             screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
             await app.push_screen(screen)
             await pilot.pause()
-            assert await pilot.click("#toggle-articles")
-            assert len(screen.chosen) == 2 and str(screen.toggle.label) == "Unmark all"
-            assert await pilot.click("#toggle-articles")
-            assert not screen.chosen and str(screen.toggle.label) == "Mark all"
-            screen.results.focus()
-            await pilot.press("down", "space")
-            assert await pilot.click("#check-artwork")
+            actions = screen.batch_actions
+            await pilot.press("tab", "down", "enter")
+            assert (
+                len(screen.chosen) == 2 and actions.highlighted_option.prompt.label == "Unmark all"
+            )
+            await pilot.press("enter")
+            assert not screen.chosen and actions.highlighted_option.prompt.label == "Mark all"
+            await pilot.press("up", "down", "space", "tab", "end", "up")
+            assert actions.highlighted_option.id == "artwork"
+            await pilot.press("enter")
             assert isinstance(app.screen, Artwork)
             assert not app.screen.query("#art-titles")
             assert list(_proposal_text(app.screen.decisions)) == [("Fire", "new Fire")]
@@ -383,8 +388,11 @@ def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, mon
             folders = set()
             for _ in range(2):
                 await pilot.pause()
-                assert await pilot.click("#art-check")
+                assert form.controls.has_focus
+                assert form.controls.highlighted_option.id == "check"
                 await pilot.press("down", "enter")
+                assert form.download == (not folders)
+                await pilot.press("up", "enter", "down", "enter")
                 if app.write_task:
                     await app.write_task
                 await pilot.pause()

@@ -361,7 +361,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         async with app.run_test(size=(120, 36)) as pilot:
             screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
             await app.push_screen(screen)
-            await pilot.press("tab", "enter", "enter")
+            await pilot.press("tab", "enter", "shift+tab")
             assert len(screen.chosen) == 2
             await pilot.press(*"test2")
             assert "1 hidden" in str(screen.info.content)
@@ -385,7 +385,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             assert app.screen is screen and screen.results.has_focus
             await pilot.press("space", "down", "down")
             assert (
-                screen.batch_actions.has_focus and screen.batch_actions.content_region.height == 2
+                screen.batch_actions.has_focus and screen.batch_actions.content_region.height == 4
             )
             await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls

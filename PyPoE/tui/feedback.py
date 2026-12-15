@@ -23,8 +23,15 @@ def usable(size: Size) -> bool:
     return size.width >= 34 and size.height >= 10
 
 
+GLOBAL_KEYS = "F1 Help  F2 Settings  Ctrl+Q Quit"
+
+
 def _split_groups(text: str) -> list[str]:
     return [group for group in re.split(r" {2,}|\n", text.strip()) if group]
+
+
+def _action(key: str, label: str, accent: str) -> Content:
+    return Content.assemble((key, f"bold {accent}"), f" {label}" if label else "")
 
 
 class KeyBar(Static):
@@ -68,9 +75,7 @@ class KeyBar(Static):
                     "Save preferences": "Save",
                     "Use language": "Use",
                 }.get(label, label)
-            action = Content.assemble(
-                (key, f"bold {self.app.current_theme.accent}"), f" {label}" if label else ""
-            )
+            action = _action(key, label, self.app.current_theme.accent)
             size = cell_len(str(action))
             if size > width:
                 continue
@@ -112,9 +117,7 @@ class RowActions(Static):
             key, _, label = group.partition(" ")
             if not key:
                 continue
-            action = Content.assemble(
-                (key, f"bold {self.app.current_theme.accent}"), f" {label}" if label else ""
-            )
+            action = _action(key, label, self.app.current_theme.accent)
             size = cell_len(str(action))
             if used and used + 2 + size > width:
                 break
@@ -148,16 +151,13 @@ def shortcut_help(screen, description: str = "") -> str:
     if "F1 Help" not in global_keys:
         global_keys.insert(0, "F1 Help")
 
-    def unique(items: list[str]) -> list[str]:
-        return list(dict.fromkeys(items))
-
     sections = []
     for heading, items in (
         ("Navigation", navigation),
         ("Selected item", selected),
         ("Global", global_keys),
     ):
-        entries = unique(items)
+        entries = list(dict.fromkeys(items))
         sections.append(heading + "\n" + ("\n".join(entries) if entries else "None"))
     if description:
         sections.append(description)

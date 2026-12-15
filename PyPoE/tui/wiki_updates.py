@@ -23,7 +23,7 @@ from PyPoE.tui.chrome import (
     topic_kind,
 )
 from PyPoE.tui.controls import Confirm, Matches
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
@@ -489,7 +489,7 @@ class WikiTask(Screen[str | None]):
         self.actions.set_options(rows)
         self.actions.restore(action if focus == "run" else focus)
         self.actions.focus()
-        self.keys.update("↑↓ Move  Esc Back  F1 Help  F2 Settings  Ctrl+Q Quit")
+        self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
         self.update_keys()
 
     def has_copy(self) -> bool:

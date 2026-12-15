@@ -241,9 +241,13 @@ Anonymous reads are the default. Open **Settings → Wiki account**:
 2. Enter `Account@Preview` and the generated Bot Password, not your account
    password. Press **Enter** for this session only, or toggle **Remember login
    in OS keyring** with **Space**, then choose **Sign in**. Check the account and confirm before connecting.
-3. Next time, choose **Sign in** for the saved account. **Sign out** switches
-   to anonymous reads without deleting it. Choose **Manage saved login** and
-   confirm deletion to remove it.
+3. On the next online launch the TUI verifies the saved account in the background.
+   You can keep browsing. If verification fails, reads remain anonymous. Open
+   **Settings → Wiki account** to retry or choose another account.
+4. **Sign out** switches to anonymous reads for the rest of this session without
+   deleting the login. To stop automatic sign-in on future launches, choose
+   **Manage saved login** and confirm deletion. `pypoe --offline tui` skips
+   both the keyring lookup and sign-in.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 `--login-reader` to `release preview --live`, `wiki preview --live` or `wiki audit --live`.

@@ -64,7 +64,10 @@ To check a patch, select a PoE 2 build and choose **Wiki → Compare pages → A
 `areas` on Home). Confirm the live comparison, or select a saved source first
 under **Wiki → Offline copies**. Comparing saves a local report without editing
 pages. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
-Use **Settings → Wiki account** to sign in. Set article matching, new pages and the
+Use **Settings → Wiki account** to sign in. If you remember the login in the OS
+keyring, PyPoE signs in automatically on future online launches. Use
+`pypoe --offline tui` to skip sign-in and all other network access.
+Set article matching, new pages and the
 reports folder on each Compare form. Publishing requires a separate confirmation.
 Press **F1** for help and **F2** for Settings.
 

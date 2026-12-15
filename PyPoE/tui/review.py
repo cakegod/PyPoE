@@ -126,6 +126,7 @@ class ReviewScreen(Screen[None]):
         *,
         preview: ReleasePreview | None = None,
         history: bool = False,
+        saved_path: Path | None = None,
         marked: set[Decision] | None = None,
     ):
         super().__init__()
@@ -138,6 +139,8 @@ class ReviewScreen(Screen[None]):
         self.remaining = list(review.changes)
         self.return_to_articles = False
         self.history = history
+        self.saved_path = saved_path
+        self.original_marks = frozenset(marked or ())
         self.entries: list[Decision] = []
         self.start = 0
         self.preview = preview
@@ -356,6 +359,14 @@ class ReviewScreen(Screen[None]):
             self.selectable and self.preview and self.preview.live and not self.app.session.offline
         )
 
+    @property
+    def can_resume(self) -> bool:
+        return self.selectable and not self.can_publish and not self.app.session.offline
+
+    def resume_review(self) -> None:
+        if self.can_resume and self.chosen and not self.app.write_task:
+            self.app.write_task = asyncio.create_task(self.save_selection(resume=True))
+
     def action_save_selection(self) -> None:
         self.start_selection(publish=False)
 
@@ -373,11 +384,36 @@ class ReviewScreen(Screen[None]):
         else:
             self.app.write_task = asyncio.create_task(self.save_selection())
 
-    async def save_selection(self) -> None:
+    async def save_selection(self, *, resume: bool = False) -> None:
         from PyPoE.tui.publish import SavedReview
 
         try:
             chosen = frozenset(self.chosen)
+            if resume:
+                from PyPoE.tui.wiki_updates import WikiTask
+
+                source = self.app.session.source
+                if source.game != 2:
+                    raise ValueError("Switch to PoE 2 in Game data before comparing.")
+                if self.saved_path and chosen == self.original_marks:
+                    path = self.saved_path
+                    if await asyncio.to_thread(self.review.restore, path) != chosen:
+                        raise ValueError("Saved review changed. Open the comparison again.")
+                else:
+                    path = (await asyncio.to_thread(self.review.save_selection, chosen)).path
+                topic = next(k for k, v in TOPICS.items() if v == self.review.changes[0].topic)
+                self.app.push_screen(
+                    WikiTask(
+                        source,
+                        topic,
+                        export=False,
+                        direct=True,
+                        selection=path,
+                        create=any(row.status == "Create" for row in chosen),
+                        build=self.review.report["build"],
+                    )
+                )
+                return
             with self.status.activity(f"Saving {len(chosen):,} changes locally"):
                 saved = await asyncio.to_thread(self.review.save_selection, chosen)
             self.status.show(f"Local selection saved · {saved.path.name}", "success")
@@ -479,6 +515,10 @@ class ReviewScreen(Screen[None]):
         if self.chosen:
             if self.can_publish:
                 actions.append(Option(f"Publish {len(self.chosen):,} marked…", id="publish"))
+            elif self.can_resume:
+                actions.append(
+                    Option(f"Resume review · Recheck {len(self.chosen):,} live…", id="resume")
+                )
             else:
                 actions.append(Option("Save marks locally", id="save"))
         actions.append(Option("More options…", id="more"))
@@ -517,7 +557,7 @@ class ReviewScreen(Screen[None]):
         if self.selectable and matches:
             verb = "Unmark" if all(row in self.chosen for row in matches) else "Mark"
             rows.append(("toggle", f"{verb} all {len(matches):,} matching changes", ""))
-        if self.chosen and self.can_publish:
+        if self.chosen and (self.can_publish or self.can_resume):
             rows.append(("save", "Save marks locally", "selection"))
         for key, label, count in [
             ("changes", "Suggested changes", len(self.remaining)),
@@ -548,6 +588,8 @@ class ReviewScreen(Screen[None]):
             if event.option is self.batch_actions.highlighted_option:
                 if event.option_id == "more":
                     self.more_options()
+                elif event.option_id == "resume":
+                    self.resume_review()
                 else:
                     self.start_selection(publish=event.option_id == "publish")
             return

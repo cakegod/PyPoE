@@ -58,7 +58,7 @@ class WikiUpdates(Choices):
         self.section = section
         self.kind = self.choice_kind(section or "wiki")
         self.heading = {
-            "compare": "Compare with wiki",
+            "compare": "Comparison settings",
             "draft": "Save local drafts",
             "advanced": "Modules and tables",
             "modules": "Save Lua module",
@@ -83,11 +83,17 @@ class WikiUpdates(Choices):
         articles = [(k, v) for k, v in TOPICS.items() if k not in {"module", "data"}]
         if not self.section:
             if game == 2:
+                rows.extend(
+                    ("compare:" + key, label.capitalize(), f"{key} preview diff update compare")
+                    for key, label in articles
+                )
+                if not self.app.session.offline:
+                    rows.append(("reader", "Bot login…", "sign in account credentials"))
                 rows.append(
                     (
                         "compare",
-                        "Compare with wiki · Find article changes",
-                        "preview diff outdated differences update English live",
+                        "Comparison settings…",
+                        "options discovery scope English live",
                     )
                 )
             rows.append(("draft", "Save local drafts · No wiki access", "export wikitext generate"))
@@ -113,12 +119,13 @@ class WikiUpdates(Choices):
                     "data",
                 )
             )
+            rows.append(("data", "Game data…", "build folder version"))
             # Topic searches can jump directly to a task without expanding the whole menu.
             terms = self.search.value.casefold().split()
             if terms:
                 candidates = []
                 for topic, label in TOPICS.items():
-                    if game == 2:
+                    if game == 2 and topic in {"module", "data"}:
                         candidates.append(
                             (
                                 "compare:" + topic,
@@ -134,8 +141,10 @@ class WikiUpdates(Choices):
                     ("module:" + name, f"Save Lua module: {name}", "export draft")
                     for name in modules
                 )
-                if not any(self.matches(label, aliases) for _, label, aliases in rows):
-                    rows = candidates
+                if not any(
+                    self.matches(label, aliases) for key, label, aliases in rows if ":" not in key
+                ):
+                    rows.extend(candidates)
         elif self.section == "advanced":
             if game == 2:
                 rows.extend(
@@ -154,14 +163,29 @@ class WikiUpdates(Choices):
                 for topic, label in articles
                 if self.section == "compare" or contract.bulk_formats(topic, game)
             ]
+        session = self.app.session
+        source_label = (
+            "Offline copy" if session.wiki_copy else "Offline" if session.offline else "Live wiki"
+        )
+        account = session.reader.user if session.reader else "Anonymous"
+        if source_label == "Live wiki":
+            source_label += " · " + account
         self.info.update(
             {
                 "compare": "Check English pages and save reports. No wiki edits.",
                 "draft": "Generate files from game data without reading the wiki.",
-            }.get(self.section, "Choose a task. F3 manages game data.")
+                "": plain_text(f"{source_label} · Choose a topic to compare. No wiki edits.")
+                if game == 2
+                else "Save local drafts from game data.",
+            }.get(self.section, "Choose a task.")
         )
         self.render_choices(
-            rows, "Choose a topic" if self.section in {"draft", "compare"} else "Wiki tools"
+            rows,
+            "Choose a topic"
+            if self.section in {"draft", "compare"}
+            else "Compare articles and tools"
+            if not self.section and game == 2
+            else "Wiki tools",
         )
 
     def action_data(self) -> None:
@@ -178,10 +202,19 @@ class WikiUpdates(Choices):
         if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
+            current = self.actions.highlighted_option
             self.refresh_choices()
+            if current:
+                self.actions.highlighted = next(
+                    (i for i, row in enumerate(self.actions.options) if row.id == current.id), 0
+                )
 
     def choose(self, key: str) -> None:
-        if key == "history":
+        if key == "reader":
+            self.app.push_screen(ReaderSetup())
+        elif key == "data":
+            self.action_data()
+        elif key == "history":
             self.app.push_screen(History())
         elif key == "copies":
             self.app.push_screen(WikiCopies(), self.selected_copy)
@@ -194,6 +227,9 @@ class WikiUpdates(Choices):
                     self.app.session.source,
                     "module" if kind == "module" else topic,
                     export=kind != "compare",
+                    direct=not self.section
+                    and kind == "compare"
+                    and topic not in {"module", "data"},
                     module=topic if kind == "module" else None,
                 )
             )
@@ -219,7 +255,7 @@ class WikiTask(Screen[None]):
     WikiTask #info { max-height: 3; }
     """
     help_text = (
-        "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. F2 shows full paths. F3 selects the game version. F5 runs the displayed task. Esc stops it. Completed cache batches are kept.\n\n"
+        "Use ↑↓ to move. Enter opens a chevron, edits a pencil field or selects a source. Space toggles a switch. Choose Details for full paths, Game data for the game version or Compare to start. Esc stops it. Completed cache batches are kept.\n\n"
         "Live reads current English pages over the internet; it requires no login. Open Bot login for higher read limits or to sign in for publishing. You can save a verified login in your OS keyring. An offline copy contains page text and revisions from an earlier download. Choose Offline copy to download or import one.\n\n"
         "Smart uses Cargo and the live item index. Quick looks up game titles only and may miss renamed or duplicate articles. Exhaustive checks every item article. Publishing always rechecks all identities.\n\n"
         "Scope defaults to the whole topic. Choose a saved review to recheck only its articles. Include new pages to propose creations. "
@@ -232,6 +268,7 @@ class WikiTask(Screen[None]):
         topic: str,
         *,
         export: bool,
+        direct: bool = False,
         module: str | None = None,
         selection: Path | None = None,
         create: bool = False,
@@ -241,6 +278,7 @@ class WikiTask(Screen[None]):
         self.source = source
         self.topic = topic
         self.export = export
+        self.direct = direct and not export
         self.module = module
         self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
@@ -255,6 +293,10 @@ class WikiTask(Screen[None]):
     def compose(self) -> ComposeResult:
         session = self.app.session
         self.snapshot = session.wiki_copy
+        if not self.export and not self.reviewed and self.topic in session.wiki_options:
+            discovery, self.seed_dump, self.create = session.wiki_options[self.topic]
+            index = self.discovery.index(discovery)
+            self.discovery = self.discovery[index:] + self.discovery[:index]
         self.live = (
             not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
         )
@@ -282,7 +324,13 @@ class WikiTask(Screen[None]):
         return folder
 
     def on_mount(self) -> None:
-        self.refresh_mode("live" if self.live else "run")
+        self.refresh_mode()
+        if (
+            self.direct
+            and self.actions.highlighted_option
+            and self.actions.highlighted_option.id == "run"
+        ):
+            self.call_after_refresh(self.action_start)
 
     def on_resize(self, event: events.Resize) -> None:
         compact = event.size.height < 19
@@ -473,7 +521,8 @@ class WikiTask(Screen[None]):
             )
         )
         rows.append(None)
-        rows.append(Option(navigation_label("run", f"{verb} {self.topic_label}", "  F5"), id="run"))
+        rows.append(field("details", "info", "Details", "Full paths", "Show details", link=True))
+        rows.append(Option(navigation_label("run", f"{verb} {self.topic_label}"), id="run"))
         self.enter_hints["run"] = verb
         if (
             not source.root
@@ -485,6 +534,13 @@ class WikiTask(Screen[None]):
             )
             rows.insert(0, field("data", "data", "Game data", "Set up", "Open setup", link=True))
             focus = "data"
+        else:
+            rows.insert(
+                -1,
+                field(
+                    "data", "data", "Game data", source.build or "Change", "Open setup", link=True
+                ),
+            )
         badge = "LOCAL" if self.export else "READ ONLY" if self.live else "OFFLINE"
         self.status.show(f"{badge} · {message}", "warning" if focus == "data" else "info")
         self.form_rows = rows
@@ -534,6 +590,8 @@ class WikiTask(Screen[None]):
             self.action_start()
         elif key == "data":
             self.action_data()
+        elif key == "details":
+            self.action_source_details()
         elif key == "folder":
             self.app.push_screen(
                 LocalPath(
@@ -550,7 +608,7 @@ class WikiTask(Screen[None]):
         elif key == "live" and not self.app.session.offline:
             self.live = True
             self.app.session.wiki_copy = None
-            self.refresh_mode("live")
+            self.refresh_mode("run")
         elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
             self.refresh_mode("format")
@@ -684,6 +742,12 @@ class WikiTask(Screen[None]):
             return
         if not self.export:
             self.app.session.reports = self.output
+            if not self.reviewed:
+                self.app.session.wiki_options[self.topic] = (
+                    self.discovery[0],
+                    self.seed_dump,
+                    self.create,
+                )
         self.busy = self.actions.disabled = True
         self.status.remove_class("error")
         self.keys.update("Esc Stop  No wiki edits")
@@ -727,9 +791,14 @@ class WikiTask(Screen[None]):
                 message = ("Check reports in " if failed else "Reports saved in ") + str(
                     request.directory
                 )
-                self.app.push_screen(
-                    ReviewScreen(review, result.returncode, error, preview=request)
+                marked = set(review.changes) if self.reviewed and not failed else None
+                screen = ReviewScreen(
+                    review, result.returncode, error, preview=request, marked=marked
                 )
+                if self.direct:
+                    self.app.switch_screen(screen)
+                else:
+                    self.app.push_screen(screen)
         except asyncio.CancelledError:
             message = "Comparison stopped. No wiki edits."
             if self.export:

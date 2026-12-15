@@ -110,7 +110,7 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("enter", "down")
             assert app.matches.highlighted == 1
             old = app.matches.OptionSelected(app.matches, app.matches.get_option_at_index(1), 1)
-            await pilot.press("f4")
+            await pilot.press("tab", "enter", *"tasks", "enter")
             assert app.screen.search.value == ("table" if table else "unique")
             assert app.screen.rows.highlighted_option.id == app.preview_mode.task_id
             app.post_message(old)
@@ -120,17 +120,24 @@ def test_picker_offers_only_this_source_and_reopens_the_same_work_without_dispat
             await pilot.press("enter", "right")
             original = app.body.content, app.replay.content, app.status.content
             assert "Chosen" in _visible(app)
-            await pilot.press("f4")
+            await pilot.press("enter", *"tasks", "enter")
             await pilot.resize_terminal(50, 16)
             await pilot.press("escape")
             assert not app.screen.search.value
             await pilot.press("escape")
             assert app.details.has_focus and "Chosen" in _visible(app)
             await pilot.press(
-                "f4", *("table" if table else "unique"), "down", "home", "enter", "enter"
+                "enter",
+                *"tasks",
+                "enter",
+                *("table" if table else "unique"),
+                "down",
+                "home",
+                "enter",
+                "enter",
             )
             assert app.search_box.has_focus and app.search_box.value == "q"
-            await pilot.press("f4", "down", "down", "enter", "enter")
+            await pilot.press("tab", "enter", *"tasks", "enter", "down", "down", "enter", "enter")
             assert app.details.has_focus and app.matches.highlighted == 1
             assert (app.body.content, app.replay.content, app.status.content) == original
             assert calls == expected
@@ -147,7 +154,7 @@ def test_revoked_or_late_task_callback_cannot_steal_a_new_picker(ui):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("f4", "enter")
+            await pilot.press("tab", "enter", *"tasks", "enter", "enter")
             old = app.screen
             assert app._task_state.highlighted == choice
             del app._task_views[choice]
@@ -155,7 +162,7 @@ def test_revoked_or_late_task_callback_cannot_steal_a_new_picker(ui):
             await pilot.pause()
             assert not opened
             app._task_views[choice] = lambda: opened.append(choice)
-            await pilot.press("f4")
+            await pilot.press("enter", *"tasks", "enter")
             current = app.screen
             app._open_task(old, choice)
             assert app._picker is current and not opened
@@ -192,8 +199,8 @@ def test_tasks_never_cover_a_job_readout_or_save_review(ui, tmp_path):
             await app.workers.wait_for_complete()
             await pilot.pause()
             await pilot.press("enter")
-            for key in ("f2", "f3"):
-                await pilot.press(key)
+            for key in ("diag", "source"):
+                await pilot.press("enter", *key, "enter")
                 readout = app.screen
                 assert readout is not host
                 await pilot.press("f4")
@@ -207,7 +214,7 @@ def test_tasks_never_cover_a_job_readout_or_save_review(ui, tmp_path):
             await pilot.press("enter", "f4")
             assert app.screen is dialog and len(calls) == 2
             try:
-                await pilot.press("ctrl+s", "f4", "escape")
+                await pilot.press("down", "enter", "f4", "escape")
                 assert app.screen is dialog and app._saving and not app._picker
             finally:
                 release_save.set()
@@ -215,7 +222,7 @@ def test_tasks_never_cover_a_job_readout_or_save_review(ui, tmp_path):
                 await app._saving
             await pilot.pause()
             assert dialog.destination.has_focus and len(calls) == 3
-            await pilot.press("escape", "f4")
+            await pilot.press("escape", "enter", *"tasks", "enter")
             assert app.screen is app._picker and "All tasks" in _visible(app)
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=12))
@@ -260,7 +267,7 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
             await pilot.press("q", "enter", "enter", "right")
             original = app.body.content, app.replay.content, app.status.content
             assert "Chosen" in _visible(app) and app.details.has_focus
-            await pilot.press("f4")
+            await pilot.press("enter", *"tasks", "enter")
             app.screen.search.value = "build verify"
             await pilot.pause()
             await pilot.press("enter", "enter")
@@ -274,7 +281,7 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
             form.parent_dir.value = str(parent)
             await pilot.press("enter", "space", "tab")
             form.tables.text = "ItemClasses"
-            await pilot.press("f5", "f4")
+            await pilot.press("tab", "enter", "f4")
             assert app.screen is form and "Selected tables only" in _visible(app)
             assert len(calls) == 2
             await pilot.press("enter", "f4", "ctrl+s", "left", "enter")
@@ -288,7 +295,7 @@ def test_verify_requires_a_new_scope_and_returns_to_the_same_preview(ui, tmp_pat
                 assert "Selected tables verified" in _visible(app)
             await pilot.press("escape")
             assert cancelled.is_set() == table
-            assert form.tables.has_focus and "stale" not in str(form.text.content)
+            assert form.review_button.has_focus and "stale" not in str(form.text.content)
             await pilot.press("escape")
             assert app.screen is host and app.details.has_focus
             assert (app.body.content, app.replay.content, app.status.content) == original
@@ -315,7 +322,7 @@ def test_direct_discovery_never_inherits_a_table_or_runs_on_open(ui, tmp_path, r
     async def exercise():
         async with app.run_test(size=(40, 12)) as pilot:
             host = app.screen
-            await pilot.press("q", "f4")
+            await pilot.press("q", "tab", "enter", *"tasks", "enter")
             picker = app.screen
             picker.search.value = route
             await pilot.pause()
@@ -335,12 +342,13 @@ def test_direct_discovery_never_inherits_a_table_or_runs_on_open(ui, tmp_path, r
                 factory = contract.gem_inspect
             else:
                 factory = contract.item_find
-            await pilot.press("f5")
+            screen.review_button.press()
+            await pilot.pause()
             assert not calls
             await pilot.press("enter", "enter", "f4")
             expected = factory("Arc", data_dir=tmp_path / "other", language="English")
             assert calls == [expected.argv] and screen.status.has_class("error")
             await pilot.press("escape", "escape")
-            assert app.screen is host and app.search_box.has_focus and app.search_box.value == "q"
+            assert app.screen is host and app.task_hint.has_focus and app.search_box.value == "q"
 
     asyncio.run(exercise())

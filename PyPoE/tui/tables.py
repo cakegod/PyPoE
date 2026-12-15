@@ -95,7 +95,6 @@ class TableApp(PreviewApp):
     kind = "Table"
     max_matches = 2048
     BINDINGS = [
-        ("f3", "source", "Source"),
         ("left", "row('previous')", "Previous row"),
         ("right", "row('next')", "Next row"),
         ("ctrl+left", "row('first')", "First row"),
@@ -131,7 +130,7 @@ class TableApp(PreviewApp):
             )
 
         super().__init__(partial(commands.table_find, game=game), export, runner)
-        self.heading = f"PoE {game} schema · F3 Source"
+        self.heading = f"PoE {game} schema"
         self.pick = (
             "Some matches may be missing locally. "
             f"Preview up to {LIMIT // 1024} KiB of compact JSON. "

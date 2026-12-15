@@ -83,7 +83,7 @@ def test_browse_real_fixture_rows_without_rerunning(ui, tmp_path, monkeypatch, s
             assert "Row 105 of 105" in str(app.status.content)
             assert "VisualBowArrow" in app.export_screenshot()
             await pilot.resize_terminal(40, 12)
-            await pilot.press("f2")
+            await pilot.press("enter", *"diag", "enter")
             assert "Local" in app.export_screenshot()
             await pilot.press("left", "escape")
             assert "VisualBowArrow" in app.export_screenshot()
@@ -133,8 +133,8 @@ def test_large_schema_and_non_previewable_tables_never_reuse_previous_rows(ui, t
         async with app.run_test(size=(50, 16)) as pilot:
             await pilot.press("enter", "end")
             assert TABLE in app.export_screenshot()
-            assert "F3" in app.export_screenshot()
-            await pilot.press("f3")
+            assert "Actions" in app.export_screenshot()
+            await pilot.press("tab", "enter", *"source", "enter")
             assert (
                 "French" in app.export_screenshot()
                 and "SourceMarker" not in app.export_screenshot()
@@ -143,6 +143,8 @@ def test_large_schema_and_non_previewable_tables_never_reuse_previous_rows(ui, t
             await pilot.wait_for_scheduled_animations()
             assert "SourceMarker" in app.export_screenshot()
             await pilot.press("escape")
+            assert app.task_hint.has_focus
+            await pilot.press("shift+tab")
             assert app.matches.has_focus and TABLE in app.export_screenshot()
             assert calls == [("schema-test", "2", "")]
             await pilot.press("enter")
@@ -257,9 +259,9 @@ def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, t
         async with app.run_test(size=(50, 16)) as pilot:
             await pilot.press("q", "enter", "down", "enter", "right")
             assert "Chosen" in app.export_screenshot() and "Actions" in app.export_screenshot()
-            await pilot.press("f2", "ctrl+s")
+            await pilot.press("enter", *"diag", "enter")
             assert "LocalNote" in app.export_screenshot()
-            await pilot.press("escape", "ctrl+s")
+            await pilot.press("escape", "enter", "enter")
             dialog = app.screen
             dialog.destination.value = "not-a-table.parquet"
             await pilot.press("enter", "ctrl+s")
@@ -286,7 +288,7 @@ def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, t
             )
             await pilot.press("enter")
             app.matches.highlighted = 0
-            await pilot.press("ctrl+s")
+            await pilot.press("down", "enter")
             assert "selection changed" in str(dialog.text.content) and len(calls) == 3
             app.matches.highlighted = 1
             await pilot.press("escape")

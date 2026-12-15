@@ -268,13 +268,13 @@ OptionList > .option-list--option { padding: 0 1 0 2; }
 /* Allow a stable shortcut column after the longest label, not at screen right. */
 Matches.inline-actions { width: auto; min-width: 44; max-width: 88; }
 Matches.inline-actions > .option-list--option { padding: 0 19 0 2; }
-Matches.commands > .option-list--option { padding: 0 10 0 2; }
+Browser #resource-actions > .option-list--option, Matches.commands > .option-list--option { padding: 0 10 0 2; }
 WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--option {
     padding: 0 24 0 2;
 }
 ReviewScreen #results { width: 1fr; max-width: 100%; }
 ReviewActions.inline-actions { width: 100%; max-width: 88; }
-ReviewScreen KeyBar, AssetReview KeyBar { min-height: 2; }
+Browser KeyBar, ReviewScreen KeyBar, AssetReview KeyBar { min-height: 2; }
 ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }
 #home-search, Choices #query { max-width: 66; }
 Confirm #messages, Manage.confirming #summary, Manage Input, ReaderSetup Input,
@@ -322,8 +322,17 @@ AssetReview #matches:focus { border-top: solid $accent; }
 #details.wiki-card { align-horizontal: center; }
 #published-card { width: auto; height: auto; max-width: 100%; background: #000000; }
 #details.wiki-card > Static { max-width: 72; text-align: center; }
-Browser.narrow #matches { width: 1fr; }
-Browser.narrow #details { border: none; }
+Browser #matches, Browser #resource-actions.inline-actions {
+    width: 40%; min-width: 41; max-width: 64; height: 1fr;
+    border-top: solid $bronze; border-title-color: $primary; border-title-style: bold;
+}
+Browser #matches:focus, Browser #resource-actions:focus {
+    border-top: solid $accent; border-title-color: $accent;
+}
+Browser #resource-preview { width: 1fr; border-left: solid $bronze; }
+Browser #resource-preview:focus-within { border-left: solid $accent; }
+Browser #details, Browser #details:focus { border: none; scrollbar-gutter: stable; }
+Browser #status { height: 1; text-wrap: nowrap; text-overflow: ellipsis; padding: 0 1; }
 Input, Input:focus {
     height: 3; background: $background; padding: 0 1; color: $foreground;
     border: round $line; border-title-color: $secondary;

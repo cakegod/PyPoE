@@ -113,12 +113,12 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             assert browser.search.has_focus
             await p.press(*"nova", "enter")
             await settle(app, p)
-            assert browser.details.has_focus and browser.details.display
+            assert browser.actions.has_focus and browser.details.display
             assert "Cold damage" in str(browser.body.content)
             assert [argv[1] for argv, _ in calls] == ["find", "export"]
             for argv, durable in calls:
                 assert not durable and "--offline" in argv and "French" in argv and "1.2.3" in argv
-            await p.press("enter", *"json", "enter")
+            await p.press(*"json", "enter")
             await settle(app, p)
             assert len(app.screen.data) > 2 * app.screen.SIZE
             source = app.screen.data
@@ -127,11 +127,11 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             await p.press("right")
             assert app.screen.index == 1
             assert "pypoe gem inspect" not in app.screen.data
-            await p.press("escape", "enter", "end", "enter")
+            await p.press("escape", "end", "enter")
             assert app.screen.data.count("pypoe gem inspect") == 1
-            await p.press("escape", "enter", "down", "enter")
+            await p.press("escape", "home", "down", "enter")
             assert "{{Item" in app.screen.data
-            await p.press("escape", "enter", "enter")
+            await p.press("escape", "home", "enter")
             target = tmp_path / "draft.wiki"
             app.screen.destination.value = str(target)
             await p.press("enter")
@@ -265,7 +265,7 @@ def test_first_run_and_source_change_return_to_search(ui, tmp_path):
             await settle(app, p)
             assert app.screen.search.value == ""
             assert app.screen.source.build == "1.2.3" and "1.2.3" in calls[-1][0]
-            await p.press("enter", "enter", *"technical", "enter")
+            await p.press("enter", *"technical", "enter")
             assert "1.2.3" in app.screen.data
 
     asyncio.run(exercise())
@@ -337,13 +337,15 @@ def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
             browser = app.screen
             assert_teal(browser.matches, 0, "Ice Nova")
             assert_teal(browser.matches, 1, "Ice Wall")
-            assert_teal(browser.status, 0, "Ice Nova")
-            assert_teal(browser.body, 0, "Ice Nova")
-            assert str(browser.status.content) == "2 matches · Draft: Ice Nova"
+            assert "Ice Nova" not in str(browser.body.content)
+            assert str(browser.status.content) == "Local draft"
+            assert str(browser.matches.border_title) == "2 matches"
             before = list(calls)
             await pilot.press("space", "n")
             await settle(app, pilot)
-            assert str(browser.status.content) == "1 match · Draft: Ice Nova"
+            assert str(browser.matches.border_title) == "1 match"
+            await pilot.press("enter")
+            assert not browser.matches.display
             assert_teal(browser.status, 0, "Ice Nova")
             assert calls == before
 
@@ -382,22 +384,25 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
             view = app.screen
             assert view.ready and titles == ["Ice Nova"] and not urls
             assert view.picture.display and not view.body.display
-            assert "Published:" in str(view.status.content)
+            assert "Published card" in str(view.status.content)
             assert view.picture.image.getvalue() == data.getvalue()
             await pilot.press("enter")
             await settle(app, pilot)
-            assert view.details.has_focus and titles == ["Ice Nova"]
-            await pilot.press("enter", *"browser", "enter", "enter")
+            assert view.actions.has_focus and titles == ["Ice Nova"]
+            await pilot.press(*"browser", "enter", "enter")
             assert not urls
-            await pilot.press("enter", *"browser", "enter", "down", "enter")
-            await pilot.press("enter", *"local text", "enter")
+            await pilot.press(*"browser", "enter", "down", "enter")
+            await pilot.press(*"local text", "enter")
             assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
             assert not view.picture.display and view.body.display
-            assert "Draft:" in str(view.status.content)
+            assert "Local draft" in str(view.status.content)
             await pilot.press("escape", "enter")
             await settle(app, pilot)
-            assert app.screen is view and view.picture.display and titles == ["Ice Nova"]
-            await pilot.press("enter", *"wikitext", "enter")
+            assert app.screen is view and view.body.display and titles == ["Ice Nova"]
+            await pilot.press(*"card", "enter")
+            await settle(app, pilot)
+            assert view.picture.display
+            await pilot.press(*"wikitext", "enter")
             assert titles == ["Ice Nova"] and "{{Item" in app.screen.data
             await pilot.press("escape", "escape", "slash", "x")
             assert not view.picture.display and view.picture.image is None
@@ -480,7 +485,7 @@ def test_all_streams_groups_preserving_selection_and_deferred_enter(ui):
             await pilot.press("enter")
             release.set()
             await settle(app, pilot)
-            assert view.details.has_focus and view.current == ("gem", "Ice Nova")
+            assert view.actions.has_focus and view.current == ("gem", "Ice Nova")
             assert previews == ["gem"]
             release.clear()
             app.session.names.clear()
@@ -566,7 +571,7 @@ def test_cards_autoload_without_a_setting_and_manual_loading_requires_consent(ui
             await settle(app, pilot)
             view = app.screen
             assert "Ice Nova" in attempts and view.body.display and not view.picture.display
-            await pilot.press("enter", *"card", "enter")
+            await pilot.press(*"card", "enter")
             await settle(app, pilot)
             assert isinstance(app.screen, Confirm)
             await pilot.press("escape")
@@ -614,7 +619,7 @@ def test_delayed_preview_autoloads_card(ui, monkeypatch, leave):
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await asyncio.wait_for(started.wait(), timeout=3)
             view = app.screen
-            assert view.details.has_focus
+            assert view.actions.has_focus
             if leave:
                 await pilot.press("escape")
             release.set()
@@ -794,12 +799,12 @@ def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui):
             assert isinstance(view, Browser)
             height = view.matches.size.height
             await pilot.press(*"ice")
-            assert "2 matches" in str(view.status.content)
+            assert "2 matches" in str(view.matches.border_title)
             assert view.matches.size.height == height
             original = view.matches.highlighted_option
             await pilot.press("space", "n")
             assert view.matches.highlighted_option is original
-            assert "1 match" in str(view.status.content)
+            assert "1 match" in str(view.matches.border_title)
             assert not view.ready and view.matches.size.height == height
             release.set()
             await settle(app, pilot)
@@ -825,13 +830,13 @@ def test_identical_names_keep_separate_click_targets(ui):
             assert isinstance(view, Browser)
             assert view.matches.option_count == 3
             for index in range(3):
-                await pilot.click("#matches", offset=(8, index))
+                await pilot.click("#matches", offset=(8, index + 1))
                 await settle(app, pilot)
                 assert view.matches.highlighted == index
                 assert view.current == view.filtered[index] and view.matches.has_focus
                 assert not view.details.has_focus
                 await pilot.press("enter")
-                assert view.details.has_focus
+                assert view.actions.has_focus
                 await pilot.press("escape")
 
     asyncio.run(exercise())
@@ -860,13 +865,14 @@ def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui):
             await pilot.press(*"ice")
             view = app.screen
             assert isinstance(view, Browser) and view.failures
-            await pilot.press("enter", "enter")
+            assert "Enter Retry loading names" in str(view.keys.render())
+            await pilot.press("enter")
             await settle(app, pilot)
             assert app.screen is view and attempts == 2 and view.ready and not view.failures
             assert view.search.value == "ice" and "Esc Clear" in str(view.keys.content)
             await pilot.press("enter")
-            assert view.details.has_focus and view.search.display
-            await pilot.press("tab")
+            assert view.actions.has_focus and view.action_filter.display
+            await pilot.press("escape", "slash")
             assert view.search.has_focus and view.search.value == "ice"
 
     asyncio.run(exercise())
@@ -904,7 +910,7 @@ def test_save_suggests_unused_file_and_preserves_focus(ui, tmp_path):
             browser = app.screen
             await pilot.press(*"nova", "enter")
             await settle(app, pilot)
-            await pilot.press("enter", "enter")
+            await pilot.press("enter")
             dialog = app.screen
             assert dialog.destination.value == "Ice Nova (2).wiki"
             assert "Enter Review" in str(dialog.keys.content)
@@ -920,11 +926,11 @@ def test_save_suggests_unused_file_and_preserves_focus(ui, tmp_path):
             await settle(app, pilot)
             assert (tmp_path / "Ice Nova (2).wiki").read_text() == "draft"
             await pilot.press("escape")
-            assert browser.details.has_focus and browser.search.value == "nova"
-            await pilot.press("enter", "enter", *"custom.wiki")
+            assert browser.actions.has_focus and browser.search.value == "nova"
+            await pilot.press("enter", *"custom.wiki")
             assert app.screen.destination.value == "custom.wiki"
             await pilot.press("escape")
-            assert browser.details.has_focus and original.read_text() == "manual edits"
+            assert browser.actions.has_focus and original.read_text() == "manual edits"
 
     asyncio.run(exercise())
 
@@ -972,7 +978,7 @@ def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui):
             assert isinstance(browser, Browser)
             await pilot.press(*"nova", "enter")
             await settle(app, pilot)
-            await pilot.press("enter", "f2", "enter", *"German", "enter", "end", "enter")
+            await pilot.press("f2", "enter", *"German", "enter", "end", "enter")
             await settle(app, pilot)
             assert app.screen is browser
             assert browser.source == app.session.source and browser.source.language == "German"
@@ -982,7 +988,7 @@ def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui):
             await pilot.press("enter")
             await settle(app, pilot)
             assert browser.ready and "German" in calls[-1][0]
-            await pilot.press("enter", "enter")
+            await pilot.press("enter")
             assert "German" in str(app.screen.spec)
             assert not any(durable for _, durable in calls)
 
@@ -1086,5 +1092,66 @@ def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(u
                 await pilot.pause()
                 assert [o.id for o in wiki.actions.options] == rows
             assert not calls
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("size", [(102, 30), (165, 48)])
+def test_browser_panes_stay_fixed_and_actions_keep_the_preview(ui, size):
+    from textual import events
+
+    app, calls = ui
+    app.initial = "gem"
+
+    async def exercise():
+        async with app.run_test(size=size) as pilot:
+            await settle(app, pilot)
+            view = app.screen
+
+            def borders():
+                choices = view.actions if view.actions.display else view.matches
+                field = view.action_filter if view.actions.display else view.search
+                assert view.matches.display != view.actions.display
+                assert view.search.display != view.action_filter.display
+                return (
+                    choices.region,
+                    view.details.region,
+                    view.status.region,
+                    field.region,
+                    view.keys.region,
+                )
+
+            def visible():
+                return "\n".join(line.text for line in view._compositor.render_strips())
+
+            initial = borders()
+            await pilot.press(*"ice")
+            await settle(app, pilot)
+            assert visible().count("Ice Nova") == 1
+            assert initial == borders()
+            selected = view.matches.highlighted_option
+            before = list(calls)
+            await pilot.press("enter")
+            assert view.actions.has_focus and initial == borders()
+            assert visible().count("Save as…") == visible().count("Ice Nova") == 1
+            assert visible().count("Enter") == 1
+            await pilot.press("down", "down")
+            app.post_message(events.Paste("not an action"))
+            await pilot.pause()
+            assert initial == borders() and "Enter" not in visible()
+            await pilot.press("escape")
+            assert view.actions.highlighted_option.id == "artwork"
+            app.post_message(events.Paste("wiki text"))
+            await pilot.pause()
+            assert visible().count("View wikitext") == 1 and initial == borders()
+            await pilot.press("enter")
+            assert "{{Item" in app.screen.data
+            await pilot.press("escape", "escape")
+            assert view.matches.has_focus and view.search.value == "ice"
+            assert view.matches.highlighted_option is selected and calls == before
+            assert borders() == initial
+            await pilot.press("slash", "z")
+            assert "No matches" in visible() and initial == borders()
+            assert not view.actions.display and not view.current
 
     asyncio.run(exercise())

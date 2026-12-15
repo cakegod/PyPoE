@@ -134,5 +134,5 @@ class Readout(ModalScreen[None]):
             content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
             content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
         self.content_text.update(content)
-        self.panel.scroll_home(animate=False)
+        self.panel.scroll_home(animate=False, immediate=True)
         self.update_keys()

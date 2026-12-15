@@ -90,11 +90,13 @@ confirmation with **Cancel** selected. Check the destination
 and effect, then press **↓** and **Enter** to proceed. **PgUp/PgDn** scroll
 long details without changing the choice. **Esc** cancels.
 
-**Search and preview.** Start typing to filter. Use **↓** to focus the
-results, **↑↓** to browse, **Enter** for details, and **/** from the list to
-return to the query. On wide terminals the preview appears beside the list.
-Changing resources preserves the last search and selection for each source
-in this session. In details, **Enter** opens Actions. Choose **Technical details** for paths and diagnostics.
+**Search and preview.** Type a name to preview the first match. Press **↓**
+to browse the results and **/** to edit the search. **Enter** replaces the
+results with the selected resource’s actions, keeping the preview in place.
+Type to filter those actions, or select one with **↑↓** and **Enter**.
+**Tab** moves to a scrollable preview. **Esc** clears a filter or returns to
+the same search and selection. Choose **Technical details** for paths and
+diagnostics.
 
 - Unique items use the included PoE 2 unique item database. Gems and base items use local PoE 2
   files. Paste an exact `Metadata/…` ID to select by ID. **View wikitext** shows the
@@ -122,7 +124,7 @@ in this session. In details, **Enter** opens Actions. Choose **Technical details
   after one day, assets and fingerprinted drafts after seven. Close the TUI
   and remove that file to force a fresh preview. Exports never use it.
 - Tables search bundled schema names, not a list of installed tables.
-  **←→** in details changes rows; **Ctrl+←→** jumps to the first or last
+  **←→** changes rows while the list or preview has focus. **Ctrl+←→** jumps to the first or last
   preview row. Large tables show the sample size and the total row count.
   Use **Retry preview** after restoring missing data, without losing the
   filter or selection. The second launch example opens Tables directly with
@@ -162,11 +164,12 @@ Press **Enter** to cycle between styles, then choose **Save changes**.
 All styles keep the same text columns. Text labels and the focus bar remain
 visible without color. **High contrast** switches to a higher contrast theme.
 
-**Save new.** Choose **Save as…** for a draft or complete, nonempty table
-preview, or **Save full table…** for a sample. Enter a new local file name (`.json` for tables) and press **Enter** to review.
+**Save as…** exports the local draft or all rows of a table, including when
+the preview shows a sample. Enter a new local file name (`.json` for tables)
+and press **Enter** to review.
 Select **Create file** to create the file and missing folders without overwriting
 existing files. PyPoE exports again, so changes since preview are included.
-Table exports contain all rows, never just the preview. If the header or a
+If the header or a
 single formatted row exceeds 64 KiB, use the command under **Technical details**. Neither **Esc** nor **Ctrl+Q** interrupts a
 confirmed save or download. For scripts and pipes use the CLI directly.
 

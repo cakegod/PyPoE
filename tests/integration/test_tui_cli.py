@@ -169,14 +169,14 @@ def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
         if not tables:
             expect(b"Local game resources")
             os.write(host, b"uniques\r")
-        expect(b"Find a bundled schema name" if tables else b"Search by name")
+        expect(b"Find a bundled schema name" if tables else b"Included snapshot")
         os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
-        expect(b"Row 1 of 105" if tables else b"Draft: Widowhail")
+        expect(b"Row 1 of 105" if tables else b"Save as")
         if tables:
             os.write(host, b"\x1b[C")
             expect(b"Row 2 of 105")
         os.write(host, b"\r")
-        expect(b"Save as")
+        expect(b"File name or path")
         os.write(host, b"\x11")  # Ctrl+Q
         expect(b"\x1b[?1049l")  # Leave the alternate screen.
         assert process.wait(timeout=5) == 0

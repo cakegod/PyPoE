@@ -236,7 +236,7 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
 
 
 @lru_cache(maxsize=32)
-def render_infobox(kind: str, draft: str) -> Content:
+def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content:
     """Render complete top-level cards only. One gem may export multiple variants."""
     templates = parse(draft).filter_templates(recursive=False)
     cards = [
@@ -246,4 +246,8 @@ def render_infobox(kind: str, draft: str) -> Content:
     ]
     if not cards:
         raise ValueError("No complete Item template. See View wikitext.")
+    if len(cards) == 1 and selected_name and str(cards[0]).partition("\n")[0] == selected_name:
+        card = cards[0]
+        body = str(card)[len(selected_name) :].lstrip("\n")
+        return card[len(card) - len(body) :]
     return Content("\n\n").join(cards)

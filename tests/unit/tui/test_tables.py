@@ -390,15 +390,16 @@ def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path)
             browser = app.screen
             await app.workers.wait_for_complete()
             assert browser.preview_failed and not browser.ready
-            await pilot.press("enter", "enter")
+            assert browser.actions.highlighted_option.id == "preview"
+            await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
             assert browser.search.value == "item" and browser.current == ("table", TABLE)
             assert browser.ready and "Sample 1/1" in str(browser.status.content)
-            assert browser.details.has_focus
+            assert browser.actions.has_focus
+            assert "Save as…" in str(browser.actions.highlighted_option.prompt)
             await pilot.press("enter")
-            assert "Save full table" in str(app.screen.actions.highlighted_option.prompt)
-            await pilot.press("enter")
+            assert "all rows" in app.screen.spec.effect
             app.screen.destination.value = str(output)
             await pilot.press("enter", "down", "enter")
             assert calls[-1] == (session.source.export("table", TABLE, output), True)

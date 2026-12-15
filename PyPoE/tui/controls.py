@@ -73,20 +73,21 @@ class Matches(OptionList):
         def app(self) -> "TerminalApp": ...
 
     search_field: Input | None = None
-    click_selects = False
-    clicked = False
+    preview_on_click = False
 
     async def _on_click(self, event: events.Click) -> None:
-        if not self.click_selects:
-            await super()._on_click(event)
-            return
-        clicked_option = event.style.meta.get("option")
-        if clicked_option is None or self._options[clicked_option].disabled:
-            return
-        self.focus()
-        self.highlighted = clicked_option
-        self.clicked = True
-        super().action_select()
+        # Textual also dispatches to OptionList. A preview click must not
+        # run its action, and a normal click must be dispatched exactly once.
+        if self.preview_on_click:
+            event.prevent_default()
+            index = event.style.meta.get("option")
+            if (
+                index is not None
+                and 0 <= index < self.option_count
+                and not self._options[index].disabled
+            ):
+                self.focus()
+                self.highlighted = index
 
     def _step(self, direction: int) -> None:
         # Never wrap from a safe default to the last (possibly destructive) row.
@@ -209,8 +210,6 @@ class ReviewActions(Matches):
 class MarkableMatches(Matches):
     """Only a click on the visible mark should act like Space."""
 
-    preview_on_click = False
-
     @staticmethod
     def checkbox(marked: bool | None, *, shared: bool = False) -> Content:
         """Use a stable, clickable target in every icon mode. None reserves an empty column."""
@@ -299,8 +298,7 @@ class MarkableMatches(Matches):
 
     async def _on_click(self, event: events.Click) -> None:
         toggle = event.style.meta.get("toggle_mark")
-        if not toggle and not self.preview_on_click:
-            await super()._on_click(event)
+        if not toggle:
             return
         event.stop()
         event.prevent_default()

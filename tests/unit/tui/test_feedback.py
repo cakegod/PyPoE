@@ -92,18 +92,23 @@ def test_compact_search_scope_and_failed_preview():
             await app.workers.wait_for_complete()
             await pilot.pause()
             text = screen_text(app)
-            assert "not searched" in text and "Enter Actions" in text
+            assert "Unique items and tables only" in text and "Game data" in text
+            assert "Enter" not in text and text.count("No matches") == 1
             await pilot.press("enter")
-            assert "Game data" not in screen_text(app) and "Technical details" in screen_text(app)
-            await pilot.press("escape")
+            assert app.screen.search.has_focus
             await pilot.press("escape", "a")
             await app.workers.wait_for_complete()
             await pilot.pause()
             text = screen_text(app)
-            assert "Preview failed" in text and "Test failure" in text and "Enter Details" in text
+            assert (
+                "Preview failed" in text
+                and text.count("Test failure") == 1
+                and "Enter Actions" in text
+            )
             assert isinstance(app.screen, Browser) and app.screen.details.display
             await pilot.press("enter")
-            assert "Scroll" in screen_text(app)
+            text = screen_text(app)
+            assert "Scroll" not in text and "Retry preview" in text and "Technical details" in text
 
     asyncio.run(exercise())
 
@@ -811,9 +816,9 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
             await pilot.pause()
             await app.workers.wait_for_complete()
             await pilot.pause()
-            assert app.screen.details.has_focus and app.screen.current == ("unique", "Mjölner")
+            assert app.screen.actions.has_focus and app.screen.current == ("unique", "Mjölner")
             assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
-            await pilot.press("enter", "enter")
+            await pilot.press("enter")
             app.screen.destination.value = "saved.wiki"
             await pilot.press("enter", "down", "enter")
             assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)

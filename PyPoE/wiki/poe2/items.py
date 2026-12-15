@@ -306,9 +306,13 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         return True
 
     def _type_level(self, infobox, base_item_type):
-        infobox["required_level"] = REQUIRED_LEVEL_BY_ID.get(
-            game_id(base_item_type), base_item_type["DropLevel"]
-        )
+        level = base_item_type["DropLevel"]
+        required = REQUIRED_LEVEL_BY_ID.get(game_id(base_item_type), level)
+        if required != level:
+            self.page_issues.append(
+                f"Required level {required} is a manual exception to client drop level {level}"
+            )
+        infobox["required_level"] = required
         return True
 
     _type_attribute = poe2_component(
@@ -614,6 +618,9 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 "BrequelFruit",
                 "DivinationCard",
                 "MapFragment",
+                "AtlasCurrency",
+                "Expedition2Logbooks",
+                "PinnacleKeyStackable",
                 "Breachstone",
                 "InstanceLocalItem",
             ),
@@ -729,7 +736,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             )
 
         if class_id not in IGNORE_DROP_LEVEL_CLASSES:
-            infobox["drop_level"] = DROP_LEVEL_BY_ID.get(m_id, base_item_type["DropLevel"])
+            level = base_item_type["DropLevel"]
+            infobox["drop_level"] = level
+            if m_id in DROP_LEVEL_BY_ID and DROP_LEVEL_BY_ID[m_id] != level:
+                self.page_issues.append(
+                    f"Client drop level {level} conflicts with manual value {DROP_LEVEL_BY_ID[m_id]}"
+                )
 
         base = self._definition(base_item_type["InheritsFrom"], inherited=True)
         ot = self._definition(m_id, inherited=False)
@@ -761,14 +773,15 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 )
             )
 
-        # Prepend charm slots implicit for belts without changing the data row.
-        implicit_mods = list(base_item_type["Implicit_Mods"])
-        if class_id == "Belt":
-            self.rr["Mods.dat64"].ensure_index("Id")
-            implicit_mods.insert(0, self.rr["Mods.dat64"].index["Id"]["BeltImplicitCharmSlots3"])
-
-        for i, mod in enumerate(implicit_mods):
-            infobox["implicit%s" % (i + 1)] = game_id(mod)
+        # Existence in Mods is not evidence that a specific belt rolls that tier.
+        # Do not silently add a charm roll or remove a wiki-maintained one.
+        implicits = [game_id(mod) for mod in base_item_type["Implicit_Mods"]]
+        if class_id == "Belt" and not any(
+            i.startswith("BeltImplicitCharmSlots") for i in implicits
+        ):
+            self.page_issues.append("No explicit charm-slot implicit on this belt in BaseItemTypes")
+        for i, mod in enumerate(implicits, 1):
+            infobox[f"implicit{i}"] = mod
 
     @cached_property
     def _choices(self):

@@ -287,7 +287,11 @@ class WikiTask(Screen[str | None]):
         "Choose a topic under Wiki to compare it. Select saved pages under Wiki → Offline copies. "
         "Live requests require approval and use the account in Settings → Wiki account. "
         "Public edits always require a separate confirmation.\n\n"
-        "Smart matching checks renamed and duplicate articles. Exhaustive checks every item article. "
+        "Only live gem and base item comparisons offer Article matching. They share the Item "
+        "template and may have renamed or duplicate articles. Smart uses the wiki index to skip "
+        "unrelated items and falls back to Exhaustive if the index is unavailable. Exhaustive "
+        "checks every item article. Rechecks always use the full item index. Other articles and "
+        "Lua modules use page titles. Game tables use a catalog and content hashes.\n\n"
         "Live comparisons check current revisions. Include new pages proposes creations. "
         "Drafts write new local files only."
     )
@@ -413,6 +417,27 @@ class WikiTask(Screen[str | None]):
             navigation_label(topic_kind(self.topic), title + " ")
         )
 
+    @property
+    def live_items(self) -> bool:
+        return self.live and self.topic in {"gem", "item"}
+
+    @property
+    def matching_mode(self) -> str | None:
+        return self.discovery[0] if self.live_items and not self.reviewed else None
+
+    def matching_note(self) -> str:
+        if self.topic == "data":
+            return "Checks the catalog and matches data modules by content hash."
+        if self.topic not in {"item", "gem"}:
+            return "Matches wiki pages by title."
+        if not self.live:
+            return "Checks item articles in the saved copy."
+        if self.reviewed:
+            return "Rechecks use the full item index to detect renamed or duplicate articles."
+        if self.matching_mode == "smart":
+            return "Smart skips unrelated item articles using the wiki index."
+        return "Exhaustive checks every item article, including unrelated items."
+
     def refresh_mode(self, focus: str = "run") -> None:
         self.update_header()
         rows: list[Option | None] = []
@@ -436,16 +461,17 @@ class WikiTask(Screen[str | None]):
                     field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
                 )
         else:
-            if self.topic in {"gem", "item"}:
+            if self.matching_mode:
                 rows.append(
                     field(
                         "discovery",
                         "switch",
                         "Article matching",
-                        self.discovery[0].capitalize(),
+                        self.matching_mode.capitalize(),
                         "Change matching",
                     )
                 )
+            if self.live_items:
                 rows.append(
                     field(
                         "seed",
@@ -472,6 +498,8 @@ class WikiTask(Screen[str | None]):
                 info = f"Source: Offline copy · {copy_label(self.snapshot)} · {info}\nPartial copies may show missing pages."
             else:
                 info = f"Source: Offline copy required · {info}"
+            if self.live or self.has_copy():
+                info += "\n" + self.matching_note()
         self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
@@ -683,11 +711,9 @@ class WikiTask(Screen[str | None]):
             snapshot=None if self.live else self.snapshot,
             live=self.live,
             login_reader=self.live and self.app.session.reader is not None,
-            cache_file=self.app.session.wiki_cache
-            if self.live and self.topic in {"item", "gem"}
-            else None,
-            seed_dump=self.seed_dump if self.live else None,
-            discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
+            cache_file=self.app.session.wiki_cache if self.live_items else None,
+            seed_dump=self.seed_dump if self.live_items else None,
+            discovery=self.matching_mode,
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
             reviewed_sha256=reviewed[1] if reviewed else None,
@@ -712,8 +738,10 @@ class WikiTask(Screen[str | None]):
                 "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
             )
 
-            if self.topic in {"gem", "item"}:
+            if self.live_items:
                 message += " Checks the item index for renamed or duplicate articles."
+            elif self.topic == "data":
+                message += "\nBuilding the catalog and checking existing data modules can take several minutes."
             if self.reviewed:
                 message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
 

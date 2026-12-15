@@ -783,12 +783,14 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
         async with app.run_test(size=(120, 36)) as pilot:
             form = await open_preview(app, pilot)
             assert "smart" in form.request().argv
+            assert "Smart skips" in str(form.info.content)
             form.set_dump(tmp_path / "dump.xml")
             assert "--seed-dump" in form.request().argv
             form.actions.restore("discovery")
             await pilot.press("enter")
             assert "exhaustive" in form.request().argv and "--seed-dump" in form.request().argv
             assert "quick" not in form.discovery
+            assert "Exhaustive checks" in str(form.info.content)
             assert "reader" not in {opt.id for opt in form.actions.options}
             app.session.reader = ReaderLogin("Test@Reader", "test-password", 500)
             assert "--login-reader" in form.request().argv
@@ -796,6 +798,8 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             path = tmp_path / "pages"
             path.touch()
             form.set_copy(path)
+            assert not {"discovery", "seed"}.intersection(o.id for o in form.actions.options)
+            assert "saved copy" in str(form.info.content)
             assert not {"--discovery", "--login-reader", "--seed-dump"}.intersection(
                 form.request().argv
             )
@@ -1277,5 +1281,37 @@ def test_missing_copy_can_be_chosen_without_reentering_the_comparison(editor, tm
             await pilot.press("home", "enter")
             assert form.snapshot == pages and app.screen is form
             assert form.actions.highlighted_option.id == "run" and not calls
+
+    asyncio.run(exercise())
+
+
+def test_matching_choices_reflect_the_actual_comparison(editor):
+    from PyPoE.tui.wiki_updates import Recheck, WikiTask
+
+    app, calls = editor
+    app.session.offline = False
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            for topic, selection, text in [
+                ("data", None, "content hash"),
+                ("mod", None, "by title"),
+                ("module", None, "by title"),
+                ("item", Mock(spec=Recheck), "full item index"),
+            ]:
+                form = WikiTask(app.session.source, topic, export=False, selection=selection)
+                await app.push_screen(form)
+                await pilot.pause()
+                assert not form.matching_mode and "discovery" not in {
+                    o.id for o in form.actions.options
+                }
+                assert text in str(form.info.content)
+                assert form.info.region.bottom <= form.actions.region.y
+                if topic == "data":
+                    await pilot.press("enter")
+                    assert "several minutes" in app.screen.message
+                    await pilot.press("escape")
+                await pilot.press("escape")
+            assert not calls
 
     asyncio.run(exercise())

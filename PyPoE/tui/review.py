@@ -780,17 +780,6 @@ class ReviewScreen(Screen[None]):
         rows = []
         matches = [row for row in self.entries if row.selectable]
         if self.selectable and matches:
-            n = sum(row in self.chosen for row in matches)
-            if not self.chosen or n:
-                rows.append(
-                    (
-                        "artwork",
-                        f"Check artwork for {n} marked here…"
-                        if n
-                        else "Check highlighted artwork…",
-                        "assets icons",
-                    )
-                )
             verb = "Unmark" if all(row in self.chosen for row in matches) else "Mark"
             rows.append(("toggle", f"{verb} all {len(matches):,} matching changes", ""))
         if (
@@ -810,6 +799,18 @@ class ReviewScreen(Screen[None]):
         rows.append(("files", "Reports", "files"))
         if self.can_publish:
             rows.append(("settings", "Go to Settings", "account"))
+        if self.selectable and matches:
+            n = sum(row in self.chosen for row in matches)
+            if not self.chosen or n:
+                rows.append(
+                    (
+                        "artwork",
+                        f"Check artwork for {n} marked here…"
+                        if n
+                        else "Check highlighted artwork…",
+                        "assets icons",
+                    )
+                )
         self.app.push_screen(ActionMenu("Review options", rows), self.choose_option)
 
     def choose_option(self, key: str | None) -> None:

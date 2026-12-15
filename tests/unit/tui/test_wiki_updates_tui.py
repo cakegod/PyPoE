@@ -557,11 +557,18 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
         async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"wiki", "enter")
             menu = app.screen
-            assert [o.id for o in menu.actions.options] == ["draft", "compare", "history", "copies"]
+            assert [o.id for o in menu.actions.options] == [
+                "draft",
+                "compare",
+                "history",
+                "copies",
+                "artwork",
+            ]
             for term, key in [
                 ("draft", "draft"),
                 ("review", "history"),
                 ("snapshot", "copies"),
+                ("assets", "artwork"),
             ]:
                 await pilot.press(*term)
                 assert menu.actions.highlighted_option.id == key

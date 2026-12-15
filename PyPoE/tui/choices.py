@@ -88,7 +88,7 @@ class Choices(Screen):
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
-        self.actions = Matches(id="actions", markup=False)
+        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         yield self.actions
         self.info = Static(id="info", markup=False)
         yield self.info

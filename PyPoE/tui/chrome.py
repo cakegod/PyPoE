@@ -227,6 +227,7 @@ OptionList, OptionList:focus {
     padding: 0; color: $foreground; scrollbar-size: 1 1;
 }
 OptionList > .option-list--option { padding: 0 1 0 2; }
+Matches.inline-actions > .option-list--option { padding: 0 32 0 2; }
 OptionList > .option-list--option-hover { background: #303947; }
 OptionList > .option-list--option-highlighted { color: $foreground; background: $panel; }
 OptionList:focus > .option-list--option-highlighted {

@@ -64,7 +64,7 @@ class ReaderSetup(ModalScreen[bool]):
         )
         self.password.border_title = "Bot Password · not your account password"
         yield self.password
-        self.actions = Matches(id="actions", markup=False)
+        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         yield self.actions
         self.status = StatusLine(id="status", markup=False)
         yield self.status

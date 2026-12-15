@@ -314,7 +314,7 @@ class WikiTask(Screen[str | None]):
         self.title_text = ("Save " if self.export else "Compare ") + self.topic_label
         self.header = HeaderLine(self.title_text, topic_kind(self.topic))
         yield self.header
-        self.actions = Matches(id="actions", markup=False)
+        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         yield self.actions
         self.info = Static(id="info", markup=False)
         yield self.info

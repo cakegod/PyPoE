@@ -38,7 +38,10 @@ def test_focus_and_key_pairs(size):
         app = Shell(session=Session())
         async with app.run_test(size=size) as pilot:
             text = screen_text(app)
-            assert icon("focus") in text and "Enter Open" in text and "Ctrl+Q Quit" in text
+            row = next(line for line in text.splitlines() if "Browse" in line)
+            assert icon("focus") in row and "Enter Open" in row
+            assert text.count("Enter Open") == 1 and "Ctrl+Q Quit" in text
+            assert app.row_actions.region.height == 0
             await pilot.press("tab")
             assert app.search.has_focus
             text = screen_text(app)

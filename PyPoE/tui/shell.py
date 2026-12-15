@@ -164,7 +164,7 @@ class Shell(TerminalApp):
         self.header = HeaderLine("Home", "home")
         self.context = self.header.context
         yield self.header
-        self.home = Destinations(id="home", markup=False)
+        self.home = Destinations(id="home", classes="inline-actions", markup=False)
         yield self.home
         self.notice = StatusLine(id="notice", markup=False)
         yield self.notice

@@ -65,7 +65,7 @@ class Manage(ModalScreen[None]):
             "Settings" if self.settings else "Game data", "settings" if self.settings else "data"
         )
         yield self.header
-        self.actions = Matches(id="actions", markup=False)
+        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         self.actions.border_title = "" if self.settings else "Builds and actions"
         yield self.actions
         self.info = Static(markup=False, id="info")

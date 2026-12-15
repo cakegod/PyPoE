@@ -99,9 +99,10 @@ def _translate(
             # Single-level inputs contain only scalar values.
             groups[keys] = _Translation(cast(tuple[StatNumber, ...], numbers), text, order)
     for key, value in result.missing:
-        if untranslated is not None:
-            untranslated.add(key)
-        warnings.warn(f"Missing translation for {key}", missing)
+        if not tf.suppresses(key):
+            if untranslated is not None:
+                untranslated.add(key)
+            warnings.warn(f"Missing translation for {key}", missing)
         groups[(key,)] = _Translation((value,), "", -1)
     return groups
 

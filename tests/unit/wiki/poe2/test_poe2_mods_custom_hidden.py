@@ -215,3 +215,16 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     assert (failed.directory / "plan.jsonl").read_bytes() == (
         preview.directory / "plan.jsonl"
     ).read_bytes()
+
+
+def test_heist_contract_supplements_but_does_not_replace_map_text(modifier_client, tmp_path):
+    key = "heist_contract_lockdown_timer_+%"
+    context = modifier_client({"Domain": "HEIST_AREA", "Stat1": {"Id": key}})
+    folder = tmp_path / "Data" / "StatDescriptions"
+    (folder / "heist_equipment_stat_descriptions.csd").write_text(
+        f'description\n 1 {key}\n 1\n # "Lockdown {{0}}"\n', encoding="utf-16"
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    assert not inventory.failures
+    [page] = inventory.pages["mods"]
+    assert "Lockdown 100" in page.text and not page.hold

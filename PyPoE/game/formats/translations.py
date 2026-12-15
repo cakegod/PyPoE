@@ -1392,6 +1392,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         "_parent",
         "_included",
         "_removed",
+        "_suppressed",
         "_next_index",
         "_pending",
     ]
@@ -1446,6 +1447,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self._next_index = 0
         self._included: TranslationFile | None = None
         self._removed: set[int] = set()
+        self._suppressed: set[TranslationId] = set()
         self._hash: dict[TranslationId, list[Translation]] = {}
         self._base_dir: str | None = base_dir
 
@@ -1545,6 +1547,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         entries: _TranslationEntries = {}
         self._pending.clear()
         self._hash.clear()
+        self._suppressed.clear()
         self._included = None
         self._removed.clear()
         data = _decode_descriptions(buffer.read())
@@ -1597,6 +1600,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                         and data.count('include "') == 1
                     ):
                         self._included = other
+                        self._suppressed.update(other._suppressed)
                         self._next_index = other._next_index
                     else:
                         self._merge(other, entries)
@@ -1611,6 +1615,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     )
             match = match_next
         self._translations = list(entries.values())
+
+    def suppresses(self, stat: str) -> bool:
+        """Explicit no_description is different from an unresolved dictionary key."""
+        return TranslationId(stat) in self._suppressed and not self.describes(stat)
 
     def describes(self, stat: str) -> bool:
         """Check one stat without copying the index of every included file."""
@@ -1678,6 +1686,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _remove_translation_hashed(
         self, translation_id: TranslationId, entries: _TranslationEntries
     ) -> None:
+        self._suppressed.add(translation_id)
         for old in self._lookup(translation_id) or ():
             self._discard(old, entries)
             # A compound description must disappear from every lookup.
@@ -1736,6 +1745,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _merge(self, other: "TranslationFile", entries: _TranslationEntries) -> None:
         # A description can cover several stat IDs. Offset it once, counting
         # even the slots of hidden or overridden descriptions in both files.
+        for key in other._suppressed:
+            if other.suppresses(key):
+                self._remove_translation_hashed(key, entries)
         for entry in other.translations:
             if self._next_index or self._included is not None:
                 entry = copy(entry)

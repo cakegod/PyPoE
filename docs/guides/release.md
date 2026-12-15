@@ -46,23 +46,26 @@ preview again to publish: older previews did not check for incomplete drafts.
 
 ### Terminal UI
 
-From an article review, press **Tab** for **Actions** and choose **Check artwork**. It checks the proposed text
-of marked articles, or just the highlighted change when nothing is marked.
-**Mark all** switches to **Unmark all**; with a filter, the toggle affects
-only the matches. Clear the filter to see all marks. The item and gem browsers
-also offer **Check artwork** for the current draft. You do not need to retype
-its title or create a live page first.
+From an article review, press **Tab** from the list or filter and choose
+**Check artwork online**. This checks the proposed text of all marked articles,
+including any hidden by the filter. The action shows the count. If there are no
+marks, it checks only the highlighted change. **Mark all** switches to **Unmark
+all**; with a filter, the toggle affects only the matches. Clear the filter to
+see all marks. The item and gem browsers offer the same artwork check for the
+current draft. You do not need to retype its title or create a live page first.
 
-1. **Game bundles** defaults to **Local only**. If client textures are missing,
-   select that row and press **Enter** to allow downloads from the PoE 2 CDN.
-   Choose **Check artwork** and confirm the read-only check. No files are uploaded.
+1. **Game bundles** defaults to **Local only**. Press **Enter** on that row
+   to allow downloads of missing client bundles from the PoE 2 CDN, or again
+   to turn them off. The choice is saved across screens and restarts.
+   **Check artwork online** starts the read-only check immediately. No files
+   are uploaded. **Esc** from an unmarked preview returns to your review.
 2. Click a filename to preview the client image. **Enter** opens details.
    **On wiki** means the file exists. **On wiki !** means the image dimensions
    or pixels differ. Neither can be selected for upload. Recheck old saved
    previews to compare pixels instead of just file hashes.
 3. For a **Missing** file, click its `[ ]`, press **Space**, or choose
    **Actions → Include file**. Repeat to remove it. **Mark all** and **Unmark all** toggle
-   eligible files in the filtered list. Shared filenames need a manual choice.
+   eligible files in the filtered list. Shared PNG groups need a manual name choice.
 4. Choose **Review upload** to confirm the exact files. If marks are hidden,
    choose **Show hidden marks** first. An account with upload permission is
    required. Uploads never edit articles or replace files. Publish article
@@ -79,8 +82,11 @@ New previews default to the configured reports directory (`releases/`).
 - One filename referenced by multiple pages has one row with all known
   owners in this check. Conflicting client sources for that filename block it.
 - Filter for `shared` to find shared references and byte-identical PNGs.
-  When several missing names have the same PNG, choose **one** with Space.
-  Bulk marking skips those aliases; the CLI also rejects a duplicate batch.
+  When several missing names have the same PNG, they share a group number.
+  Click `( )`, press **Space**, or choose **Use this name**. The chosen name
+  shows `(*)`. Choosing a different name moves the mark, even if the previous
+  name is filtered out. Choose the same name again to clear it. **Mark all**
+  skips these choices; the CLI also rejects a duplicate batch.
   **Reuse** indicates a matching file already seen in the review or verified
   after uploading. Before uploading, both interfaces check for the same SHA-1
   elsewhere on the wiki, even outside the review. An exact match under another
@@ -211,7 +217,7 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
 
 **Save review** is optional. **Wiki → Review history** restores saved marks
 locally. Offline and reopened reviews cannot be published directly. Choose
-**Check … online** and confirm to recheck selected changes. Review the new
+**Compare … online** and confirm to recheck selected changes. Review the new
 comparison before publishing.
 
 For the same live comparison from the command line, run

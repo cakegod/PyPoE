@@ -18,7 +18,6 @@ from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.session import ReaderLogin
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -370,13 +369,26 @@ class ReaderSetup(ModalScreen[bool]):
 
     @staticmethod
     def check(user: str, password: str) -> ReaderLogin:
-        api = WikiAPI()
-        with api.session:
-            rights = api.login_reader(user, password)
-            return ReaderLogin(user, password, api.title_limit, rights)
+        return ReaderLogin.connect(user, password)
+
+    @classmethod
+    async def connect(cls, user: str, password: str) -> ReaderLogin:
+        # Cancelling the UI does not stop a synchronous login already in flight.
+        pending = asyncio.get_running_loop().run_in_executor(None, cls.check, user, password)
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+
+            def discard(result: asyncio.Future[ReaderLogin]) -> None:
+                if not result.cancelled() and result.exception() is None:
+                    result.result().close()
+
+            pending.add_done_callback(discard)
+            raise
 
     @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
     async def verify(self, user: str, password: str | None, *, save: bool) -> None:
+        verified = None
         editing = self.password.display
         self.actions.display = self.user.display = self.password.display = False
         self.password.value = ""
@@ -394,7 +406,7 @@ class ReaderSetup(ModalScreen[bool]):
                 with self.status.activity(
                     "Signing in to PoE2Wiki", plain_text(user), keys=self.keys
                 ):
-                    verified = await asyncio.to_thread(self.check, user, password)
+                    verified = await self.connect(user, password)
             except (ValueError, KeyError, OSError):
                 self.status.show(
                     "Login failed. Check Account@Bot, the generated password and your connection.",
@@ -407,10 +419,13 @@ class ReaderSetup(ModalScreen[bool]):
                 with self.status.activity("Saving login in OS keyring", plain_text(user)):
                     await asyncio.to_thread(BotLogin.READER.save, user, password)
             self.app.session.reader = verified
+            verified = None
             self.dismiss(True)
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
+            if verified is not None:
+                verified.close()
             self.writing = self.busy = False
             if self.is_active:
                 self.actions.display = True

@@ -212,7 +212,7 @@ class Shell(TerminalApp):
             self.login_status.display = True
             try:
                 with self.login_status.activity("Signing in to PoE2Wiki", plain_text(pair[0])):
-                    reader = await asyncio.to_thread(ReaderSetup.check, *pair)
+                    reader = await ReaderSetup.connect(*pair)
             except (ValueError, KeyError, OSError):
                 self.login_status.show(
                     "Wiki sign-in failed. Reading anonymously. Retry in Settings → Wiki account.",
@@ -221,6 +221,8 @@ class Shell(TerminalApp):
                 return
             if not self.session.offline and self.session.reader is None:
                 self.session.reader = reader
+            else:
+                reader.close()
             self.login_status.display = False
         finally:
             self.restoring_reader = False
@@ -478,5 +480,8 @@ class Shell(TerminalApp):
         if self.gems:
             await self.gems.close()
         await self.renderer.close()
-        if self.write_task:
-            await self.write_task
+        try:
+            if self.write_task:
+                await self.write_task
+        finally:
+            self.session.reader = None

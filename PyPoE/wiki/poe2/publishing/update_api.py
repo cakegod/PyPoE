@@ -158,6 +158,11 @@ class WikiAPI:
         self.next_query = 0.0
         self._reset_login()
 
+    @property
+    def reader_name(self) -> str:
+        """The canonical account asserted on each authenticated query."""
+        return self._reader
+
     def _reset_login(self) -> None:
         self.account = self.csrf = self._reader = ""
         self.title_limit = MAX_TITLES

@@ -75,11 +75,17 @@ def test_compare_options_are_on_the_task_form(shell):
         async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(form)
             await pilot.pause()
-            assert [o.id for o in form.actions.options] == ["create", "folder", "details", "run"]
+            assert [o.id for o in form.actions.options] == [
+                "copies",
+                "create",
+                "folder",
+                "details",
+                "run",
+            ]
             assert form.create and "--create" in form.request().argv
-            await pilot.press("home", "space")
+            await pilot.press("home", "down", "enter")
             assert not form.create and "--create" not in form.request().argv
-            await pilot.press("space")
+            await pilot.press("enter")
             assert form.create and "--create" in form.request().argv
             assert not hasattr(session, "wiki_options")
 
@@ -708,5 +714,42 @@ def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, i
             await shell.workers.wait_for_complete()
             await pilot.pause()
             assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
+
+    asyncio.run(exercise())
+
+
+def test_comparison_source_picker_preserves_other_choices_and_session_default(shell, tmp_path):
+    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui.wiki_library import WikiCopies
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    session = shell.session
+    session.offline = False
+    saved = wiki_copy(session)
+    form = WikiTask(session.source, "gem", export=False, create=False)
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(form)
+            form.set_folder(tmp_path / "custom")
+            await pilot.press("home", "enter")
+            copies = shell.screen
+            assert isinstance(copies, WikiCopies) and copies.for_comparison
+            assert copies.actions.highlighted_option is copies.actions.get_option("live")
+            await pilot.press("escape")
+            assert form.actions.highlighted_option is form.actions.get_option("copies")
+            assert form.live and not shell.write_task
+            await pilot.press("enter", "home", "enter")
+            assert shell.screen is form and form.snapshot == saved and not session.wiki_copy
+            assert not form.live and not form.create and form.output == tmp_path / "custom"
+            assert "--offline" in form.request().argv
+            assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
+            await pilot.press("home", "enter")
+            assert "Current" in str(shell.screen.actions.highlighted_option.prompt)
+            await pilot.press(*"live", "enter")
+            assert shell.screen is form and form.live and not form.snapshot
+            assert not form.create and form.output == tmp_path / "custom"
+            await pilot.press("enter")
+            assert isinstance(shell.screen, Confirm) and not shell.write_task
 
     asyncio.run(exercise())

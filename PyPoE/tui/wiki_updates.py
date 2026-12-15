@@ -30,7 +30,7 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
-from PyPoE.tui.session import Source
+from PyPoE.tui.session import LIVE_WIKI, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -186,7 +186,7 @@ class WikiUpdates(Choices):
         session = self.app.session
         source = session.source
         game = source.game
-        self.header.context.update(f"PoE {game} · {source.build or 'No build'}")
+        self.header.context.update(source.build_label)
         section = self.section or ("draft" if game == 1 else "")
         menu = workflows(session.offline)
         if section == "modules":
@@ -208,13 +208,9 @@ class WikiUpdates(Choices):
         context = ""
         if section == "compare":
             context = (
-                "Offline copy"
-                if session.wiki_copy
-                else "Offline"
-                if session.offline
-                else "Live wiki"
+                "Offline copy" if session.wiki_copy else "Offline" if session.offline else LIVE_WIKI
             )
-            if context == "Live wiki":
+            if not session.wiki_copy and not session.offline:
                 context += " · " + (
                     session.reader.user
                     if session.reader
@@ -261,7 +257,7 @@ class WikiUpdates(Choices):
         if isinstance(choice, Path):
             self.status.show("Offline copy selected for comparisons.", "success")
         elif choice == "live":
-            self.status.show("Live wiki selected. Comparisons require approval.", "info")
+            self.status.show(f"{LIVE_WIKI} selected. Comparisons require approval.", "info")
 
 
 @dataclass(frozen=True)
@@ -296,7 +292,7 @@ class WikiTask(Screen[str | None]):
     WikiTask #info { max-height: 3; }
     """
     help_text = (
-        "Choose a topic under Wiki to compare it. Select saved pages under Wiki → Offline copies. "
+        "Source chooses live pages or an offline copy for this comparison. Wiki → Offline copies sets the session default. "
         "Live requests require approval and use the account in Settings → Wiki account. "
         "Public edits always require a separate confirmation.\n\n"
         "Only live gem and base item comparisons offer Article matching. They share the Item "
@@ -347,7 +343,7 @@ class WikiTask(Screen[str | None]):
 
     def compose(self) -> ComposeResult:
         session = self.app.session
-        self.snapshot = None if self.export else session.wiki_copy
+        self.snapshot = None if self.export or self.reviewed else session.wiki_copy
         self.live = (
             not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
         )
@@ -415,9 +411,7 @@ class WikiTask(Screen[str | None]):
         if not self.export:
             lines.extend(
                 [
-                    "Live PoE2Wiki"
-                    if self.live
-                    else str(self.snapshot or "Choose an offline copy"),
+                    LIVE_WIKI if self.live else str(self.snapshot or "Choose an offline copy"),
                     count_text(len(self.reviewed.rows), "selected article")
                     if self.reviewed
                     else "Whole topic",
@@ -427,7 +421,7 @@ class WikiTask(Screen[str | None]):
         self.app.push_screen(Readout("Task details", "\n".join(lines)))
 
     def update_header(self) -> None:
-        context = f"PoE {self.source.game} · {self.source.build or 'No build'}"
+        context = self.source.build_label
         self.header.context.update(context)
         # Preserve the title gutter and source; the options heading already
         # names the operation when a long title won't fit next to the build.
@@ -472,8 +466,9 @@ class WikiTask(Screen[str | None]):
                 id=key,
             )
 
+        missing_copy = False
         if self.export:
-            info = f"{self.language} · Offline"
+            info = f"{self.language} · No wiki access"
             if len(self.formats) == 1:
                 info += " · " + FORMATS[self.formats[0]]
             else:
@@ -482,6 +477,29 @@ class WikiTask(Screen[str | None]):
                     field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
                 )
         else:
+            info = "English · No wiki edits"
+            if self.live:
+                source = f"{LIVE_WIKI} · Requires approval"
+            elif self.snapshot and self.has_copy():
+                source = f"Offline copy · {copy_label(self.snapshot)}"
+                info += "\nPartial copies may show missing pages."
+            else:
+                source = "Choose an offline copy"
+                missing_copy = True
+            if self.reviewed:
+                info = f"{source} · {info}"
+            else:
+                rows.append(
+                    field(
+                        "copies",
+                        "live" if self.live else "copies",
+                        "Source",
+                        source,
+                        "Choose source" if missing_copy else "Change source",
+                    )
+                )
+            if not missing_copy:
+                info += "\n" + self.matching_note()
             if self.matching_mode:
                 rows.append(
                     field(
@@ -512,15 +530,6 @@ class WikiTask(Screen[str | None]):
                         "Toggle",
                     )
                 )
-            info = "English · No wiki edits"
-            if self.live:
-                info = f"Source: Live PoE2Wiki · Requires approval · {info}"
-            elif self.snapshot and self.has_copy():
-                info = f"Source: Offline copy · {copy_label(self.snapshot)} · {info}\nPartial copies may show missing pages."
-            else:
-                info = f"Source: Offline copy required · {info}"
-            if self.live or self.has_copy():
-                info += "\n" + self.matching_note()
         self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
@@ -543,20 +552,21 @@ class WikiTask(Screen[str | None]):
         if not self.has_data():
             action = "data"
             verb = "Game data"
-            message = f"Choose {self.required_build or 'a build'} in Game data."
-        elif not self.export and not self.live and not self.has_copy():
-            action = "copies"
-            verb = "Offline copies"
             message = (
-                "Saved copy unavailable. Choose Offline copies."
-                if self.snapshot
-                else "Select saved pages in Offline copies."
+                f"Build {self.required_build} required."
+                if self.required_build
+                else "A local build is required."
             )
+        elif missing_copy:
+            action = "copies"
+            if self.snapshot:
+                message = "Saved copy unavailable. Choose a different source."
         link = action != "run"
-        self.enter_hints[action] = verb
-        icon = action if link else "save" if self.export else "run"
-        rows.append(None)
-        rows.append(Option(CommandLabel(icon, verb), id=action))
+        if action != "copies":
+            self.enter_hints[action] = verb
+            icon = action if link else "save" if self.export else "run"
+            rows.append(None)
+            rows.append(Option(CommandLabel(icon, verb), id=action))
         self.status.display = bool(message)
         self.status.show(message, "warning" if link else "info")
         self.actions.set_options(rows)
@@ -614,7 +624,8 @@ class WikiTask(Screen[str | None]):
 
             self.app.push_screen(Manage(), self.data_selected)
         elif key == "copies":
-            self.app.push_screen(WikiCopies(for_comparison=True), self.set_copy)
+            current = "live" if self.live else self.snapshot
+            self.app.push_screen(WikiCopies(for_comparison=True, current=current), self.set_copy)
         elif key == "details":
             self.action_source_details()
         elif key == "folder":
@@ -657,13 +668,15 @@ class WikiTask(Screen[str | None]):
             self.refresh_mode("seed")
 
     def set_copy(self, choice: CopyChoice) -> None:
+        if self.reviewed or choice is None:
+            return
         if choice == "live" and not self.app.session.offline:
             self.snapshot = None
             self.live = True
         elif isinstance(choice, Path):
             self.snapshot = choice
             self.live = False
-        elif choice is not None:
+        else:
             return
         self.refresh_mode()
 
@@ -712,7 +725,7 @@ class WikiTask(Screen[str | None]):
             raise ValueError("Live reads are unavailable offline. Choose an offline copy.")
         if not self.live and not self.has_copy():
             self.refresh_mode("copies")
-            raise ValueError("Saved copy unavailable. Choose Offline copies.")
+            raise ValueError("Saved copy unavailable. Choose a different source.")
         if self.reviewed and (not reviewed or not reviewed[0].is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
         return contract.release_preview(

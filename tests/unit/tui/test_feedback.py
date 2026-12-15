@@ -306,11 +306,14 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert isinstance(form, WikiTask) and form.create
             text = screen_text(app)
             assert "Compare gems" in text
-            context = "Source: Live PoE2Wiki · Requires approval · English · No wiki edits"
+            context = "English · No wiki edits"
+            assert "Live PoE2Wiki · Requires approval" in text
             assert text.splitlines()[form.info.region.y].strip() == context
             assert form.info.region.bottom <= form.actions.region.y
             assert text.count("Live PoE2Wiki") == 1 and not form.status.display
             await pilot.press("home")
+            assert "Enter Change source" in screen_text(app)
+            await pilot.press("down")
             assert "Enter Change matching" in screen_text(app)
             await pilot.press("down", "down")
             assert screen_text(app).count(
@@ -455,13 +458,15 @@ def test_source_and_menu_titles_fit_across_resizes(tmp_path):
             await pilot.press(*"settings", "enter")
             text = screen_text(app)
             assert text.count("Settings") == 1
-            assert session.source.summary in text.splitlines()[0]
+            assert session.source.build_label in text.splitlines()[0]
+            assert text.count(session.source.language) == 1
             for width in (140, 102, 120):
                 await pilot.resize_terminal(width, 30)
                 await pilot.pause()
                 top = screen_text(app).splitlines()[0]
                 assert "Settings" in top and "…" not in top
-                assert "PyPoE" in top and session.source.summary in top
+                assert "PyPoE" in top and session.source.build_label in top
+                assert screen_text(app).count(session.source.language) == 1
             await pilot.press("enter")
             text = screen_text(app)
             assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
@@ -830,7 +835,7 @@ def test_topic_shortcuts_follow_labels_not_terminal_edges():
                 await pilot.resize_terminal(*size)
                 await pilot.press("down")
                 text = screen_text(app)
-                assert text.index("Source: Live wiki") < text.index("Choose a topic")
+                assert text.index("Source: Live PoE2Wiki") < text.index("Choose a topic")
                 assert text.count("Enter Configure") == 1
                 assert "↑↓ Move  Type to filter" in text.splitlines()[-1]
                 assert icon("open") not in text

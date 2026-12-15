@@ -22,6 +22,7 @@ from PyPoE.support.settings import Settings, validate
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal, read_stop
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
+LIVE_WIKI = "Live PoE2Wiki"
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
 RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
 
@@ -35,10 +36,13 @@ class Source:
     selected: Path | None = None
 
     @property
+    def build_label(self) -> str:
+        value = (self.build or "Unknown build") if self.root else "No local data"
+        return f"PoE {self.game} · {value}"
+
+    @property
     def summary(self) -> str:
-        if not self.root:
-            return f"PoE {self.game} · No local data · {self.language}"
-        return f"PoE {self.game} · {self.build or 'Unknown build'} · {self.language}"
+        return f"{self.build_label} · {self.language}"
 
     @property
     def label(self) -> str:

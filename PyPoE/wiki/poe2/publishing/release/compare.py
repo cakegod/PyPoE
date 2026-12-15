@@ -2,7 +2,7 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from hashlib import sha256
 from pathlib import Path
 
@@ -127,8 +127,8 @@ def _compare(
         return None
     previous = log.baseline.records.get(source.identity)
     if expected is None and previous and previous.current(source, page):
-        log.note(topic, "current", page.title, revision=page.revision)
-        return None
+        # A text checkpoint cannot vouch for the existence of files on the wiki.
+        return Change(topic, page, page.text, source)
     if previous and previous.page_id != page.page_id:
         log.note(
             topic,
@@ -156,12 +156,9 @@ def _compare(
         if expected is None or not expected.matches(page, proposed):
             return None
         del selection.pending[title]
-    if proposed == page.text:
-        log.baseline.confirm(source, page)
-        log.note(topic, "current", page.title, revision=page.revision)
-        return None
-    change = Change(topic, page, proposed, source)
-    return change if log.propose(change) else None
+    return Change(
+        topic, page, proposed, source, expected.uploads if expected and log.publish else ()
+    )
 
 
 def compare_wiki(
@@ -173,6 +170,7 @@ def compare_wiki(
     create: bool,
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
+    check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
     ready = []
     for source in sources:
@@ -283,6 +281,8 @@ def compare_wiki(
                     line=line,
                 )
     changes: dict[str, list[Change]] = defaultdict(list)
+    candidates: list[Change] = []
+    proposed = 0
     matched = set()
     unmatched = 0
     for number, match in enumerate(index.resolve(batch, pages, inventory=ready)):
@@ -291,7 +291,7 @@ def compare_wiki(
             number,
             total,
             "records",
-            detail=f"{sum(map(len, changes.values())):,} changes · {unmatched:,} unmatched",
+            detail=f"{proposed:,} text changes · {unmatched:,} unmatched",
         )
         if (
             selection
@@ -306,6 +306,10 @@ def compare_wiki(
         else:
             unmatched += 1
         if change := _compare(match, log, create, selection):
+            candidates.append(change)
+            proposed += change.edits_text
+    for change in check_artwork(candidates) if check_artwork else candidates:
+        if log.propose(change):
             changes[change.topic].append(change)
     if item_pages is not None:
         log.metadata["unmatched_records"] = unmatched

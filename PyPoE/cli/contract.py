@@ -232,6 +232,7 @@ class ReleasePreview(ReleaseRun):
     live: bool
     create: bool
     cache_file: Path | None = None
+    allow_download: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,6 +286,7 @@ def release_publish(
             "--no-input",
             *_release_scope(preview.topic, preview.patch, preview.data_dir, state, name),
             *_option("--cache-file", preview.cache_file),
+            *(("--allow-download",) if preview.allow_download else ()),
             "--reviewed",
             str(local_path(reviewed, "saved review file")),
             "--reviewed-sha256",
@@ -313,9 +315,11 @@ def release_preview(
     reviewed: str | Path | None = None,
     reviewed_sha256: str | None = None,
     cache_file: str | Path | None = None,
+    allow_download: bool = False,
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
     from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
+    from PyPoE.wiki.poe2.publishing.release.selection import ARTWORK_TOPICS
 
     if _game(game) != "2":
         raise ValueError("Release previews are only available for PoE 2.")
@@ -324,6 +328,10 @@ def release_preview(
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
+    if type(allow_download) is not bool or (
+        allow_download and (not live or TOPICS[topic] not in ARTWORK_TOPICS)
+    ):
+        raise ValueError("Artwork downloads require a live article comparison.")
     if discovery is not None and (
         not live
         or topic not in ("item", "gem")
@@ -369,6 +377,7 @@ def release_preview(
             *_option("--cache-file", cache_file),
             *_option("--discovery", discovery),
             *_option("--seed-dump", seed_dump),
+            *(("--allow-download",) if allow_download else ()),
             *(("--login-reader",) if login_reader else ()),
             *_option("--reviewed", reviewed),
             *_option("--reviewed-sha256", reviewed_sha256),
@@ -381,6 +390,7 @@ def release_preview(
         live,
         create,
         cache_file,
+        allow_download,
     )
 
 

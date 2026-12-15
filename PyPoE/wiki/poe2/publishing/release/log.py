@@ -3,7 +3,7 @@
 import json
 from collections import Counter, defaultdict
 from contextlib import ExitStack, closing
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
@@ -12,6 +12,7 @@ from PyPoE import __version__
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.release import new_run_name, run_name
 from PyPoE.wiki.poe2.publishing.release.contracts import Projection
+from PyPoE.wiki.poe2.publishing.release.selection import Upload
 from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
 from PyPoE.wiki.wikitext import content_digest
@@ -23,6 +24,12 @@ class Change:
     base: Snapshot
     text: str
     source: Projection | None = None
+    uploads: tuple[Upload, ...] = ()
+    artwork_notes: tuple[str, ...] = ()
+
+    @property
+    def edits_text(self) -> bool:
+        return self.base.missing or self.base.text != self.text
 
     @property
     def title(self) -> str:
@@ -89,11 +96,33 @@ class ReleaseLog(ExitStack):
         if reason:
             row["reason"] = reason
         _append(self.coverage, row)
-        if status in {"error", "conflict", "review", "missing", "todo", "blocked", "unmatched"}:
+        if status in {
+            "error",
+            "conflict",
+            "review",
+            "missing",
+            "todo",
+            "blocked",
+            "unmatched",
+            "artwork_needed",
+        }:
             _append(self.todos, row)
 
     def propose(self, change: Change) -> bool:
         base = change.base
+        if change.source and not change.edits_text and not change.uploads:
+            if change.artwork_notes:
+                self.note(
+                    change.topic,
+                    "artwork_needed",
+                    change.title,
+                    "\n".join(change.artwork_notes),
+                    revision=base.revision,
+                )
+                return False
+            self.baseline.confirm(change.source, base)
+            self.note(change.topic, "current", change.title, revision=base.revision)
+            return False
         previous = self.last.get(change.title)
         if change.source and change.source.identity in self.baseline.records:
             if reason := self.baseline.conflict(change.source, base, change.text):
@@ -128,11 +157,14 @@ class ReleaseLog(ExitStack):
                 "revision": base.revision,
                 "before": base.text,
                 "after": change.text,
+                **(
+                    {"uploads": [asdict(file) for file in change.uploads]} if change.uploads else {}
+                ),
+                **({"artwork_notes": change.artwork_notes} if change.artwork_notes else {}),
             },
         )
-        self.note(
-            change.topic, "create" if base.missing else "update", base.title, revision=base.revision
-        )
+        status = "create" if base.missing else "update" if change.edits_text else "artwork"
+        self.note(change.topic, status, base.title, revision=base.revision)
         return True
 
     def checkpoint(self, change: Change, saved: Snapshot | None = None) -> None:

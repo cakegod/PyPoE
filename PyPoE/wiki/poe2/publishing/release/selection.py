@@ -1,15 +1,56 @@
 """Constrain a fresh article comparison to reviewed rows from plan.jsonl."""
 
 import json
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.wiki.poe2.assets import file_name
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.titles import normalize_title
 from PyPoE.wiki.wikitext import content_digest
 
 ARTICLE_TOPICS = frozenset({"gems", "items", "mods", "passives", "areas", "ascendancies"})
+ARTWORK_TOPICS = frozenset({"gems", "items", "passives", "areas"})
+
+
+@dataclass(frozen=True, slots=True)
+class Upload:
+    """Pin the reviewed client PNG and the wiki checksum used to verify it."""
+
+    name: str
+    sha256: str
+    sha1: str
+
+    def __post_init__(self) -> None:
+        if (
+            file_name(self.name) != self.name
+            or not self.name.endswith(".png")
+            or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
+            or not re.fullmatch(r"[a-f0-9]{40}", self.sha1)
+        ):
+            raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
+
+    @classmethod
+    def for_article(cls, row: dict) -> tuple["Upload", ...]:
+        files = row.get("uploads", [])
+        if not isinstance(files, list) or (files and row["topic"] not in ARTWORK_TOPICS):
+            raise ValueError("Unexpected article artwork")
+        uploads = tuple(cls(**file) for file in files)
+        if len({file.name for file in uploads}) != len(uploads):
+            raise ValueError("Duplicate artwork on one article")
+        return uploads
+
+
+def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
+    """Two articles may need the same file. They must agree on its bytes."""
+    result: dict[str, Upload] = {}
+    for file in files:
+        if result.setdefault(file.name, file) != file:
+            raise ValueError(f"Conflicting artwork for {file.name}")
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +60,7 @@ class ReviewedEdit:
     revision: int
     before: str
     after: str
+    uploads: tuple[Upload, ...] = ()
 
     def matches(self, page: Snapshot, proposed: str) -> bool:
         if content_digest(proposed) != self.after:
@@ -38,6 +80,14 @@ class Selection:
     pending: dict[str, ReviewedEdit]
     digest: str
     source_titles: set[tuple[str, str]]
+
+    @property
+    def uploads(self) -> dict[str, Upload]:
+        return unique_uploads(file for edit in self.pending.values() for file in edit.uploads)
+
+    @property
+    def edit_count(self) -> int:
+        return sum(row.before != row.after for row in self.pending.values())
 
     def includes(self, topic: str, title: str) -> bool:
         return (topic, normalize_title(title)[0]) in self.source_titles
@@ -61,6 +111,7 @@ class Selection:
                     topic, title = row["topic"], row["title"]
                     page, revision = row["page_id"], row["revision"]
                     before, after = row["before"], row["after"]
+                    uploads = Upload.for_article(row)
                     if (
                         topic not in topics
                         or not isinstance(title, str)
@@ -74,7 +125,7 @@ class Selection:
                         or (not page and before)
                         or not isinstance(after, str)
                         or not after.strip()
-                        or before == after
+                        or (before == after and not uploads)
                     ):
                         raise ValueError("Expected a complete change for a selected article topic")
                     source = row.get("source_title", title)
@@ -89,7 +140,12 @@ class Selection:
                     pages.add(page)
                     titles.add(name)
                     pending[title] = ReviewedEdit(
-                        topic, page, revision, content_digest(before), content_digest(after)
+                        topic,
+                        page,
+                        revision,
+                        content_digest(before),
+                        content_digest(after),
+                        uploads,
                     )
                 except (ValueError, KeyError, TypeError) as exc:
                     raise ValueError(f"Invalid --reviewed row {number} in {path}. {exc}") from exc

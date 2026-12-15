@@ -32,7 +32,7 @@ _OUTPUT = "-o/--output --output-dir"
 _PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images-dir --image-format"
 _GEM = f"gem? --id {_SOURCE}"
-_RELEASE = "--data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id --cache-file"
+_RELEASE = "--allow-download:0 --data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id --cache-file"
 _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.

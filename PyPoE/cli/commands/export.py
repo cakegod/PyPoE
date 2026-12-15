@@ -204,7 +204,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         help_text, _, _ = SELECTORS[kind]
         command = actions.add_parser(
             "export",
-            help="Export selected records",
+            help=f"Export {help_text[0].lower() + help_text[1:]}",
             description=f"{help_text}. Choose names or one selection method.",
             epilog=(
                 'Examples:\n  pypoe item export "Crude Bow"\n  pypoe item export --filter-name ".*Bow$" --output-dir bows'
@@ -236,10 +236,17 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         catalog = actions.add_parser(
             "catalog",
             help="Export PoE 2 game tables as wiki Lua",
+            description="Save the PoE 2 game table catalog and Lua modules in a new folder.",
             epilog=f"Example:\n  pypoe table catalog --offline --patch {DEFAULT_BUILD.value} --output-dir catalog",
         )
         add_data_arguments(catalog)
-        catalog.add_argument("--output-dir", type=output_directory, required=True, metavar="DIR")
+        catalog.add_argument(
+            "--output-dir",
+            type=output_directory,
+            required=True,
+            metavar="DIR",
+            help="New folder for the catalog and modules",
+        )
         catalog.set_defaults(func=_catalog)
     elif kind == "batch":
         actions.add_parser(
@@ -286,7 +293,8 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
 def _add_table(actions: argparse._SubParsersAction) -> None:
     table = actions.add_parser(
         "export",
-        help="One or more DAT tables as JSON or Parquet",
+        help="Export DAT tables as JSON or Parquet",
+        usage="%(prog)s [OPTIONS] (TABLE [TABLE ...] | --all)",
         description="Give one or more table names or use --all. Find names with pypoe table find. JSON prints or uses --output FILE. Parquet requires --output-dir DIR.",
         epilog="Examples:\n  pypoe table export -o items.json ItemClasses\n  pypoe table export --format parquet --output-dir tables ItemClasses",
     )

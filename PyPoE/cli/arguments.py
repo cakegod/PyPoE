@@ -338,6 +338,16 @@ class CommandParser(argparse.ArgumentParser):
                 )
                 if example:
                     hint = f"Example: {example}"
+        elif message.startswith("unrecognized arguments: ") and not message.partition(": ")[
+            2
+        ].startswith("-"):
+            if self.prog.endswith(" find") or self.prog in {
+                "pypoe start",
+                "pypoe gem inspect",
+                "pypoe gem export",
+                "pypoe gem package",
+            }:
+                hint = f"Quote a name or search phrase as one argument. Try: {self.prog} --help"
         elif "ignored explicit argument" in message:
             message = message.partition(": ignored explicit argument")[0] + ": no value expected"
         elif match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
@@ -442,6 +452,20 @@ class CommandParser(argparse.ArgumentParser):
     def children(self) -> Mapping[str, "CommandParser"]:
         self._load()
         return self._commands.choices if self._commands else {}
+
+    def command_index(self) -> Iterable[tuple["CommandParser", str]]:
+        """Expose the CLI's actual routes and summaries without configuring leaf commands."""
+
+        def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
+            parent._load()
+            if parent._commands:
+                for action in parent._commands._get_subactions():
+                    yield parent.children[action.dest], action.help
+
+        for resource, summary in summaries(self):
+            if resource.get_default("func"):
+                yield resource, summary
+            yield from summaries(resource)
 
     def commands(
         self, dest: str = argparse.SUPPRESS, *, groups: Mapping[str, Sequence[str]] | None = None

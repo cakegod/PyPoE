@@ -11,6 +11,7 @@ from PyPoE.cli.arguments import UsageError
 from PyPoE.support import diagnostics
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.exit_codes import ExitCode
+from PyPoE.support.names import NoNameMatches
 
 
 @contextmanager
@@ -58,6 +59,15 @@ def run(
             if code is None:
                 return ExitCode.SUCCESS
             return ExitCode.FAILURE if code < 0 else code
+    except NoNameMatches as exc:
+        # Keep a pipe empty and successful. A person looking at a terminal
+        # needs feedback distinguishing a completed search from a silent failure.
+        if getattr(args, "action", None) != "find":
+            console(exc, msg=Msg.error)
+            return ExitCode.FAILURE
+        if not args.quiet and sys.stdout.isatty() and sys.stderr.isatty():
+            console(exc)
+        return ExitCode.SUCCESS
     except UsageError as exc:
         parser.error(str(exc))
     except KeyboardInterrupt:

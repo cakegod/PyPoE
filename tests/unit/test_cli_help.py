@@ -412,3 +412,41 @@ def test_missing_or_conflicting_intent_cannot_dispatch(args, monkeypatch, capsys
         main_cli(args)
     output = capsys.readouterr()
     assert exc.value.code == 2 and output.err and not output.out
+
+
+def test_command_index_is_complete_and_matches_the_cli():
+    parser = _parser()
+
+    def commands(node):
+        children = node.children
+        if callable(node.get_default("func")):
+            yield node
+        for child in children.values():
+            yield from commands(child)
+
+    index = dict(parser.command_index())
+    assert set(index) == set(commands(parser))
+    for task, summary in index.items():
+        assert task.description and summary
+        assert task.format_help().startswith(f"Usage: {task.prog}")
+
+
+@pytest.mark.parametrize("route", [["gem", "export"], ["table", "find"], ["start", "item"]])
+def test_unquoted_search_or_name_explains_how_to_fix_it(capsys, route):
+    with pytest.raises(SystemExit) as exc:
+        main_cli([*route, "Ice", "Nova"])
+    assert exc.value.code == 2
+    assert "Quote a name or search phrase" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("quiet", [True, False])
+def test_no_matches_hint_is_only_for_an_interactive_terminal(monkeypatch, capsys, quiet):
+    for stream in (sys.stderr, sys.stdout):
+        monkeypatch.setattr(stream, "isatty", lambda: True)
+    args = ["unique", "find", "widwhail"]
+    if quiet:
+        args.append("--quiet")
+    assert main_cli(args) == 0
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert ("Did you mean Widowhail?" in captured.err) is not quiet

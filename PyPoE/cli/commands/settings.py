@@ -16,7 +16,10 @@ def add_config(commands: argparse._SubParsersAction) -> None:
     )
     actions = settings.commands("action")
     show = actions.add_parser(
-        "show", help="Show preferences and the profile path", epilog="Example:\n  pypoe config show"
+        "show",
+        help="Show preferences and the profile path",
+        description="Show each preference, its source and the settings file location.",
+        epilog="Example:\n  pypoe config show",
     )
     show.set_defaults(func=_show, needs_config=True)
     for name, description, callback in (

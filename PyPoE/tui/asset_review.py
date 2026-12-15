@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import io
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,7 +14,7 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.screen import Screen
-from textual.widgets import Input, Static
+from textual.widgets import Button, Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
@@ -87,10 +88,14 @@ class AssetReview(Screen):
     AssetReview #details { width: 1fr; border: round $primary; padding: 0 1; }
     AssetReview #image { width: auto; height: auto; }
     AssetReview #info { max-height: 2; }
+    AssetReview #asset-actions { height: auto; }
+    AssetReview #asset-actions Button { width: auto; margin-right: 1; }
     """
     help_text = (
-        "The preview is the client PNG, not a download of the live wiki image. Different means the files do not have the same hash. Existing files are never overwritten. "
-        "Filter by status, filename, article or shared. One filename may have many owners. Space marks one missing file; Ctrl+A skips shared PNGs with multiple filenames. Pick one with Space and review article links separately. Ctrl+U lists all marked files, including hidden ones. Uploads require separate approval and a signed-in account with upload rights. Esc returns without editing articles."
+        "The picture is from the client. On wiki means no upload is needed. A different PNG encoding can have identical pixels. "
+        "Article marks select the pages to check, not the files to upload. Use Space or Include file for a missing image. "
+        "Mark all toggles the filtered list; for shared PNGs choose one name manually. Review upload lists the selected files before confirmation. "
+        "Uploads never edit articles or overwrite files. Enter shows details. Esc clears the filter or goes back."
     )
 
     def __init__(self, folder: Path):
@@ -106,6 +111,8 @@ class AssetReview(Screen):
                 self.aliases[row["sha256"]].add(row["name"])
             if row.get("remote_sha1"):
                 self.live_names[row["remote_sha1"]].add(row["name"])
+                if row["status"] == "pixel_match":
+                    self.live_names[row["sha1"]].add(row["name"])
         self.notes = "\n".join(f"{owner}: {reason}" for owner, reason in self.plan["issues"])
         self.marked = set()
         self.verified = set()
@@ -115,7 +122,8 @@ class AssetReview(Screen):
     def compose(self) -> ComposeResult:
         self.header = HeaderLine("Wiki artwork", "wiki")
         yield self.header
-        yield Static(plain_text(str(self.folder)), id="info", markup=False)
+        self.info = Static(id="info", markup=False)
+        yield self.info
         with Horizontal():
             self.matches = Matches(id="matches", markup=False)
             self.matches.click_selects = True
@@ -130,6 +138,15 @@ class AssetReview(Screen):
                 yield self.picture
                 self.body = Static(markup=False)
                 yield self.body
+        with Horizontal(id="asset-actions"):
+            self.include = Button("Include file", id="include", compact=True)
+            self.toggle = Button("Mark all", id="toggle", compact=True)
+            self.upload_button = Button(
+                "Review upload", id="upload", variant="primary", compact=True
+            )
+            yield self.include
+            yield self.toggle
+            yield self.upload_button
         self.search = Input(
             placeholder="Filter filename, article or status", id="query", select_on_focus=False
         )
@@ -140,7 +157,7 @@ class AssetReview(Screen):
         self.hint = RowActions(id="row-actions")
         yield self.hint
         self.keys = KeyBar(
-            "↑↓ Move  Space Mark  Ctrl+A Mark matches  Ctrl+U Review upload  Esc Back  F1 Help",
+            "↑↓ Move  Tab Actions  Esc Back  F1 Help",
             id="keys",
         )
         yield self.keys
@@ -162,6 +179,28 @@ class AssetReview(Screen):
     def reusable(self, row):
         return self.live_names.get(row.get("sha1"), set()) - {row["name"]}
 
+    def file_label(self, row):
+        state = self.state(row)
+        if state == "missing":
+            if self.reusable(row):
+                return "Reuse"
+            return "Shared" if self.shared(row) else "Missing"
+        if state == "verified":
+            return "Uploaded"
+        if row.get("remote_sha1"):
+            return "On wiki"
+        return {"unmapped": "No source", "unavailable": "No preview"}.get(state, state.title())
+
+    def can_include(self, row):
+        return bool(row and self.state(row) == "missing" and not self.reusable(row))
+
+    def bulk(self):
+        # Shared files need a deliberate name choice, but must never trap a mark.
+        rows = [r for r in self.filtered if self.can_include(r)]
+        automatic = {r["name"] for r in rows if not self.shared(r)}
+        marked = {r["name"] for r in rows if r["name"] in self.marked}
+        return ("Unmark", marked) if marked and automatic <= marked else ("Mark", automatic)
+
     def filter(self):
         terms = self.search.value.casefold().split()
         selected = self.matches.highlighted_option
@@ -170,31 +209,48 @@ class AssetReview(Screen):
         for row in self.rows:
             state = self.state(row)
             name = row["name"]
-            label = state
-            if state == "missing":
-                if self.reusable(row):
-                    label = "reuse"
-                elif self.shared(row):
-                    label = "shared"
+            label = self.file_label(row)
             shared = "shared" if self.shared(row) or len(row["owners"]) > 1 else ""
             haystack = f"{name} {state} {label} {shared} {row['owners']}".casefold()
             if not all(term in haystack for term in terms):
                 continue
-            mark = (
-                "[x]"
-                if name in self.marked
-                else "[ ]"
-                if state == "missing" and label != "reuse"
-                else "   "
-            )
-            options.append(Option(plain_text(f"{mark} {label.title():11} {name}"), id=name))
+            mark = "[x]" if name in self.marked else "[ ]" if self.can_include(row) else "   "
+            options.append(Option(plain_text(f"{mark} {label:10} {name}"), id=name))
             self.filtered.append(row)
         self.matches.set_options(options)
         self.matches.restore(selected.id if selected else None)
         self.matches.border_title = (
             f"{len(options):,} of {len(self.rows):,} files · {len(self.marked):,} marked"
         )
+        verb, names = self.bulk()
+        self.toggle.label = f"{verb} all" + (" matches" if terms else "")
+        self.toggle.disabled = not names
+        self.hidden = self.marked - {r["name"] for r in self.filtered}
+        self.upload_button.label = (
+            f"Show {len(self.hidden)} hidden marks"
+            if self.hidden
+            else f"Review upload ({len(self.marked)})…"
+        )
+        self.upload_button.disabled = not self.marked
+        existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
+        eligible = sum(self.can_include(r) for r in self.rows)
+        self.info.update(
+            f"{existing:,} on wiki · {eligible:,} available to upload · {len(self.marked):,} marked for upload"
+            if eligible or not self.rows or existing != len(self.rows)
+            else "All files already on wiki · No upload needed"
+        )
         self.preview()
+
+    def on_button_pressed(self, event):
+        if self.app.write_task:
+            return
+        self.matches.focus()
+        if event.button is self.include:
+            self.action_mark()
+        elif event.button is self.toggle:
+            self.action_mark_all()
+        elif event.button is self.upload_button:
+            self.action_upload()
 
     def on_input_changed(self):
         self.filter()
@@ -214,7 +270,27 @@ class AssetReview(Screen):
         self.preview()
 
     def description(self, row):
+        state = self.state(row)
         notes = []
+        if row.get("remote_sha1"):
+            notes.append(
+                {
+                    "identical": "Exact file match. No upload needed.",
+                    "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
+                    "pixel_mismatch": "Pixels or dimensions differ. Existing image will not be overwritten.",
+                    "different": "File hashes differ. Pixels not checked in this saved review.",
+                    "unavailable": "Client preview unavailable. Existing image kept.",
+                    "conflict": "Conflicting client sources. Existing image kept.",
+                }.get(state, "Existing image kept. Pixels not compared.")
+            )
+        elif state == "missing" and not self.reusable(row):
+            notes.append(
+                "Marked for upload."
+                if row["name"] in self.marked
+                else "Missing from wiki. Include to upload this file."
+            )
+        elif state == "unmapped":
+            notes.append("Missing from wiki. No matching client source.")
         if len(row["owners"]) > 1:
             notes.append(f"One filename · {len(row['owners'])} references in this check")
         if self.state(row) == "missing" and self.reusable(row):
@@ -226,12 +302,15 @@ class AssetReview(Screen):
             "\n".join(
                 [
                     row["name"],
-                    self.state(row).title(),
+                    self.file_label(row),
                     *notes,
                     *(str(x) for x in row["owners"]),
                     *(f"{role}: {path}" for path, role in row["sources"]),
                     *(f"Same PNG: {x}" for x in aliases),
-                    str(row.get("error", "")),
+                    str(row.get("error", "")).replace(
+                        "Use --allow-download to fetch it.",
+                        "Enable bundle downloads and check again.",
+                    ),
                 ]
             ).strip()
         )
@@ -241,7 +320,13 @@ class AssetReview(Screen):
         self.picture.display = False
         self.details.scroll_home(animate=False)
         row = self.current
-        self.hint.update("Enter File details" if row else "")
+        enabled = self.can_include(row)
+        verb = "Remove" if row and row["name"] in self.marked else "Include"
+        self.include.label = verb + " file"
+        self.include.disabled = not enabled
+        self.hint.update(
+            (f"Space {verb} file  " if enabled else "") + ("Enter File details" if row else "")
+        )
         self.details.border_title = "Client artwork"
         if not row:
             self.body.update(plain_text(self.notes or "No matching files."))
@@ -250,7 +335,7 @@ class AssetReview(Screen):
         if row.get("sha256") and (
             row["status"] != "identical" or (self.folder / "images" / row["name"]).is_file()
         ):
-            self.run_worker(self.show_png(row, self.sequence), exclusive=True)
+            self.run_worker(partial(self.show_png, row, self.sequence), exclusive=True)
 
     async def show_png(self, row, sequence):
         try:
@@ -289,9 +374,17 @@ class AssetReview(Screen):
             self.app.push_screen(Pages("Artwork details", details))
 
     def action_mark(self):
-        if self.matches.has_focus and self.current and not self.app.write_task:
+        if (
+            (self.matches.has_focus or self.include.has_focus)
+            and self.current
+            and not self.app.write_task
+        ):
             if self.state(self.current) != "missing":
-                self.status.show("Only missing client PNGs can be marked.", "warning")
+                self.status.show(
+                    "Already on wiki. No upload needed."
+                    if self.current.get("remote_sha1")
+                    else "Only missing client PNGs can be marked."
+                )
                 return
             reuse = self.reusable(self.current)
             if reuse:
@@ -309,17 +402,14 @@ class AssetReview(Screen):
             self.filter()
 
     def action_mark_all(self):
-        if self.matches.has_focus and not self.app.write_task:
-            missing = [r for r in self.filtered if self.state(r) == "missing"]
-            names = {r["name"] for r in missing if not self.shared(r) and not self.reusable(r)}
-            if len(names) < len(missing):
-                self.status.show(
-                    "Skipped shared PNGs. Use Space to choose one filename per image.", "warning"
-                )
-            if names <= self.marked:
+        if (self.matches.has_focus or self.toggle.has_focus) and not self.app.write_task:
+            verb, names = self.bulk()
+            if verb == "Unmark":
                 self.marked -= names
             else:
                 self.marked |= names
+                if any(self.shared(r) and self.can_include(r) for r in self.filtered):
+                    self.status.show("Shared PNGs need one filename. Include those individually.")
             self.filter()
 
     def publisher(self):
@@ -335,6 +425,12 @@ class AssetReview(Screen):
 
     def action_upload(self):
         if self.app.write_task or not self.is_active:
+            return
+        if self.hidden:
+            self.search.value = ""
+            self.filter()
+            self.matches.focus()
+            self.status.show("Filter cleared. Review all marked files before uploading.")
             return
         names = sorted(self.marked)
         try:
@@ -409,4 +505,14 @@ class AssetReview(Screen):
             self.search.value = ""
             self.matches.focus()
         else:
-            self.dismiss()
+            if self.marked:
+                self.app.push_screen(
+                    Confirm(
+                        "Leave without uploading?",
+                        f"{len(self.marked)} marked files will be unmarked. Your saved preview will remain.",
+                        "Discard marks",
+                    ),
+                    lambda discard: self.dismiss() if discard else None,
+                )
+            else:
+                self.dismiss()

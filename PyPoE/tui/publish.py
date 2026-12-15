@@ -8,22 +8,169 @@ from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
-from textual.widgets import Static
+from textual.widgets import Input, Static
+from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices
-from PyPoE.tui.chrome import CommandLabel, HeaderLine
-from PyPoE.tui.controls import Confirmation, Document, Matches
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirmation, Document, Matches, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_label
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.poe2.publishing.release.selection import unique_uploads
+from PyPoE.wiki.poe2.publishing.release.shared_icons import SUFFIX, icon_filename
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
+
+
+class SharedIconPicker(ModalScreen[None]):
+    """Choose one filename per shared PNG before the normal publication review."""
+
+    app: Shell
+    AUTO_FOCUS = "#actions"
+    BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names")]
+    DEFAULT_CSS = """
+    SharedIconPicker #status { height: 2; }
+    SharedIconPicker #actions { width: 100%; max-width: 100%; }
+    SharedIconPicker KeyBar { min-height: 2; }
+    """
+    help_text = (
+        "Choose a proposed filename or type a custom name. PyPoE adds the inventory icon "
+        "suffix and shows the article links before you confirm. Existing articles that only need this icon are listed for review."
+    )
+
+    def __init__(
+        self,
+        preview: contract.ReleasePreview,
+        owner: ReviewScreen,
+        changes: list[Decision],
+        groups: dict[str, tuple[str, ...]],
+    ) -> None:
+        super().__init__()
+        self.preview, self.owner, self.changes = preview, owner, changes
+        self.groups = list(groups.items())
+        self.index = 0
+        self.names: dict[str, str] = {}
+
+    def compose(self) -> ComposeResult:
+        self.header = HeaderLine("Choose shared icon name", "artwork")
+        yield self.header
+        self.status = StatusLine(id="status", markup=False)
+        yield self.status
+        self.actions = Matches(id="actions", classes="inline-actions", markup=False)
+        self.actions.border_title = "Proposed filenames"
+        yield self.actions
+        self.custom = SingleInput(
+            id="custom-name", placeholder="Type a name such as Vault Key", select_on_focus=False
+        )
+        self.custom.border_title = "Custom name"
+        self.actions.search_field = self.custom
+        yield self.custom
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
+        self.keys = KeyBar(id="keys")
+        yield self.keys
+
+    def on_mount(self) -> None:
+        self.show_group()
+
+    def show_group(self) -> None:
+        digest, names = self.groups[self.index]
+        if len(self.groups) > 1:
+            self.header.context.update(f"Icon {self.index + 1} of {len(self.groups)}")
+        selected = self.names.get(digest, "")
+        self.actions.set_options(
+            Option(navigation_label("file", name), id=str(i)) for i, name in enumerate(names)
+        )
+        self.actions.highlighted = names.index(selected) if selected in names else 0
+        self.custom.value = selected.removesuffix(SUFFIX) if selected not in names else ""
+        (self.custom if self.custom.value else self.actions).focus()
+        self.update_choice()
+
+    def update_choice(self) -> None:
+        digest, _ = self.groups[self.index]
+        count = sum(any(f.sha256 == digest for f in row.uploads) for row in self.changes)
+        extra = [
+            row.title
+            for row in self.changes
+            if row not in self.owner.chosen and any(f.sha256 == digest for f in row.uploads)
+        ]
+        message = f"One PNG for {count_text(count, 'article')}."
+        if extra:
+            message += " Includes existing links for " + ", ".join(extra)
+        primary = "Enter Use name"
+        movement = "↑↓ Move"
+        back = "Esc Back"
+        level = "info"
+        if self.custom.has_focus:
+            movement = "↓ Names"
+            primary = ""
+            if self.custom.value:
+                back = "Esc Clear"
+                try:
+                    message = icon_filename(self.custom.value)
+                    primary = "Enter Use name"
+                except ValueError as exc:
+                    message, level = str(exc), "error"
+        self.status.show(plain_text(message), level)
+        self.row_actions.update(primary)
+        self.keys.update(f"{movement}  {back}  F1 Help  Ctrl+Q Quit")
+
+    def on_descendant_focus(self) -> None:
+        self.update_choice()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.value == self.custom.value:
+            self.update_choice()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        if event.value and event.value == self.custom.value and self.custom.has_focus:
+            self.choose(event.value)
+
+    def action_names(self) -> None:
+        self.actions.focus()
+
+    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        event.stop()
+        if event.option is self.actions.highlighted_option:
+            self.choose(self.groups[self.index][1][event.option_index])
+
+    def choose(self, value: str) -> None:
+        if not self.is_active or self.app.write_task or not usable(self.app.size):
+            return
+        digest, _ = self.groups[self.index]
+        try:
+            target = icon_filename(value)
+            if any(name == target and key != digest for key, name in self.names.items()) or any(
+                f.name == target and f.sha256 != digest for row in self.changes for f in row.uploads
+            ):
+                raise ValueError("Another image already uses this name. Choose a different name.")
+            self.names[digest] = target
+            if self.index + 1 < len(self.groups):
+                self.index += 1
+                self.show_group()
+                return
+            dialog = PublishBatch(self.preview, self.owner, self.changes, icons=self.names)
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            self.status.show(plain_text(str(exc)), "error")
+            return
+        self.app.switch_screen(dialog)
+
+    def action_back(self) -> None:
+        if self.custom.has_focus and self.custom.value:
+            self.custom.value = ""
+            self.actions.focus()
+        elif self.index:
+            self.index -= 1
+            self.show_group()
+        else:
+            self.dismiss()
 
 
 class PublishBatch(ModalScreen[None]):
@@ -33,11 +180,20 @@ class PublishBatch(ModalScreen[None]):
     BINDINGS = [("escape", "back", "Cancel")]
 
     def __init__(
-        self, preview: contract.ReleasePreview, owner: ReviewScreen, changes: list[Decision]
+        self,
+        preview: contract.ReleasePreview,
+        owner: ReviewScreen,
+        changes: list[Decision],
+        *,
+        icons: dict[str, str] | None = None,
     ):
         super().__init__()
         self.preview = preview
         self.owner = owner
+        self.originals = changes
+        self.icons = dict(icons or {})
+        if self.icons:
+            changes = owner.review.with_shared_icons(changes, self.icons)
         self.changes = changes
         self.creates = sum(row.status == "Create" for row in changes)
         self.artwork_only = sum(row.status == "Artwork" for row in changes)
@@ -51,7 +207,16 @@ class PublishBatch(ModalScreen[None]):
         yield Static(
             f"{self.preview.patch} · {count_text(len(self.changes), 'article')}", markup=False
         )
-        details = [f"{row.status}   {row.title}" for row in self.changes]
+        details = []
+        for original, row in zip(self.originals, self.changes, strict=True):
+            link = ""
+            if row.reuse_icon:
+                link = f" · Use existing {row.reuse_icon.name}"
+            elif row.shared_icon and row.uploads != original.uploads:
+                link = f" · inventory_icon = {row.shared_icon.removesuffix(SUFFIX)}"
+            if original not in self.owner.chosen:
+                link += " · Related article"
+            details.append(f"{row.status}   {row.title}{link}")
         if self.files:
             details.extend(["", "Upload missing files only", *self.files])
         if self.artwork_only:
@@ -84,21 +249,11 @@ class PublishBatch(ModalScreen[None]):
         self.publisher = None
         try:
             self.check_source()
-        except (ValueError, OSError) as exc:
-            self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options([CommandLabel("back", "Back")])
-            self.actions.highlighted = 0
-            self.row_actions.update("Enter Back")
-            return
-        try:
             self.publisher = PublisherLogin.resolve(
                 self.app.session.reader, create=bool(self.creates), upload=bool(self.files)
             )
         except (ValueError, OSError) as exc:
-            self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options([CommandLabel("back", "Back")])
-            self.actions.highlighted = 0
-            self.row_actions.update("Enter Back")
+            self.blocked(str(exc))
             return
         self.status.show(
             plain_text(f"www.poe2wiki.net · {self.publisher.user}"),
@@ -119,12 +274,23 @@ class PublishBatch(ModalScreen[None]):
         else:
             self.action_back()
 
+    def blocked(self, reason: str) -> None:
+        self.status.show(plain_text(reason), "error")
+        self.actions.set_options([CommandLabel("back", "Back")])
+        self.actions.highlighted = 0
+        self.row_actions.update("Enter Back")
+        self.keys.update(
+            "Esc Back  PgUp/PgDn Details" if self.messages.max_scroll_y else "Esc Back"
+        )
+
     def check_source(self) -> None:
         if self.app.session.offline or not self.preview.live:
             raise ValueError("Publishing requires a live comparison.")
         files = unique_uploads(file for row in self.changes for file in row.uploads)
         if len({file.sha256 for file in files.values()}) != len(files):
-            raise ValueError("Identical PNGs have different names. Mark one filename at a time.")
+            raise ValueError(
+                "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
+            )
         source = self.app.session.source
         if (
             source.game != 2
@@ -152,7 +318,9 @@ class PublishBatch(ModalScreen[None]):
             ):
                 raise ValueError("The wiki account changed. Confirm again before publishing.")
             with self.status.activity("Checking selected changes", keys=self.keys):
-                saved = await asyncio.to_thread(self.owner.review.save_selection, self.changes)
+                saved = await asyncio.to_thread(
+                    self.owner.review.save_selection, self.originals, icons=self.icons
+                )
             if (
                 saved.count != len(self.changes)
                 or saved.creates != self.creates
@@ -177,7 +345,7 @@ class PublishBatch(ModalScreen[None]):
                 code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
             results = await asyncio.to_thread(report.publication_results, self.changes)
-            self.owner.apply_publication(self.changes, results)
+            self.owner.apply_publication(self.originals, results)
             self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None

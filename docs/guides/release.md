@@ -77,6 +77,16 @@ are temporary and uploading is disabled.
 
 ### Shared files
 
+In **Comparison results**, mark your articles and choose **Choose shared icon
+name…**. Select a proposed filename or type a new name such as `Vault Key`.
+Review the single upload and the affected article links together. The review
+includes related existing articles whose only outstanding change is that same
+missing inventory icon, even if unmarked. **Esc** cancels without changing marks.
+If the icon is already on the wiki under another compatible name, a live
+comparison proposes a link update and skips the upload.
+
+The following controls apply to standalone artwork checks.
+
 - One filename referenced by multiple pages has one row with all known
   owners in this check. Conflicting client sources for that filename block it.
 - Filter for `shared` to find shared references and byte-identical PNGs.

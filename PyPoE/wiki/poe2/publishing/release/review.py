@@ -106,6 +106,7 @@ class Review:
     problems: list[Decision] = field(default_factory=list)
     changes: list[Decision] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    verified: set[tuple[str, str]] = field(default_factory=set)
 
     @property
     def completed(self) -> bool:
@@ -191,5 +192,14 @@ class Review:
                         offset += len(line)
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 review.errors.append(f"Could not finish {name}. {exc}")
+        if mode == "publish" and review.report:
+            try:
+                with (directory / "coverage.jsonl").open("rb") as stream:
+                    for line in stream:
+                        record = json.loads(line)
+                        if record["status"] == "saved":
+                            review.verified.add((record["topic"], record["title"]))
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                review.errors.append(f"Could not finish coverage.jsonl. {exc}")
         review.problems.sort(key=lambda row: row.status not in {"error", "conflict", "blocked"})
         return review

@@ -129,7 +129,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             }
             assert report.problems[0].status == "error"
             assert (report.directory / "plan.jsonl").stat().st_size > LIMIT
-            await pilot.press("end", "enter", "enter")
+            await pilot.press("enter")
             assert isinstance(app.screen, Pages)
             assert "Unknown variant [bold] [link=bad]" in app.screen.data
             await pilot.press("escape", "right")
@@ -142,14 +142,15 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert "Cast time: 2 → 1" in app.screen.data
             await pilot.press("right")
             assert app.screen.index == 1
-            await pilot.press("escape", "escape", "escape", "home", "enter")
-            assert screen.entries == report.changes
-            await pilot.press("f2")
+            await pilot.press("escape", "f2")
             assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
-                p.name for p in screen.entries if isinstance(p, Path)
+                p.name for p in app.screen.paths
             }
             await pilot.press("enter", "right")
             assert isinstance(app.screen, Pages) and app.screen.index == 1
+            await pilot.press("escape", "escape")
+            assert app.screen is screen and screen.search.value == "renamed"
+            assert screen.entries == report.changes
             assert not (tmp_path / "profile.ini").exists()
 
     asyncio.run(exercise())
@@ -335,6 +336,13 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 report | {"run_id": name, "mode": "publish", "counts": {"mods": {"saved": 2}}}
             )
         )
+        (folder / "coverage.jsonl").write_text(
+            "".join(
+                json.dumps({"title": f"Modifier:Test{i}", "topic": "mods", "status": "saved"})
+                + "\n"
+                for i in (1, 2)
+            )
+        )
         for file in ("todos.jsonl", "plan.jsonl"):
             (folder / file).write_text("")
         return Result(0, b"", b"")
@@ -345,7 +353,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         async with app.run_test() as pilot:
             screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
             await app.push_screen(screen)
-            await pilot.press("enter", "ctrl+a")
+            await pilot.press("ctrl+a")
             assert len(screen.chosen) == 2
             await pilot.press("space", "ctrl+s")
             if app.write_task:
@@ -374,10 +382,11 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             await pilot.press("enter")
             dialog = app.screen
             assert isinstance(dialog, PublishBatch) and not calls
-            assert dialog.status.has_class("warning") and dialog.selection.count == 2
+            assert dialog.status.has_class("warning") and len(dialog.changes) == 2
             assert "Test@Bot" in str(dialog.status.content)
-            await pilot.press("enter")
+            await pilot.press("up", "enter")
             assert not calls and app.screen is screen
+            assert len(list(job.directory.glob("reviewed*.jsonl"))) == 1
             await pilot.press("enter", "down", "enter")
             if app.write_task:
                 await app.write_task
@@ -385,9 +394,17 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             [argv] = calls
             assert argv[:3] == ("release", "publish", "--no-input")
             assert argv[argv.index("--limit") + 1] == "2"
-            assert argv[argv.index("--reviewed-sha256") + 1] == dialog.selection.digest
+            from hashlib import sha256
+
+            saved = Path(argv[argv.index("--reviewed") + 1])
+            assert (
+                argv[argv.index("--reviewed-sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
+            )
             assert isinstance(app.screen, ReviewScreen) and not app.screen.selectable
             assert app.screen.review.report["counts"]["mods"]["saved"] == 2
+            await pilot.press("escape")
+            assert app.screen is screen and not screen.chosen and not screen.entries
+            assert screen.batch_actions.highlighted_option.id == "more"
 
     asyncio.run(exercise())
 
@@ -914,5 +931,94 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             await pilot.press("down", "enter")
             await app.workers.wait_for_complete()
             assert not app.session.reader and not stored
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("size", [(48, 14), (90, 26)])
+def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypatch, size):
+    from PyPoE.tui.review import ReviewScreen
+
+    app, calls = editor
+    for name in ("PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    app.session.offline = False
+    app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
+    titles = ("Area:MapSwarm", "Area:MapMezzanine")
+    plan = "".join(
+        json.dumps(
+            {
+                "topic": "areas",
+                "title": title,
+                "page_id": i,
+                "revision": i,
+                "before": "old",
+                "after": "new",
+            }
+        )
+        + "\n"
+        for i, title in enumerate(titles, 1)
+    )
+
+    async def simulate(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        folder = app.session.reports / app.session.source.build / argv[argv.index("--run-id") + 1]
+        folder.mkdir(parents=True)
+        publishing = argv[1] == "publish"
+        report = {
+            "mode": argv[1],
+            "run_id": folder.name,
+            "build": app.session.source.build,
+            "completed": True,
+            "topics": ["areas"],
+            "counts": {
+                "areas": {"saved": 1, "error": 1} if publishing else {"update": 2, "review": 1}
+            },
+        }
+        (folder / "report.json").write_text(json.dumps(report))
+        (folder / "plan.jsonl").write_text(plan)
+        (folder / "todos.jsonl").write_text(
+            json.dumps(
+                {
+                    "title": titles[1] if publishing else "Unrelated",
+                    "topic": "areas",
+                    "status": "error" if publishing else "review",
+                }
+            )
+        )
+        if publishing:
+            (folder / "coverage.jsonl").write_text(
+                json.dumps({"title": titles[0], "topic": "areas", "status": "saved"})
+            )
+        return Result(int(publishing), b"", b"")
+
+    app.runner = simulate
+
+    async def exercise():
+        from PyPoE.tui.wiki_updates import WikiTask
+
+        async with app.run_test(size=size) as pilot:
+            await app.push_screen(WikiTask(app.session.source, "area", export=False))
+            await pilot.press("f5")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2
+            await pilot.press("m", "a", "p")
+            assert screen.search.has_focus and "Space" not in str(screen.keys.content)
+            await pilot.press("escape", "down", "f2", "escape")
+            assert screen.results.highlighted == 1 and screen.results.has_focus
+            await pilot.press("up")
+            await pilot.press("space", "down", "space", "down", "enter", "down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert len(calls) == 2 and app.screen.publication
+            await pilot.press("escape")
+            assert app.screen is screen and screen.results.has_focus
+            assert [d.title for d in screen.chosen] == [titles[1]]
+            assert screen.entries == list(screen.chosen)
+            await pilot.press("enter")
+            assert len(calls) == 2
 
     asyncio.run(exercise())

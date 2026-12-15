@@ -195,7 +195,7 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
+    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Ctrl+G checks artwork for marked articles or the highlighted change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 4; }
@@ -755,11 +755,10 @@ class ReviewScreen(Screen[None]):
         else:
             if self.selectable and entry and entry.selectable:
                 actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
-            if self.selectable and entry and entry.selectable:
-                actions += "  Ctrl+G Artwork"
+            artwork = "  Ctrl+G Artwork" if self.selectable else ""
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")
+            self.keys.update(f"↑↓ Move  Tab Actions{page}{artwork}  {back}  {GLOBAL_KEYS}")
 
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork

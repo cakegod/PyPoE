@@ -5,7 +5,8 @@ from functools import partial
 from pathlib import Path
 from typing import NamedTuple, Protocol
 
-from PyPoE.tui.app import Invocation, PreviewApp, Readout, Runner, plain_text
+from PyPoE.tui.app import Invocation, PreviewApp, Runner
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, run_cli
 from PyPoE.tui.save import SaveSpec
 from PyPoE.tui.task_browser import TaskChoice

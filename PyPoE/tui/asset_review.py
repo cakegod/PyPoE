@@ -20,11 +20,11 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.review import Pages, count_text
+from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.review import count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.assets import file_name
 
@@ -511,7 +511,7 @@ class AssetReview(Screen):
             elif event.option_id == "toggle":
                 self.action_mark_all()
             elif event.option_id == "notes":
-                self.app.push_screen(Pages("Artwork source notes", self.notes))
+                self.app.push_screen(Readout("Artwork source notes", self.notes))
             elif event.option_id in {"show", "upload"}:
                 self.action_upload()
         elif self.current:
@@ -520,7 +520,7 @@ class AssetReview(Screen):
             details = self.description(row) + plain_text(
                 f"\n\nWiki SHA-1: {remote or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
             )
-            self.app.push_screen(Pages("Artwork details", details))
+            self.app.push_screen(Readout("Artwork details", details))
 
     def action_mark(self):
         if self.matches.has_focus and self.matches.reveal_highlight():

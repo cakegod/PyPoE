@@ -77,7 +77,8 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     editor, tmp_path, monkeypatch, size
 ):
     app, calls = editor
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
 
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
     monkeypatch.setattr(
@@ -134,13 +135,13 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert report.problems[0].status == "error"
             assert (report.directory / "plan.jsonl").stat().st_size > LIMIT
             await pilot.press("enter")
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert "Unknown variant [bold] [link=bad]" in app.screen.data
             await pilot.press("escape", "right")
             assert screen.start == 100
             await pilot.press("slash", *"renamed", "enter", "enter")
             await pilot.pause()
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert "-|cast_time=2\n+|cast_time=1\n" in app.screen.data
             assert "-Long introduction" not in app.screen.data
             assert "Cast time: 2 → 1" in app.screen.data
@@ -151,7 +152,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
                 p.name for p in app.screen.paths
             }
             await pilot.press("down", "down", "enter", "right")
-            assert isinstance(app.screen, Pages) and app.screen.index == 1
+            assert isinstance(app.screen, Readout) and app.screen.index == 1
             await pilot.press("escape", "escape")
             assert app.screen is screen and screen.search.value == "renamed"
             matching = [change for change in report.changes if "renamed" in change.title.lower()]
@@ -166,7 +167,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     editor, tmp_path, monkeypatch, fail
 ):
     from PyPoE.cli.commands import gem_package
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     app, calls = editor
     app.session.offline = False
@@ -202,18 +203,19 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             await pilot.pause()
             [argv] = calls
             assert argv[:4] == ("gem", "export", "--offline", "--all")
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert str(output) in app.screen.data
             assert ("Save incomplete" in app.screen.data) == fail
             assert app.screen.outcome == ("error" if fail else "success")
             lines = app.screen._compositor.render_strips()
-            assert any("Enter View report" in line.text for line in lines[:4])
+            assert sum("Enter View report" in line.text for line in lines) == 1
+            assert "Enter View report" in lines[-1].text
             drafts = sorted(output.glob("*.wiki"))
             assert len(drafts) == (1 if fail else 2)
             assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)
             assert (output / "gems.json").is_file()
             await pilot.press("enter")
-            assert isinstance(app.screen, Pages) and app.screen.data == output / "gems.json"
+            assert isinstance(app.screen, Readout) and app.screen.data == output / "gems.json"
             assert not (tmp_path / "releases").exists()
 
     asyncio.run(exercise())
@@ -224,7 +226,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
     from textual.widgets import OptionList
 
     app, calls = editor
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     async def export(argv, *, durable=False):
         assert durable
@@ -243,7 +245,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             form = app.screen
             assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
             await pilot.press("up", "enter")
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert str(tmp_path) in app.screen.data and "English" in app.screen.data
             await pilot.press("escape")
             (tmp_path / "pages").touch()
@@ -270,7 +272,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
                     format="lua",
                 ).argv
             ]
-            assert isinstance(app.screen, Pages)
+            assert isinstance(app.screen, Readout)
             assert "Build mismatch" in app.screen.data and "Save incomplete" in app.screen.data
             assert not (tmp_path / "drafts").exists()
 
@@ -384,9 +386,14 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 return
             assert app.screen is screen and screen.results.has_focus
             await pilot.press("space", "down", "down")
-            assert (
-                screen.batch_actions.has_focus and screen.batch_actions.content_region.height == 5
-            )
+            assert screen.batch_actions.has_focus
+            assert [action.id for action in screen.batch_actions.options] == [
+                "publish",
+                "toggle",
+                "artwork",
+                "more",
+            ]
+            assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
             await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls
             assert "Wiki account" in str(app.screen.status.content)
@@ -440,7 +447,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
 def test_local_wiki_actions_are_scoped_to_the_selected_game(
     editor, tmp_path, game, search, label, action, operand
 ):
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     app, calls = editor
     app.session.source = Source(game, tmp_path, "1.0.0.2.8" if game == 2 else None, "French")
@@ -476,7 +483,7 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
             assert ("--exclude-gems" in argv) == (game == 1 and action[0] == "item")
             if operand:
                 assert argv[-1] == operand
-            assert isinstance(app.screen, Pages) and "Drafts saved" in app.screen.data
+            assert isinstance(app.screen, Readout) and "Drafts saved" in app.screen.data
 
     asyncio.run(exercise())
 
@@ -548,7 +555,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
 
 def test_wiki_search_help_and_validation(editor, tmp_path):
     from PyPoE.tui.manage import Manage
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     app, calls = editor
     app.session.source = Source(2, tmp_path)
@@ -581,7 +588,7 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
             await pilot.press("escape", "enter")
             assert "Offline copies" in str(app.screen.status.content)
             await pilot.press("f1")
-            assert isinstance(app.screen, Pages) and "revision" in app.screen.data
+            assert isinstance(app.screen, Readout) and "revision" in app.screen.data
             assert not calls
 
     asyncio.run(exercise())

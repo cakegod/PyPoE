@@ -3,9 +3,9 @@
 from textual.content import Content
 
 from PyPoE.cli.frontend import _parser
-from PyPoE.tui.app import Readout
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
+from PyPoE.tui.readout import Readout
 
 
 class CLIReference(Choices):
@@ -56,4 +56,4 @@ class CLIReference(Choices):
 
     def choose(self, key: str) -> None:
         command = self.commands[key]
-        self.app.push_screen(Readout(self.heading, command.format_help().rstrip()))
+        self.app.push_screen(Readout(self.heading, command.format_help().rstrip(), kind=self.kind))

@@ -88,7 +88,7 @@ def test_choose_one_qualified_name_then_review_inspect_separately(form, size, tm
             assert screen.matches.highlighted == 0
             assert "Warnings" in str(screen.keys.content)
             await pilot.press("tab", "enter")
-            assert r"Warning: [red]\u001b[2J" in pilot.app.screen._text
+            assert r"Warning: [red]\u001b[2J" in pilot.app.screen.data
             await pilot.press("escape", "shift+tab", "down")
             await pilot.resize_terminal(50, 16)
             await pilot.press("enter")
@@ -382,8 +382,8 @@ def test_literal_spaces_and_escapes_do_not_alias_or_enable_other_controls(form):
 
 
 def test_queued_gem_choices_cannot_cross_or_duplicate_a_modal(form):
-    from PyPoE.tui.app import Readout
     from PyPoE.tui.local_discovery import LocalDiscovery
+    from PyPoE.tui.readout import Readout
 
     async def exercise():
         names = "\n".join(f"Gem {number}" for number in range(75)).encode()
@@ -437,7 +437,7 @@ def test_queued_gem_choices_cannot_cross_or_duplicate_a_modal(form):
 
 
 def test_covered_editor_cannot_review_or_dispatch_a_read(form):
-    from PyPoE.tui.app import Readout
+    from PyPoE.tui.readout import Readout
 
     async def exercise():
         async with form("item-find") as (pilot, screen, calls):

@@ -15,7 +15,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.app import Runner, plain_text, save_result
+from PyPoE.tui.app import Runner, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.choices import ActionMenu, matches_query
 from PyPoE.tui.chrome import (
@@ -31,8 +31,8 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shor
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage, settings_rows
 from PyPoE.tui.reader_login import ReaderSetup
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference
-from PyPoE.tui.review import Pages
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
@@ -312,7 +312,7 @@ class Shell(TerminalApp):
             self.open_home(event.option.id)
 
     def action_context_help(self) -> None:
-        if self.write_task or isinstance(self.screen, Pages):
+        if self.write_task or isinstance(self.screen, Readout):
             return
         text = getattr(self.screen, "save_error", "") or getattr(self.screen, "help_text", None)
         if not text:
@@ -323,7 +323,7 @@ class Shell(TerminalApp):
                 "Bundled unique items and table names work without setup.\n\n"
                 "Wiki can create local drafts and compare pages. Publishing needs separate approval."
             )
-        self.push_screen(Pages("Help", shortcut_help(self.screen, text)))
+        self.push_screen(Readout("Help", shortcut_help(self.screen, text), kind="help"))
 
     @property
     def settings_open(self) -> bool:

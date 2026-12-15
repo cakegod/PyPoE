@@ -295,11 +295,11 @@ def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
 
 
 def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
 
     async def exercise():
         async with shell.run_test(size=(156, 42)) as pilot:
-            screen = Pages("Article diff", "+long line of text\n" * 800)
+            screen = Readout("Article diff", "+long line of text\n" * 800)
             await shell.push_screen(screen)
             await pilot.pause()
             await pilot.press("end")
@@ -317,7 +317,8 @@ def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
 def test_save_restores_article_and_rejects_replaced_file(shell):
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.publish import SavedReview
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_updates import Recheck
 
     folder = comparison(shell.session.reports)
@@ -341,7 +342,7 @@ def test_save_restores_article_and_rejects_replaced_file(shell):
             await pilot.press("enter", "enter")
             await shell.workers.wait_for_complete()
             await pilot.pause()
-            assert isinstance(shell.screen, Pages) and "+new 1" in shell.screen.data
+            assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
             await pilot.press("escape", "tab", "enter")
             if shell.write_task:
                 await shell.write_task
@@ -487,7 +488,7 @@ def test_chooser_does_not_select_stale_row(shell):
 def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
     from textual.widgets import Input
 
-    from PyPoE.tui.review import Pages
+    from PyPoE.tui.readout import Readout
     from PyPoE.tui.runner import Result
     from PyPoE.tui.wiki_library import WikiCopies
 
@@ -524,7 +525,7 @@ def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
             displayed = "\n".join(line.text for line in copies._compositor.render_strips())
             assert "Import failed" in displayed and "Import a wiki" in displayed
             await pilot.press("f1")
-            assert isinstance(shell.screen, Pages) and error in shell.screen.data
+            assert isinstance(shell.screen, Readout) and error in shell.screen.data
             await pilot.press("escape", "enter")
             field = shell.screen.query_one(Input)
             assert field.value == str(path) and field.has_focus
@@ -546,7 +547,8 @@ def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, k
     from threading import Event
 
     from PyPoE.tui.publish import SavedReview
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_library import History
 
     folder = comparison(shell.session.reports)
@@ -585,7 +587,7 @@ def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, k
                 assert screen.status.has_class("working")
                 await pilot.press("f1")
                 help_page = shell.screen
-                assert isinstance(help_page, Pages) and help_page.heading == "Help"
+                assert isinstance(help_page, Readout) and help_page.heading == "Help"
                 await pilot.press("escape")
                 assert shell.screen is screen and not screen.status.has_class("working")
             finally:
@@ -618,7 +620,8 @@ def test_replacement_copy_only_applies_to_the_current_comparison(shell):
 
 
 def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
 
     folder = comparison(shell.session.reports, count=102, warnings=1, discovery="quick")
     screen = ReviewScreen(Review.read(folder), 0, history=True)
@@ -646,7 +649,7 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
             await pilot.press("enter")
             await shell.workers.wait_for_complete()
             await pilot.pause()
-            assert isinstance(shell.screen, Pages)
+            assert isinstance(shell.screen, Readout)
 
     asyncio.run(exercise())
 
@@ -682,7 +685,8 @@ def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
 def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
     from PyPoE.tui.icons import icon
-    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
 
     shell.session.icons = icons
     review = Review.read(comparison(shell.session.reports))
@@ -703,6 +707,6 @@ def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, i
             await pilot.click(offset=(line.index("Mod 001"), y))
             await shell.workers.wait_for_complete()
             await pilot.pause()
-            assert isinstance(shell.screen, Pages) and "+new 1" in shell.screen.data
+            assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
 
     asyncio.run(exercise())

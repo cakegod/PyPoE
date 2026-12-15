@@ -1,7 +1,6 @@
 """A keyboard-first find/preview flow for local CLI requests."""
 
 import asyncio
-import json
 import shlex
 import stat
 from collections.abc import Awaitable, Callable
@@ -14,7 +13,6 @@ from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.geometry import Size
-from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
@@ -22,6 +20,7 @@ from textual.worker import Worker, WorkerCancelled, WorkerFailed
 from PyPoE.tui.chrome import POE_THEME, ResourceName
 from PyPoE.tui.controls import Document, Matches, TerminalApp
 from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser, TaskChoice
@@ -50,21 +49,6 @@ class Runner(Protocol):
     def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
 
 
-def plain_text(text: str) -> str:
-    """Escape nonprinting code points without changing accents or JSON string values."""
-    if type(text) is str:
-        if text.isprintable():
-            return text
-        # Bound the fallback's per-character list without clipping the report.
-        if len(text) > LIMIT:
-            return "".join(plain_text(text[i : i + LIMIT]) for i in range(0, len(text), LIMIT))
-        # The only nonprinting characters allowed in local names are French spaces.
-        shown = text.replace("\u00a0", r"\u00a0").replace("\u202f", r"\u202f")
-        if shown.replace("\n", "").replace("\t", "").isprintable():
-            return shown
-    return "".join(c if c.isprintable() or c in "\n\t" else json.dumps(c)[1:-1] for c in text)
-
-
 def _literal(data: bytes) -> str:
     # Bound costly terminal layout separately from the captured CLI streams.
     limit = 16384
@@ -80,21 +64,6 @@ def _names(data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprin
         if len(names) <= limit and all(s.strip() and len(s) <= 256 and valid(s) for s in names):
             return names
     raise ValueError("Invalid or oversized name list. Try a narrower search.")
-
-
-class Readout(ModalScreen[None]):
-    AUTO_FOCUS = "#messages"
-    BINDINGS = [("escape", "dismiss", "Back")]
-
-    def __init__(self, source: str, text: str) -> None:
-        super().__init__()
-        self._source = source
-        self._text = text
-
-    def compose(self) -> ComposeResult:
-        yield Static(self._source, id="source", markup=False)
-        yield Document(Static(self._text, markup=False), id="messages")
-        yield KeyBar("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
 
 
 class PreviewApp(TerminalApp):

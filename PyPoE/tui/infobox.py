@@ -9,8 +9,8 @@ from functools import lru_cache
 from mwparserfromhell import parse
 from textual.content import Content
 
-from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import RESOURCE_COLORS
+from PyPoE.tui.readout import plain_text
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import decode_gem, gem_table_rows
 

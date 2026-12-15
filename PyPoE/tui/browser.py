@@ -13,14 +13,14 @@ from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
-from textual.screen import ModalScreen, Screen
+from textual.screen import Screen
 from textual.visual import Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
-from PyPoE.tui.app import Readout, _literal, _names, plain_text
+from PyPoE.tui.app import _literal, _names
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.controls import Confirm, Document, Matches
@@ -29,6 +29,7 @@ from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
+from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
 from PyPoE.tui.save import SaveNew, SaveSpec, review_warning
 from PyPoE.tui.session import RESOURCES, Source
@@ -70,67 +71,50 @@ class SearchRow(Visual):
         )[:1]
 
 
-class Report(ModalScreen[None]):
-    AUTO_FOCUS = "#messages"
-    BINDINGS = [
-        ("escape,f6", "dismiss", "Close"),
-        ("left", "page(-1)", "Previous"),
-        ("right", "page(1)", "Next"),
-    ]
+class Report(Readout):
     app: Shell
+    empty_text = ""
 
     def __init__(self, source: Source, name: str) -> None:
-        super().__init__()
+        super().__init__("Gem JSON", "", kind="gem")
         self.source = source
         self.name_value = name
-        self.pages: list[str] = []
-        self.index = 0
+        self.diagnostics = ""
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Gems / Source", "gem")
-        self.title_bar = StatusLine(id="status", markup=False)
-        yield self.title_bar
-        self.text = Static(markup=False)
-        self.panel = Document(self.text, id="messages")
-        yield self.panel
-        yield KeyBar("←→ Page  ↑↓ Scroll  Esc Back", id="keys")
+        yield from super().compose()
+        self.status = StatusLine(id="status", markup=False)
+        yield self.status
 
     def on_mount(self) -> None:
+        self.heading_bar.context.update(plain_text(self.name_value))
         self.run_worker(self.load_report)
 
     async def load_report(self) -> None:
-        command = ""
         try:
             request = self.source.gem_report(self.name_value)
-            command = shlex.join(("pypoe", *request.argv))
-            with self.title_bar.activity("Reading gem source"):
+            self.diagnostics = shlex.join(("pypoe", *request.argv))
+            with self.status.activity("Reading gem JSON"):
                 result = await self.app.runner(request.argv)
+            messages = _literal(result.stderr)
+            if messages:
+                self.diagnostics += "\n" + messages
             if result.returncode:
-                raise ValueError(_literal(result.stderr))
-            text = _inspect(
-                result.stdout,
-                request,
-                self.name_value if self.name_value.startswith("Metadata/") else None,
-                limit=REPORT_LIMIT,
-                full=True,
+                raise ValueError(messages or f"CLI exit {result.returncode}")
+            self.data = plain_text(
+                _inspect(
+                    result.stdout,
+                    request,
+                    self.name_value if self.name_value.startswith("Metadata/") else None,
+                    limit=REPORT_LIMIT,
+                    full=True,
+                )
             )
-            text = plain_text(text)
-            self.pages = [text[i : i + 12000] for i in range(0, len(text), 12000)]
-            self.pages.append(command + "\n\n" + _literal(result.stderr))
-            self.action_page(0)
-            self.panel.focus()
+            self.status.show("See Technical details for warnings." if messages else "", "warning")
         except (ValueError, RuntimeError, OSError) as exc:
-            self.title_bar.show("Gem source unavailable", "error")
-            self.text.update(f"{exc or 'Timed out'}\n\n{command}")
-
-    def action_page(self, delta: int) -> None:
-        if 0 <= self.index + delta < len(self.pages):
-            self.index += delta
-            self.title_bar.update(
-                f"Gem source · JSON · {self.index + 1}/{len(self.pages)} · Command on last page"
-            )
-            self.text.update(self.pages[self.index])
-            self.panel.scroll_home(animate=False)
+            self.status.show("Gem JSON unavailable", "error")
+            self.data = plain_text(str(exc) or "Timed out")
+        self.action_page(0)
 
 
 class ResourceActions(ActionMenu):
@@ -455,7 +439,7 @@ class Browser(Screen[None]):
         self.ready = False
         self.preview_failed = False
         self.table = None
-        self.draft = self.diagnostics = self.review_warning = ""
+        self.draft = self.diagnostics = self.report_details = self.review_warning = ""
         if clear:
             self.details.remove_class("wiki-card")
             self.body.update("")
@@ -920,11 +904,20 @@ class Browser(Screen[None]):
                 except (ValueError, RuntimeError, OSError) as exc:
                     commands.append(str(exc))
         commands.append(self.diagnostics)
+        if self.report_details:
+            commands.append(self.report_details)
         self.app.push_screen(Readout("Technical details", plain_text("\n\n".join(commands))))
 
     def action_report(self) -> None:
         if self.current and self.current[0] == "gem" and self.source.build:
-            self.app.push_screen(Report(self.source, self.current[1]))
+            report = Report(self.source, self.current[1])
+            sequence = self.sequence
+
+            def remember(_: None) -> None:
+                if self.sequence == sequence:
+                    self.report_details = report.diagnostics
+
+            self.app.push_screen(report, remember)
 
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork

@@ -71,55 +71,78 @@ class Artwork(Screen):
         self.initial_title = title
         self.draft = draft
         self.decisions = decisions
+        self.proposed = bool(decisions or draft)
         self.build = build
         self.busy = False
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Check artwork", "wiki")
         with VerticalScroll(id="art-form") as self.form:
-            if self.decisions or self.draft:
-                count = len(self.decisions) or 1
-                yield Static(f"Including {count:,} proposed article(s) · PoE 2 {self.build or ''}")
-            yield Static("Wiki titles · separate with |")
-            self.titles = SingleInput(
-                value=self.initial_title,
-                placeholder="Morukoa Vault Key | Ice Nova",
-                id="art-titles",
-            )
-            yield self.titles
-            yield Static("Local drafts · optional")
-            self.files = SingleInput(
-                placeholder=".wiki file, folder or unheld .jsonl batch", id="art-drafts"
-            )
-            yield self.files
-            yield Static("Custom mappings · optional")
-            self.mappings = SingleInput(
-                placeholder="Path to JSON file mapping PNG filenames to client textures",
-                id="art-mapping",
-            )
-            yield self.mappings
-            yield Static("Preview folder · new for checks, existing to open")
-            self.output = SingleInput(value=self.next_folder(), id="art-folder")
-            yield self.output
+            if self.proposed:
+                articles = [row.title for row in self.decisions] or [
+                    self.initial_title or "Local draft"
+                ]
+                yield Static("Check proposed artwork against PoE2Wiki", markup=False)
+                yield Static(
+                    plain_text(
+                        "\n".join(articles[:5])
+                        + (f"\nand {len(articles) - 5:,} more" if len(articles) > 5 else "")
+                    ),
+                    markup=False,
+                )
+                yield Static(
+                    "\nThis reads the wiki only. Choose missing files on the next screen.\nArticle edits are published separately.\n"
+                )
+            else:
+                self.titles = SingleInput(
+                    value=self.initial_title,
+                    placeholder="Morukoa Vault Key | Ice Nova",
+                    id="art-titles",
+                )
+                self.files = SingleInput(
+                    placeholder=".wiki file, folder or unheld .jsonl batch", id="art-drafts"
+                )
+                self.mappings = SingleInput(
+                    placeholder="Path to JSON file mapping PNG filenames to client textures",
+                    id="art-mapping",
+                )
+                self.output = SingleInput(value=self.next_folder(), id="art-folder")
+                yield Static("Wiki titles · separate with |")
+                yield self.titles
+                yield Static("Local drafts · optional")
+                yield self.files
+                yield Static("Custom mappings · optional")
+                yield self.mappings
+                yield Static("Preview folder · new for checks, existing to open")
+                yield self.output
             self.download = Checkbox(
                 "Allow missing game bundles from the PoE 2 CDN", id="art-download"
             )
             yield self.download
         with Horizontal(id="art-controls") as self.controls:
             yield Button("Check artwork…", id="art-check", variant="primary")
-            yield Button("Open saved", id="art-open")
+            if not self.proposed:
+                yield Button("Open saved", id="art-open")
         self.status = StatusLine(id="status", markup=False)
         yield self.status
-        yield KeyBar("Tab Fields  Ctrl+R Check  Ctrl+O Open saved  Esc Back  F1 Help", id="keys")
+        yield KeyBar("Tab Move  Enter Choose  Esc Back  F1 Help", id="keys")
 
-    @staticmethod
-    def next_folder():
-        return datetime.now(UTC).strftime("Artwork %Y-%m-%d %H%M%S")
+    def next_folder(self):
+        return str(
+            self.app.session.reports / datetime.now(UTC).strftime("Artwork %Y-%m-%d %H%M%S-%f")
+        )
 
     def on_mount(self):
-        if self.app.session.offline:
+        if self.proposed:
+            self.query_one("#art-check", Button).focus()
+            self.status.show(
+                "Offline · Enable online access to check artwork."
+                if self.app.session.offline
+                else "Check artwork online. No uploads."
+            )
+        elif self.app.session.offline:
             self.output.focus()
-            self.status.show("Offline · Enter a saved folder and press Ctrl+O.", "warning")
+            self.status.show("Offline · Enter a folder and choose Open saved.", "warning")
         else:
             self.status.show("Check the live wiki and save a local preview. No uploads.")
 
@@ -130,16 +153,18 @@ class Artwork(Screen):
             self.action_check()
 
     def on_input_submitted(self, event):
-        if event.input is self.output and self.path().is_dir():
+        if not self.proposed and event.input is self.output and self.path().is_dir():
             self.action_open()
         else:
             self.action_check()
 
     def path(self):
+        if self.proposed:
+            return Path(self.next_folder())
         return Path(self.output.value.strip()).expanduser().absolute()
 
     def action_open(self):
-        if self.busy or not self.is_active:
+        if self.proposed or self.busy or not self.is_active:
             return
         try:
             folder = self.path()
@@ -163,22 +188,26 @@ class Artwork(Screen):
                 raise ValueError(f"Select the matching PoE 2 build {self.build} first.")
             if any(field.rejected is not None for field in self.query(SingleInput)):
                 raise ValueError("Enter one line per field.")
-            titles = list(
-                dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())
-            )
-            drafts = (
-                [Path(self.files.value.strip()).expanduser()] if self.files.value.strip() else []
-            )
-            maps = (
-                [Path(self.mappings.value.strip()).expanduser()]
-                if self.mappings.value.strip()
-                else []
-            )
-            if not (titles or drafts or maps or self.decisions or self.draft):
-                raise ValueError("Enter a wiki title, draft path or mapping file.")
+            titles, drafts, maps = [], [], []
+            if not self.proposed:
+                titles = list(
+                    dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())
+                )
+                drafts = (
+                    [Path(self.files.value.strip()).expanduser()]
+                    if self.files.value.strip()
+                    else []
+                )
+                maps = (
+                    [Path(self.mappings.value.strip()).expanduser()]
+                    if self.mappings.value.strip()
+                    else []
+                )
+                if not (titles or drafts or maps):
+                    raise ValueError("Enter a wiki title, draft path or mapping file.")
             output = self.path()
             if output.exists() or output.is_symlink():
-                raise ValueError("Use a new preview folder or Ctrl+O to open a saved one.")
+                raise ValueError("Use a new preview folder or choose Open saved.")
             root = source.directory()
             patch = PatchVersion(source.build)
         except (OSError, ValueError, RuntimeError) as exc:
@@ -247,7 +276,11 @@ class Artwork(Screen):
                 await asyncio.to_thread(check)
             review = AssetReview(output)
             self.status.show(plain_text(f"Saved preview: {output}"), "success")
-            if self.output.value.startswith("Artwork "):
+            if (
+                not self.proposed
+                and output.parent == self.app.session.reports
+                and output.name.startswith("Artwork ")
+            ):
                 self.output.value = self.next_folder()
             self.app.push_screen(review)
         except (OSError, ValueError, KeyError, RuntimeError, TypeError, ParserError) as exc:

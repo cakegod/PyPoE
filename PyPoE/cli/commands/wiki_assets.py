@@ -1,0 +1,284 @@
+"""Build a local review folder for wiki artwork; publish only selected missing files."""
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+from collections import Counter, defaultdict
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PIL import Image
+
+from PyPoE.cli.arguments import new_directory, require_new
+from PyPoE.cli.cdn_filesystem import CdnFileSystem
+from PyPoE.cli.commands.wiki_update import _credentials
+from PyPoE.cli.data_paths import gem_source
+from PyPoE.game.formats.common import ParserError
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
+from PyPoE.game.source.fetch import FetchGame
+from PyPoE.game.source.manifest import pinned_index_sha256
+from PyPoE.wiki.images import decode_dds, flask_icon
+from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
+from PyPoE.wiki.poe2.parser import DataContext
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI, sign_in_reader
+
+
+def _mapping(path: Path) -> list[Artwork]:
+    pairs = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=list)
+    if (
+        not isinstance(pairs, list)
+        or not pairs
+        or not all(isinstance(pair, tuple) for pair in pairs)
+    ):
+        raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
+    return [Artwork(name, source, "explicit") for name, source in pairs]
+
+
+def _drafts(paths):
+    for path in paths:
+        files = sorted(path.rglob("*.wiki")) if path.is_dir() else [path]
+        if not files:
+            raise ValueError(f"No .wiki drafts in {path}")
+        for file in files:
+            yield str(file), file.read_text(encoding="utf-8")
+
+
+def _render(fs, art):
+    fs.index.get_file_record(art.path)
+    image = decode_dds(fs.dds(art.path))
+    if art.role == "flask":
+        if image.width < 315 or image.height < 212:
+            raise ValueError("Not a three-layer flask texture")
+        image = flask_icon(image.convert("RGBA"), 105, 212)
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    return buf.getvalue(), image.size
+
+
+def _stage(folder, api, context, pages, drafts, mappings, check_existing):
+    owners = defaultdict(set)
+    sources = defaultdict(set)
+    issues = []
+    for owner, name in api.linked_images(pages):
+        owners[file_name(name)].add(owner)
+
+    def add(owner, art):
+        name = file_name(art.name)
+        owners[name].add(owner)
+        sources[name].add((art.path, art.role))
+
+    for path in mappings:
+        for art in _mapping(path):
+            add(str(path), art)
+    for owner, text in drafts:
+        try:
+            found = list(article_art(context.rr, context.file_system.index, text))
+            if not found:
+                issues.append(
+                    [owner, "No automatic client artwork; use --mapping for missing files"]
+                )
+            for art in found:
+                add(owner, art)
+        except ValueError as exc:
+            issues.append([owner, str(exc)])
+    states = api.file_states(sorted(owners))
+    images = folder / "images"
+    images.mkdir()
+    files = []
+    for name in sorted(owners):
+        remote = states[name]
+        row = {
+            "name": name,
+            "owners": sorted(owners[name]),
+            "remote_sha1": remote,
+            "sources": sorted(sources[name]),
+        }
+        files.append(row)
+        if len(sources[name]) > 1:
+            row["status"] = "conflict"
+        elif remote == "":
+            row["status"] = "reserved"
+        elif remote and (not check_existing or not sources[name]):
+            row["status"] = "present"
+        elif not sources[name]:
+            row["status"] = "unmapped"
+        else:
+            path, role = next(iter(sources[name]))
+            try:
+                data, size = _render(context.file_system, Artwork(name, path, role))
+            except (ValueError, OSError, ParserError, NotImplementedError) as exc:
+                row.update(status="unavailable", error=str(exc))
+                continue
+            sha1 = hashlib.sha1(data, usedforsecurity=False).hexdigest()
+            row.update(
+                status=(
+                    "missing" if remote is None else "identical" if remote == sha1 else "different"
+                ),
+                dimensions=size,
+                sha1=sha1,
+                sha256=hashlib.sha256(data).hexdigest(),
+            )
+            if row["status"] != "identical":
+                with (images / name).open("xb") as f:
+                    f.write(data)
+    return files, issues
+
+
+def stage_assets(
+    api,
+    root,
+    patch,
+    output,
+    pages,
+    *,
+    drafts=(),
+    mappings=(),
+    allow_download=False,
+    check_existing=False,
+):
+    require_new(output)
+    digest = pinned_index_sha256(root, patch)
+    with new_directory(output) as folder, TemporaryDirectory(dir=folder) as temp:
+        context = DataContext(str(root), Language("English"), patch)
+        context.file_system = CdnFileSystem(
+            root, Path(temp), FetchGame.POE2.cdn_url(patch) if allow_download else None
+        )
+        texts = [(p.title, p.text) for p in pages]
+        files, issues = _stage(
+            folder, api, context, pages, (*texts, *_drafts(drafts)), mappings, check_existing
+        )
+        plan = {
+            "format": 1,
+            "wiki": API_URL,
+            "build": patch.value,
+            "index_sha256": digest,
+            "revisions": {p.title: p.revision for p in pages},
+            "issues": issues,
+            "files": files,
+        }
+        (folder / "plan.json").write_text(
+            json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    counts = Counter(r["status"] for r in files)
+    print(
+        f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
+    )
+    for row in files:
+        if row["status"] == "missing":
+            print("  Missing:", row["name"])
+
+
+def preview(args: argparse.Namespace) -> int:
+    if not (args.pages or args.draft or args.mapping):
+        raise ValueError("Choose wiki pages, --draft files or --mapping JSON")
+    require_new(args.output_dir)
+    if not args.data_dir and not args.patch:
+        args.patch = DEFAULT_BUILD
+    root, patch = gem_source(args)
+    api = WikiAPI()
+    with api.session:
+        if args.login_reader:
+            sign_in_reader(api)
+        pages = []
+        for title, page in api.snapshots(args.pages).items():
+            if not page or page.missing:
+                raise ValueError(f"{title!r} is missing; use --draft for new articles")
+            pages.append(page)
+        stage_assets(
+            api,
+            root,
+            patch,
+            args.output_dir,
+            pages,
+            drafts=args.draft,
+            mappings=args.mapping,
+            allow_download=args.allow_download,
+            check_existing=args.check_existing,
+        )
+    return 0
+
+
+def _read_image(folder, row):
+    path = folder / "images" / row["name"]
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError(f"Refusing image symlink: {path}")
+    data = path.read_bytes()
+    if (
+        hashlib.sha256(data).hexdigest() != row["sha256"]
+        or hashlib.sha1(data, usedforsecurity=False).hexdigest() != row["sha1"]
+    ):
+        raise ValueError(f"Image changed since preview: {path}")
+    with Image.open(BytesIO(data), formats=["PNG"]) as image:
+        image.verify()
+    return data
+
+
+def _apply(api, folder, selection, interactive):
+    plan = json.loads((folder / "plan.json").read_text(encoding="utf-8"))
+    if plan["format"] != 1 or plan["wiki"] != API_URL:
+        raise ValueError("Not a PoE2Wiki asset preview")
+    build = PatchVersion(plan["build"])
+    selected = {file_name(name) for name in selection}
+    pending = {}
+    seen = set()
+    for row in plan["files"]:
+        name = file_name(row["name"])
+        if name != row["name"] or name in seen:
+            raise ValueError(f"Invalid or repeated filename {name}")
+        seen.add(name)
+        if row["status"] != "missing" or (selected and name not in selected):
+            continue
+        if row["remote_sha1"] is not None or not name.endswith(".png") or len(row["sources"]) != 1:
+            raise ValueError(f"Not a missing client PNG: {name}")
+        _read_image(folder, row)
+        pending[name] = row
+    if selected - pending.keys():
+        raise ValueError("Select only missing filenames in this plan")
+    if not pending:
+        print("No missing files selected.")
+        return
+    for title, page in api.snapshots(plan["revisions"]).items():
+        if (
+            page is None
+            or page.missing
+            or page.revision != plan["revisions"][title]
+            or page.title != title
+        ):
+            raise ValueError(f"{title} changed; preview assets again")
+    for name, current in api.file_states(pending).items():
+        if current == pending[name]["sha1"]:
+            del pending[name]
+        elif current is not None:
+            raise ValueError(f"{name} is no longer missing; preview again")
+    if not pending:
+        print("All selected files are already present.")
+        return
+    api.login(*_credentials(interactive))
+    for i, (name, row) in enumerate(pending.items()):
+        if i:
+            time.sleep(1)
+        api.upload_png(name, _read_image(folder, row), build.value)
+        if api.file_states([name])[name] != row["sha1"]:
+            raise ValueError(
+                f"Cannot verify {name} after upload. Inspect the wiki before retrying."
+            )
+        print(f"Uploaded and verified File:{name}")
+
+
+def upload(args: argparse.Namespace) -> int:
+    api = WikiAPI()
+    with api.session:
+        try:
+            _apply(
+                api,
+                args.folder,
+                args.file,
+                not args.no_input and sys.stdin.isatty() and sys.stdout.isatty(),
+            )
+        except (KeyError, TypeError, IndexError) as exc:
+            raise ValueError("Invalid asset plan or wiki response") from exc
+    return 0

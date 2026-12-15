@@ -67,7 +67,9 @@ _ROUTES = {
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki login": "--forget:0",
-    "wiki preview": "pages+ --live:0! --login-reader:0 --patch --field[] --save-plan",
+    "wiki preview": "pages+ --live:0! --login-reader:0 --patch --field[] --save-plan --assets-dir --allow-download:0 --check-existing:0",
+    "wiki assets": f"--live:0! --login-reader:0 {_SOURCE} pages* --draft[] --mapping[] --output-dir! --allow-download:0 --check-existing:0",
+    "wiki upload-assets": "folder --file[] --all-missing:0 --no-input:0",
     "wiki apply": "plan --no-input:0",
     "wiki audit": "--output-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file",
     "release preview": f"{_RELEASE} --patch --live:0 --login-reader:0 --discovery --seed-dump --wiki-snapshot",
@@ -120,7 +122,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 40
+    assert len(_ROUTES) == 42
     assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
 
 

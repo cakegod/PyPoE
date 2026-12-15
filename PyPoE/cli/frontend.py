@@ -108,7 +108,7 @@ def _parser() -> CommandParser:
         "wiki",
         configure=_wiki,
         help="Preview or apply an item plan, or audit the wiki",
-        description="Only apply can write to the wiki. It checks the original revisions before signing in.",
+        description="Only apply and upload-assets write to the wiki. Both require a separate preview.",
         epilog='Examples:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"\n  pypoe wiki audit --live --output-dir audit',
     )
     commands.add_parser(
@@ -250,6 +250,12 @@ def _login(args: argparse.Namespace) -> int:
     return manage_login(args.forget)
 
 
+def _assets(args: argparse.Namespace) -> int:
+    from PyPoE.cli.commands.wiki_assets import preview, upload
+
+    return upload(args) if args.action == "upload-assets" else preview(args)
+
+
 def _wiki(wiki: CommandParser) -> None:
     actions = wiki.commands("action")
     login = actions.add_parser(
@@ -279,6 +285,77 @@ def _wiki(wiki: CommandParser) -> None:
     preview.add_argument(
         "--save-plan", dest="output", type=Path, metavar="FILE", help="Save a new review plan"
     )
+    preview.add_argument(
+        "--assets-dir",
+        type=output_directory,
+        metavar="DIR",
+        help="Also check artwork and save a separate file plan",
+    )
+    assets = actions.add_parser(
+        "assets",
+        help="Check linked artwork and stage missing client PNGs",
+        epilog='Example: pypoe wiki assets --live --allow-download --output-dir art "Morukoa Vault Key"',
+    )
+    assets.add_argument(
+        "--live", action="store_true", required=True, help="Read file metadata on PoE2Wiki"
+    )
+    add_wiki_reader(assets)
+    add_data_arguments(assets)
+    assets.add_argument("pages", nargs="*", metavar="PAGE", help="Existing wiki article titles")
+    assets.add_argument(
+        "--draft",
+        action="append",
+        type=Path,
+        default=[],
+        metavar="PATH",
+        help="Read a draft or directory of .wiki files (repeatable)",
+    )
+    assets.add_argument(
+        "--mapping",
+        action="append",
+        type=Path,
+        default=[],
+        metavar="JSON",
+        help="Map any wiki PNG filename to a client DDS path (repeatable)",
+    )
+    assets.add_argument(
+        "--output-dir",
+        type=output_directory,
+        required=True,
+        metavar="DIR",
+        help="Save a new review folder",
+    )
+    for cmd in (preview, assets):
+        cmd.add_argument(
+            "--allow-download",
+            action="store_true",
+            help="Download missing artwork bundles from the matching game CDN",
+        )
+        cmd.add_argument(
+            "--check-existing",
+            action="store_true",
+            help="Compare PNG bytes of existing files without replacing them",
+        )
+    assets.set_defaults(func=_assets)
+    upload = actions.add_parser(
+        "upload-assets", help="Upload reviewed missing PNGs without replacing existing files"
+    )
+    upload.add_argument("folder", type=Path, metavar="DIR", help="Reviewed asset preview folder")
+    choice = upload.add_mutually_exclusive_group(required=True)
+    choice.add_argument(
+        "--file",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Select a missing filename from the plan (repeatable)",
+    )
+    choice.add_argument(
+        "--all-missing", action="store_true", help="Select all missing PNGs from this review folder"
+    )
+    upload.add_argument(
+        "--no-input", action="store_true", help="Require credentials from the environment"
+    )
+    upload.set_defaults(func=_assets, live=True)
     preview.set_defaults(func=_update, plan=None)
     apply = actions.add_parser(
         "apply",

@@ -223,7 +223,7 @@ class WikiCopies(Choices):
         self.actions.display = False
         self.status.remove_class("error")
         self.row_actions.update("")
-        self.keys.update("Esc Stop  No wiki edits")
+        self.keys.update("Esc Stop")
         self.app.write_task = asyncio.create_task(self.capture(path))
 
     async def capture(self, path: Path | None) -> None:

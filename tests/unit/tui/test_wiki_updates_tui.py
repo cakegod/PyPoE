@@ -870,7 +870,12 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
             assert not str(form.row_actions.content)
             panel = form.status.region
             assert panel.y < 16 and panel.height == 3
-            assert "Esc Stop" in app.screen._compositor.render_strips()[panel.y].text
+            lines = app.screen._compositor.render_strips()
+            visible = "\n".join(line.text for line in lines)
+            assert "Esc Stop" in lines[panel.y].text and visible.count("Esc Stop") == 1
+            if operation in ("live", "offline", "draft"):
+                assert visible.count("No wiki") == 1
+                assert "No wiki" not in str(form.keys.content)
             if operation == "draft":
                 assert not any(option.id == "run" for option in form.actions.options)
             reports[0](Progress("Processing", 120, unit="pages", detail="long path " * 24))

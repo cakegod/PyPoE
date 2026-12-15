@@ -63,7 +63,7 @@ expected:close()
 for name in pairs(catalog.tables) do assert(seen[name], name) end
 local count = 0
 for _ in pairs(hashes) do count = count + 1 end
-assert(count == 1838 and ambiguous == 5402)
+assert(count == 2130 and ambiguous == 5402)
 
 local get = reader.get
 assert(get('languages', '1', 'NativeName') == 'Français')

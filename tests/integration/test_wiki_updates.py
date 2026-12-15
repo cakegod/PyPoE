@@ -15,6 +15,7 @@ from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
+from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
 from PyPoE.game.formats.table_paths import table_is_64bit
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
@@ -468,13 +469,12 @@ def test_pinned_table_inventory(catalog, game_build):
     data = inventory.catalog
     report = json.loads((directory / "tables.json").read_bytes())
     assert Counter(row["status"] for row in report.values()) == {
-        "ready": 1106,
+        "ready": 1107,
         "absent": 302,
-        "unknown": 1,
     }
     assert {name for _, name, reason in inventory.failures if reason} == data.failures
-    assert data.failures == {"mat_table"}
-    assert "count" not in report["mat_table"]
+    assert not data.failures
+    assert report["mat_table"]["count"] == 475872
     assert report["languages"]["count"] == 13
     assert sum(r.get("layout") == "empty" for r in report.values()) == 9
     assert len(inventory.skipped) == 18
@@ -482,8 +482,8 @@ def test_pinned_table_inventory(catalog, game_build):
     assert report["Incursion2RoomPerLevel"]["unindexed"] == {"": [0, 69, 70]}
     assert read_manifest((directory / "catalog.lua").read_text()) == data.tables
     assert (
-        len(data.shards) == 1838
-        and sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build] + 13
+        len(data.shards) == 2130
+        and sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build] + 13 + 475872
     )
     for digest, path in data.shards.items():
         payload = path.read_bytes()
@@ -525,7 +525,28 @@ def test_pinned_table_reader(catalog, client, lua, tmp_path):
                 assert raw == bytes(4) + DAT_FILE_MAGIC_NUMBER
                 stream.write(b"[]")
                 continue
-            if name == "languages":
+            if name == "mat_table":
+                fields = list(MAT_SPEC.fields)
+                records = read_mat_table(raw)
+                # Independently re-encode both sections and the flat payload.
+                pairs, spans, words = bytearray(), bytearray(), bytearray()
+                for section, key, value, offset, values in records:
+                    if section == 1:
+                        assert not spans and offset is None and values is None
+                        pairs.extend(struct.pack("<QQ", key, value))
+                    else:
+                        assert section == 2 and value is None and offset * 2 == len(words)
+                        spans.extend(struct.pack("<QIH", key, offset, len(values)))
+                        words.extend(struct.pack(f"<{len(values)}H", *values))
+                assert raw == (
+                    struct.pack("<II", 2, 355758)
+                    + pairs
+                    + struct.pack("<I", 120114)
+                    + spans
+                    + struct.pack("<I", 2218596)
+                    + words
+                )
+            elif name == "languages":
                 fields = list(LANGUAGE_SPEC.fields)
                 records = read_languages(raw)
                 # Prove every source byte is accounted for, including empty codes.
@@ -542,7 +563,9 @@ def test_pinned_table_reader(catalog, client, lua, tmp_path):
                 )
                 fields, records = list(table.specification.fields), table.table_data
                 del table
-            assert len(records) == int.from_bytes(raw[:4], "little") == info["count"], name
+            assert len(records) == info["count"], name
+            if name != "mat_table":
+                assert len(records) == int.from_bytes(raw[:4], "little"), name
             stream.write(_wire_value(fields).encode())
             for row in records:
                 stream.write("".join(map(_wire_value, row)).encode())
@@ -555,7 +578,7 @@ def test_pinned_table_reader(catalog, client, lua, tmp_path):
     )
 
 
-def test_pinned_table_preview_keeps_partial_reports_and_proposes_no_rewrites(
+def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(
     catalog, exporter_cli, tmp_path, poe_path, game_build
 ):
     directory, inventory = catalog
@@ -571,11 +594,10 @@ def test_pinned_table_preview_keeps_partial_reports_and_proposes_no_rewrites(
         "data", patch=game_build, data_dir=poe_path, state_dir=tmp_path, snapshot=snapshot
     )
     result = exporter_cli(*request.argv)
-    assert result.returncode == 1
+    assert result.returncode == 0
     report = json.loads(request.report.read_bytes())
     assert report["completed"] and report["counts"]["data"] == {
-        "current": 1839,
-        "error": 1,
+        "current": 2131,
         "review": 18,
     }
     assert not (request.directory / "plan.jsonl").read_bytes()

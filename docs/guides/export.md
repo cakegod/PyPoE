@@ -312,6 +312,11 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   lookups still refuse ambiguous keys. `layout=empty` proves only that the file
   contains an exact zero-row DAT, not that a future layout is understood.
   `layout=languages` uses inline strings rather than ordinary DAT offsets.
+  `layout=mat_table` is a binary index, not a conventional DAT. Read by row
+  number: section 1 stores `Key` and `Unknown0`, section 2 stores `Key`, the
+  zero-based `Offset` and the corresponding `Words` (unsigned 16-bit values).
+  Keys are ordered within each section. These are structural labels only;
+  the client does not supply their gameplay meaning.
 - Under **Wiki → Save local drafts**, choose **Lua modules** or **Game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.

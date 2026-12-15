@@ -36,3 +36,18 @@ assert(pack.boss_monsters[1].monster_id == 'Metadata/Monsters/LeagueExpeditionNe
 assert(pack.areas[1].area_id == 'ExpeditionSubArea_Kalguur_Act3')
 assert(pack.areas[2].area_id == 'ExpeditionSubArea_Kalguur')
 assert(pack.additional_monsters[1].count == 1)
+
+local missing, unpaired = 0, 0
+for _, row in pairs(modules.monster_packs) do
+    missing = missing + #(row.unresolved_monsters or {})
+    if row.unpaired_additional_counts then
+        assert(#row.unpaired_additional_counts ~= #row.additional_monsters)
+        for _, entry in ipairs(row.additional_monsters) do assert(entry.count == nil) end
+        unpaired = unpaired + 1
+    end
+end
+assert(missing == 31 and unpaired == 8)
+local absent = modules.monster_packs['G3-whiptonguechimeral'].unresolved_monsters[1]
+assert(absent.entry_id == '109' and absent.weight == 100)
+assert(modules.keywords[modules.keywords_lookup.Hit].default == 'Hit')
+assert(modules.keywords[modules.keywords_lookup.Surpassing].default == 'Surpassing chance')

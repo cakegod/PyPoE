@@ -108,7 +108,7 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
                 assert not screen.review.changes
                 assert Counter(row.status for row in screen.entries) == {
                     "missing": 13,
-                    "review": 42,
+                    "review": 40,
                 }
                 await pilot.press("slash", *"monster packs", "enter")
                 assert isinstance(app.screen, Pages)

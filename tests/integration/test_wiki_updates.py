@@ -375,7 +375,7 @@ def modules(client, tmp_path_factory):
     context, digest = client
     inventory = build_inventory(context, {"modules"}, tmp_path_factory.mktemp("modules"), digest)
     assert not inventory.failures
-    assert len(inventory.skipped) == 42
+    assert len(inventory.skipped) == 40
     assert (
         "modules",
         "G3-whiptonguechimeral",

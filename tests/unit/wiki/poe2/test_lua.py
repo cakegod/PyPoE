@@ -60,7 +60,7 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
     builder = object.__new__(lua.MonsterPackParser)
     monkeypatch.setattr(builder, "rr", {"MonsterPacks.dat64": [pack]}, raising=False)
     entries = [
-        {"MonsterVarietiesKey": None, "Id": "missing"},
+        {"MonsterVarietiesKey": None, "Id": "missing", "Weight": 37},
         {"MonsterVarietiesKey": wolf, "Weight": 0},
     ]
     monkeypatch.setattr(builder, "_index_for", lambda *_: {pack: entries})
@@ -71,7 +71,21 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
     assert "weight = 0" in text and "weight = 9" not in text and "NULL" not in text
     assert "boss_monsters = { { monster_id = 'Wolf'" in text
     assert "additional_monsters = { { monster_id = 'Wolf', name = 'Hungry Wolf', } }" in text
+    assert "unresolved_monsters = { { position = 1, entry_id = 'missing', weight = 37," in text
+    assert "unpaired_additional_counts = { 1, 2 }" in text
     assert pages.skipped == [
         ("wolves", "Missing monster in pack entry missing"),
-        ("wolves", "Mismatched additional monster counts. Counts omitted."),
+        ("wolves", "Mismatched additional monster counts. Stored without pairing."),
     ]
+
+
+def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch):
+    builder = object.__new__(lua.KeywordParser)
+    row = {"Id": "Hit", "Term": "Hit Damage", "Definition": ""}
+    monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
+    monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
+    result = builder.main(Namespace())
+    assert not result.skipped and "default = 'Hit'" in result[0].render()
+    assert "HitDamage" not in result[1].render()
+    row["Term"] = "Different"
+    assert builder.main(Namespace()).skipped

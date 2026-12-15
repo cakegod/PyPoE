@@ -174,19 +174,32 @@ class MonsterPackParser(BaseParser):
                 if game_id(area) != "NULL"
             ]
             members = []
-            for entry in entries.get(pack, ()):
+            unresolved = []
+            for position, entry in enumerate(entries.get(pack, ()), 1):
                 row = entry["MonsterVarietiesKey"]
                 if row is None:
+                    # No ID to resolve. Preserve source order and weight separately
+                    # so consumers never treat the entry as a real monster.
+                    unresolved.append(
+                        {
+                            "position": position,
+                            "entry_id": game_id(entry),
+                            "weight": entry["Weight"],
+                        }
+                    )
                     result.skipped.append((key, f"Missing monster in pack entry {game_id(entry)}"))
                 else:
                     members.append({**monster(row), "weight": entry["Weight"]})
             data["monsters"] = members
+            if unresolved:
+                data["unresolved_monsters"] = unresolved
             data["boss_monsters"] = [monster(boss) for boss in pack["BossMonsters"]]
             additional = [monster(row) for row in pack["AdditionalMonsters"]]
             counts = pack["AdditionalCounts"]
             if len(additional) != len(counts):
+                data["unpaired_additional_counts"] = counts
                 result.skipped.append(
-                    (key, "Mismatched additional monster counts. Counts omitted.")
+                    (key, "Mismatched additional monster counts. Stored without pairing.")
                 )
             else:
                 for member, count in zip(additional, counts, strict=True):
@@ -197,6 +210,12 @@ class MonsterPackParser(BaseParser):
         text = LuaFormatter.format_module(packs, br=False)
         result.append(_module("monster_packs", "Monster_packs/data", text))
         return result
+
+
+_RENAMED_KEYWORDS = {
+    "HitDamage": ("Hit", "Hit Damage"),
+    "SurpassChance": ("Surpassing", "Surpassing Chance"),
+}
 
 
 class KeywordParser(BaseParser):
@@ -212,6 +231,12 @@ class KeywordParser(BaseParser):
         keywords, lookup = _indexed_rows(self.rr["KeywordPopups.dat64"], self._COLUMNS)
         skipped = []
         for key, links in _KEYWORD_LINK_MAP.items():
+            # Use a replacement only if the legacy ID is absent and the actual
+            # English glossary term agrees. Never manufacture an alias row.
+            if key not in lookup and key in _RENAMED_KEYWORDS:
+                new, term = _RENAMED_KEYWORDS[key]
+                if new in lookup and keywords[lookup[new] - 1].get("title") == term:
+                    key = new
             if key in lookup:
                 keywords[lookup[key] - 1].update(links)
             else:

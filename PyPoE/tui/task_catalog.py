@@ -270,7 +270,23 @@ TASKS = (
         (
             Mode("diff", "Show differences without editing.", Effect.REMOTE_READ),
             Mode("plan", "Save a new review plan without editing.", Effect.REMOTE_SAVE),
+            Mode("download", "Include missing game bundles for artwork.", Effect.CDN),
         ),
+    ),
+    Task(
+        ("wiki", "assets"),
+        "Check wiki artwork",
+        "Compare client images with live wiki files. Also available in Wiki → Check artwork.",
+        (
+            Mode("plan", "Save PNGs and a checked plan without editing.", Effect.REMOTE_SAVE),
+            Mode("download", "Include missing game bundles with --allow-download.", Effect.CDN),
+        ),
+    ),
+    Task(
+        ("wiki", "upload-assets"),
+        "Upload reviewed artwork",
+        "Publish missing PNGs from a reviewed folder. Also available in Wiki → Check artwork.",
+        (Mode("publish", "Upload files without replacing existing artwork.", Effect.PUBLISH),),
     ),
     Task(
         ("wiki", "apply"),

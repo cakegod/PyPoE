@@ -67,13 +67,20 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         == online
     )
 
-    assert routes(Effect.CDN) == {("start",), ("build", "download"), ("gem", "package")}
-    assert routes(Effect.PUBLISH) == {("wiki", "apply")}
+    assert routes(Effect.CDN) == {
+        ("start",),
+        ("build", "download"),
+        ("gem", "package"),
+        ("wiki", "preview"),
+        ("wiki", "assets"),
+    }
+    assert routes(Effect.PUBLISH) == {("wiki", "apply"), ("wiki", "upload-assets")}
     assert routes(Effect.PUBLISH_LOG) == {("release", "publish")}
     assert routes(Effect.REMOTE_READ) == {("wiki", "preview"), ("schema", "generate")}
     assert routes(Effect.REMOTE_SAVE) == {
         ("schema", "generate"),
         ("wiki", "preview"),
+        ("wiki", "assets"),
         ("wiki", "audit"),
         ("wiki", "login"),
         ("site", "export"),
@@ -88,7 +95,11 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         )
     }
     # A report flag is not an offline mode when the source must be live.
-    offline_outputs = local_outputs - {("wiki", "preview"), ("release", "publish")}
+    offline_outputs = local_outputs - {
+        ("wiki", "preview"),
+        ("wiki", "assets"),
+        ("release", "publish"),
+    }
     assert routes(Effect.LOCAL_WRITE) == offline_outputs | {
         ("start",),
         ("config", "set"),
@@ -104,7 +115,9 @@ def test_network_and_persistence_boundaries_match_the_cli(commands):
         ("table", "catalog"),
         ("build", "download"),
         ("wiki", "preview"),
+        ("wiki", "assets"),
         ("wiki", "apply"),
+        ("wiki", "upload-assets"),
         ("wiki", "audit"),
         ("wiki", "login"),
         ("site", "export"),
@@ -179,7 +192,13 @@ def test_filtering_preserves_identity_and_does_not_mix_modes():
         assert find_tasks(task.help_command) == (task,)
         assert find_tasks("    ".join(task.label.upper().split()))[0] == task
         assert find_tasks("pypoe " + " ".join(task.route)) == (task,)
-    assert [t.id for t in find_tasks("  cDn  ")] == ["start", "gem-package", "build-download"]
+    assert [t.id for t in find_tasks("  cDn  ")] == [
+        "start",
+        "gem-package",
+        "build-download",
+        "wiki-preview",
+        "wiki-assets",
+    ]
     assert [t.id for t in find_tasks("  series  MAP ")] == ["map-export"]
     assert [t.id for t in find_tasks("parquet")] == ["table-export"]
     assert [mode.id for mode in find_tasks("parquet")[0].modes] == ["parquet"]

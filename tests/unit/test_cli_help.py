@@ -363,6 +363,8 @@ def test_explicit_current_directory_and_empty_search_are_valid():
         ["build", "download", "--latest"],
         ["wiki", "preview", "--live", "Crude Bow"],
         ["wiki", "apply", "plan.json"],
+        ["wiki", "assets", "--live", "--output-dir", "new-art", "Ice Nova"],
+        ["wiki", "upload-assets", "art", "--all-missing"],
         ["wiki", "audit", "--live"],
         ["site", "export", "--live"],
         ["release", "preview", "--live"],

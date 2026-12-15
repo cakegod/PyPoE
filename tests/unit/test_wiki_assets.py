@@ -1,0 +1,122 @@
+"""Exercise the complete asset review path without touching the live wiki."""
+
+import json
+from io import BytesIO
+from unittest.mock import Mock
+
+import pytest
+from PIL import Image
+
+from PyPoE.cli.commands import wiki_assets as assets
+from PyPoE.cli.frontend import _parser
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
+
+
+def test_upload_requires_selection():
+    for selection in ([], ["--all-missing", "--file", "A.png"]):
+        with pytest.raises(SystemExit):
+            _parser().parse_args(["wiki", "upload-assets", "review", *selection])
+
+
+@pytest.fixture
+def plan(tmp_path, monkeypatch):
+    fs = Mock()
+    buf = BytesIO()
+    Image.new("RGBA", (3, 5), "red").save(buf, format="DDS")
+    fs.dds.return_value = buf.getvalue()
+    monkeypatch.setattr(assets, "CdnFileSystem", Mock(return_value=fs))
+    monkeypatch.setattr(assets, "DataContext", Mock())
+    monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "0" * 64)
+    monkeypatch.setattr(assets, "_credentials", lambda _: ("user", "password"))
+    page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
+    api = Mock(spec=WikiAPI)
+    api.linked_images.return_value = [(page.title, "A.png"), (page.title, "Photo.jpg")]
+    api.snapshots.return_value = {page.title: page}
+    api.file_states.return_value = {
+        "A.png": None,
+        "B.png": "b" * 40,
+        "C.png": "",
+        "D.png": None,
+        "Photo.jpg": None,
+    }
+    folder = tmp_path / "review"
+    mapping = tmp_path / "map.json"
+    mapping.write_text(
+        '{"A.png":"Art/A.dds","B.png":"Art/B.dds","C.png":"Art/C.dds","d.png":"Art/D.dds","D.png":"Art/Other.dds"}'
+    )
+    assets.stage_assets(
+        api, tmp_path, DEFAULT_BUILD, folder, [page], mappings=[mapping], check_existing=True
+    )
+    api.login.assert_not_called()
+    api.upload_png.assert_not_called()
+    api.reset_mock()
+    data = json.loads((folder / "plan.json").read_text())
+    return api, folder, {r["name"]: r for r in data["files"]}
+
+
+def test_review_and_upload_only_missing_and_verify(plan):
+    api, folder, rows = plan
+    assert {name: r["status"] for name, r in rows.items()} == {
+        "A.png": "missing",
+        "B.png": "different",
+        "C.png": "reserved",
+        "D.png": "conflict",
+        "Photo.jpg": "unmapped",
+    }
+    assert rows["A.png"]["dimensions"] == [3, 5]
+    assert "Other topic" in rows["A.png"]["owners"]
+    assert sorted(p.name for p in (folder / "images").iterdir()) == ["A.png", "B.png"]
+    digest = rows["A.png"]["sha1"]
+    api.file_states.side_effect = [{"A.png": None}, {"A.png": digest}, {"A.png": digest}]
+    assets._apply(api, folder, [], False)
+    assets._apply(api, folder, ["A.png"], False)
+    api.upload_png.assert_called_once_with(
+        "A.png", (folder / "images" / "A.png").read_bytes(), DEFAULT_BUILD.value
+    )
+    api.login.assert_called_once()
+    api.save.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("reason", "error"),
+    [
+        ("stale", "changed"),
+        ("existing", "no longer missing"),
+        ("tamper", "changed since preview"),
+        ("not missing", "Select only missing"),
+        ("traversal", "Invalid asset filename"),
+        ("symlink", "Refusing image symlink"),
+    ],
+)
+def test_block_before_login(plan, reason, error):
+    api, folder, _ = plan
+    image = folder / "images" / "A.png"
+    selected = ["A.png"]
+    api.file_states.return_value = {"A.png": None}
+    if reason == "stale":
+        api.snapshots.return_value = {"Other topic": None}
+    elif reason == "existing":
+        api.file_states.return_value = {"A.png": "7" * 40}
+    elif reason == "tamper":
+        image.write_bytes(b"changed")
+    elif reason == "not missing":
+        selected = ["B.png"]
+    elif reason == "traversal":
+        path = folder / "plan.json"
+        path.write_text(path.read_text().replace("A.png", "../A.png"))
+    else:
+        image.unlink()
+        image.symlink_to(folder / "images" / "B.png")
+    with pytest.raises(ValueError, match=error):
+        assets._apply(api, folder, selected, False)
+    api.login.assert_not_called()
+    api.upload_png.assert_not_called()
+
+
+def test_upload_verification_failure_never_retries(plan):
+    api, folder, _ = plan
+    api.file_states.return_value = {"A.png": None}
+    with pytest.raises(ValueError, match="Cannot verify"):
+        assets._apply(api, folder, ["A.png"], False)
+    api.upload_png.assert_called_once()

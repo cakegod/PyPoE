@@ -266,6 +266,18 @@ def update(args: argparse.Namespace) -> int:
         record = _projection(builder, source, args, base)
         if edit := _prepare_edit(base, record, args.field or ()):
             edits.append(edit)
+    if getattr(args, "assets_dir", None):
+        from PyPoE.cli.commands.wiki_assets import stage_assets
+
+        stage_assets(
+            api,
+            root,
+            patch,
+            args.assets_dir,
+            snapshots,
+            allow_download=args.allow_download,
+            check_existing=args.check_existing,
+        )
     plan = Plan(patch, tuple(edits))
     print(
         f"\nPoE 2 build {patch.value}: {len(edits)} existing page(s) to update; no pages created."

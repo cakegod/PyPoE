@@ -309,7 +309,6 @@ def test_upload_buttons_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             await pilot.click("#toggle")
             assert screen.marked == {"Key.png", "Orb.png"}
             assert str(screen.toggle.label) == "Unmark all"
-            await pilot.pause(0.35)
             await pilot.click("#toggle")
             assert not screen.marked and str(screen.toggle.label) == "Mark all"
             await pilot.press("space", "o", "r", "b", "down")
@@ -387,6 +386,29 @@ def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, mon
                 await pilot.press("escape")
             assert len(folders) == 2 and all(path.parent == app.session.reports for path in folders)
             api.snapshots.assert_not_called()
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_click_name_previews_click_box_toggles_only_that_file(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            await pilot.pause()
+            rows = screen._compositor.render_strips()
+            y, line = next((y, row.text) for y, row in enumerate(rows) if "Orb.png" in row.text)
+            await pilot.click(offset=(line.index("Orb.png"), y))
+            assert app.screen is screen and not screen.marked
+            assert screen.current["name"] == "Orb.png"
+            for i, expected in enumerate([{"Orb.png"}, set()]):
+                await pilot.click(offset=(line.index("[ ]") + i, y))
+                assert screen.marked == expected
             api.upload_png.assert_not_called()
 
     asyncio.run(exercise())

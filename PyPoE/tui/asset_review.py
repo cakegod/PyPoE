@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PIL import Image
+from rich.style import Style
 from rich.text import Text
+from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.screen import Screen
@@ -73,6 +75,21 @@ def _validate(plan):
     return sorted(plan["files"], key=lambda row: row["status"] != "missing")
 
 
+class AssetMatches(Matches):
+    """Click a name to preview it, or its checkbox to toggle it in place."""
+
+    async def _on_click(self, event: events.Click) -> None:
+        event.stop()
+        event.prevent_default()
+        index = event.style.meta.get("option")
+        if index is None or self.disabled:
+            return
+        self.focus()
+        self.highlighted = index
+        if event.style.meta.get("mark_file"):
+            self.screen.action_mark()
+
+
 class AssetReview(Screen):
     app: Shell
     AUTO_FOCUS = "#matches"
@@ -93,7 +110,7 @@ class AssetReview(Screen):
     """
     help_text = (
         "The picture is from the client. On wiki means no upload is needed. A different PNG encoding can have identical pixels. "
-        "Article marks select the pages to check, not the files to upload. Use Space or Include file for a missing image. "
+        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or choose Include file for a missing image. "
         "Mark all toggles the filtered list; for shared PNGs choose one name manually. Review upload lists the selected files before confirmation. "
         "Uploads never edit articles or overwrite files. Enter shows details. Esc clears the filter or goes back."
     )
@@ -125,8 +142,7 @@ class AssetReview(Screen):
         self.info = Static(id="info", markup=False)
         yield self.info
         with Horizontal():
-            self.matches = Matches(id="matches", markup=False)
-            self.matches.click_selects = True
+            self.matches = AssetMatches(id="matches", markup=False)
             yield self.matches
             with Document(id="details") as self.details:
                 self.picture = (
@@ -144,6 +160,7 @@ class AssetReview(Screen):
             self.upload_button = Button(
                 "Review upload", id="upload", variant="primary", compact=True
             )
+            self.include.active_effect_duration = self.toggle.active_effect_duration = 0
             yield self.include
             yield self.toggle
             yield self.upload_button
@@ -215,7 +232,10 @@ class AssetReview(Screen):
             if not all(term in haystack for term in terms):
                 continue
             mark = "[x]" if name in self.marked else "[ ]" if self.can_include(row) else "   "
-            options.append(Option(plain_text(f"{mark} {label:10} {name}"), id=name))
+            prompt = Text(plain_text(f"{mark} {label:10} {name}"))
+            if self.can_include(row):
+                prompt.stylize(Style(meta={"mark_file": True}), 0, len(mark))
+            options.append(Option(prompt, id=name))
             self.filtered.append(row)
         self.matches.set_options(options)
         self.matches.restore(selected.id if selected else None)
@@ -398,11 +418,13 @@ class AssetReview(Screen):
                     plain_text(f"Same PNG already marked: {sorted(others)[0]}"), "warning"
                 )
                 return
+            self.status.show("")
             self.marked.symmetric_difference_update([self.current["name"]])
             self.filter()
 
     def action_mark_all(self):
         if (self.matches.has_focus or self.toggle.has_focus) and not self.app.write_task:
+            self.status.show("")
             verb, names = self.bulk()
             if verb == "Unmark":
                 self.marked -= names

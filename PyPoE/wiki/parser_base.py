@@ -155,11 +155,29 @@ class ParserPrimitives:
         """PoE 1 can supply an extra line for a zero-valued display stat."""
         return None
 
+    def _check_partial_translation(self, result: TranslationResult) -> None:
+        # A formatter warning is easy to miss in a batch. Preserve it on the
+        # affected draft even when the caller has suppressed repeated warnings.
+        if self.page_issues is None or not result.partial:
+            return
+        missing = sorted(
+            {
+                key
+                for match in result.partial
+                for key in match.ids
+                if result.source_values.get(key) is None
+            }
+        )
+        reason = "Translation assumed zero for missing inputs: " + ", ".join(missing)
+        if reason not in self.page_issues:
+            self.page_issues.append(reason)
+
     def _monster_lines(self, result: TranslationResult) -> tuple[list[str], set[str]]:
         """Compare game and default wording once, keeping the default stat order."""
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids, result.source_values, full_result=True, lang=self.lang
         )
+        self._check_partial_translation(default)
         current = list(zip(result.found_ids, result.found_lines, strict=True))
         ids, lines = [], []
         covered = set()
@@ -222,6 +240,7 @@ class ParserPrimitives:
         result = self.tc[translation_file].get_translation(
             ids, inputs, full_result=True, lang=self.lang
         )
+        self._check_partial_translation(result)
         lines = []
         if mod and (effect := self._granted_effect(mod, result)):
             lines.append(effect)

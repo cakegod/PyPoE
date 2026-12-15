@@ -645,6 +645,7 @@ def test_manual_level_exception_requires_review(item_context):
     item["Id"] = "Metadata/Items/Amulets/FourAmulet8"
     [page] = _item_projections(item_context(item))
     assert article_fields(page.text)["drop_level"] == "25"
+    assert "required_level" not in article_fields(page.text)
     assert "manual value 22" in page.hold and "Required level 24" in page.hold
 
 

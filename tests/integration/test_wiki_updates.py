@@ -143,6 +143,8 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
     assert "charm-slot" in items["Rawhide Belt"].hold
     assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
+    for name in ("Stellar Amulet", "Voltaic Staff"):
+        assert "required_level" not in article_fields(items[name].text) and items[name].hold
     assert "manual value" in items["Shrine Sceptre (Cold)"].hold
     assert article_fields(items["Call of the Shadows"].text)["stack_size"] == "5"
 
@@ -217,14 +219,23 @@ def test_pinned_mod_release(client, tmp_path):
     assert len(mods) == 18697
     assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
     assert "MaxLevel 68" in mods["CorruptedSideAreaLife"].hold
-    assert "omitted for buff stat" in mods["MonsterSoulEater1"].hold
-    assert "zero range omitted" in mods["AmuletImplicitPrefixSuffixAllowed5"].hold
     assert "local_weapon_no_physical_damage" in mods["LocalIncreasedPhysicalDamagePercent1"].hold
     assert "No modifier description" in mods["TrapTriggerRadius1"].hold
     for row in context.rr["Mods.dat"]:
         page = mods[row["Id"]]
         fields = ArticleTemplate.read(page.text, "Mod").fields
         assert fields["id"] == row["Id"]
+        for i in range(1, 9):
+            stat = row[f"Stat{i}"]
+            low, high = row[f"Stat{i}Min"], row[f"Stat{i}Max"]
+            if stat is None:
+                assert f"stat{i}_id" not in fields
+                if low or high:
+                    assert f"Stat{i} has a nonzero range" in page.hold
+                continue
+            assert fields[f"stat{i}_id"] == stat["Id"], page.title
+            assert int(fields[f"stat{i}_min"]) == low, page.title
+            assert int(fields[f"stat{i}_max"]) == high, page.title
         weights = list(zip(row["SpawnWeight_Tags"], row["SpawnWeight_Values"], strict=True))
         for n, (tag, value) in enumerate(weights, 1):
             assert fields[f"spawn_weight{n}_tag"] == tag["Id"], page.title
@@ -267,11 +278,8 @@ def test_pinned_passive_release(client, tmp_path):
             continue
         fields = ArticleTemplate.read(page.text, "Passive skill").fields
         for i, stat in enumerate(row["Stats"], 1):
-            if value := row[f"Stat{i}Value"]:
-                assert fields[f"stat{i}_id"] == stat["Id"], page.title
-                assert int(fields[f"stat{i}_value"]) == value, page.title
-            else:
-                assert f"Stat{i} zero value omitted" in page.hold, page.title
+            assert fields[f"stat{i}_id"] == stat["Id"], page.title
+            assert int(fields[f"stat{i}_value"]) == row[f"Stat{i}Value"], page.title
         for i in range(len(row["Stats"]) + 1, 8):
             if row[f"Stat{i}Value"]:
                 assert f"Stat{i}Value" in page.hold, page.title

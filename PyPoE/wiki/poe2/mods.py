@@ -8,7 +8,6 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
-    add_stat_ranges,
     add_weights,
     joined_ids,
     name_of,
@@ -99,8 +98,33 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 infobox["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
 
             buff_stats = buff["StatsKey"] if buff else []
-            stats, values = self._read_mod_stats(mod, buff_stats, read_stat=_stat_link)
+            # The wiki stores numeric slots independently of tooltip lines.
+            # Keep zero and buff-owned ranges in source order; never present
+            # a buff's values as a second, direct modifier effect.
             self.page_issues = []
+            columns = mod.keys()
+            stats, values = [], []
+            for i in MOD_STATS_RANGE:
+                key = f"Stat{i}"
+                if key not in columns:
+                    continue
+                link = _stat_link(mod, key)
+                low, high = mod[key + "Min"], mod[key + "Max"]
+                if link is None:
+                    if low or high:
+                        self.page_issues.append(
+                            f"{key} has a nonzero range but no stat ID ({low}, {high})"
+                        )
+                    continue
+                stat = game_id(link)
+                if i > 1 and f"stat{i - 1}_id" not in infobox:
+                    self.page_issues.append(f"Gap in client stat slots before {key}")
+                infobox[f"stat{i}_id"] = stat
+                infobox[f"stat{i}_min"] = low
+                infobox[f"stat{i}_max"] = high
+                if link not in buff_stats:
+                    stats.append(stat)
+                    values.append((low, high))
             lines = self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
@@ -108,23 +132,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 self.page_issues.append("Client marks the modifier as unfinished or unused")
             if "<Monster Mod>" in text:
                 self.page_issues.append("Client description has an unresolved monster modifier")
-            columns = mod.keys()
-            # Null stat links and empty translations are both legal client data,
-            # but neither proves that a blank wiki effect is correct.
-            for i in MOD_STATS_RANGE:
-                key = f"Stat{i}"
-                if key not in columns:
-                    continue
-                link = mod[key]
-                if mod[key + "Min"] or mod[key + "Max"]:
-                    if link is None:
-                        self.page_issues.append(f"{key} has a nonzero range but no stat ID")
-                    elif link in buff_stats:
-                        self.page_issues.append(
-                            f"{key} range omitted for buff stat {game_id(link)}"
-                        )
-                elif link is not None:
-                    self.page_issues.append(f"{key} zero range omitted for {game_id(link)}")
             if "MaxLevel" in columns and mod["MaxLevel"] != 100:
                 self.page_issues.append(f"Nonstandard MaxLevel {mod['MaxLevel']} not represented")
             if not text.strip() and (
@@ -136,7 +143,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     "The modifier has a second buff that this template cannot show"
                 )
             infobox["stat_text"] = parser.process_keywords(text)
-            add_stat_ranges(infobox, stats, values)
             add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 
             pages.add_template(

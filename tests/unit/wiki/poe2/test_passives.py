@@ -3,11 +3,17 @@ from types import SimpleNamespace
 from PyPoE.wiki.poe2.passives import PassiveSkillParser
 
 
-def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatch):
+def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(monkeypatch):
     parser = object.__new__(PassiveSkillParser)
     parser.page_issues = []
     parser.specification = SimpleNamespace(poe2_patch=None)
-    monkeypatch.setattr(parser, "_get_stats", lambda stats, values, **kwargs: list(stats))
+    monkeypatch.setattr(
+        parser,
+        "_get_stats",
+        lambda stats, values, **kwargs: [
+            stat for stat, value in zip(stats, values, strict=True) if value
+        ],
+    )
     passive = {
         "Id": "test",
         "GrantedSkill": {"BaseItemType": {"Name": "Example"}},
@@ -31,15 +37,17 @@ def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatc
     text = parser._stats(passive, fields)
     assert parser.page_issues == [
         "Stat7Value is -8 but has no stat ID",
-        "Stat1 zero value omitted for unused",
-        "Stat3 zero value omitted for unused",
     ]
     assert text == "Grants Skill: [[Example]]<br>damage<br>{{Radius|nearby|2.5m}}"
     assert fields == {
+        "stat1_id": "unused",
+        "stat1_value": 0,
         "stat2_id": "damage",
         "stat2_value": 3,
-        "stat3_id": "[[Nearby|nearby]]",
-        "stat3_value": 10,
+        "stat3_id": "unused",
+        "stat3_value": 0,
+        "stat4_id": "[[Nearby|nearby]]",
+        "stat4_value": 10,
     }
 
 

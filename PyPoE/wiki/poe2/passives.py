@@ -253,22 +253,15 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
     def _stats(self, passive, fields) -> str:
         stats, values = [], []
-        buff_slot = 1
-        # Keep the seven client slots. Buffs may reuse a final zero slot.
+        # A linked zero is a real slot. Buffs follow all linked slots.
         self._check_stat_slots(passive, len(passive["Stats"]))
         for slot, stat in enumerate(passive["Stats"], 1):
             value = passive[f"Stat{slot}Value"]
-            buff_slot = slot
-            if value == 0:
-                if self.page_issues is not None:
-                    self.page_issues.append(f"Stat{slot} zero value omitted for {game_id(stat)}")
-                continue
             stat_id = game_id(stat)
             fields[f"stat{slot}_id"] = stat_id
             fields[f"stat{slot}_value"] = value
             stats.append(stat_id)
             values.append(value)
-            buff_slot += 1
 
         skill = passive["GrantedSkill"]
         parts = (
@@ -276,7 +269,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             self._grant_text("Passive", passive["SkillPointsGranted"]),
             self._grant_text("Specialisation", passive["WeaponPointsGranted"]),
             self._stat_text(stats, values, self._descriptions(stats, "is_atlas_passive" in fields)),
-            self._buffs(passive, fields, buff_slot),
+            self._buffs(passive, fields, len(stats) + 1),
         )
         return "<br>".join(filter(None, parts))
 

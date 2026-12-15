@@ -72,6 +72,20 @@ class Matches(OptionList):
     """Keep the current option in view when the pane changes size."""
 
     search_field: Input | None = None
+    click_selects = False
+    clicked = False
+
+    async def _on_click(self, event: events.Click) -> None:
+        if not self.click_selects:
+            await super()._on_click(event)
+            return
+        clicked_option = event.style.meta.get("option")
+        if clicked_option is None or self._options[clicked_option].disabled:
+            return
+        self.focus()
+        self.highlighted = clicked_option
+        self.clicked = True
+        super().action_select()
 
     def _step(self, direction: int) -> None:
         # Never wrap from a safe default to the last (possibly destructive) row.

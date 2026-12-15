@@ -1016,6 +1016,7 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
 @pytest.mark.parametrize("size", [(48, 14), (90, 26)])
 def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypatch, size):
     from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.wiki_updates import WikiTask
 
     app, calls = editor
     for name in ("PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
@@ -1076,10 +1077,13 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
     async def exercise():
         async with app.run_test(size=size) as pilot:
             await pilot.press(*"wiki", "enter", *"areas", "enter")
-            assert not calls
+            form = app.screen
+            assert isinstance(form, WikiTask) and not form.direct and not calls
             await pilot.press("up", "enter")
             assert not calls
-            await pilot.press("enter", "down", "enter")
+            await pilot.press("escape", "down", "enter", "down", "enter")
+            if app.write_task:
+                await app.write_task
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2

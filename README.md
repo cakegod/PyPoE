@@ -49,9 +49,9 @@ press **Enter** for actions such as viewing wikitext or saving a local draft.
 **Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
 for local game data automatically. Choose **Game data** to switch builds,
 add a folder or review a download. Browsing and filtering are local. On Sixel or Kitty graphics terminals,
-cached cards display automatically. Opening a result asks before fetching
-missing artwork or a published card. To default to text, switch off
-**Settings → Load cards** and choose **Save changes**.
+cached and missing cards load automatically. To default to text, switch off
+**Settings → Load cards** and choose **Save changes**. Loading a card manually
+still asks before fetching it.
 Use `pypoe --offline tui` to disable live operations entirely.
 
 To [save local drafts](docs/guides/export.md#export-a-whole-topic), choose

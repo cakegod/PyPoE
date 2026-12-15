@@ -66,6 +66,20 @@ def module_label(name: str) -> str:
     }.get(name, name.replace("-", " ").capitalize())
 
 
+def task_screen(source: Source, key: str, *, preferences: bool = False) -> Screen:
+    """Build the destination for a direct Home shortcut."""
+    if key == "draft:module":
+        return WikiUpdates("modules")
+    kind, topic = key.split(":", 1)
+    return WikiTask(
+        source,
+        "module" if kind == "module" else topic,
+        export=kind != "compare",
+        preferences=preferences,
+        module=topic if kind == "module" else None,
+    )
+
+
 def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
     """The same direct searches work on Home and in Wiki."""
     rows = []
@@ -111,9 +125,10 @@ class WikiUpdates(Choices):
         "Type a shortcut like “draft passive” or “compare gems” here or on Home."
     )
 
-    def __init__(self, section: str = "") -> None:
+    def __init__(self, section: str = "", *, initial: str | None = None) -> None:
         super().__init__()
         self.section = section
+        self.initial = initial
         self.kind = {"preferences": "settings", "modules": "module"}.get(section, section or "wiki")
         self.heading = {
             "preferences": "Wiki preferences",
@@ -204,20 +219,14 @@ class WikiUpdates(Choices):
             self.app.push_screen(History())
         elif key == "copies":
             self.app.push_screen(WikiCopies(), self.selected_copy)
-        elif key == "draft:module":
-            self.app.push_screen(WikiUpdates("modules"))
         elif ":" not in key:
             self.app.push_screen(WikiUpdates(key))
         else:
-            kind, topic = key.split(":", 1)
             self.app.push_screen(
-                WikiTask(
+                task_screen(
                     self.app.session.source,
-                    "module" if kind == "module" else topic,
-                    export=kind != "compare",
-                    direct=kind == "compare" and self.section != "preferences",
+                    key,
                     preferences=self.section == "preferences",
-                    module=topic if kind == "module" else None,
                 ),
                 self.preferences_applied,
             )
@@ -328,10 +337,10 @@ class WikiTask(Screen[str | None]):
         ) + self.topic_label
         self.header = HeaderLine(self.title_text, topic_kind(self.topic))
         yield self.header
-        self.info = Static(id="info", markup=False)
-        yield self.info
         self.actions = Matches(id="actions", markup=False)
         yield self.actions
+        self.info = Static(id="info", markup=False)
+        yield self.info
         self.custom_folder: Path | None = None
         self.output = self.new_folder() if self.export else session.reports
         self.status = StatusLine(markup=False, id="status")
@@ -358,7 +367,7 @@ class WikiTask(Screen[str | None]):
             and self.actions.highlighted_option
             and self.actions.highlighted_option.id == "run"
         ):
-            self.call_after_refresh(self.action_start)
+            self.action_start()
 
     def on_resize(self) -> None:
         self.update_header()

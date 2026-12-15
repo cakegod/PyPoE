@@ -14,6 +14,7 @@ from PyPoE.tui.session import Session
 @pytest.fixture
 def session(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
     root = tmp_path / ".cache/pypoe2/1.2.3"
@@ -343,7 +344,6 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
     from textual.widgets import Static
 
     from PyPoE.tui import wiki_card
-    from PyPoE.tui.controls import Confirm
 
     class Picture(Static):
         image = None
@@ -368,17 +368,13 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
             await pilot.press(*"gems", "enter", *"nova")
             await settle(app, pilot)
             view = app.screen
-            assert view.ready and not titles and not urls
-            await pilot.press("enter")
-            await settle(app, pilot)
-            assert isinstance(app.screen, Confirm) and "Ice Nova" in app.screen.message
-            await pilot.press("enter")
-            assert app.screen is view and not titles and not urls
-            await pilot.press("enter", *"card", "enter", "down", "enter")
-            await settle(app, pilot)
-            assert titles == ["Ice Nova"] and view.picture.display and not view.body.display
+            assert view.ready and titles == ["Ice Nova"] and not urls
+            assert view.picture.display and not view.body.display
             assert "Published:" in str(view.status.content)
             assert view.picture.image.getvalue() == data.getvalue()
+            await pilot.press("enter")
+            await settle(app, pilot)
+            assert view.details.has_focus and titles == ["Ice Nova"]
             await pilot.press("enter", *"browser", "enter", "enter")
             assert not urls
             await pilot.press("enter", *"browser", "enter", "down", "enter")
@@ -402,7 +398,6 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
     from textual.widgets import Static
 
     from PyPoE.tui import wiki_card
-    from PyPoE.tui.controls import Confirm
 
     async def capture(title):
         assert not offline
@@ -417,10 +412,6 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
         async with app.run_test() as pilot:
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await settle(app, pilot)
-            if not app.session.offline:
-                assert isinstance(app.screen, Confirm)
-                await pilot.press("down", "enter")
-                await settle(app, pilot)
             view = app.screen
             assert view.body.display and view.ready and not view.picture.display
             assert ("missing card" in view.diagnostics) is not offline
@@ -576,13 +567,25 @@ def test_card_preference_is_persistent_and_manual_loading_still_requires_consent
 
 
 @pytest.mark.parametrize("leave", [True, False])
-def test_delayed_card_only_prompts_for_the_open_details(ui, leave):
+def test_delayed_preview_autoloads_card_when_setting_is_on(ui, monkeypatch, leave):
+    import io
+
+    from PIL import Image
     from textual.widgets import Static
 
-    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui import wiki_card
+
+    data = io.BytesIO()
+    Image.new("RGB", (32, 32)).save(data, "PNG")
+    captured = []
+
+    async def capture(title):
+        captured.append(title)
+        return data.getvalue()
 
     app, _ = ui
     app.image_widget = Static
+    monkeypatch.setattr(wiki_card, "capture", capture)
     original = app.runner
     started, release = asyncio.Event(), asyncio.Event()
 
@@ -606,10 +609,8 @@ def test_delayed_card_only_prompts_for_the_open_details(ui, leave):
             await settle(app, pilot)
             if leave:
                 assert app.screen is view and view.matches.has_focus
-            else:
-                assert isinstance(app.screen, Confirm) and "Ice Nova" in app.screen.message
-                await pilot.press("escape")
-            assert view.body.display and not view.picture.display
+            assert view.ready and view.picture.display and not view.body.display
+            assert captured == ["Ice Nova"]
 
     asyncio.run(exercise())
 
@@ -776,7 +777,10 @@ def test_identical_names_keep_separate_click_targets(ui):
                 await pilot.click("#matches", offset=(8, index))
                 await settle(app, pilot)
                 assert view.matches.highlighted == index
-                assert view.current == view.filtered[index] and view.details.has_focus
+                assert view.current == view.filtered[index] and view.matches.has_focus
+                assert not view.details.has_focus
+                await pilot.press("enter")
+                assert view.details.has_focus
                 await pilot.press("escape")
 
     asyncio.run(exercise())

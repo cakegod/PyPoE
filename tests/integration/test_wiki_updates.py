@@ -158,6 +158,11 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert "manual value" in items["Shrine Sceptre (Cold)"].hold
     assert article_fields(items["Call of the Shadows"].text)["stack_size"] == "5"
 
+    for name in ("Small Soul Core", "Revelatory Wombgift", "Coalesced Essence"):
+        assert not items[name].hold and "stack_size" not in article_fields(items[name].text)
+    assert article_fields(items["Rotten Satchel Charge"].text)["stack_size"] == "1"
+    assert "CurrencyItems" in items["Omen of Recombination"].hold
+
     idol = items["Idol of Silk"]
     assert "companions_gain_onslaught_when_you_parry" in idol.hold
     assert "Bucklers: <br>" not in idol.text

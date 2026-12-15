@@ -422,6 +422,16 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         missing="warn",
     )
 
+    # Some classes contain both Stack components and unrelated items. Keep
+    # any explicit CurrencyItems row, but do not require one for a definition
+    # with a known alternative component and no Stack.
+    _optional_currency = poe2_component(
+        "CurrencyItems.dat64",
+        columns=item_fields.currency(),
+        extra=_currency_extra,
+        missing="ignore",
+    )
+
     _type_tiered_currency = poe2_component(
         "TieredCurrency.dat64",
         columns=(Column("MinimumModLevel", "crafting_mod_level_min", when=bool),),
@@ -793,6 +803,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             self.page_issues.append("No explicit charm-slot implicit on this belt in BaseItemTypes")
         for i, mod in enumerate(implicits, 1):
             infobox[f"implicit{i}"] = mod
+        return ot
 
     @cached_property
     def _choices(self):
@@ -853,11 +864,27 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             self.page_issues = []
             self._source_numbers: dict[str, int | float] = {}
             try:
-                self._process_base_item_type(base_item_type, base_fields)
+                definition = self._process_base_item_type(base_item_type, base_fields)
             except MissingBundleError as exc:
                 raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
 
             components = self._cls_map.get(cls_id, ())
+            alternative = {
+                "InstanceLocalItem": "Quest",
+                "BrequelFruit": "BrequelFruit",
+                "Currency": "Usable",
+            }.get(cls_id)
+            if (
+                alternative
+                and definition is not None
+                and alternative in definition
+                and "Stack" not in definition
+                and not self.page_issues
+            ):
+                components = tuple(
+                    type(self)._optional_currency if fn is type(self)._type_currency else fn
+                    for fn in components
+                )
             if getattr(self.specification, "poe2_patch", None) and cls_id in (
                 "Sceptre",
                 "Wand",

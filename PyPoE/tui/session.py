@@ -18,7 +18,7 @@ from PyPoE.game.source.builds import (
 from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.support.settings import Settings, validate
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal, read_stop
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
@@ -162,6 +162,8 @@ class ReaderLogin:
                     if publishing or method != "GET" or self.closed:
                         self.closed = True
                         raise
+                if (stop := read_stop.get()) is not None and stop.is_set():
+                    raise ValueError("Wiki read stopped.")
                 self._renew(api)
                 try:
                     return api._request(method, **values)

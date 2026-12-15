@@ -3,7 +3,9 @@
 import os
 import time
 from collections.abc import Iterable, Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass
+from threading import Event
 from urllib.parse import quote_plus
 
 import requests
@@ -13,6 +15,18 @@ from PyPoE.support.progress import report_progress
 
 API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
+
+# Per-job, not per-session: asyncio.to_thread propagates the supervising task's
+# context. Stopping a preview must not cancel a later job on the same connection.
+read_stop: ContextVar[Event | None] = ContextVar("wiki_read_stop", default=None)
+
+
+def _wait(delay: float) -> None:
+    stop = read_stop.get()
+    if stop is None:
+        time.sleep(delay)
+    elif stop.wait(delay):
+        raise ValueError("Wiki read stopped.")
 
 
 def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
@@ -178,8 +192,10 @@ class WikiAPI:
             delay = 5 * 2**attempt
             if reading and method == "GET":
                 if (pause := self.next_query - time.monotonic()) > 0:
-                    time.sleep(pause)
+                    _wait(pause)
                 self.next_query = time.monotonic() + 2.25
+            if (stop := read_stop.get()) is not None and stop.is_set():
+                raise ValueError("Wiki read stopped.")
             try:
                 response = self.session.request(
                     method,
@@ -191,7 +207,7 @@ class WikiAPI:
                 )
             except requests.RequestException as exc:
                 if reading and attempt < 3 and not isinstance(exc, requests.exceptions.ProxyError):
-                    time.sleep(delay)
+                    _wait(delay)
                     continue
                 raise ValueError(
                     "Could not reach PoE2Wiki. No edit will be retried automatically."
@@ -203,7 +219,7 @@ class WikiAPI:
                 if reading and attempt < 3 and response.status_code in {429, 502, 503, 504}:
                     if response.status_code == 429:
                         delay = max(delay, 60 * (attempt + 1))
-                    time.sleep(delay)
+                    _wait(delay)
                     continue
                 raise ValueError(f"PoE2Wiki returned HTTP {response.status_code}")
             try:
@@ -217,7 +233,7 @@ class WikiAPI:
             # Explicit refusal is safe to retry. Never replay a write with an unknown outcome.
             if attempt == 3 or error["code"] not in {"maxlag", "ratelimited", "readonly"}:
                 raise WikiRefusal(error["code"], error.get("info", ""))
-            time.sleep(delay)
+            _wait(delay)
         raise AssertionError("unreachable")
 
     def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:

@@ -159,3 +159,57 @@ def test_read_only_channel_cannot_arm_or_change_the_session(reader, method, valu
     with pytest.raises(ValueError, match="not approved"):
         WikiChannel(reader).exchange(method, values)
     reader.api._request.assert_not_called()
+
+
+def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, tmp_path):
+    import asyncio
+    from threading import Event
+
+    from PyPoE.tui.runner import run_cli, stop_progress
+    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+
+    api = WikiAPI()
+    api._reader = "Alice"
+    reader = ReaderLogin("Alice@Wiki", "fake", 50, api=api)
+    blocked = Event()
+
+    def rate_limited(*args, **kwargs):
+        assert kwargs["params"]["assertuser"] == "Alice"
+        blocked.set()
+        return Mock(status_code=429, headers={})
+
+    request = Mock(side_effect=rate_limited)
+    monkeypatch.setattr(api.session, "request", request)
+
+    async def exercise():
+        job = asyncio.create_task(
+            run_cli(
+                (
+                    "wiki",
+                    "audit",
+                    "--live",
+                    "--login-reader",
+                    "--cache-file",
+                    str(tmp_path / "cache"),
+                    "--output-dir",
+                    str(tmp_path / "out"),
+                ),
+                reader=reader,
+                durable=True,
+            )
+        )
+        assert await asyncio.to_thread(blocked.wait, 6)
+        stop_progress(job)
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(job, 5)
+        request.assert_called_once()
+        api.next_query = 0
+        request.side_effect = None
+        request.return_value = Mock(status_code=200, headers={}, json=lambda: {"query": {}})
+        answer = await asyncio.wait_for(
+            asyncio.to_thread(reader.request, "GET", {"action": "query"}, publishing=False), 3
+        )
+        assert answer == {"query": {}}
+
+    asyncio.run(exercise())
+    reader.close()

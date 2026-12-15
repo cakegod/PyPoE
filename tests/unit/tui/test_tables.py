@@ -256,7 +256,7 @@ def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, t
     async def exercise():
         async with app.run_test(size=(50, 16)) as pilot:
             await pilot.press("q", "enter", "down", "enter", "right")
-            assert "Chosen" in app.export_screenshot() and "Ctrl+S" in app.export_screenshot()
+            assert "Chosen" in app.export_screenshot() and "Actions" in app.export_screenshot()
             await pilot.press("f2", "ctrl+s")
             assert "LocalNote" in app.export_screenshot()
             await pilot.press("escape", "ctrl+s")
@@ -265,15 +265,16 @@ def test_table_save_review_is_explicit_and_never_switches_row_or_selection(ui, t
             await pilot.press("enter", "ctrl+s")
             assert dialog.destination.has_focus and ".json" in app.export_screenshot()
             dialog.destination.value = str(target)
-            await pilot.press("enter", "enter", "left", "f3")
+            await pilot.press("enter", "left", "f3")
             assert len(calls) == 2 and app.screen is dialog and not target.exists()
             assert "French" in app.export_screenshot() and "JSON" in app.export_screenshot()
             assert str(source) in str(dialog.text.content) and TABLE in str(dialog.text.content)
             await pilot.resize_terminal(40, 12)
-            await pilot.press("end")
+            await pilot.press("tab", "end")
             await pilot.wait_for_scheduled_animations()
             assert "Changes" in app.export_screenshot()
-            await pilot.press("ctrl+s")
+            assert dialog.confirmation.scrollable_content_region.height == 2
+            await pilot.press("tab", "down", "enter")
             assert "Source" in app.export_screenshot() and dialog.destination.has_focus
             assert calls[-1] == (
                 ("save-test", "2", str(source), "French", TABLE, str(target)),

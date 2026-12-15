@@ -133,7 +133,7 @@ class SaveNew(ModalScreen[None]):
             return
         self._phase = "saving"
         self.confirmation.display = False
-        self.messages.focus()
+        self.set_focus(self.messages)
         self.status.update("Saving new file…")
         self.keys.update("Please wait. Back and quit locked.")
 

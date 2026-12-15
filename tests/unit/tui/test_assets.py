@@ -283,3 +283,65 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
             assert not review.marked and api.upload_png.call_count == 1
 
     asyncio.run(exercise())
+
+
+def test_upload_buttons_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.controls import Confirm
+
+    app, api = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert await pilot.click("#include")
+            assert screen.marked == {"Key.png"} and str(screen.include.label) == "Remove file"
+            await pilot.click("#toggle")
+            assert screen.marked == {"Key.png", "Orb.png"}
+            assert str(screen.toggle.label) == "Unmark all"
+            await pilot.pause(0.35)
+            await pilot.click("#toggle")
+            assert not screen.marked and str(screen.toggle.label) == "Mark all"
+            await pilot.press("space", "o", "r", "b", "down")
+            assert screen.hidden == {"Key.png"}
+            await pilot.click("#upload")
+            assert app.screen is screen and not screen.hidden and not screen.search.value
+            await pilot.pause(0.35)
+            await pilot.click("#upload")
+            assert isinstance(app.screen, Confirm) and "Key.png" in app.screen.message
+            await pilot.press("escape", "escape")
+            assert isinstance(app.screen, Confirm) and "unmarked" in app.screen.message
+            await pilot.press("escape")
+            assert screen.marked == {"Key.png"}
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, _ = editor
+    path = folder / "plan.json"
+    data = json.loads(path.read_text())
+    for row, status in zip(data["files"], ("pixel_match", "unavailable", "different"), strict=True):
+        row.update(status=status, remote_sha1="a" * 40)
+    path.write_text(json.dumps(data))
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            assert "No upload needed" in str(screen.info.content)
+            assert all(screen.file_label(r) == "On wiki" for r in screen.rows)
+            assert "Same pixels" in screen.description(screen.rows[0])
+            assert "Pixels not checked" in screen.description(screen.rows[-1])
+            assert (
+                screen.include.disabled and screen.toggle.disabled and screen.upload_button.disabled
+            )
+            await pilot.press("space")
+            assert not screen.marked
+
+    asyncio.run(exercise())

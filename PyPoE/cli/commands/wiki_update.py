@@ -14,6 +14,7 @@ from PyPoE.cli.arguments import file_or_stdout
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import fetch
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.support.bot_login import BotLogin
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
@@ -138,18 +139,48 @@ def _prepare_edit(
     )
 
 
+def _prompt_login(user: str = "", password: str = "") -> tuple[str, str]:
+    user = user or input("Bot login (Account@Bot): ").strip()
+    if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
+        raise ValueError("Use a Bot Password login (Account@Bot)")
+    if not password:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                password = getpass.getpass("Bot password: ")
+            except getpass.GetPassWarning as exc:
+                raise ValueError("Cannot hide password input on this terminal") from exc
+    if not password:
+        raise ValueError("Enter the generated Bot Password")
+    return user, password
+
+
+def manage_login(forget: bool) -> int:
+    if forget:
+        BotLogin.PUBLISHER.forget()
+        print("Publishing login removed from the OS keyring.")
+    else:
+        login = _prompt_login()
+        api = WikiAPI()
+        with api.session:
+            api.login(*login)
+        BotLogin.PUBLISHER.save(*login)
+        print("Publishing login saved in the OS keyring for interactive use.")
+    return 0
+
+
 def _credentials(interactive: bool) -> tuple[str, str]:
     user = os.environ.get("PYPOE_BOT_USER", "")
     password = os.environ.get("PYPOE_BOT_PASSWORD", "")
     if interactive:
-        user = user or input("Bot login (Account@Bot): ").strip()
-        if user and not password:
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", getpass.GetPassWarning)
-                try:
-                    password = getpass.getpass("Bot password: ")
-                except getpass.GetPassWarning as exc:
-                    raise ValueError("Cannot hide password input on this terminal") from exc
+        if not user and not password:
+            try:
+                saved = BotLogin.PUBLISHER.load()
+            except ValueError:
+                saved = None
+            if saved:
+                return saved
+        return _prompt_login(user, password)
     if not user or not password:
         raise ValueError(
             "Use a Bot Password login, or set PYPOE_BOT_USER and PYPOE_BOT_PASSWORD in your environment"

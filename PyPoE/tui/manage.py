@@ -95,6 +95,18 @@ class Manage(ModalScreen[None]):
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
         self.refresh_menu(warning, "warning")
+        if self.settings and self.app.restoring_reader:
+            self.watch(self.app, "restoring_reader", self.update_account, init=False)
+
+    def update_account(self) -> None:
+        self.actions.replace_option_prompt("account", self.account_label())
+
+    def account_label(self):
+        reader = self.session.reader
+        account = (
+            reader.user if reader else "Signing in…" if self.app.restoring_reader else "Signed out"
+        )
+        return navigation_label("account", "Wiki account".ljust(14), plain_text(account))
 
     def action_help(self) -> None:
         if self.mode not in {"busy", "download"}:
@@ -135,8 +147,7 @@ class Manage(ModalScreen[None]):
                 ),
             ]
             if not self.session.offline:
-                account = self.session.reader.user if self.session.reader else "Signed out"
-                options.append(setting("account", "Wiki account", plain_text(account)))
+                options.append(Option(self.account_label(), id="account"))
             icon_name = ICON_STYLES[self.session.icons]
             options.append(setting("icons", "Icons", icon_name))
             options.append(None)

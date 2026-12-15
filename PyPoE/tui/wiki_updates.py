@@ -146,6 +146,11 @@ class WikiUpdates(Choices):
             "modules": "Save Lua module",
         }.get(section, self.heading)
 
+    def on_mount(self) -> None:
+        super().on_mount()
+        if self.section == "compare" and self.app.restoring_reader:
+            self.watch(self.app, "restoring_reader", self.refresh_choices, init=False)
+
     def enter_verb(self, key: str) -> str:
         return task_verb(key)
 
@@ -201,7 +206,13 @@ class WikiUpdates(Choices):
                 else "Live wiki"
             )
             if context == "Live wiki":
-                context += " · " + (session.reader.user if session.reader else "Anonymous")
+                context += " · " + (
+                    session.reader.user
+                    if session.reader
+                    else "Signing in…"
+                    if self.app.restoring_reader
+                    else "Anonymous"
+                )
             context = f"Source: {context}"
         elif section == "draft":
             context = "No wiki access needed"

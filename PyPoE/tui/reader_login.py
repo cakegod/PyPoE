@@ -39,7 +39,7 @@ class ReaderSetup(ModalScreen[bool]):
         "and high-volume API access if available. To publish, also grant edit rights and creation rights for new pages. "
         "Comparisons and edits use this same verified account.\n\n"
         "Use the generated password, never your regular wiki password. Review the account before signing in. "
-        "Toggle Remember login to keep it in your OS keyring. Signing out leaves the saved login intact."
+        "Remember login saves it in your OS keyring and signs in on future online launches. Signing out lasts for this session."
     )
 
     def __init__(self, *, error: str = "") -> None:
@@ -78,6 +78,22 @@ class ReaderSetup(ModalScreen[bool]):
         self.remember = False
         self.saved_user = ""
         self.user.display = self.password.display = False
+        if self.app.restoring_reader:
+            self.busy = True
+            self.actions.display = False
+            self.keys.update("Esc Back")
+            self.status.show("Restoring saved Wiki account…", "working")
+            self.watch(self.app, "restoring_reader", self.restore_finished, init=False)
+            return
+        await self.load_account()
+
+    async def restore_finished(self, pending: bool) -> None:
+        if not pending and self.is_active:
+            self.busy = False
+            self.actions.display = True
+            await self.load_account()
+
+    async def load_account(self) -> None:
         if not self.app.session.reader:
             try:
                 with self.status.activity("Checking OS keyring"):
@@ -342,7 +358,7 @@ class ReaderSetup(ModalScreen[bool]):
                 plain_text(
                     f"Account: {user}\nSend this Bot Password to www.poe2wiki.net to check permissions. "
                     + (
-                        "Replace the saved login in the OS keyring after verification."
+                        "Save in the OS keyring and sign in automatically on future online launches."
                         if save
                         else "No change to the OS keyring."
                     )

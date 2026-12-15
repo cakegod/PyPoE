@@ -872,3 +872,77 @@ def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
             )
 
     asyncio.run(exercise())
+
+
+def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):
+    from PyPoE.cli import contract
+    from PyPoE.tui.publish import PublishBatch, SharedIconPicker
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.session import ReaderLogin
+
+    session = shell.session
+    session.offline = False
+    session.reader = ReaderLogin(
+        "Test@Bot", "dummy", 500, frozenset({"edit", "upload", "createpage"})
+    )
+    job = contract.release_preview(
+        "item",
+        patch=BUILD,
+        data_dir=session.source.directory(),
+        state_dir=session.reports,
+        live=True,
+        create=True,
+    )
+    folder = comparison(
+        session.reports,
+        job.directory.name,
+        topics=["items"],
+        counts={"items": {"create": 1, "artwork": 1}},
+    )
+    rows = []
+    for i, name in enumerate(("Strawberry", "Potato")):
+        text = "{{Item|name=" + name + "}}"
+        rows.append(
+            {
+                "topic": "items",
+                "title": name,
+                "before": text if i else "",
+                "after": text,
+                "page_id": i,
+                "revision": i,
+                "uploads": [
+                    {"name": name + " inventory icon.png", "sha256": "a" * 64, "sha1": "b" * 40}
+                ],
+            }
+        )
+    (folder / "plan.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    review = Review.read(folder)
+    screen = ReviewScreen(review, 0, preview=job)
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("space", "tab", "enter")
+            picker = shell.screen
+            assert isinstance(picker, SharedIconPicker) and "Potato" in str(picker.status.content)
+            await pilot.press("down", "enter")
+            dialog = shell.screen
+            assert isinstance(dialog, PublishBatch) and dialog.files == [
+                "Strawberry inventory icon.png"
+            ]
+            assert dialog.actions.highlighted == 0 and not dialog.artwork_only
+            assert "Potato · inventory_icon = Strawberry" in "\n".join(
+                s.text for s in dialog._compositor.render_strips()
+            )
+            await pilot.press("escape", "enter")
+            picker = shell.screen
+            borders = picker.actions.region, picker.custom.region
+            await pilot.press(*"Vault Key")
+            assert borders == (picker.actions.region, picker.custom.region)
+            await pilot.press("enter")
+            assert shell.screen.files == ["Vault Key inventory icon.png"]
+            await pilot.press("escape")
+            assert shell.screen is screen and screen.chosen == {review.changes[0]}
+            assert not list(folder.glob("publication*"))
+
+    asyncio.run(exercise())

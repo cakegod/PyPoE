@@ -35,6 +35,7 @@ from PyPoE.wiki.poe2.publishing.release.review import (
     Review,
     SavedSelection,
 )
+from PyPoE.wiki.poe2.publishing.release.shared_icons import shared_icons
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -157,7 +158,7 @@ class ReviewScreen(Screen[None]):
         if self.history or not self.preview or not self.preview.live:
             text += " Compare marked changes online before publishing."
         return text + (
-            " Marking an article includes its listed missing PNGs. Artwork-only changes leave the page text alone."
+            " Marking an article includes its missing PNGs. Shared inventory icons use one filename for the marked articles."
             " Review the filenames and edits together before confirming."
         )
 
@@ -200,6 +201,7 @@ class ReviewScreen(Screen[None]):
             *(r for r in review.problems if r.status == "artwork_needed"),
         ]
         self.problems = [r for r in review.problems if r.status != "artwork_needed"]
+        self.shared = shared_icons(self.remaining)
         self.legacy_artwork = (
             history
             and "artwork" not in review.report
@@ -476,6 +478,22 @@ class ReviewScreen(Screen[None]):
                 )
             )
 
+    def publication_rows(self) -> list[Decision]:
+        """Offer link-only repairs for existing articles sharing a selected image."""
+        selected = {f.sha256 for row in self.chosen for f in row.uploads if f.sha256 in self.shared}
+        return [
+            row
+            for row in self.remaining
+            if row in self.chosen
+            or (
+                row.status == "Artwork"
+                and len(row.uploads) == 1
+                and row.uploads[0].sha256 in selected
+                and not row.artwork_notes
+                and (row.topic, row.title) not in self.uncertain
+            )
+        ]
+
     def start_selection(self, *, publish: bool) -> None:
         if not self.selectable or self.app.write_task or self.reveal_hidden():
             return
@@ -483,10 +501,15 @@ class ReviewScreen(Screen[None]):
             self.app.notify("Mark a change with Space first.")
             return
         if publish and self.can_publish and self.preview:
-            from PyPoE.tui.publish import PublishBatch
+            from PyPoE.tui.publish import PublishBatch, SharedIconPicker
 
-            changes = [row for row in self.remaining if row in self.chosen]
-            self.app.push_screen(PublishBatch(self.preview, self, changes))
+            changes = self.publication_rows()
+            if groups := shared_icons(changes):
+                self.app.push_screen(SharedIconPicker(self.preview, self, changes, groups))
+            else:
+                self.app.push_screen(
+                    PublishBatch(self.preview, self, [r for r in changes if r in self.chosen])
+                )
         else:
             self.app.write_task = asyncio.create_task(self.save_selection())
 
@@ -548,7 +571,13 @@ class ReviewScreen(Screen[None]):
     def artwork_label(self, entry: Decision) -> str:
         if entry.outcome:
             return ""
-        label = f" · {count_text(len(entry.uploads), 'PNG')} to upload" if entry.uploads else ""
+        shared = sum(file.sha256 in self.shared for file in entry.uploads)
+        other = len(entry.uploads) - shared
+        label = " · Shared icon" if shared else ""
+        if entry.reuse_icon:
+            label += f" · Link {entry.reuse_icon.name}"
+        if other:
+            label += f" · {count_text(other, 'PNG')} to upload"
         if entry.artwork_notes:
             label += " · Artwork needs review"
         return label
@@ -655,7 +684,15 @@ class ReviewScreen(Screen[None]):
             elif self.chosen:
                 label = count_text(len(self.chosen), "article")
                 if self.can_publish:
-                    add("publish", publish_label(self.chosen) + "…")
+                    if groups := shared_icons(self.publication_rows()):
+                        label = (
+                            "Choose shared icon name"
+                            if len(groups) == 1
+                            else f"Name {len(groups)} shared icons"
+                        )
+                        add("publish", label + "…")
+                    else:
+                        add("publish", publish_label(self.chosen) + "…")
                 elif self.can_resume:
                     add("resume", f"Compare {label} online…")
                 add("save", "Save review")

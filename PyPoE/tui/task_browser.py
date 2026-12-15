@@ -10,7 +10,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from PyPoE.tui.chrome import RESOURCE_COLORS, navigation_label
+from PyPoE.tui.chrome import command_kind, navigation_label
 from PyPoE.tui.controls import Matches
 from PyPoE.tui.feedback import KeyBar, RowActions
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
@@ -28,25 +28,6 @@ class BrowserState:
 
     query: str = ""
     highlighted: TaskChoice | None = None
-
-
-def _task_kind(task: Task) -> str:
-    family = task.id.partition("-")[0]
-    if family in RESOURCE_COLORS:
-        return family
-    return {
-        "build": "data",
-        "config": "settings",
-        "schema": "table",
-        "wiki": "wiki",
-        "release": "compare",
-        "site": "wiki",
-        "skill": "gem",
-        "mastery": "passive",
-        "map": "area",
-        "incursion": "area",
-        "batch": "draft",
-    }.get(family, "help")
 
 
 def _can_open(task: Task, mode: Mode, available: Set[TaskChoice]) -> bool:
@@ -98,16 +79,10 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
     TaskBrowser.narrow #task-list { width: 1fr; }
     TaskBrowser.short Input, TaskBrowser.short OptionList { border: none; }
     TaskBrowser.short Input { height: 1; }
-    TaskBrowser.short.in-reference #task-summary, TaskBrowser.short.in-reference #task-note {
-        display: none;
-    }
     """
 
-    def __init__(
-        self, state: BrowserState, *, available: Set[TaskChoice], reference: bool = False
-    ) -> None:
+    def __init__(self, state: BrowserState, *, available: Set[TaskChoice]) -> None:
         super().__init__()
-        self.reference = reference
         self._state = state
         self._available = available
         self._shown: frozenset[TaskChoice] = frozenset()
@@ -160,7 +135,6 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
 
     def _layout(self) -> None:
         narrow = self.has_class("narrow")
-        self.set_class(self.reference and self._in_modes, "in-reference")
         self.search.display = not self._in_modes
         self.rows.display = bool(self._tasks) and not (self._in_modes and narrow)
         self.brief.display = self.rows.display and narrow
@@ -171,12 +145,10 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self._hints()
 
     def _hints(self) -> None:
-        global_keys = "F1 Help  Ctrl+Q Quit"
+        global_keys = "Ctrl+Q Quit"
         actions = ""
         if self._in_modes:
-            if self.reference:
-                actions = "Enter Details"
-            elif self.note.has_class("open"):
+            if self.note.has_class("open"):
                 actions = "Enter Open"
             hint = "↑↓ Mode  Esc Tasks"
         elif not self._tasks:
@@ -208,15 +180,12 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self._tasks = tuple(
             sorted(tasks, key=lambda t: (t.label.casefold() != exact, t.id not in first))
         )
-        self.heading.update(
-            f"CLI reference · {len(tasks)} commands"
-            if self.reference
-            else f"All tasks · {len(tasks)} found · {len(first)} open here"
-        )
+        self.heading.update(f"All tasks · {len(tasks)} found · {len(first)} open here")
         options: list[Option | None] = [
             Option(
                 navigation_label(
-                    _task_kind(task), f"{'Open' if task.id in first else 'Help'}  {task.label}"
+                    command_kind(task.route[0]),
+                    f"{'Open' if task.id in first else 'Help'}  {task.label}",
                 ),
                 id=task.id,
             )
@@ -242,7 +211,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self.note.update("")
             self.modes.clear_options()
             return
-        self.label.update(navigation_label(_task_kind(task), task.label))
+        self.label.update(navigation_label(command_kind(task.route[0]), task.label))
         self.summary.update(task.purpose)
         self.help_line.update(task.help_command)
         self.brief.update(task.help_command)
@@ -267,13 +236,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
             self._state.highlighted = TaskChoice(task.id, mode.id)
         offered = _can_open(task, mode, self._shown)
         self.note.set_class(offered, "open")
-        self.note.update(
-            "Reference only · Run commands in a terminal."
-            if self.reference
-            else "Opens a view only. Nothing runs."
-            if offered
-            else _reason(mode)
-        )
+        self.note.update("Opens a view only. Nothing runs." if offered else _reason(mode))
         self._hints()
 
     def on_input_changed(self, event: Input.Changed) -> None:
@@ -333,16 +296,6 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         if task and self.modes.highlighted is not None:
             mode = task.modes[self.modes.highlighted]
             choice = TaskChoice(task.id, mode.id)
-            if self.reference and choice == self._state.highlighted:
-                from PyPoE.tui.app import Readout
-
-                self.app.push_screen(
-                    Readout(
-                        task.label,
-                        f"{task.help_command}\n\n{task.purpose}\n\n{mode.effect}\n{mode.scope}",
-                    )
-                )
-                return
             if choice == self._state.highlighted and _can_open(task, mode, self._available):
                 self._leaving = True
                 self.dismiss(choice)

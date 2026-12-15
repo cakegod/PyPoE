@@ -30,7 +30,7 @@ def _start(args: argparse.Namespace) -> int:
     return start(args)
 
 
-def _parser() -> CommandParser:
+def _parser(*, color: bool = True) -> CommandParser:
     from PyPoE.cli.commands import data, export
     from PyPoE.cli.commands.settings import add_config
     from PyPoE.cli.commands.terminal import add_tui
@@ -38,6 +38,7 @@ def _parser() -> CommandParser:
 
     parser = CommandParser(
         prog="pypoe",
+        color=color,
         description="Read Path of Exile game data and prepare wiki edits.",
         epilog=(
             "First time? Run pypoe start for a guided draft.\n\nTry it offline:\n"

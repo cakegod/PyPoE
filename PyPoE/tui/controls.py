@@ -9,13 +9,15 @@ from rich.style import Style
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
+from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
+from textual.style import Style as TextStyle
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
-from PyPoE.tui.feedback import MINIMUM, KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
 
 
@@ -192,6 +194,64 @@ class MarkableMatches(Matches):
     """Only a click on the visible mark should act like Space."""
 
     preview_on_click = False
+
+    @staticmethod
+    def checkbox(marked: bool | None, *, shared: bool = False) -> Content:
+        """Use a stable, clickable target in every icon mode. None reserves an empty column."""
+        if marked is None:
+            return Content("    ")
+        left, right = ("(", ")") if shared else ("[", "]")
+        symbol = ("*" if shared else "x") if marked else " "
+        return Content.assemble(
+            (left + symbol + right, TextStyle.from_meta({"toggle_mark": True})), " "
+        )
+
+    def bulk_action(self, verb: str, count: int, *, skip_shared: bool = False) -> Option | None:
+        # A single row already has a checkbox and Space. Only expose batch operations here.
+        if count <= 1:
+            return None
+        label = f"{verb} all"
+        if self.search_field and self.search_field.value.strip():
+            label += " matches"
+        if skip_shared:
+            label += " except shared"
+        return Option(CommandLabel("toggle", label), id="toggle")
+
+    def show_controls(
+        self, actions: Matches, *, detail: str = "Details", mark: str = "", paged: bool = False
+    ) -> None:
+        search = self.search_field
+        if search is None:
+            return
+        has_row = self.highlighted_option is not None
+        primary = f"Enter {detail}" if has_row else ""
+        movement = []
+        if actions.has_focus:
+            primary = "Enter Choose"
+            if actions.option_count > 1:
+                movement.append("↑↓ Move")
+            if has_row:
+                movement.append("Shift+Tab Results")
+            elif search.display:
+                movement.append("Shift+Tab Filter")
+        else:
+            if search.has_focus:
+                if has_row:
+                    movement.append("↓ Results")
+            elif has_row:
+                if mark:
+                    primary += f"  Space {mark}"
+                if self.option_count > 1:
+                    movement.append("↑↓ Move")
+                if paged:
+                    movement.append("←→ Page")
+            if actions.display:
+                movement.append("Tab Actions")
+        if not search.display and (has_row or self.option_count):
+            movement.append("Type to filter")
+        movement.extend(["Esc Clear" if search.display else "Esc Back", GLOBAL_KEYS])
+        self.screen.query_one(RowActions).update(primary)
+        self.screen.query_one(KeyBar).update("  ".join(movement))
 
     def navigate(self, event: events.Key, actions: Matches) -> None:
         """Use the same routes between the filter, results and actions in both reviews."""
@@ -393,6 +453,14 @@ class Confirm(ModalScreen[bool]):
 
 
 class DiscardMarks(Confirm):
+    @classmethod
+    def leave(cls, review: Screen, message: str) -> None:
+        def finish(discard: bool | None) -> None:
+            if discard:
+                review.dismiss()
+
+        review.app.push_screen(cls(message), finish)
+
     def __init__(self, message: str, *, quit_app: bool = False):
         super().__init__(
             "Quit PyPoE?" if quit_app else "Leave review?",

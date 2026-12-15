@@ -12,7 +12,6 @@ from textual import events
 from textual.app import ComposeResult
 from textual.content import Content
 from textual.screen import Screen
-from textual.style import Style
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
@@ -25,7 +24,7 @@ from PyPoE.tui.chrome import (
     semantic_color,
 )
 from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches
-from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
@@ -129,28 +128,26 @@ class ReviewScreen(Screen[None]):
 
     @property
     def help_text(self) -> str:
-        text = "Type to filter by title or status. Enter opens the diff or details. Tab moves to actions."
+        text = "Filter by article title or status. Warnings include missing articles."
         if not self.selectable:
             return text + " This report is read-only."
-        text += " Click a checkbox or press Space to toggle a change. Mark all toggles matching changes across pages. More options includes reports and local saves."
+        text += " Mark all applies to matching changes across pages. Save review keeps your marks locally."
         if self.app.session.offline:
-            return text + " Offline reviews can be saved locally but not published."
+            return text + " Publishing is disabled offline."
         if self.history or not self.preview or not self.preview.live:
             text += " Compare marked changes online before publishing."
         return text + (
-            " Check artwork online reads the wiki for all marks (including hidden ones), or the highlighted change if none are marked."
-            " Settings → Game bundles controls downloads for artwork. Article marks never upload files. Publishing always requires confirmation."
+            " Artwork checks include all marks, even hidden ones, or just the highlighted change if nothing is marked."
+            " Uploads and publication require separate confirmation."
         )
 
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 7; }
-    ReviewScreen #info { max-height: 2; }
+    ReviewScreen #batch { height: auto; max-height: 9; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("slash", "search", "Find title"),
         ("down", "browse", "Browse"),
         ("space", "mark", "Mark article"),
         ("left", "page(-1)", "Previous"),
@@ -213,15 +210,19 @@ class ReviewScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         report = self.review.report
         mode = "Offline copy" if "snapshot" in report else LIVE_WIKI if report else "Comparison"
-        if self.history:
-            mode = "Saved comparison · " + (
-                "Offline copy" if "snapshot" in report else "Not refreshed"
-            )
-        header = HeaderLine(
-            "Review history" if self.history else "Wiki results",
-            "history" if self.history else "wiki",
+        if self.history and "snapshot" not in report:
+            mode = "Not refreshed"
+        title = (
+            "Publication results"
+            if self.publication
+            else "Saved comparison"
+            if self.history
+            else "Comparison results"
         )
-        header.context.update(f"{mode} · {report.get('build', '')}")
+        header = HeaderLine(title, "history" if self.history else "wiki")
+        header.context.update(
+            plain_text(f"{mode} · {report['build']}" if report.get("build") else mode)
+        )
         yield header
         level = "info"
         if self.outcomes is not None:
@@ -255,8 +256,6 @@ class ReviewScreen(Screen[None]):
         )
         self.status.display = bool(info)
         yield self.status
-        self.info = Static(plain_text(self.review.totals), id="info", markup=False)
-        yield self.info
         issue = self.review.errors or (
             [self.error] if self.exit_code and not self.review.problems else []
         )
@@ -314,6 +313,10 @@ class ReviewScreen(Screen[None]):
             self.saved = None
         self.remaining = [row for row in self.remaining if row not in verified]
         self.return_to_articles = True
+        if not self.remaining:
+            self.initial_mode = self.mode = "all"
+            self.search.display = False
+            self.search.value = ""
         self.filter()
         summary, level = publication_summary(results)
         self.status.display = True
@@ -321,10 +324,6 @@ class ReviewScreen(Screen[None]):
 
     def on_key(self, event: events.Key) -> None:
         self.results.navigate(event, self.batch_actions)
-
-    def action_search(self) -> None:
-        self.search.display = True
-        self.search.focus()
 
     def action_browse(self) -> None:
         if self.search.value != self.query_text:
@@ -354,10 +353,7 @@ class ReviewScreen(Screen[None]):
         elif self.mode != self.initial_mode:
             self.switch(self.initial_mode)
         elif self.unsaved_marks:
-            self.app.push_screen(
-                DiscardMarks(self.unsaved_marks),
-                lambda discard: self.dismiss() if discard else None,
-            )
+            DiscardMarks.leave(self, self.unsaved_marks)
         else:
             self.dismiss()
 
@@ -375,8 +371,15 @@ class ReviewScreen(Screen[None]):
             paths.extend(
                 p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
             )
+        if not paths:
+            self.status.display = True
+            self.status.show("No report files found in this review.", "warning")
+            return
         self.return_to_articles = True
-        self.app.push_screen(Reports(paths))
+        if len(paths) == 1:
+            self.app.push_screen(Readout(paths[0].name, paths[0]))
+        else:
+            self.app.push_screen(Reports(paths))
 
     def action_mark(self) -> None:
         index = self.results.highlighted
@@ -449,9 +452,6 @@ class ReviewScreen(Screen[None]):
                     build=self.review.report["build"],
                 )
             )
-
-    def action_save_selection(self) -> None:
-        self.start_selection(publish=False)
 
     def start_selection(self, *, publish: bool) -> None:
         if not self.selectable or self.app.write_task or self.reveal_hidden():
@@ -528,16 +528,11 @@ class ReviewScreen(Screen[None]):
             self.entries = list(self.outcomes)
         elif self.mode == "warnings":
             self.entries = list(self.review.problems)
-        elif self.mode in {"issues", "missing"}:
-            self.entries = [
-                p
-                for p in self.review.problems
-                if (p.status == "missing") == (self.mode == "missing")
-            ]
         elif self.mode == "changes":
             self.entries = list(self.remaining)
         else:
             self.entries = [*self.review.problems, *self.remaining]
+        self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():
             self.entries = [
@@ -559,13 +554,11 @@ class ReviewScreen(Screen[None]):
         options = []
         for row in visible:
             status = self.display_status(row)
-            mark = ""
-            if self.selectable:
-                mark = (
-                    (icon_slot("on" if row in self.chosen else "off") + " ")
-                    if row.selectable
-                    else "   "
-                )
+            mark = (
+                self.results.checkbox(row in self.chosen if row.selectable else None)
+                if self.selectable
+                else Content("")
+            )
             glyph = {
                 "update": "changed",
                 "create": "new",
@@ -583,10 +576,7 @@ class ReviewScreen(Screen[None]):
             options.append(
                 NavigationLabel(
                     Content.assemble(
-                        (
-                            mark,
-                            Style.from_meta({"toggle_mark": True}) if mark.strip() else "not bold",
-                        ),
+                        mark,
                         (icon_slot(glyph), f"not bold {color}"),
                         (f" {plain_text(status):<10}", color),
                     ),
@@ -597,30 +587,20 @@ class ReviewScreen(Screen[None]):
         self.results.highlighted = index if visible else None
         self.results.call_after_refresh(self.results.scroll_to_highlight)
         hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
-        summary = []
-        if self.search.value:
-            summary.append(count_text(len(self.entries), "result"))
-        elif not self.publication and self.remaining:
-            summary.append(count_text(len(self.remaining), "change"))
-        if self.chosen:
-            summary.append(f"{len(self.chosen):,} marked")
-        if hidden:
-            summary.insert(0, f"{hidden:,} hidden")
-        self.info.update(" · ".join(summary))
-        self.info.display = bool(summary)
-        self.info.set_class(bool(hidden), "warning")
-        title = {
-            "issues": "Warnings",
-            "missing": "Articles not found",
-            "all": "Articles",
-            "warnings": "Warnings",
-            "changes": "Changes",
-        }[self.mode]
-        if self.publication:
-            title = "Publication results"
+        noun = {"warnings": "warning", "all": "article", "changes": "change"}[self.mode]
+        title = count_text(self.total, noun)
         if len(visible) < len(self.entries):
-            title += f" · {start + 1}-{start + len(visible)} of {len(self.entries)}"
-        self.results.border_title = title if visible else "No matches"
+            page = f"{start + 1:,}-{start + len(visible):,} of {len(self.entries):,}"
+            title = (
+                f"{page} matches · {title}"
+                if self.total != len(self.entries)
+                else f"{page} {noun}s"
+            )
+        elif self.total != len(self.entries):
+            title = f"{len(self.entries):,} of {title}"
+        if self.chosen:
+            title += f" · {len(self.chosen):,} marked"
+        self.results.border_title = title
         self.results.display = bool(visible or self.search.value)
         self.results.can_focus = bool(visible)
         self.refresh_actions(hidden)
@@ -633,7 +613,6 @@ class ReviewScreen(Screen[None]):
 
         if self.publication or (not self.remaining and not self.review.problems):
             add("back", "Back to review" if self.publication else "Done")
-            add("files", "View reports")
         else:
             if hidden:
                 add("show", f"Show {count_text(hidden, 'hidden mark')}")
@@ -643,42 +622,28 @@ class ReviewScreen(Screen[None]):
                     add("publish", f"Publish {label}…")
                 elif self.can_resume:
                     add("resume", f"Compare {label} online…")
-                else:
-                    add("save", "Save review")
-            if self.mode == "changes" and self.review.problems:
+                add("save", "Save review")
+
+            if self.review.problems and self.remaining and self.mode == self.initial_mode:
                 add("warnings", f"Warnings ({len(self.review.problems):,})")
+                if self.mode != "all":
+                    add("all", "All articles")
+
             if self.selectable:
-                selectable = {row for row in self.entries if row.selectable}
-                if selectable:
-                    verb = "Unmark" if selectable <= self.chosen else "Mark"
-                    add("toggle", f"{verb} all" + (" matches" if self.search.value else ""))
-                if not self.app.session.offline:
-                    if self.chosen:
-                        scope = f"{len(self.chosen):,} marked"
-                        if hidden:
-                            scope += f" ({hidden:,} hidden)"
-                    else:
-                        scope = (
-                            "highlighted change"
-                            if self.highlighted_change()
-                            else "no change selected"
-                        )
-                    actions.append(
-                        Option(
-                            CommandLabel("artwork", f"{self.app.session.artwork_action} · {scope}"),
-                            id="artwork",
-                            disabled=not (self.chosen or self.highlighted_change()),
-                        )
-                    )
-            add("more", "More options…")
+                rows = {row for row in self.entries if row.selectable}
+                verb = "Unmark" if rows <= self.chosen else "Mark"
+                if bulk := self.results.bulk_action(verb, len(rows)):
+                    actions.append(bulk)
+                if not self.app.session.offline and (self.chosen or self.highlighted_change()):
+                    scope = "all marks" if self.chosen else "highlighted change"
+                    add("artwork", f"{self.app.session.artwork_action} · {scope}")
+
+        add("files", "View reports")
         self.bundle_policy = self.app.session.artwork_download
         self.batch_actions.display = True
         current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
         self.batch_actions.set_options(actions)
-        target = current.id if current else None
-        if not any(o.id == target and not o.disabled for o in actions):
-            target = next(o.id for o in actions if not o.disabled)
-        self.batch_actions.restore(target)
+        self.batch_actions.restore(current.id if current else None)
         self.update_keys()
 
     def highlighted_change(self):
@@ -701,41 +666,23 @@ class ReviewScreen(Screen[None]):
             and not self.publication
             and not self.app.session.offline
             and self.remaining
-            and self.batch_actions.get_option("artwork").disabled == bool(self.highlighted_change())
+            and any(o.id == "artwork" for o in self.batch_actions.options)
+            != bool(self.highlighted_change())
         ):
             self.refresh_actions(0)
         self.update_keys()
 
     def update_keys(self) -> None:
-        back = "Esc Clear" if self.search.display else "Esc Back"
-        index = self.results.highlighted
-        entry = self.entries[self.start + index] if index is not None and self.entries else None
-        actions = (
-            "Enter View diff" if entry and entry.selectable else "Enter Details" if entry else ""
+        change = self.highlighted_change()
+        mark = ""
+        if self.selectable and change:
+            mark = "Unmark" if change in self.chosen else "Mark"
+        self.results.show_controls(
+            self.batch_actions,
+            detail="View diff" if change else "Details",
+            mark=mark,
+            paged=len(self.entries) > self.SIZE,
         )
-        if self.search.has_focus:
-            self.row_actions.update(actions)
-            self.keys.update(
-                f"↓ Results  Tab Actions  Esc Clear  {GLOBAL_KEYS}"
-                if self.entries
-                else f"Tab Actions  Esc Clear  {GLOBAL_KEYS}"
-            )
-        elif self.batch_actions.has_focus:
-            self.row_actions.update("Enter Choose")
-            previous = (
-                "  Shift+Tab Results"
-                if self.entries
-                else "  Shift+Tab Filter"
-                if self.search.display
-                else ""
-            )
-            self.keys.update(f"↑↓ Move{previous}  {back}  {GLOBAL_KEYS}")
-        else:
-            if self.selectable and entry and entry.selectable:
-                actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
-            page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
-            self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions  / Filter{page}  {back}  {GLOBAL_KEYS}")
 
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork
@@ -750,40 +697,6 @@ class ReviewScreen(Screen[None]):
                     Artwork(decisions=decisions, build=self.review.report["build"])
                 )
 
-    def more_options(self) -> None:
-        missing = sum(p.status == "missing" for p in self.review.problems)
-        rows = []
-        if (
-            self.chosen
-            and self.chosen.issubset(self.entries)
-            and (self.can_publish or self.can_resume)
-        ):
-            rows.append(("save", "Save review", "selection"))
-        for key, label, count in [
-            ("changes", "Changes", len(self.remaining)),
-            ("issues", "Warnings", len(self.review.problems) - missing),
-            ("missing", "Articles not found", missing),
-            ("all", "All articles", len(self.remaining) + len(self.review.problems)),
-        ]:
-            if count and key != self.mode:
-                rows.append((key, f"{label} ({count:,})", "warnings" if key == "issues" else ""))
-        rows.append(("files", "Reports", "files"))
-        if self.can_publish:
-            rows.append(("settings", "Go to Settings", "account"))
-        self.app.push_screen(ActionMenu("Review options", rows), self.choose_option)
-
-    def choose_option(self, key: str | None) -> None:
-        if key == "settings":
-            from PyPoE.tui.manage import Manage
-
-            self.app.push_screen(Manage(settings=True))
-        elif key == "files":
-            self.action_files()
-        elif key == "save":
-            self.action_save_selection()
-        elif key:
-            self.switch(key)
-
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if not self.is_active or self.app.write_task:
             return
@@ -795,14 +708,12 @@ class ReviewScreen(Screen[None]):
                     self.action_files()
                 elif event.option_id == "show":
                     self.reveal_hidden()
-                elif event.option_id == "warnings":
-                    self.switch("warnings")
+                elif event.option_id in {"warnings", "all"}:
+                    self.switch(event.option_id)
                 elif event.option_id == "toggle":
                     self.action_mark_filtered()
                 elif event.option_id == "artwork":
                     self.action_artwork()
-                elif event.option_id == "more":
-                    self.more_options()
                 elif event.option_id == "resume":
                     self.resume_review()
                 elif event.option_id in {"save", "publish"}:

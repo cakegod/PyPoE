@@ -117,7 +117,7 @@ def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic)
                 await pilot.press("slash", *"monster packs", "enter")
                 assert isinstance(app.screen, Readout)
                 await pilot.press("escape", "escape")
-            await pilot.press("tab", "end", "enter", *"reports", "enter")
+            await pilot.press("tab", "end", "enter")
             reports = app.screen
             assert isinstance(reports, Reports)
             if tables:

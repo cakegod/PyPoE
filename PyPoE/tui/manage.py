@@ -45,7 +45,7 @@ class Manage(ModalScreen[None]):
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
         "Verification checks the local manifest. Review the destination before confirming a download. "
-        "In Settings, preview changes, then choose Save preferences. Cancel or Esc restores the previous settings."
+        "In Settings, preview changes, then choose Save changes. Cancel or Esc restores the previous language and appearance."
     )
 
     def on_resize(self, event: events.Resize) -> None:
@@ -110,9 +110,7 @@ class Manage(ModalScreen[None]):
                     id="language",
                 ),
                 Option(
-                    navigation_label(
-                        "switch", "Appearance", "  " + self.session.theme.title(), link=True
-                    ),
+                    navigation_label("switch", "Appearance", "  " + self.session.theme.title()),
                     id="theme",
                 ),
             ]

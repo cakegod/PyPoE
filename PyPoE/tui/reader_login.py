@@ -99,7 +99,7 @@ class ReaderSetup(ModalScreen[bool]):
             ]
         elif self.saved_user:
             self.status.show(plain_text(f"Saved account: {self.saved_user}"))
-            options = [Option("Sign in", id="reuse"), Option("Use another account…", id="switch")]
+            options = [Option("Sign in…", id="reuse"), Option("Use another account…", id="switch")]
         else:
             self.show_form()
             return
@@ -138,7 +138,7 @@ class ReaderSetup(ModalScreen[bool]):
         if self.user.has_focus:
             hint = "Enter Password"
         elif self.password.has_focus:
-            hint = "Enter Sign in"
+            hint = "Enter Review"
         elif option and option.id == "remember":
             hint = "Space Toggle"
         else:
@@ -262,7 +262,7 @@ class ReaderSetup(ModalScreen[bool]):
     @work(description="Forget saved reader login")
     async def forget(self) -> None:
         self.writing = True
-        self.keys.update("Deleting saved reader login…")
+        self.keys.update("Deleting saved login…")
         try:
             await asyncio.to_thread(BotLogin.READER.forget)
         except ValueError as exc:
@@ -332,7 +332,7 @@ class ReaderSetup(ModalScreen[bool]):
                     return
                 password = login[1]
             try:
-                with self.status.activity("Verifying reader login"):
+                with self.status.activity("Signing in"):
                     verified = await asyncio.to_thread(self.check, user, password)
             except (ValueError, KeyError, OSError):
                 self.status.show(
@@ -342,7 +342,7 @@ class ReaderSetup(ModalScreen[bool]):
                 return
             if save:
                 self.writing = True
-                self.keys.update("Saving reader login…")
+                self.keys.update("Saving login…")
                 await asyncio.to_thread(BotLogin.READER.save, user, password)
             self.app.session.reader = verified
             self.dismiss(True)

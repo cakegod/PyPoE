@@ -7,7 +7,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from PyPoE.tui.app import _literal
+from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import topic_kind
 from PyPoE.tui.controls import Confirm
@@ -195,13 +195,12 @@ class History(Choices):
     prompt = "Filter by topic, version or date"
     help_text = (
         "Open a comparison to read differences or continue marking changes. Saved reviews restore "
-        "your marks. Choose Resume review to recheck marked articles live before publishing.\n\n"
-        "History looks in releases/ under the launch folder. Choose another reports folder for custom locations."
+        "your marks. Choose Check online to confirm a live recheck before publishing.\n\n"
+        "Browse another reports folder here without changing where comparisons are saved."
     )
 
-    def __init__(self, topic: str = "", build: str = "") -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self.topic, self.build = topic, build
         self.files: dict[str, tuple[Path, Path | None]] = {}
 
     def on_mount(self) -> None:
@@ -231,8 +230,6 @@ class History(Choices):
                 or not all(isinstance(t, str) for t in topics)
             ):
                 continue
-            if self.topic and (topics != [TOPICS[self.topic]] or build != self.build):
-                continue
             when = timestamp(folder, record.get("finished"))
             source = "offline" if "snapshot" in record else "live"
             label = f"{', '.join(topics)} · {build} · {when} · {source}"
@@ -242,8 +239,7 @@ class History(Choices):
                 (topic_kind(k) for k, v in TOPICS.items() if topics == [v] and k != "todo"),
                 self.kind,
             )
-            if not self.topic:
-                self.add(folder, None, label, kind)
+            self.add(folder, None, label, kind)
             for path in sorted(folder.glob("reviewed*.jsonl"), reverse=True):
                 if path.is_file() and not path.is_symlink():
                     suffix = path.stem.removeprefix("reviewed").strip("-") or "1"
@@ -260,14 +256,8 @@ class History(Choices):
         self.rows.append((key, label, "comparison" if path is None else "selection"))
 
     def refresh_choices(self) -> None:
-        self.info.update(
-            "Choose saved changes for this topic and version."
-            if self.topic
-            else "Reopen a comparison or restore your saved marks. No network access."
-        )
+        self.info.update("Reopen a comparison or restore your saved marks. No network access.")
         rows = list(self.rows)
-        if self.topic:
-            rows.append(("file", "Use another saved review file…", "reviewed.jsonl"))
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
@@ -276,9 +266,9 @@ class History(Choices):
             if not path.is_dir():
                 self.problem("Choose the reports folder containing game versions.")
                 return
-            self.root = self.app.session.reports = path
+            self.root = path
             self.search.value = ""
-            self.status.update("")
+            self.status.show(plain_text(f"Browsing {path}"))
             self.scan()
 
     def choose(self, key: str) -> None:
@@ -291,24 +281,9 @@ class History(Choices):
                 ),
                 self.set_root,
             )
-        elif key == "file":
-            self.app.push_screen(
-                LocalPath("Saved review file", "Choose reviewed.jsonl from a previous comparison."),
-                self.use_file,
-            )
         else:
             folder, path = self.files[key]
-            if self.topic:
-                self.use_file(path)
-            else:
-                self.run_worker(self.open_review(folder, path), exclusive=True)
-
-    def use_file(self, path: Path | None) -> None:
-        if path is not None:
-            if not path.is_file():
-                self.problem("Choose an existing saved review file.")
-                return
-            self.dismiss(path)
+            self.run_worker(self.open_review(folder, path), exclusive=True)
 
     async def open_review(self, folder: Path, path: Path | None) -> None:
         try:

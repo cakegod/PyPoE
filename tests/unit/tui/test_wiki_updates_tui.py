@@ -642,6 +642,23 @@ def test_download_requires_explicit_confirmation_without_a_game(editor):
     asyncio.run(exercise())
 
 
+def test_browsing_history_does_not_redirect_future_reports(editor, tmp_path):
+    app, calls = editor
+    original = app.session.reports
+    other = tmp_path / "another folder"
+    other.mkdir()
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"history", "enter", "end", "enter")
+            app.screen.query_one("Input").value = str(other)
+            await pilot.press("enter")
+            assert app.screen.root == other
+            assert app.session.reports == original and not calls
+
+    asyncio.run(exercise())
+
+
 def test_history_restores_exact_selection_and_requires_new_comparison(editor, tmp_path):
     from PyPoE.tui.publish import SavedReview
     from PyPoE.tui.review import ReviewScreen

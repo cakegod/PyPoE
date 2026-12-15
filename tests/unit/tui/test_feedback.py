@@ -248,10 +248,10 @@ def test_navigation_keeps_absolute_label_columns(size):
             title = position("Home")
             column = position("Browse")
             await pilot.press(*"wiki tools", "enter")
-            assert position("Wiki tools") == title
+            assert position("Wiki") == title
             assert position("Gems") == column
             await pilot.press("escape", *"settings", "enter", "end", "up", "enter")
-            assert position("Comparison settings") == title
+            assert position("Wiki preferences") == title
             assert position("Gems") == column
             await pilot.press("enter")
             assert position("Configure gems") == title

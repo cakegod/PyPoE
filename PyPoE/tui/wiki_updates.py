@@ -44,7 +44,7 @@ FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
 class WikiUpdates(Choices):
-    heading = "Wiki tools"
+    heading = "Wiki"
     prompt = "Find a workflow or topic"
     help_text = (
         "Compare checks local game data against English PoE2Wiki pages. It saves reports and opens a review, not a wiki edit.\n\n"
@@ -58,7 +58,7 @@ class WikiUpdates(Choices):
         self.section = section
         self.kind = self.choice_kind(section or "wiki")
         self.heading = {
-            "compare": "Comparison settings",
+            "compare": "Wiki preferences",
             "draft": "Save local drafts",
             "advanced": "Modules and tables",
             "modules": "Save Lua module",
@@ -175,7 +175,7 @@ class WikiUpdates(Choices):
             if self.section in {"draft", "compare"}
             else "Compare articles and tools"
             if not self.section and game == 2
-            else "Wiki tools",
+            else "Wiki",
         )
 
     def on_screen_resume(self) -> None:

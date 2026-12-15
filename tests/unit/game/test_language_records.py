@@ -24,7 +24,7 @@ def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_word
         (1, "Japanese", "日本語", "ja-JP", "jp", 0, 1, 0),
     ]
     for length in range(len(raw)):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Truncated|Unterminated"):
             read_languages(raw[:length])
     with pytest.raises(ValueError, match="trailing"):
         read_languages(raw + b"\x00")

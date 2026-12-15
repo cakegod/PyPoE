@@ -167,7 +167,12 @@ def test_every_leaf_has_a_parseable_example():
             for child in parser.children.values():
                 check(child)
             return
-        if parser.prog in {"pypoe wiki login", "pypoe wiki apply", "pypoe release publish"}:
+        if parser.prog in {
+            "pypoe wiki login",
+            "pypoe wiki apply",
+            "pypoe wiki upload-assets",
+            "pypoe release publish",
+        }:
             # Never offer copy-and-paste examples that change credentials or publish edits.
             assert not parser.epilog
             return

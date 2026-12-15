@@ -294,7 +294,7 @@ def _wiki(wiki: CommandParser) -> None:
     assets = actions.add_parser(
         "assets",
         help="Check linked artwork and stage missing client PNGs",
-        epilog='Example: pypoe wiki assets --live --allow-download --output-dir art "Morukoa Vault Key"',
+        epilog='Example:\n  pypoe wiki assets --live --allow-download --output-dir art "Morukoa Vault Key"',
     )
     assets.add_argument(
         "--live", action="store_true", required=True, help="Read file metadata on PoE2Wiki"

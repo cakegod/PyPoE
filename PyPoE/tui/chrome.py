@@ -237,6 +237,10 @@ Screen, ModalScreen, TaskBrowser {
 #status.error { color: $error; }
 #status.success { color: $success; }
 #status.working { color: #c9abff; }
+StatusLine#status.activity {
+    height: 3; max-height: 3; border-left: thick #c9abff; background: $panel;
+    padding: 0 1;
+}
 #warning, #notice { max-height: 2; }
 #status { color: #89bcff; max-height: 3; }
 #status, StatusLine#warning, StatusLine#notice { padding: 0 1 0 2; }

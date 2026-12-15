@@ -318,11 +318,11 @@ class WikiTask(Screen[str | None]):
         self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         yield self.actions
         self.info = Static(id="info", markup=False)
-        yield self.info
         self.custom_folder: Path | None = None
         self.output = self.new_folder() if self.export else session.reports
         self.status = StatusLine(markup=False, id="status")
         yield self.status
+        yield self.info
         self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
         self.keys = KeyBar(id="keys")
@@ -724,6 +724,9 @@ class WikiTask(Screen[str | None]):
         if self.busy or self.app.write_task or not self.is_active:
             return
         self.busy = self.actions.disabled = True
+        # Progress occupies the command slot; keep the settings above it visible.
+        self.actions.remove_option("run")
+        self.actions.highlighted = None
         self.status.display = True
         self.row_actions.update("")
         self.keys.update("Esc Stop  No wiki edits")

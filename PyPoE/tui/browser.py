@@ -21,10 +21,10 @@ from textual.widgets.option_list import Option
 
 from PyPoE.support.names import is_local_label
 from PyPoE.tui import preview_cache, wiki_card
-from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
+from PyPoE.tui.app import Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
-from PyPoE.tui.controls import Confirm
+from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
@@ -192,6 +192,7 @@ class Browser(Screen[None]):
         self.search = Input(
             placeholder="Search by name", id="query", select_on_focus=False, max_length=512
         )
+        self.matches.search_field = self.search
         self.search.border_title = "Search"
         yield self.search
         self.keys = KeyBar(id="keys")
@@ -427,17 +428,6 @@ class Browser(Screen[None]):
         if delta < 0:
             self.matches.action_cursor_up()
         self.select_preview()
-
-    def on_key(self, event: events.Key) -> None:
-        if (
-            self.matches.has_focus
-            and event.is_printable
-            and event.character
-            and event.character != "/"
-        ):
-            self.search.focus()
-            self.search.insert_text_at_cursor(event.character)
-            event.stop()
 
     def action_search(self) -> None:
         self.search.focus()

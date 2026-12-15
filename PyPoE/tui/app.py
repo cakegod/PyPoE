@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal, NamedTuple, Protocol
 
 from textual import events
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
@@ -19,10 +19,11 @@ from textual.widgets.option_list import Option
 from textual.worker import Worker, WorkerCancelled, WorkerFailed
 
 from PyPoE.tui.chrome import POE_THEME, ResourceName
+from PyPoE.tui.controls import Matches, TerminalApp
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.save import SaveNew, SaveSpec
-from PyPoE.tui.task_browser import BrowserState, Matches, TaskBrowser, TaskChoice
+from PyPoE.tui.task_browser import BrowserState, TaskBrowser, TaskChoice
 
 
 class Invocation(Protocol):
@@ -95,7 +96,7 @@ class Readout(ModalScreen[None]):
         yield KeyBar("↑↓ Scroll  Home/End  Esc Back  Ctrl+Q Quit", id="keys")
 
 
-class PreviewApp(App[None]):
+class PreviewApp(TerminalApp):
     """Only explicit submissions run a command; navigation never does."""
 
     heading: str
@@ -108,7 +109,6 @@ class PreviewApp(App[None]):
     max_matches = 1024
     has_source = False
 
-    ENABLE_COMMAND_PALETTE = False
     AUTO_FOCUS = "#query"
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -175,6 +175,7 @@ class PreviewApp(App[None]):
         yield self.diagnostics
         with Horizontal():
             self.matches = Matches(id="matches", markup=False)
+            self.matches.search_field = self.search_box
             yield self.matches
             self.body = Static(self.intro, id="body", markup=False)
             self.replay = Static(id="replay", markup=False)

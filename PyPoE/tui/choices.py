@@ -5,15 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from textual import events
 from textual.app import ComposeResult
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.tui.app import Matches, plain_text
+from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
+from PyPoE.tui.controls import Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 
 if TYPE_CHECKING:
@@ -62,6 +62,8 @@ class Choices(Screen):
     heading = "Choose"
     kind = "wiki"
     prompt = "Type to filter"
+    initial: str | None = None
+    before_search: str | None = None
     help_text = "Type to filter the list. Enter opens the selected row. Esc clears the filter, then goes back."
 
     def compose(self) -> ComposeResult:
@@ -71,12 +73,15 @@ class Choices(Screen):
         yield self.info
         self.actions = Matches(id="actions", markup=False)
         yield self.actions
-        self.search = Input(placeholder=self.prompt, id="query", select_on_focus=False)
+        self.search = Input(
+            placeholder=self.prompt, id="query", select_on_focus=False, max_length=512
+        )
         self.search.display = False
+        self.actions.search_field = self.search
         yield self.search
         self.status = StatusLine(id="status", markup=False)
         yield self.status
-        self.keys = KeyBar("Type to filter  Enter Choose  F1 Help  Esc Back", id="keys")
+        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def matches(self, label: str, aliases: str) -> bool:
@@ -105,19 +110,34 @@ class Choices(Screen):
             for key, label, aliases in rows
             if self.matches(label, aliases)
         ]
+        current = self.actions.highlighted_option
+        key = current.id if current else self.initial
+        if self.search.value:
+            self.before_search = self.before_search or key
+            if self.search.has_focus:
+                key = None
+        elif self.before_search:
+            key, self.before_search = self.before_search, None
         self.actions.set_options(options)
-        self.actions.highlighted = 0 if options else None
+        self.actions.restore(key)
         self.actions.border_title = (
-            title if options else "No matches · Esc to clear" if self.search.value else "No entries"
+            title if options else "No matches" if self.search.value else "No entries"
         )
-        if not self.actions.disabled:
-            self.keys.update(
-                "Type to filter  Enter Choose  Esc Back"
-                if options
-                else "Esc Clear search  F1 Help"
-                if self.search.value
-                else "F1 Help  Esc Back"
-            )
+        self.update_keys()
+
+    def on_descendant_focus(self) -> None:
+        self.update_keys()
+
+    def update_keys(self) -> None:
+        if self.actions.disabled:
+            return
+        back = "Esc Clear" if self.search.display else "Esc Back"
+        if not self.actions.option_count:
+            self.keys.update(f"{back}  F1 Help")
+            return
+        move = "↓ Results" if self.search.has_focus else "↑↓ Move"
+        hint = "" if self.search.display else "  Type to filter"
+        self.keys.update(f"{move}  Enter Choose{hint}  {back}  F1 Help")
 
     def refresh_choices(self) -> None:
         raise NotImplementedError
@@ -130,19 +150,9 @@ class Choices(Screen):
             self.search.display = True
             self.search.focus()
 
-    def on_key(self, event: events.Key) -> None:
-        if (
-            self.actions.has_focus
-            and event.is_printable
-            and event.character
-            and event.character not in "/ "
-        ):
-            self.action_search()
-            self.search.insert_text_at_cursor(event.character)
-            event.stop()
-
     def action_browse(self) -> None:
-        self.actions.focus()
+        if self.actions.option_count:
+            self.actions.focus()
 
     def action_back(self) -> None:
         if self.app.write_task:
@@ -154,13 +164,15 @@ class Choices(Screen):
         else:
             self.dismiss()
 
-    def on_input_changed(self) -> None:
-        self.refresh_choices()
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.value == self.search.value:
+            self.refresh_choices()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
-        self.actions.focus()
-        self.actions.action_select()
+        if self.actions.option_count and event.value == self.search.value:
+            self.actions.focus()
+            self.actions.action_select()
 
     def problem(self, message: str) -> None:
         self.status.show(plain_text(message), "error")
@@ -182,11 +194,17 @@ class ActionMenu(Choices):
     """Choose an action without replacing or rebuilding the underlying view."""
 
     def __init__(
-        self, heading: str, rows: list[tuple[str, str, str]], *, kind: str = "action"
+        self,
+        heading: str,
+        rows: list[tuple[str, str, str]],
+        *,
+        kind: str = "action",
+        initial: str | None = None,
     ) -> None:
         super().__init__()
         self.heading, self.kind = heading, kind
         self.rows = rows
+        self.initial = initial
 
     def refresh_choices(self) -> None:
         self.render_choices(self.rows)

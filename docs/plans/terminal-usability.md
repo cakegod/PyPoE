@@ -38,3 +38,9 @@ The original color assertion also failed in a monochrome terminal.
   language as well at 48. A 24-column stress check dropped the build whole.
 - Browse, Help, Language and action menus have one title with the corresponding
   icon. The selected resource, source and key hints still have separate roles.
+- A queued `draft passive` followed immediately by Enter used to lose its
+  space and find nothing. The same key events now open the local passive
+  draft form. A common list handler also routes paste and preserves Space
+  for marking reviews. With no matches, Enter and Down leave the filter
+  editable. Esc restores the starting row. The language picker opens on
+  the active language, and a successful copy import selects the new file.

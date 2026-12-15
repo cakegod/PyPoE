@@ -16,9 +16,10 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
-from PyPoE.tui.app import Matches, plain_text
+from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, semantic_color
+from PyPoE.tui.controls import Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -241,6 +242,7 @@ class ReviewScreen(Screen[None]):
             placeholder="Filter by title or status", id="query", select_on_focus=False
         )
         self.search.display = False
+        self.results.search_field = self.search
         yield self.search
         self.keys = KeyBar(id="keys")
         yield self.keys
@@ -297,15 +299,6 @@ class ReviewScreen(Screen[None]):
                 self.results.focus()
                 event.stop()
                 return
-        if (
-            self.results.has_focus
-            and event.is_printable
-            and event.character
-            and event.character not in "/ "
-        ):
-            self.action_search()
-            self.search.insert_text_at_cursor(event.character)
-            event.stop()
 
     def action_search(self) -> None:
         self.search.display = True

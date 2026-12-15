@@ -13,9 +13,9 @@ from textual.widgets import Input
 from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.app import Matches, plain_text
+from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirm
+from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI

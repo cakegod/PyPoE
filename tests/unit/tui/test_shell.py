@@ -608,3 +608,60 @@ def test_delayed_card_only_prompts_for_the_open_details(ui, leave):
             assert view.body.display and not view.picture.display
 
     asyncio.run(exercise())
+
+
+def test_quick_input_and_paste_filter_before_selecting(ui):
+    from textual import events
+
+    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press("down", "enter", "down")
+            menu = app.screen
+            assert isinstance(menu, WikiUpdates)
+            current = menu.actions.highlighted
+            app.post_message(events.Paste("no such topic"))
+            await pilot.pause()
+            assert menu.search.has_focus and menu.search.value == "no such topic"
+            assert "Esc Clear" in str(menu.keys.content) and "Enter" not in str(menu.keys.content)
+            await pilot.press("enter", "down")
+            assert menu.search.has_focus and menu.actions.option_count == 0
+            await pilot.press("escape")
+            assert menu.actions.has_focus and menu.actions.highlighted == current
+            for char in "draft passive":
+                app.post_message(events.Key("space" if char == " " else char, char))
+            app.post_message(events.Key("enter", "\r"))
+            await pilot.pause()
+            form = app.screen
+            assert isinstance(form, WikiTask) and form.topic == "passive" and form.export
+            await pilot.press("escape")
+            assert app.screen is menu and menu.search.value == "draft passive"
+            await pilot.press("escape")
+            assert menu.actions.highlighted == current and not calls
+
+    asyncio.run(exercise())
+
+
+def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui):
+    from PyPoE.tui.choices import ActionMenu
+
+    app, _ = ui
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"settings", "enter", "enter")
+            menu = app.screen
+            assert isinstance(menu, ActionMenu)
+            assert menu.actions.highlighted_option.id == "French"
+            await pilot.press("slash", "g", "e", "r")
+            assert menu.actions.highlighted_option.id == "German"
+            await pilot.press("escape")
+            assert menu.actions.highlighted_option.id == "French"
+            await pilot.press("enter")
+            assert app.session.source.language == "French"
+            assert not app.session.changed_preferences()
+
+    asyncio.run(exercise())

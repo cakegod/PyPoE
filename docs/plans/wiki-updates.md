@@ -6,6 +6,8 @@
 wikitext or Lua, see what would change, and verify the update. Start with one
 real topic. A full client archive is not required.
 
+**Data quality:** see the [pinned client audit](wiki-data-audit.md). The workflow checks below do not certify complete or correct live content.
+
 ## What works today
 
 - [x] **Both games:** select local data in the TUI and use the [CLI exporters](../guides/export.md#search-and-save) for supported items, modifiers, passives, other pages and Lua modules. Support varies by game.

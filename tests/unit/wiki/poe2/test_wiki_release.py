@@ -1162,6 +1162,7 @@ def test_catalog_preview_reports_cumulative_module_progress(wiki, tmp_path, monk
     catalog = make_catalog(wiki, tmp_path)
     for number in range(41):
         catalog.store(str(number))
+    wiki._request = Mock(return_value={"query": {"allpages": [{"title": DATA_ROOT + "partial"}]}})
     progress = Mock()
     monkeypatch.setattr(
         "PyPoE.wiki.poe2.publishing.release.publish_catalog.report_progress", progress
@@ -1172,3 +1173,58 @@ def test_catalog_preview_reports_cumulative_module_progress(wiki, tmp_path, monk
         for event in progress.call_args_list
         if event.args[0] == "Comparing game table modules"
     ] == [(count, 43, "modules") for count in (0, 20, 40, 43)]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {},
+        {"continue": {"apcontinue": "more"}},
+        {"warnings": {"query": "unsupported"}},
+        {"batchcomplete": False},
+        {"query": {}},
+        {"query": {"allpages": [{"title": DATA_ROOT + "existing"}]}},
+    ],
+)
+def test_first_catalog_fast_path_requires_explicit_empty_prefix(wiki, tmp_path, extra):
+    catalog = make_catalog(wiki, tmp_path)
+    for number in range(41):
+        catalog.store(str(number))
+    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    wiki._request = Mock(
+        return_value={
+            "batchcomplete": True,
+            "curtimestamp": "now",
+            "query": {"allpages": []},
+            **extra,
+        }
+    )
+    assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
+    wiki._request.assert_called_once_with(
+        "GET",
+        action="query",
+        list="allpages",
+        apnamespace=828,
+        apprefix="PyPoE/data/",
+        aplimit=1,
+        curtimestamp=1,
+    )
+    groups = [
+        call.args[0]
+        for call in wiki.snapshots.call_args_list
+        if isinstance(call.args[0], list) and call.args[0][0].startswith(DATA_ROOT)
+    ]
+    assert len(groups) == (3 if extra else 0)
+    assert reports(tmp_path)[-1]["counts"]["data"] == {"create": 44}
+    assert not wiki.writes
+
+
+def test_catalog_publication_never_assumes_empty_prefix(wiki, tmp_path):
+    catalog = make_catalog(wiki, tmp_path)
+    for number in range(21):
+        catalog.store(str(number))
+    title = DATA_ROOT + next(iter(catalog.shards))
+    wiki.pages[title] = Snapshot(title, 1, 1, "unexpected", "now", 828, "Scribunto")
+    assert run(tmp_path, "publish", "--topic", "data", "--create") == 1
+    assert not wiki.writes
+    assert reports(tmp_path)[-1]["counts"]["data"]["blocked"] == 1

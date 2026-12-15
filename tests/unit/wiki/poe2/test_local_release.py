@@ -3,6 +3,7 @@
 import json
 from dataclasses import asdict
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -120,8 +121,13 @@ def test_module_export_matches_offline_preview(
 
 
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
-    tables, drafts, preview, tmp_path, exporter_cli
+    tables, drafts, preview, tmp_path, exporter_cli, monkeypatch
 ):
+    from PyPoE.wiki.poe2.passives import PassiveSkillParser
+
+    monkeypatch.setattr(
+        PassiveSkillParser, "_skill_trees", {"Atlas": {1: SimpleNamespace(connections=[])}}
+    )
     folder = tmp_path / "Data" / "StatDescriptions"
     folder.mkdir(parents=True)
     for name, stat in (

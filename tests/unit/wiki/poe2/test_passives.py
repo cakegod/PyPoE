@@ -33,3 +33,21 @@ def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatc
         "stat3_id": "[[Nearby|nearby]]",
         "stat3_value": 10,
     }
+
+
+def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(monkeypatch):
+    source = object.__new__(PassiveSkillParser)
+    source._skill_trees = {
+        "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
+        "Atlas": {2: SimpleNamespace(connections=[4])},
+    }
+    source._hidden_nodes = {"Hidden"}
+    by_id = {3: {"Id": "Visible"}, 4: {"Id": "Hidden"}}
+    monkeypatch.setattr(source, "_index_for", lambda *_: by_id)
+    for number, expected in ((1, ""), (2, "hidden passive Hidden"), (5, "absent from all")):
+        source.page_issues = []
+        source._connections({"PassiveSkillGraphId": number, "SkillType": 0}, {})
+        if expected:
+            assert expected in source.page_issues[0]
+        else:
+            assert not source.page_issues

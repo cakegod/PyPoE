@@ -234,6 +234,9 @@ def test_pinned_passive_release(client, tmp_path):
     assert "disabled ascendancy" in nodes["AscendancyMarauder1Start"].hold
     assert "hidden passive" in nodes["duelist47"].hold
     assert "No passive icon" in nodes["oracle_solo_commander_mastery_"].hold
+    assert "absent from all" in nodes["dexterity101_"].hold
+    unfinished = nodes["RedCityMultichoiceC"]
+    assert "unfinished" in unfinished.hold and "[DNT" not in unfinished.text
     alternate = nodes["kalguur_keystone_1"]
     assert "1% increased [[Energy Shield]] per 2 Strength" in alternate.text
     assert "vaal_keystone_1" not in nodes

@@ -66,6 +66,10 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
                 console(f"Processing passive {passive_id} at {number}")
             self.page_issues = []
             fields = self._infobox(row)
+            for key in ("flavour_text", "reminder_text", "stat_text"):
+                if any(marker in str(fields.get(key, "")) for marker in ("[DNT", "[UNUSED")):
+                    self.page_issues.append(f"Client marks passive {key} as unfinished or unused")
+                    del fields[key]
             if not fields.get("stat_text") and _STRUCTURAL.isdisjoint(fields):
                 self.page_issues.append("No passive description in the client")
             pages.add_template(
@@ -188,7 +192,16 @@ class PassiveSkillParser(BasePassiveSkillParser):
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
         add_tree_links(fields, graph_id, self._skill_trees, by_id)
         if self.page_issues is not None:
-            hidden = self._hidden_nodes.intersection(fields.get("connections", "").split(","))
+            # A DAT record can outlive its tree. An isolated node with no
+            # edges is different from one missing from every client graph.
+            if not any(graph_id in nodes for nodes in self._skill_trees.values()):
+                self.page_issues.append("Passive is absent from all available client graphs")
+            hidden = self._hidden_nodes.intersection(
+                target
+                for key, links in fields.items()
+                if key.endswith("_connections")
+                for target in links.split(",")
+            )
             if hidden:
                 self.page_issues.append("Linked to hidden passive " + ", ".join(sorted(hidden)))
             genesis = passive["SkillType"] == constants.PASSIVE_SKILL_TYPES.GENESIS

@@ -333,20 +333,14 @@ def run(args: argparse.Namespace) -> int:
                     console("Quick preview: title lookups can miss renamed or duplicate articles.")
                     item_pages = ()
                 else:
-                    sources = [
-                        page
-                        for t in ("gems", "items")
-                        for page in inventory.pages.get(t, ())
-                        if selection is None or selection.includes(t, page.title)
-                    ]
+                    # Cargo can lag behind a move or a changed game ID. Never
+                    # let its classification hide a competitor during preflight.
                     exclude = set()
-                    if mode != "exhaustive":
-                        exclude = item_exclusions(
-                            api, sources, set() if selection else topics, log.metadata
-                        )
-                    if selection:
-                        # These come directly from the live API, even with a warm cache.
-                        exclude.update(row.page_id for row in selection.pending.values())
+                    if mode == "smart":
+                        sources = [
+                            page for t in ("gems", "items") for page in inventory.pages.get(t, ())
+                        ]
+                        exclude = item_exclusions(api, sources, topics, log.metadata)
                     stats: dict[str, int] = {}
                     log.metadata["item_index"] = stats
                     item_pages = import_wiki(

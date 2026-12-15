@@ -81,6 +81,47 @@ def test_section_stats_keep_companion_values_and_respect_ignored_stats():
     assert values == {"min": 7, "max": (15, 20)}
 
 
+def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(monkeypatch):
+    support = stat_set("Support", "")
+    trigger = stat_set("Trigger", "")
+    hidden = stat_set("Unused", "Hidden")
+    static = stat_set("Static", "", [("radius", 1)])
+    parent = Row(StatSet=support, AdditionalStatSets=[], ActiveSkill=None, IsSupport=True)
+    child = Row(
+        ActiveSkill=Row(StatDescription="trigger.csd", DisplayedName="Trigger", Description=""),
+        StatSet=trigger,
+        AdditionalStatSets=[hidden, static],
+        IsSupport=False,
+    )
+
+    def row(number):
+        return Row(
+            GemLevel=number,
+            FloatStats=[],
+            BaseResolvedValues=[],
+            AdditionalStats=[],
+            AdditionalStatsValues=[],
+        )
+
+    index = {trigger: [row(3), row(21), row(1)], hidden: [row(2)]}
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(source, "_index_for", lambda *_: index)
+    monkeypatch.setattr(source, "_additional_properties", lambda *_: [])
+    tf = translations('description\n 1 radius\n 1\n # "Radius {0}"\n')
+    monkeypatch.setattr(source, "tc", {"trigger.csd": tf}, raising=False)
+    evidence = skills.SectionEvidence()
+    source._stat_sections(
+        parent,
+        {"AdditionalGrantedEffects": [child]},
+        tf,
+        [row(1)],
+        "Support",
+        evidence=evidence,
+    )
+    assert evidence.missing == {"Trigger": {2}}
+
+
 def test_quality_renders_restricted_and_unrestricted_text_from_zero():
     tf = translations(
         'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'

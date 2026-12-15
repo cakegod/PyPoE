@@ -72,6 +72,8 @@ def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path):
     cache = gem_cache.AuditCache()
     cache.collect("Metadata/A", "Frost", {"frost"}, "base")
     cache.collect("Metadata/B", "Nova", {"nova", "frost"}, "variant")
+    cache.collect("Metadata/C", "Sun", {"sun"}, "sun")
+    cache.collect("Metadata/D", "Moon", {"moon", "sun"}, None)
     cache.save(tmp_path, "build")
 
     def get(name):
@@ -80,3 +82,5 @@ def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path):
     assert get("Frost") is None
     assert get("Metadata/A") == "base"
     assert get("Nova") == get("Metadata/B") == "variant"
+    assert get("Sun") is None and get("Metadata/C") == "sun"
+    assert get("Moon") is None and get("Metadata/D") is None

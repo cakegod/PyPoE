@@ -10,6 +10,7 @@ from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 BUILD = "1.0.0.2.8"
@@ -156,7 +157,7 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
             "Stats": [{"Id": "resistance"}],
             "Stat1Min": 2,
             "RandomMin": 0,
-            "RandomMax": 0,
+            "RandomMax": 1,
             "Stat1Max": 2,
             "PassiveType": [],
         },
@@ -165,6 +166,8 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     regular = files["passive_skill_Red.txt"]
     alternate = files["passive_skill_abyss.txt"]
     assert "8 water" in regular and "2 resistance" in alternate
+    stats = ArticleTemplate.read(alternate, "Passive skill").fields
+    assert (stats["random_stats_min"], stats["random_stats_max"]) == ("0", "1")
     args = ("passive", "export", "--data-dir", tmp_path, "--patch", BUILD, "--language", "English")
     assert exporter_cli(*args, "--alternate", "--id", "abyss").stdout.strip() == alternate.strip()
     expected = regular.rstrip() + "\nHistory."

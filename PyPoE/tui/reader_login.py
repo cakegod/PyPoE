@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 class ReaderSetup(ModalScreen[bool]):
     app: Shell
     AUTO_FOCUS = "#actions"
-    BINDINGS = [("escape", "back", "Cancel")]
+    BINDINGS = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
     SHORTCUTS = "Tab Next  ↑↓ Move  Enter Choose  Esc Cancel"
     DEFAULT_CSS = """
     ReaderSetup HeaderLine { margin: 0; }
@@ -46,6 +46,10 @@ class ReaderSetup(ModalScreen[bool]):
         self.error = error
         self.busy = False
         self.writing = False
+
+    def action_help(self) -> None:
+        if not self.busy:
+            self.app.action_context_help()
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Wiki account", "reader")

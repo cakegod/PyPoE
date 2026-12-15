@@ -26,6 +26,7 @@ class PageResult:
     candidates: tuple[PageCandidate, ...] = ()
     draft_name: str | None = None
     hold: str = ""
+    cleared: frozenset[str] = frozenset()
 
     def render(self) -> str:
         return self.text.render() if isinstance(self.text, WikiCondition) else self.text
@@ -47,7 +48,8 @@ class ExporterResult(list[PageResult]):
         out_file: str,
         draft_name: str | None = None,
         hold: str = "",
+        cleared: frozenset[str] = frozenset(),
     ) -> None:
         """Use one template to render the page and mark its wiki target, if any."""
         candidates = () if title is None else (PageCandidate(title),)
-        self.append(PageResult(condition, out_file, candidates, draft_name, hold))
+        self.append(PageResult(condition, out_file, candidates, draft_name, hold, cleared))

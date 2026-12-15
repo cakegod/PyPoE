@@ -438,7 +438,7 @@ def _section_findings(
             }
 
 
-def variant_findings(source, arguments, gem, variant, source_text):
+def variant_findings(source, arguments, gem, variant, evidence):
     effect = variant["GrantedEffect"]
     owner = effect["StatSet"]
     primary = (
@@ -479,6 +479,10 @@ def variant_findings(source, arguments, gem, variant, source_text):
 
     def flag(severity: str, check: str, **detail: object) -> None:
         findings.append({"severity": severity, "check": check, **detail})
+
+    if evidence is not None:
+        for key, levels in evidence.missing.items():
+            flag("review", "missing_secondary_levels", owner=key, levels=sorted(levels))
 
     additional = variant["AdditionalGrantedEffects"]
     secondary = [game_id(other) for other in additional if other is not None]
@@ -552,7 +556,7 @@ def variant_findings(source, arguments, gem, variant, source_text):
             arguments,
             owners,
             source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet"),
-            source_text,
+            evidence.text if evidence is not None else {},
             primary=owner,
         )
     )

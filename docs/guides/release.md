@@ -21,21 +21,25 @@ This example uses the default build shown by `pypoe gem`. Add `--patch BUILD`
 for another build. Download missing game files explicitly with
 `pypoe build download --patch BUILD`. Preview reads the live article and
 checks your local cache. It needs no login and makes no edit. The article requires
-a single `{{Item}}` with a clear metadata ID. Supply more quoted titles for
-a batch. Omit `--save-plan` for a diff alone, or choose a new file to save the plan.
+a single `{{Item}}` with a clear metadata ID. Historical, unreleased,
+bot-restricted, unique or gem articles and incomplete drafts stop the batch.
+Supply more quoted titles for a batch. Omit `--save-plan` for a diff alone,
+or choose a new file to save the plan.
 
 Read the proposed changes in the terminal. Lines starting with `-` show the
 current text, lines starting with `+` show its replacement, and unmarked
 lines give context. `edits.json` is a saved plan for PyPoE. Keep it unchanged.
-Repeat `--field NAME` to narrow the mechanical changes and
-include related fields together. Check quality text manually, since the
-numbers may omit an effect. Use the wiki editor for deletions, ambiguous
-articles and changes to prose.
+Repeat `--field NAME` to narrow the mechanical changes. If both damage or
+defence bounds changed, include both `_min` and `_max`. PoE 2 supplies a single
+value per defence, so unequal defence bounds need manual review. Check quality
+text manually, since the numbers may omit an effect. Use the wiki editor for
+deletions, ambiguous articles and changes to prose.
 
 Only after reviewing a plan you created, run `pypoe wiki apply edits.json`.
 This checks the original revisions and content before login, applies the
 saved edits and verifies each save. If someone edited a page, preview it
-again and review the new diff.
+again and review the new diff. Version 1 plans remain readable, but you must
+preview again to publish: older previews did not check for incomplete drafts.
 
 ## Review a release
 
@@ -183,10 +187,11 @@ Choose explicit article topics. A selection containing new pages requires
 cannot include reader installation, table activation or manual Lua drafts.
 For a reviewed run, `direct_lookups` in `report.json` counts article title
 lookups before editing. For gems and items, `item_index.downloads` counts
-additional pages fetched to check identities. The index is checked against
-live revision IDs. If Cargo is unavailable, the duplicate check uses the full
-item index. A cached revision cannot supply a public edit. PyPoE reads each
-marked target directly, then verifies each saved revision.
+pages fetched to check identities. Reviewed previews and publishes check
+the full `Template:Item` index against live revision IDs, even when Cargo
+says a page is unrelated. The first run can fetch many pages; later runs
+reuse unchanged revisions. A cached revision cannot supply a public edit.
+PyPoE reads each marked target directly, then verifies each saved revision.
 
 Without `--reviewed`, the full requested release scope remains eligible.
 

@@ -132,6 +132,11 @@ def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersio
 
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
+    # FileSystem prefers the archive; never pin a different, loose index.
+    if (root / "Content.ggpk").exists() and (root / Index.PATH).exists():
+        raise ValueError(
+            f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
+        )
     manifest = checked_manifest(root, patch)
     digest = sha256(root / Index.PATH)
     if manifest is not None:

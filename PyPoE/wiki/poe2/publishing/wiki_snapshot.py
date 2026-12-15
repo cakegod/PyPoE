@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, page_queries
 from PyPoE.wiki.poe2.titles import NAMESPACES, normalize_title
 
 # Keep redirects to distinguish missing articles from alternative titles.
@@ -49,14 +49,27 @@ def read_snapshot(path: Path) -> Iterator[Snapshot]:
         raise ValueError(f"Damaged wiki snapshot {path}. Retry with a complete copy.") from exc
 
 
-def _query(api: WikiAPI, **values: str | int) -> Iterator[tuple[list[dict], str]]:
-    more = {}
-    while True:
-        response = api._request("GET", action="query", curtimestamp=1, **values, **more)
-        yield response.get("query", {}).get("pages", []), response["curtimestamp"]
-        more = response.get("continue", {})
-        if not more:
-            return
+def _cached_page(
+    raw: str, key: int, state: tuple[int, str, str], ns: int, items_only: bool
+) -> Snapshot:
+    revision, title, timestamp = state
+    try:
+        page = Snapshot(**json.loads(raw))
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"Unreadable wiki cache for {title!r}. Use a fresh cache.") from exc
+    if (
+        page.title != title
+        or type(page.page_id) is not int
+        or page.page_id != key
+        or type(page.revision) is not int
+        or page.revision != revision
+        or type(page.namespace) is not int
+        or page.namespace != ns
+        or not isinstance(page.text, str)
+        or (items_only and (page.redirect or page.model != "wikitext"))
+    ):
+        raise ValueError(f"Wiki cache mismatch for {title!r}. Use a fresh cache.")
+    return replace(page, server_time=timestamp)
 
 
 def import_wiki(
@@ -80,7 +93,8 @@ def import_wiki(
             id INTEGER PRIMARY KEY, revision INTEGER, title TEXT, ns INTEGER, data TEXT
         )""")
         for ns in namespaces:
-            current = {}
+            current: dict[int, tuple[int, str, str]] = {}
+            titles: dict[str, int] = {}
             label = "Item pages" if items_only else NAMESPACES[ns] or "Articles"
             # Get revision IDs in the discovery request, not in 50-title reads.
             listing: dict[str, str | int] = (
@@ -94,14 +108,33 @@ def import_wiki(
                 if items_only
                 else {"generator": "allpages", "gapnamespace": ns, "gaplimit": api.list_limit}
             )
-            for rows, timestamp in _query(api, prop="info", **listing):
-                for row in rows:
-                    if exclude and row.get("pageid") in exclude:
-                        continue
+            for query, timestamp in page_queries(api, prop="info", **listing):
+                for row in query["pages"]:
+                    key, title, revision = row.get("pageid"), row.get("title"), row.get("lastrevid")
+                    if (
+                        type(key) is not int
+                        or key <= 0
+                        or type(revision) is not int
+                        or revision <= 0
+                        or not isinstance(title, str)
+                        or not title.strip()
+                        or type(row.get("ns")) is not int
+                        or row["ns"] != ns
+                        or row.get("missing")
+                        or row.get("invalid")
+                        or (items_only and row.get("redirect"))
+                    ):
+                        raise ValueError("Incomplete wiki page index. Run again.")
+                    if key in current or titles.setdefault(normalize_title(title)[0], key) != key:
+                        raise ValueError(f"Duplicate wiki page in index: {title!r}. Run again.")
                     # Immutable data pages are verified separately by the catalog publisher.
-                    if "pageid" in row and not row["title"].startswith("Module:PyPoE/data/"):
-                        current[row["pageid"]] = row["lastrevid"], row["title"], timestamp
+                    if (not exclude or key not in exclude) and not title.startswith(
+                        "Module:PyPoE/data/"
+                    ):
+                        current[key] = revision, title, timestamp
                 report_progress("Indexing " + label, len(current), unit="pages")
+            if items_only and not titles:
+                raise ValueError("Empty wiki item index. Run again.")
             if not current:
                 if stats is not None:
                     stats.update(candidates=0, cached=0, downloads=0)
@@ -122,15 +155,13 @@ def import_wiki(
                 ).fetchone()
             ):
                 for key in pending:
-                    revision, title, timestamp = current[key]
+                    revision, title, _ = current[key]
                     result = db.execute(
                         "SELECT data FROM seed WHERE id=? AND revision=? AND title=? AND ns=?",
                         (key, revision, title, ns),
                     ).fetchone()
                     if result:
-                        page = Snapshot(**json.loads(result[0]))
-                        if not (items_only and page.redirect):
-                            seeded[key] = replace(page, server_time=timestamp)
+                        seeded[key] = _cached_page(result[0], key, current[key], ns, items_only)
                 pending = [key for key in pending if key not in seeded]
             if stats is not None:
                 stats.update(
@@ -145,44 +176,58 @@ def import_wiki(
             for offset in range(0, len(pending), api.title_limit):
                 report_progress("Fetching " + label, offset, len(pending), "pages", detail=detail)
                 group = pending[offset : offset + api.title_limit]
-                seen = set()
-                for rows, timestamp in _query(
+                seen: dict[int, Snapshot] = {}
+                for query, timestamp in page_queries(
                     api,
                     pageids="|".join(map(str, group)),
                     prop="info|revisions",
                     rvprop="ids|content|contentmodel|timestamp",
                     rvslots="main",
                 ):
-                    for row in rows:
+                    for row in query["pages"]:
+                        key = row.get("pageid")
+                        if type(key) is not int or key not in group or row.get("missing"):
+                            raise ValueError("Unexpected page in wiki import. Run again.")
+                        revision, title, _ = current[key]
+                        if (
+                            row.get("ns") != ns
+                            or row.get("title") != title
+                            or row.get("lastrevid", revision) != revision
+                            or (items_only and row.get("redirect"))
+                        ):
+                            raise ValueError(f"{title} changed during the import. Run again.")
+                        # Large batches can repeat info-only rows during continuation.
                         if not row.get("revisions"):
                             continue
                         page = Snapshot.from_page(row, timestamp)
-                        seen.add(page.page_id)
-                        if (
-                            page.namespace != ns
-                            or page.title != current[page.page_id][1]
-                            or (items_only and page.redirect)
-                        ):
-                            raise ValueError(f"{page.title} moved during the import. Run again.")
-                        db.execute(
-                            "INSERT OR REPLACE INTO wiki VALUES(?,?,?,?,?)",
-                            (
-                                page.page_id,
-                                page.revision,
-                                page.title,
-                                ns,
-                                json.dumps(asdict(page), ensure_ascii=False),
-                            ),
-                        )
-                    db.commit()
-                if set(group) != seen:
+                        if page.revision != revision or not seen.setdefault(
+                            key, page
+                        ).same_revision(page):
+                            raise ValueError(f"{title} changed during the import. Run again.")
+                if missing := set(group) - seen.keys():
                     raise ValueError(
-                        f"Incomplete wiki import for page IDs {sorted(set(group) - seen)}. Run again."
+                        f"Incomplete wiki import for page IDs {sorted(missing)}. Run again."
+                    )
+                with db:
+                    db.executemany(
+                        "INSERT OR REPLACE INTO wiki VALUES(?,?,?,?,?)",
+                        (
+                            (
+                                key,
+                                p.revision,
+                                p.title,
+                                ns,
+                                json.dumps(asdict(p), ensure_ascii=False),
+                            )
+                            for key, p in seen.items()
+                        ),
                     )
             report_progress("Cached " + label, len(current), len(current), "pages", detail=detail)
             for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
                 if key in current and key not in seeded:
-                    yield replace(Snapshot(**json.loads(raw)), server_time=current[key][2])
+                    yield _cached_page(raw, key, current.pop(key), ns, items_only)
+            if current.keys() != seeded.keys():
+                raise ValueError("Incomplete wiki cache. Run again.")
             yield from seeded.values()
 
 

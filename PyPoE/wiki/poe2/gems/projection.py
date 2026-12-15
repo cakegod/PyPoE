@@ -1,7 +1,7 @@
 """One pass over the client to build checked gem records and rendered variants."""
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from types import SimpleNamespace
 
@@ -25,6 +25,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     gem_name,
 )
 from PyPoE.wiki.poe2.gems.source import renders_gem_style
+from PyPoE.wiki.poe2.page_results import PageResult
 from PyPoE.wiki.poe2.parser import DataContext
 
 
@@ -49,16 +50,91 @@ class GemBuild:
         }
 
 
+def source_variants(gems: Iterable[DatRecord]) -> dict[str, tuple[DatRecord, DatRecord]]:
+    """Key selectable source rows by variant, never by display name or granted effect."""
+    variants: dict[str, tuple[DatRecord, DatRecord]] = {}
+    for gem in gems:
+        for variant in gem["GemEffects"]:
+            if variant is None or variant["GrantedEffect"] is None:
+                raise ValueError("Unresolved gem variant or granted effect")
+            if "[DNT" in variant["Name"] or not renders_gem_style(gem, variant):
+                continue
+            key = game_id(variant)
+            if key in variants:
+                raise ValueError(f"Ambiguous source variant {key}")
+            variants[key] = (gem, variant)
+    return variants
+
+
+def check_gem_page(
+    source, base: DatRecord, variants, page: PageResult, section_sources
+) -> tuple[Record, str]:
+    """Validate a single rendered infobox for both bulk and selected exports."""
+    from PyPoE.wiki.poe2.items import ItemWikiCondition
+
+    metadata, cls, name = game_id(base), game_id(base["ItemClass"]), base["Name"]
+    if not isinstance(page.text, ItemWikiCondition):
+        raise ValueError("Expected an Item infobox")
+    packed = page.text.data
+    text = page.render()
+    rendered_text = text.rstrip()
+    arguments = article_fields(text)
+    if arguments.get("gem_format") != str(GEM_FORMAT):
+        raise ValueError("Expected the compact gem format")
+    if not arguments.get("name"):
+        raise ValueError(f"Missing gem name for {metadata}")
+    effect = arguments.get("skill_id")
+    identity = arguments.get("metadata_id") or arguments.get("base_item_id")
+    findings: list[dict[str, object]] = []
+    if page.hold:
+        findings.append({"severity": "review", "check": "draft_hold", "message": page.hold})
+    if changed := missing_fields(packed, arguments):
+        findings.append({"severity": "error", "check": "wikitext_round_trip", "fields": changed})
+    if identity != metadata or arguments.get("class_id") != cls:
+        findings.append({"severity": "error", "check": "wrong_identity", "actual": identity})
+    variant_id = None
+    internal = None
+    decoded = None
+    if cls in GEM_CLASSES:
+        if effect is None:
+            raise ValueError("Missing skill_id")
+        variant_id = arguments.get("gem_effect_id")
+        if not variant_id or variant_id not in variants:
+            raise ValueError(f"Unknown gem variant {variant_id!r} for {metadata}")
+        gem, variant = variants[variant_id]
+        if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != gem_name(
+            variant["Name"] or name
+        ):
+            raise ValueError(f"Wrong granted effect or name for {variant_id}")
+        internal = internal_reason(variant)
+        decoded = decode_gem(arguments)
+        findings.extend(
+            variant_findings(source, decoded, gem, variant, section_sources.get(variant_id))
+        )
+    record: Record = {
+        "name": arguments["name"],
+        "id": metadata,
+        "effect": effect,
+        "variant": variant_id,
+        "fields": (projection_fields(arguments) if decoded is None else decoded_fields(decoded)),
+        "game_class": cls,
+        "findings": findings,
+    }
+    if internal:
+        record["internal_reason"] = internal
+    return record, rendered_text
+
+
 def project_gems(
     context: DataContext,
     *,
     debug: bool = False,
     quiet: bool = True,
     progress: Callable[[str], None] | None = None,
-    on_export: Callable[[str, str, set[str], str], None] | None = None,
+    on_export: Callable[[str, str, set[str], str | None], None] | None = None,
 ) -> GemBuild:
     """Pass optional observers for progress and the disposable command cache."""
-    from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
+    from PyPoE.wiki.poe2.items import ItemsParser
 
     args = SimpleNamespace(
         debug=debug,
@@ -93,93 +169,40 @@ def project_gems(
         try:
             if gems and cls not in GEM_CLASSES:
                 raise ValueError(f"Unsupported SkillGems item class {cls!r}")
-            variants: dict[str, tuple[DatRecord, DatRecord]] = {}
-            for gem in gems:
-                for variant in gem["GemEffects"]:
-                    if variant is None or variant["GrantedEffect"] is None:
-                        raise ValueError("Unresolved gem variant or granted effect")
-                    if "[DNT" in variant["Name"] or not renders_gem_style(gem, variant):
-                        continue
-                    key = game_id(variant)
-                    if key in variants:
-                        raise ValueError(f"Ambiguous source variant {key}")
-                    variants[key] = (gem, variant)
+            variants = source_variants(gems)
             # Scope source evidence to this base. Different variants can have
             # the same granted effect or use different subsets of its stats.
             args.section_sources = {}
             pages = command.build(source, args, [base])
             rendered = []
+            cacheable = True
             if not pages:
                 raise ValueError("No generated infobox")
             seen = set()
             for page in pages:
-                if not isinstance(page.text, ItemWikiCondition):
-                    raise ValueError("Expected an Item infobox")
-                packed = page.text.data
-                text = page.render()
-                rendered_text = text.rstrip()
-                rendered.append(rendered_text)
-                arguments = article_fields(text)
-                if arguments.get("gem_format") != str(GEM_FORMAT):
-                    raise ValueError("Expected the compact gem format")
-                effect = arguments.get("skill_id")
-                identity = arguments.get("metadata_id") or arguments.get("base_item_id")
-                findings: list[dict[str, object]] = []
-                if changed := missing_fields(packed, arguments):
-                    findings.append(
-                        {"severity": "error", "check": "wikitext_round_trip", "fields": changed}
-                    )
-                if identity != metadata or arguments.get("class_id") != cls:
-                    findings.append(
-                        {"severity": "error", "check": "wrong_identity", "actual": identity}
-                    )
-                variant_id = None
-                internal = None
-                decoded = None
-                if cls in GEM_CLASSES:
-                    if effect is None:
-                        raise ValueError("Missing skill_id")
-                    variant_id = arguments["gem_effect_id"]
-                    gem, variant = variants[variant_id]
-                    if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != gem_name(
-                        variant["Name"] or name
-                    ):
-                        raise ValueError(f"Wrong granted effect or name for {variant_id}")
+                record, rendered_text = check_gem_page(
+                    source, base, variants, page, args.section_sources
+                )
+                variant_id = record["variant"]
+                if variant_id is not None:
                     seen.add(variant_id)
-                    internal = internal_reason(variant)
-                    decoded = decode_gem(arguments)
-                    findings.extend(
-                        variant_findings(
-                            source, decoded, gem, variant, args.section_sources.get(variant_id, {})
-                        )
-                    )
+                if record["findings"] or record.get("internal_reason"):
+                    cacheable = False
+                rendered.append(rendered_text)
                 identity_key = (metadata, variant_id)
                 if identity_key in text_by_variant:
                     raise ValueError(f"Duplicate export {identity_key}")
                 text_by_variant[identity_key] = rendered_text
-                record: Record = {
-                    "name": arguments["name"],
-                    "id": metadata,
-                    "effect": effect,
-                    "variant": variant_id,
-                    "fields": (
-                        projection_fields(arguments) if decoded is None else decoded_fields(decoded)
-                    ),
-                    "game_class": cls,
-                    "findings": findings,
-                }
-                if internal:
-                    record["internal_reason"] = internal
                 records.append(record)
+            if missing := variants.keys() - seen:
+                raise ValueError(f"Missing variants: {sorted(missing)}")
             if on_export is not None:
                 # Only a selectable variant can shadow another base name in the export cache.
                 names = {name.casefold(), gem_name(name).casefold()}
                 names.update(
                     gem_name(v["Name"]).casefold() for _, v in variants.values() if v["Name"]
                 )
-                on_export(metadata, name, names, "\n\n".join(rendered))
-            if missing := variants.keys() - seen:
-                raise ValueError(f"Missing variants: {sorted(missing)}")
+                on_export(metadata, name, names, "\n\n".join(rendered) if cacheable else None)
         except Exception as exc:
             records.append(
                 {

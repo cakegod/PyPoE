@@ -352,3 +352,32 @@ def test_reviewed_read_and_edit_share_one_verified_account(monkeypatch, account)
     for sent in request.call_args_list[3:]:
         assert sent.kwargs["params"]["assertuser"] == "Wiki Bot"
         assert sent.kwargs["params"]["assert"] == "user"
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        page("A", 2),
+        {"title": "A", "ns": 0, "missing": True},
+        {"title": "A", "invalid": True},
+        page("A", 1)
+        | {
+            "revisions": [
+                {"revid": 11, "slots": {"main": {"contentmodel": "wikitext", "content": "changed"}}}
+            ]
+        },
+    ],
+)
+def test_continuation_cannot_replace_a_current_revision(monkeypatch, other):
+    api = WikiAPI()
+    answers = [
+        {
+            "curtimestamp": "first",
+            "query": {"pages": [page("A", 1)]},
+            "continue": {"rvcontinue": "next"},
+        },
+        {"curtimestamp": "second", "query": {"pages": [other]}},
+    ]
+    monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
+    with pytest.raises(ValueError, match="Contradictory"):
+        api.snapshots(["A"])

@@ -501,3 +501,31 @@ def test_document_pins_end_through_reflow_until_manual_scroll():
             assert "First" in screen_text(app) and "Last" not in screen_text(app)
 
     asyncio.run(exercise())
+
+
+def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
+    from PyPoE.tui import manage
+    from PyPoE.tui.review import Pages
+
+    monkeypatch.setattr(manage, "cached_roots", lambda **_: ())
+
+    async def exercise():
+        session = Session(tmp_path / "empty.conf", offline=True)
+        session.warning = "No game data found. Open Game data to add a folder or download a build."
+        app = Shell(session=session)
+        async with app.run_test(size=(34, 10)) as pilot:
+            for name in ("game", "settings"):
+                await pilot.press(*name, "enter")
+                menu = app.screen
+                assert isinstance(menu, Manage)
+                if name == "game":
+                    assert "Add game or build folder" in screen_text(app)
+                await pilot.press("down")
+                selected = menu.actions.highlighted_option
+                await pilot.press("f1")
+                assert isinstance(app.screen, Pages)
+                await pilot.press("escape")
+                assert app.screen is menu and menu.actions.highlighted_option is selected
+                await pilot.press("escape")
+
+    asyncio.run(exercise())

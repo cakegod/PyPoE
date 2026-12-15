@@ -189,8 +189,18 @@ def compare_wiki(
             )
         else:
             ready.append(source)
-    delta, absent = log.baseline.compare(ready)
+    delta, absent = log.baseline.compare(ready, topics)
     log.metadata["client_delta"] = delta
+    unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
+    if selection is None:
+        for topic in sorted(unavailable):
+            count = delta[topic]["not_compared"]
+            log.note(
+                topic,
+                "review",
+                topic,
+                f"No usable client data: {count:,} previous records not compared",
+            )
     for topic, record in absent:
         if selection is None and not log.counts[topic]["error"]:
             log.note(
@@ -225,6 +235,30 @@ def compare_wiki(
     if item_pages is not None or selection:
         log.metadata["direct_lookups"] = len(titles)
     direct = api.snapshots(titles) if titles else {}
+    if selection and item_pages is not None:
+        # Keep the direct reads as edit bases. A contradictory second read must
+        # not silently displace a competing identity by title or by page ID.
+        if direct.keys() != titles.keys():
+            raise ValueError("Incomplete reviewed wiki lookup. Preview again.")
+        by_id = {page.page_id: page for page in pages.values() if page}
+        for title, page in direct.items():
+            previous = pages.get(title)
+            if previous and (not page or not previous.same_revision(page)):
+                raise ValueError(f"{title} changed during preflight. Preview again.")
+            if (
+                page
+                and not page.missing
+                and previous is None
+                and title in selection.pending
+                and selection.pending[title].topic in {"items", "gems"}
+            ):
+                raise ValueError(f"{title} is missing from the item index. Preview again.")
+            if (
+                page
+                and not page.missing
+                and not by_id.setdefault(page.page_id, page).same_revision(page)
+            ):
+                raise ValueError(f"Conflicting page ID for {title}. Preview again.")
     pages.update(direct)
     if selection:
         # A proposed creation can come back with normalized casing or spaces.
@@ -299,7 +333,7 @@ def compare_wiki(
                     topic = "items"
                 elif re.search(r"\{\{\s*MonsterBox\s*[|}]", page.text, re.I):
                     topic = "monsters"
-            if topic and (topic in topics or topic == "monsters"):
+            if topic and topic not in unavailable and (topic in topics or topic == "monsters"):
                 log.note(
                     topic,
                     "unmatched",

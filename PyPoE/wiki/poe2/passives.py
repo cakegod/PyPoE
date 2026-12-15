@@ -8,9 +8,18 @@ from typing import ClassVar
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.passive_graph_poe2 import PSGFile
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
+from PyPoE.wiki.columns import (
+    Column,
+    ColumnMap,
+    add_stat_ranges,
+    name_of,
+    positive,
+    present,
+    project,
+)
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2.numeric import validate_range
 from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
 
@@ -270,12 +279,19 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
         Column("Name", "name", when=bool),
         _FLAVOUR,
         Column("AlternateTreeVersion", "alternate_tree", lambda v: v["ConquerorType"], when=bool),
-        Column("RandomMin", "random_stats_min", when=positive),
-        Column("RandomMax", "random_stats_max", when=positive),
+        Column("RandomMin", "random_stats_min", when=present),
+        Column("RandomMax", "random_stats_max", when=present),
     )
 
     def _infobox(self, passive) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
+        if self.page_issues is not None:
+            try:
+                if "random_stats_min" not in fields:
+                    raise ValueError("Incomplete random_stats range")
+                validate_range({k: str(v) for k, v in fields.items()}, "random_stats")
+            except ValueError as exc:
+                self.page_issues.append(str(exc))
         for size in passive["PassiveType"]:
             if size == constants.PASSIVE_SKILL_SIZES.KEYSTONE:
                 fields["is_keystone"] = True

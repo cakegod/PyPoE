@@ -173,6 +173,7 @@ class Browser(Screen[None]):
         self.last_selection = 0.0
         self.flush = asyncio.Event()
         self.ready = False
+        self.preview_failed = False
         self.loaded = False
         self.submitted = False
         self.count_label = ""
@@ -435,6 +436,7 @@ class Browser(Screen[None]):
         self.show_local()
         self.current = None
         self.ready = False
+        self.preview_failed = False
         self.table = None
         self.draft = self.diagnostics = ""
         if clear:
@@ -565,6 +567,7 @@ class Browser(Screen[None]):
             self.auto_card()
 
     def _preview_error(self, exc: Exception) -> None:
+        self.preview_failed = True
         reason = plain_text(str(exc).strip() or "Read timed out.")
         self.details.remove_class("wiki-card")
         self.status.show("Preview failed\n" + " ".join(reason.split())[:78], "error")
@@ -593,9 +596,13 @@ class Browser(Screen[None]):
         if not self.is_active or (self.filtered and not self.details.has_focus):
             return
         rows = []
+        if self.preview_failed:
+            rows.append(("preview", "Retry preview", "refresh"))
         if self.ready:
             label = (
-                "Save local draft…"
+                "Save full table…"
+                if self.table and self.table.sample_total
+                else "Save local draft…"
                 if self.picture is not None and self.picture.display
                 else "Save as…"
             )
@@ -622,6 +629,7 @@ class Browser(Screen[None]):
     def choose_action(self, action: str | None) -> None:
         if action and self.is_active:
             handlers = {
+                "preview": self.retry_preview,
                 "retry": self.retry,
                 "save": self.action_save_new,
                 "draft": self.action_draft,
@@ -631,6 +639,14 @@ class Browser(Screen[None]):
                 "info": self.action_diagnostics,
             }
             handlers[action]()
+
+    def retry_preview(self) -> None:
+        if not self.preview_failed or self.app.session.source != self.source:
+            return
+        if self.app.gems:
+            self.app.gems.invalidate()
+        self.reset_preview()
+        self.open_preview()
 
     def retry(self) -> None:
         self.remember()
@@ -810,7 +826,11 @@ class Browser(Screen[None]):
             self.status.show(f"No rows · {name}", "warning")
             self.body.update("\n".join(table.columns))
             return
-        self.status.show(f"Row {self.row + 1} of {len(table.rows)} · {name}")
+        if table.sample_total:
+            label = f"Sample {self.row + 1}/{len(table.rows)} · {table.sample_total:,} total"
+        else:
+            label = f"Row {self.row + 1} of {len(table.rows)}"
+        self.status.show(f"{label} · {name}")
         text = table.row_text(self.row)
         self.body.update(
             text if text is not None else "Row exceeds 64 KiB. See Source and commands."
@@ -860,7 +880,9 @@ class Browser(Screen[None]):
         spec = SaveSpec(
             RESOURCES[kind],
             plain_text(f"{name}\n{info}"),
-            "Export all rows again."
+            "Export all rows, not just the sample."
+            if self.table and self.table.sample_total
+            else "Export all rows again."
             if kind == "table"
             else "Export the complete wiki draft again.",
             ".json" if kind == "table" else "",

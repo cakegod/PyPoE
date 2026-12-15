@@ -16,7 +16,7 @@ from typing import NamedTuple
 from PyPoE import DIR, __version__
 from PyPoE.cli.gem_cache import _stamp, fingerprint
 from PyPoE.tui import preview_cache
-from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result, run_cli
+from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
 from PyPoE.tui.session import Source
 
 
@@ -50,28 +50,23 @@ def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
     return Result(0, ("\n".join(names) + "\n").encode(), b""), aliases
 
 
-def _table_preview(context, name: str) -> str:
+def _table_preview(context, name: str, game: int = 2) -> str:
     from PyPoE.cli.commands.tables import table_language
     from PyPoE.game.formats.identity import Language
-    from PyPoE.table_export.json import JsonOptions, write_tables
+    from PyPoE.game.schemas import load
+    from PyPoE.table_export.json import preview_table
     from PyPoE.table_export.plan import ExportPlan, iter_dat_files
 
     root = Path(context.base_path)
-    language = Language(table_language(root, 2, context.language))
-    plan = ExportPlan.select(context.specification, [name], language)
+    language = Language(table_language(root, game, context.language))
+    plan = ExportPlan.select(context.specification if game == 2 else load(), [name], language)
     # Wiki rows contain dereferenced records, not the raw IDs the table view
     # requires. Share the sparse filesystem and layout, never the resolved rows.
-    tables = iter_dat_files(plan, root, file_system=context.file_system)
-    output = io.BytesIO()
-
-    def write(chunk: str) -> None:
-        encoded = chunk.encode()
-        if output.tell() + len(encoded) >= LIMIT:
-            raise ValueError("Over 64 KiB. No partial rows shown. See Technical details.")
-        output.write(encoded)
-
-    write_tables(write, tables, JsonOptions(compact=True))
-    return output.getvalue().decode() + "\n"
+    (table,) = iter_dat_files(plan, root, file_system=context.file_system)
+    try:
+        return preview_table(table, limit=LIMIT - 1) + "\n"
+    finally:
+        table.reader.table_data.clear()
 
 
 def _serve() -> None:
@@ -98,7 +93,7 @@ def _serve() -> None:
                 self.rr[table_name].ensure_readonly_relation_index(column)
             return super()._index_for(table_name, column)
 
-    root, language, build = sys.argv[1:]
+    root, language, build, game = sys.argv[1:]
     patch = PatchVersion(build) if build else None
     context = DataContext(root, Language(language), patch)
     output = sys.stdout
@@ -117,10 +112,10 @@ def _serve() -> None:
                 sources[kind] = UniquesParser(None)
             args = argparse.Namespace(name=[name], format="template", game=2, exclude_gems=False)
             return preview_pages(sources[kind].all(args), args), ""
+        if root and kind == "table" and name:
+            return _table_preview(context, name, int(game)), ""
         if not root or not patch:
             raise ValueError("Choose a known local build first.")
-        if kind == "table" and name:
-            return _table_preview(context, name), ""
         if kind not in ("gem", "item"):
             raise ValueError("Invalid preview request")
         if operation == "names":
@@ -250,6 +245,7 @@ class GemReader:
                 str(source.root or ""),
                 source.language,
                 source.build or "",
+                str(source.game),
                 env={key: os.environ[key] for key in _RUNTIME_PATHS if key in os.environ},
                 cwd=Path(__file__).resolve().parents[2],
                 stdin=asyncio.subprocess.PIPE,
@@ -308,7 +304,7 @@ class GemReader:
             else:
                 return None
             return (
-                json.dumps(["local-v3", __version__, version, identity, request])
+                json.dumps(["local-v4", __version__, version, identity, request])
                 if version
                 else None
             )
@@ -401,8 +397,6 @@ class GemReader:
                 if unique_names:
                     self.aliases = aliases
                 icon = None
-            elif kind == "table" and (source.game != 2 or not source.build):
-                result, icon = await run_cli(source.export(kind, name)), None
             else:
                 result, icon = await self._serial(source, request, generation)
         except asyncio.CancelledError:

@@ -52,29 +52,101 @@ class Snapshot:
     def missing(self) -> bool:
         return self.page_id == 0
 
+    def same_revision(self, other: "Snapshot") -> bool:
+        """A later read may have a different server time, not different content."""
+        return (
+            self.title == other.title
+            and self.page_id == other.page_id
+            and self.revision == other.revision
+            and self.namespace == other.namespace
+            and self.model == other.model
+            and self.text == other.text
+            and self.redirect == other.redirect
+        )
+
     @classmethod
     def from_page(cls, page: dict, timestamp: str) -> "Snapshot":
-        title = page["title"]
+        title, ns = page.get("title"), page.get("ns")
+        if not isinstance(title, str) or not title.strip() or type(ns) is not int:
+            raise ValueError("Invalid wiki page identity")
         if page.get("missing"):
-            return cls(title, 0, 0, "", timestamp, page["ns"], page.get("contentmodel", "wikitext"))
-        revisions = page.get("revisions", [])
-        if len(revisions) != 1:
-            raise ValueError(f"Could not read the current revision of {title!r}")
-        revision = revisions[0]
-        slot = revision["slots"]["main"]
-        if not isinstance(slot.get("content"), str):
-            raise ValueError(f"Could not read the content of {title!r}")
+            if page.get("revisions") or page.get("pageid"):
+                raise ValueError(f"Contradictory wiki response for {title!r}")
+            return cls(title, 0, 0, "", timestamp, ns, page.get("contentmodel", "wikitext"))
+        try:
+            [revision] = page["revisions"]
+            slot = revision["slots"]["main"]
+            pid, rev, model, text = (
+                page["pageid"],
+                revision["revid"],
+                slot["contentmodel"],
+                slot["content"],
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Could not read the current revision of {title!r}") from exc
+        if (
+            type(pid) is not int
+            or pid <= 0
+            or type(rev) is not int
+            or rev <= 0
+            or page.get("lastrevid", rev) != rev
+            or not isinstance(text, str)
+            or not isinstance(model, str)
+            or not model
+            or page.get("contentmodel", model) != model
+        ):
+            raise ValueError(f"Invalid current revision of {title!r}")
         return cls(
             title,
-            page["pageid"],
-            revision["revid"],
-            slot["content"],
+            pid,
+            rev,
+            text,
             timestamp,
-            page["ns"],
-            slot["contentmodel"],
+            ns,
+            model,
             bool(page.get("redirect")),
             revision.get("timestamp", ""),
         )
+
+
+def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, str]]:
+    """Page and index reads must not turn a truncated response into an absence."""
+    more: dict = {}
+    seen = set()
+    while True:
+        response = api._request("GET", action="query", curtimestamp=1, **values, **more)
+        query, timestamp = response.get("query"), response.get("curtimestamp")
+        # A namespace with no pages can legitimately omit the generator result.
+        if (
+            query is None
+            and values.get("generator") == "allpages"
+            and response.get("batchcomplete")
+        ):
+            query = {"pages": []}
+        if (
+            response.get("warnings")
+            or not isinstance(timestamp, str)
+            or not timestamp
+            or not isinstance(query, dict)
+            or not isinstance(query.get("pages"), list)
+            or not all(isinstance(row, dict) for row in query["pages"])
+        ):
+            raise ValueError("Incomplete wiki page response. Run again.")
+        yield query, timestamp
+        if "continue" not in response:
+            return
+        more = response["continue"]
+        if (
+            not isinstance(more, dict)
+            or not more
+            or not all(k.endswith("continue") for k in more)
+            or not all(isinstance(v, str) or type(v) is int for v in more.values())
+        ):
+            raise ValueError("Invalid wiki continuation. Run again.")
+        token = tuple(sorted(more.items()))
+        if token in seen:
+            raise ValueError("Wiki pagination did not advance. Run again.")
+        seen.add(token)
 
 
 class WikiAPI:
@@ -156,30 +228,37 @@ class WikiAPI:
             invalid = set()
             normal = {}
             redirects = {}
-            more = {}
-            while True:
-                result = self._request(
-                    "GET",
-                    action="query",
-                    titles=titles_encoded,
-                    redirects=1,
-                    prop="revisions",
-                    rvprop="ids|content|contentmodel|timestamp",
-                    rvslots="main",
-                    curtimestamp=1,
-                    **more,
-                )
-                query = result["query"]
-                for row in query.get("pages", []):
+            for query, timestamp in page_queries(
+                self,
+                titles=titles_encoded,
+                redirects=1,
+                prop="revisions",
+                rvprop="ids|content|contentmodel|timestamp",
+                rvslots="main",
+            ):
+                for row in query["pages"]:
+                    title = row.get("title")
+                    if not isinstance(title, str) or not title:
+                        raise ValueError("Invalid wiki response title")
                     if row.get("invalid"):
-                        invalid.add(row["title"])
+                        if title in pages:
+                            raise ValueError(f"Contradictory wiki response for {title!r}")
+                        invalid.add(title)
                     elif row.get("missing") or row.get("revisions"):
-                        pages[row["title"]] = Snapshot.from_page(row, result["curtimestamp"])
-                normal.update((p["from"], p["to"]) for p in query.get("normalized", []))
-                redirects.update((p["from"], p["to"]) for p in query.get("redirects", []))
-                more = result.get("continue", {})
-                if not more:
-                    break
+                        page = Snapshot.from_page(row, timestamp)
+                        if title in invalid or not pages.setdefault(title, page).same_revision(
+                            page
+                        ):
+                            raise ValueError(f"Contradictory wiki response for {title!r}")
+                for key, mapping in (("normalized", normal), ("redirects", redirects)):
+                    for link in query.get(key, []):
+                        if not isinstance(link, dict) or not all(
+                            isinstance(link.get(k), str) and link[k] for k in ("from", "to")
+                        ):
+                            raise ValueError(f"Invalid wiki {key} entry")
+                        source, target = link["from"], link["to"]
+                        if mapping.setdefault(source, target) != target:
+                            raise ValueError(f"Conflicting wiki target for {source!r}")
             for name in titles_encoded.split("|"):
                 title = normal.get(name, name)
                 seen = set()

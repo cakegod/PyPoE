@@ -147,3 +147,48 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
             assert history.files[history.actions.highlighted_option.id][1].stem == "reviewed-10"
 
     asyncio.run(exercise())
+
+
+def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell):
+    from PyPoE.cli import contract
+    from PyPoE.tui.publish import PublishBatch
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.session import ReaderLogin
+
+    session = shell.session
+    session.offline = False
+    session.reader = ReaderLogin("Test@Bot", "dummy", 500, frozenset({"edit"}))
+    job = contract.release_preview(
+        "mod",
+        patch=BUILD,
+        data_dir=session.source.directory(),
+        state_dir=session.reports,
+        live=True,
+    )
+    folder = comparison(session.reports, job.directory.name, count=12)
+    review = Review.read(folder)
+    screen = ReviewScreen(review, 0, preview=job, marked=set(review.changes))
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(screen)
+            screen.start_selection(publish=True)
+            await pilot.pause()
+            dialog = shell.screen
+            assert isinstance(dialog, PublishBatch)
+            visible = "\n".join(s.text for s in dialog._compositor.render_strips())
+            for expected in ("www.poe2wiki.net", "Test@Bot", BUILD, "12 articles", "Mod 000"):
+                assert expected in visible
+            await pilot.press("pagedown")
+            await pilot.pause()
+            assert dialog.actions.highlighted == 0 and dialog.messages.scroll_y > 0
+            await pilot.press("down")
+            assert dialog.actions.highlighted == 1
+            await pilot.resize_terminal(33, 9)
+            await pilot.press("down", "enter")
+            await pilot.resize_terminal(34, 10)
+            assert dialog.actions.highlighted == 0
+            await pilot.press("enter")
+            assert shell.screen is screen and not list(folder.glob("reviewed*"))
+
+    asyncio.run(exercise())

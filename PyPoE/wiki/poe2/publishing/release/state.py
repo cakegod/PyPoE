@@ -70,11 +70,16 @@ class Baseline:
     def commit(self) -> None:
         self.db.commit()
 
-    def compare(self, sources: Iterable[Projection]) -> tuple[dict, list[tuple[str, Confirmed]]]:
+    def compare(
+        self, sources: Iterable[Projection], topics: set[str]
+    ) -> tuple[dict[str, Counter[str]], list[tuple[str, Confirmed]]]:
         counts: dict[str, Counter[str]] = defaultdict(Counter)
-        present = set()
+        present, held = set(), set()
         for source in sources:
             if source.topic in {"modules", "uniques"}:
+                continue
+            if source.hold:
+                held.add(source.identity)
                 continue
             present.add(source.identity)
             previous = self.records.get(source.identity)
@@ -83,9 +88,17 @@ class Baseline:
             else:
                 status = "same" if previous.fingerprint == _fingerprint(source) else "changed"
             counts[source.topic][status] += 1
+        # Counting the first unseen record must not turn a missing category
+        # into a usable one for the following records.
+        usable = set(counts)
         absent = []
-        for (topic, key), record in self.records.items():
-            if topic in counts and (topic, key) not in present:
+        for identity, record in self.records.items():
+            topic, _ = identity
+            if topic not in topics or identity in present:
+                continue
+            if topic not in usable or identity in held:
+                counts[topic]["not_compared"] += 1
+            else:
                 counts[topic]["unmatched"] += 1
                 absent.append((topic, record))
         return counts, absent

@@ -66,6 +66,7 @@ _ROUTES = {
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
+    "wiki login": "--forget:0",
     "wiki preview": "pages+ --live:0! --patch --field[] --save-plan",
     "wiki apply": "plan --no-input:0",
     "wiki audit": "--output-dir --live:0 --wiki-snapshot --cache-file",
@@ -119,7 +120,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 39
+    assert len(_ROUTES) == 40
     assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
 
 
@@ -220,10 +221,12 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         snapshot="--pages.jsonl.gz",
         create=True,
         reviewed="approved changes.jsonl",
+        reviewed_sha256="b" * 64,
     )
     args = _parser().parse_args(request.argv)
     assert args.snapshot == tmp_path / "--pages.jsonl.gz"
     assert args.reviewed == tmp_path / "approved changes.jsonl"
+    assert args.reviewed_sha256 == "b" * 64
     assert args.data_dir == str(tmp_path / "my client")
     assert args.offline and args.create and not args.live and not args.publish
     assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
@@ -257,6 +260,8 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         {"topic": "publish"},
         {"topic": "data", "reviewed": "plan.jsonl"},
         {"reviewed": "https://example.test/plan.jsonl"},
+        {"reviewed_sha256": "a" * 64},
+        {"reviewed": "approved.jsonl", "reviewed_sha256": "invalid"},
     ],
 )
 def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):

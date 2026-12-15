@@ -142,17 +142,21 @@ class Review:
             results.append(replace(original, status=status, outcome=detail))
         return sorted(results, key=lambda row: row.status == "Published")
 
-    def restore(self, path: Path) -> set[Decision]:
+    def restore(self, path: Path) -> tuple[set[Decision], str]:
         """Restore only byte-identical rows of this comparison, never live authorization."""
+        digest = sha256()
+        hashes = []
         with path.open("rb") as stream:
-            hashes = [sha256(line).digest() for line in stream]
+            for line in stream:
+                digest.update(line)
+                hashes.append(sha256(line).digest())
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
         if not marked or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
             raise ValueError(
                 "Saved review does not match this comparison. Open the full comparison instead."
             )
-        return marked
+        return marked, digest.hexdigest()
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
         """Copy the exact selected rows, preserving preview order across filtered pages."""

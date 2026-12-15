@@ -234,12 +234,14 @@ class Recheck:
     rows: tuple[Decision, ...]
     path: Path | None
 
-    def prepare(self) -> Path:
+    def prepare(self) -> tuple[Path, str]:
         if self.path is None:
-            return self.review.save_selection(self.rows).path
-        if self.review.restore(self.path) != set(self.rows):
+            saved = self.review.save_selection(self.rows)
+            return saved.path, saved.digest
+        marked, digest = self.review.restore(self.path)
+        if marked != set(self.rows):
             raise ValueError("Saved review changed. Open the comparison again.")
-        return self.path
+        return self.path, digest
 
 
 class WikiTask(Screen[None]):
@@ -609,7 +611,7 @@ class WikiTask(Screen[None]):
             stop_progress(self.app.write_task)
 
     def request(
-        self, reviewed: Path | None = None
+        self, reviewed: tuple[Path, str] | None = None
     ) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
         if not source.root or (source.game == 2 and not source.build):
@@ -645,7 +647,7 @@ class WikiTask(Screen[None]):
                 if self.app.session.offline
                 else "Choose Offline copy to download or import saved pages."
             )
-        if self.reviewed and (not reviewed or not reviewed.is_file()):
+        if self.reviewed and (not reviewed or not reviewed[0].is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
         return contract.release_preview(
             self.topic,
@@ -659,7 +661,8 @@ class WikiTask(Screen[None]):
             seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
-            reviewed=reviewed,
+            reviewed=reviewed[0] if reviewed else None,
+            reviewed_sha256=reviewed[1] if reviewed else None,
         )
 
     def action_start(self) -> None:

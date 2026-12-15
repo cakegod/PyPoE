@@ -536,10 +536,21 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki, tmp_path):
         report.save_selection([change])
     assert not list(report.directory.glob("*.part"))
     publish = release_publish(job, reviewed=saved.path, digest=saved.digest, create=False, limit=1)
+    recheck = release_preview(
+        "gem",
+        patch=job.patch,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        reviewed=saved.path,
+        reviewed_sha256=saved.digest,
+        login_reader=True,
+    )
     # This still parses as the same JSON row. The original file fingerprint must win.
     saved.path.write_bytes(b" " + saved.path.read_bytes())
-    assert main_cli(publish.argv) == 1 and not wiki.login.called
-    assert not publish.directory.exists()
+    assert main_cli(recheck.argv) == 1 and not recheck.directory.exists()
+    assert main_cli(publish.argv) == 1 and not publish.directory.exists()
+    assert not wiki.login.called and not wiki.login_reader.called
 
 
 def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_path):

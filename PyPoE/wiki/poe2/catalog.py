@@ -58,6 +58,8 @@ class Catalog:
     shards: dict[str, Path] = field(default_factory=dict)
     failures: set[str] = field(default_factory=set)
     unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict)
+    # Schema gaps are reported separately from broken supported inputs.
+    unsupported: set[str] = field(default_factory=set)
 
     def store(self, body: str) -> str:
         text = "return " + body

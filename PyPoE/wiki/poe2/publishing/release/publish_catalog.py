@@ -142,7 +142,20 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
             log.note("data", "missing", CATALOG, "Use --create for the first catalog.")
             return
         previous = {} if base.missing else read_manifest(base.text)
+        retained = catalog.retained(previous)
         if log.publish:
+            # A preview can still show the partial result. Never stage a catalog
+            # that silently omits a supported table on a first or later release.
+            covered = {name.casefold() for name in retained}
+            missing = sorted(
+                name
+                for name in catalog.failures - catalog.unsupported
+                if name.casefold() not in covered
+            )
+            if missing:
+                raise ValueError(
+                    "Unreadable supported tables without a prior version: " + ", ".join(missing)
+                )
             if writer.remaining == 0:
                 log.note("data", "deferred", CATALOG, "Edit limit reached")
                 return
@@ -155,7 +168,6 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
             if version != str(FORMAT):
                 raise ValueError("The live PyPoE reader does not support this catalog format")
         text = catalog.manifest(previous)
-        retained = catalog.retained(previous)
         _verify_retained(writer, retained)
         for name in sorted(retained):
             log.note("data", "retained", name, f"Still using {previous[name].build}")

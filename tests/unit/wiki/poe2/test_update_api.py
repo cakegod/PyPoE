@@ -426,3 +426,44 @@ def test_single_group_preserves_outer_progress_and_multiple_batches_finish(monke
     progress.assert_not_called()
     api.snapshots(["A", "B", "C"])
     assert progress.call_args_list == [call("Reading revisions", n, 3, "pages") for n in (0, 2, 3)]
+
+
+def test_image_lookup_only_returns_absent_for_confirmed_missing_files(monkeypatch):
+    api = WikiAPI()
+    rows = [
+        {"ns": 6, "title": "File:A.png", "missing": True, "imagerepository": ""},
+        {
+            "ns": 6,
+            "title": "File:B.png",
+            "missing": True,
+            "imagerepository": "shared",
+            "imageinfo": [{"sha1": "abc"}],
+        },
+        {"ns": 6, "title": "File:C.png", "redirect": True},
+    ]
+    monkeypatch.setattr(
+        api, "_request", Mock(return_value={"curtimestamp": "now", "query": {"pages": rows}})
+    )
+    assert api.file_states(["A.png", "B.png", "C.png"]) == {
+        "A.png": None,
+        "B.png": "abc",
+        "C.png": "",
+    }
+    with pytest.raises(ValueError, match="Incomplete"):
+        api.file_states(["A.png", "B.png", "C.png", "D.png"])
+
+
+def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch):
+    api = WikiAPI()
+    api.account, api.csrf = "Editor", "token"
+    response = Mock(status_code=200, headers={})
+    response.json.return_value = {"upload": {"result": "Warning", "warnings": {"exists": "A.png"}}}
+    request = Mock(return_value=response)
+    monkeypatch.setattr(api.session, "request", request)
+    with pytest.raises(ValueError, match="exists"):
+        api.upload_png("A.png", b"png", "1.2")
+    request.assert_called_once()
+    sent = request.call_args.kwargs
+    assert sent["files"] == {"file": ("A.png", b"png", "image/png")}
+    assert "ignorewarnings" not in sent["data"] and sent["data"]["assertuser"] == "Editor"
+    assert "Copyright Grinding Gear Games" in sent["data"]["text"]

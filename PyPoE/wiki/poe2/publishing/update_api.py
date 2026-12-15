@@ -183,7 +183,7 @@ class WikiAPI:
         self.title_limit = MAX_TITLES
         self.list_limit = 500
 
-    def _request(self, method: str, **values: str | int) -> dict:
+    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
         if reading and self._reader:
@@ -204,6 +204,11 @@ class WikiAPI:
                     data=data if method == "POST" else None,
                     timeout=(10, 60),
                     allow_redirects=False,
+                    **(
+                        {"files": {"file": (values["filename"], upload, "image/png")}}
+                        if upload is not None
+                        else {}
+                    ),
                 )
             except requests.RequestException as exc:
                 if reading and attempt < 3 and not isinstance(exc, requests.exceptions.ProxyError):
@@ -329,6 +334,80 @@ class WikiAPI:
         if page.model != "wikitext":
             raise ValueError(f"{title!r} is not a readable wikitext article")
         return page
+
+    def linked_images(self, pages: Iterable[Snapshot]) -> Iterator[tuple[str, str]]:
+        """Include images transcluded by templates, even on unsupported article types."""
+        targets = {str(p.page_id): p.title for p in pages if not p.missing}
+        for ids in _batches(list(targets), self.title_limit):
+            for query, _ in page_queries(self, pageids=ids, prop="images", imlimit=self.list_limit):
+                for page in query["pages"]:
+                    if targets.get(str(page.get("pageid"))) != page.get("title") or not page.get(
+                        "title"
+                    ):
+                        raise ValueError("Article changed during file lookup")
+                    for image in page.get("images", []):
+                        if not image["title"].startswith("File:"):
+                            raise ValueError("Unexpected wiki image namespace")
+                        yield page["title"], image["title"][5:]
+
+    def file_states(self, names: Iterable[str]) -> dict[str, str | None]:
+        """Return SHA-1, '' for reserved names, or None only for confirmed absence."""
+        titles = list(dict.fromkeys("File:" + name for name in names))
+        result = {}
+        for batch in _batches(titles, self.title_limit):
+            requested = set(batch.split("|"))
+            for query, _ in page_queries(
+                self, titles=batch, prop="info|imageinfo", iiprop="sha1", iilimit=1
+            ):
+                for row in query["pages"]:
+                    title = row.get("title")
+                    if row.get("ns") != 6 or title not in requested or row.get("invalid"):
+                        raise ValueError(f"Unexpected file title: {title!r}")
+                    requested.remove(title)
+                    digest = ""
+                    if row.get("imageinfo"):
+                        digest = row["imageinfo"][0].get("sha1", "")
+                        if not isinstance(digest, str):
+                            raise ValueError(f"Invalid image metadata for {title}")
+                    elif (
+                        row.get("missing") is True
+                        and row.get("imagerepository") == ""
+                        and "pageid" not in row
+                        and "imageinfo" not in row
+                        and not row.get("redirect")
+                    ):
+                        digest = None
+                    result[title[5:]] = digest
+            if requested:
+                raise ValueError("Incomplete wiki file lookup")
+        return result
+
+    def upload_png(self, name: str, data: bytes, build: str) -> None:
+        if not self.account or not self.csrf:
+            raise ValueError("Log in before uploading")
+        # Never pass ignorewarnings, even for an apparently missing name: the file
+        # might have appeared after preflight or exist under a different title.
+        response = self._request(
+            "POST",
+            action="upload",
+            filename=name,
+            upload=data,
+            comment=f"PyPoE {__version__}: client artwork (PoE 2 build {build})",
+            text="== Licensing ==\n{{Copyright Grinding Gear Games}}",
+            token=self.csrf,
+            assertuser=self.account,
+            **{"assert": "user"},
+        )
+        upload = response.get("upload", {})
+        if (
+            upload.get("result") != "Success"
+            or response.get("warnings")
+            or upload.get("warnings")
+            or upload.get("filename", "").replace("_", " ") != name
+        ):
+            raise ValueError(
+                f"Upload not confirmed for {name}: {upload.get('warnings', upload.get('result'))}. Inspect the wiki before retrying."
+            )
 
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:
         """Follow both MediaWiki continuation keys, including empty intermediate pages."""

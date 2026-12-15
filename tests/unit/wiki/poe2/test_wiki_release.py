@@ -159,6 +159,7 @@ def wiki(monkeypatch, tmp_path):
 
     def imported(*args, items_only=False, exclude=None, stats=None, preview=False):
         if items_only:
+            assert exclude is not None
             return [
                 p
                 for p in api.pages.values()

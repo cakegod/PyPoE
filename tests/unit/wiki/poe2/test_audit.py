@@ -251,7 +251,7 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
     downloads = []
 
     def request(method, **params):
-        rows = [
+        rows: list[dict] = [
             {"title": name, "ns": 0, "pageid": key, "lastrevid": 4}
             for key, name in enumerate(("One", "Two"), 1)
         ]

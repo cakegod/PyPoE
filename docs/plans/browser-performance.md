@@ -133,10 +133,11 @@ python -m tools.browser_benchmark .cache/pypoe2/1.0.0.2.8 1.0.0.2.8 --kind gem -
 Each trial uses a private XDG cache, first empty and then populated, in two
 fresh interpreters. `--profile DIR` records child function profiles for
 `pstats` (import, context, decode, translation, lookup and formatting); do not
-use profiled timings for acceptance. Measurements are offline unless
-`--published` explicitly enables network-backed cards. The headless refresh
-callback is a paint proxy, not a physical terminal frame. Linux RSS sums the
-process tree, including shared pages. Other platforms may report zero.
+use profiled timings for acceptance. Measurements use local data. `--published`
+also checks the card cache. Highlighting rows never approves an online read.
+Timings end at the headless refresh callback. Linux RSS adds the app and
+its running reader and CLI children, including shared pages. Other platforms
+may report zero.
 
 ### Checks by phase
 

@@ -665,6 +665,7 @@ def test_merged_stat_order_accounts_for_removed_entries(tmp_path, share_includes
     result = child.get_translation(["life", "mana"], [5, 6], full_result=True)
     assert result.tf_indices == [1, 2]
     assert child.get_translation(["companion"], [1]) == []
+    assert child.suppresses("old") and not child.suppresses("companion")
     assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
 
 
@@ -953,6 +954,19 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         a, b = (tf.get_translation(tags, values, full_result=True) for tf in (eager, lazy))
         assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
     assert not lazy.describes("gone")
+    assert lazy.suppresses("gone") and not lazy.suppresses("missing")
     assert "unused" in lazy._included._pending
     assert lazy == eager
     assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]
+
+
+def test_description_can_replace_suppression_and_reread_resets_it():
+    tf = translations.TranslationFile()
+    tf.read(
+        'no_description old\nno_description back\ndescription\n 1 back\n 1\n # "Back"\n'.encode(
+            "utf-16"
+        )
+    )
+    assert tf.suppresses("old") and not tf.suppresses("back")
+    tf.read("no_description other\n".encode("utf-16"))
+    assert not tf.suppresses("old") and tf.suppresses("other")

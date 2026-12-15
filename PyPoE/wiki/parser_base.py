@@ -172,7 +172,9 @@ class ParserPrimitives:
         if reason not in self.page_issues:
             self.page_issues.append(reason)
 
-    def _monster_lines(self, result: TranslationResult) -> tuple[list[str], set[str]]:
+    def _monster_lines(
+        self, result: TranslationResult, suppressed: set[str]
+    ) -> tuple[list[str], set[str]]:
         """Compare game and default wording once, keeping the default stat order."""
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids, result.source_values, full_result=True, lang=self.lang
@@ -182,6 +184,8 @@ class ParserPrimitives:
         ids, lines = [], []
         covered = set()
         for keys, text in zip(default.found_ids, default.found_lines, strict=True):
+            if suppressed.intersection(keys):
+                continue
             for other_keys, actual in current:
                 if keys != other_keys:
                     continue
@@ -237,16 +241,16 @@ class ParserPrimitives:
             else:
                 inputs[name] = value
 
-        result = self.tc[translation_file].get_translation(
-            ids, inputs, full_result=True, lang=self.lang
-        )
+        dictionary = self.tc[translation_file]
+        result = dictionary.get_translation(ids, inputs, full_result=True, lang=self.lang)
+        suppressed = {key for key in result.missing_ids if dictionary.suppresses(key)}
         self._check_partial_translation(result)
         lines = []
         if mod and (effect := self._granted_effect(mod, result)):
             lines.append(effect)
         covered: set[str] = set()
         if mod and mod["Domain"] == self._constants.MOD_DOMAIN.MONSTER:
-            monster, covered = self._monster_lines(result)
+            monster, covered = self._monster_lines(result, suppressed)
             lines.extend(monster)
         else:
             for index, line in enumerate(result.lines):
@@ -264,7 +268,7 @@ class ParserPrimitives:
         missing = [
             (key, value)
             for key, value in zip(result.missing_ids, result.missing_values, strict=True)
-            if key not in covered
+            if key not in covered and key not in suppressed
         ]
         if missing:
             if self.page_issues is not None:

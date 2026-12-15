@@ -79,6 +79,32 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 return endgame
         return None
 
+    def _mod_lines(self, mod, stats, values):
+        if getattr(mod["Domain"], "name", None) != "HEIST_AREA":
+            return self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
+
+        # Map modifiers also carry contract-specific effects. Neither CSD
+        # includes the other. Only route exact, otherwise missing tags.
+        base = self.tc["map_stat_descriptions.csd"]
+        extra = "heist_equipment_stat_descriptions.csd"
+        normal, contract = [], []
+        for key, value in zip(stats, values, strict=True):
+            if (
+                key in {"heist_contract_alert_level_+%_final", "heist_contract_lockdown_timer_+%"}
+                and not base.describes(key)
+                and not base.suppresses(key)
+                and self.tc[extra].describes(key)
+            ):
+                contract.append((key, value))
+            else:
+                normal.append((key, value))
+        lines = []
+        for pairs, path in ((normal, "map_stat_descriptions.csd"), (contract, extra)):
+            if pairs:
+                keys, amounts = zip(*pairs, strict=True)
+                lines.extend(self._get_stats(keys, amounts, mod, path))
+        return lines
+
     def export(self, parsed_args, mods):
         pages = ExporterResult()
 
@@ -125,7 +151,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 if link not in buff_stats:
                     stats.append(stat)
                     values.append((low, high))
-            lines = self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
+            lines = self._mod_lines(mod, stats, values)
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
             if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):

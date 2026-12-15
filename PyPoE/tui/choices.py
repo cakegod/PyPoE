@@ -34,9 +34,10 @@ class LocalPath(ModalScreen[Path | None]):
     BINDINGS = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"
 
-    def __init__(self, label: str, hint: str, value: str = ""):
+    def __init__(self, label: str, hint: str, value: str = "", *, new_folder: bool = False):
         super().__init__()
         self.label, self.hint, self.value = label, hint, value
+        self.new_folder = new_folder
 
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.label, "edit")
@@ -49,7 +50,16 @@ class LocalPath(ModalScreen[Path | None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         try:
-            self.dismiss(contract.local_path(event.value, self.label.lower()))
+            value = event.value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            path = contract.local_path(value, self.label.lower())
+            if self.new_folder:
+                if path.exists() or path.is_symlink():
+                    raise ValueError("That name is taken. Enter a new folder name.")
+                if path.parent.exists() and not path.parent.is_dir():
+                    raise ValueError("The parent path is a file. Choose a folder.")
+            self.dismiss(path)
         except (ValueError, OSError, RuntimeError) as exc:
             self.status.update(plain_text(str(exc)))
 

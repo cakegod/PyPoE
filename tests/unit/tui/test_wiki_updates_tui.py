@@ -764,7 +764,7 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             assert "smart" in form.request().argv
             form.set_dump(tmp_path / "dump.xml")
             assert "--seed-dump" in form.request().argv
-            form.focus_setting("discovery")
+            form.actions.restore("discovery")
             await pilot.press("enter")
             assert "quick" in form.request().argv and "renamed" in str(form.status.content)
             assert "--seed-dump" not in form.request().argv
@@ -1167,5 +1167,68 @@ def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
             await pilot.press("escape", "escape", *"export packs", "enter")
             assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
             assert not calls
+
+    asyncio.run(exercise())
+
+
+def test_export_setup_keeps_options_and_never_uses_an_offline_copy(editor, tmp_path):
+    from textual.widgets import Input
+
+    from PyPoE.tui.choices import LocalPath
+    from PyPoE.tui.manage import Manage
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    app, calls = editor
+    source = app.session.source
+    app.session.source = Source()
+    app.session.wiki_copy = tmp_path / "pages.jsonl"
+
+    async def exercise():
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press(*"draft item", "enter")
+            form = app.screen
+            assert isinstance(form, WikiTask) and not form.snapshot
+            assert form.actions.highlighted_option.id == "data"
+            await pilot.press("home", "enter", "down", "enter")
+            path = app.screen
+            assert isinstance(path, LocalPath)
+            field = path.query_one(Input)
+            field.value = str(tmp_path)
+            await pilot.press("enter")
+            assert app.screen is path and "taken" in str(path.status.content)
+            field.value = '"new drafts"'
+            await pilot.press("enter", "enter")
+            assert isinstance(app.screen, Manage)
+            app.session.source = source
+            await pilot.press("escape")
+            assert app.screen is form and form.source == source
+            assert form.output == tmp_path / "new drafts" and form.formats[0] == "lua"
+            assert form.actions.highlighted_option.id == "run" and not calls
+            visible = "\n".join(line.text for line in form._compositor.render_strips())
+            assert all(label in visible for label in ("French", "Lua", "new drafts", "Save drafts"))
+
+    asyncio.run(exercise())
+
+
+def test_missing_copy_can_be_chosen_without_reentering_the_comparison(editor, tmp_path):
+    from PyPoE.tui.wiki_library import WikiCopies
+
+    app, calls = editor
+    folder = tmp_path / "wiki-copies" / "saved"
+    folder.mkdir(parents=True)
+    (folder / "report.json").write_text('{"pages":1}')
+    pages = folder / "pages.jsonl.gz"
+    pages.touch()
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"compare areas", "enter")
+            form = app.screen
+            assert form.actions.highlighted_option.id == "copies"
+            await pilot.press("enter")
+            assert isinstance(app.screen, WikiCopies)
+            await pilot.press("home", "enter")
+            assert form.snapshot == pages and app.screen is form
+            assert form.actions.highlighted_option.id == "run" and not calls
 
     asyncio.run(exercise())

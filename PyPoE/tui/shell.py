@@ -26,7 +26,7 @@ from PyPoE.tui.chrome import (
     destination_kind,
     navigation_label,
 )
-from PyPoE.tui.controls import Confirm, Matches, TerminalApp
+from PyPoE.tui.controls import Confirm, DiscardMarks, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
@@ -475,10 +475,22 @@ class Shell(TerminalApp):
     async def action_quit(self) -> None:
         if self.write_task:
             return
+        # Quitting leaves every stacked review, not just the visible one.
+        warnings = []
         for screen in reversed(self.screen_stack):
+            if isinstance(screen, DiscardMarks):
+                return
+            if message := getattr(screen, "unsaved_marks", ""):
+                warnings.append(message)
             guard = getattr(screen, "guard_quit", None)
             if guard and guard():
                 return
+        if warnings:
+            self.push_screen(
+                DiscardMarks("\n".join(warnings), quit_app=True),
+                lambda discard: self.exit() if discard else None,
+            )
+            return
         await super().action_quit()
 
     async def on_unmount(self) -> None:

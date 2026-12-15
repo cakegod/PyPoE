@@ -148,8 +148,10 @@ active identity. Press **F2** from any main screen to open Settings.
 
 **Icons.** The default uses Nerd Fonts v3 Material Design icons. Select a regular
 Nerd Font in your terminal (the Mono variant shrinks icons). For an unpatched
-font, switch **Settings → Icons** to **Unicode** and choose **Save changes**.
-Both sets use the same fixed columns. Text labels and the focus bar remain
+font, switch **Settings → Icons** to **Unicode**. Choose **Minimal** to hide
+resource and navigation badges while keeping marks, warnings and action symbols.
+Press **Enter** to cycle between styles, then choose **Save changes**.
+All styles keep the same text columns. Text labels and the focus bar remain
 visible without color. **High contrast** switches to a higher contrast theme.
 
 **Save new.** Choose **Save as…** for a draft or complete, nonempty table

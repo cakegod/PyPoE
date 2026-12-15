@@ -797,3 +797,28 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
             assert (tmp_path / "saved.wiki").read_bytes() == draft
 
     asyncio.run(exercise())
+
+
+def test_topic_shortcuts_follow_labels_not_terminal_edges():
+    from PyPoE.tui.wiki_updates import WikiUpdates
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = WikiUpdates("compare")
+            await app.push_screen(screen)
+            columns = set()
+            for size in [(102, 30), (120, 36), (144, 40), (190, 48), (250, 50)]:
+                await pilot.resize_terminal(*size)
+                await pilot.press("down")
+                text = screen_text(app)
+                assert text.index("Source: Live wiki") < text.index("Choose a topic")
+                assert icon("open") not in text
+                row = next(line for line in text.splitlines() if icon("focus") in line)
+                columns.add(row.index("Enter Configure"))
+                assert screen.actions.region.width <= 55
+            assert len(columns) == 1 and columns.pop() < 36
+            await pilot.press("f1")
+            assert "Selected item\nEnter Configure" in app.screen.data
+
+    asyncio.run(exercise())

@@ -69,6 +69,14 @@ def module_label(name: str) -> str:
     }.get(name, name.replace("-", " ").capitalize())
 
 
+def task_verb(key: str) -> str:
+    if key == "draft:module":
+        return "Pick module"
+    if key.startswith(("compare:", "draft:", "module:")):
+        return "Configure"
+    return "Open"
+
+
 def task_screen(source: Source, key: str) -> Screen:
     """Build the destination for a direct Home shortcut."""
     if key == "draft:module":
@@ -138,6 +146,9 @@ class WikiUpdates(Choices):
             "modules": "Save Lua module",
         }.get(section, self.heading)
 
+    def enter_verb(self, key: str) -> str:
+        return task_verb(key)
+
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         hint = ""
         if self.size.width >= 46:
@@ -191,6 +202,7 @@ class WikiUpdates(Choices):
             )
             if context == "Live wiki":
                 context += " · " + (session.reader.user if session.reader else "Anonymous")
+            context = f"Source: {context}"
         elif section == "draft":
             context = "No wiki access needed"
         self.info.display = bool(context)

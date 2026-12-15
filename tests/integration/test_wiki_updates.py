@@ -268,6 +268,8 @@ def test_pinned_passive_release(client, tmp_path):
             if value := row[f"Stat{i}Value"]:
                 assert fields[f"stat{i}_id"] == stat["Id"], page.title
                 assert int(fields[f"stat{i}_value"]) == value, page.title
+            else:
+                assert f"Stat{i} zero value omitted" in page.hold, page.title
         for i in range(len(row["Stats"]) + 1, 8):
             if row[f"Stat{i}Value"]:
                 assert f"Stat{i}Value" in page.hold, page.title
@@ -316,6 +318,12 @@ def test_pinned_area_release(client, tmp_path):
         assert int(fields["act"]) == row["Act"]
         assert int(fields.get("area_level", 0)) == row["AreaLevel"]
         assert (fields.get("has_waypoint") == "True") == row["HasWaypoint"]
+        connections = list(dict.fromkeys(target["Id"] for target in row["Connections"]))
+        visible = [key for key in connections if key in areas]
+        assert fields.get("connection_ids", "") == ", ".join(visible), page.title
+        for key in set(connections) - set(visible):
+            assert key in page.hold, page.title
+    assert "G2_11" in areas["G2_town"].hold
     vale = areas["G1_5"]
     fields = ArticleTemplate.read(vale.text, "Area").fields
     assert fields["area_level"] == "5" and fields["connection_ids"] == "G1_4"

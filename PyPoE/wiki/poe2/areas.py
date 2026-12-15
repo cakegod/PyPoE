@@ -92,16 +92,21 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 continue
 
             infobox = project(area, self._COPY_KEYS)
-            links = _distinct(row for row in area["Connections"] if _available(row))
+            visible, excluded = [], []
+            for row in area["Connections"]:
+                (visible if _available(row) else excluded).append(row)
+            links = _distinct(visible)
             if links:
                 infobox["connection_ids"] = links
-            hold = ""
+            issues = []
+            if excluded:
+                issues.append("Omitted connections to excluded areas: " + _distinct(excluded))
             texts = self._flavour.get(key)
             if texts:
                 if len(texts) > 1:
-                    hold = "Conflicting area flavour text in map pins or endgame maps"
+                    issues.append("Conflicting area flavour text in map pins or endgame maps")
                 elif not parser.visible_name(text := next(iter(texts))):
-                    hold = "The client marks the area flavour text as unfinished"
+                    issues.append("The client marks the area flavour text as unfinished")
                 else:
                     infobox["flavour_text"] = self._format_lines([text])
 
@@ -109,6 +114,6 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 WikiCondition(infobox, parsed_args),
                 title="Area:" + self._format_wiki_title(key),
                 out_file=f"area_{key}.txt",
-                hold=hold,
+                hold=". ".join(issues),
             )
         return pages

@@ -29,7 +29,11 @@ def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatc
     }
     fields = {}
     text = parser._stats(passive, fields)
-    assert parser.page_issues == ["Stat7Value is -8 but has no stat ID"]
+    assert parser.page_issues == [
+        "Stat7Value is -8 but has no stat ID",
+        "Stat1 zero value omitted for unused",
+        "Stat3 zero value omitted for unused",
+    ]
     assert text == "Grants Skill: [[Example]]<br>damage<br>{{Radius|nearby|2.5m}}"
     assert fields == {
         "stat2_id": "damage",

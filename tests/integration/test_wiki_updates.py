@@ -119,6 +119,25 @@ def test_pinned_item_release(client, tmp_path):
     assert sum(p.match_only for p in pages) == 54
     assert any("ShaperKey" in reason for _, _, reason in inventory.skipped)
 
+    # Match the source by ID, never by the localized or disambiguated title.
+    bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
+    for page in pages:
+        row = bases[page.key.metadata]
+        fields = article_fields(page.text)
+        assert fields["class_id"] == row["ItemClass"]["Id"]
+        if "drop_level" in fields:
+            assert int(fields["drop_level"]) == row["DropLevel"], page.title
+        implicits = [
+            value
+            for key, value in fields.items()
+            if key.startswith("implicit") and key[8:].isdigit()
+        ]
+        assert implicits == [mod["Id"] for mod in row["Implicit_Mods"]], page.title
+    assert "charm-slot" in items["Rawhide Belt"].hold
+    assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
+    assert "manual value" in items["Shrine Sceptre (Cold)"].hold
+    assert article_fields(items["Call of the Shadows"].text)["stack_size"] == "5"
+
     idol = items["Idol of Silk"]
     assert "companions_gain_onslaught_when_you_parry" in idol.hold
     assert "Bucklers: <br>" not in idol.text
@@ -188,6 +207,17 @@ def test_pinned_mod_release(client, tmp_path):
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
     assert len(mods) == 18697
+    assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
+    assert "No modifier description" in mods["TrapTriggerRadius1"].hold
+    for row in context.rr["Mods.dat"]:
+        page = mods[row["Id"]]
+        fields = ArticleTemplate.read(page.text, "Mod").fields
+        assert fields["id"] == row["Id"]
+        weights = list(zip(row["SpawnWeight_Tags"], row["SpawnWeight_Values"], strict=True))
+        for n, (tag, value) in enumerate(weights, 1):
+            assert fields[f"spawn_weight{n}_tag"] == tag["Id"], page.title
+            assert int(fields[f"spawn_weight{n}_value"]) == value, page.title
+        assert f"spawn_weight{len(weights) + 1}_tag" not in fields
     strength = mods["Strength1"]
     f = ArticleTemplate.read(strength.text, "Mod").fields
     assert (f["stat1_id"], f["stat1_min"], f["stat1_max"]) == ("additional_strength", "5", "8")
@@ -219,6 +249,14 @@ def test_pinned_passive_release(client, tmp_path):
     nodes = {p.internal_name: p for p in inventory.pages["passives"]}
     assert len(nodes) == 9569
     assert ("passives", "aftershock4", "Missing passive ID or name") in inventory.skipped
+    for row in context.rr["PassiveSkills.dat"]:
+        if not (page := nodes.get(row["Id"])):
+            continue
+        fields = ArticleTemplate.read(page.text, "Passive skill").fields
+        for i, stat in enumerate(row["Stats"], 1):
+            if value := row[f"Stat{i}Value"]:
+                assert fields[f"stat{i}_id"] == stat["Id"], page.title
+                assert int(fields[f"stat{i}_value"]) == value, page.title
     divine = nodes["RedDivinityNotable"]
     fields = ArticleTemplate.read(divine.text, "Passive skill").fields
     assert fields["is_atlas_passive"] == "True" and fields["tree1_id"] == "Atlas"
@@ -253,6 +291,14 @@ def test_pinned_area_release(client, tmp_path):
     areas = {p.internal_name: p for p in inventory.pages["areas"]}
     assert len(areas) == 525 and "GallowsLoginFilming" not in areas
     assert ("areas", "G2_11", "Unverified or disabled area") in inventory.skipped
+    for row in context.rr["WorldAreas.dat"]:
+        if not (page := areas.get(row["Id"])):
+            continue
+        fields = ArticleTemplate.read(page.text, "Area").fields
+        assert fields["name"] == row["Name"]
+        assert int(fields["act"]) == row["Act"]
+        assert int(fields.get("area_level", 0)) == row["AreaLevel"]
+        assert (fields.get("has_waypoint") == "True") == row["HasWaypoint"]
     vale = areas["G1_5"]
     fields = ArticleTemplate.read(vale.text, "Area").fields
     assert fields["area_level"] == "5" and fields["connection_ids"] == "G1_4"
@@ -275,6 +321,15 @@ def test_pinned_ascendancy_release(client, tmp_path):
     assert not inventory.failures
     classes = {p.internal_name: p for p in inventory.pages["ascendancies"]}
     assert len(classes) == 27 and "Ranger2" not in classes
+    for row in context.rr["Ascendancy.dat"]:
+        if row["Disabled"] or row["Name"].startswith("[DNT"):
+            assert row["Id"] not in classes
+            continue
+        fields = ArticleTemplate.read(classes[row["Id"]].text, "Ascendancy class").fields
+        assert fields["name"] == row["Name"]
+        assert fields["flavour_text"][2:-2].split("<br>") == [
+            line.strip() for line in row["FlavourText"].strip().splitlines()
+        ]
     deadeye = classes["Ranger1"]
     assert deadeye.title == "Deadeye" and "|name = Deadeye" in deadeye.text
     shaman = classes["Druid2"]

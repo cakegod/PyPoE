@@ -775,7 +775,14 @@ class WikiTask(Screen[None]):
                 message = ("Check reports in " if failed else "Reports saved in ") + str(
                     request.directory
                 )
-                marked = set(review.changes) if self.reviewed and not failed else None
+                marked = None
+                if self.reviewed and not failed:
+                    approved = {(row.topic, row.title) for row in self.reviewed.rows}
+                    if any((row.topic, row.title) not in approved for row in review.changes):
+                        raise ValueError(
+                            "Recheck returned unexpected articles. Open the comparison again."
+                        )
+                    marked = set(review.changes)
                 screen = ReviewScreen(
                     review, result.returncode, error, preview=request, marked=marked
                 )

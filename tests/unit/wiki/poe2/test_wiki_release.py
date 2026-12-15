@@ -604,7 +604,14 @@ def test_reviewed_pilot_can_resume_without_repeating_writes(wiki, tmp_path):
     assert run(tmp_path, "publish", *flags) == 0
     assert run(tmp_path, "publish", *flags) == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
-    assert reports(tmp_path)[-1]["counts"]["items"] == {"current": 1}
+    latest = reports(tmp_path)[-1]
+    assert latest["counts"]["items"] == {"current": 1}
+    full = sorted(tmp_path.glob("*/*/plan.jsonl"))
+    report = Review.read(full[-1].parent, mode="publish")
+    originals = Review.read(full[0].parent).changes
+    results = report.publication_results(originals)
+    assert [row.status for row in results] == ["Current", "Current"]
+    assert not report.verified and all("No edit" in row.detail() for row in results)
 
 
 @pytest.mark.parametrize(
@@ -965,6 +972,10 @@ def test_publication_login_failure_never_falls_back_to_anonymous_reads(wiki, tmp
     assert BOT_PASSWORD not in json.dumps(reports(tmp_path))
     [todo] = sorted(tmp_path.glob("*/*/todos.jsonl"))[-1].read_text().splitlines()
     assert "sign-in failed" in todo and BOT_PASSWORD not in todo
+    first, last = sorted(tmp_path.glob("*/*/plan.jsonl"))
+    report = Review.read(last.parent, mode="publish")
+    outcomes = report.publication_results(Review.read(first.parent).changes)
+    assert [row.status for row in outcomes] == ["Blocked", "Blocked"]
 
 
 @pytest.mark.parametrize("topic", ["gem", "item"])

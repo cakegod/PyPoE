@@ -1127,6 +1127,10 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
     ]
     assert "before retrying" in result[0].detail()
     assert not any(row.selectable for row in result)
+    report.current.add(("areas", selected[1].title))
+    outcomes = report.publication_results(selected)
+    assert [row.status for row in outcomes] == ["Published", "Current"]
+    assert "No edit" in outcomes[1].detail()
 
 
 def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):

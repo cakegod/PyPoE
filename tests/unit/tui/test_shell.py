@@ -100,7 +100,7 @@ async def settle(app, pilot):
     await pilot.pause()
 
 
-@pytest.mark.parametrize("size", [(48, 14), (100, 32)])
+@pytest.mark.parametrize("size", [(102, 30), (140, 38)])
 def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
     app, calls = ui
 
@@ -151,7 +151,7 @@ def test_home_global_search_and_language_switch(ui):
     app, calls = ui
 
     async def exercise():
-        async with app.run_test() as p:
+        async with app.run_test(size=(120, 36)) as p:
             await p.press("enter", "end", "enter")
             await settle(app, p)
             assert len(app.screen.filtered) == 12
@@ -179,7 +179,7 @@ def test_verify_is_immediate_download_requires_confirmation(ui):
     app, calls = ui
 
     async def exercise():
-        async with app.run_test() as p:
+        async with app.run_test(size=(120, 36)) as p:
             await p.press(*"build", "enter")
             data = app.screen
             data.actions.highlighted = data.actions.get_option_index("verify")
@@ -225,7 +225,7 @@ def test_version_lookup_does_not_authorize_download(ui, monkeypatch):
     monkeypatch.setattr(fetch, "latest_build", latest)
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"build", "enter")
             data = app.screen
             data.actions.highlighted = data.actions.get_option_index("latest")
@@ -250,7 +250,7 @@ def test_first_run_and_source_change_return_to_search(ui, tmp_path):
     (second / "Data/Balance").mkdir(parents=True)
 
     async def exercise():
-        async with app.run_test() as p:
+        async with app.run_test(size=(120, 36)) as p:
             await p.press(*"gems", "enter")
             assert not calls and app.screen.actions.has_focus
             await p.press("enter")
@@ -279,7 +279,7 @@ def test_no_data_bundled_alias_search_works_offline(session):
     app = Shell(session=session)
 
     async def exercise():
-        async with app.run_test() as p:
+        async with app.run_test(size=(120, 36)) as p:
             await p.press(*"unique", "enter")
             await settle(app, p)
             browser = app.screen
@@ -296,7 +296,7 @@ def test_bottom_search_from_home_and_browser(ui):
     app, _ = ui
 
     async def exercise():
-        async with app.run_test(size=(80, 24)) as p:
+        async with app.run_test(size=(120, 36)) as p:
             assert app.search.region.y >= app.home.region.bottom
             await p.press(*"wiki", "enter")
             assert app.screen.heading == "Wiki"
@@ -311,9 +311,9 @@ def test_bottom_search_from_home_and_browser(ui):
             assert browser.kind == "all" and browser.search.value == "nova"
             assert browser.search.region.y >= browser.matches.region.bottom
             assert browser.search.region.bottom <= browser.keys.region.y
-            await p.resize_terminal(48, 14)
+            await p.resize_terminal(102, 30)
             await p.pause()
-            assert browser.search.region.height == 1 and browser.matches.region.height >= 5
+            assert browser.search.region.height == 3 and browser.matches.region.height >= 5
 
     asyncio.run(exercise())
 
@@ -328,7 +328,7 @@ def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
         assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS["gem"]
 
     async def exercise():
-        async with app.run_test(size=(100, 25)) as pilot:
+        async with app.run_test(size=(135, 32)) as pilot:
             await pilot.press(*"gems", "enter", *"ice")
             await settle(app, pilot)
             browser = app.screen
@@ -373,7 +373,7 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
     monkeypatch.setattr(app, "open_url", urls.append)
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"gems", "enter", *"nova")
             await settle(app, pilot)
             view = app.screen
@@ -418,7 +418,7 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
     monkeypatch.setattr(wiki_card, "capture", capture)
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await settle(app, pilot)
             view = app.screen
@@ -435,7 +435,7 @@ def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui):
     app.session.aliases = {"Old Mirror": "Pendant", "Mirror II": "Pendant"}
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"unique", "enter")
             await settle(app, pilot)
             browser = app.screen
@@ -467,7 +467,7 @@ def test_all_streams_groups_preserving_selection_and_deferred_enter(ui):
     async def exercise():
         app.runner = runner
         app.initial = "all"
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             view = app.screen
             await pilot.press("i", "c", "e", "enter")
             assert not view.loaded and view.filtered and not previews
@@ -503,7 +503,7 @@ def test_large_list_keeps_logical_navigation_and_lazy_labels(ui):
 
     async def exercise():
         _label.cache_clear()
-        async with app.run_test(size=(65, 18)) as pilot:
+        async with app.run_test(size=(106, 31)) as pilot:
             await pilot.pause()
             view = app.screen
             assert view.matches.option_count == 3000 and _label.cache_info().misses < 100
@@ -524,7 +524,7 @@ def test_login_search_opens_settings_and_operational_shortcuts_are_inert(ui, mon
     app, calls = ui
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as p:
+        async with app.run_test(size=(102, 30)) as p:
             await p.press("f3", "f4", "ctrl+p")
             assert app.home.has_focus
             await p.press(*"login", "enter")
@@ -554,7 +554,7 @@ def test_cards_autoload_without_a_setting_and_manual_loading_requires_consent(ui
     monkeypatch.setattr(wiki_card, "capture", capture)
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"settings", "enter")
             menu = app.screen
             assert not {"cards", "wiki"} & {o.id for o in menu.actions.options}
@@ -607,7 +607,7 @@ def test_delayed_preview_autoloads_card(ui, monkeypatch, leave):
     app.runner = delayed
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await asyncio.wait_for(started.wait(), timeout=3)
             view = app.screen
@@ -632,7 +632,7 @@ def test_quick_input_and_paste_filter_before_selecting(ui):
     app, calls = ui
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("down", "enter", "down")
             menu = app.screen
             assert isinstance(menu, WikiUpdates)
@@ -665,7 +665,7 @@ def test_f2_opens_settings_from_main_screens(ui):
     app, calls = ui
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("f2")
             assert isinstance(app.screen, Manage) and app.screen.settings
             [menu] = [s for s in app.screen_stack if isinstance(s, Manage)]
@@ -697,7 +697,7 @@ def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui):
     app, _ = ui
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"settings", "enter", "enter")
             menu = app.screen
             assert isinstance(menu, ActionMenu)
@@ -722,7 +722,7 @@ def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui):
     app, calls = ui
 
     async def exercise():
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("end", "up")
             app.post_message(events.Paste("draft passive"))
             await pilot.pause()
@@ -783,7 +783,7 @@ def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui):
     app.runner = delayed
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             view = app.screen
             assert isinstance(view, Browser)
             height = view.matches.size.height
@@ -814,7 +814,7 @@ def test_identical_names_keep_separate_click_targets(ui):
     app.session.names[app.session.source, "gem"] = ["Ice Nova", "Ice Nova", "Fireball"]
 
     async def exercise():
-        async with app.run_test(size=(80, 24)) as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             view = app.screen
             assert isinstance(view, Browser)
             assert view.matches.option_count == 3
@@ -850,7 +850,7 @@ def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui):
     app.runner = flaky
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"ice")
             view = app.screen
             assert isinstance(view, Browser) and view.failures
@@ -859,7 +859,7 @@ def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui):
             assert app.screen is view and attempts == 2 and view.ready and not view.failures
             assert view.search.value == "ice" and "Esc Clear" in str(view.keys.content)
             await pilot.press("enter")
-            assert view.details.has_focus and not view.search.display
+            assert view.details.has_focus and view.search.display
             await pilot.press("tab")
             assert view.search.has_focus and view.search.value == "ice"
 

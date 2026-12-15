@@ -13,7 +13,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.feedback import MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
 
 
@@ -133,7 +133,7 @@ class Matches(OptionList):
 
     def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
-        if not usable(self.app.size) or not self.scrollable_content_region:
+        if not usable(self.app.size, self.app.minimum_size) or not self.scrollable_content_region:
             return False
         previous = self.scroll_offset
         self.scroll_to_highlight()
@@ -152,6 +152,7 @@ class Matches(OptionList):
 
 
 class TerminalApp(App[None]):
+    minimum_size = MINIMUM
     TITLE = "PyPoE"
     ENABLE_COMMAND_PALETTE = False
     HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
@@ -168,7 +169,7 @@ class TerminalApp(App[None]):
         # replay buffered commands into a newly opened prompt.
         if screen is not self._editing:
             return
-        if screen is not self.screen or not usable(self.size):
+        if screen is not self.screen or not usable(self.size, self.minimum_size):
             self._keys.clear()
         if not self._keys:
             self._editing = None
@@ -189,7 +190,7 @@ class TerminalApp(App[None]):
 
     async def on_event(self, event: events.Event) -> None:
         if isinstance(event, events.Resize):
-            small = not usable(event.size)
+            small = not usable(event.size, self.minimum_size)
             for screen in self.screen_stack:
                 for bar in screen.query(KeyBar):
                     bar.set_class(small, "too-small")
@@ -199,7 +200,9 @@ class TerminalApp(App[None]):
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
                             choices.highlighted = 0
-        elif isinstance(event, (events.InputEvent, events.Paste)) and not usable(self.size):
+        elif isinstance(event, (events.InputEvent, events.Paste)) and not usable(
+            self.size, self.minimum_size
+        ):
             if not isinstance(event, events.Key) or event.key not in {"escape", "ctrl+q"}:
                 return
 

@@ -13,10 +13,10 @@ is [terminal-usability.md](terminal-usability.md).
    `pypoe --offline tui` outside the source checkout. Use a disposable working
    folder and `pypoe --config FILE --offline tui` for preference and wiki
    fixtures. This isolates saved settings, caches and review files.
-2. Repeat at 96×24, 48×14 and 34×10. Resize while a document, search,
+2. Repeat at 144×40, 120×36 and 102×30. Resize while a document, search,
    confirmation or validation error is open. Check visible focus, the current
    selection, the next action and preservation of typed input. Include a
-   terminal smaller than 34×10: only Back and Quit may act below that floor,
+   terminal smaller than 102×30: only Back and Quit may act below that floor,
    and enlarging must not leave a previous confirmation armed.
 3. Exercise the actual commands and compare successful outputs, not just
    completion messages. Neither an empty result nor a render-only check

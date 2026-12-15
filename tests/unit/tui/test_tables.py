@@ -384,7 +384,7 @@ def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path)
         session = Session(offline=True)
         session.source = Source(2, tmp_path, "1.0.0.2.8")
         app = Shell(session=session, runner=run, initial="table")
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await app.workers.wait_for_complete()
             await pilot.press(*"item", "down", "down", "enter")
             browser = app.screen

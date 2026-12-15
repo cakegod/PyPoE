@@ -60,7 +60,7 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
     tables = topic == "data"
 
     async def exercise():
-        async with app.run_test(size=(80, 22)) as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             search = "export game tables" if tables else "export packs"
             await pilot.press(*"wiki", "enter", *search, "enter")
             form = app.screen

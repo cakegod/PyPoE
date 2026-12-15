@@ -72,7 +72,7 @@ async def open_preview(app, pilot):
     return app.screen
 
 
-@pytest.mark.parametrize("size", [(48, 14), (94, 26)])
+@pytest.mark.parametrize("size", [(102, 30), (144, 40)])
 def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     editor, tmp_path, monkeypatch, size
 ):
@@ -187,7 +187,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     monkeypatch.setattr(release_inventory, "project_gems", project)
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
             form = app.screen
             await pilot.press("f6")
@@ -231,7 +231,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
     app.runner = export
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"wiki", "enter")
             actions = app.screen.query_one("#actions", OptionList)
             await pilot.press("slash", *("modifier" if topic == "mod" else topic))
@@ -355,7 +355,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
     app.runner = simulated
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
             await app.push_screen(screen)
             await pilot.press("tab", "enter", "enter")
@@ -451,7 +451,7 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
     app.runner = export
 
     async def exercise():
-        async with app.run_test(size=(80, 20)) as pilot:
+        async with app.run_test(size=(110, 32)) as pilot:
             await pilot.press(*"wiki", "enter", "slash", *"preview")
             menu = app.screen
             assert bool(menu.actions.option_count) == (game == 2)
@@ -480,7 +480,7 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
     app, _ = editor
 
     async def exercise():
-        async with app.run_test(size=(80, 20)) as pilot:
+        async with app.run_test(size=(110, 32)) as pilot:
             await pilot.press(*"compare data", "enter")
             form = app.screen
             (tmp_path / "pages.jsonl").touch()
@@ -502,7 +502,7 @@ def test_module_draft_suggestions_reuse_the_portable_name(editor, tmp_path):
     (tmp_path / "minimap drafts").mkdir()
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"wiki", "enter", "slash", *"export minimap", "enter")
             assert app.screen.output == tmp_path / "minimap drafts (2)"
 
@@ -521,7 +521,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
     app.runner = fail
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             form = await open_preview(app, pilot)
             assert form.live and not calls
             assert not {"reader", "data", "copy", "scope"}.intersection(
@@ -541,7 +541,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
     asyncio.run(exercise())
 
 
-def test_wiki_search_help_and_compact_validation(editor, tmp_path):
+def test_wiki_search_help_and_validation(editor, tmp_path):
     from PyPoE.tui.manage import Manage
     from PyPoE.tui.review import Pages
 
@@ -549,7 +549,7 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
     app.session.source = Source(2, tmp_path)
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"wiki", "enter")
             menu = app.screen
             assert [o.id for o in menu.actions.options] == ["draft", "compare", "history", "copies"]
@@ -563,7 +563,7 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
                 await pilot.press("escape")
             await pilot.press("down", "enter", "enter")
             form = app.screen
-            assert form.status.region.bottom <= 14 and "Game data" in str(form.status.content)
+            assert form.status.region.bottom <= 30 and "Game data" in str(form.status.content)
             assert not isinstance(form, Manage)
             app.session.source = Source(2, tmp_path, "1.0.0.2.8")
             await pilot.press("escape", "enter")
@@ -587,7 +587,7 @@ def test_import_copy_and_compare_without_pasting_internal_paths(editor, tmp_path
     )
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"wiki", "enter", *"copies", "enter")
             copies = app.screen
             assert isinstance(copies, WikiCopies)
@@ -633,7 +633,7 @@ def test_download_requires_explicit_confirmation_without_a_game(editor, signed_i
     app.runner = simulate
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"copies", "enter", "enter", "escape", "enter")
             assert ("Helper@Read" if signed_in else "Anonymous") in app.screen.message
             assert not calls
@@ -658,7 +658,7 @@ def test_browsing_history_does_not_redirect_future_reports(editor, tmp_path):
     other.mkdir()
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"history", "enter", "end", "enter")
             app.screen.query_one("Input").value = str(other)
             await pilot.press("enter")
@@ -711,7 +711,7 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
     saved.write_text(line)
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"history", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
@@ -775,7 +775,7 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
     app.session.offline = False
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             form = await open_preview(app, pilot)
             assert "smart" in form.request().argv
             form.set_dump(tmp_path / "dump.xml")
@@ -815,7 +815,7 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
     app.runner = slow
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             path = tmp_path / "pages.jsonl"
             path.touch()
             if operation in ("download", "import"):
@@ -849,7 +849,7 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("size", [(48, 14), (84, 28)])
+@pytest.mark.parametrize("size", [(102, 30), (120, 34)])
 def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, monkeypatch, size):
     from PyPoE.tui.reader_login import ReaderSetup
 
@@ -933,7 +933,7 @@ def test_failed_reader_session_reports_settings_without_opening_login(editor):
     app.runner = failed
 
     async def exercise():
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             form = await open_preview(app, pilot)
             await pilot.press("enter", "down", "enter")
             if app.write_task:
@@ -973,7 +973,7 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
     monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"settings", "enter", "down", "down")
             form = app.screen
             await pilot.press("enter")
@@ -1010,7 +1010,7 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("size", [(48, 14), (90, 26)])
+@pytest.mark.parametrize("size", [(102, 30), (128, 36)])
 def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypatch, size):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_updates import WikiTask
@@ -1160,7 +1160,7 @@ def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):
     )
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             screen = ReviewScreen(report, 0)
             await app.push_screen(screen)
             await pilot.pause()
@@ -1178,7 +1178,7 @@ def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
     app, calls = editor
 
     async def exercise():
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("down", "enter")
             wiki = app.screen
             visible = "\n".join(line.text for line in wiki._compositor.render_strips())
@@ -1211,7 +1211,7 @@ def test_export_setup_keeps_options_and_never_uses_an_offline_copy(editor, tmp_p
     app.session.wiki_copy = tmp_path / "pages.jsonl"
 
     async def exercise():
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"draft item", "enter")
             form = app.screen
             assert isinstance(form, WikiTask) and not form.snapshot
@@ -1248,7 +1248,7 @@ def test_missing_copy_can_be_chosen_without_reentering_the_comparison(editor, tm
     pages.touch()
 
     async def exercise():
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"compare areas", "enter")
             form = app.screen
             assert form.actions.highlighted_option.id == "copies"

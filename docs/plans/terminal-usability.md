@@ -11,8 +11,8 @@ writes and publication each require an explicit choice.
   Use offline fixtures and simulated network responses for publication, sign-in
   and downloads. No credentials or live edits are needed.
 - Run the program in a terminal as well. Check focus, the current selection
-  and the next available action at 96×26 and 48×14. Resize while a submenu,
-  long item, confirmation or error is open. Use 34×10 as a stress check.
+  and the next available action at 144×40 and 120×36. Resize while a submenu,
+  long item, confirmation or error is open. Check 102×30 and resize just below it.
 - Check Wraeclast and Contrast, the Nerd Font and Unicode settings and
   `NO_COLOR=1`. A focused row and a selected row must remain distinguishable.
 - For local latency, use the [browser benchmark](browser-performance.md#implementation-results)

@@ -195,12 +195,6 @@ class ReviewScreen(Screen[None]):
     ReviewScreen #batch { height: auto; max-height: 3; }
     ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
-    ReviewScreen.short #info, ReviewScreen.short #status, ReviewScreen.short #warning {
-        text-wrap: nowrap; text-overflow: ellipsis;
-    }
-    ReviewScreen.short #batch { max-height: 1; }
-    ReviewScreen.short #results, ReviewScreen.short #results:focus { border: none; }
-    ReviewScreen.short #results.empty { border-top: solid $secondary; }
     """
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -333,15 +327,8 @@ class ReviewScreen(Screen[None]):
         self.keys = KeyBar(id="keys")
         yield self.keys
 
-    def on_resize(self) -> None:
-        short = self.app.size.height < 16
-        self.set_class(short, "short")
-        for line in self.query("#info, #status, #warning"):
-            line.styles.max_height = 1 if short else None
-
     def on_mount(self) -> None:
         self.reader = SelectionReader(self.results, self.status)
-        self.on_resize()
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
@@ -703,7 +690,6 @@ class ReviewScreen(Screen[None]):
         if len(visible) < len(self.entries):
             title += f" · {start + 1}-{start + len(visible)} of {len(self.entries)}"
         self.results.border_title = title if visible else "No matches · Esc clears filter"
-        self.results.set_class(not visible, "empty")
         self.results.display = bool(visible or self.search.value)
         self.results.can_focus = bool(visible)
         actions = []

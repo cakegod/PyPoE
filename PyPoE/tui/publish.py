@@ -151,7 +151,7 @@ class PublishBatch(ModalScreen[None]):
                 code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
             results = await asyncio.to_thread(report.publication_results, self.changes)
-            self.owner.apply_publication(report, self.changes, results)
+            self.owner.apply_publication(self.changes, results)
             self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None

@@ -110,6 +110,7 @@ class Review:
     changes: list[Decision] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     verified: set[tuple[str, str]] = field(default_factory=set)
+    current: set[tuple[str, str]] = field(default_factory=set)
 
     @property
     def completed(self) -> bool:
@@ -123,6 +124,13 @@ class Review:
             key = original.topic, original.title
             if key in self.verified:
                 status, detail = "Published", "The wiki returned the expected revision and content."
+            elif key in self.current:
+                status, detail = "Current", "The reviewed text is already live. No edit was needed."
+            elif self.report.get("publisher_login_failed"):
+                status, detail = (
+                    "Blocked",
+                    "Sign-in failed. Check Settings → Wiki account. No edits attempted.",
+                )
             elif key in issues:
                 issue = issues[key]
                 try:
@@ -140,7 +148,7 @@ class Review:
             if status == "Unverified":
                 detail += "\nThe edit may have reached the wiki. Check the article before retrying."
             results.append(replace(original, status=status, outcome=detail))
-        return sorted(results, key=lambda row: row.status == "Published")
+        return sorted(results, key=lambda row: row.status in {"Published", "Current"})
 
     def restore(self, path: Path) -> tuple[set[Decision], str]:
         """Restore only byte-identical rows of this comparison, never live authorization."""
@@ -233,6 +241,8 @@ class Review:
                         record = json.loads(line)
                         if record["status"] == "saved":
                             review.verified.add((record["topic"], record["title"]))
+                        elif record["status"] == "current" and "reviewed" in review.report:
+                            review.current.add((record["topic"], record["title"]))
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 review.errors.append(f"Could not finish coverage.jsonl. {exc}")
         review.problems.sort(key=lambda row: row.status not in {"error", "conflict", "blocked"})

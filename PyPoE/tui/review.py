@@ -100,6 +100,21 @@ def count_text(n: int, noun: str) -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+def publication_summary(results: list[Decision]) -> tuple[str, str]:
+    saved = sum(row.status == "Published" for row in results)
+    current = sum(row.status == "Current" for row in results)
+    outstanding = len(results) - saved - current
+    message = []
+    if saved:
+        message.append("Published " + count_text(saved, "article"))
+    if current:
+        message.append(f"{current:,} already up to date")
+    if outstanding:
+        message.append(f"Check {count_text(outstanding, 'article')}")
+    level = "success" if not outstanding else "warning" if saved + current else "error"
+    return " · ".join(message), level
+
+
 class ReviewScreen(Screen[None]):
     app: Shell
     help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
@@ -182,17 +197,7 @@ class ReviewScreen(Screen[None]):
         yield header
         level = "info"
         if self.outcomes is not None:
-            saved = sum(row.status == "Published" for row in self.outcomes)
-            count = len(self.outcomes)
-            level = "success" if saved == count else "warning" if saved else "error"
-            info = (
-                f"Published {count_text(saved, 'article')}"
-                if saved == count
-                else f"Published {saved:,} of {count_text(count, 'article')}"
-            )
-            if any(row.status == "Unverified" for row in self.outcomes):
-                info += " · Check unverified edits before retrying"
-                level = "warning"
+            info, level = publication_summary(self.outcomes)
         elif not self.review.completed or self.exit_code:
             info, level = "Comparison incomplete · Check the errors", "error"
         elif not self.remaining and not self.review.problems:
@@ -229,7 +234,7 @@ class ReviewScreen(Screen[None]):
         )
         if self.outcomes and self.error and self.review.errors:
             issue = [self.error]
-        if self.outcomes and self.outcomes[0].status != "Published" and not issue:
+        if self.outcomes and self.outcomes[0].status not in {"Current", "Published"} and not issue:
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
@@ -257,24 +262,22 @@ class ReviewScreen(Screen[None]):
             self.return_to_articles = False
             (self.results if self.entries else self.batch_actions).focus()
 
-    def apply_publication(
-        self, report: Review, batch: list[Decision], results: list[Decision]
-    ) -> None:
+    def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
         self.uncertain.update(
             (row.topic, row.title) for row in results if row.status == "Unverified"
         )
         # A partial run can contain both edited and failed pages in plan.jsonl.
-        verified = {row for row in batch if (row.topic, row.title) in report.verified}
+        resolved = {
+            (row.topic, row.title) for row in results if row.status in {"Current", "Published"}
+        }
+        verified = {row for row in batch if (row.topic, row.title) in resolved}
         self.chosen -= verified
         self.remaining = [row for row in self.remaining if row not in verified]
         self.return_to_articles = True
         self.filter()
-        if verified:
-            self.status.display = True
-            self.status.show(
-                f"Published {count_text(len(verified), 'article')} · {len(self.remaining):,} left",
-                "success",
-            )
+        summary, level = publication_summary(results)
+        self.status.display = True
+        self.status.show(f"{summary} · {len(self.remaining):,} left", level)
 
     def on_key(self, event: events.Key) -> None:
         if self.batch_actions.display:

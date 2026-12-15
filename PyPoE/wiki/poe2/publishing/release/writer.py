@@ -45,6 +45,7 @@ class ReleaseWriter:
         try:
             self.api.login_reader(*credentials)
         except (ValueError, KeyError) as exc:
+            self.log.metadata["publisher_login_failed"] = True
             raise ValueError(
                 "Publisher sign-in failed. Check the Bot Password and connection."
             ) from exc

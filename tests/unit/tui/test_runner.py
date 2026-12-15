@@ -249,6 +249,8 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
 
 
 def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
+    from hashlib import sha256
+
     from PyPoE.cli.contract import release_preview, release_publish
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
 
@@ -273,8 +275,16 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
     preview = release_preview(
         "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
     )
+    approved = tmp_path / "approved"
+    approved.write_bytes(
+        b'{"topic":"areas","title":"Town","page_id":42,"revision":7,"before":"a","after":"b"}\n'
+    )
     request = release_publish(
-        preview, reviewed=tmp_path / "approved", digest="a" * 64, limit=2, create=False
+        preview,
+        reviewed=approved,
+        digest=sha256(approved.read_bytes()).hexdigest(),
+        limit=2,
+        create=False,
     )
     spawn = asyncio.create_subprocess_exec
 
@@ -284,7 +294,53 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
         assert "PYPOE_READ_PASSWORD" not in env
         assert "PYPOE_BOT_USER" not in env and "PYPOE_BOT_PASSWORD" not in env
         assert CHANNEL in env
-        return await spawn(sys.executable, "-c", "pass", **kwargs)
+        return await spawn(sys.executable, "-c", program, **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-    assert asyncio.run(runner.run_publication(request, publisher)).returncode == 0
+    program = """
+from types import SimpleNamespace
+from PyPoE.wiki.poe2.publishing.job_api import JobAPI
+from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
+api = JobAPI.inherited()
+writer = ReleaseWriter(api, SimpleNamespace(publish=True, metadata={}), lambda: 1/0)
+writer.sign_in_for_checks()
+assert not api.csrf
+assert api._request('POST', action='parse', text='example') == {'parse': {}}
+writer.authenticate()
+assert api.account == 'Test' and api.csrf == 'job'
+base = Snapshot('Town', 42, 7, 'a', 'now')
+for page, text in [(base,'other'), (Snapshot('New',0,0,'','now'),'b'), (Snapshot('Town',42,8,'a','now'),'b')]:
+    try:
+        api.save(page, text, 'test')
+    except ValueError as exc:
+        assert 'confirmed review' in str(exc)
+    else:
+        raise AssertionError('unreviewed edit')
+try:
+    api.save(base, 'b', 'test')
+except WikiRefusal as exc:
+    assert exc.code == 'editconflict'
+else:
+    raise AssertionError('lost refusal')
+try:
+    api.save(base, 'b', 'test')
+except ValueError as exc:
+    assert 'confirmed review' in str(exc)
+else:
+    raise AssertionError('repeated edit')
+"""
+    from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal
+
+    reader.api._request.side_effect = [
+        {"parse": {}},
+        {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},
+        WikiRefusal("editconflict", "Changed"),
+    ]
+    result = asyncio.run(runner.run_publication(request, publisher))
+    assert result.returncode == 0, result.stderr
+    assert reader.api._request.call_count == 3
+    assert reader.api._request.call_args.kwargs.get("token") == "local-only"
+    approved.write_bytes(b" " + approved.read_bytes())
+    with pytest.raises(ValueError, match="file changed"):
+        asyncio.run(runner.run_publication(request, publisher))

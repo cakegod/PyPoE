@@ -142,3 +142,20 @@ def test_two_comparisons_and_download_reuse_one_session(reader, tmp_path):
     reader.api.login_reader.assert_called_once()
     reader.api.session.close.assert_not_called()
     assert events and not any("Signing in" in event.phase for event in events)
+
+
+@pytest.mark.parametrize(
+    ("method", "values"),
+    [
+        ("GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"}),
+        ("POST", {"action": "edit"}),
+        ("POST", {"action": "login"}),
+        ("GET", {"action": "logout"}),
+    ],
+)
+def test_read_only_channel_cannot_arm_or_change_the_session(reader, method, values):
+    from PyPoE.tui.wiki_channel import WikiChannel
+
+    with pytest.raises(ValueError, match="not approved"):
+        WikiChannel(reader).exchange(method, values)
+    reader.api._request.assert_not_called()

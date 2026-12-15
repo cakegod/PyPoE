@@ -173,7 +173,7 @@ class Manage(ModalScreen[None]):
             if source.root and source.build == source.root.name:
                 options.extend(
                     [
-                        Option(navigation_label("success", "Verify active build"), id="verify"),
+                        Option(navigation_label("run", "Verify active build"), id="verify"),
                         Option(navigation_label("table", "Verify selected tables…"), id="tables"),
                     ]
                 )
@@ -188,7 +188,9 @@ class Manage(ModalScreen[None]):
                 options.extend(
                     [
                         Option(navigation_label("data", "Check latest build online…"), id="latest"),
-                        Option(navigation_label("edit", "Download specific build…"), id="specific"),
+                        Option(
+                            navigation_label("download", "Download specific build…"), id="specific"
+                        ),
                     ]
                 )
             self.keys.update("Enter Select  Tab Source  F1 Help  Esc Back")

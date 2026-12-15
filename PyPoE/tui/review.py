@@ -18,7 +18,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import HeaderLine, semantic_color
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
@@ -33,7 +33,7 @@ class Pages(Screen[None]):
     AUTO_FOCUS = "#messages"
     BINDINGS = [
         ("escape", "dismiss", "Back"),
-        ("enter,f2", "report", "Open report"),
+        ("enter", "report", "Open report"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -113,10 +113,7 @@ class ReviewScreen(Screen[None]):
         ("escape", "back", "Back"),
         ("slash", "search", "Find title"),
         ("down", "browse", "Browse"),
-        ("f2", "files", "Reports"),
         ("space", "mark", "Mark article"),
-        ("ctrl+a", "mark_filtered", "Mark filtered articles"),
-        ("ctrl+s", "save_selection", "Save selection"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -345,6 +342,7 @@ class ReviewScreen(Screen[None]):
             paths.extend(
                 p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
             )
+        self.return_to_articles = True
         self.app.push_screen(Reports(paths))
 
     def action_mark(self) -> None:
@@ -499,20 +497,21 @@ class ReviewScreen(Screen[None]):
             status = self.display_status(row)
             mark = ""
             if self.selectable:
-                mark = ("[x] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
-            glyph, color = {
-                "update": ("changed", "#86bdff"),
-                "create": ("new", "#86bdff"),
-                "published": ("success", "#7bd88f"),
-                "unverified": ("warning", "#f2c866"),
-                "blocked": ("warning", "#f2c866"),
-                "missing": ("warning", "#f2c866"),
-                "conflict": ("warning", "#f2c866"),
-                "review": ("warning", "#f2c866"),
-                "current": ("success", "#7bd88f"),
-                "saved": ("success", "#7bd88f"),
-                "skipped": ("pending", "#acb8ca"),
-            }.get(status.casefold(), ("error", "#ff8585"))
+                mark = ("[✓] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
+            glyph = {
+                "update": "changed",
+                "create": "new",
+                "published": "success",
+                "unverified": "warning",
+                "blocked": "warning",
+                "missing": "warning",
+                "conflict": "warning",
+                "review": "warning",
+                "current": "success",
+                "saved": "success",
+                "skipped": "pending",
+            }.get(status.casefold(), "error")
+            color = semantic_color(glyph)
             options.append(
                 Content.assemble(
                     mark,
@@ -601,9 +600,9 @@ class ReviewScreen(Screen[None]):
         if self.chosen and (self.can_publish or self.can_resume):
             rows.append(("save", "Save review", "selection"))
         for key, label, count in [
-            ("changes", "Suggested changes", len(self.remaining)),
-            ("issues", "Needs attention", len(self.review.problems) - missing),
-            ("missing", "Missing pages", missing),
+            ("changes", "Changes", len(self.remaining)),
+            ("issues", "Warnings", len(self.review.problems) - missing),
+            ("missing", "Articles not found", missing),
             ("all", "All articles", len(self.remaining) + len(self.review.problems)),
         ]:
             if count and key != self.mode:

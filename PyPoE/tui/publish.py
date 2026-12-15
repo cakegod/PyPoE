@@ -18,7 +18,6 @@ from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.session import PublisherLogin
-from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
 if TYPE_CHECKING:
@@ -190,13 +189,6 @@ class SavedReview(Choices):
     def refresh_choices(self) -> None:
         self.info.update(f"{self.selection.count:,} changes saved. No wiki edits.")
         rows = [("back", "Continue reviewing", ""), ("file", "Open saved review file", "selection")]
-        if self.app.session.offline:
-            self.status.update(
-                "Restart online and reopen this review to compare live before publishing."
-            )
-        else:
-            rows.append(("recheck", "Compare these changes with live pages…", "publish"))
-            self.status.update("Publishing requires a fresh live comparison.")
         self.render_choices(rows, "Next steps")
 
     def choose(self, key: str) -> None:
@@ -204,22 +196,3 @@ class SavedReview(Choices):
             self.dismiss()
         elif key == "file":
             self.app.push_screen(Pages(str(self.selection.path), self.selection.path))
-        elif self.app.session.offline:
-            return
-        elif key == "recheck":
-            from PyPoE.tui.wiki_updates import WikiTask
-
-            topic = next(k for k, v in TOPICS.items() if v == self.changes[0].topic)
-            if self.app.session.source.game != 2:
-                self.problem("Switch to PoE 2 in Game data before comparing.")
-                return
-            self.app.push_screen(
-                WikiTask(
-                    self.app.session.source,
-                    topic,
-                    export=False,
-                    selection=self.selection.path,
-                    create=bool(self.selection.creates),
-                    build=self.build,
-                )
-            )

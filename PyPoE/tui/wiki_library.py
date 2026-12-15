@@ -99,6 +99,8 @@ class WikiCopies(Choices):
         )
         rows = list(self.rows)
         if not offline:
+            if self.app.session.wiki_copy:
+                rows.append(("live", "Use live wiki for future comparisons", "source online"))
             rows.append(("download", "Download English PoE2Wiki…", "live refresh snapshot"))
         rows.append(("import", "Import a wiki audit file…", "pages.jsonl.gz snapshot file offline"))
         self.render_choices(rows, "Choose a copy" if self.files else "No copies saved yet")
@@ -121,6 +123,10 @@ class WikiCopies(Choices):
                 ),
                 self.import_file,
             )
+        elif key == "live" and not self.app.session.offline:
+            self.app.session.wiki_copy = None
+            self.app.notify("Live wiki selected. Each comparison requires approval.")
+            self.dismiss()
         elif key == "download":
             self.app.push_screen(
                 Confirm(

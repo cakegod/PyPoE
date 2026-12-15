@@ -22,6 +22,7 @@ from textual.widgets.option_list import Option
 from PyPoE.support.names import is_local_label
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Matches, Readout, _literal, _names, plain_text
+from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
@@ -128,10 +129,11 @@ class Report(ModalScreen[None]):
 
 
 class Browser(Screen[None]):
-    help_text = "Type to filter resource names. ↓ browses results, Enter opens details. / returns to search. F2 shows source details. Ctrl+S saves a new local file; it does not edit wiki pages. In details use Wikitext or JSON where available. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
+    help_text = "Type to filter resource names. ↓ browses results, Enter opens details. Enter in Details opens Actions for saving a local file, reading wikitext or JSON, and inspecting the source. Save never edits the wiki. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
     app: Shell
     AUTO_FOCUS = "#query"
     BINDINGS = [
+        ("enter", "actions", "Actions"),
         ("escape", "back", "Back"),
         ("down", "move(1)", "Next"),
         ("up", "move(-1)", "Previous"),
@@ -433,7 +435,7 @@ class Browser(Screen[None]):
         self.details.remove_class("wiki-card")
         self.body.update("")
         self.results.border_title = "Results"
-        self.keys.update("↑↓ Browse  Enter Details  F2 Source  F3 Game data  F4 Menu  Esc Back")
+        self.keys.update("↑↓ Browse  Enter Details  Esc Back")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
         if event.option is self.matches.highlighted_option and self.matches.has_focus:
@@ -573,18 +575,49 @@ class Browser(Screen[None]):
     def preview_keys(self) -> None:
         if not self.current:
             return
-        kind, _ = self.current
-        extra = "←→ Row  " if self.table else "Ctrl+T Wikitext  " if self.draft else ""
-        if kind == "gem" and self.source.build:
-            extra += "F6 JSON  "
-        if self.draft and not self.app.session.offline:
-            extra += "F7 Wiki  "
-            if self.picture is not None:
-                extra += "F8 Text  " if self.app.published else "F8 Card  "
+        if self.details.has_focus:
+            row = "←→ Row  " if self.table else ""
+            self.keys.update(f"↑↓ Scroll  {row}Enter Actions  Esc Back")
+        else:
+            self.keys.update("↑↓ Browse  Enter Details  Esc Back")
+
+    def action_actions(self) -> None:
+        if not self.details.has_focus or not self.is_active:
+            return
+        rows = []
         if self.ready:
-            extra += "Ctrl+S Save local  "
-        primary = "↑↓ Scroll  " if self.details.has_focus else "Enter Details  "
-        self.keys.update(primary + extra + "F2 Source  F3 Data  F4 Menu  Esc Back")
+            rows.append(("save", "Save new local file…", "export"))
+        if self.draft:
+            rows.append(("draft", "View wikitext", "draft"))
+        if self.current and self.current[0] == "gem" and self.source.build:
+            rows.append(("report", "View gem JSON", "source"))
+        if self.wiki_title():
+            rows.append(("wiki", "Open wiki in browser…", ""))
+            if self.picture is not None:
+                rows.append(
+                    (
+                        "switch",
+                        "Show local text" if self.app.published else "Show wiki card",
+                        "preview",
+                    )
+                )
+        rows.extend(
+            [("info", "Source and commands", "diagnostics"), ("data", "Game data…", "build")]
+        )
+        self.app.push_screen(ActionMenu("Resource actions", rows), self.choose_action)
+
+    def choose_action(self, action: str | None) -> None:
+        if action and self.is_active:
+            handlers = {
+                "save": self.action_save_new,
+                "draft": self.action_draft,
+                "report": self.action_report,
+                "wiki": self.action_wiki,
+                "switch": self.action_toggle_card,
+                "info": self.action_diagnostics,
+                "data": self.app.action_data,
+            }
+            handlers[action]()
 
     def show_local(self) -> None:
         if self.picture is not None:

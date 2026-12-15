@@ -59,6 +59,20 @@ class Destinations(Matches):
         super().on_resize()
 
     def populate(self) -> None:
+        query = self.app.search.value.strip()
+        if query:
+            current = self.highlighted_option if self.has_focus else None
+            options = Palette.destinations(query, include_all=False)
+            options.append(
+                Option(
+                    navigation_label("all", plain_text(f"Search resources for “{query}”")), id="all"
+                )
+            )
+            self.set_options(options)
+            self.highlighted = next(
+                (i for i, row in enumerate(options) if current and row.id == current.id), 0
+            )
+            return
         source = self.app.session.source
         limited = not source.root or source.game != 2
         # Allow three cells of option padding and one for the scrollbar.
@@ -115,16 +129,17 @@ class Palette(ModalScreen[str | None]):
     ]
 
     @staticmethod
-    def _choices(query: str = "") -> list[Option]:
+    def destinations(query: str = "", *, include_all: bool = True) -> list[Option]:
         needle = query.casefold()
         return [
             Option(navigation_label(key, label), id=key)
             for key, label in ACTIONS.items()
-            if all(term in f"{label.casefold()} {ALIASES.get(key, '')}" for term in needle.split())
+            if (include_all or key != "all")
+            and all(term in f"{label.casefold()} {ALIASES.get(key, '')}" for term in needle.split())
         ]
 
     def compose(self) -> ComposeResult:
-        self.items = Matches(*self._choices(), id="commands")
+        self.items = Matches(*self.destinations(), id="commands")
         self.items.border_title = "Go to"
         yield self.items
         self.search = Input(placeholder="Filter destinations", select_on_focus=False)
@@ -137,7 +152,7 @@ class Palette(ModalScreen[str | None]):
         self.set_class(event.size.height < 19, "compact")
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        self.items.set_options(self._choices(event.value))
+        self.items.set_options(self.destinations(event.value))
         found = bool(self.items.option_count)
         self.items.highlighted = 0 if found else None
         self.items.border_title = "Go to" if found else "No matches · Esc to clear"
@@ -256,10 +271,8 @@ class Shell(App[None]):
         )
         self.search.border_title = "Search"
         yield self.search
-        yield KeyBar(
-            "↑↓ Navigate  Enter Open  / Search  F3 Data  F4 Menu  F1 Help  Ctrl+Q Quit",
-            id="keys",
-        )
+        self.keys = KeyBar(id="keys")
+        yield self.keys
 
     def on_mount(self) -> None:
         self.update_home()
@@ -269,7 +282,7 @@ class Shell(App[None]):
     def update_home(self) -> None:
         source = self.session.source
         limited = not source.root or source.game != 2
-        self.home.populate()
+        self.filter_home()
         self.recent.display = bool(self.session.recent)
         self.recent.update(
             f"{icon('history')} Recent: "
@@ -281,14 +294,27 @@ class Shell(App[None]):
             warning = "F3 Set up PoE 2 for gems and base items" if limited else ""
         self.warning.display = bool(warning)
         self.warning.show(plain_text(warning), "warning")
-        self.search.placeholder = (
-            "Search uniques and schemas" if limited else "Search gems, items, uniques and tables"
+        self.search.placeholder = "Find a destination or resource"
+
+    def filter_home(self) -> None:
+        self.home.populate()
+        self.keys.update(
+            "↓ Results  Enter Open  Esc Clear"
+            if self.search.value
+            else "↑↓ Move  Enter Open  Type to search  F1 Help  Ctrl+Q Quit"
         )
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input is self.search:
+            self.filter_home()
 
     def on_key(self, event: events.Key) -> None:
         if self.screen is not self.home.screen:
             return
-        if self.search.has_focus and event.key == "escape":
+        if self.search.has_focus and event.key == "down":
+            self.home.focus()
+            event.stop()
+        elif (self.search.has_focus or self.search.value) and event.key == "escape":
             self.search.value = ""
             self.home.focus()
             event.stop()
@@ -304,10 +330,16 @@ class Shell(App[None]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.search and self.screen is self.home.screen:
-            self.session.positions[self.session.source, "all"] = (event.value, 0)
-            self.search.value = ""
-            self.home.focus()
-            self.navigate("all")
+            if event.value.strip() and self.home.highlighted_option:
+                self.open_home(self.home.highlighted_option.id)
+            else:
+                self.open_home("all")
+
+    def open_home(self, key: str | None) -> None:
+        if key == "all":
+            self.session.positions[self.session.source, "all"] = (self.search.value, 0)
+        self.home.focus()
+        self.navigate(key)
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (
@@ -315,7 +347,7 @@ class Shell(App[None]):
             and self.screen is self.home.screen
             and event.option is self.home.highlighted_option
         ):
-            self.navigate(event.option.id)
+            self.open_home(event.option.id)
 
     def can_navigate(self) -> bool:
         return self.screen is self.home.screen or isinstance(self.screen, Browser)
@@ -334,7 +366,7 @@ class Shell(App[None]):
         text = getattr(self.screen, "help_text", None)
         if not text:
             text = (
-                "Browse: type a resource name on Home or use / to search all resources. F4 filters destinations. F3 selects a game folder or downloads a build from Home or a resource browser. Settings saves preferences with Ctrl+S.\n\n"
+                "Type on Home to find destinations or search resources. Open a resource and press Enter in Details for actions. Game data selects a game folder or downloads a build. Settings offers Save preferences and Cancel.\n\n"
                 "Wiki tools: compare a topic against English wiki pages or generate local files. Live reads require internet, not a login. Offline copies store page text for later comparisons. Review history reopens comparisons. Publishing is always separate.\n\n"
                 "Use arrows to browse, Enter to choose, Esc to go back, Ctrl+Q to quit. The CLI reference lists commands without running them."
             )

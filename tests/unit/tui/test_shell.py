@@ -111,7 +111,7 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             assert [argv[1] for argv, _ in calls] == ["find", "export"]
             for argv, durable in calls:
                 assert not durable and "--offline" in argv and "French" in argv and "1.2.3" in argv
-            await p.press("f6")
+            await p.press("enter", *"json", "enter")
             await settle(app, p)
             assert len(app.screen.pages) > 2
             source = "".join(app.screen.pages[:-1])
@@ -119,9 +119,9 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
             await p.press("right")
             assert app.screen.index == 1
-            await p.press("escape", "ctrl+t")
+            await p.press("escape", "enter", "down", "enter")
             assert "{{Item" in app.screen._text
-            await p.press("escape", "ctrl+s")
+            await p.press("escape", "enter", "enter")
             target = tmp_path / "draft.wiki"
             app.screen.destination.value = str(target)
             await p.press("enter")
@@ -257,6 +257,9 @@ def test_bottom_search_from_home_and_browser(ui):
     async def exercise():
         async with app.run_test(size=(80, 24)) as p:
             assert app.search.region.y >= app.home.region.bottom
+            await p.press(*"wiki", "enter")
+            assert app.screen.heading == "Wiki tools"
+            await p.press("escape", "escape")
             await p.press(*"ice")
             assert app.search.has_focus and app.search.value == "ice"
             await p.press("escape")

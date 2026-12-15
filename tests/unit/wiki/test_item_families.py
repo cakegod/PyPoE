@@ -81,12 +81,13 @@ def test_hideout_lion_keeps_its_empty_suffix_among_decorations():
     assert suffixes[prefix + "ChurchRuins"] == " (hideout decoration)"
 
 
-def test_atlas_books_separate_display_names_sparse_icons_and_exclusions():
+def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions():
     prefix = "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric"
-    names = poe2.TITLES.names["English"]
+    pages = poe2.TITLES.pages["English"]
+    assert prefix + "1" not in poe2.TITLES.names["English"]
     icons = poe2.TITLES.icons
-    assert names[prefix + "1"] == icons[prefix + "15"] == "Crystalline Core of Knowledge"
-    assert prefix + "15" not in names and prefix + "2" not in icons
+    assert pages[prefix + "1"] == icons[prefix + "15"] == "Crystalline Core of Knowledge"
+    assert prefix + "15" not in pages and prefix + "2" not in icons
     assert [i for i in range(1, 17) if prefix + str(i) in poe2.EXCLUSIONS.ids] == list(range(2, 16))
 
 

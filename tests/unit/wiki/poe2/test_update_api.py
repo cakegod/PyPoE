@@ -381,3 +381,29 @@ def test_continuation_cannot_replace_a_current_revision(monkeypatch, other):
     monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
     with pytest.raises(ValueError, match="Contradictory"):
         api.snapshots(["A"])
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"pages": [page("B", 1)]},
+        {"pages": [{"title": "A", "pageid": 2}]},
+        {"pages": [{"title": "A", "lastrevid": 12}]},
+        {"pages": [], "normalized": None},
+        {"pages": [], "redirects": 42},
+        {"pages": [page("B", 2)], "redirects": [{"from": "A", "to": "B"}]},
+    ],
+)
+def test_direct_lookup_rejects_unexpected_or_conflicting_continuation_metadata(monkeypatch, extra):
+    api = WikiAPI()
+    answers = [
+        {
+            "curtimestamp": "first",
+            "query": {"pages": [page("A", 1)]},
+            "continue": {"rvcontinue": "next"},
+        },
+        {"curtimestamp": "second", "query": extra},
+    ]
+    monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
+    with pytest.raises(ValueError, match="wiki"):
+        api.snapshots(["A"])

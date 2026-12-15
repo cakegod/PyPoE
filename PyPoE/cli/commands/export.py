@@ -23,7 +23,7 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.diagnostics import Msg, console, quiet_mode, review
+from PyPoE.support.diagnostics import Msg, console, quiet_mode, review, single_line
 
 if TYPE_CHECKING:
     from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
@@ -564,6 +564,36 @@ def preview_pages(pages, args: argparse.Namespace) -> str:
     return "\n\n".join(rendered) + "\n"
 
 
+def _build_pages(command: BuilderCommand, source, args: argparse.Namespace):
+    """Check each exact operand before writing any drafts, including picker aliases."""
+    if args.game != 2 or args.kind not in {"item", "area", "ascendancy", "passive"}:
+        return command.build(source, args)
+    if not (args.id or args.name):
+        return command.build(source, args)
+    from PyPoE.wiki.poe2.page_results import ExporterResult
+
+    selector = "id" if args.id else "name"
+    pages = ExporterResult()
+    missing = []
+    for term in getattr(args, selector):
+        selection = argparse.Namespace(**(vars(args) | {selector: [term]}))
+        try:
+            result = command.build(source, selection)
+        except (KeyError, OSError, ValueError) as exc:
+            missing.append(f"{term!r}: {exc}")
+            continue
+        problems = result.failures or result.skipped
+        if not result or problems:
+            reason = problems[0][1] if problems else "No matching exportable record"
+            if args.kind == "item":
+                reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
+            missing.append(f"{term!r}: {reason}")
+        pages.extend(result)
+    if missing:
+        raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
+    return pages
+
+
 def _pages(args: argparse.Namespace) -> int:
     snapshots = set()
     if args.kind == "unique":
@@ -614,7 +644,7 @@ def _pages(args: argparse.Namespace) -> int:
             and not args.debug
         )
         with quiet_mode() if summarize else nullcontext():
-            pages = command.build(source, args)
+            pages = _build_pages(command, source, args)
             if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
                 # The release topic covers both tables. Reuse its data and translation caches.
                 args.alternate = True
@@ -622,11 +652,18 @@ def _pages(args: argparse.Namespace) -> int:
                 extra = alternate.build(alternate.open(workspace, args, source.data_context), args)
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
+                pages.failures.extend(extra.failures)
         failures = getattr(pages, "failures", ())
         if failures:
             console(f"Failed to render {len(failures):,} records.", msg=Msg.error)
             for title, reason in failures if args.debug else failures[:5]:
-                console(f"{title} · {reason}", msg=Msg.error)
+                console(single_line(f"{title} · {reason}"), msg=Msg.error)
+        if skipped := getattr(pages, "skipped", ()):
+            console(f"Skipped {len(skipped):,} unsupported records.")
+            for title, reason in skipped if args.debug else skipped[:5]:
+                console(single_line(f"  {title} · {reason}"))
+            if len(skipped) > 5 and not args.debug:
+                console("Use --debug for the complete list.")
         require_pages(pages, args)
         if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
@@ -655,12 +692,6 @@ def _pages(args: argparse.Namespace) -> int:
             files[key] = (name, text)
     if held > 5 and not args.debug:
         review(f"needed for {held:,} drafts. Use --debug for all reasons.")
-    if skipped := getattr(pages, "skipped", ()):
-        console(f"Skipped {len(skipped):,} unsupported records.")
-        for title, reason in skipped if args.debug else skipped[:5]:
-            console(f"  {title} · {reason}")
-        if len(skipped) > 5 and not args.debug:
-            console("Use --debug for the complete list.")
     if not split:
         write_output(rendered, target, overwrite=False)
     else:

@@ -29,7 +29,7 @@ from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
+from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
 
 if TYPE_CHECKING:
@@ -232,16 +232,19 @@ class Recheck:
 
     review: Review
     rows: tuple[Decision, ...]
-    path: Path | None
+    saved: SavedSelection | None
 
     def prepare(self) -> tuple[Path, str]:
-        if self.path is None:
+        if self.saved is None:
             saved = self.review.save_selection(self.rows)
             return saved.path, saved.digest
-        marked, digest = self.review.restore(self.path)
-        if marked != set(self.rows):
-            raise ValueError("Saved review changed. Open the comparison again.")
-        return self.path, digest
+        try:
+            marked, digest = self.review.restore(self.saved.path)
+            if marked == set(self.rows) and digest == self.saved.digest:
+                return self.saved.path, digest
+        except (OSError, ValueError):
+            pass
+        raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
 class WikiTask(Screen[None]):

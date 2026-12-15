@@ -192,3 +192,191 @@ def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell):
             assert shell.screen is screen and not list(folder.glob("reviewed*"))
 
     asyncio.run(exercise())
+
+
+def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
+    from PyPoE.tui.review import ReviewScreen
+
+    review = Review.read(comparison(shell.session.reports, count=225, warnings=2, snapshot="copy"))
+    screen = ReviewScreen(review, 0, history=True)
+
+    def title():
+        return screen.entries[screen.start + screen.results.highlighted].title
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("right", "down")
+            assert title() == "Mod 101"
+            screen.results.scroll_to(y=60, animate=False)
+            await pilot.pause()
+            assert screen.results.scroll_y > 50
+            await pilot.press("space")
+            assert not screen.chosen and screen.results.scroll_y <= 1
+            await pilot.press("space")
+            assert screen.chosen == {review.changes[101]}
+            await pilot.press(*"Mod 020")
+            assert title() == "Mod 020"
+            assert "Mod 020" in "\n".join(s.text for s in screen._compositor.render_strips())
+            await pilot.press("escape")
+            assert title() == "Mod 101"
+            await pilot.press("tab", "down", "enter", "down")
+            assert title() == "Check 1"
+            await pilot.press("escape")
+            assert title() == "Mod 101" and screen.results.has_focus
+            await pilot.press("tab", "down", "enter")
+            assert title() == "Check 1"
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("route", ["save", "resume", "publish"])
+def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
+    from PyPoE.cli import contract
+    from PyPoE.tui.review import ReviewScreen
+
+    session = shell.session
+    session.offline = route == "save"
+    job = contract.release_preview(
+        "mod",
+        patch=BUILD,
+        data_dir=session.source.directory(),
+        state_dir=session.reports,
+        live=True,
+    )
+    folder = comparison(session.reports, job.directory.name, count=202)
+    review = Review.read(folder)
+    screen = ReviewScreen(
+        review, 0, preview=job if route == "publish" else None, history=route != "publish"
+    )
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("space", "right", "down", "space")
+            assert screen.batch_actions.highlighted_option.id == route
+            await pilot.press(*"000", "down")
+            assert screen.batch_actions.highlighted_option.id == "show"
+            await pilot.press("tab", "enter")
+            assert screen.results.has_focus and not screen.search.display
+            assert screen.entries[screen.start + screen.results.highlighted].title == "Mod 101"
+            await pilot.press("x", "down", "enter")
+            assert not screen.results.option_count and screen.search.has_focus
+            assert screen.batch_actions.highlighted_option.id == "show"
+            assert shell.screen is screen and not shell.write_task
+            assert not list(folder.glob("reviewed*"))
+            await pilot.press("tab", "enter")
+            assert screen.results.has_focus and not screen.search.display
+
+    asyncio.run(exercise())
+
+
+def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
+    from PyPoE.tui.review import Pages
+
+    async def exercise():
+        async with shell.run_test(size=(90, 24)) as pilot:
+            screen = Pages("Article diff", "+long line of text\n" * 800)
+            await shell.push_screen(screen)
+            await pilot.pause()
+            await pilot.press("end")
+            assert screen.panel.scroll_y > 0
+            await pilot.resize_terminal(34, 10)
+            await pilot.pause()
+            assert screen.panel.scroll_y == screen.panel.max_scroll_y > 0
+            await pilot.press("right")
+            await pilot.pause()
+            assert screen.index == 1 and screen.panel.scroll_y == 0
+
+    asyncio.run(exercise())
+
+
+def test_save_restores_article_and_rejects_replaced_file(shell):
+    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui.publish import SavedReview
+    from PyPoE.tui.review import Pages, ReviewScreen
+    from PyPoE.tui.wiki_updates import Recheck
+
+    folder = comparison(shell.session.reports)
+    review = Review.read(folder)
+    screen = ReviewScreen(review, 0, history=True)
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.press("down", "space", "escape")
+            assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
+            await pilot.press("enter", "ctrl+q")
+            assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
+            await pilot.press("escape", "tab", "enter")
+            if shell.write_task:
+                await shell.write_task
+            await pilot.pause()
+            assert isinstance(shell.screen, SavedReview)
+            saved = screen.saved
+            assert saved and screen.chosen == {review.changes[1]}
+            await pilot.press("enter", "enter")
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(shell.screen, Pages) and "+new 1" in shell.screen.data
+            await pilot.press("escape", "tab", "enter")
+            if shell.write_task:
+                await shell.write_task
+            await pilot.pause()
+            assert isinstance(shell.screen, SavedReview)
+            assert list(folder.glob("reviewed*")) == [saved.path]
+            saved.path.write_text((folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
+            await pilot.press("down", "enter")
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(shell.screen, SavedReview)
+            assert shell.screen.status.has_class("error")
+            assert screen.chosen == {review.changes[1]} and screen.saved is None
+            with pytest.raises(ValueError, match="changed"):
+                Recheck(review, tuple(screen.chosen), saved).prepare()
+            await pilot.press("escape", "tab", "enter")
+            if shell.write_task:
+                await shell.write_task
+            await pilot.pause()
+            assert screen.saved and screen.saved != saved
+            assert json.loads(screen.saved.path.read_bytes())["title"] == "Mod 001"
+            await pilot.press("escape", "escape")
+            assert not isinstance(shell.screen, (ReviewScreen, Confirm))
+
+    asyncio.run(exercise())
+
+
+def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
+    from threading import Event
+
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.review import Decision
+
+    started, release = Event(), Event()
+
+    def delayed(*_, **kwargs):
+        started.set()
+        release.wait(5)
+        raise ValueError("late failure")
+
+    monkeypatch.setattr(Decision, "detail", delayed)
+    review = Review.read(comparison(shell.session.reports))
+    screen = ReviewScreen(review, 0, history=True)
+
+    async def exercise():
+        async with shell.run_test(size=(34, 10)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            try:
+                await pilot.press("enter")
+                assert await asyncio.to_thread(started.wait, 2)
+                assert screen.status.has_class("working")
+                await pilot.press("down", "up")
+                assert not screen.status.has_class("working")
+            finally:
+                release.set()
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            assert shell.screen is screen and not screen.status.display
+
+    asyncio.run(exercise())

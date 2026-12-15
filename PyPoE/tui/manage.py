@@ -20,7 +20,7 @@ from PyPoE.support.settings import LANGUAGES
 from PyPoE.tui.app import Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Confirmation, Matches
+from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, single_value
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup
@@ -57,6 +57,9 @@ class Manage(ModalScreen[None]):
         self.settings = settings
         self.mode = "menu"
         self.pending = ""
+        self.saved = False
+        self.repair_language = False
+        self.save_error = ""
 
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(
@@ -73,7 +76,7 @@ class Manage(ModalScreen[None]):
         self.confirmation.display = False
         self.confirmation.details = self.summary
         yield self.confirmation
-        self.field = Input(select_on_focus=True)
+        self.field = SingleInput(select_on_focus=True)
         self.field.display = False
         yield self.field
         self.message = StatusLine(markup=False, id="status")
@@ -87,7 +90,7 @@ class Manage(ModalScreen[None]):
         self.original_theme = self.session.theme
         self.original_icons = self.session.icons
         self.original_cards = self.session.load_cards
-        warning = self.session.warning
+        warning = self.session.language_warning if self.settings else self.session.source_warning
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
         self.refresh_menu(warning, "warning")
@@ -97,6 +100,7 @@ class Manage(ModalScreen[None]):
             self.app.action_context_help()
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
+        self.save_error = ""
         self.remove_class("confirming")
         self.mode = "menu"
         self.summary.scroll_home(animate=False)
@@ -109,7 +113,8 @@ class Manage(ModalScreen[None]):
         options = []
         if self.settings:
             dirty = (
-                source.language != self.original_source.language
+                self.repair_language
+                or source.language != self.original_source.language
                 or self.session.theme != self.original_theme
                 or self.session.icons != self.original_icons
                 or self.session.load_cards != self.original_cards
@@ -215,6 +220,7 @@ class Manage(ModalScreen[None]):
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
         self.mode = mode
         self.actions.display = False
+        self.field.rejected = None
         self.field.value = value
         self.field.placeholder = hint
         self.field.display = True
@@ -321,7 +327,7 @@ class Manage(ModalScreen[None]):
         if not self.is_active or not self.field.has_focus:
             return
         try:
-            value = event.value.strip()
+            value = single_value(event.value)
             if self.mode == "folder":
                 self.session.select(value)
                 self.refresh_menu("Selected folder.", "success")
@@ -350,7 +356,9 @@ class Manage(ModalScreen[None]):
             game=source.game, patch=root.name, cache_dir=root.parent, tables=tables
         ).argv
         self.busy("Checking against the local manifest…")
-        self.run_worker(self.run_build(argv), group="check")
+        self.run_worker(
+            self.run_build(argv, retry_tables=self.field.value if tables else ""), group="check"
+        )
 
     def check_latest(self, approved: bool | None) -> None:
         if approved and self.is_active and not self.session.offline:
@@ -411,7 +419,9 @@ class Manage(ModalScreen[None]):
         )
         self.app.write_task = asyncio.create_task(self.run_build(argv, download=True))
 
-    async def run_build(self, argv: tuple[str, ...], download: bool = False) -> None:
+    async def run_build(
+        self, argv: tuple[str, ...], download: bool = False, *, retry_tables: str = ""
+    ) -> None:
         try:
             with self.message.activity("Resolving build" if download else "Checking manifest"):
                 result = await self.app.runner(argv, durable=download)
@@ -430,7 +440,10 @@ class Manage(ModalScreen[None]):
             if download:
                 self.app.write_task = None
         success = title in {"Download complete", "Checked against the local manifest"}
-        self.refresh_menu(title, "success" if success else "error")
+        if retry_tables and not success:
+            self.prompt("tables", "Comma-separated table names", retry_tables)
+        else:
+            self.refresh_menu(title, "success" if success else "error")
         title = icon_slot("success" if success else "error") + " " + title
         self.app.push_screen(
             Readout(title, plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))))
@@ -444,6 +457,7 @@ class Manage(ModalScreen[None]):
 
     def set_language(self, language: str | None) -> None:
         if language:
+            self.repair_language = bool(self.session.language_warning)
             self.session.source = replace(self.session.source, language=language)
             self.refresh_menu(selected="language")
 
@@ -463,11 +477,13 @@ class Manage(ModalScreen[None]):
     def action_save(self) -> None:
         if self.settings and self.mode == "menu":
             try:
-                self.session.persist(appearance_only=True)
-                self.app.notify("Preferences saved.")
+                self.session.persist(appearance_only=True, repair_language=self.repair_language)
+                self.saved = True
                 self.dismiss()
             except (ValueError, RuntimeError, OSError) as exc:
-                self.message.show(plain_text(str(exc)), "error")
+                self.save_error = plain_text(str(exc))
+                self.message.show("Save failed · F1 Details\nEnter to retry", "error")
+                self.actions.restore("save")
 
     def action_back(self) -> None:
         if self.mode == "menu":

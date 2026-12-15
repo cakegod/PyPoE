@@ -7,7 +7,7 @@ import pytest
 
 from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
-from PyPoE.wiki.poe2.page_results import PageCandidate, PageResult
+from PyPoE.wiki.poe2.page_results import ExporterResult, PageCandidate, PageResult
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
@@ -196,3 +196,40 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
         row = next(line for line in result.stdout.splitlines() if line.startswith(label))
         # Pages, New, Update, Blocked, Failures.
         assert [int(cell) for cell in row.split()[1:6]] == [4, 1, 2, 1, 0]
+
+
+@pytest.mark.parametrize("broken", [False, True])
+def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
+    run_batch, tmp_path, monkeypatch, broken
+):
+    class Source:
+        def __init__(self, **kwargs):
+            pass
+
+        def build(self, args):
+            assert args.exclude_gems
+            result = ExporterResult(
+                [PageResult("Data", draft_name="Ring (A)", hold="Missing tags")]
+            )
+            result.skipped.append(("Other", "Unsupported"))
+            return result
+
+    if broken:
+
+        def fail(*args):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(batch.PageFiles, "write", fail)
+    job = BatchJob("items", BuilderCommand(Source, Source.build))
+    output = tmp_path / "drafts"
+    args = Namespace(wiki_titles=None, output_dir=output, fail_fast=True)
+    assert batch.AllCommandHandler([job]).run(args) == int(broken)
+    report = json.loads((output / "report.json").read_text())
+    assert report["execution_complete"] is not broken and not report["coverage_complete"]
+    if not broken:
+        row = json.loads((output / "pages.jsonl").read_text())
+        assert row["title"] is None and row["draft_name"] == "Ring (A)"
+        assert row["review"] == "Missing tags" and (output / row["file"]).read_text() == "Data"
+        assert (output / "pages.stream").read_bytes() == batch.encode_page("", b"Data")
+        counts = report["jobs"][0]["counts"]
+        assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1

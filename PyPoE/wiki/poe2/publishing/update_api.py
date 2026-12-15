@@ -89,6 +89,7 @@ class Snapshot:
             or pid <= 0
             or type(rev) is not int
             or rev <= 0
+            or type(page.get("lastrevid", rev)) is not int
             or page.get("lastrevid", rev) != rev
             or not isinstance(text, str)
             or not isinstance(model, str)
@@ -125,6 +126,7 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, st
             query = {"pages": []}
         if (
             response.get("warnings")
+            or (response.get("batchcomplete") is False and "continue" not in response)
             or not isinstance(timestamp, str)
             or not timestamp
             or not isinstance(query, dict)
@@ -224,7 +226,8 @@ class WikiAPI:
         found = {}
         for titles_encoded in _batches(names, self.title_limit):
             report_progress("Reading revisions", len(found), len(names), "pages")
-            pages = {}
+            pages: dict[str, Snapshot] = {}
+            partial = []
             invalid = set()
             normal = {}
             redirects = {}
@@ -241,7 +244,7 @@ class WikiAPI:
                     if not isinstance(title, str) or not title:
                         raise ValueError("Invalid wiki response title")
                     if row.get("invalid"):
-                        if title in pages:
+                        if title in pages or row.get("revisions") or row.get("pageid"):
                             raise ValueError(f"Contradictory wiki response for {title!r}")
                         invalid.add(title)
                     elif row.get("missing") or row.get("revisions"):
@@ -250,8 +253,13 @@ class WikiAPI:
                             page
                         ):
                             raise ValueError(f"Contradictory wiki response for {title!r}")
+                    else:
+                        partial.append(row)
                 for key, mapping in (("normalized", normal), ("redirects", redirects)):
-                    for link in query.get(key, []):
+                    links = query.get(key, [])
+                    if not isinstance(links, list):
+                        raise ValueError(f"Invalid wiki {key} list")
+                    for link in links:
                         if not isinstance(link, dict) or not all(
                             isinstance(link.get(k), str) and link[k] for k in ("from", "to")
                         ):
@@ -259,16 +267,31 @@ class WikiAPI:
                         source, target = link["from"], link["to"]
                         if mapping.setdefault(source, target) != target:
                             raise ValueError(f"Conflicting wiki target for {source!r}")
+            # A continuation may repeat only the title or page metadata. It
+            # cannot change the identity returned with the actual revision.
+            for row in partial:
+                page = pages.get(row["title"])
+                if (
+                    not page
+                    or row.get("pageid", page.page_id) != page.page_id
+                    or row.get("ns", page.namespace) != page.namespace
+                    or row.get("lastrevid", page.revision) != page.revision
+                ):
+                    raise ValueError(f"Conflicting wiki page information for {row['title']!r}")
+            targets = set()
             for name in titles_encoded.split("|"):
                 title = normal.get(name, name)
                 seen = set()
                 while title in redirects and title not in seen:
                     seen.add(title)
                     title = redirects[title]
+                targets.add(title)
                 page = pages.get(title)
                 if page is None and title not in seen and title not in invalid:
                     raise ValueError(f"Incomplete wiki response for {name!r}")
                 found[name] = None if title in seen or (seen and page and page.missing) else page
+            if pages.keys() - targets:
+                raise ValueError("Unexpected wiki page in the title lookup")
         return found
 
     def snapshot(self, title: str) -> Snapshot:

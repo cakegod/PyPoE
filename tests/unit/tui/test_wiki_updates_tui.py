@@ -378,8 +378,8 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 await pilot.press("f8", "f9")
                 assert not calls and app.screen is dialog
                 return
-            assert app.screen is screen
-            await pilot.press("tab", "space", "down", "down")
+            assert app.screen is screen and screen.results.has_focus
+            await pilot.press("space", "down", "down")
             assert screen.batch_actions.has_focus and screen.batch_actions.region.height == 2
             await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls
@@ -725,7 +725,9 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
             await pilot.pause()
             assert isinstance(app.screen, SavedReview)
             assert not calls and "recheck" not in {o.id for o in app.screen.actions.options}
-            await pilot.press("escape", "home")
+            await pilot.press("escape")
+            assert original.results.has_focus
+            await pilot.press("tab", "home")
             previous = set(job.directory.glob("reviewed*.jsonl"))
 
             async def recheck(argv, *, durable=False):
@@ -957,7 +959,13 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
     checks = []
     monkeypatch.setattr(BotLogin, "save", lambda role, *pair: stored.update({role: pair}))
     monkeypatch.setattr(BotLogin, "load", lambda role: stored.get(role))
-    monkeypatch.setattr(BotLogin, "forget", lambda role: stored.pop(role))
+
+    def forget(role, *, expected):
+        assert stored[role] == expected
+        del stored[role]
+        return True
+
+    monkeypatch.setattr(BotLogin, "forget", forget)
 
     def check(user, password):
         if password != "generated-test-password":  # noqa: S105

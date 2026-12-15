@@ -606,6 +606,17 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
     assert {key: fields.get(key) for key in expected} == expected
     assert "required_intelligence" not in fields
 
+    for selection in (
+        [valid["Name"], duplicate["Name"]],
+        ["--id", valid["Id"], "--id", duplicate["Id"]],
+    ):
+        target = tmp_path / "partial"
+        result = exporter_cli(
+            "item", "export", *selection, "--quiet", "--output-dir", target, *options
+        )
+        assert result.returncode == 1 and not result.stdout and not target.exists()
+        assert selection[-1] in result.stderr
+
     dest = tmp_path / "existing.wiki"
     dest.write_text("unchanged", encoding="utf-8")
     assert exporter_cli("item", "export", duplicate["Name"], "-o", dest, *options).returncode == 1

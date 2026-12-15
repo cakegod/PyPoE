@@ -98,6 +98,9 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
     TaskBrowser.narrow #task-list { width: 1fr; }
     TaskBrowser.short Input, TaskBrowser.short OptionList { border: none; }
     TaskBrowser.short Input { height: 1; }
+    TaskBrowser.short.in-reference #task-summary, TaskBrowser.short.in-reference #task-note {
+        display: none;
+    }
     """
 
     def __init__(
@@ -155,6 +158,7 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
 
     def _layout(self) -> None:
         narrow = self.has_class("narrow")
+        self.set_class(self.reference and self._in_modes, "in-reference")
         self.search.display = not self._in_modes
         self.rows.display = bool(self._tasks) and not (self._in_modes and narrow)
         self.brief.display = self.rows.display and narrow
@@ -167,6 +171,8 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
     def _hints(self) -> None:
         if self._in_modes:
             enter = "  Enter Open" if self.note.has_class("open") else ""
+            if self.reference:
+                enter = "  Enter Details"
             hint = f"↑↓ Mode{enter}  Esc Tasks"
         elif not self._tasks:
             hint = "Edit filter  Esc Close"
@@ -319,6 +325,16 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         if task and self.modes.highlighted is not None:
             mode = task.modes[self.modes.highlighted]
             choice = TaskChoice(task.id, mode.id)
+            if self.reference and choice == self._state.highlighted:
+                from PyPoE.tui.app import Readout
+
+                self.app.push_screen(
+                    Readout(
+                        task.label,
+                        f"{task.help_command}\n\n{task.purpose}\n\n{mode.effect}\n{mode.scope}",
+                    )
+                )
+                return
             if choice == self._state.highlighted and _can_open(task, mode, self._available):
                 self._leaving = True
                 self.dismiss(choice)

@@ -12,10 +12,10 @@ from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
-from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
-from PyPoE.wiki.poe2.publishing.release.review import Review, valid_counts
+from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection, valid_counts
 
 
 def metadata(folder: Path) -> dict:
@@ -234,6 +234,7 @@ class History(Choices):
 
     def on_mount(self) -> None:
         self.root = self.app.session.reports
+        self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
     def scan(self) -> None:
@@ -332,29 +333,32 @@ class History(Choices):
             )
         else:
             folder, path = self.files[key]
-            self.run_worker(self.open_review(folder, path), exclusive=True)
+            self.reader.open(
+                "Opening saved review…" if path else "Opening comparison…",
+                lambda: self.open_review(folder, path),
+                lambda opened: self.show_review(*opened),
+                lambda error: self.app.push_screen(Pages("Could not reopen review", error)),
+            )
 
-    async def open_review(self, folder: Path, path: Path | None) -> None:
-        try:
-            review = await asyncio.to_thread(Review.read, folder)
-            marked = set()
-            if path:
-                marked, _ = await asyncio.to_thread(review.restore, path)
-            if self.is_active:
-                self.app.push_screen(
-                    ReviewScreen(
-                        review,
-                        int(
-                            any(
-                                d.status in {"error", "conflict", "blocked"}
-                                for d in review.problems
-                            )
-                        ),
-                        history=True,
-                        saved_path=path,
-                        marked=marked,
-                    ),
-                    lambda _: self.scan(),
-                )
-        except (OSError, ValueError, TypeError) as exc:
-            self.app.push_screen(Pages("Could not reopen review", str(exc)))
+    @staticmethod
+    def open_review(
+        folder: Path, path: Path | None
+    ) -> tuple[Review, set[Decision], SavedSelection | None]:
+        review = Review.read(folder)
+        if path is None:
+            return review, set(), None
+        marked, digest = review.restore(path)
+        creates = sum(row.status == "Create" for row in marked)
+        return review, marked, SavedSelection(path, digest, len(marked) - creates, creates)
+
+    def show_review(
+        self, review: Review, marked: set[Decision], saved: SavedSelection | None
+    ) -> None:
+        screen = ReviewScreen(
+            review,
+            int(any(d.status in {"error", "conflict", "blocked"} for d in review.problems)),
+            history=True,
+            saved=saved,
+            marked=marked,
+        )
+        self.app.push_screen(screen, lambda _: self.scan())

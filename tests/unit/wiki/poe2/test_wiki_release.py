@@ -14,7 +14,7 @@ from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, read_manifest
+from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, literal, read_manifest
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
 from PyPoE.wiki.poe2.publishing.release.review import Review
@@ -1131,3 +1131,28 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(wiki, tmp_path, monkey
     assert run(tmp_path, "publish", *flags) == 1
     assert not wiki.writes and not wiki.enable_edits.called
     assert not reports(tmp_path)[-1]["completed"]
+
+
+@pytest.mark.parametrize("part", ["root", "rows", "keys"])
+@pytest.mark.parametrize("damage", ["missing", "changed"])
+def test_failed_table_can_only_be_retained_with_intact_dependencies(wiki, tmp_path, part, damage):
+    old = make_catalog(wiki, tmp_path)
+    rows = old.store('{{"First",3}}')
+    keys = old.store('{["First"]=1}')
+    root = old.store(literal({"parts": [[1, rows]], "keyParts": [['Fi"rst', keys]]}))
+    old.tables["Two"] = Dataset("Two", root, 1, "Id", old.build)
+    assert run(tmp_path, "publish", "--topic", "data", "--create") == 0
+    previous = wiki.pages[CATALOG]
+    current = make_catalog(wiki, tmp_path, build="1.2.0.1")
+    del current.tables["Two"]
+    current.failures.add("Two")
+    damaged = DATA_ROOT + {"root": root, "rows": rows, "keys": keys}[part]
+    original = wiki.pages.pop(damaged)
+    if damage == "changed":
+        wiki.pages[damaged] = replace(original, text=original.text + " ")
+    prior_writes = wiki.writes.copy()
+    assert run(tmp_path, "publish", "--topic", "data", "--patch", current.build) == 1
+    assert wiki.pages[CATALOG] == previous and wiki.writes == prior_writes
+    wiki.pages[damaged] = original
+    assert run(tmp_path, "publish", "--topic", "data", "--patch", current.build) == 0
+    assert read_manifest(wiki.pages[CATALOG].text)["Two"] == old.tables["Two"]

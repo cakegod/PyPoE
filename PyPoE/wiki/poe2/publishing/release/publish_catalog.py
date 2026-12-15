@@ -3,7 +3,15 @@
 from dataclasses import replace
 from hashlib import sha256
 
-from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, FORMAT, Catalog, read_manifest
+from PyPoE.wiki.poe2.catalog import (
+    CATALOG,
+    DATA_ROOT,
+    FORMAT,
+    Catalog,
+    Dataset,
+    read_manifest,
+    referenced_shards,
+)
 from PyPoE.wiki.poe2.publishing.release.log import Change
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
@@ -18,6 +26,24 @@ def _module(title: str, page: Snapshot | None) -> Snapshot:
     if page.model != "Scribunto":
         raise ValueError(f"{title} is not a Scribunto module")
     return page
+
+
+def _verify_retained(writer: ReleaseWriter, retained: dict[str, Dataset]) -> None:
+    """Check all unchanged dependencies before staging a new active manifest."""
+    roots = {table.digest: table.count for table in retained.values()}
+    dependencies = set()
+    for directories in (True, False):
+        hashes = sorted(roots if directories else dependencies)
+        for offset in range(0, len(hashes), 20):
+            group = [DATA_ROOT + digest for digest in hashes[offset : offset + 20]]
+            pages = writer.api.snapshots(group)
+            for title in group:
+                page = _module(title, pages.get(title))
+                digest = title.removeprefix(DATA_ROOT)
+                if page.missing or page.redirect or content_digest(page.text) != digest:
+                    raise ValueError(f"Missing or changed retained data at {title}")
+                if directories:
+                    dependencies.update(referenced_shards(page.text, roots[digest]))
 
 
 def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
@@ -83,6 +109,7 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
                 raise ValueError("The live PyPoE reader does not support this catalog format")
         text = catalog.manifest(previous)
         retained = catalog.retained(previous)
+        _verify_retained(writer, retained)
         for name in sorted(retained):
             log.note("data", "retained", name, f"Still using {previous[name].build}")
         for name in sorted(previous.keys() - catalog.tables.keys() - retained.keys()):

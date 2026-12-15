@@ -262,7 +262,7 @@ class Shell(TerminalApp):
     def action_context_help(self) -> None:
         if self.write_task or isinstance(self.screen, Pages):
             return
-        text = getattr(self.screen, "help_text", None)
+        text = getattr(self.screen, "save_error", "") or getattr(self.screen, "help_text", None)
         if not text:
             text = (
                 "Type on Home to find destinations or search resources. Open a resource and press Enter in Details for actions. Game data selects a game folder or downloads a build. Settings manages appearance and your wiki account.\n\n"
@@ -301,7 +301,7 @@ class Shell(TerminalApp):
             return
         if key in ("data", "settings") or key.startswith("setting:"):
             settings = Manage(key != "data")
-            self.push_screen(settings, self.managed)
+            self.push_screen(settings, lambda _: self.managed(settings))
             if key.startswith("setting:"):
                 settings.call_after_refresh(settings.locate, key.split(":")[1])
             return
@@ -319,8 +319,9 @@ class Shell(TerminalApp):
             return
         if key in ("gem", "item") and (not source.root or source.game != 2):
             self.pending_resource = key
-            self.notify("Select local PoE 2 data first.")
-            self.push_screen(Manage(), self.managed)
+            setup = Manage()
+            self.push_screen(setup, self.managed)
+            setup.call_after_refresh(lambda: setup.message.show("Select local PoE 2 data first."))
             return
         if key in ("draft", "compare"):
             self.push_screen(WikiUpdates(key))
@@ -335,11 +336,14 @@ class Shell(TerminalApp):
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]
             self.push_screen(Browser(key))
 
-    def managed(self, _: None) -> None:
+    def managed(self, menu: Manage | None = None) -> None:
         self.header.refresh_icon()
         if self.gems and not self.session.names:
             self.gems.invalidate()
         self.update_home()
+        if menu and menu.saved and not self.session.warning:
+            self.warning.display = True
+            self.warning.show("Preferences saved.", "success")
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)

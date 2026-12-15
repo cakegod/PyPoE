@@ -212,22 +212,27 @@ class ReaderSetup(ModalScreen[bool]):
             if not pair:
                 self.status.show("No login saved in the OS keyring.")
                 return
+
+            def answer(confirmed: bool | None) -> None:
+                if confirmed and self.is_active and not self.busy:
+                    self.writing = self.busy = True
+                    self.run_worker(self.forget(pair), description="Forget saved reader login")
+
             self.app.push_screen(
                 Confirm(
                     "Delete saved login?",
                     plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
                     "Delete saved login and sign out",
                 ),
-                self.confirm_forget,
+                answer,
             )
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
             self.busy = False
 
-    def confirm_forget(self, confirmed: bool | None) -> None:
-        if confirmed:
-            self.action_forget()
+    def guard_quit(self) -> bool:
+        return self.writing
 
     def action_create_password(self) -> None:
         if not self.busy and not self.app.session.offline:
@@ -258,17 +263,14 @@ class ReaderSetup(ModalScreen[bool]):
         if not self.busy and not self.app.session.offline:
             self.confirm_login(self.saved_user)
 
-    def action_forget(self) -> None:
-        if not self.busy:
-            self.busy = True
-            self.forget()
-
-    @work(description="Forget saved reader login")
-    async def forget(self) -> None:
-        self.writing = True
+    async def forget(self, expected: tuple[str, str]) -> None:
         self.keys.update("Deleting saved login…")
         try:
-            await asyncio.to_thread(BotLogin.READER.forget)
+            if not await asyncio.to_thread(BotLogin.READER.forget, expected=expected):
+                self.status.show(
+                    "Saved login changed. Nothing deleted. Review it again.", "warning"
+                )
+                return
         except ValueError as exc:
             self.status.show(str(exc), "error")
         else:

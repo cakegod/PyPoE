@@ -235,3 +235,36 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     asyncio.run(runner.run_cli(live, reader=reader))
     asyncio.run(runner.run_cli(("release", "publish"), reader=reader))
     assert seen == [(reader.user, reader.password), (None, None), (None, None)]
+
+
+def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
+    from PyPoE.cli.contract import release_preview, release_publish
+    from PyPoE.tui.session import PublisherLogin, ReaderLogin
+
+    monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
+    monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
+    reader = ReaderLogin("Test@Editor", "generated-test-password", 500, frozenset({"edit"}))
+    with pytest.raises(ValueError, match="cannot create"):
+        PublisherLogin.resolve(reader, create=True)
+    publisher = PublisherLogin.resolve(reader, create=False)
+    assert publisher.password not in repr(publisher)
+    monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
+    monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other-test-password")
+    assert PublisherLogin.resolve(reader, create=False).user == "Other@Bot"
+    preview = release_preview(
+        "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    request = release_publish(
+        preview, reviewed=tmp_path / "approved", digest="a" * 64, limit=2, create=False
+    )
+    spawn = asyncio.create_subprocess_exec
+
+    async def child(*args, **kwargs):
+        assert publisher.password not in args and publisher.user not in args
+        env = kwargs["env"]
+        assert "PYPOE_READ_PASSWORD" not in env
+        assert env["PYPOE_BOT_USER"] == reader.user and env["PYPOE_BOT_PASSWORD"] == reader.password
+        return await spawn(sys.executable, "-c", "pass", **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    assert asyncio.run(runner.run_publication(request, publisher)).returncode == 0

@@ -219,15 +219,17 @@ class WikiAPI:
         if login.get("result") != "Success":
             raise ValueError("Bot login failed. Check the Bot Password login name and credential.")
 
-    def login_reader(self, username: str, password: str) -> None:
+    def login_reader(self, username: str, password: str) -> frozenset[str]:
         """Use higher read limits only when the Bot Password session grants them."""
         self._authenticate(username, password)
         result = self._request(
             "GET", action="query", meta="userinfo", uiprop="rights", **{"assert": "user"}
         )
-        if "apihighlimits" in result["query"]["userinfo"]["rights"]:
+        rights = frozenset(result["query"]["userinfo"]["rights"])
+        if "apihighlimits" in rights:
             self.title_limit = 500
             self.list_limit = 5000
+        return rights
 
     def login(self, username: str, password: str) -> None:
         self._authenticate(username, password)

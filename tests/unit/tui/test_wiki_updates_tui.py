@@ -13,7 +13,7 @@ from PyPoE.cli import contract, release_inventory
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.tui.runner import LIMIT, Result
-from PyPoE.tui.session import Session, Source
+from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.wiki.poe2.gems.projection import GemBuild
 from PyPoE.wiki.poe2.publishing import update_api
 from PyPoE.wiki.poe2.publishing.release.review import Review
@@ -276,11 +276,13 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path):
 
 
 @pytest.mark.parametrize("live", [True, False])
-def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, live):
+def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, live, monkeypatch):
     from PyPoE.tui.publish import PublishBatch, SavedReview
     from PyPoE.tui.review import ReviewScreen
 
     app, calls = editor
+    monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
+    monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
     app.session.offline = not live
     job = contract.release_preview(
         "mod",
@@ -328,7 +330,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         folder.mkdir()
         (folder / "report.json").write_text(
             json.dumps(
-                report | {"run_id": name, "mode": "publish", "counts": {"mods": {"saved": 1}}}
+                report | {"run_id": name, "mode": "publish", "counts": {"mods": {"saved": 2}}}
             )
         )
         for file in ("todos.jsonl", "plan.jsonl"):
@@ -347,37 +349,41 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             if app.write_task:
                 await app.write_task
             await pilot.pause()
-            dialog = app.screen
-            assert isinstance(dialog, SavedReview)
-            assert dialog.selection.count == 1
-            assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
-            await pilot.press("f9")
-            assert not calls
             if not live:
-                await pilot.press("f9")
+                dialog = app.screen
+                assert isinstance(dialog, SavedReview)
+                assert dialog.selection.count == 1
+                assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
+                await pilot.press("f8", "f9")
                 assert not calls and app.screen is dialog
                 return
-            await pilot.press("end", "enter")
+            assert app.screen is screen
+            await pilot.press("space", "f8", "f9")
+            assert isinstance(app.screen, PublishBatch) and not calls
+            assert "Sign in" in str(app.screen.status.content)
+            await pilot.press("escape")
+            app.session.reader = ReaderLogin("Test@Reader", "test", 500)
+            await pilot.press("f8", "f9")
+            assert not calls and "cannot edit" in str(app.screen.status.content)
+            await pilot.press("escape")
+            app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
+            await pilot.press("f8")
             dialog = app.screen
-            assert isinstance(dialog, PublishBatch) and dialog.request is None
-            await pilot.press("enter")
-            assert dialog.request is not None
-            assert dialog.status.has_class("warning")
-            assert "LIVE EDIT" in str(dialog.status.content) and "up to 1" in str(
-                dialog.status.content
-            )
+            assert isinstance(dialog, PublishBatch) and not calls
+            assert dialog.status.has_class("warning") and dialog.selection.count == 2
+            assert "Test@Bot" in str(dialog.status.content)
             await pilot.press("escape", "f9")
-            assert not calls
-            await pilot.press("enter", "f9")
+            assert not calls and app.screen is screen
+            await pilot.press("f8", "f9")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
             [argv] = calls
             assert argv[:3] == ("release", "publish", "--no-input")
-            assert argv[argv.index("--limit") + 1] == "1"
+            assert argv[argv.index("--limit") + 1] == "2"
             assert argv[argv.index("--reviewed-sha256") + 1] == dialog.selection.digest
             assert isinstance(app.screen, ReviewScreen) and not app.screen.selectable
-            assert app.screen.review.report["counts"]["mods"]["saved"] == 1
+            assert app.screen.review.report["counts"]["mods"]["saved"] == 2
 
     asyncio.run(exercise())
 
@@ -670,7 +676,7 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
 def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path, monkeypatch):
     from PyPoE.tui.reader_login import ReaderSetup
 
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(lambda u, p: 500))
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(lambda u, p: ReaderLogin(u, p, 500)))
     app, calls = editor
     app.session.offline = False
 
@@ -771,7 +777,7 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
         checks.append(user)
         if len(checks) == 1:
             raise ValueError("Invalid password")
-        return 500
+        return ReaderLogin(user, password, 500)
 
     monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
 
@@ -814,7 +820,6 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
 
 def test_failed_reader_session_returns_to_login_instead_of_review(editor):
     from PyPoE.tui.reader_login import ReaderSetup
-    from PyPoE.tui.session import ReaderLogin
 
     app, calls = editor
     app.session.offline = False
@@ -870,7 +875,7 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
         if password != "generated-test-password":  # noqa: S105
             raise ValueError
         checks.append(user)
-        return 500
+        return ReaderLogin(user, password, 500)
 
     monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
 

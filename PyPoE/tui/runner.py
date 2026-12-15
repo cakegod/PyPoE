@@ -15,7 +15,7 @@ from typing import NamedTuple
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
-from PyPoE.tui.session import ReaderLogin
+from PyPoE.tui.session import PublisherLogin, ReaderLogin
 
 progress_listener: ContextVar[Callable[[Progress], None] | None] = ContextVar(
     "progress_listener", default=None
@@ -130,7 +130,7 @@ async def run_cli(
     return await _run(argv, durable, environment)
 
 
-async def run_publication(request: ReleasePublication) -> Result:
+async def run_publication(request: ReleasePublication, publisher: PublisherLogin) -> Result:
     """Only the confirmed release CLI can inherit the two Bot Password settings."""
     argv = request.argv
     if (
@@ -139,7 +139,7 @@ async def run_publication(request: ReleasePublication) -> Result:
         or {"--install-site", "--all", "--offline", "--wiki-snapshot"}.intersection(argv)
     ):
         raise ValueError("Expected a limited, reviewed article publication.")
-    return await _run(argv, True, (*_RUNTIME_PATHS, "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"))
+    return await _run(argv, True, _RUNTIME_PATHS, publisher=publisher)
 
 
 async def _run(
@@ -148,10 +148,13 @@ async def _run(
     environment: tuple[str, ...],
     *,
     reader: ReaderLogin | None = None,
+    publisher: PublisherLogin | None = None,
 ) -> Result:
     env = {key: os.environ[key] for key in environment if key in os.environ}
     if reader is not None:
         env.update(PYPOE_READ_USER=reader.user, PYPOE_READ_PASSWORD=reader.password)
+    if publisher is not None:
+        env.update(PYPOE_BOT_USER=publisher.user, PYPOE_BOT_PASSWORD=publisher.password)
     tag = secrets.token_hex(16)
     if progress_listener.get():
         env[CHANNEL] = tag

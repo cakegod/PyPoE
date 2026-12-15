@@ -44,7 +44,7 @@ class ReaderSetup(ModalScreen[bool]):
         "Never enter your regular wiki password. Enter verifies the login with PoE2Wiki. "
         "F7 verifies and saves the login in your OS keyring. F5 signs in with it. "
         "F6 switches to anonymous reads without deleting it. F8 deletes it and signs out. "
-        "Publishing uses separate credentials."
+        "To publish with this login, also grant edit rights and creation rights for new pages. A configured PYPOE_BOT login takes precedence."
     )
 
     def __init__(self, *, error: str = "") -> None:
@@ -54,9 +54,9 @@ class ReaderSetup(ModalScreen[bool]):
         self.writing = False
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Reader login", "live")
+        yield HeaderLine("Bot login", "live")
         yield Static(
-            "F2 opens PoE2Wiki Bot Passwords. Choose basic and high-volume access, not edits. "
+            "F2 opens Bot Passwords. For comparisons use basic access. To publish, grant edit rights. "
             "Use the generated password, not your account password.",
             id="info",
         )
@@ -159,11 +159,11 @@ class ReaderSetup(ModalScreen[bool]):
             self.verify((user, password), save=save)
 
     @staticmethod
-    def check(user: str, password: str) -> int:
+    def check(user: str, password: str) -> ReaderLogin:
         api = WikiAPI()
         with api.session:
-            api.login_reader(user, password)
-            return api.title_limit
+            rights = api.login_reader(user, password)
+            return ReaderLogin(user, password, api.title_limit, rights)
 
     @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
     async def verify(self, login: tuple[str, str] | None = None, *, save: bool = False) -> None:
@@ -179,7 +179,7 @@ class ReaderSetup(ModalScreen[bool]):
                 self.user.value = login[0]
             try:
                 with self.status.activity("Verifying reader login"):
-                    limit = await asyncio.to_thread(self.check, *login)
+                    verified = await asyncio.to_thread(self.check, *login)
             except (ValueError, KeyError, OSError):
                 self.status.show(
                     "Login failed. Check Account@Bot, the generated password and your connection.",
@@ -190,7 +190,7 @@ class ReaderSetup(ModalScreen[bool]):
                 self.writing = True
                 self.keys.update("Saving reader login…")
                 await asyncio.to_thread(BotLogin.READER.save, *login)
-            self.app.session.reader = ReaderLogin(*login, limit)
+            self.app.session.reader = verified
             self.dismiss(True)
         except ValueError as exc:
             self.status.show(str(exc), "error")

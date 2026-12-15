@@ -232,7 +232,7 @@ class WikiCopies(Choices):
             if self.root.is_symlink():
                 raise ValueError(f"Choose a copy directory that is not a link: {self.root}")
             with self.status.activity(
-                "Checking imported pages" if path else "Downloading English pages"
+                "Checking imported pages" if path else "Downloading English pages", keys=self.keys
             ):
                 result = await self.app.run_wiki_task(
                     ("wiki", "audit", *source, "--output-dir", str(folder))

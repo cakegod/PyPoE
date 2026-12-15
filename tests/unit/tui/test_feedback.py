@@ -138,6 +138,9 @@ def test_transfer_feedback_is_visible_during_protected_write():
                 ):
                     assert label in text, text
                 assert "Not started" not in text
+                assert "quit locked" in next(
+                    line for line in text.splitlines() if "Downloading file" in line
+                )
                 await pilot.resize_terminal(140, 38)
                 await pilot.pause(0.35)
                 assert "[#####-----]" in screen_text(app)

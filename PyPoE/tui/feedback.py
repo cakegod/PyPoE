@@ -252,6 +252,7 @@ class StatusLine(Static):
     """
     kinds = ("error", "warning", "working", "success", "info")
     frame = 0
+    activity_keys: KeyBar | None = None
 
     def render(self) -> Content | NavigationLabel:
         if not self.content:
@@ -261,7 +262,12 @@ class StatusLine(Static):
         if kind == "working" and self.frame:
             symbol = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[self.frame % 10] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
-        return NavigationLabel(Content.styled(symbol, "not bold"), body)
+        hint = None
+        if self.activity_keys is not None and self.content_size.width >= 90:
+            # Read the active binding on every frame, including a pending stop.
+            label = str(self.activity_keys.content).partition("  ")[0]
+            hint = Content.styled(label, f"bold {self.app.current_theme.accent}")
+        return NavigationLabel(Content.styled(symbol, "not bold"), body, hint)
 
     def show(self, text: str | Content, kind: str = "info") -> None:
         if not self.has_class(kind):
@@ -271,7 +277,9 @@ class StatusLine(Static):
             self.update(text)
 
     @contextmanager
-    def activity(self, phase: str, detail: str = "") -> Generator[None, None, None]:
+    def activity(
+        self, phase: str, detail: str = "", *, keys: KeyBar | None = None
+    ) -> Generator[None, None, None]:
         start = last = monotonic()
         current = Progress(phase, detail=detail)
         file_position = ""
@@ -293,6 +301,7 @@ class StatusLine(Static):
             current, last = event, monotonic()
             tick()
 
+        self.activity_keys = keys
         self.add_class("activity")
         self.show("", "working")
         tick()
@@ -303,5 +312,6 @@ class StatusLine(Static):
         finally:
             progress_listener.reset(token)
             timer.stop()
+            self.activity_keys = None
             self.frame = 0
             self.remove_class("working", "activity")

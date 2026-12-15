@@ -742,11 +742,13 @@ class WikiTask(Screen[str | None]):
         try:
             reviewed = None
             if self.reviewed:
-                with self.status.activity("Checking selected articles"):
+                with self.status.activity("Checking selected articles", keys=self.keys):
                     reviewed = await asyncio.to_thread(self.reviewed.prepare)
             request = self.request(reviewed)
             started = monotonic()
-            with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
+            with self.status.activity(
+                f"{verb} {self.topic_label}", str(request.directory), keys=self.keys
+            ):
                 result = await self.app.run_wiki_task(request.argv)
             error = _literal(result.stderr)
             if isinstance(request, contract.BulkExport):

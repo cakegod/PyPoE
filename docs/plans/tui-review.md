@@ -51,25 +51,25 @@ The launch code imports only `Session` and `Shell`.
 | Screen | Reachable with | Main actions | Keys |
 | --- | --- | --- | --- |
 | Home (`Shell`) | `pypoe tui` | Five destinations, search across destinations and tools, setup warning, context help | Footer: ↑↓ Move, type to filter, Esc Clear/Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter Open |
-| Browse menu (`ActionMenu`) | Home → Browse | Gems, Base items, Uniques, Tables, All resources; remembers the last category | ↑↓, type to filter, Enter Choose, Esc Back, F1 Help |
+| Browse menu (`ActionMenu`) | Home → Browse | Gems, Base items, Uniques, Tables, All resources; remembers the last category | ↑↓, type to filter, Enter Open, Esc Back, F1 Help |
 | Help menu (`ActionMenu`) | Home → Help | Using PyPoE, CLI reference | same menu keys |
 | `Browser` | Browse → category; Home search `Search resources`; `pypoe tui table` | Search names, preview a draft/card or table rows, Actions: Save as…, View wikitext, View gem JSON, Open wiki in browser…, Load online card…, Retry, Technical details | typing, ↓/↑ browse, Enter Details/Actions, `/` Search, Tab search, ←→ Row (tables), Ctrl+←→ First/Last, Esc Back/Clear |
 | `Readout` | Browser → Technical details / Source and commands / View wikitext; `Report` is separate | Scroll a long text report | ↑↓ Scroll, Home/End, Esc Back |
 | `Reports` / `Report` (gem JSON) | Browser → View gem JSON; Review → Reports | Page through source or reports | ←→ Page, ↑↓ Scroll, Esc Back (Report also F6 Close) |
 | `SaveNew` | Browser or preview → Save as… | Enter a destination, review the exact file, then create it; shows saved path or error | Enter Review/Create file, ↑↓ Move, ← navigate, Esc Back/Cancel, PgUp/PgDn Details |
-| `WikiUpdates` (`Choices`) | Home → Wiki; Home searches like `draft passive` | Save local drafts, Compare pages, Review history, Offline copies, topic lists, Lua module list | type to filter, ↑↓, Enter Choose, Esc Back/Clear, F1 Help |
+| `WikiUpdates` (`Choices`) | Home → Wiki; Home searches like `draft passive` | Save local drafts, Compare pages, Review history, Offline copies, topic lists, Lua module list | type to filter, ↑↓, Enter Open/Configure, Esc Back/Clear, F1 Help |
 | `WikiTask` | Wiki → a workflow → topic; Home shortcuts | Choose format/discovery/seed/new pages/folder, read Details, Save drafts or Compare; offline copy and game data shortcuts | Footer: ↑↓ Move, Esc Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter the named action, Space Toggle new pages; Esc Stop while busy |
 | `LocalPath` (modal) | WikiTask folder or dump; History/WikiCopies browse | Enter or cancel a local path | Enter Use path, Esc Cancel |
-| `Confirm` (modal) | Online compare, download, sign-in, browser open, delete saved login, card load | Confirm or cancel an explicitly named action; Cancel is the initial choice | ↑↓ Move, Enter Choose, Esc Cancel, PgUp/PgDn Details |
-| `Pages` | Help → Using PyPoE; task details; reports and diffs | Read paged text and open a report | ↑↓ Scroll, ←→ Page, Enter Open report, Esc Back |
-| `ReviewScreen` | Wiki → Compare pages (after a comparison); Review history | Filter titles, open a diff, mark articles, publication and recheck, view reports | Footer: type to filter, `/` Find title, ↑↓ Move, Tab Actions, ←→ Page (over 100 rows), Esc Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter Open, Space Mark/Unmark |
+| `Confirm` (modal) | Online compare, download, sign-in, browser open, delete saved login, card load | Confirm or cancel an explicitly named action; Cancel is the initial choice | ↑↓ Move, Enter, Esc Cancel, PgUp/PgDn Details |
+| `Pages` | Help → Using PyPoE; task details; reports and diffs | Read paged text and open a report | ↑↓ Scroll, ←→ Page, Enter View report, Esc Back |
+| `ReviewScreen` | Wiki → Compare pages (after a comparison); Review history | Filter titles, open a diff, mark articles, publication and recheck, view reports | Footer: type to filter, `/` Find title, ↑↓ Move, Tab Actions, ←→ Page (over 100 rows), Esc Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter View diff/Details, Space Mark/Unmark |
 | `ActionMenu` in review / `PublishBatch` | Review → More options… / Publish N articles… | Switch views, save a review, publish a confirmed batch | menu keys; publication keeps its own confirmation |
 | `SavedReview` (`Choices`) | Review → Save review | Return to the review or open the saved selection file | menu keys |
 | `WikiCopies` (`Choices`) | Wiki → Offline copies | Choose a saved copy, download English pages, import a wiki audit file, switch back to live | menu keys, Esc Stop while busy |
 | `History` (`Choices`) | Wiki → Review history | Reopen a comparison or saved marks; browse another reports folder | menu keys |
-| `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter Choose, Tab Source/Actions, F1 Help, Esc Back; prompts use Enter Apply |
-| `Manage` (Settings) | Home → Settings; F2; `setting:*` destinations | Language, High contrast, Wiki account, Icons, Save changes, Cancel/Back | ↑↓ Move, Enter Choose, F1 Help, Esc Back/Cancel |
-| `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter Choose/Password/Review, Esc Cancel/Back; confirmation before sign-in |
+| `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter, Tab Source/Actions, F1 Help, Esc Back; prompts use Enter Apply |
+| `Manage` (Settings) | Home → Settings; F2; `setting:*` destinations | Language, High contrast, Wiki account, Icons, Save changes, Cancel/Back | ↑↓ Move, Enter Change/Toggle/Open, F1 Help, Esc Back/Cancel |
+| `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter, Enter Password/Review, Esc Cancel/Back; confirmation before sign-in |
 | `TaskBrowser` (modal, reference) | Help → CLI reference | Search 38 commands, read purpose and scroll all 84 mode descriptions; never runs a command | typing, Enter Modes/Tasks, `/` Filter, Esc Clear/Close |
 | `UniqueApp`/`TableApp`/`PreviewApp`, `LocalDiscovery`, `BuildVerify`, `ReadForm` | No public entry point (tests only) | Not reachable from `pypoe tui` or `pypoe tui table` | see the modules |
 
@@ -201,3 +201,16 @@ During a draft export or comparison, the command gives way to progress. A long
 update must not move the fields or hide Stop. Protected downloads must show the
 write lock instead. On return, check the outcome and the report shortcut when
 a report exists, including after a partial save.
+
+
+### Wide menus and action proximity
+
+At 102, 120, 144, 190 and 250 columns, the comparison topic shortcut should
+stay in one column near the labels. The source belongs above the topics. Check
+that only the focused topic shows **Enter Configure**, without trailing arrows.
+Commands show their label once, with a plain **Enter** beside it. F1 names the
+full action. Filtered results must not repeat that shortcut in the footer.
+
+Keep the review list wide for long titles. Check both a short title and a
+wrapped double-width title with **Space Mark** visible. The progress panel and
+its write lock should stay within 96 columns even in an ultrawide terminal.

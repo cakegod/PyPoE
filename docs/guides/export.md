@@ -68,8 +68,12 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
 **Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **Help**.
 Use **↑↓** to move and **Enter** to open. Start typing anywhere on Home.
 Try `Widowhail` to find an item, `draft passive` to prepare local drafts,
-or `language` to open the language picker. Searching for `cards` highlights
-the setting. Press **Enter** again to change it.
+or `language` to open the language picker. Search for `icons` to jump to
+the icon preference, then press **Enter** to change it.
+
+Read the shortcut beside the selected row. **Enter Configure** on a Wiki topic
+opens its settings; it does not start the comparison or export. When the label
+already names a command, such as **Save changes**, only **Enter** appears beside it.
 
 If a task and a resource share a name, choose **Search resources** at the
 end of the list. Without a local PoE 2 build this searches bundled uniques

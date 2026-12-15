@@ -354,7 +354,7 @@ class ReviewScreen(Screen[None]):
             placeholder="Filter by title or status", id="query", select_on_focus=False
         )
         self.search.display = False
-        self.results.search_field = self.search
+        self.results.search_field = self.batch_actions.search_field = self.search
         yield self.search
         self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
@@ -612,8 +612,10 @@ class ReviewScreen(Screen[None]):
         else:
             self.entries = [*self.review.problems, *self.remaining]
         position = 0
-        if term := self.query_text.casefold().strip():
-            self.entries = [e for e in self.entries if term in self.label(e).casefold()]
+        if terms := self.query_text.casefold().split():
+            self.entries = [
+                e for e in self.entries if all(term in self.label(e).casefold() for term in terms)
+            ]
         elif (previous := self.positions.get(self.mode)) and previous in self.entries:
             position = self.entries.index(previous)
         self.start = position - position % self.SIZE

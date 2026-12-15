@@ -10,7 +10,7 @@ from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 
 def unrelated_items(api: WikiAPI, sources: Iterable[Projection], topics: set[str]) -> set[int]:
-    """Only exclude positively classified, unrelated IDs. Keep uncertain/duplicate matches."""
+    """Keep unknowns and duplicates. An empty topic set checks individual game IDs."""
     identities = {s.key.metadata for s in sources if s.key}
     keep: set[int] = set()
     skip: set[int] = set()
@@ -34,12 +34,17 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Projection], topics: set[str
             fields = row["title"]
             pid = int(fields["pid"])
             kind = fields["kind"]
+            metadata = fields["metadata"]
             if pid <= 0 or (kind is not None and not isinstance(kind, str)):
                 raise ValueError("Invalid Cargo item")
             topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
             if (
                 not kind
-                or fields["metadata"] in identities
+                or (
+                    not topics
+                    and (not isinstance(metadata, str) or not metadata.startswith("Metadata/"))
+                )
+                or metadata in identities
                 or (topic in topics and fields["rarity"] != "unique")
             ):
                 keep.add(pid)
@@ -50,12 +55,12 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Projection], topics: set[str
         if len(keep | skip) == previous:
             raise ValueError("Cargo pagination did not advance")
         offset += len(rows)
-    if not keep:
+    if not keep and (topics or not skip):
         raise ValueError("Empty Cargo item index")
     return skip - keep
 
 
-def preview_exclusions(
+def item_exclusions(
     api: WikiAPI, sources: list[Projection], topics: set[str], metadata: dict
 ) -> set[int]:
     try:

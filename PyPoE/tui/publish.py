@@ -48,10 +48,10 @@ class PublishBatch(ModalScreen[None]):
             f"PoE 2 {self.preview.patch} · {count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
             *(f"{row.status}   {row.title}" for row in self.changes),
             "",
-            "Checks live revisions before editing and verifies each save.",
+            "Checks only marked changes and verifies each save.",
         ]
         if self.preview.topic in {"gem", "item"}:
-            details.append("Checks the item index for renamed or duplicate articles.")
+            details.append("Also checks the item index for duplicate game IDs.")
         self.messages = VerticalScroll(
             Static(plain_text("\n".join(details)), markup=False), id="messages", can_focus=False
         )

@@ -37,7 +37,10 @@ class ReviewedEdit:
 class Selection:
     pending: dict[str, ReviewedEdit]
     digest: str
-    source_titles: set[str]
+    source_titles: set[tuple[str, str]]
+
+    def includes(self, topic: str, title: str) -> bool:
+        return (topic, normalize_title(title)[0]) in self.source_titles
 
     @classmethod
     def read(cls, path: Path, topics: set[str], *, create: bool) -> "Selection":
@@ -46,7 +49,7 @@ class Selection:
         pending: dict[str, ReviewedEdit] = {}
         pages: set[int] = set()
         titles: set[str] = set()
-        source_titles: set[str] = set()
+        source_titles: set[tuple[str, str]] = set()
         digest = sha256()
         # Retain hashes only. Neither article text nor wiki revisions for the
         # writer can come from the file supplied by the editor.
@@ -77,7 +80,7 @@ class Selection:
                     source = row.get("source_title", title)
                     if not isinstance(source, str) or not source.strip():
                         raise ValueError("Invalid source title")
-                    source_titles.add(normalize_title(source)[0])
+                    source_titles.add((topic, normalize_title(source)[0]))
                     name = normalize_title(title)[0]
                     if name in titles or (page and page in pages):
                         raise ValueError(f"Duplicate reviewed page {title!r}")

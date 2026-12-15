@@ -864,3 +864,23 @@ def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui):
             assert view.search.has_focus and view.search.value == "ice"
 
     asyncio.run(exercise())
+
+
+def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui):
+    from PyPoE.support.names import matching_names
+
+    app, _ = ui
+    names = ["Bleed I", "Bleeding Concoction", "Ice Nova", "Old Éclair", "Éclair"]
+    app.session.names[app.session.source, "gem"] = names
+    app.initial = "gem"
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            for query in ("bleedi", "nova ice", "eclair ", "ice", "Bleed I"):
+                app.screen.search.value = query
+                await settle(app, pilot)
+                assert [name for _, name in app.screen.filtered] == matching_names(
+                    names, query, "gem"
+                )
+
+    asyncio.run(exercise())

@@ -39,3 +39,22 @@ def test_case_insensitive_lookup_never_guesses_between_variants():
     assert exact_names(["First"], names, "") == ["First"]
     with pytest.raises(ValueError, match="exact spelling"):
         exact_names(["first"], names, "")
+
+
+def test_find_ranks_exact_names_and_keeps_original_spelling():
+    assert matching_names(["Old Mjölner", "Mjölner"], "  MJOLNER ", "unique item") == [
+        "Mjölner",
+        "Old Mjölner",
+    ]
+    assert matching_names(["Ice Nova", "Fire Nova"], "nova ice", "gem") == ["Ice Nova"]
+    assert matching_names(["BaseItems.dat", "Items.dat"], "items", "table") == [
+        "Items.dat",
+        "BaseItems.dat",
+    ]
+    aliases = {"Old Name": "New", "Old Names": "New"}
+    assert matching_names(["New", "Old Name II"], "old name", "unique item", aliases=aliases) == [
+        "New",
+        "Old Name II",
+    ]
+    with pytest.raises(ValueError, match="No matching export"):
+        exact_names(["Mjolner"], {"Mjölner"}, "")

@@ -83,9 +83,7 @@ class UniquesParser:
 
     def search(self, query):
         """Aliases are lookup keys, not separate drafts or additional search results."""
-        choices = self.names | self.aliases.keys() if query else self.names
-        found = matching_names(choices, query, "unique item")
-        return list(dict.fromkeys(self.aliases.get(name, name) for name in found))
+        return matching_names(self.names, query, "unique item", aliases=self.aliases)
 
     def _rows(self, parsed_args):
         names = getattr(parsed_args, "name", None)

@@ -1,9 +1,10 @@
 """Case-insensitive discovery without guessing which record to export."""
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from difflib import get_close_matches
-from unicodedata import category
+from functools import lru_cache
+from unicodedata import category, combining, normalize
 
 
 class NoNameMatches(ValueError):
@@ -44,7 +45,63 @@ def suggestion(query: str, names: Iterable[str]) -> str:
     return f" Did you mean {canonical[matches[0]]}?" if matches else ""
 
 
-def matching_names(names: Iterable[str], query: str | None, label: str) -> list[str]:
+@lru_cache(maxsize=16384)
+def _search_key(value: str) -> tuple[str, str]:
+    # The browser searches the same labels on every keystroke. Keep original
+    # spelling and punctuation for display and exact export.
+    folded = "".join(c for c in normalize("NFD", value.casefold()) if not combining(c))
+    return folded, re.sub(r"[\W_]", "", folded)
+
+
+def search_ranks(
+    names: Iterable[str],
+    query: str,
+    *,
+    table: bool = False,
+    aliases: Mapping[str, str] | None = None,
+) -> dict[str, int]:
+    """Rank current names once, including any hits via an old name."""
+    needle, plain = _search_key(query.strip())
+    if not needle:
+        return dict.fromkeys(names, 0)
+    words = needle.split()
+    literal = {}
+    compact = {}
+    full = {}
+    terms = {}
+    for name in names:
+        text, key = _search_key(name)
+        if needle in text:
+            exact = text == needle or (table and text.removesuffix(".dat") == needle)
+            literal[name] = 0 if exact else 1
+        elif plain and plain in key:
+            compact[name] = 1
+            if plain == key:
+                full[name] = 1
+        elif len(words) > 1 and all(word in text for word in words):
+            terms[name] = 1
+    # BleedI should still find Bleed I alongside Bleeding Concoction. An
+    # exact match already present takes precedence over alternate spellings.
+    if literal and 0 not in literal.values():
+        literal.update(full)
+    matches = literal or compact or terms
+    if aliases:
+        direct = bool(matches)
+        # A partial compact alias is a fallback. It must not crowd out
+        # direct hits for the current names.
+        for alias, score in search_ranks(aliases, query).items():
+            text, key = _search_key(alias)
+            if direct and needle not in text and plain != key:
+                continue
+            target = aliases[alias]
+            rank = 0 if score == 0 else 2
+            matches[target] = min(matches.get(target, rank), rank)
+    return matches
+
+
+def matching_names(
+    names: Iterable[str], query: str | None, label: str, *, aliases: Mapping[str, str] | None = None
+) -> list[str]:
     def order(name: str):
         # Show level 2 before level 10.
         return [
@@ -52,24 +109,14 @@ def matching_names(names: Iterable[str], query: str | None, label: str) -> list[
             for i, part in enumerate(re.split(r"(\d+)", name))
         ], name
 
-    def compact(name: str) -> str:
-        return re.sub(r"[\W_]", "", name.casefold())
-
     choices = set(names)
-    needle = (query or "").casefold()
-    matches = {name for name in choices if needle in name.casefold()}
-    if plain := compact(needle):
-        if matches:
-            # Don't let an unrelated substring hide the full name, e.g. Bleed I.
-            matches.update(name for name in choices if compact(name) == plain)
-        else:
-            matches = {name for name in choices if plain in compact(name)}
+    matches = search_ranks(choices, query or "", table=label == "table", aliases=aliases)
     if not matches:
         if not choices:
             raise ValueError(f"No {label} names available.")
-        hint = suggestion(needle, choices) or " Try a shorter search or omit it."
+        hint = suggestion(query or "", choices) or " Try a shorter search or omit it."
         raise NoNameMatches(f"No {label} names match {query!r}.{hint}")
-    return sorted(matches, key=order)
+    return sorted(matches, key=lambda name: (matches[name], order(name)))
 
 
 def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:

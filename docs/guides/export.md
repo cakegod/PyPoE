@@ -81,8 +81,10 @@ and table schemas. Resize to at least 102 columns by 30 rows to interact.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
 **Help → CLI reference** shows commands without running them.
 
-Browsing, typing and highlighting do not authorize network access. Each live
-operation has its own confirmation with **Cancel** selected. Check the destination
+If you saved a Wiki account in the OS keyring, the TUI signs in automatically
+at startup unless you use `--offline`. Browsing, typing and highlighting do not
+approve a live comparison, download or edit. Each of these has its own
+confirmation with **Cancel** selected. Check the destination
 and effect, then press **↓** and **Enter** to proceed. **PgUp/PgDn** scroll
 long details without changing the choice. **Esc** cancels.
 

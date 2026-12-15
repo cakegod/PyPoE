@@ -43,7 +43,8 @@ is [terminal-usability.md](terminal-usability.md).
 
 `pypoe tui` discovers a game folder from `PYPOE2_DATA_DIR`, saved settings, the
 CLI configuration or cached builds; discovery never contacts the network.
-`--offline` disables live reads, downloads, cards, sign-in and publication.
+Online startup attempts to restore a remembered Wiki account once, in the background.
+`--offline` skips keyring lookup and disables live reads, downloads, cards, sign-in and publication.
 The launch code imports only `Session` and `Shell`.
 
 ## Reachable screens and actions
@@ -69,7 +70,7 @@ The launch code imports only `Session` and `Shell`.
 | `History` (`Choices`) | Wiki → Review history | Reopen a comparison or saved marks; browse another reports folder | menu keys |
 | `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter, Tab Source/Actions, F1 Help, Esc Back; prompts use Enter Apply |
 | `Manage` (Settings) | Home → Settings; F2; `setting:*` destinations | Language, High contrast, Wiki account, Icons, Save changes, Cancel/Back | ↑↓ Move, Enter Change/Toggle/Open, F1 Help, Esc Back/Cancel |
-| `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter, Enter Password/Review, Esc Cancel/Back; confirmation before sign-in |
+| `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter, Enter Password/Review, Esc Cancel/Back; confirmation before manual sign-in |
 | `TaskBrowser` (modal, reference) | Help → CLI reference | Search 38 commands, read purpose and scroll all 84 mode descriptions; never runs a command | typing, Enter Modes/Tasks, `/` Filter, Esc Clear/Close |
 | `UniqueApp`/`TableApp`/`PreviewApp`, `LocalDiscovery`, `BuildVerify`, `ReadForm` | No public entry point (tests only) | Not reachable from `pypoe tui` or `pypoe tui table` | see the modules |
 

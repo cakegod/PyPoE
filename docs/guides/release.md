@@ -53,14 +53,15 @@ only the matches. Clear the filter to see all marks. The item and gem browsers
 also offer **Check artwork** for the current draft. You do not need to retype
 its title or create a live page first.
 
-1. Confirm the read-only check. Enable bundle downloads if you need missing
-   client textures. No files are uploaded by checking or marking articles.
+1. **Game bundles** defaults to **Local only**. If client textures are missing,
+   select that row and press **Enter** to allow downloads from the PoE 2 CDN.
+   Choose **Check artwork** and confirm the read-only check. No files are uploaded.
 2. Click a filename to preview the client image. **Enter** opens details.
    **On wiki** means the file exists. **On wiki !** means the image dimensions
    or pixels differ. Neither can be selected for upload. Recheck old saved
    previews to compare pixels instead of just file hashes.
-3. For a **Missing** file, click its `[ ]`, choose **Include file**, or press
-   **Space**. Repeat to remove it. **Mark all** and **Unmark all** toggle
+3. For a **Missing** file, click its `[ ]`, press **Space**, or choose
+   **Actions → Include file**. Repeat to remove it. **Mark all** and **Unmark all** toggle
    eligible files in the filtered list. Shared filenames need a manual choice.
 4. Choose **Review upload** to confirm the exact files. If marks are hidden,
    choose **Show hidden marks** first. An account with upload permission is

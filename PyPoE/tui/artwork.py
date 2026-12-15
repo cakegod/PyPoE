@@ -117,12 +117,13 @@ class Artwork(Screen):
                 yield Static("Preview folder · new for checks, existing to open")
                 yield self.output
         self.controls = Matches(id="art-controls", classes="inline-actions commands", markup=False)
-        self.controls.border_title = "Actions · Tab"
+        self.controls.border_title = "Actions" if self.proposed else "Actions · Tab"
         yield self.controls
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         yield RowActions("Enter Choose", id="row-actions")
-        yield KeyBar("↑↓ Move  Tab Fields  Esc Back  F1 Help", id="keys")
+        fields = "" if self.proposed else "  Tab Fields"
+        yield KeyBar(f"↑↓ Move{fields}  Esc Back  F1 Help", id="keys")
 
     def next_folder(self):
         return str(

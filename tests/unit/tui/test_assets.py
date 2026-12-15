@@ -298,7 +298,7 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
     asyncio.run(exercise())
 
 
-def test_upload_buttons_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, folder):
+def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, folder):
     from PyPoE.tui.asset_review import AssetReview
     from PyPoE.tui.controls import Confirm
 
@@ -309,19 +309,22 @@ def test_upload_buttons_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             screen = AssetReview(folder)
             await app.push_screen(screen)
             await pilot.pause()
-            assert await pilot.click("#include")
-            assert screen.marked == {"Key.png"} and str(screen.include.label) == "Remove file"
-            await pilot.click("#toggle")
+            actions = screen.actions
+            await pilot.press("tab", "enter")
+            assert actions.has_focus and screen.marked == {"Key.png"}
+            assert actions.highlighted_option.prompt.label == "Remove file"
+            await pilot.press("down", "space")
+            assert screen.marked == {"Key.png"}
+            await pilot.press("enter")
             assert screen.marked == {"Key.png", "Orb.png"}
-            assert str(screen.toggle.label) == "Unmark all"
-            await pilot.click("#toggle")
-            assert not screen.marked and str(screen.toggle.label) == "Mark all"
-            await pilot.press("space", "o", "r", "b", "down")
+            assert actions.highlighted_option.prompt.label == "Unmark all"
+            await pilot.press("enter")
+            assert not screen.marked and actions.highlighted_option.prompt.label == "Mark all"
+            await pilot.press("shift+tab", "space", "o", "r", "b", "down")
             assert screen.hidden == {"Key.png"}
-            await pilot.click("#upload")
+            await pilot.press("tab", "end", "enter")
             assert app.screen is screen and not screen.hidden and not screen.search.value
-            await pilot.pause(0.35)
-            await pilot.click("#upload")
+            await pilot.press("tab", "end", "enter")
             assert isinstance(app.screen, Confirm) and "Key.png" in app.screen.message
             await pilot.press("escape", "escape")
             assert isinstance(app.screen, Confirm) and "unmarked" in app.screen.message
@@ -357,9 +360,7 @@ def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder, sta
                 assert screen.file_label(screen.rows[0]) == "On wiki !"
                 assert "will not be overwritten" in screen.description(screen.rows[0])
             assert "Pixels not checked" in screen.description(screen.rows[-1])
-            assert (
-                screen.include.disabled and screen.toggle.disabled and screen.upload_button.disabled
-            )
+            assert not screen.actions.display and not screen.actions.option_count
             await pilot.press("space")
             assert not screen.marked
 
@@ -424,6 +425,30 @@ def test_click_name_previews_click_box_toggles_only_that_file(editor, folder):
             for i, expected in enumerate([{"Orb.png"}, set()]):
                 await pilot.click(offset=(line.index("[ ]") + i, y))
                 assert screen.marked == expected
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_mouse_can_include_and_remove_from_action_list(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            await pilot.pause()
+            for label, marks in [("Include file", {"Key.png"}), ("Remove file", set())]:
+                lines = screen._compositor.render_strips()
+                y, line = next(
+                    (y, row.text)
+                    for y, row in enumerate(lines)
+                    if label in row.text and "Space" not in row.text
+                )
+                await pilot.click(offset=(line.index(label), y))
+                assert screen.marked == marks
             api.upload_png.assert_not_called()
 
     asyncio.run(exercise())

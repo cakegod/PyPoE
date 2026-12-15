@@ -124,6 +124,7 @@ def test_pinned_item_release(client, tmp_path):
     for page in pages:
         row = bases[page.key.metadata]
         fields = article_fields(page.text)
+        assert fields["name"] == row["Name"], page.title
         assert fields["class_id"] == row["ItemClass"]["Id"]
         if "drop_level" in fields:
             assert int(fields["drop_level"]) == row["DropLevel"], page.title
@@ -133,6 +134,8 @@ def test_pinned_item_release(client, tmp_path):
             if key.startswith("implicit") and key[8:].isdigit()
         ]
         assert implicits == [mod["Id"] for mod in row["Implicit_Mods"]], page.title
+    book = items["Crystalline Core of Knowledge"]
+    assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
     assert "charm-slot" in items["Rawhide Belt"].hold
     assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
     assert "manual value" in items["Shrine Sceptre (Cold)"].hold

@@ -17,7 +17,7 @@ DRAFT_SUFFIXES = {
 }
 
 _ATLAS_BOOK = "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBook"
-# Only the first book in each series sets the display name. Later copies are excluded.
+# The first book targets the series page. Keep its numbered client name in the infobox.
 _ATLAS_BOOKS = (
     ("Generic", 15, "Crystalline Core of Knowledge"),
     ("UniqueMaps", 5, "Book of Unique Knowledge"),
@@ -207,8 +207,6 @@ _DISPLAY_NAMES = {
         "Metadata/Items/Gems/SupportGemThrillOfTheKill": "Thrill of the Kill I",
         "Metadata/Items/Gems/SupportGemExplosiveGrowth": "Accelerated Growth I",
         "Metadata/Items/Gems/SupportGemFanTheFlames": "Fan The Flames I",
-        # Quest Items
-        **{f"{_ATLAS_BOOK}{kind}1": title for kind, _, title in _ATLAS_BOOKS},
         # Uncut Gems
         "Metadata/Items/Gems/SkillGemUncut1": "Uncut Skill Gem",
         "Metadata/Items/Gems/SupportGemUncut1": "Uncut Support Gem",
@@ -277,6 +275,7 @@ _SUFFIXES = {
 
 TITLES = ItemTitles(
     suffixes=_SUFFIXES,
+    pages={"English": {f"{_ATLAS_BOOK}{kind}1": title for kind, _, title in _ATLAS_BOOKS}},
     names=_DISPLAY_NAMES,
     icons=_ICONS,
 )

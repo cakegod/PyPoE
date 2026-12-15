@@ -60,7 +60,6 @@ def format_template(
     indent: int,
     *,
     parameter_indent: int = 0,
-    break_before: set[str] | None = None,
 ) -> str:
     out = ["{{%s\n" % template_name]
     for k, v in ordered_dict.items():
@@ -68,8 +67,6 @@ def format_template(
             v = str(v)
             if "{{" not in v and "[[" not in v:
                 v = v.replace("|", "{{!}}")
-            if break_before and k in break_before:
-                out.append("\n")
             key = f"|{k} =" if indent == 0 else f"|{k:<{indent}}="
             space = "" if v.startswith("\n") else " "
             out.append(f"{' ' * parameter_indent}{key}{space}{v}\n")

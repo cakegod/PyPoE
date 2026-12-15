@@ -126,6 +126,18 @@ def test_stat_breaks_and_numeric_alignment_preserve_projection():
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)
 
 
+def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs():
+    text = format_item_infobox(
+        {"tags": "quest_item, default", "flavour_text": "First line.\n\nSecond paragraph."}
+    )
+    assert text == (
+        "{{Item\n"
+        "    |tags = quest_item, default\n"
+        "    |flavour_text = First line.\n\nSecond paragraph.\n"
+        "}}"
+    )
+
+
 def test_group_order_and_explicit_fields():
     fields = {
         "quality_type1_stat_text": "Bonus",
@@ -151,10 +163,7 @@ def test_group_order_and_explicit_fields():
         < text.index("skill_section2_text")
         < text.index("skill_section10_text")
     )
-    assert all(
-        f"\n\n    |{key}" in text
-        for key in ("gem_tier", "cast_time", "quality_type1_stat_text", "gem_levels")
-    )
+    assert "\n\n" not in text
     args = find_template(text, "Item")["kwargs"]
     assert projection_fields(args) == projection_fields(fields)
     overrides = format_item_infobox(

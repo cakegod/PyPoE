@@ -24,7 +24,7 @@ def _aligned_table(key: str, value: str) -> str:
     return "\n".join(_aligned_rows(rows))
 
 
-# Blank lines separate editor tasks. Unrecognized fields remain visible in mechanics.
+# Keep related fields together, with unrecognized fields in mechanics.
 _GROUPS = (
     "gem_format name class_id rarity_id base_item metadata_id base_item_id gem_effect_id skill_id active_skill_name additional_skill_ids size_x size_y tags inventory_icon skill_icon skill_card_cover",
     "gem_tags gem_tier gem_min_level drop_level required_level required_strength required_dexterity required_intelligence strength_percent dexterity_percent intelligence_percent item_class_id_restriction equipment_requirement",
@@ -57,16 +57,10 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
     if "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data:
         decode_gem(data)
     formatted: dict[str, object] = {}
-    breaks = set()
-    previous = None
     for key in sorted(data, key=_order):
         value = data[key]
         if value is None:
             continue
-        group = _order(key)[0]
-        if previous is not None and group != previous:
-            breaks.add(key)
-        previous = group
         formatted[key] = value
         if not isinstance(value, str):
             continue
@@ -87,4 +81,4 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
                 str(node).replace("|", "{{!}}") if isinstance(node, Text) else str(node)
                 for node in parse(str(formatted[key])).nodes
             )
-    return format_template(formatted, "Item", 0, parameter_indent=4, break_before=breaks)
+    return format_template(formatted, "Item", 0, parameter_indent=4)

@@ -142,3 +142,14 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
         batch.write_text(json.dumps(row | change))
         with pytest.raises(ValueError, match="expected an unheld draft"):
             list(assets._drafts([batch], DEFAULT_BUILD))
+
+
+def test_bound_selection_cannot_follow_a_changed_plan(plan):
+    api, folder, _ = plan
+    _, digest = assets.load_plan(folder)
+    path = folder / "plan.json"
+    path.write_text(path.read_text() + "\n")
+    with pytest.raises(ValueError, match="plan changed"):
+        assets.apply_assets(api, folder, ["A.png"], authorize=api.enable_edits, digest=digest)
+    api.enable_edits.assert_not_called()
+    api.upload_png.assert_not_called()

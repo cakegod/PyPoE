@@ -257,7 +257,7 @@ class Manage(ModalScreen[None]):
                 elif action == "wiki":
                     from PyPoE.tui.wiki_updates import WikiUpdates
 
-                    self.app.push_screen(WikiUpdates("compare"))
+                    self.app.push_screen(WikiUpdates("preferences"))
                 elif action == "language":
                     rows = [
                         (lang, lang + (" · Current" if lang == source.language else ""), "")

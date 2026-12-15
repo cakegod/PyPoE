@@ -169,7 +169,7 @@ def test_topic_badges_match_home_in_wiki_tools():
             column = check(app, 0, "gem", "Gems")
             assert check(app, 1, "item", "Base items") == column
             await pilot.press("escape")
-            await pilot.press(*"wiki tools", "enter")
+            await pilot.press(*"wiki tools", "enter", "down", "enter")
 
             for i, (kind, label) in enumerate(
                 [
@@ -182,10 +182,10 @@ def test_topic_badges_match_home_in_wiki_tools():
                 ]
             ):
                 assert check(app, i, kind, label) == column
-            await pilot.press(*"draft", "enter")
+            await pilot.press("escape", "up", "enter")
             assert check(app, 0, "gem", "Gems") == column
-            await pilot.press("escape", "escape", *"compare gem")
-            assert check(app, 0, "gem", "Gems") == column
+            await pilot.press("escape", *"compare gem")
+            assert check(app, 0, "gem", "Compare gems") == column
 
     asyncio.run(exercise())
 
@@ -269,7 +269,7 @@ def test_navigation_keeps_absolute_label_columns(size):
             column = position("Browse")
             await pilot.press(*"wiki tools", "enter")
             assert position("Wiki") == title
-            assert position("Gems") == column
+            assert position("Save local drafts") == column
             await pilot.press("escape", *"settings", "enter", "end", "up", "enter")
             assert position("Wiki preferences") == title
             assert position("Gems") == column
@@ -290,7 +290,7 @@ def test_wiki_control_types_and_resize(tmp_path):
         app = Shell(session=session)
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.press(*"wiki", "enter")
-            assert "Gems" in screen_text(app)
+            assert "Compare pages" in screen_text(app)
             await pilot.press("escape", *"settings", "enter", "end", "up", "enter", "enter")
             form = app.screen
             assert isinstance(form, WikiTask)

@@ -16,7 +16,13 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
+from PyPoE.tui.chrome import (
+    HeaderLine,
+    NavigationLabel,
+    destination_kind,
+    navigation_label,
+    topic_kind,
+)
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
@@ -43,22 +49,54 @@ TOPICS = {
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
-def topic_tasks(game: int) -> list[tuple[str, str, str]]:
+WORKFLOWS = [
+    ("draft", "Save local drafts", "wiki export wikitext generate"),
+    ("compare", "Compare pages", "wiki preview diff update outdated"),
+    ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
+    ("copies", "Offline copies", "wiki download snapshot import audit"),
+]
+
+
+def module_label(name: str) -> str:
+    return {
+        "gemtags": "Gem tags",
+        "minimap": "Minimap icons",
+        "monster": "Monsters",
+        "ot": "Object stats",
+        "packs": "Monster packs",
+    }.get(name, name.replace("-", " ").capitalize())
+
+
+def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
     """The same direct searches work on Home and in Wiki."""
     rows = []
     for key, label in TOPICS.items():
+        if section:
+            if section == "compare" or contract.bulk_formats(key, game):
+                rows.append((f"{section}:{key}", label[0].upper() + label[1:], key))
+            continue
         if game == 2:
             rows.append(
                 (f"compare:{key}", f"Compare {label}", f"{key} wiki preview diff update outdated")
             )
-        if key != "module" and (formats := contract.bulk_formats(key, game)):
+        if formats := contract.bulk_formats(key, game):
             rows.append(
                 (
                     f"draft:{key}",
-                    f"Save drafts · {label}",
-                    f"{key} wiki export generate {' '.join(formats)}",
+                    f"Save {label}",
+                    f"{key} wiki draft export generate {' '.join(formats)}",
                 )
             )
+    # Avoid loading module exporters while typing unrelated resource names.
+    if {"module", "lua", "draft", "save", "export"}.intersection(query.lower().split()):
+        rows.extend(
+            (
+                f"module:{name}",
+                f"Save Lua module · {module_label(name)}",
+                f"{name} wiki export draft",
+            )
+            for name in contract.module_names(game)
+        )
     return rows
 
 
@@ -66,133 +104,100 @@ class WikiUpdates(Choices):
     heading = "Wiki"
     prompt = "Find a workflow or topic"
     help_text = (
-        "Compare checks local game data against English PoE2Wiki pages. It saves reports and opens a review, not a wiki edit.\n\n"
-        "Save drafts generates files from game data alone, in the chosen language where supported.\n\n"
-        "Review history reopens comparisons. Offline copies are downloaded pages, not game builds. "
-        "Advanced tools work with Lua modules and game tables.\n\nType a topic or task to filter. Manage builds under Home → Game data."
+        "Save local drafts makes files from game data alone. Choose a topic, check the "
+        "format and folder, then save.\n\n"
+        "Compare pages checks game data against English PoE2Wiki pages and opens a review. "
+        "Publishing always needs separate approval.\n\n"
+        "Review history reopens comparisons. Offline copies store wiki pages for later comparisons.\n\n"
+        "Type a shortcut like “draft passive” or “compare gems” here or on Home."
     )
 
     def __init__(self, section: str = "") -> None:
         super().__init__()
         self.section = section
-        self.kind = self.choice_kind(section or "wiki")
+        self.kind = {"preferences": "settings", "modules": "module"}.get(section, section or "wiki")
         self.heading = {
-            "compare": "Wiki preferences",
+            "preferences": "Wiki preferences",
             "draft": "Save local drafts",
-            "advanced": "Modules and tables",
+            "compare": "Compare pages",
             "modules": "Save Lua module",
         }.get(section, self.heading)
 
-    def choice_kind(self, key: str) -> str:
-        action, _, topic = key.partition(":")
-        if action in ("compare", "draft") and topic:
-            return topic_kind(topic)
-        return {"advanced": "settings", "modules": "module"}.get(action, action)
-
     def choice_label(self, key: str, label: str) -> NavigationLabel:
-        name, sep, hint = plain_text(label).partition(" · ")
-        return navigation_label(self.choice_kind(key), name, sep + hint, link=True)
+        hint = ""
+        if self.size.width >= 46:
+            hint = {
+                "draft": "Wikitext or Lua",
+                "compare": "Offline copy" if self.app.session.offline else "Live or offline",
+                "history": "Resume a review",
+                "copies": "Import saved pages"
+                if self.app.session.offline
+                else "Download or import",
+            }.get(key, "")
+        return navigation_label(
+            destination_kind(key), label.ljust(19) if hint else label, hint, link=True
+        )
+
+    def on_resize(self) -> None:
+        if not self.section and not self.search.value:
+            self.refresh_choices()
 
     def refresh_choices(self) -> None:
-        source = self.app.session.source
+        session = self.app.session
+        source = session.source
         game = source.game
         self.header.context.update(f"PoE {game} · {source.build or 'No build'}")
-        rows = []
-        modules = contract.module_names(game)
-        articles = [(k, v) for k, v in TOPICS.items() if k not in {"module", "data"}]
-        if not self.section:
-            if game == 2:
-                rows.extend(
-                    ("compare:" + key, label.capitalize(), f"{key} preview diff update compare")
-                    for key, label in articles
-                )
-            rows.append(("draft", "Save local drafts · No wiki access", "export wikitext generate"))
-            if game == 2:
-                rows.extend(
-                    [
-                        (
-                            "history",
-                            "Review history · Resume saved work",
-                            "review changes selection batch comparison",
-                        ),
-                        (
-                            "copies",
-                            "Offline copies · Download or import",
-                            "snapshot pages audit",
-                        ),
-                    ]
-                )
-            rows.append(
-                (
-                    "advanced",
-                    "Advanced · Lua modules" + (" and tables" if game == 2 else ""),
-                    "data",
-                )
-            )
-            # Topic searches can jump directly to a task without expanding the whole menu.
-            if self.search.value and not any(
-                self.matches(label, aliases) for key, label, aliases in rows if ":" not in key
-            ):
-                visible = {key for key, _, _ in rows}
-                rows.extend(row for row in topic_tasks(game) if row[0] not in visible)
-                rows.extend(
-                    ("module:" + name, f"Save Lua module: {name}", "export draft")
-                    for name in modules
-                )
-        elif self.section == "advanced":
-            if game == 2:
-                rows.extend(
-                    [
-                        ("compare:module", "Compare Lua modules with wiki", "preview"),
-                        ("compare:data", "Compare game tables with wiki", "preview"),
-                        ("draft:data", "Save game tables", "export catalog lua"),
-                    ]
-                )
-            rows.append(("modules", "Save a Lua module…", "export " + " ".join(modules)))
-        elif self.section == "modules":
-            rows = [("module:" + name, name, "save export lua module") for name in modules]
-        else:
+        section = self.section or ("draft" if game == 1 else "")
+        if section == "modules":
             rows = [
-                (self.section + ":" + topic, label.capitalize(), topic)
-                for topic, label in (TOPICS.items() if self.section == "compare" else articles)
-                if self.section == "compare" or contract.bulk_formats(topic, game)
+                (f"module:{name}", module_label(name), f"{name} save export lua module")
+                for name in contract.module_names(game)
             ]
-        session = self.app.session
-        source_label = (
-            "Offline copy" if session.wiki_copy else "Offline" if session.offline else "Live wiki"
-        )
-        account = session.reader.user if session.reader else "Anonymous"
-        if source_label == "Live wiki":
-            source_label += " · " + account
-        self.info.update(
-            {
-                "compare": "Choose a topic to configure for this session. No wiki requests.",
-                "draft": "Generate files from game data without reading the wiki.",
-                "": plain_text(f"{source_label} · Choose a topic to compare. No wiki edits.")
-                if game == 2
-                else "Save local drafts from game data.",
-            }.get(self.section, "Choose a task.")
-        )
-        self.render_choices(
-            rows,
-            "Choose a topic"
-            if self.section in {"draft", "compare"}
-            else "Compare articles and tools"
-            if not self.section and game == 2
-            else "Wiki",
-        )
+        elif (
+            not self.section
+            and self.search.value
+            and (
+                game == 1
+                or not any(self.matches(label, aliases) for _, label, aliases in WORKFLOWS)
+            )
+        ):
+            rows = topic_tasks(game, self.search.value)
+        elif section:
+            rows = topic_tasks(game, section="compare" if section == "preferences" else section)
+        else:
+            rows = WORKFLOWS
+
+        context = ""
+        if section == "compare":
+            context = (
+                "Offline copy"
+                if session.wiki_copy
+                else "Offline"
+                if session.offline
+                else "Live wiki"
+            )
+            if context == "Live wiki":
+                context += " · " + (session.reader.user if session.reader else "Anonymous")
+        elif section == "preferences":
+            context = "Changes apply to this session."
+        elif section == "draft":
+            context = "No wiki access needed"
+        self.info.display = bool(context)
+        self.info.update(plain_text(context))
+        self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
 
     def on_screen_resume(self) -> None:
-        if self.section == "compare" and self.app.session.source.game != 2:
+        if self.section in {"compare", "preferences"} and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
             self.refresh_choices()
 
     def open_task(self, key: str) -> None:
-        group, _, topic = key.partition(":")
-        self.actions.restore(
-            "advanced" if topic in ("data", "module") else "draft" if group == "draft" else key
-        )
+        group = key.partition(":")[0]
+        if self.app.session.source.game == 1:
+            self.actions.restore("draft:module" if group == "module" else key)
+        else:
+            self.actions.restore("draft" if group == "module" else group)
         self.choose(key)
 
     def choose(self, key: str) -> None:
@@ -200,6 +205,8 @@ class WikiUpdates(Choices):
             self.app.push_screen(History())
         elif key == "copies":
             self.app.push_screen(WikiCopies(), self.selected_copy)
+        elif key == "draft:module":
+            self.app.push_screen(WikiUpdates("modules"))
         elif ":" not in key:
             self.app.push_screen(WikiUpdates(key))
         else:
@@ -209,8 +216,8 @@ class WikiUpdates(Choices):
                     self.app.session.source,
                     "module" if kind == "module" else topic,
                     export=kind != "compare",
-                    direct=kind == "compare" and self.section != "compare",
-                    preferences=self.section == "compare",
+                    direct=kind == "compare" and self.section != "preferences",
+                    preferences=self.section == "preferences",
                     module=topic if kind == "module" else None,
                 )
             )
@@ -276,7 +283,7 @@ class WikiTask(Screen[None]):
         self.direct = direct
         self.preferences = preferences and not export
         self.module = module
-        self.topic_label = f"Lua module: {module}" if module else TOPICS[topic]
+        self.topic_label = module_label(module) if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
         self.discovery = ("smart", "quick", "exhaustive")
         self.seed_dump: Path | None = None

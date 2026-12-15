@@ -84,7 +84,7 @@ class Choices(Screen):
     prompt = "Type to filter"
     initial: str | None = None
     before_search: str | None = None
-    help_text = "Type to filter the list. Enter opens the selected row. Esc clears the filter, then goes back."
+    help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
@@ -258,7 +258,7 @@ class ActionMenu(Choices):
 
     def refresh_choices(self) -> None:
         self.actions.set_class(self.kind == "action", "commands")
-        self.render_choices(self.rows, "Actions" if self.kind == "action" else "")
+        self.render_choices(self.rows)
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         if self.kind != "action":

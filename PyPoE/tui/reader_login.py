@@ -183,7 +183,7 @@ class ReaderSetup(ModalScreen[bool]):
         elif self.password.has_focus:
             hint = "Enter Review"
         elif option and option.id == "remember":
-            hint = "Enter Toggle  Space Toggle"
+            hint = "Enter Toggle"
         else:
             hint = "Enter Choose"
         self.row_actions.update(hint)
@@ -212,13 +212,6 @@ class ReaderSetup(ModalScreen[bool]):
             self.user.focus()
         elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
             self.password.focus()
-        elif (
-            event.key == "space"
-            and self.actions.has_focus
-            and self.actions.highlighted_option
-            and self.actions.highlighted_option.id == "remember"
-        ):
-            self.toggle_remember()
         else:
             return
         event.stop()

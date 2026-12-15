@@ -347,7 +347,7 @@ class ReviewScreen(Screen[None]):
         yield self.results
         self.batch_actions = Matches(id="batch", classes="inline-actions commands", markup=False)
         self.batch_actions.display = False
-        self.batch_actions.border_title = "Actions · Tab"
+        self.batch_actions.border_title = "Actions"
         yield self.batch_actions
         self.search = Input(
             placeholder="Filter by title or status", id="query", select_on_focus=False
@@ -695,7 +695,7 @@ class ReviewScreen(Screen[None]):
             title = "Publication results"
         if len(visible) < len(self.entries):
             title += f" · {start + 1}-{start + len(visible)} of {len(self.entries)}"
-        self.results.border_title = title if visible else "No matches · Esc clears filter"
+        self.results.border_title = title if visible else "No matches"
         self.results.display = bool(visible or self.search.value)
         self.results.can_focus = bool(visible)
         self.refresh_actions(hidden)

@@ -7,6 +7,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from time import monotonic
+from typing import TYPE_CHECKING
 
 from rich.cells import cell_len
 from textual.content import Content
@@ -17,6 +18,9 @@ from PyPoE.support.progress import Progress
 from PyPoE.tui.chrome import CommandLabel, NavigationLabel
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
+
+if TYPE_CHECKING:
+    from PyPoE.tui.controls import TerminalApp
 
 MINIMUM = Size(102, 30)
 
@@ -32,12 +36,16 @@ def _split_groups(text: str) -> list[str]:
     return [group for group in re.split(r" {2,}|\n", text.strip()) if group]
 
 
-def _action(key: str, label: str, accent: str) -> Content:
-    return Content.assemble((key, f"bold {accent}"), f" {label}" if label else "")
+def _action(key: str, label: str, accent: str | None) -> Content:
+    return Content.assemble((key, f"bold {accent or ''}"), f" {label}" if label else "")
 
 
 class KeyBar(Static):
     """Keep whole key/action pairs, prioritizing escape and quit on overflow."""
+
+    app: TerminalApp
+    actions: RowActions | None = None
+    activity: StatusLine | None = None
 
     DEFAULT_CSS = """
     KeyBar { height: 2; max-height: 2; background: $panel; color: $foreground; }
@@ -46,14 +54,37 @@ class KeyBar(Static):
 
     def on_mount(self) -> None:
         self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
+        self.actions = next(iter(self.screen.query(RowActions)), None)
+        if self.actions is not None:
+            self.actions.bar = self
         self.sync_height()
+
+    def activity_hint(self) -> str:
+        # Keep a cancel or lock message next to the operation when it fits.
+        if self.activity is None or self.activity.content_size.width < 90:
+            return ""
+        return str(self.content).partition("  ")[0]
+
+    def navigation(self) -> list[str]:
+        groups = _split_groups(str(self.content))
+        if getattr(self.app, "settings_open", False):
+            groups = [group for group in groups if not group.startswith("F2 ")]
+        return groups
+
+    def groups(self) -> list[str]:
+        groups = self.navigation()
+        if self.activity_hint():
+            groups = groups[1:]
+        if self.actions is not None and not self.actions.has_class("inlined"):
+            groups = _split_groups(self.actions.current()) + groups
+        return list(dict.fromkeys(groups))
 
     def sync_height(self) -> None:
         width = self.content_size.width or self.app.size.width - 4
-        self.styles.height = 2 if width < 76 or cell_len(str(self.content)) > width else 1
+        self.styles.height = 2 if width < 76 or cell_len("  ".join(self.groups())) > width else 1
 
-    def update(self, content) -> None:
-        super().update(content, layout=False)
+    def update(self, content="", *, layout: bool = False) -> None:
+        super().update(content, layout=layout)
         if self.is_mounted:
             self.sync_height()
 
@@ -68,14 +99,14 @@ class KeyBar(Static):
             if width >= 60:
                 text += f" or larger · Now {self.app.size.width}x{self.app.size.height} · Esc Back  Ctrl+Q Quit"
             return Content(text)
-        groups = _split_groups(str(self.content))
+        groups = self.groups()
         if len(groups) == 1 and len(groups[0].split()) > 4:
             return Content(groups[0])
         # Avoid splitting an action at a line break even with wide key glyphs.
         lines: list[list[Content]] = [[]]
         used = 0
         compact = width < 68
-        if cell_len(str(self.content)) > 2 * width - 12:
+        if cell_len("  ".join(groups)) > 2 * width - 12:
             priority = {"Esc": 0, "Ctrl+Q": 1, "Enter": 2, "Tab": 3, "F1": 4}
             groups.sort(key=lambda group: priority.get(group.partition(" ")[0], 5))
         for group in groups:
@@ -108,21 +139,14 @@ class KeyBar(Static):
 
 
 class RowActions(Static):
-    """Share the focused row hint with F1. Use a heading for split panes and inputs."""
+    """Show an action once, either on its row or in the fixed footer."""
 
-    DEFAULT_CSS = """
-    RowActions {
-        dock: top;
-        height: 1; max-height: 1; background: $panel; color: $foreground;
-        padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis;
-    }
-    RowActions.too-small, RowActions.inlined, RowActions.empty { display: none; }
-    """
+    app: TerminalApp
+    bar: KeyBar | None = None
+    DEFAULT_CSS = "RowActions { display: none; }"
 
     def on_mount(self) -> None:
-        self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
-
-        self.watch(self.screen, "focused", self._place_hint)
+        self.watch(self.screen, "focused", self.place_hint)
 
     def current(self, *, inline: bool = False) -> str:
         text = str(self.content)
@@ -133,59 +157,42 @@ class RowActions(Static):
                 return "Enter" if inline else f"Enter {prompt.label}"
         return text
 
-    def _place_hint(self) -> None:
+    def place_hint(self) -> None:
         target = self.screen.focused
         inline = (
             self.app.minimum_size == MINIMUM
             and isinstance(target, OptionList)
             and target.has_class("inline-actions")
+            and not target.disabled
+            and target.highlighted_option is not None
+            and bool(self.content)
+            and cell_len(self.current(inline=True)) + 2
+            <= target.get_component_styles("option-list--option").padding.right
         )
         self.set_class(inline, "inlined")
-        self.set_class(not self.content, "empty")
         if inline:
             target.refresh()
+        if self.bar is not None:
+            self.bar.sync_height()
+            self.bar.refresh()
 
-    def update(self, content) -> None:
-        super().update(content)
+    def update(self, content="", *, layout: bool = False) -> None:
+        super().update(content, layout=layout)
         if self.is_mounted:
-            self._place_hint()
-
-    def render(self) -> Content:
-        if self.has_class("too-small"):
-            return Content("")
-        width = self.content_size.width or self.screen.size.width - 4
-        parts: list[Content] = []
-        used = 0
-        for group in _split_groups(str(self.content)):
-            key, _, label = group.partition(" ")
-            if not key:
-                continue
-            action = _action(key, label, self.app.current_theme.accent)
-            size = cell_len(str(action))
-            if used and used + 2 + size > width:
-                break
-            if not used and size > width:
-                parts.append(action.truncate(width, ellipsis=True))
-                break
-            parts.append(action)
-            used += (2 if used else 0) + size
-        if not parts:
-            return Content("")
-        return Content("  ").join(parts)
+            self.place_hint()
 
 
 def shortcut_help(screen, description: str = "") -> str:
     """Group the visible controls for F1 Help without a second key map."""
     selected: list[str] = []
     for widget in screen.query(RowActions):
-        if widget.display or widget.has_class("inlined"):
-            selected.extend(_split_groups(widget.current()))
+        selected.extend(_split_groups(widget.current()))
     navigation: list[str] = []
     global_keys: list[str] = []
     for bar in screen.query(KeyBar):
         if not bar.display:
             continue
-        for group in _split_groups(str(bar.content)):
+        for group in bar.navigation():
             key = group.split(" ", 1)[0]
             if key in {"F1", "F2", "Ctrl+Q"}:
                 global_keys.append(group)
@@ -201,7 +208,8 @@ def shortcut_help(screen, description: str = "") -> str:
         ("Global", global_keys),
     ):
         entries = list(dict.fromkeys(items))
-        sections.append(heading + "\n" + ("\n".join(entries) if entries else "None"))
+        if entries:
+            sections.append(heading + "\n" + "\n".join(entries))
     if description:
         sections.append(description)
     return "\n\n".join(sections)
@@ -263,9 +271,7 @@ class StatusLine(Static):
             symbol = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[self.frame % 10] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
         hint = None
-        if self.activity_keys is not None and self.content_size.width >= 90:
-            # Read the active binding on every frame, including a pending stop.
-            label = str(self.activity_keys.content).partition("  ")[0]
+        if self.activity_keys is not None and (label := self.activity_keys.activity_hint()):
             hint = Content.styled(label, f"bold {self.app.current_theme.accent}")
         return NavigationLabel(Content.styled(symbol, "not bold"), body, hint)
 
@@ -302,6 +308,9 @@ class StatusLine(Static):
             tick()
 
         self.activity_keys = keys
+        if keys is not None:
+            keys.activity = self
+            keys.refresh()
         self.add_class("activity")
         self.show("", "working")
         tick()
@@ -313,5 +322,8 @@ class StatusLine(Static):
             progress_listener.reset(token)
             timer.stop()
             self.activity_keys = None
+            if keys is not None:
+                keys.activity = None
+                keys.refresh()
             self.frame = 0
             self.remove_class("working", "activity")

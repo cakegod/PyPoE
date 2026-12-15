@@ -45,6 +45,7 @@ def test_focus_and_key_pairs(size):
             await pilot.press("tab")
             assert app.search.has_focus
             text = screen_text(app)
+            assert "PyPoE" in text.splitlines()[0]
             assert icon("selected") in text and icon("focus") not in text
             assert app.query_one("#keys").region.bottom <= size[1]
 
@@ -137,6 +138,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
                     "quit locked",
                 ):
                     assert label in text, text
+                assert text.count("quit locked") == 1
                 assert "Not started" not in text
                 assert "quit locked" in next(
                     line for line in text.splitlines() if "Downloading file" in line
@@ -311,16 +313,22 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.press("home")
             assert "Enter Change matching" in screen_text(app)
             await pilot.press("down", "down")
-            assert "Space Toggle" in screen_text(app)
+            assert screen_text(app).count(
+                "Enter Toggle"
+            ) == 1 and "Space Toggle" not in screen_text(app)
             assert icon("on") in screen_text(app)
             await pilot.press("space")
+            assert form.create
+            await pilot.press("enter")
             assert not form.create and icon("off") in screen_text(app)
             await pilot.resize_terminal(102, 30)
             await pilot.pause()
             assert (
                 form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
             )
-            assert "Space Toggle" in screen_text(app)
+            assert screen_text(app).count(
+                "Enter Toggle"
+            ) == 1 and "Space Toggle" not in screen_text(app)
             assert "Include new pages" in screen_text(app)
             await pilot.press("enter", "down")
             assert form.create and "Enter Edit path" in screen_text(app)
@@ -725,9 +733,9 @@ def test_help_keeps_search_actions_out_of_selected_item():
             await pilot.press("tab")
             assert app.search.has_focus
             await pilot.press("f1")
-            navigation, selected, global_keys = str(app.screen.data).split("\n\n")[:3]
+            navigation, global_keys = str(app.screen.data).split("\n\n")[:2]
             assert navigation == "Navigation\n↓ List\nEnter Search all\nEsc Back"
-            assert selected == "Selected item\nNone"
+            assert "Selected item" not in str(app.screen.data)
             assert global_keys == "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit"
 
     asyncio.run(exercise())

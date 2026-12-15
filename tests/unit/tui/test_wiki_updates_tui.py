@@ -491,11 +491,11 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
             (tmp_path / "pages.jsonl").touch()
             form.set_copy(tmp_path / "pages.jsonl")
             assert "--create" in form.request().argv
-            await pilot.press("home", "space")
+            await pilot.press("home", "enter")
             argv = form.request().argv
             assert "--create" not in argv and "--offline" in argv
             assert argv[argv.index("--topic") + 1] == "data"
-            await pilot.press("space")
+            await pilot.press("enter")
             assert "--create" in form.request().argv
 
     asyncio.run(exercise())
@@ -1013,8 +1013,8 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             setup.password.value = "invalid"
             assert "Space" not in str(setup.row_actions.content)
             await pilot.press("tab", "tab", "down")
-            assert "Space Toggle" in str(setup.row_actions.content)
-            await pilot.press("space", "up", "enter", "down", "enter")
+            assert str(setup.row_actions.content) == "Enter Toggle"
+            await pilot.press("enter", "up", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert not stored and not app.session.reader
             setup.password.value = "generated-test-password"

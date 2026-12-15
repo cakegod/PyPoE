@@ -78,6 +78,24 @@ def _reason(mode: Mode) -> str:
 class Matches(OptionList):
     """Keep the current option in view when the pane changes size."""
 
+    def _step(self, direction: int) -> None:
+        # Never wrap from a safe default to the last (possibly destructive) row.
+        if self.highlighted is None:
+            self.action_first()
+            return
+        index = self.highlighted + direction
+        while 0 <= index < self.option_count:
+            if not self.get_option_at_index(index).disabled:
+                self.highlighted = index
+                return
+            index += direction
+
+    def action_cursor_up(self) -> None:
+        self._step(-1)
+
+    def action_cursor_down(self) -> None:
+        self._step(1)
+
     def render_line(self, y: int) -> Strip:
         line = super().render_line(y)
         # Textual maps wrapped option lines to (index, offset). Replace just

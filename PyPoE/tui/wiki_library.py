@@ -10,6 +10,7 @@ from pathlib import Path
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import topic_kind
+from PyPoE.tui.controls import Confirm
 from PyPoE.tui.review import Pages, ReviewScreen
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
@@ -58,7 +59,6 @@ class WikiCopies(Choices):
     def __init__(self) -> None:
         super().__init__()
         self.root = Path("wiki-copies").absolute()
-        self.confirm = False
         self.files: dict[str, Path] = {}
 
     def on_mount(self) -> None:
@@ -88,15 +88,6 @@ class WikiCopies(Choices):
         self.refresh_choices()
 
     def refresh_choices(self) -> None:
-        if self.confirm:
-            self.info.update(
-                "Read public English PoE2Wiki pages over the internet and save them locally. This may take a while. No wiki edits."
-            )
-            self.render_choices(
-                [("cancel", "Cancel", ""), ("start", "Download now", "live")],
-                "Download English PoE2Wiki?",
-            )
-            return
         offline = self.app.session.offline
         self.info.update(
             "Saved English pages for offline comparisons. "
@@ -116,9 +107,6 @@ class WikiCopies(Choices):
         if self.actions.disabled and self.app.write_task:
             self.keys.update("Stopping…")
             stop_progress(self.app.write_task)
-        elif self.confirm and not self.search.display and not self.app.write_task:
-            self.confirm = False
-            self.refresh_choices()
         else:
             super().action_back()
 
@@ -133,11 +121,15 @@ class WikiCopies(Choices):
                 ),
                 self.import_file,
             )
-        elif key in {"download", "cancel"}:
-            self.confirm = key == "download"
-            self.refresh_choices()
-        elif key == "start" and self.confirm and not self.app.session.offline:
-            self.start(None)
+        elif key == "download":
+            self.app.push_screen(
+                Confirm(
+                    "Download English PoE2Wiki?",
+                    "Read public English PoE2Wiki pages over the internet and save them locally. This may take a while. No wiki edits.",
+                    "Download now",
+                ),
+                lambda yes: self.start(None) if yes else None,
+            )
         elif key in self.files:
             self.app.session.wiki_copy = self.files[key]
             self.dismiss(self.files[key])
@@ -152,7 +144,6 @@ class WikiCopies(Choices):
     def start(self, path: Path | None) -> None:
         if self.app.write_task or (path is None and self.app.session.offline):
             return
-        self.confirm = False
         self.actions.disabled = True
         self.status.remove_class("error")
         self.keys.update("Esc Stop  No wiki edits")

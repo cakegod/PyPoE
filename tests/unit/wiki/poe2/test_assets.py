@@ -1,0 +1,74 @@
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from PyPoE.wiki.poe2 import assets
+from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
+
+
+def table(**values):
+    return SimpleNamespace(index={"Id": {k: [v] for k, v in values.items()}}, ensure_index=Mock())
+
+
+def test_areas_and_passives_use_article_identity_and_client_filenames():
+    rr = {
+        "WorldAreas.dat64": table(a={"LoadingScreens": ["Art/Forest.dds", "Art/Other.dds"]}),
+        "AlternatePassiveSkills.dat64": table(
+            b={"Icon_DDSFile": "Art/2DArt/SkillIcons/passives/Old/B.dds"}
+        ),
+    }
+    assert list(article_art(rr, Mock(), "{{Area|id=a}}")) == [
+        Artwork("Forest loading screen.png", "Art/Forest.dds", "loading_screen")
+    ]
+    path = "Art/2DArt/SkillIcons/passives/Old/4k/B.dds"
+    assert list(article_art(rr, Mock(), "{{Passive skill|id=b|alternate_tree=Old}}")) == [
+        Artwork("B (Old) passive skill icon.png", path, "passive_icon")
+    ]
+    with pytest.raises(ValueError, match="differs"):
+        list(article_art(rr, Mock(), "{{Area|id=a|loading_screen=Atlas}}"))
+
+
+def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
+    rr = {
+        "BaseItemTypes.dat64": table(
+            **{
+                "Metadata/A": {
+                    "Name": "Key",
+                    "ItemVisualIdentity": {"Composition": 0, "DDSFile": "Art/A.dds"},
+                }
+            }
+        )
+    }
+    fields = "{{Item|metadata_id=Metadata/A|rarity_id=normal"
+    monkeypatch.setattr(assets, "gem_variants", lambda *args: ())
+    assert list(article_art(rr, None, fields + "}}")) == [
+        Artwork("Key inventory icon.png", "Art/A.dds", "inventory_icon")
+    ]
+    assert not list(article_art(rr, None, fields + "|inventory_icon=Item}}"))
+    with pytest.raises(ValueError, match="unique art"):
+        list(article_art(rr, None, fields.replace("normal", "unique") + "}}"))
+    variants = [
+        {
+            "Id": i,
+            "GrantedEffect": {
+                "Id": i,
+                "ActiveSkill": {"Id": i, "DisplayedName": "Fire", "Icon_DDSFile": f"Art/{i}.dds"},
+            },
+        }
+        for i in ("a", "b")
+    ]
+    monkeypatch.setattr(assets, "gem_variants", lambda *args: variants)
+    with pytest.raises(ValueError, match="ambiguous"):
+        list(article_art(rr, None, fields + "}}"))
+    result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
+    assert result[1] == Artwork("Fire skill icon.png", "Art/4k/b.dds", "skill_card_icon")
+
+
+def test_normalize_wiki_names_and_reject_non_client_paths():
+    assert file_name("a_key.png") == "A key.png"
+    for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
+        with pytest.raises(ValueError):
+            Artwork("A.png", path, "manual")
+    with pytest.raises(ValueError):
+        file_name("../A.png")

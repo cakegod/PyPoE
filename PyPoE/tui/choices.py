@@ -115,7 +115,7 @@ class Choices(Screen):
         )
         if not self.actions.disabled:
             self.keys.update(
-                "/ Filter  Enter Choose  F1 Help  Esc Back"
+                "Type to filter  Enter Choose  Esc Back"
                 if options
                 else "Esc Clear search  F1 Help"
                 if self.search.value

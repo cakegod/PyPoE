@@ -128,6 +128,26 @@ class ReaderSetup(ModalScreen[bool]):
         self.user.focus()
         self.keys.update(self.SHORTCUTS)
 
+    def on_descendant_focus(self) -> None:
+        self.update_keys()
+
+    def on_option_list_option_highlighted(self) -> None:
+        self.update_keys()
+
+    def update_keys(self) -> None:
+        if self.busy or not self.user.display:
+            return
+        option = self.actions.highlighted_option
+        if self.user.has_focus:
+            hint = "Enter Password"
+        elif self.password.has_focus:
+            hint = "Enter Sign in"
+        elif option and option.id == "remember":
+            hint = "Space Toggle"
+        else:
+            hint = "Enter Choose"
+        self.keys.update(f"↑↓ Move  {hint}  Tab Next  Esc Cancel")
+
     def remember_label(self) -> str:
         return ("[x]" if self.remember else "[ ]") + " Remember login in OS keyring"
 
@@ -144,7 +164,12 @@ class ReaderSetup(ModalScreen[bool]):
             self.user.focus()
         elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
             self.password.focus()
-        elif event.key == "space" and self.actions.has_focus and self.actions.highlighted == 1:
+        elif (
+            event.key == "space"
+            and self.actions.has_focus
+            and self.actions.highlighted_option
+            and self.actions.highlighted_option.id == "remember"
+        ):
             self.toggle_remember()
         else:
             return

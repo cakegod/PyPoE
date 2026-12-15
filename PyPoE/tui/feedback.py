@@ -84,7 +84,7 @@ class KeyBar(Static):
             groups.sort(
                 key=lambda group: (
                     0
-                    if group.startswith(("Enter ", "F5 ", "F9 ", "Ctrl+D ", "Ctrl+S "))
+                    if group.startswith(("Enter ", "Space "))
                     else 1
                     if group.startswith("Esc ")
                     else 2

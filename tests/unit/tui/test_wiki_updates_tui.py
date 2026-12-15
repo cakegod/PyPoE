@@ -932,7 +932,10 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             setup = app.screen
             setup.user.value = "Reader@Preview"
             setup.password.value = "invalid"
-            await pilot.press("tab", "tab", "down", "space", "up", "enter")
+            assert "Space" not in str(setup.keys.content)
+            await pilot.press("tab", "tab", "down")
+            assert "Space Toggle" in str(setup.keys.content)
+            await pilot.press("space", "up", "enter")
             await app.workers.wait_for_complete()
             assert not stored and not app.session.reader
             setup.password.value = "generated-test-password"

@@ -49,7 +49,7 @@ def test_first_run_palette_and_settings(tmp_path):
     async def exercise():
         app = Shell(session=session)
         async with app.run_test(size=(48, 14)) as pilot:
-            assert "F3 Set up" in screen_text(app)
+            assert "Choose Game data" in screen_text(app)
             await pilot.press("f4", *"zzz")
             assert "No matches" in screen_text(app) and "Enter Open" not in screen_text(app)
             await pilot.press("escape", *"settings", "enter")
@@ -77,11 +77,14 @@ def test_compact_search_scope_and_failed_preview():
     async def exercise():
         app = Shell(session=Session(), runner=runner)
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("/", *"zzz", "enter")
+            await pilot.press("/", *"zzz")
             await app.workers.wait_for_complete()
             await pilot.pause()
             text = screen_text(app)
-            assert "not searched" in text and "F3 Set up" in text
+            assert "not searched" in text and "Enter Actions" in text
+            await pilot.press("enter")
+            assert "Game data" in screen_text(app) and "Source and commands" in screen_text(app)
+            await pilot.press("escape")
             await pilot.press("escape", "a")
             await app.workers.wait_for_complete()
             await pilot.pause()

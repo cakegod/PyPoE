@@ -93,7 +93,7 @@ class Destinations(Matches):
             descriptions["wiki"] = ("Save local drafts and Lua modules", "Save drafts")
         if limited:
             for key in ("gem", "item"):
-                descriptions[key] = ("Set up local PoE 2 data (F3)", "Set up PoE 2")
+                descriptions[key] = ("Set up local PoE 2 data", "Set up PoE 2")
         sections = {"gem": "BROWSE", "wiki": "WIKI", "data": "MANAGE"}
         spare = self.size.height - len(descriptions) - len(sections)
         column = min(26, max(17, width // 3))
@@ -291,7 +291,7 @@ class Shell(App[None]):
         self.context.update(source.summary + (" · Online cards" if self.published else ""))
         warning = self.session.warning
         if not warning or warning.startswith("No game data found."):
-            warning = "F3 Set up PoE 2 for gems and base items" if limited else ""
+            warning = "Choose Game data to set up PoE 2 gems and items" if limited else ""
         self.warning.display = bool(warning)
         self.warning.show(plain_text(warning), "warning")
         self.search.placeholder = "Find a destination or resource"

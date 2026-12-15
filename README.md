@@ -42,6 +42,9 @@ resource-first syntax and how to migrate scripts.
 
 ## Browse in the terminal
 
+Use a terminal at least **102 columns wide and 30 rows tall**. The selected
+row shows its shortcuts; press **F1** for the full list of controls.
+
 To preview without saving a draft, run
 `uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
 Select **Browse → Uniques**, type `Widowhail` and press **Enter**. In the preview,

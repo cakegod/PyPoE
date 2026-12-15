@@ -187,3 +187,17 @@ No live calls, native font checks or publication. Row numbers below are 1-based.
   show the actual verb instead of `Enter Choose`, keep Cancel first, and reserve
   success/error colors for outcomes. Check both icon families, high contrast
   and monochrome; shape and wording must distinguish commands without color.
+
+
+### Implementation follow-up
+
+The public shell now requires 102×30. Smaller sizes above describe historical
+reproductions, not supported layouts. Check resizing to 101×30 and 102×29:
+input should survive, but an armed confirmation must return to Cancel.
+
+At the minimum size, check that the focused row and F1 agree, Tab separates
+review commands from articles, and paging never switches the selected command.
+During a draft export or comparison, the command gives way to progress. A long
+update must not move the fields or hide Stop. Protected downloads must show the
+write lock instead. On return, check the outcome and the report shortcut when
+a report exists, including after a partial save.

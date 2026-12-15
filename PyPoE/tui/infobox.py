@@ -243,5 +243,5 @@ def render_infobox(kind: str, draft: str) -> Content:
         if t.name.matches(("Item", "Template:Item"))
     ]
     if not cards:
-        raise ValueError("No complete Item template. F5 shows the source.")
+        raise ValueError("No complete Item template. See View wikitext.")
     return Content("\n\n").join(cards)

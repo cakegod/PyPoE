@@ -100,7 +100,7 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
     async def exercise():
         async with app.run_test(size=size) as p:
             assert not calls and app.home.has_focus
-            await p.press("enter")
+            await p.press("enter", "enter")
             await settle(app, p)
             browser = app.screen
             assert browser.search.has_focus
@@ -132,7 +132,7 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
             assert not browser.search.value and browser.search.has_focus
             await p.press("escape")
             assert app.home.has_focus
-            await p.press("enter")
+            await p.press("enter", "enter")
             await settle(app, p)
             assert not app.screen.search.value
             assert sum(argv[1] == "find" for argv, _ in calls) == 1
@@ -140,23 +140,21 @@ def test_home_search_inspect_export_and_resume(ui, size, tmp_path):
     asyncio.run(exercise())
 
 
-def test_palette_global_search_and_language_switch(ui):
+def test_home_global_search_and_language_switch(ui):
     app, calls = ui
 
     async def exercise():
         async with app.run_test() as p:
-            await p.press("slash")
+            await p.press("enter", "end", "enter")
             await settle(app, p)
             assert len(app.screen.filtered) == 12
-            await p.press("f4", *"settings", "enter", "down", "enter", "escape")
+            await p.press("escape", *"settings", "enter", "enter", *"German", "enter", "escape")
             assert app.session.source.language == "French"
-            await p.press(
-                "f4", *"settings", "enter", "down", "enter", "end", "up", "enter", "escape"
-            )
+            await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "up", "enter")
             await settle(app, p)
-            assert app.screen.source.language == "German"
+            assert app.session.source.language == "German"
             assert "German" in app.session.path.read_text()
-            await p.press("f4", *"base", "enter")
+            await p.press(*"base", "enter")
             await settle(app, p)
             assert app.screen.kind == "item"
             app.screen.search.value = "Metadata/Items/Test"
@@ -171,7 +169,7 @@ def test_verify_is_immediate_download_requires_confirmation(ui):
 
     async def exercise():
         async with app.run_test() as p:
-            await p.press("f3")
+            await p.press(*"build", "enter")
             data = app.screen
             data.actions.highlighted = data.actions.get_option_index("verify")
             await p.press("enter")
@@ -196,7 +194,7 @@ def test_verify_is_immediate_download_requires_confirmation(ui):
             assert app.session.source.build == "1.3.0"
             await p.press("escape", "escape")
             app.session.offline = True
-            await p.press("f3")
+            await p.press(*"build", "enter")
             assert not {"latest", "specific"}.intersection(o.id for o in app.screen.actions.options)
 
     asyncio.run(exercise())
@@ -212,16 +210,18 @@ def test_first_run_and_source_change_return_to_search(ui, tmp_path):
 
     async def exercise():
         async with app.run_test() as p:
-            await p.press("enter")
+            await p.press(*"gems", "enter")
             assert not calls and app.screen.actions.has_focus
             await p.press("enter")
             await settle(app, p)
             assert app.screen.kind == "gem" and "1.2.4" in calls[-1][0]
-            await p.press(*"ice", "f3", "down", "enter")
+            await p.press(
+                *"ice", "escape", "escape", *"build", "enter", "down", "enter", *"gems", "enter"
+            )
             await settle(app, p)
-            assert app.screen.search.value == "ice"
+            assert app.screen.search.value == ""
             assert app.screen.source.build == "1.2.3" and "1.2.3" in calls[-1][0]
-            await p.press("f2")
+            await p.press("enter", "enter", *"technical", "enter")
             assert "1.2.3" in app.screen._text
 
     asyncio.run(exercise())
@@ -239,7 +239,7 @@ def test_no_data_bundled_alias_search_works_offline(session):
 
     async def exercise():
         async with app.run_test() as p:
-            await p.press("down", "down", "enter")
+            await p.press(*"unique", "enter")
             await settle(app, p)
             browser = app.screen
             assert isinstance(browser, Browser)
@@ -288,7 +288,7 @@ def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui):
 
     async def exercise():
         async with app.run_test(size=(100, 25)) as pilot:
-            await pilot.press("enter", *"ice")
+            await pilot.press(*"gems", "enter", *"ice")
             await settle(app, pilot)
             browser = app.screen
             assert_teal(browser.matches, 0, "Ice Nova")
@@ -399,7 +399,7 @@ def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press("down", "down", "enter")
+            await pilot.press(*"unique", "enter")
             await settle(app, pilot)
             browser = app.screen
             for query, expected in (
@@ -470,5 +470,26 @@ def test_large_list_keeps_logical_navigation_and_lazy_labels(ui):
             assert view.current == ("item", "Item 2999")
             await pilot.press("home")
             assert view.current == ("item", "Item 0")
+
+    asyncio.run(exercise())
+
+
+def test_login_search_opens_settings_and_operational_shortcuts_are_inert(ui, monkeypatch):
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.manage import Manage
+
+    monkeypatch.setattr(BotLogin, "load", lambda _: None)
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as p:
+            await p.press("f3", "f4", "ctrl+p")
+            assert app.home.has_focus
+            await p.press(*"login", "enter")
+            assert isinstance(app.screen, ReaderSetup)
+            await p.press("escape")
+            assert isinstance(app.screen, Manage) and app.screen.settings
+            assert not calls
 
     asyncio.run(exercise())

@@ -67,7 +67,7 @@ def _table_preview(context, name: str) -> str:
     def write(chunk: str) -> None:
         encoded = chunk.encode()
         if output.tell() + len(encoded) >= LIMIT:
-            raise ValueError("Over 64 KiB. No partial rows shown. F2 for the export command.")
+            raise ValueError("Over 64 KiB. No partial rows shown. See Technical details.")
         output.write(encoded)
 
     write_tables(write, tables, JsonOptions(compact=True))

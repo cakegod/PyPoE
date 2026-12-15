@@ -236,7 +236,7 @@ class Manage(ModalScreen[None]):
                     self.action_save()
                     return
                 if action == "account":
-                    self.app.push_screen(ReaderSetup(), self.account_changed)
+                    self.open_account()
                 elif action == "wiki":
                     from PyPoE.tui.wiki_updates import WikiUpdates
 
@@ -401,6 +401,11 @@ class Manage(ModalScreen[None]):
         if language:
             self.session.source = replace(self.session.source, language=language)
             self.refresh_menu(selected="language")
+
+    def open_account(self) -> None:
+        if self.is_active and self.settings and not self.session.offline:
+            self.actions.highlighted = self.actions.get_option_index("account")
+            self.app.push_screen(ReaderSetup(), self.account_changed)
 
     def account_changed(self, changed: bool | None) -> None:
         if changed:

@@ -139,12 +139,6 @@ class Browser(Screen[None]):
         ("down", "move(1)", "Next"),
         ("up", "move(-1)", "Previous"),
         ("slash", "search", "Search"),
-        ("f2", "diagnostics", "Diagnostics"),
-        ("ctrl+t", "draft", "Wiki draft"),
-        ("f6", "report", "Gem source"),
-        ("f7", "wiki", "Open wiki"),
-        ("f8", "toggle_card", "Switch preview"),
-        ("ctrl+s", "save_new", "Save"),
         ("left", "row(-1)", "Previous"),
         ("right", "row(1)", "Next"),
         ("ctrl+left", "edge(False)", "First"),
@@ -569,7 +563,7 @@ class Browser(Screen[None]):
             return
         rows = []
         if self.ready:
-            rows.append(("save", "Save new local file…", "export"))
+            rows.append(("save", "Save as…", "export"))
         if self.draft:
             rows.append(("draft", "View wikitext", "draft"))
         if self.current and self.current[0] == "gem" and self.source.build:
@@ -584,9 +578,7 @@ class Browser(Screen[None]):
                         "preview",
                     )
                 )
-        rows.extend(
-            [("info", "Source and commands", "diagnostics"), ("data", "Game data…", "build")]
-        )
+        rows.append(("info", "Technical details", "diagnostics source commands"))
         self.app.push_screen(ActionMenu("Resource actions", rows), self.choose_action)
 
     def choose_action(self, action: str | None) -> None:
@@ -598,7 +590,6 @@ class Browser(Screen[None]):
                 "wiki": self.action_wiki,
                 "switch": self.action_toggle_card,
                 "info": self.action_diagnostics,
-                "data": self.app.action_data,
             }
             handlers[action]()
 

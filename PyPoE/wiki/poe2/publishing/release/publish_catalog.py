@@ -55,16 +55,51 @@ def _verify_retained(writer: ReleaseWriter, retained: dict[str, Dataset]) -> Non
             report_progress(phase, offset + len(group), len(hashes), "modules")
 
 
-def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
+def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
+    """Prove absence in a single live preview read, including partially staged catalogs."""
+    report_progress("Checking for existing game table modules")
+    result = writer.api._request(
+        "GET",
+        action="query",
+        list="allpages",
+        apnamespace=828,
+        apprefix=DATA_ROOT.removeprefix("Module:"),
+        aplimit=1,
+        curtimestamp=1,
+    )
+    query, timestamp = result.get("query"), result.get("curtimestamp")
+    if (
+        result.get("batchcomplete") is True
+        and "continue" not in result
+        and "warnings" not in result
+        and isinstance(timestamp, str)
+        and timestamp
+        and isinstance(query, dict)
+        and query.get("allpages") == []
+    ):
+        return timestamp
+    return None
+
+
+def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
     log = writer.log
     names = [DATA_ROOT + digest for digest in catalog.shards]
+    # A missing manifest alone is not proof: an interrupted publication can
+    # leave modules behind. Never infer absence for a write or an offline copy.
+    empty_at = None
+    if first and not log.publish and "snapshot" not in log.metadata and len(names) > _BATCH:
+        empty_at = _empty_data_prefix(writer)
     phase = "Staging game table modules" if log.publish else "Comparing game table modules"
     report_progress(phase, 0, len(names), "modules")
     for offset in range(0, len(names), _BATCH):
         if writer.remaining == 0 and log.publish:
             return False
         group = names[offset : offset + _BATCH]
-        pages = writer.api.snapshots(group)
+        pages = (
+            {title: Snapshot(title, 0, 0, "", empty_at, 828) for title in group}
+            if empty_at
+            else writer.api.snapshots(group)
+        )
         changes = []
         for title in group:
             base = _module(title, pages[title])
@@ -128,7 +163,7 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
             log.note(
                 "data", "unmatched", name, "Table absent from client. Old data pages retained."
             )
-        if not _stage(writer, catalog):
+        if not _stage(writer, catalog, first=base.missing):
             status = "deferred" if writer.remaining == 0 else "blocked"
             log.note("data", status, CATALOG, "Waiting for all staged data pages to be verified")
             return

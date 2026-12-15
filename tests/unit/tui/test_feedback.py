@@ -302,7 +302,12 @@ def test_wiki_control_types_and_resize(tmp_path):
             await pilot.press("escape", *"compare gem", "enter")
             form = app.screen
             assert isinstance(form, WikiTask) and form.create
-            assert "Compare gems" in screen_text(app)
+            text = screen_text(app)
+            assert "Compare gems" in text
+            context = "Source: Live PoE2Wiki · Requires approval · English · No wiki edits"
+            assert text.splitlines()[form.info.region.y].strip() == context
+            assert form.info.region.bottom <= form.actions.region.y
+            assert text.count("Live PoE2Wiki") == 1 and not form.status.display
             await pilot.press("home")
             assert "Enter Change matching" in screen_text(app)
             await pilot.press("down", "down")

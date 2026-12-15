@@ -79,7 +79,11 @@ class _Translation:
 
 
 def _translate(
-    tf: TranslationFile, language: str, stats: StatValues, missing: type[Warning]
+    tf: TranslationFile,
+    language: str,
+    stats: StatValues,
+    missing: type[Warning],
+    untranslated: set[str] | None = None,
 ) -> dict[StatIds, _Translation]:
     if not stats.tags:
         return {}
@@ -95,6 +99,8 @@ def _translate(
             # Single-level inputs contain only scalar values.
             groups[keys] = _Translation(cast(tuple[StatNumber, ...], numbers), text, order)
     for key, value in result.missing:
+        if untranslated is not None:
+            untranslated.add(key)
         warnings.warn(f"Missing translation for {key}", missing)
         groups[(key,)] = _Translation((value,), "", -1)
     return groups
@@ -112,6 +118,7 @@ def skill_progression(
     last: int,
     warn_missing_range: Callable[[str], object],
     missing: type[Warning] = UserWarning,
+    untranslated: set[str] | None = None,
 ) -> SkillProgression:
     """Classify changes over all levels, then describe the visible range.
 
@@ -130,7 +137,7 @@ def skill_progression(
         for key in stat_fields:
             attributes[key] = level.stats[key]
         fields.append(attributes)
-        groups = _translate(tf, language, base.at_level(level.stats), missing)
+        groups = _translate(tf, language, base.at_level(level.stats), missing, untranslated)
         order.update((ids, group.order) for ids, group in groups.items())
         rows.append(groups)
 
@@ -143,7 +150,7 @@ def skill_progression(
     }
     varying_ids = {key for ids in varying for key in ids}
     constants = StatValues(tuple(key for key in base.tags if key not in varying_ids), base.values)
-    fixed = _translate(tf, language, constants, missing)
+    fixed = _translate(tf, language, constants, missing, untranslated)
     fixed_ids = {key for ids in fixed for key in ids}
     initial.update(fixed)
     order.update((ids, group.order) for ids, group in fixed.items())

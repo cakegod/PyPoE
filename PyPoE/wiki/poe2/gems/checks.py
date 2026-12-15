@@ -560,5 +560,33 @@ def variant_findings(source, arguments, gem, variant, evidence):
             primary=owner,
         )
     )
+    if evidence is not None:
+        for message in evidence.warnings:
+            flag("review", "renderer_warning", message=message)
+        if evidence.partial_inputs:
+            inputs = sorted(evidence.partial_inputs)
+            flag(
+                "review",
+                "partial_translation_inputs",
+                stats=inputs,
+                message="Translation assumed zero for missing inputs: " + ", ".join(inputs),
+            )
+        if evidence.untranslated:
+            # Missing CSD text for a private flag does not imply a missing
+            # tooltip. Require positive evidence before excluding a stat.
+            index = source._index_for("Stats.dat64", "Id")
+            unresolved = []
+            for key in sorted(evidence.untranslated):
+                rows = index.get(key, ())
+                if len(rows) != 1 or rows[0]["IsPublic"] is not False:
+                    unresolved.append(key)
+            if unresolved:
+                flag(
+                    "review",
+                    "untranslated_public_stats",
+                    stats=unresolved,
+                    message="Missing translation for public or unresolved stats: "
+                    + ", ".join(unresolved),
+                )
     findings.extend(check_stats(arguments, owner, primary, quality, fixed_level=fixed_level))
     return findings

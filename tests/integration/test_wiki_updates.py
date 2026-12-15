@@ -56,15 +56,17 @@ def test_pinned_gem_release(client, tmp_path, game_build):
     assert "Lightning" in stats["skill_section1_text"]
 
     by_name = {r["name"]: r for r in records}
-    for name in (
-        "Ice Nova",
-        "Living Lightning I",
-        "Shadow Illusion",
-        "Coiling Bolts",
-        "Spear Throw",
-    ):
+    for name in ("Living Lightning I", "Shadow Illusion"):
         assert by_name[name]["status"] == "checked"
+    for name in ("Ice Nova", "Coiling Bolts", "Spear Throw"):
+        assert by_name[name]["status"] == "review"
+        assert any(f["check"] == "untranslated_public_stats" for f in by_name[name]["findings"])
+    public = {row["Id"] for row in context.rr["Stats.dat"] if row["IsPublic"]}
+    for row in records:
+        if row["status"] == "checked":
+            assert public.isdisjoint(row.get("untranslated_stats", ())), row["variant"]
     assert by_name["Hoarfrost"]["status"] == "review"
+    assert "skill_section1_name" not in by_name["Hoarfrost"]["fields"]
     assert by_name["Elemental Siphon"]["findings"][0]["unaccounted_owners"] == [
         "ElementalSiphonColdPlayer",
         "ElementalSiphonFirePlayer",
@@ -95,20 +97,27 @@ def test_pinned_gem_release(client, tmp_path, game_build):
     assert article_fields(arrow.text)["projectile_speed"] == "54"
     assert article_fields(support.text)["reservation_multiplier"] == "110"
 
-    # One earlier speed, one current support, three gems sharing one missing title.
-    expected = arrow.text + "\n== History ==\nEditor text."
-    old = expected.replace("projectile_speed = 54", "projectile_speed = 47")
+    # The numerical speed matches, but the tooltip needs missing companion
+    # inputs. Never plan the change, even for an exact match by variant.
+    assert "assumed zero" in arrow.hold
+    previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
+    with pytest.raises(ValueError, match="assumed zero"):
+        arrow.merge(Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
+
+    clean = next(g for g in gems if g.title == "Find Weakness")
+    expected = clean.text + "\n== History ==\nEditor text."
+    old = expected.replace("reservation_multiplier = 120", "reservation_multiplier = 115")
     wiki = SnapshotWiki(
         [
-            Snapshot("Lightning Arrow (skill)", 1, 200, old, "now"),
+            Snapshot("Find Weakness (support)", 1, 200, old, "now"),
             Snapshot(support.title, 2, 201, support.text, "now"),
         ]
     )
     with ReleaseLog(tmp_path, game_build, False) as log:
-        changes = compare_wiki(wiki, log, [arrow, support, *ambiguous], {"gems"}, create=True)
+        changes = compare_wiki(wiki, log, [clean, support, *ambiguous], {"gems"}, create=True)
         assert log.counts["gems"] == {"update": 1, "current": 1, "review": 3}
         [change] = changes["gems"]
-        assert change.title == "Lightning Arrow (skill)" and change.text == expected
+        assert change.title == "Find Weakness (support)" and change.text == expected
     problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8").splitlines()
     assert {json.loads(line)["game_id"] for line in problems} == {g.identity[1] for g in ambiguous}
     assert all("Multiple client records" in line for line in problems)

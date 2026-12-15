@@ -601,6 +601,15 @@ def test_missing_companion_is_zero_in_the_text_and_result():
     assert result.values == [[0, 7]]
     assert result.partial == result.found
 
+    # A missing input is not the same as an explicit zero. Reusing the
+    # translation cache across variants must not leak evidence between them.
+    with translations.collect_partial_inputs() as first:
+        with pytest.warns(translations.PartialTagMatchWarning):
+            tf.get_translation(["high"], [7])
+        with translations.collect_partial_inputs() as second:
+            tf.get_translation(["high"], {"high": 7, "low": 0})
+    assert first == {"low"} and second == set()
+
 
 def test_virtual_stat_alias_preserves_the_original_values():
     key = "corrosive_shroud_maximum_stored_poison_damage"

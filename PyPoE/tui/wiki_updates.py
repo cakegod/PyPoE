@@ -239,7 +239,6 @@ class WikiTask(Screen[None]):
     ]
     DEFAULT_CSS = """
     WikiTask #status { height: auto; max-height: 3; }
-    WikiTask.compact HeaderLine { margin: 0; }
     WikiTask #info { max-height: 3; }
     """
     help_text = (
@@ -327,7 +326,6 @@ class WikiTask(Screen[None]):
 
     def on_resize(self, event: events.Resize) -> None:
         compact = event.size.height < 19
-        self.set_class(compact, "compact")
         if hasattr(self, "form_rows") and compact != self.compact_rows:
             row = self.actions.highlighted_option
             self.render_rows(row.id if row and row.id else "run")
@@ -366,7 +364,7 @@ class WikiTask(Screen[None]):
         # Preserve the title gutter and source; the options heading already
         # names the operation when a long title won't fit next to the build.
         title = self.title_text
-        if len(title) + len(context) + 14 > self.size.width:
+        if len(title) + len(context) + 4 + (8 if self.has_class("wide") else 0) > self.size.width:
             title = self.module or self.topic_label.capitalize()
         self.header.query_one(".view", Static).update(
             navigation_label(topic_kind(self.topic), title + " ")

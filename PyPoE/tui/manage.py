@@ -7,7 +7,6 @@ import shlex
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from textual import events
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
@@ -51,9 +50,6 @@ class Manage(ModalScreen[None]):
         "Choose Save changes to keep preferences. Esc discards unsaved display and language changes."
     )
 
-    def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 19, "compact")
-
     def __init__(self, settings: bool = False) -> None:
         super().__init__()
         self.settings = settings
@@ -69,7 +65,7 @@ class Manage(ModalScreen[None]):
         self.summary = VerticalScroll(self.info, id="summary")
         yield self.summary
         self.actions = Matches(id="actions", markup=False)
-        self.actions.border_title = "Language" if self.settings else "Builds and actions"
+        self.actions.border_title = "" if self.settings else "Builds and actions"
         yield self.actions
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
@@ -109,7 +105,6 @@ class Manage(ModalScreen[None]):
                 or self.session.icons != self.original_icons
                 or self.session.load_cards != self.original_cards
             )
-            self.actions.border_title = "Settings"
             info = "Changes not saved" if dirty else ""
             self.summary.display = bool(info)
 
@@ -265,7 +260,9 @@ class Manage(ModalScreen[None]):
                     self.app.push_screen(WikiUpdates("compare"))
                 elif action == "language":
                     rows = [(lang, lang, "") for lang in LANGUAGES]
-                    self.app.push_screen(ActionMenu("Language", rows), self.set_language)
+                    self.app.push_screen(
+                        ActionMenu("Language", rows, kind="language"), self.set_language
+                    )
                 elif action == "cards":
                     self.session.load_cards = not self.session.load_cards
                     self.refresh_menu(selected=action)

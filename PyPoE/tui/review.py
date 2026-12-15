@@ -274,9 +274,6 @@ class ReviewScreen(Screen[None]):
                 "success",
             )
 
-    def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 20, "compact")
-
     def on_key(self, event: events.Key) -> None:
         if self.batch_actions.display:
             if (

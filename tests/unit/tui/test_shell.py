@@ -471,6 +471,10 @@ def test_all_streams_groups_preserving_selection_and_deferred_enter(ui):
             view = app.screen
             await pilot.press("i", "c", "e", "enter")
             assert not view.loaded and view.filtered and not previews
+            assert "Esc Cancel" in str(view.keys.content)
+            await pilot.press("escape")
+            assert not view.submitted and view.search.value == "ice"
+            await pilot.press("enter")
             release.set()
             await settle(app, pilot)
             assert view.details.has_focus and view.current == ("gem", "Ice Nova")
@@ -774,5 +778,40 @@ def test_identical_names_keep_separate_click_targets(ui):
                 assert view.matches.highlighted == index
                 assert view.current == view.filtered[index] and view.details.has_focus
                 await pilot.press("escape")
+
+    asyncio.run(exercise())
+
+
+def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui):
+    from PyPoE.tui.browser import Browser
+
+    app, _ = ui
+    app.initial = "gem"
+    attempts = 0
+
+    async def flaky(argv, *, durable=False):
+        nonlocal attempts
+        if argv[1] == "find":
+            attempts += 1
+            if attempts == 1:
+                return Result(1, b"", b"Build not ready")
+            return Result(0, b"Ice Nova\n", b"")
+        return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
+
+    app.runner = flaky
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"ice")
+            view = app.screen
+            assert isinstance(view, Browser) and view.failures
+            await pilot.press("enter", "enter")
+            await settle(app, pilot)
+            assert app.screen is view and attempts == 2 and view.ready and not view.failures
+            assert view.search.value == "ice" and "Esc Clear" in str(view.keys.content)
+            await pilot.press("enter")
+            assert view.details.has_focus and not view.search.display
+            await pilot.press("tab")
+            assert view.search.has_focus and view.search.value == "ice"
 
     asyncio.run(exercise())

@@ -69,3 +69,9 @@ The original color assertion also failed in a monochrome terminal.
   Reopened search p95 went from 84.7 to 92.3 ms on just 25 observations.
   This motivated a separate look at layout and broad queries. The preview
   cache only holds display data. Saving still runs a fresh local export.
+- At 48×14 the Fireball detail view gained two content rows by removing
+  a repeated heading and hiding the inactive search box. Tab or Esc brings
+  back the query. A mixed search now names unavailable categories and
+  offers retry. Enter during indexing shows a pending request, with Esc
+  to cancel it and keep typing. The tests delay one group, retry a failed
+  index and click individual duplicate names.

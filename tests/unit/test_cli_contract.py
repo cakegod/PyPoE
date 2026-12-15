@@ -37,7 +37,7 @@ _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.
 _ROUTES = {
-    "start": _SOURCE,
+    "start": f"resource? query? {_SOURCE}",
     "tui": "",
     "tui table": "--game --data-dir! --language",
     "build download": f"{_BUILD} --latest:0 --force:0",

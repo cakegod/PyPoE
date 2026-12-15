@@ -14,6 +14,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
+from PyPoE.cli.resources import RESOURCES
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import (
@@ -40,8 +41,8 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 TOPICS = {
-    "gem": "gems",
-    "item": "base items",
+    "gem": RESOURCES["gem"].lower(),
+    "item": RESOURCES["item"].lower(),
     "mod": "modifiers",
     "passive": "passive skills",
     "area": "areas",

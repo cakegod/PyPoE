@@ -14,6 +14,7 @@ from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePublication
+from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.app import Runner, save_result
 from PyPoE.tui.browser import Browser
@@ -35,7 +36,7 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
-from PyPoE.tui.session import LIVE_WIKI, RESOURCES, PublisherLogin, Session
+from PyPoE.tui.session import LIVE_WIKI, PublisherLogin, Session
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
 from PyPoE.tui.wiki_updates import WikiUpdates, task_screen, task_verb, topic_tasks, workflows
@@ -57,9 +58,15 @@ HOME = {
 }
 
 
+def browse_rows() -> list[tuple[str, str, str]]:
+    return [
+        (key, title, "uniques" if key == "unique" else key) for key, title in RESOURCES.items()
+    ] + [("all", ALL_RESOURCES, "search")]
+
+
 def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]]:
     rows = [(key, title, terms) for key, (title, _, terms) in HOME.items()]
-    rows.extend((key, title, "") for key, title in RESOURCES.items())
+    rows.extend(browse_rows())
     rows.extend(
         (f"setting:{key}", label, aliases) for key, label, aliases in settings_rows(session.offline)
     )
@@ -79,12 +86,12 @@ class Destinations(Matches):
         super().on_resize()
 
     section = "browse"
-    query = ""
+    active_query = ""
 
     def populate(self) -> None:
         query = self.app.search.value.strip()
         current = self.highlighted_option
-        if current and not self.query:
+        if current and not self.active_query:
             self.section = current.id or self.section
         options = []
         session = self.app.session
@@ -102,8 +109,9 @@ class Destinations(Matches):
                 if matches_query(query, label, aliases):
                     kind = destination_kind(key)
                     options.append(Option(navigation_label(kind, label), id=key))
-            options.append(Option(navigation_label("all", "Search resources"), id="all"))
-            selected = current.id if query == self.query and current else None
+            if not any(option.id == "all" for option in options):
+                options.append(Option(navigation_label("all", ALL_RESOURCES), id="all"))
+            selected = current.id if query == self.active_query and current else None
         else:
             for key, (title, description, _) in HOME.items():
                 if key == "settings" and session.offline:
@@ -113,7 +121,7 @@ class Destinations(Matches):
                 hint = description if self.size.width >= 44 else ""
                 options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section
-        self.query = query
+        self.active_query = query
         self.set_options(options)
         self.restore(selected)
 
@@ -292,7 +300,10 @@ class Shell(TerminalApp):
 
     def open_home(self, key: str | None) -> None:
         if key == "all":
-            self.session.positions[self.session.source, "all"] = (self.search.value, 0)
+            term = self.search.value.strip()
+            if term.casefold() in {"all", "resources", ALL_RESOURCES.casefold(), "search all"}:
+                term = ""
+            self.session.positions[self.session.source, "all"] = (term, 0)
         if key in HOME:
             self.home.section = key
         elif key and key.startswith("setting:"):
@@ -345,8 +356,7 @@ class Shell(TerminalApp):
             return
         self.notice.display = False
         if key == "browse":
-            rows = [(k, v, "") for k, v in RESOURCES.items()]
-            rows.append(("all", "All resources", "search"))
+            rows = browse_rows()
             recent = self.session.recent
             self.push_screen(
                 ActionMenu("Browse", rows, kind="browse", initial=recent[0] if recent else None),

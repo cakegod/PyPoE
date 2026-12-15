@@ -18,6 +18,7 @@ from textual.visual import Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
+from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import _literal, _names
@@ -32,7 +33,7 @@ from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
 from PyPoE.tui.save import SaveNew, SaveSpec, review_warning
-from PyPoE.tui.session import RESOURCES, Source
+from PyPoE.tui.session import Source
 from PyPoE.tui.tables import Table, _decode
 
 if TYPE_CHECKING:
@@ -182,7 +183,7 @@ class Browser(Screen[None]):
         self.rows: dict[tuple[str, str], SearchOption] = {}
 
     def compose(self) -> ComposeResult:
-        header = HeaderLine(RESOURCES.get(self.kind, "All resources"), self.kind)
+        header = HeaderLine(RESOURCES.get(self.kind, ALL_RESOURCES), self.kind)
         self.heading = header.context
         yield header
         self.status = StatusLine(id="status", markup=False)
@@ -242,7 +243,7 @@ class Browser(Screen[None]):
         self.before_search = 0
         self.last_query = query
         self.search.value = query
-        label = "PoE 2 · Bundled uniques" if self.kind == "unique" else self.source.summary
+        label = "PoE 2 · Included snapshot" if self.kind == "unique" else self.source.summary
         self.heading.update(plain_text(label))
         self.search.placeholder = (
             "Find a bundled schema name"
@@ -399,7 +400,7 @@ class Browser(Screen[None]):
             missing = ", ".join(error.partition(":")[0] for error in self.failures)
             status += f" · Missing {missing}"
         elif self.limited:
-            status += " · Uniques and tables only"
+            status += " · Unique items and tables only"
         previous = self.count_label
         self.count_label = status
         self.preview_keys()

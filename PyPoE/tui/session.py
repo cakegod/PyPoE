@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Lock
 
 from PyPoE.cli import contract
+from PyPoE.cli.resources import RESOURCES
 from PyPoE.game.source.builds import (
     DEFAULT_BUILD,
     DEFAULT_BUILD_POE1,
@@ -24,7 +25,6 @@ from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal, read_sto
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 LIVE_WIKI = "Live PoE2Wiki"
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
-RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
 
 
 @dataclass(frozen=True)

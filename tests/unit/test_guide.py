@@ -187,7 +187,7 @@ def test_bare_command_only_prompts_in_a_terminal(interactive, monkeypatch, capsy
         monkeypatch.setattr(stream, "isatty", lambda: interactive)
     assert main_cli() == 0
     result = capsys.readouterr()
-    assert ("Choose 1, 2 or 3" in result.err) is interactive
+    assert ("Choose 1-3" in result.err) is interactive
     assert ("Usage: pypoe" in result.out) is not interactive
 
 

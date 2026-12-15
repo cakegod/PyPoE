@@ -140,7 +140,7 @@ class PublishBatch(ModalScreen[None]):
                 != publisher
             ):
                 raise ValueError("The wiki account changed. Confirm again before publishing.")
-            with self.status.activity("Checking selected changes"):
+            with self.status.activity("Checking selected changes", keys=self.keys):
                 saved = await asyncio.to_thread(self.owner.review.save_selection, self.changes)
             if saved.count != len(self.changes) or saved.creates != self.creates:
                 raise ValueError("The selection changed. Compare again before publishing.")
@@ -155,7 +155,7 @@ class PublishBatch(ModalScreen[None]):
             # reached the wiki. Preserve verified saves and require a recheck
             # for any title without a final result, even if the runner failed.
             try:
-                with self.status.activity("Checking revisions and publishing"):
+                with self.status.activity("Checking revisions and publishing", keys=self.keys):
                     result = await self.app.publish_reviewed(request, publisher)
                 code, error = result.returncode, _literal(result.stderr)
             except (OSError, RuntimeError) as exc:

@@ -364,7 +364,7 @@ class Manage(ModalScreen[None]):
         from PyPoE.game.source.fetch import FetchGame, latest_build
 
         try:
-            with self.message.activity("Looking up the live build"):
+            with self.message.activity("Looking up the live build", keys=self.keys):
                 patch = await asyncio.to_thread(latest_build, FetchGame(self.session.source.game))
             self.confirm(patch.value)
         except (RuntimeError, ValueError, OSError) as exc:
@@ -420,7 +420,9 @@ class Manage(ModalScreen[None]):
         self, argv: tuple[str, ...], download: bool = False, *, retry_tables: str = ""
     ) -> None:
         try:
-            with self.message.activity("Resolving build" if download else "Checking manifest"):
+            with self.message.activity(
+                "Resolving build" if download else "Checking manifest", keys=self.keys
+            ):
                 result = await self.app.runner(argv, durable=download)
             text = _literal(result.stdout) + "\n" + _literal(result.stderr)
             if result.returncode or not result.stdout.strip():

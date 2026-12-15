@@ -231,7 +231,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def action_create_password(self) -> None:
         if not self.busy and not self.app.session.offline:
-            self.app.open_url("https://www.poe2wiki.net/wiki/Special:BotPasswords")
+            self.app.confirm_browser("https://www.poe2wiki.net/wiki/Special:BotPasswords")
 
     def action_anonymous(self) -> None:
         if not self.busy:
@@ -256,8 +256,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def action_reuse(self) -> None:
         if not self.busy and not self.app.session.offline:
-            self.busy = True
-            self.verify()
+            self.confirm_login(self.saved_user)
 
     def action_forget(self) -> None:
         if not self.busy:
@@ -293,8 +292,29 @@ class ReaderSetup(ModalScreen[bool]):
             self.status.show("Enter the generated Bot Password.", "error")
             self.password.focus()
         else:
-            self.busy = True
-            self.verify((user, password), save=save)
+            self.confirm_login(user, password, save=save)
+
+    def confirm_login(self, user: str, password: str | None = None, *, save: bool = False) -> None:
+        def answer(approved: bool | None) -> None:
+            if approved and self.is_active and not self.app.session.offline and not self.busy:
+                self.busy = True
+                self.verify(user, password, save=save)
+
+        self.app.push_screen(
+            Confirm(
+                "Sign in to PoE2Wiki?",
+                plain_text(
+                    f"Account: {user}\nSend this Bot Password to www.poe2wiki.net to check permissions. "
+                    + (
+                        "Replace the saved login in the OS keyring after verification."
+                        if save
+                        else "No change to the OS keyring."
+                    )
+                ),
+                "Sign in",
+            ),
+            answer,
+        )
 
     @staticmethod
     def check(user: str, password: str) -> ReaderLogin:
@@ -304,20 +324,20 @@ class ReaderSetup(ModalScreen[bool]):
             return ReaderLogin(user, password, api.title_limit, rights)
 
     @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
-    async def verify(self, login: tuple[str, str] | None = None, *, save: bool = False) -> None:
+    async def verify(self, user: str, password: str | None, *, save: bool) -> None:
         self.user.disabled = self.password.disabled = True
         self.keys.update("Esc Cancel")
         try:
-            if login is None:
+            if password is None:
                 with self.status.activity("Reading OS keyring"):
                     login = await asyncio.to_thread(BotLogin.READER.load)
-                if not login:
+                if not login or login[0] != user:
                     self.status.show("Saved login unavailable. Use another account.", "error")
                     return
-                self.user.value = login[0]
+                password = login[1]
             try:
                 with self.status.activity("Verifying reader login"):
-                    verified = await asyncio.to_thread(self.check, *login)
+                    verified = await asyncio.to_thread(self.check, user, password)
             except (ValueError, KeyError, OSError):
                 self.status.show(
                     "Login failed. Check Account@Bot, the generated password and your connection.",
@@ -327,7 +347,7 @@ class ReaderSetup(ModalScreen[bool]):
             if save:
                 self.writing = True
                 self.keys.update("Saving reader login…")
-                await asyncio.to_thread(BotLogin.READER.save, *login)
+                await asyncio.to_thread(BotLogin.READER.save, user, password)
             self.app.session.reader = verified
             self.dismiss(True)
         except ValueError as exc:

@@ -20,7 +20,7 @@ from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, default_path
 from PyPoE.tui.app import Matches, Readout, _literal, plain_text
 from PyPoE.tui.chrome import HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirmation
+from PyPoE.tui.controls import Confirm, Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 
 if TYPE_CHECKING:
@@ -180,7 +180,7 @@ class Manage(ModalScreen[None]):
                 options.append(None)
                 options.extend(
                     [
-                        Option(navigation_label("data", "Download latest build…"), id="latest"),
+                        Option(navigation_label("data", "Check latest build online…"), id="latest"),
                         Option(navigation_label("edit", "Download specific build…"), id="specific"),
                     ]
                 )
@@ -247,8 +247,14 @@ class Manage(ModalScreen[None]):
             elif action == "verify":
                 self.verify(())
             elif action == "latest":
-                self.busy("Looking up the live build…")
-                self.run_worker(self.latest, group="check")
+                self.app.push_screen(
+                    Confirm(
+                        "Check latest build?",
+                        f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
+                        "Check version online",
+                    ),
+                    self.check_latest,
+                )
             elif action == "specific":
                 self.prompt(action, "Build number", self.session.default)
             elif action == "folder":
@@ -296,6 +302,11 @@ class Manage(ModalScreen[None]):
         self.busy("Checking against the local manifest…")
         self.run_worker(self.run_build(argv), group="check")
 
+    def check_latest(self, approved: bool | None) -> None:
+        if approved and self.is_active and not self.session.offline:
+            self.busy("Looking up the live build…")
+            self.run_worker(self.latest, group="check")
+
     async def latest(self) -> None:
         from PyPoE.game.source.fetch import FetchGame, latest_build
 
@@ -317,7 +328,7 @@ class Manage(ModalScreen[None]):
         )
         self.info.update(
             plain_text(
-                f"Download PoE {self.session.source.game} build {build}?\n{size}\n\nDownload missing or damaged files to:\n{self.session.cache / build}\n\nThis may replace damaged cache files."
+                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\n\nDownload missing or damaged files to:\n{self.session.cache / build}\n\nThis may replace damaged cache files."
             )
         )
         self.add_class("confirming")

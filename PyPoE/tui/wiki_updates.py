@@ -16,6 +16,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
+from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.reader_login import ReaderSetup
@@ -742,6 +743,43 @@ class WikiTask(Screen[None]):
             request = self.request()
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
+            return
+        if isinstance(request, contract.ReleasePreview) and request.live:
+            reader = self.app.session.reader
+            scope = "Selected articles" if self.reviewed else "Whole topic"
+            message = (
+                f"{scope}: {self.topic_label} · PoE 2 {request.patch}\n"
+                f"Account: {reader.user if reader else 'Anonymous'}\n\n"
+                "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
+            )
+
+            def answer(approved: bool | None) -> None:
+                if not self.is_active:
+                    return
+                if not approved:
+                    if self.direct:
+                        self.dismiss()
+                    return
+                if (
+                    self.app.session.offline
+                    or self.app.session.reader is not reader
+                    or self.app.session.source != self.source
+                ):
+                    self.status.show(
+                        "Account or game data changed. Start the comparison again.", "error"
+                    )
+                    return
+                self.start_request(request)
+
+            self.app.push_screen(
+                Confirm("Compare online?", plain_text(message), f"Compare {self.topic_label}"),
+                answer,
+            )
+            return
+        self.start_request(request)
+
+    def start_request(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
+        if self.busy or self.app.write_task or not self.is_active:
             return
         if not self.export:
             self.app.session.reports = self.output

@@ -77,7 +77,7 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
         data = fields | extra
         result = ItemWikiCondition(data, Namespace(format="template")).render()
         assert (
-            f"    |name = Example\n    |class_id = {data['class_id']}\n    |rarity_id = {data['rarity_id']}\n\n    |required_level = 0\n"
+            f"    |name = Example\n    |class_id = {data['class_id']}\n    |rarity_id = {data['rarity_id']}\n    |required_level = 0\n"
             in result
         )
         if "explicit10_text" in data:

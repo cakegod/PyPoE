@@ -198,7 +198,7 @@ class ReviewScreen(Screen[None]):
     help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 5; }
+    ReviewScreen #batch { height: auto; max-height: 4; }
     ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
@@ -317,7 +317,7 @@ class ReviewScreen(Screen[None]):
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
-        self.results = Matches(id="results", classes="inline-actions", markup=False)
+        self.results = Matches(id="results", classes="inline-actions article-list", markup=False)
         yield self.results
         self.batch_actions = Matches(id="batch", classes="inline-actions commands", markup=False)
         self.batch_actions.display = False

@@ -117,11 +117,13 @@ class Matches(OptionList):
             return line
         # The option padding reserves this column before wrapping, so even
         # long or double-width titles keep every cell and their mouse target.
-        text = self.hints.current()
-        if cell_len(text) > 30:
-            text = "Enter"
-        start = line.cell_length - cell_len(text) - 2
-        if start < 1:
+        text = self.hints.current(inline=True)
+        padding = self.get_component_styles("option-list--option").padding.right
+        start = line.cell_length - padding + 2
+        if self.has_class("article-list"):
+            # Keep short titles and their actions together on wide review pages.
+            start = min(start, max(52, cell_len(line.text.rstrip()) + 3))
+        if start < 1 or start + cell_len(text) > line.cell_length:
             return line
         accent = base + Style(color=self.app.current_theme.accent, bold=True)
         label = base + Style(bold=False)
@@ -131,7 +133,7 @@ class Matches(OptionList):
                 segments.append(Segment("  ", label))
             key, space, verb = group.partition(" ")
             segments.extend([Segment(key, accent), Segment(space + verb, label)])
-        return Strip.join([line.crop(0, start), Strip(segments), line.crop(line.cell_length - 2)])
+        return Strip.join([line.crop(0, start), Strip(segments), line.crop(start + cell_len(text))])
 
     def render_line(self, y: int) -> Strip:
         line = super().render_line(y)

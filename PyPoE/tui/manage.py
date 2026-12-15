@@ -122,11 +122,11 @@ class Manage(ModalScreen[None]):
             self.summary.display = False
             self.actions.border_title = info
 
-            def setting(key: str, label: str, value: str, *, link: bool = False) -> Option:
-                return Option(navigation_label(key, label.ljust(14), value, link=link), id=key)
+            def setting(key: str, label: str, value: str) -> Option:
+                return Option(navigation_label(key, label.ljust(14), value), id=key)
 
             options = [
-                setting("language", "Language", source.language, link=True),
+                setting("language", "Language", source.language),
                 setting(
                     "theme",
                     "High contrast",
@@ -135,7 +135,7 @@ class Manage(ModalScreen[None]):
             ]
             if not self.session.offline:
                 account = self.session.reader.user if self.session.reader else "Signed out"
-                options.append(setting("account", "Wiki account", plain_text(account), link=True))
+                options.append(setting("account", "Wiki account", plain_text(account)))
             icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
             options.append(setting("icons", "Icons", icon_name))
             options.append(None)

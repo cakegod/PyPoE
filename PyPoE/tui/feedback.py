@@ -124,13 +124,13 @@ class RowActions(Static):
 
         self.watch(self.screen, "focused", self._place_hint)
 
-    def current(self) -> str:
+    def current(self, *, inline: bool = False) -> str:
         text = str(self.content)
         target = self.screen.focused
         if isinstance(target, OptionList) and target.highlighted_option:
             prompt = target.highlighted_option.prompt
             if isinstance(prompt, CommandLabel) and text.startswith("Enter "):
-                return f"Enter {prompt.label}"
+                return "Enter" if inline else f"Enter {prompt.label}"
         return text
 
     def _place_hint(self) -> None:

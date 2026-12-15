@@ -149,9 +149,7 @@ class WikiUpdates(Choices):
                 if self.app.session.offline
                 else "Download or import",
             }.get(key, "")
-        return navigation_label(
-            destination_kind(key), label.ljust(19) if hint else label, hint, link=True
-        )
+        return navigation_label(destination_kind(key), label.ljust(19) if hint else label, hint)
 
     def on_resize(self) -> None:
         if not self.section and not self.search.value:
@@ -398,14 +396,10 @@ class WikiTask(Screen[str | None]):
         self.enter_hints: dict[str, str] = {}
         verb = "Save drafts" if self.export else "Compare"
 
-        def field(
-            key: str, kind: str, name: str, value: str, action: str, *, link: bool = False
-        ) -> Option:
+        def field(key: str, kind: str, name: str, value: str, action: str) -> Option:
             self.enter_hints[key] = action
             return Option(
-                navigation_label(
-                    kind, name.ljust(12 if self.export else 19), plain_text(value), link=link
-                ),
+                navigation_label(kind, name.ljust(12 if self.export else 19), plain_text(value)),
                 id=key,
             )
 
@@ -469,7 +463,7 @@ class WikiTask(Screen[str | None]):
                 "Edit path",
             )
         )
-        rows.append(field("details", "info", "Details", "Full paths", "Show details", link=True))
+        rows.append(field("details", "info", "Details", "Full paths", "Show details"))
         action = "run"
         if not self.has_data():
             action = "data"

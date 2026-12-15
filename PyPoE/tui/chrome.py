@@ -134,7 +134,7 @@ class NavigationLabel(Padding):
 
 
 def navigation_label(
-    key: str, label: str, hint: str = "", *, warning: bool = False, link: bool = False
+    key: str, label: str, hint: str = "", *, warning: bool = False
 ) -> NavigationLabel:
     color = semantic_color(key)
     # Let the row own its background and the foreground of ordinary actions.
@@ -147,7 +147,6 @@ def navigation_label(
             (label, label_style),
             (hint, f"not bold {hint_style}"),
         ),
-        Content.styled(icon_slot("open"), f"not bold {semantic_color('open')}") if link else None,
     )
 
 
@@ -159,9 +158,7 @@ class CommandLabel(NavigationLabel):
         color = semantic_color(kind)
         super().__init__(
             Content.styled(icon_slot(kind), f"not bold {color}"),
-            Content.styled(
-                f"[ {label} ]", f"bold {color} on {active_app.get().current_theme.panel}"
-            ),
+            Content.styled(label, f"bold {color}"),
         )
 
 
@@ -238,7 +235,7 @@ Screen, ModalScreen, TaskBrowser {
 #status.success { color: $success; }
 #status.working { color: #c9abff; }
 StatusLine#status.activity {
-    height: 3; max-height: 3; border-left: thick #c9abff; background: $panel;
+    height: 3; max-height: 3; max-width: 96; border-left: thick #c9abff; background: $panel;
     padding: 0 1;
 }
 #warning, #notice { max-height: 2; }
@@ -250,15 +247,25 @@ OptionList, OptionList:focus {
     padding: 0; color: $foreground; scrollbar-size: 1 1;
 }
 OptionList > .option-list--option { padding: 0 1 0 2; }
-Matches.inline-actions > .option-list--option { padding: 0 32 0 2; }
+/* Allow a stable shortcut column after the longest label, not at screen right. */
+Matches.inline-actions { width: auto; min-width: 44; max-width: 88; }
+Matches.inline-actions > .option-list--option { padding: 0 19 0 2; }
+Matches.commands > .option-list--option { padding: 0 10 0 2; }
+WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--option {
+    padding: 0 29 0 2;
+}
+ReviewScreen #results { width: 1fr; max-width: 100%; }
+ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }
+#home { min-width: 66; }
+Confirm #messages, Manage.confirming #summary { max-width: 88; }
 OptionList > .option-list--option-hover { background: #303947; }
 OptionList > .option-list--option-highlighted { color: $foreground; background: $panel; }
 Matches.commands, Matches.commands:focus {
-    background: $surface; border: round $secondary; border-title-color: $primary;
+    border-top: solid $secondary; border-title-color: $primary;
     border-title-style: bold;
 }
-Matches.commands:focus { border: round $accent; border-title-color: $accent; }
-Matches.commands > .option-list--option-highlighted { background: $surface; }
+Matches.commands:focus { border-top: solid $accent; border-title-color: $accent; }
+Matches.commands > .option-list--option-highlighted { background: $background; }
 OptionList:focus > .option-list--option-highlighted {
     color: #ffffff; background: #123952; text-style: bold;
 }

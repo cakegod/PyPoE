@@ -46,6 +46,7 @@ class KeyBar(Static):
     app: TerminalApp
     actions: RowActions | None = None
     activity: StatusLine | None = None
+    content_width = 0
 
     DEFAULT_CSS = """
     KeyBar { height: 2; max-height: 2; background: $panel; color: $foreground; }
@@ -81,7 +82,10 @@ class KeyBar(Static):
 
     def sync_height(self) -> None:
         width = self.content_size.width or self.app.size.width - 4
-        self.styles.height = 2 if width < 76 or cell_len("  ".join(self.groups())) > width else 1
+        # Do not pull a button out from under the pointer between mouse-down
+        # and click when focusing it shortens the command list.
+        self.content_width = max(self.content_width, cell_len("  ".join(self.groups())))
+        self.styles.height = 2 if width < max(76, self.content_width) else 1
 
     def update(self, content="", *, layout: bool = False) -> None:
         super().update(content, layout=layout)

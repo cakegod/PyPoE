@@ -34,7 +34,7 @@ from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, topic_tasks
+from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, task_screen, topic_tasks
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
@@ -165,12 +165,12 @@ class Shell(TerminalApp):
         self.header = HeaderLine("Home", "home")
         self.context = self.header.context
         yield self.header
+        self.home = Destinations(id="home", markup=False)
+        yield self.home
         self.notice = StatusLine(id="notice", markup=False)
         yield self.notice
         self.warning = StatusLine(id="warning", markup=False)
         yield self.warning
-        self.home = Destinations(id="home", markup=False)
-        yield self.home
         self.search = Input(
             placeholder="Type a resource or task",
             id="home-search",
@@ -324,14 +324,22 @@ class Shell(TerminalApp):
             self.push_screen(setup, self.managed)
             setup.call_after_refresh(lambda: setup.message.show("Select local PoE 2 data first."))
             return
+        if key == "wiki":
+            self.push_screen(WikiUpdates())
+            return
         if key in ("draft", "compare"):
             self.push_screen(WikiUpdates(key))
             return
-        if key == "wiki" or key.startswith(("compare:", "draft:", "module:")):
-            wiki = WikiUpdates()
-            self.push_screen(wiki)
-            if key != "wiki":
-                wiki.call_after_refresh(wiki.open_task, key)
+        if key.startswith(("compare:", "draft:", "module:")):
+            group = key.partition(":")[0]
+            if source.game == 1:
+                initial = "draft:module" if group == "module" else key
+            else:
+                initial = "draft" if group == "module" else group
+            self.push_screen(
+                task_screen(source, key),
+                lambda _: self.push_screen(WikiUpdates(initial=initial)),
+            )
             return
         if key in RESOURCES or key == "all":
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]

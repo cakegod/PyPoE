@@ -99,11 +99,11 @@ in this session. In details, **Enter** opens Actions. Choose **Technical details
   Gems without cover artwork show only their header icon. Drafts are
   rendered locally, not uploaded. Other resources can display a published
   MediaWiki card by title; its contents may differ from the selected build.
-  **Settings → Load cards** is on by default. Cached cards appear automatically.
-  When a card is missing, opening Details asks before fetching it. Typing and
-  highlighting never contact a service. To default to text, toggle **Load cards**
-  off and choose **Save changes**. You can still choose **Load online card…**
-  from Actions. Opening a website requires separate approval.
+  **Settings → Load cards** is on by default. Cached and missing cards load
+  automatically. To default to text, toggle **Load cards** off and choose
+  **Save changes**. You can still choose **Load online card…** from Actions;
+  manual loading asks before fetching. Opening a website requires separate
+  approval.
   **Save as…** always exports the local draft. Multiple-variant
   drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser

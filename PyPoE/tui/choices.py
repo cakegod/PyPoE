@@ -88,10 +88,10 @@ class Choices(Screen):
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
-        self.info = Static(id="info", markup=False)
-        yield self.info
         self.actions = Matches(id="actions", markup=False)
         yield self.actions
+        self.info = Static(id="info", markup=False)
+        yield self.info
         self.search = Input(
             placeholder=self.prompt, id="query", select_on_focus=False, max_length=512
         )

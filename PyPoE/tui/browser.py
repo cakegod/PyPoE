@@ -178,6 +178,7 @@ class Browser(Screen[None]):
         self.failures: list[str] = []
         self.sequence = 0
         self.opened = False
+        self.card_pending: tuple[int, str] | None = None
         self.last_selection = 0.0
         self.flush = asyncio.Event()
         self.ready = False
@@ -197,6 +198,7 @@ class Browser(Screen[None]):
         yield self.status
         with Horizontal():
             self.matches = Matches(id="matches", markup=False)
+            self.matches.click_selects = True
             yield self.matches
             self.body = Static(markup=False)
             self.picture = None
@@ -445,6 +447,7 @@ class Browser(Screen[None]):
     def reset_preview(self, *, clear: bool = True) -> None:
         self.sequence += 1
         self.opened = False
+        self.card_pending = None
         self.workers.cancel_group(self, "preview")
         self.workers.cancel_group(self, "published")
         self.show_local()
@@ -486,8 +489,15 @@ class Browser(Screen[None]):
                 self.action_actions()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.is_active and event.option is self.matches.highlighted_option:
-            self.open_preview()
+        clicked = self.matches.clicked
+        self.matches.clicked = False
+        if not (self.is_active and event.option is self.matches.highlighted_option):
+            return
+        if clicked:
+            self.matches.focus()
+            self.select_preview()
+            return
+        self.open_preview()
 
     def open_preview(self) -> None:
         self.submitted = False
@@ -708,13 +718,17 @@ class Browser(Screen[None]):
         if not self.app.session.load_cards or self.picture is None or self.picture.display:
             return
         if title := self.wiki_title():
-            self.request_card(title, ask=self.opened)
+            # Turning Load cards on permits automatic cached or online loading.
+            self.request_card(title, ask=False, approved=True)
 
-    def request_card(self, title: str, *, ask: bool) -> None:
-        # Highlighting can only show a locally cached image. Opening details
-        # explicitly may offer a download; it never grants network permission.
+    def request_card(self, title: str, *, ask: bool, approved: bool = False) -> None:
+        if self.card_pending == (self.sequence, title):
+            return
+        self.card_pending = (self.sequence, title)
         self.run_worker(
-            self.load_published(self.sequence, title, ask=ask), group="published", exclusive=True
+            self.load_published(self.sequence, title, ask=ask, approved=approved),
+            group="published",
+            exclusive=True,
         )
 
     def confirm_card(self, sequence: int, title: str) -> None:
@@ -743,6 +757,15 @@ class Browser(Screen[None]):
     async def load_published(
         self, sequence: int, title: str, *, ask: bool = False, approved: bool = False
     ) -> None:
+        try:
+            await self._load_published(sequence, title, ask=ask, approved=approved)
+        finally:
+            if self.card_pending == (sequence, title):
+                self.card_pending = None
+
+    async def _load_published(
+        self, sequence: int, title: str, *, ask: bool = False, approved: bool = False
+    ) -> None:
         if (
             not self.current
             or self.picture is None
@@ -758,12 +781,13 @@ class Browser(Screen[None]):
         illustrated = bool(
             fields.get("metadata_id", "").startswith("Metadata/") and fields.get("skill_id")
         )
-        key = title
         if illustrated:
             digest = hashlib.sha256(self.draft.encode()).hexdigest()
             key = f"gem-card-v6:{self.source.build}:{digest}:{self.icon_id}"
+        else:
+            key = f"published-card-v1:{title}"
         try:
-            if illustrated and key not in cache:
+            if key not in cache:
                 saved = await asyncio.to_thread(preview_cache.get, key, days=1)
                 if saved and saved.startswith(b"\x89PNG"):
                     if len(cache) >= 12:
@@ -791,9 +815,9 @@ class Browser(Screen[None]):
                                 else ""
                             )
                         png = await gem_card.capture(fields, icon_id, self.app.renderer)
-                        await asyncio.to_thread(preview_cache.put, key, png)
                     else:
                         png = await wiki_card.capture(title)
+                await asyncio.to_thread(preview_cache.put, key, png)
                 if len(cache) >= 12:
                     del cache[next(iter(cache))]
                 cache[key] = png

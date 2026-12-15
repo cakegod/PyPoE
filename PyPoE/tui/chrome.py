@@ -242,7 +242,7 @@ OptionList:focus > .option-list--option-highlighted {
 #messages:focus, #reference:focus {
     border: solid $accent; border-title-color: $accent;
 }
-#home { height: 1fr; }
+#home { height: 1fr; padding-top: 1; }
 #messages, #reference {
     height: 1fr; border: solid $bronze; border-title-color: $primary;
     border-title-style: bold; background: $background; padding: 0;

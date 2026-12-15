@@ -48,7 +48,7 @@ class Manage(ModalScreen[None]):
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
         "Verification checks the local manifest. Review the destination before confirming a download. "
-        "Load cards shows cached cards in graphics terminals and asks before fetching a card when you open details. "
+        "Load cards loads cached and online cards automatically in graphics terminals. "
         "Choose Save changes to keep preferences. Esc discards unsaved display and language changes."
     )
 
@@ -66,12 +66,12 @@ class Manage(ModalScreen[None]):
             "Settings" if self.settings else "Game data", "settings" if self.settings else "data"
         )
         yield self.header
-        self.info = Static(markup=False, id="info")
-        self.summary = VerticalScroll(self.info, id="summary")
-        yield self.summary
         self.actions = Matches(id="actions", markup=False)
         self.actions.border_title = "" if self.settings else "Builds and actions"
         yield self.actions
+        self.info = Static(markup=False, id="info")
+        self.summary = VerticalScroll(self.info, id="summary")
+        yield self.summary
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
         self.confirmation.details = self.summary
@@ -120,7 +120,8 @@ class Manage(ModalScreen[None]):
                 or self.session.load_cards != self.original_cards
             )
             info = "Changes not saved" if dirty else ""
-            self.summary.display = bool(info)
+            self.summary.display = False
+            self.actions.border_title = info
 
             def setting(key: str, label: str, value: str, *, link: bool = False) -> Option:
                 return Option(navigation_label(key, label.ljust(14), value, link=link), id=key)
@@ -156,6 +157,8 @@ class Manage(ModalScreen[None]):
                 "↑↓ Move  Enter Choose  F1 Help  " + ("Esc Cancel" if dirty else "Esc Back")
             )
         else:
+            self.summary.display = True
+            self.actions.border_title = "Builds and actions"
             try:
                 self.roots = cached_roots(poe2=source.game == 2)
             except OSError as exc:

@@ -95,3 +95,9 @@ The original color assertion also failed in a monochrome terminal.
   comparison now needs Down and Enter to choose **Compare pages** first.
   Typing a topic still jumps to it. PoE 1 lists its three local exports
   directly. Both menus were exercised at 34×10, 48×14 and 80×24.
+- At 34×10 the draft form showed only the last half of **Details** and
+  the action. The base item form now shows the language, format, proposed
+  folder, details and save action. Missing data and copies open the
+  corresponding chooser and return to the same form. Returning never
+  starts a comparison or writes drafts automatically. An existing output
+  folder keeps the prompt open for correction.

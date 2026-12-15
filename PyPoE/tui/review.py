@@ -111,11 +111,14 @@ class Pages(Screen[None]):
     ]
     SIZE = 12000
 
-    def __init__(self, title: str, data: str | Path, *, report: Path | None = None):
+    def __init__(
+        self, title: str, data: str | Path, *, report: Path | None = None, outcome: str = ""
+    ):
         super().__init__()
         self.heading = title
         self.data = data
         self.report = report
+        self.outcome = outcome
         self.offsets = [0]
         self.index = 0
 
@@ -123,12 +126,15 @@ class Pages(Screen[None]):
         self.heading_bar = Static(plain_text(self.heading), id="source", markup=False)
         self.heading_bar.styles.margin = 0
         self.heading_bar.styles.max_height = 2
+        if self.outcome:
+            self.heading_bar.styles.color = semantic_color(self.outcome)
         yield self.heading_bar
+        if self.report:
+            yield RowActions("Enter View report", markup=False)
         self.content_text = Static(markup=False)
         self.panel = Document(self.content_text, id="messages")
         yield self.panel
-        report = f"Enter {self.report.name}   " if self.report else ""
-        yield KeyBar(f"↑↓ Scroll   ←→ Page   {report}Esc Back", id="keys")
+        yield KeyBar("↑↓ Scroll   ←→ Page   Esc Back", id="keys")
 
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():

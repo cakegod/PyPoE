@@ -11,7 +11,7 @@ from time import monotonic
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
-from textual.widgets import OptionList, Static
+from textual.widgets import Static
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.chrome import NavigationLabel
@@ -134,7 +134,6 @@ def shortcut_help(screen, description: str = "") -> str:
     for widget in screen.query(RowActions):
         if widget.display:
             selected.extend(_split_groups(str(widget.content)))
-    has_list = bool(screen.query(OptionList))
     navigation: list[str] = []
     global_keys: list[str] = []
     for bar in screen.query(KeyBar):
@@ -144,8 +143,6 @@ def shortcut_help(screen, description: str = "") -> str:
             key = group.split(" ", 1)[0]
             if key in {"F1", "F2", "Ctrl+Q"}:
                 global_keys.append(group)
-            elif not selected and has_list and key in {"Enter", "Space"}:
-                selected.append(group)
             else:
                 navigation.append(group)
     if "F1 Help" not in global_keys:

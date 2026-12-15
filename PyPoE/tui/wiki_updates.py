@@ -519,6 +519,7 @@ class WikiTask(Screen[str | None]):
 
     def update_keys(self) -> None:
         if self.busy:
+            self.row_actions.update("")
             return
         option = self.actions.highlighted_option
         if option is None or option.id not in self.enter_hints:

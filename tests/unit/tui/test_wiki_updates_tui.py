@@ -835,6 +835,7 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
                     await pilot.press("down", "enter")
             await pilot.pause()
             assert app.write_task and form.actions.disabled and "Esc Stop" in str(form.keys.content)
+            assert not str(form.row_actions.content)
             await pilot.press("escape")
             await pilot.pause()
             assert app.screen is form and not app.write_task and not form.actions.disabled

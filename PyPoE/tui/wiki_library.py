@@ -209,6 +209,7 @@ class WikiCopies(Choices):
         self.copy_error = ""
         self.actions.disabled = self.search.disabled = True
         self.status.remove_class("error")
+        self.row_actions.update("")
         self.keys.update("Esc Stop  No wiki edits")
         self.app.write_task = asyncio.create_task(self.capture(path))
 

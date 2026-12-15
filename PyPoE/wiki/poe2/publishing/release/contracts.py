@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.numeric import validate_item
 from PyPoE.wiki.poe2.publishing.article_review import item_identity, merge_gem
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
@@ -119,6 +120,7 @@ class Projection:
     internal_name: str | None = None
     hold: str = ""
     match_only: bool = False
+    cleared: frozenset[str] = frozenset()
 
     @property
     def identity(self) -> tuple[str, str]:
@@ -165,6 +167,8 @@ class Projection:
         if self.topic == "gems" and not base.missing:
             return merge_gem(base.text, self.text)
         if base.missing:
+            if self.topic == "items":
+                validate_item({}, after, self.cleared)
             if self.match_only:
                 raise ValueError("A local draft name cannot be used to create an article")
             return self.text.strip()
@@ -177,6 +181,7 @@ class Projection:
                 or before.get("rarity_id", "normal") != "normal"
             ):
                 raise ValueError("Item identity, class or rarity mismatch")
+            validate_item(before, after, self.cleared)
         elif self.topic == "ascendancies":
             if (
                 not before.get("name")
@@ -198,7 +203,10 @@ class Projection:
             "0",
         }:
             raise ValueError("Article is marked as historical")
-        return target.merge(source, family.owned(before, after))
+        owned = family.owned(before, after)
+        if self.topic == "items":
+            owned.update(self.cleared)
+        return target.merge(source, owned)
 
 
 @dataclass(frozen=True, slots=True)

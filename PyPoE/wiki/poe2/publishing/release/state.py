@@ -14,6 +14,14 @@ from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.wikitext import content_digest
 
 
+def _fingerprint(source: Projection) -> str:
+    # Old comparisons treated withheld fields as current. Re-evaluate those
+    # baselines, including when a client zero and missing data render identically.
+    if source.topic in {"items", "areas", "passives"}:
+        return content_digest(json.dumps([source.text, sorted(source.cleared)]))
+    return content_digest(source.text)
+
+
 def _fields(topic: str, text: str) -> dict[str, str]:
     fields = ArticleTemplate.read(text, FAMILIES[topic].template).fields
     return projection_fields(fields) if topic == "gems" else fields
@@ -31,7 +39,7 @@ class Confirmed:
         return (page.page_id, page.revision) == (
             self.page_id,
             self.revision,
-        ) and self.fingerprint == content_digest(source.text)
+        ) and self.fingerprint == _fingerprint(source)
 
 
 class Baseline:
@@ -73,9 +81,7 @@ class Baseline:
             if previous is None:
                 status = "new"
             else:
-                status = (
-                    "same" if previous.fingerprint == content_digest(source.text) else "changed"
-                )
+                status = "same" if previous.fingerprint == _fingerprint(source) else "changed"
             counts[source.topic][status] += 1
         absent = []
         for (topic, key), record in self.records.items():
@@ -114,7 +120,7 @@ class Baseline:
             (
                 *source.identity,
                 self.build,
-                content_digest(source.text),
+                _fingerprint(source),
                 page.title,
                 page.page_id,
                 page.revision,

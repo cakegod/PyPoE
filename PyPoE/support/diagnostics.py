@@ -41,6 +41,13 @@ def console(message: object, msg: Msg = Msg.default) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
+def review(message: str) -> None:
+    """A usable but incomplete draft must stay visibly distinct even under --quiet."""
+    # Snapshot notes and paths may include line breaks or terminal controls.
+    line = "".join(c if c.isprintable() else ascii(c)[1:-1] for c in message)
+    print(f"Review {line}", file=sys.stderr, flush=True)
+
+
 def summary_line(line: str) -> None:
     """Keep human-readable stdout summaries usable on legacy terminals."""
     try:

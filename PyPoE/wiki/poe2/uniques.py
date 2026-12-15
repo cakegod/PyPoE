@@ -53,7 +53,7 @@ class UniquesParser:
                 raise ValueError(f"{self.path}: unique item {index} needs a boolean is_corrupted.")
             if type(row.get("jewel_limit", 1)) is not int or row.get("jewel_limit", 1) < 1:
                 raise ValueError(f"{self.path}: unique item {index} needs a positive jewel_limit.")
-            for key in ("flavour_text", "drop_info"):
+            for key in ("flavour_text", "drop_info", "review_note"):
                 if not isinstance(row.get(key, ""), str):
                     raise ValueError(f"{self.path}: unique item {index} needs a string for {key}.")
             for key in ("implicit_mods", "explicit_mods"):
@@ -137,6 +137,7 @@ class UniquesParser:
             result.add_template(
                 ItemWikiCondition(self._infobox(row), parsed_args),
                 title=row["name"],
+                hold=row.get("review_note", "").strip(),
                 out_file=f"unique_{row['name'].replace('/', '_')}.txt",
             )
         return result

@@ -197,15 +197,20 @@ class Shell(App[None]):
             self.search.value = ""
             self.home.focus()
             event.stop()
-        elif (
-            self.home.has_focus
+
+    async def on_event(self, event: events.Event) -> None:
+        # Route the very first character to the input before dispatch. With
+        # buffered terminal input, waiting for it to bubble from the list
+        # can send the trailing Enter to a stale destination instead.
+        if (
+            isinstance(event, events.Key)
+            and not event.is_forwarded
             and event.is_printable
-            and event.character
-            and event.character != " "
+            and event.character not in (None, " ")
+            and isinstance(self.focused, Destinations)
         ):
-            self.search.focus()
-            self.search.insert_text_at_cursor(event.character)
-            event.stop()
+            self.screen.set_focus(self.search)
+        await super().on_event(event)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.search and self.screen is self.home.screen:

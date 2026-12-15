@@ -453,6 +453,30 @@ def test_image_lookup_only_returns_absent_for_confirmed_missing_files(monkeypatc
         api.file_states(["A.png", "B.png", "C.png", "D.png"])
 
 
+def test_single_file_uses_current_image_not_older_uploads(monkeypatch):
+    api = WikiAPI()
+    name = "Desert Rune inventory icon.png"
+    image = {"sha1": "abc", "url": "https://www.poe2wiki.net/images/icon.png"}
+    response = {
+        "curtimestamp": "now",
+        "query": {"pages": [{"ns": 6, "title": "File:" + name, "imageinfo": [image]}]},
+        "continue": {"continue": "||info", "iistart": "2024-12-12T13:55:12Z"},
+    }
+    request = Mock(return_value=response)
+    monkeypatch.setattr(api, "_request", request)
+    urls = {}
+    assert api.file_states([name], urls=urls) == {name: "abc"}
+    assert urls == {name: image["url"]}
+    request.assert_called_once()
+    with pytest.raises(ValueError, match="Incomplete"):
+        api.file_states([name, "Other.png"])
+    with pytest.raises(ValueError, match="Invalid wiki continuation"):
+        list(update_api.page_queries(api, prop="revisions"))
+    response["continue"]["extra"] = "bad"
+    with pytest.raises(ValueError, match="Invalid wiki continuation"):
+        api.file_states([name])
+
+
 def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch):
     api = WikiAPI()
     api.account, api.csrf = "Editor", "token"

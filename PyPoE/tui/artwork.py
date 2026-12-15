@@ -74,7 +74,6 @@ class Artwork(Screen):
         self.proposed = bool(decisions or draft)
         self.build = build
         self.busy = False
-        self.download = False
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Check artwork", "wiki")
@@ -150,7 +149,7 @@ class Artwork(Screen):
         actions = []
         if not self.app.session.offline:
             actions.append(Option(CommandLabel("run", "Check artwork…"), id="check"))
-            mode = "Download missing from PoE 2 CDN" if self.download else "Local only"
+            mode = self.app.session.artwork_bundle_label
             actions.append(
                 Option(navigation_label("switch", "Game bundles   ", mode), id="bundles")
             )
@@ -165,7 +164,11 @@ class Artwork(Screen):
         if self.busy or not self.is_active or event.option is not self.controls.highlighted_option:
             return
         if event.option_id == "bundles":
-            self.download = not self.download
+            try:
+                self.app.session.toggle_artwork_bundles()
+            except (OSError, ValueError, RuntimeError) as exc:
+                self.status.show(plain_text(f"Cannot save game bundle preference: {exc}"), "error")
+                return
             self.refresh_actions("bundles")
         elif event.option_id == "open":
             self.action_open()
@@ -236,7 +239,7 @@ class Artwork(Screen):
             self.status.show(plain_text(str(exc)), "error")
             return
         reader = session.reader
-        download = self.download
+        download = session.artwork_download
         account = reader.user if reader else "Anonymous"
         message = (
             f"www.poe2wiki.net · {account} · PoE 2 {source.build}\n"

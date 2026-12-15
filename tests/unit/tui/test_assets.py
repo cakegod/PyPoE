@@ -392,7 +392,7 @@ def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, mon
                 assert form.controls.has_focus
                 assert form.controls.highlighted_option.id == "check"
                 await pilot.press("down", "enter")
-                assert form.download == (not folders)
+                assert app.session.artwork_download == (not folders)
                 await pilot.press("up", "enter", "down", "enter")
                 if app.write_task:
                     await app.write_task
@@ -450,5 +450,33 @@ def test_mouse_can_include_and_remove_from_action_list(editor, folder):
                 await pilot.click(offset=(line.index(label), y))
                 assert screen.marked == marks
             api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
+    from PyPoE.tui.artwork import Artwork
+    from PyPoE.tui.session import Session
+
+    app, api = editor
+    session = app.session
+    session.path.write_text("[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n")
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            for previous in [False, True]:
+                form = Artwork()
+                await app.push_screen(form)
+                form.controls.focus()
+                await pilot.press("down")
+                assert session.artwork_download is previous
+                assert session.artwork_bundle_label in str(form.controls.highlighted_option.prompt)
+                await pilot.press("enter", "escape")
+                restored = Session(session.path)
+                restored.discover()
+                assert restored.artwork_download is not previous
+                assert restored.icons == "minimal" and restored.source.language == "French"
+                assert "poe2_data_dir" not in session.path.read_text()
+            api.snapshots.assert_not_called()
 
     asyncio.run(exercise())

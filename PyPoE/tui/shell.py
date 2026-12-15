@@ -14,7 +14,14 @@ from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.app import Matches, Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import CONTRAST_THEME, POE_THEME, SHELL_CSS, HeaderLine, navigation_label
+from PyPoE.tui.chrome import (
+    CONTRAST_THEME,
+    POE_THEME,
+    SHELL_CSS,
+    HeaderLine,
+    navigation_label,
+    topic_kind,
+)
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import GemReader
@@ -72,7 +79,8 @@ class Destinations(Matches):
             for key, label in destinations.items():
                 terms = f"{label.casefold()} {ALIASES.get(key, '')}"
                 if all(word in terms for word in query.casefold().split()):
-                    options.append(Option(navigation_label(key, label), id=key))
+                    kind = topic_kind(key[8:]) if key.startswith("compare:") else key
+                    options.append(Option(navigation_label(kind, label), id=key))
             options.append(
                 Option(
                     navigation_label("all", plain_text(f"Search resources for “{query}”")), id="all"
@@ -140,9 +148,9 @@ class Shell(App[None]):
             self.image_widget = widget.Image
 
     def compose(self) -> ComposeResult:
-        header = HeaderLine("Home", "home")
-        self.context = header.context
-        yield header
+        self.header = HeaderLine("Home", "home")
+        self.context = self.header.context
+        yield self.header
         self.warning = StatusLine(id="warning", markup=False)
         yield self.warning
         self.home = Destinations(id="home", markup=False)
@@ -311,6 +319,7 @@ class Shell(App[None]):
         self.update_home()
 
     def managed(self, _: None) -> None:
+        self.header.refresh_icon()
         if self.gems and not self.session.names:
             self.gems.invalidate()
         self.update_home()

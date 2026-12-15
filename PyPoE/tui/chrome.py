@@ -12,7 +12,7 @@ from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
 
-from PyPoE.tui.feedback import icon
+from PyPoE.tui.icons import icon_slot
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.
 RESOURCE_COLORS = {
@@ -90,10 +90,12 @@ def semantic_color(key: str) -> str:
 class NavigationLabel(Padding):
     """Keep the badge in its own column, even when the text wraps."""
 
-    def __init__(self, badge: Content, text: Content) -> None:
+    def __init__(self, badge: Content, text: Content, trailing: Content | None = None) -> None:
         self.badge = badge
         self.text = text
-        super().__init__(text, Spacing(0, 0, 0, badge.cell_length + 1))
+        self.trailing = trailing
+        right = trailing.cell_length + 1 if trailing else 0
+        super().__init__(text, Spacing(0, right, 0, badge.cell_length + 1))
 
     def __str__(self) -> str:
         return f"{self.badge} {self.text}"
@@ -105,6 +107,10 @@ class NavigationLabel(Padding):
         if rows:
             badge = self.badge.render_strips(self.badge.cell_length, 1, style, options)[0]
             rows[0] = Strip.join([badge, rows[0].crop(badge.cell_length)])
+            if self.trailing:
+                cells = self.trailing.cell_length
+                end = self.trailing.render_strips(cells, 1, style, options)[0]
+                rows[0] = Strip.join([rows[0].crop(0, width - cells), end])
         return rows
 
 
@@ -117,12 +123,12 @@ def navigation_label(
     label_style = f"bold {color}" if key in RESOURCE_COLORS else "bold"
     hint_style = semantic_color("warning" if warning else "secondary")
     return NavigationLabel(
-        Content.assemble((f" {icon(key)} ", f"bold {color}")),
+        Content.styled(icon_slot(key), f"not bold {color}"),
         Content.assemble(
             (label, label_style),
             (hint, f"not bold {hint_style}"),
-            (f"  {icon('open')}" if link else "", f"bold {semantic_color('open')}"),
         ),
+        Content.styled(icon_slot("open"), f"not bold {semantic_color('open')}") if link else None,
     )
 
 
@@ -153,8 +159,14 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
 
     def __init__(self, view: str, kind: str = "") -> None:
         super().__init__()
+        self.kind, self.title_text = kind, view
         self.view = navigation_label(kind, view + " ") if kind else Content(f" {view} ")
         self.context = Static(markup=False, classes="meta")
+
+    def refresh_icon(self) -> None:
+        if self.kind:
+            self.view = navigation_label(self.kind, self.title_text + " ")
+            self.query_one(".view", Static).update(self.view)
 
     def compose(self) -> ComposeResult:
         yield Static(" PyPoE ", classes="brand")
@@ -178,7 +190,8 @@ Screen, ModalScreen, TaskBrowser {
 #status.success { color: $success; }
 #status.working { color: #c9abff; }
 #warning { max-height: 2; }
-#status { color: #89bcff; padding: 0 1; max-height: 3; }
+#status { color: #89bcff; max-height: 3; }
+#status, StatusLine#warning { padding: 0 1 0 2; }
 #keys, #task-keys { color: $foreground; background: $panel; padding: 0 1; }
 OptionList, OptionList:focus {
     border: none; background: $background; background-tint: transparent;

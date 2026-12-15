@@ -22,7 +22,8 @@ from PyPoE.tui.app import Matches, Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation
-from PyPoE.tui.feedback import KeyBar, StatusLine, icon
+from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup
 
 if TYPE_CHECKING:
@@ -82,7 +83,12 @@ class Manage(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self.session = self.app.session
-        self.original = self.session.source, self.session.theme, self.session.warning
+        self.original = (
+            self.session.source,
+            self.session.theme,
+            self.session.warning,
+            self.session.icons,
+        )
         self.refresh_menu(self.session.warning, "warning")
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
@@ -97,33 +103,27 @@ class Manage(ModalScreen[None]):
         info = source.label
         options = []
         if self.settings:
-            dirty = (source.language, self.session.theme) != (
+            dirty = (source.language, self.session.theme, self.session.icons) != (
                 self.original[0].language,
                 self.original[1],
+                self.original[3],
             )
             self.actions.border_title = "Settings"
             info = "Changes not saved" if dirty else ""
             self.summary.display = bool(info)
+
+            def setting(key: str, label: str, value: str, *, link: bool = False) -> Option:
+                return Option(navigation_label(key, label.ljust(14), value, link=link), id=key)
+
             options = [
-                Option(
-                    navigation_label("settings", "Language", "  " + source.language, link=True),
-                    id="language",
-                ),
-                Option(
-                    navigation_label("switch", "Appearance", "  " + self.session.theme.title()),
-                    id="theme",
-                ),
+                setting("language", "Language", source.language, link=True),
+                setting("theme", "Appearance", self.session.theme.title()),
             ]
             if not self.session.offline:
                 account = self.session.reader.user if self.session.reader else "Signed out"
-                options.append(
-                    Option(
-                        navigation_label(
-                            "reader", "Wiki account", "  " + plain_text(account), link=True
-                        ),
-                        id="account",
-                    )
-                )
+                options.append(setting("account", "Wiki account", plain_text(account), link=True))
+            icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
+            options.append(setting("icons", "Icons", icon_name))
             if source.game == 2:
                 options.append(
                     Option(navigation_label("wiki", "Wiki preferences", link=True), id="wiki")
@@ -244,6 +244,10 @@ class Manage(ModalScreen[None]):
                 elif action == "language":
                     rows = [(lang, lang, "") for lang in LANGUAGES]
                     self.app.push_screen(ActionMenu("Language", rows), self.set_language)
+                elif action == "icons":
+                    self.session.icons = "unicode" if self.session.icons == "nerd" else "nerd"
+                    self.header.refresh_icon()
+                    self.refresh_menu(selected=action)
                 elif action == "theme":
                     self.app.theme = self.session.theme = (
                         "contrast" if self.session.theme == "wraeclast" else "wraeclast"
@@ -392,7 +396,7 @@ class Manage(ModalScreen[None]):
                 self.app.write_task = None
         success = title in {"Download complete", "Checked against the local manifest"}
         self.refresh_menu(title, "success" if success else "error")
-        title = icon("success" if success else "error") + " " + title
+        title = icon_slot("success" if success else "error") + " " + title
         self.app.push_screen(
             Readout(title, plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))))
         )
@@ -427,7 +431,12 @@ class Manage(ModalScreen[None]):
     def action_back(self) -> None:
         if self.mode == "menu":
             if self.settings:
-                self.session.source, self.session.theme, self.session.warning = self.original
+                (
+                    self.session.source,
+                    self.session.theme,
+                    self.session.warning,
+                    self.session.icons,
+                ) = self.original
                 self.app.theme = self.session.theme
             self.dismiss()
         elif self.mode != "download":

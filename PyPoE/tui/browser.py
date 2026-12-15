@@ -27,6 +27,7 @@ from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.gem_reader import coalesce
+from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
 from PyPoE.tui.local_discovery import _inspect
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
 
 
 @lru_cache(maxsize=256)
-def _label(kind: str, label: str, width: int):
+def _label(kind: str, label: str, width: int, _icons: str):
     row = navigation_label(kind, label)
     text = row.text.truncate(max(1, width - row.badge.cell_length - 1), ellipsis=True)
     # Padding owns the visual, so use the truncated content for layout too.
@@ -63,7 +64,9 @@ class SearchRow(Visual):
         return container_width
 
     def render_strips(self, width, height, style, options):
-        return _label(self.kind, self.label, width).render_strips(width, 1, style, options)[:1]
+        return _label(self.kind, self.label, width, icon_style()).render_strips(
+            width, 1, style, options
+        )[:1]
 
 
 class Report(ModalScreen[None]):

@@ -14,7 +14,8 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import RESOURCE_COLORS, navigation_label
-from PyPoE.tui.feedback import KeyBar, icon
+from PyPoE.tui.feedback import KeyBar
+from PyPoE.tui.icons import icon
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
 
 

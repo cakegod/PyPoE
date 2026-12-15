@@ -13,61 +13,9 @@ from textual.content import Content
 from textual.widgets import Static
 
 from PyPoE.support.progress import Progress
+from PyPoE.tui.chrome import NavigationLabel
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
-
-# Single-cell symbols, never the only indication of the action or outcome.
-ICONS = {
-    "focus": "▌",
-    "selected": "┆",
-    "open": "→",
-    "back": "←",
-    "success": "✓",
-    "error": "✗",
-    "warning": "!",
-    "working": "…",
-    "info": "i",
-    "active": "●",
-    "pending": "○",
-    "on": "☑",
-    "off": "☐",
-    "changed": "~",
-    "new": "+",
-    "edit": "✎",
-    "switch": "↔",
-    "live": "↑",
-    "download": "↓",
-    "import": "↓",
-    "run": "▷",
-    "save": "↓",
-    "files": "≡",
-    "file": "≡",
-    "issues": "!",
-    "missing": "?",
-    "toggle": "☑",
-    "gem": "◇",
-    "item": "□",
-    "unique": "◆",
-    "table": "≡",
-    "mod": "±",
-    "passive": "○",
-    "area": "△",
-    "ascendancy": "↑",
-    "module": "≡",
-    "help": "?",
-    "history": "↶",
-    "reader": "@",
-    "settings": "≡",
-    "data": "≡",
-    "compare": "~",
-    "draft": "✎",
-    "folder": "▸",
-    "all": "*",
-    "copies": "≡",
-}
-
-
-def icon(name: str) -> str:
-    return ICONS.get(name, "·")
 
 
 class KeyBar(Static):
@@ -170,15 +118,15 @@ class StatusLine(Static):
     kinds = ("error", "warning", "working", "success", "info")
     frame = 0
 
-    def render(self) -> Content:
+    def render(self) -> Content | NavigationLabel:
         if not self.content:
             return Content("")
         kind = next((name for name in self.kinds if self.has_class(name)), "info")
-        symbol = icon(kind)
+        symbol = icon_slot(kind)
         if kind == "working":
-            symbol = "|/-\\"[self.frame % 4]
+            symbol = "|/-\\"[self.frame % 4] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
-        return Content.assemble(f"{symbol} ", body)
+        return NavigationLabel(Content.styled(symbol, "not bold"), body)
 
     def show(self, text: str | Content, kind: str = "info") -> None:
         self.remove_class(*self.kinds)

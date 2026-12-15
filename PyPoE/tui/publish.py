@@ -6,7 +6,6 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
-from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Static
 
@@ -14,8 +13,8 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirmation, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.controls import Confirmation, Document, Matches
+from PyPoE.tui.feedback import KeyBar, StatusLine, usable
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -44,16 +43,20 @@ class PublishBatch(ModalScreen[None]):
         yield HeaderLine("Publish to PoE2Wiki", "live")
         self.status = StatusLine(id="status", markup=False)
         yield self.status
+        yield Static(
+            f"{self.preview.patch} · {count_text(len(self.changes), 'article')}", markup=False
+        )
         details = [
-            f"PoE 2 {self.preview.patch} · {count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
             *(f"{row.status}   {row.title}" for row in self.changes),
             "",
+            f"{count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
             "Checks only marked changes and verifies each save.",
         ]
         if self.preview.topic in {"gem", "item"}:
             details.append("Also checks the item index for duplicate game IDs.")
-        self.messages = VerticalScroll(
-            Static(plain_text("\n".join(details)), markup=False), id="messages", can_focus=False
+        # Leave room for titles even at 34x10; keep the target and scope pinned.
+        self.messages = Document(
+            Static(plain_text("\n".join(details)), markup=False), can_focus=False
         )
         yield self.messages
         self.actions = Confirmation(id="confirm", markup=False)
@@ -86,7 +89,7 @@ class PublishBatch(ModalScreen[None]):
             self.actions.highlighted = 0
             return
         self.status.show(
-            plain_text(f"Public edits as {self.publisher.user} · www.poe2wiki.net"),
+            plain_text(f"www.poe2wiki.net · {self.publisher.user}"),
             "warning",
         )
         self.actions.offer(f"Publish {count_text(len(self.changes), 'article')}")
@@ -94,6 +97,7 @@ class PublishBatch(ModalScreen[None]):
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if (
             not self.is_active
+            or not usable(self.app.size)
             or self.app.write_task
             or event.option is not self.actions.highlighted_option
         ):
@@ -115,7 +119,7 @@ class PublishBatch(ModalScreen[None]):
             raise ValueError("The game source changed. Compare again before publishing.")
 
     def action_publish(self) -> None:
-        if not self.publisher or self.app.write_task:
+        if not self.publisher or self.app.write_task or not usable(self.app.size):
             return
         self.actions.disabled = True
         self.keys.update("Publishing · Wait for verification before quitting")

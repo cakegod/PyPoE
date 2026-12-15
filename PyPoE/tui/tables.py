@@ -29,6 +29,7 @@ class TableCommands(Protocol):
 class Table(NamedTuple):
     columns: list[str]
     rows: list[list[str]]
+    sample_total: int | None = None
 
     def row_text(self, index: int) -> str | None:
         """Formatting can expand compact JSON. Never show only part of a field."""
@@ -79,8 +80,11 @@ def _decode(name: str, data: bytes) -> Table:
             columns.append(key)
         if any(not isinstance(row, list) or len(row) != len(columns) for row in rows):
             raise ValueError
+        total = table.get("preview_total")
+        if "preview_total" in table and (type(total) is not int or not 0 < len(rows) < total):
+            raise ValueError
         encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
-        return Table(columns, [[plain_text(encode(value)) for value in row] for row in rows])
+        return Table(columns, [[plain_text(encode(value)) for value in row] for row in rows], total)
     except (ValueError, RecursionError) as exc:
         raise ValueError(f"Expected one complete JSON table for {name}.") from exc
 

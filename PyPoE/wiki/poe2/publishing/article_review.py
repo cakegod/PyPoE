@@ -18,8 +18,13 @@ from PyPoE.wiki.poe2.gems.infobox import (
     gem_table_rows,
     progression_field,
 )
+from PyPoE.wiki.poe2.numeric import ITEM_RANGES, validate_item
 from PyPoE.wiki.wikitext import format_template
 
+HISTORICAL = re.compile(
+    r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.I
+)
+_BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.I)
 _IDENTITIES = ("metadata_id", "base_item_id")
 _MECHANICS = re.compile(
     r"(?:gem_tags|gem_tier|(?:strength|dexterity|intelligence)_percent|"
@@ -32,25 +37,20 @@ _MECHANICS = re.compile(
 # Only these ordinary item fields are owned by the first guided publisher.
 # Availability, release/removal history, display names, icons and custom text
 # are deliberately not selected just because they are present in an export.
+_PAIRS = tuple({f"{stem}_min", f"{stem}_max"} for stem in ITEM_RANGES)
 _BASE_MECHANICS = frozenset(
     {
         "required_level",
         "required_strength",
         "required_dexterity",
         "required_intelligence",
-        "physical_damage_min",
-        "physical_damage_max",
         "attack_speed",
         "critical_strike_chance",
-        "armour",
-        "evasion",
-        "energy_shield",
         "block",
         "spirit",
         "stack_size",
-        "quality_maximum",
     }
-)
+).union(*_PAIRS)
 
 
 def editable_field(key: str, *, gem: bool) -> bool:
@@ -64,9 +64,52 @@ class ArticleReview:
     diff: str
 
 
-def require_guided_item(fields: Mapping[str, str]) -> None:
-    if "gem_format" in fields or fields.get("class_id") in GEM_ITEM_CLASSES:
+def require_editable_article(article: str) -> None:
+    if _BOT_RESTRICTIONS.search(article):
+        raise ValueError("Article has bot restrictions")
+    if HISTORICAL.search(article):
+        raise ValueError("Article is marked as historical or unreleased")
+
+
+def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
+    """Only current ordinary base items can use field-by-field updates."""
+    require_editable_article(article)
+    if (
+        fields.get("class_id") in GEM_ITEM_CLASSES
+        or {"gem_format", "skill_id", "gem_effect_id"}.intersection(fields)
+        or GEM_TABLES.intersection(fields)
+    ):
         raise ValueError("Gem infobox: regenerate with 'pypoe gem export' and merge manually")
+    if (
+        not fields.get("class_id")
+        or fields.get("rarity_id", "normal") != "normal"
+        or fields.get("base_item")
+    ):
+        raise ValueError("Expected an ordinary base item, not a unique or unidentified item")
+    if (
+        fields.get("removal_version")
+        or fields.get("release_version", "").casefold() == "unreleased"
+        or fields.get("is_in_game", "true").casefold() not in {"true", "yes", "1"}
+    ):
+        raise ValueError("Item is marked as historical or unavailable")
+
+
+def _check_guided_fields(
+    before: Mapping[str, str], after: Mapping[str, str], fields: Sequence[str]
+) -> None:
+    # Check the whole range even if one bound is unchanged. Unrelated manual
+    # fields are not part of this edit and must not prevent a targeted update.
+    scope = set(fields)
+    for pair in _PAIRS:
+        if scope.isdisjoint(pair):
+            continue
+        if any(before.get(key) != after.get(key) for key in pair - scope):
+            raise ValueError(f"{' and '.join(sorted(pair))} must be reviewed together")
+        scope.update(pair)
+    validate_item(
+        {key: before[key] for key in scope & before.keys()},
+        {key: after[key] for key in scope & after.keys()},
+    )
 
 
 def item_identity(fields: Mapping[str, str]) -> str:
@@ -190,6 +233,10 @@ def review_article(
     block = ArticleTemplate.read(article)
     item, params, before = block.template, block.params, block.fields
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}
+    if not gem_only:
+        require_guided_item(before, article)
+        require_guided_item(after)
+        _check_guided_fields(before, after, fields)
     if fields and ("gem_format" in before or "gem_format" in after):
         raise ValueError(
             "Compact gem infobox: regenerate with 'pypoe gem export' and merge manually"

@@ -10,9 +10,9 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.items import ItemWikiCondition
-from PyPoE.wiki.poe2.page_results import PageResult
+from PyPoE.wiki.poe2.page_results import ExporterResult, PageResult
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
-from PyPoE.wiki.poe2.publishing.update_plan import Plan
+from PyPoE.wiki.poe2.publishing.update_plan import Edit, Plan
 
 ARTICLE = """{{Item
 |class_id = Support Skill Gem
@@ -43,7 +43,7 @@ Do not change this article prose.
 ITEM = Snapshot("Example Bow", 11, 124, ITEM_ARTICLE, "2026-12-11T12:00:00Z")
 ITEM_CANDIDATE = article_fields(ITEM_ARTICLE) | {
     "physical_damage_min": 11,
-    "physical_damage_max": 26,
+    "physical_damage_max": 25,
     "attack_speed": "1.40",
     "release_version": "2.0.0",
     "custom_editor_field": "replace",
@@ -86,6 +86,80 @@ def test_plan_round_trip_never_replaces_an_existing_plan(tmp_path):
 def test_plan_rejects_moved_replaced_or_changed_pages(changed, error):
     with pytest.raises(ValueError, match=error):
         prepare_item_edit().check(replace(ITEM, **changed))
+
+
+def test_changed_damage_bounds_are_reviewed_together_and_round_trip():
+    low, high = "physical_damage_min", "physical_damage_max"
+    generated = ITEM_CANDIDATE | {low: 46, high: 62}
+    for key in (low, high):
+        with pytest.raises(ValueError, match="reviewed together"):
+            wiki_update._prepare_edit(ITEM, generated, [key])
+
+    edit = wiki_update._prepare_edit(ITEM, generated, ())
+    assert edit and edit.fields == {low: "46", high: "62"}
+    assert edit == wiki_update._prepare_edit(ITEM, generated, [low, high])
+    assert edit.check(ITEM) == ITEM.text.replace("min = 10", "min = 46").replace(
+        "max = 25", "max = 62"
+    )
+
+
+@pytest.mark.parametrize("stem", ["armour", "evasion", "energy_shield"])
+def test_guided_defence_requires_equal_old_and_new_bounds(stem):
+    low, high = stem + "_min", stem + "_max"
+    text = ITEM.text.replace("physical_damage", stem).replace("max = 25", "max = 10")
+    base = replace(ITEM, text=text)
+    generated = article_fields(text) | {low: 21, high: 21}
+    edit = wiki_update._prepare_edit(base, generated, ())
+    assert edit and edit.fields == {low: "21", high: "21"}
+    assert edit.check(base) == text.replace(" = 10", " = 21")
+    for key in (low, high):
+        with pytest.raises(ValueError, match="reviewed together"):
+            wiki_update._prepare_edit(base, generated, [key])
+    with pytest.raises(ValueError, match=f"{stem} range"):
+        wiki_update._prepare_edit(base, generated | {high: 22}, ())
+    authored = replace(base, text=text.replace("max = 10", "max = 15"))
+    with pytest.raises(ValueError, match=f"{stem} range"):
+        wiki_update._prepare_edit(authored, generated, ())
+
+
+@pytest.mark.parametrize(
+    ("minimum", "maximum", "reason"),
+    [
+        ("46", "25", "physical_damage range"),
+        ("10", "9", "physical_damage range"),
+        ("11", None, "reviewed together"),
+        ("+11", "25", "nonstandard"),
+        ("-1", "25", "negative"),
+    ],
+)
+def test_guided_damage_rejects_bad_client_pair(minimum, maximum, reason):
+    candidate = ITEM_CANDIDATE | {"physical_damage_min": minimum, "physical_damage_max": maximum}
+    with pytest.raises(ValueError, match=reason):
+        wiki_update._prepare_edit(ITEM, candidate, ())
+
+
+def test_review_does_not_replace_editor_expression_or_ignore_missing_partner():
+    low = "physical_damage_min"
+    for text, reason in [
+        (ITEM.text.replace("min = 10", "min = {{calc|5+5}}"), "nonstandard"),
+        (ITEM.text.replace("|physical_damage_max = 25\n", ""), "Incomplete"),
+    ]:
+        page = replace(ITEM, text=text)
+        with pytest.raises(ValueError, match=reason):
+            wiki_update._prepare_edit(page, ITEM_CANDIDATE, [low, "physical_damage_max"])
+
+
+def test_apply_rechecks_combined_range_before_login_even_with_matching_hashes(
+    api, tmp_path, capsys
+):
+    plan = tmp_path / "edited.json"
+    changed = ITEM.text.replace("min = 10", "min = 46")
+    edit = Edit.from_review(ITEM, changed, {"physical_damage_min": "46"})
+    Plan(PATCH, (edit,)).write(plan)
+    api.snapshot.return_value = ITEM
+    assert publish(plan) == 1
+    assert "physical_damage range" in capsys.readouterr().err
+    assert api.mock_calls == [call.snapshot(ITEM.title)]
 
 
 def test_static_stat_id_and_value_are_not_split():
@@ -235,13 +309,14 @@ def test_cli_rejects_tampered_fields_even_when_other_fields_are_editable(api, tm
     assert api.mock_calls == [call.snapshot(ITEM.title)]
 
 
-def test_old_gem_plan_cannot_publish_flat_fields(api, tmp_path, capsys):
+def test_gem_plan_cannot_publish_flat_fields(api, tmp_path, capsys):
     plan = tmp_path / "edits.json"
-    edit = wiki_update._prepare_edit(BASE, CANDIDATE, ())
-    assert edit is not None
-    assert edit.fields == {"stat_text": "New text"}
+    with pytest.raises(ValueError, match="regenerate"):
+        wiki_update._prepare_edit(BASE, CANDIDATE, ())
     updated = ARTICLE.replace("Old text", "New text")
-    assert edit.check(BASE) == updated
+    edit = Edit.from_review(BASE, updated, {"stat_text": "New text"})
+    with pytest.raises(ValueError, match="regenerate"):
+        edit.check(BASE)
     assert edit.check(replace(BASE, revision=124, text=updated)) is None
     Plan(PATCH, (edit,)).write(plan)
     api.snapshot.return_value = BASE
@@ -250,6 +325,97 @@ def test_old_gem_plan_cannot_publish_flat_fields(api, tmp_path, capsys):
 
     assert "regenerate with 'pypoe gem export'" in capsys.readouterr().err
     assert api.mock_calls == [call.snapshot(BASE.title)]
+
+
+def test_old_plan_stays_readable_but_needs_a_fresh_preview_before_wiki_access(
+    monkeypatch, tmp_path, capsys
+):
+    factory = Mock(side_effect=AssertionError("Must reject before connecting"))
+    monkeypatch.setattr(wiki_update, "WikiAPI", factory)
+    current = Plan(PATCH, (prepare_item_edit(),))
+    assert current.version == 2
+    path = tmp_path / "old.json"
+    replace(current, version=1).write(path)
+    old = Plan.read(path)
+    assert old.edits == current.edits and old.version == 1
+    copy = tmp_path / "copy.json"
+    old.write(copy)
+    assert publish(copy) == 1
+    assert "fresh preview" in capsys.readouterr().err
+    factory.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("marker", "reason"),
+    [
+        ("{{Historical content}}", "historical"),
+        ("{{Template: Historical_content|1.0}}", "historical"),
+        ("{{Unreleased}}", "unreleased"),
+        ("{{Template:Nobots}}", "bot restrictions"),
+        ("{{bots|deny=all}}", "bot restrictions"),
+        ("|removal_version = 1.0", "historical"),
+        ("|release_version = Unreleased", "unavailable"),
+        ("|is_in_game = False", "unavailable"),
+        ("|is_in_game = 0", "unavailable"),
+        ("|is_in_game = no", "unavailable"),
+        ("|rarity_id = unique", "unique"),
+        ("|base_item = Bow", "unique"),
+        ("|gem_effect_id = Example", "Gem infobox"),
+        ("|gem_format = 3", "Gem infobox"),
+        ("|class_id = UncutSkillGemStackable", "Gem infobox"),
+    ],
+)
+def test_ineligible_article_stops_preview_and_apply_before_login(
+    api, tmp_path, monkeypatch, capsys, marker, reason
+):
+    if marker.startswith("{{"):
+        text = marker + ITEM.text
+    elif marker.startswith("|class_id"):
+        text = ITEM.text.replace("|class_id = Bow", marker)
+    elif marker.startswith("|release_version"):
+        text = ITEM.text.replace("|release_version = 0.1.0", marker)
+    else:
+        text = ITEM.text.replace("}}", marker + "\n}}")
+    article = replace(ITEM, text=text)
+    api.snapshot.return_value = article
+    monkeypatch.setattr(wiki_update, "_cached_patch", Mock(side_effect=AssertionError))
+    path = tmp_path / "plan.json"
+    assert main_cli(["wiki", "preview", "--live", ITEM.title, "--save-plan", str(path)]) == 1
+    assert reason in capsys.readouterr().err
+    assert not path.exists()
+
+    # Even a plan with matching revision and before/after hashes must recheck the article.
+    proposed = text.replace("physical_damage_min = 10", "physical_damage_min = 11")
+    edit = Edit.from_review(article, proposed, {"physical_damage_min": "11"})
+    Plan(PATCH, (edit,)).write(path)
+    assert publish(path) == 1
+    assert reason in capsys.readouterr().err
+    assert api.mock_calls == [call.snapshot(ITEM.title)] * 2
+
+
+@pytest.mark.parametrize("issue", ["hold", "skipped", "failures"])
+def test_incomplete_client_draft_stops_guided_plan(api, tmp_path, monkeypatch, capsys, issue):
+    api.snapshot.return_value = ITEM
+    monkeypatch.setattr(wiki_update, "_cached_patch", lambda _: tmp_path)
+    builder = Mock(spec_set=BuilderCommand)
+    monkeypatch.setattr(wiki_update, "BuilderCommand", lambda *_: builder)
+
+    def generated(_source, args):
+        reason = "Missing client data"
+        page = PageResult(
+            ItemWikiCondition(ITEM_CANDIDATE, args), hold=reason if issue == "hold" else ""
+        )
+        result = ExporterResult([page])
+        if issue != "hold":
+            getattr(result, issue).append((ITEM.title, reason))
+        return result
+
+    builder.build.side_effect = generated
+    path = tmp_path / "plan.json"
+    assert main_cli(["wiki", "preview", "--live", ITEM.title, "--save-plan", str(path)]) == 1
+    assert "Missing client data" in capsys.readouterr().err
+    assert not path.exists()
+    assert api.mock_calls == [call.snapshot(ITEM.title)]
 
 
 def test_empty_or_malformed_plan_never_contacts_the_wiki(monkeypatch, tmp_path, capsys):

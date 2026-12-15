@@ -890,6 +890,32 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(fetch_fixture):
         cache_manifest.pinned_index_sha256(root, patch)
 
 
+@pytest.mark.parametrize("with_manifest", [True, False])
+def test_pinned_export_rejects_mixed_archive_and_loose_index(
+    fetch_fixture, tmp_path, capsys, with_manifest
+):
+    run, root, calls, _ = fetch_fixture
+    assert run() == 0
+    calls.clear()
+    if not with_manifest:
+        (root / "manifest.json").unlink()
+    (root / "Content.ggpk").write_bytes(b"not the verified loose cache")
+    folder = tmp_path / "catalog"
+    draft = bulk_export(
+        "data",
+        game=2,
+        patch="0.0.0",
+        language="French",
+        data_dir=root,
+        output_dir=folder,
+        format="lua",
+    )
+    assert main_cli(draft.argv) == 1
+    error = capsys.readouterr().err
+    assert "Content.ggpk" in error and Index.PATH in error
+    assert not calls and not folder.exists()
+
+
 def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path):
     root = tmp_path / "1.2.3"
     assert cache_manifest.poe2_build(root) == fetch.PatchVersion("1.2.3")

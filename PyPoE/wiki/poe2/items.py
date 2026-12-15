@@ -10,8 +10,10 @@ from functools import cached_property
 from PIL.Image import Image
 
 from PyPoE.game.constants import poe2 as constants
+from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
+from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, id_words
 from PyPoE.wiki import item_fields
@@ -44,6 +46,7 @@ from PyPoE.wiki.poe2.item_constants import (
     WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.numeric import OMITTED_ZERO
 from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.skills import SkillParserShared
 
@@ -139,10 +142,35 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
-        self._base_it_by_inherits: dict[str, ITFile | None] = {}
+        self._base_it_by_inherits: dict[str, ITFile] = {}
         # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
         if getattr(kwargs.get("parsed_args"), "include_gems", False):
             self._exclusions = self._exclusions.allowing(GEM_CLASSES)
+
+    def _item_columns(self, row, columns):
+        if self.page_issues is None:
+            return super()._item_columns(row, columns)
+        # The template deliberately omits zeros. Keep their source evidence
+        # separate so an absent column or an unmatched join can never clear data.
+        usable = []
+        for column in columns:
+            key = column.target
+            if key in OMITTED_ZERO or key == "spirit":
+                try:
+                    value = row[column.source]
+                except KeyError:
+                    names = row.keys()
+                    if column.source in names:
+                        raise
+                    value = None
+                if isinstance(value, bool) or not isinstance(value, int | float):
+                    if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
+                        self.page_issues.append(f"Missing client value for {key}")
+                    continue
+                if self._source_numbers.setdefault(key, value) != value:
+                    self.page_issues.append(f"Conflicting client values for {key}")
+            usable.append(column)
+        return super()._item_columns(row, tuple(usable))
 
     def _skill_gem(self, infobox: OrderedDict, base_item_type):
         gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
@@ -386,15 +414,27 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     )
 
     def _type_map_extra(self, infobox, base_item_type, waystone):
-        map_tier = self._index_for("MapTiers.dat64", "Tier").get(waystone["Tier"])
-        if map_tier:
-            infobox["map_area_level"] = map_tier.only()["Level"]
+        try:
+            number = waystone["Tier"]
+            tier = (
+                self._index_for("MapTiers.dat64", "Tier").get(number)
+                if type(number) is int
+                else None
+            )
+            level = tier.only()["Level"] if tier else None
+        except (KeyError, FileNotFoundError):
+            level = None
+        if type(level) is int and level >= 0:
+            infobox["map_area_level"] = level
+        elif self.page_issues is not None:
+            self.page_issues.append("Missing or ambiguous map area level")
         return True
 
     _type_map = poe2_component(
         "Maps.dat64",
         columns=(Column("Tier", "map_tier"),),
         extra=_type_map_extra,
+        missing="warn",
     )
 
     def _type_essence_extra(self, infobox, base_item_type, essence):
@@ -646,17 +686,30 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if inherits in cache:
             return cache[inherits]
 
-        base_ot = ITFile(parent_or_file_system=self.file_system)
+        base = ITFile(parent_or_file_system=self.file_system)
+        base.read(self.file_system.get_file(inherits + ".it"))
+        cache[inherits] = base
+        return base
+
+    def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
+        """Only the item-specific file itself is optional, not its dependencies."""
         try:
-            base_ot.read(self.file_system.get_file(inherits + ".it"))
-        except (FileNotFoundError, KeyError, OSError):
-            console(
-                f'Base .it file missing for "{inherits}"; rendering without it.',
-                msg=Msg.warning,
-            )
-            base_ot = None
-        cache[inherits] = base_ot
-        return base_ot
+            if inherited:
+                return self._load_base_it(name)
+            try:
+                raw = self.file_system.get_file(name + ".it")
+            except FileNotFoundError:
+                return None
+            definition = ITFile(parent_or_file_system=self.file_system)
+            definition.read(raw)
+            return definition
+        except MissingBundleError:
+            raise
+        except (OSError, KeyError, ParserError, UnicodeError) as exc:
+            if self.page_issues is None:
+                raise
+            self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
+            return None
 
     def _process_base_item_type(self, base_item_type, infobox):
         m_id = game_id(base_item_type)
@@ -678,16 +731,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if class_id not in IGNORE_DROP_LEVEL_CLASSES:
             infobox["drop_level"] = DROP_LEVEL_BY_ID.get(m_id, base_item_type["DropLevel"])
 
-        base_ot = self._load_base_it(base_item_type["InheritsFrom"])
-        try:
-            ot = self.it[m_id + ".it"]
-        except FileNotFoundError:
-            # Inherited item definitions need not have an item-specific file.
-            ot = base_ot
-        else:
-            # If we did find an ot for the specific item, use it and add things from the base to it.
-            if base_ot is not None:
-                ot.merge(base_ot)
+        base = self._definition(base_item_type["InheritsFrom"], inherited=True)
+        ot = self._definition(m_id, inherited=False)
+        if ot is None:
+            ot = base
+        elif base is not None:
+            ot.merge(base)
 
         if ot is not None and "enable_rarity" in ot.get("Mods", {}):
             infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
@@ -777,7 +826,12 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 self._print_item_rowid(len(items), base_item_type)
 
             base_fields = OrderedDict()
-            self._process_base_item_type(base_item_type, base_fields)
+            self.page_issues = []
+            self._source_numbers: dict[str, int | float] = {}
+            try:
+                self._process_base_item_type(base_item_type, base_fields)
+            except MissingBundleError as exc:
+                raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
 
             components = self._cls_map.get(cls_id, ())
             if getattr(self.specification, "poe2_patch", None) and cls_id in (
@@ -786,7 +840,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 "Staff",
             ):
                 components = (*components, type(self)._type_attribute)
-            self.page_issues = []
             variants = self._item_variants(base_fields, base_item_type, components, strict=gem)
             reason = ". ".join(self.page_issues)
             if reason:
@@ -818,6 +871,11 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     out_file=f"item_{label}.txt",
                     draft_name=None if page else label,
                     hold=reason,
+                    cleared=frozenset(
+                        key
+                        for key, value in self._source_numbers.items()
+                        if value == 0 and key in OMITTED_ZERO and key not in fields
+                    ),
                 )
 
                 if parsed_args.store_images:

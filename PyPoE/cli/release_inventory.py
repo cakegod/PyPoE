@@ -78,7 +78,14 @@ def _projection(topic: str, page: PageResult) -> Projection:
     if isinstance(page.text, WikiCondition) and page.text.data.get("id"):
         identity = str(page.text.data["id"])
     return Projection(
-        topic, title, text, key, identity, hold=page.hold, match_only=bool(page.draft_name)
+        topic,
+        title,
+        text,
+        key,
+        identity,
+        hold=page.hold,
+        match_only=bool(page.draft_name),
+        cleared=page.cleared,
     )
 
 
@@ -108,6 +115,7 @@ def _build_job(
             inventory.failures.append((topic, label, f"{type(exc).__name__}: {exc}"))
             return
         inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
+        inventory.failures.extend((topic, title, reason) for title, reason in pages.failures)
         for page in pages:
             try:
                 yield _projection(topic, page)

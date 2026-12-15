@@ -740,6 +740,33 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
     assert list(tmp_path.glob("*/edits.jsonl")) == [journal]
 
 
+@pytest.mark.parametrize("reason", ["empty", "held", "invalid title"])
+def test_empty_client_topic_does_not_infer_removal_or_current_state(wiki, tmp_path, reason):
+    other = Projection(
+        "items",
+        "Spare",
+        "{{Item|metadata_id=Metadata/Spare|class_id=Bow}}",
+        ItemKey("Metadata/Spare"),
+    )
+    wiki.inventory.pages["items"] = [BOW, other]
+    assert run(tmp_path, "publish", "--create") == 0
+    before = wiki.writes.copy()
+    wiki.inventory.pages["items"] = {
+        "empty": [],
+        "held": [replace(BOW, hold="Missing client data")],
+        "invalid title": [replace(BOW, title="Bad#title")],
+    }[reason]
+    assert run(tmp_path, "preview", "--patch", "1.1.0.7") == 0
+    report = reports(tmp_path)[-1]
+    assert report["client_delta"] == {"items": {"not_compared": 2}, "gems": {"same": 1}}
+    assert set(report["counts"]["items"]) == {"review"}
+    [todo] = tmp_path.glob("1.1.0.7/*/todos.jsonl")
+    assert "2 previous records not compared" in todo.read_text()
+    assert run(tmp_path, "preview", "--patch", "1.1.0.8", "--topic", "gem") == 0
+    assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}}
+    assert wiki.writes == before
+
+
 def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert run(tmp_path, "publish", "--create") == 0
     del wiki.pages["Bow"]
@@ -992,11 +1019,13 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
     target = json.loads(row)["title"]
     assert target == ("Old Spark" if topic == "gem" else "Bow")
     source = GEM if topic == "gem" else BOW
-    rows = {1: ("Old Spark", "Metadata/Spark"), 4: ("Bow", "Metadata/Bow")}
+    rows = {1: wiki.pages["Old Spark"], 4: wiki.pages["Bow"]}
     for i in range(1250):
         name = f"Unmarked {i}"
         metadata = f"Metadata/Other{i}"
-        rows[i + 100] = name, metadata
+        rows[i + 100] = Snapshot(
+            name, i + 100, i + 200, BOW.text.replace("Metadata/Bow", metadata), "now"
+        )
         wiki.inventory.pages[source.topic].append(
             replace(source, title=name, key=ItemKey(metadata))
         )
@@ -1007,34 +1036,26 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
     def recorded(method, **params):
         assert wiki.login_reader.called
         assert wiki.title_limit == 500
-        if params["action"] == "cargoquery":
-            requests.append("identities")
-            assert params["limit"] == 5000
-            return {
-                "cargoquery": [
-                    {
-                        "title": {
-                            "pid": str(pid),
-                            "metadata": metadata,
-                            "kind": "Bow",
-                            "rarity": "normal",
-                        }
-                    }
-                    for pid, (_, metadata) in rows.items()
-                ]
-            }
+        assert params["action"] != "cargoquery"
         if params["action"] == "query":
-            assert params["prop"] == "info" and params["geilimit"] == 5000
-            requests.append("index")
-            return {
-                "curtimestamp": "now",
-                "query": {
-                    "pages": [
-                        {"pageid": pid, "title": name, "lastrevid": 10}
-                        for pid, (name, _) in rows.items()
-                    ]
-                },
-            }
+            content = "pageids" in params
+            if content:
+                ids = list(map(int, params["pageids"].split("|")))
+                assert len(ids) <= wiki.title_limit
+                requests.append("content")
+            else:
+                assert params["prop"] == "info" and params["geilimit"] == 5000
+                ids = list(rows)
+                requests.append("index")
+            output = []
+            for pid in ids:
+                page = rows[pid]
+                info = {"pageid": pid, "title": page.title, "lastrevid": page.revision, "ns": 0}
+                if content:
+                    slot = {"content": page.text, "contentmodel": "wikitext"}
+                    info["revisions"] = [{"revid": page.revision, "slots": {"main": slot}}]
+                output.append(info)
+            return {"curtimestamp": "now", "query": {"pages": output}}
         return original(method, **params)
 
     flags = (*flags, "--cache-file", str(tmp_path / "pages.db"))
@@ -1058,7 +1079,8 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
         requests.clear()
         assert run(tmp_path, action, *flags, *extra) == 0
         wiki.login_reader.assert_called_once_with(BOT_USER, BOT_PASSWORD)
-        assert requests == ["identities", "index"]
+        cold = action == "preview"
+        assert requests == ["index"] + ["content"] * (3 if cold else 0)
         expected = [[target]]
         if topic == "gem":
             expected.append([asset.title for asset in GEM_ASSETS])
@@ -1067,6 +1089,45 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
         assert lookups == expected
         report = reports(tmp_path)[-1]
         assert report["direct_lookups"] == 1 and report["topics"] == [source.topic]
-        assert report["item_index"]["downloads"] == 0
+        assert report["item_index"]["downloads"] == (len(rows) if cold else 0)
         assert "unselected" not in report["counts"][source.topic]
     assert wiki.writes == [(target, DEFAULT_BUILD.value)]
+
+
+@pytest.mark.parametrize("topic", ["items", "gems"])
+def test_stale_cargo_cannot_hide_a_competing_identity_in_reviewed_batch(wiki, tmp_path, topic):
+    _, flags = reviewed_articles(tmp_path)
+    text = OLD if topic == "gems" else BOW.text
+    wiki.pages["Another"] = Snapshot("Another", 99, 123, text, "now")
+    stale = {"pid": "99", "metadata": "Metadata/Other", "kind": "Bow", "rarity": "unique"}
+    wiki._request = Mock(return_value={"cargoquery": [{"title": stale}]})
+    for action in ("preview", "publish"):
+        assert run(tmp_path, action, *flags) == 1
+        counts = reports(tmp_path)[-1]["counts"]
+        assert counts[topic]["conflict"] == 1
+        assert counts["items" if topic == "gems" else "gems"]["blocked"] == 1
+    assert not wiki.writes and not wiki.enable_edits.called
+    wiki._request.assert_not_called()
+
+
+@pytest.mark.parametrize("mismatch", ["missing", "unindexed", "content", "revision", "id", "moved"])
+def test_reviewed_direct_lookup_must_agree_with_the_index(wiki, tmp_path, monkeypatch, mismatch):
+    _, flags = reviewed_articles(tmp_path)
+    page = wiki.pages["Old Spark"]
+    if mismatch == "missing":
+        wiki.snapshots = Mock(return_value={})
+    elif mismatch == "unindexed":
+        monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *a, **k: [])
+    else:
+        changes = {
+            "content": {"text": OLD + "Note"},
+            "revision": {"revision": page.revision + 1},
+            "id": {"page_id": 4343},
+            "moved": {"title": "Moved Spark"},
+        }
+        monkeypatch.setattr(
+            wiki_snapshot, "import_wiki", lambda *a, **k: [replace(page, **changes[mismatch])]
+        )
+    assert run(tmp_path, "publish", *flags) == 1
+    assert not wiki.writes and not wiki.enable_edits.called
+    assert not reports(tmp_path)[-1]["completed"]

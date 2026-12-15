@@ -10,6 +10,7 @@ import mwparserfromhell
 import pytest
 from PIL import Image
 
+from PyPoE.cli import gem_cache
 from PyPoE.cli.commands import gem_audit, gem_package
 from PyPoE.cli.contract import bulk_export, gem_export
 from PyPoE.game.constants.poe2 import GEM_STYLES
@@ -138,7 +139,7 @@ def _add_prism_variants(
     return hot, cold, pulse, xp
 
 
-def _add_progression(rr, hot, cold, pulse, xp):
+def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels):
     # Each source deliberately has a different order. Level 5 has stats but no timing.
     rr.add(
         "ItemExperiencePerLevel.dat64",
@@ -171,9 +172,9 @@ def _add_progression(rr, hot, cold, pulse, xp):
                 "AdditionalStatsValues": [],
             }
             for effect, levels in (
-                (hot, [(2, 12), (5, 60), (1, 9), (3, 16)]),
+                (hot, hot_levels),
                 (cold, [(3, 55), (1, 21), (2, 34)]),
-                (pulse, [(3, 4), (2, 2)]),
+                (pulse, pulse_levels),
             )
             for level, power in levels
         ),
@@ -221,9 +222,13 @@ def build_prism_client(tmp_path, monkeypatch, dat_tables):
     for command in (gem_package, gem_audit):
         monkeypatch.setattr(command, "pinned_index_sha256", lambda *_: "a" * 64)
 
-    def build(**styles):
+    def build(
+        *, hot_levels=((2, 12), (5, 60), (1, 9), (3, 16)), pulse_levels=((3, 4), (2, 2)), **styles
+    ):
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
-        _add_progression(rr, *_add_prism_variants(rr, **styles))
+        _add_progression(
+            rr, *_add_prism_variants(rr, **styles), hot_levels=hot_levels, pulse_levels=pulse_levels
+        )
         monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
         return client
 
@@ -273,6 +278,52 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client
     drafts[0].write_text("Editor changes", encoding="utf-8")
     assert exporter_cli(*request.argv).returncode
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
+
+
+def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
+    exporter_cli, build_prism_client, tmp_path
+):
+    def export(label, levels):
+        client = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=levels)
+        out = tmp_path / label
+        result = exporter_cli(
+            "gem",
+            "export",
+            "--all",
+            "--quiet",
+            "--data-dir",
+            client,
+            "--patch",
+            DEFAULT_BUILD.value,
+            "--output-dir",
+            out,
+        )
+        assert result.returncode == 0, result.stderr
+        records = json.loads((out / "gems.json").read_bytes())["records"]
+        by_id = {row["variant"]: row for row in records}
+        assert by_id["PrismCold"]["status"] == "checked"
+        hot = by_id["PrismHot"]
+        drafts = list(out.glob("*review*.wiki"))
+        assert len(drafts) == int(label == "missing")
+        assert ("Review " in result.stderr) == bool(drafts)
+        if drafts:
+            assert list(_pages(drafts[0].read_text(encoding="utf-8"))) == ["PrismHot"]
+        return hot
+
+    complete = export("zero", [(3, 0), (2, 30)])
+    partial = export("missing", [(2, 30)])
+    assert complete["status"] == "checked"
+    assert partial["status"] == "review"
+    assert partial["fields"] == complete["fields"]
+    assert "pulse power (30-0)" in partial["fields"]["skill_section2_text"]
+    assert partial["findings"] == [
+        {
+            "severity": "review",
+            "check": "missing_secondary_levels",
+            "owner": "PulseStats",
+            "levels": [3],
+        }
+    ]
 
 
 @pytest.mark.parametrize(
@@ -353,6 +404,35 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
     assert wrong.returncode == 1 and not wrong.stdout and "PrismHot" in wrong.stderr
 
 
+def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
+    exporter_cli, build_prism_client, monkeypatch
+):
+    root = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=[(2, 30)])
+    for command in (gem_package, gem_audit):
+        monkeypatch.setattr(command, "gem_source", lambda _: (root, DEFAULT_BUILD))
+    monkeypatch.setattr(gem_cache, "fingerprint", lambda *_: "build")
+
+    def cached(name, effect=None):
+        return gem_cache.read(root, "build", gem_cache.query_key(name, effect))
+
+    audit = exporter_cli("gem", "check", "--quiet")
+    assert audit.returncode == 0, audit.stderr
+    assert cached("Prism") is None and cached(BASE_ID) is None
+    for query in (("Prism",), ("--id", BASE_ID, "--effect", "HotPrismPlayer")):
+        for _ in range(2):
+            output = exporter_cli("gem", "export", "--quiet", *query)
+            assert output.returncode == 0, output.stderr
+            assert output.stderr.startswith("Review Prism (PrismHot)")
+            assert "Missing secondary levels (PulseStats): 3" in output.stderr
+            assert "PrismCold" not in output.stderr and "Review " not in output.stdout
+            assert "pulse power (30-0)" in _pages(output.stdout)["PrismHot"]["skill_section2_text"]
+    assert cached("Prism") is None and cached(BASE_ID, "HotPrismPlayer") is None
+    clean = exporter_cli("gem", "export", "--quiet", "Cold Prism")
+    assert clean.returncode == 0 and not clean.stderr
+    assert list(_pages(clean.stdout)) == ["PrismCold"]
+    assert cached("Cold Prism") == clean.stdout.rstrip()
+
+
 @pytest.mark.parametrize("effect", ["", " \t"])
 @pytest.mark.parametrize("action", ["export", "package"])
 def test_empty_effect_does_not_expand_to_every_variant(
@@ -397,6 +477,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         "gem",
         "package",
         "Prism",
+        "--quiet",
         "--data-dir",
         client,
         "--patch",
@@ -405,6 +486,9 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         out,
     )
     assert result.returncode == 0, result.stderr
+    assert "Review Prism (PrismHot)" in result.stderr
+    assert "Unprojected primary levels: 5" in result.stderr and "PrismCold" not in result.stderr
+    assert not result.stdout
     variants = json.loads((out / "manifest.json").read_bytes())["variants"]
     icons = {
         row["infobox"]: [(art["effect"], art["game_path"]) for art in row["images"]]
@@ -543,6 +627,13 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
             "rows": [{"level": 2, "expected": [11, 7], "actual": "9,2"}],
         },
     ]
+    args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "--quiet")
+    rejected = exporter_cli(*args, "Prism", "--effect", "HotPrismPlayer")
+    assert rejected.returncode == 1 and not rejected.stdout
+    assert "Wrong progression value" in rejected.stderr and "PrismHot" in rejected.stderr
+    accepted = exporter_cli(*args, "Prism", "--effect", "ColdPrismPlayer")
+    assert accepted.returncode == 0 and list(_pages(accepted.stdout)) == ["PrismCold"]
+    assert not accepted.stderr
 
 
 def test_gem_inspect_pipe_preserves_the_hashed_source(tmp_path, ascii_pipe_cli, monkeypatch):

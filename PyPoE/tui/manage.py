@@ -33,12 +33,14 @@ class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
+        ("f1", "help", "Help"),
         ("space", "toggle_card_preference", "Toggle"),
     ]
     AUTO_FOCUS = "#actions"
     DEFAULT_CSS = """
     Manage #summary { height: auto; max-height: 5; }
-    Manage.compact #summary { max-height: 4; }
+    Manage.compact #summary { max-height: 2; }
+    Manage.compact #status { max-height: 2; }
     Manage.confirming #summary { height: 1fr; max-height: 100%; }
     Manage #summary:focus { border-left: solid $accent; }
     Manage #status.working { max-height: 5; }
@@ -85,7 +87,14 @@ class Manage(ModalScreen[None]):
         self.original_theme = self.session.theme
         self.original_icons = self.session.icons
         self.original_cards = self.session.load_cards
-        self.refresh_menu(self.session.warning, "warning")
+        warning = self.session.warning
+        if warning.startswith("No game data found."):
+            warning = ""  # The folder action is already the first option.
+        self.refresh_menu(warning, "warning")
+
+    def action_help(self) -> None:
+        if self.mode not in {"busy", "download"}:
+            self.app.action_context_help()
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.remove_class("confirming")
@@ -139,7 +148,7 @@ class Manage(ModalScreen[None]):
                 Option(navigation_label("back", "Cancel" if dirty else "Back"), id="cancel")
             )
             self.keys.update(
-                "↑↓ Move  Enter Choose  Esc Cancel" if dirty else "↑↓ Move  Enter Choose  Esc Back"
+                "↑↓ Move  Enter Choose  F1 Help  " + ("Esc Cancel" if dirty else "Esc Back")
             )
         else:
             try:
@@ -223,7 +232,7 @@ class Manage(ModalScreen[None]):
             row = self.actions.highlighted_option
             hint = "Space Toggle" if row and row.id == "cards" else "Enter Choose"
             back = "Cancel" if any(o.id == "save" for o in self.actions.options) else "Back"
-            self.keys.update(f"↑↓ Move  {hint}  Esc {back}")
+            self.keys.update(f"↑↓ Move  {hint}  F1 Help  Esc {back}")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (

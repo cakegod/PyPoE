@@ -7,11 +7,13 @@ from dataclasses import dataclass
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
-from PyPoE.wiki.poe2.numeric import validate_item
-from PyPoE.wiki.poe2.publishing.article_review import item_identity, merge_gem
+from PyPoE.wiki.poe2.numeric import validate_item, validate_range
+from PyPoE.wiki.poe2.publishing.article_review import (
+    item_identity,
+    merge_gem,
+    require_editable_article,
+)
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
-
-HISTORICAL = re.compile(r"\{\{\s*(?:Template:)?(?:Historical content|Unreleased)\s*[|}]", re.I)
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,10 +142,7 @@ class Projection:
             raise ValueError("Unexpected target namespace or content model")
         if self.topic == "uniques":
             raise ValueError("Reference snapshot has no verified client build")
-        if re.search(r"\{\{\s*(?:template:)?(?:nobots|bots)\s*[|}]", base.text, re.I):
-            raise ValueError("Article has bot restrictions")
-        if HISTORICAL.search(base.text):
-            raise ValueError("Article is marked as historical or unreleased")
+        require_editable_article(base.text)
         source = ArticleTemplate.read(self.text, family.template)
         after = source.fields
         if str(source.template) != self.text.strip():
@@ -164,6 +163,8 @@ class Projection:
                 raise ValueError("Generated ascendancy identity mismatch")
         elif not after.get("id") or (self.internal_name and after["id"] != self.internal_name):
             raise ValueError(f"Generated {family.template} game ID mismatch")
+        if self.topic == "passives":
+            validate_range(after, "random_stats")
         if self.topic == "gems" and not base.missing:
             return merge_gem(base.text, self.text)
         if base.missing:
@@ -191,6 +192,14 @@ class Projection:
                 raise ValueError("Ascendancy identity mismatch")
         elif before.get("id") != after["id"]:
             raise ValueError(f"{family.template} game ID mismatch")
+        if self.topic == "passives":
+            validate_range(before, "random_stats")
+            if "random_stats_min" in before and "random_stats_min" not in after:
+                raise ValueError("No replacement for the existing random_stats range")
+        if self.topic == "areas":
+            for key in ("area_level", "tags", "loading_screen"):
+                if before.get(key) and not after.get(key):
+                    raise ValueError(f"No client evidence for {key}. Review the existing value.")
         if (
             self.topic in {"mods", "passives"}
             and before.get("stat_text")

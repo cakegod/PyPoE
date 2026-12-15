@@ -1,5 +1,7 @@
 """The base .it file is read once per run, not once per item."""
 
+import pytest
+
 from PyPoE.wiki.poe2 import items
 
 
@@ -60,7 +62,7 @@ def test_base_it_reads_different_inherits(tmp_path, monkeypatch):
     assert file_system.calls == ["One.it", "Two.it"]
 
 
-def test_missing_base_it_is_cached(monkeypatch):
+def test_missing_base_it_can_be_retried(tmp_path, monkeypatch):
     monkeypatch.setattr(items, "ITFile", _FakeIT)
     _FakeIT.reads = []
     file_system = _FileSystem()
@@ -68,6 +70,9 @@ def test_missing_base_it_is_cached(monkeypatch):
     parser._base_it_by_inherits = {}
     monkeypatch.setattr(parser, "file_system", file_system, raising=False)
 
-    assert parser._load_base_it("Missing") is None
-    assert parser._load_base_it("Missing") is None
-    assert file_system.calls == ["Missing.it"]
+    with pytest.raises(FileNotFoundError):
+        parser._load_base_it("Missing")
+    file_system.path = tmp_path / "available.it"
+    assert parser._load_base_it("Missing") is parser._load_base_it("Missing")
+    assert file_system.calls == ["Missing.it", "Missing.it"]
+    assert _FakeIT.reads == [str(file_system.path)]

@@ -71,7 +71,12 @@ class ItemTables:
         def apply(parser, fields, item, linked=None):
             origin = linked if linked is not None else item
             lookup = origin[source] if source else origin.rowid
-            matches = parser._index_for(table, index).get(lookup)
+            try:
+                matches = parser._index_for(table, index).get(lookup)
+            except (FileNotFoundError, KeyError):
+                if not self.single or missing != "warn":
+                    raise
+                matches = None
             if not matches:
                 if missing != "ignore":
                     if (issues := getattr(parser, "page_issues", None)) is not None:
@@ -86,7 +91,7 @@ class ItemTables:
                 matches = matches[0]
             # PoE 1 callbacks may need the complete group of related records.
             row = matches if isinstance(matches, (DatRecord, IndexResult)) else matches[0]
-            fields.update(project(row, columns))
+            fields.update(parser._item_columns(row, columns))
             if extra:
                 extra(parser, fields, item, matches)
             return True
@@ -115,6 +120,9 @@ class ItemBuilder(ItemSelection[_Result]):
     file_system: FileSystem
     specification: Specification
     _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
+
+    def _item_columns(self, row, columns: ColumnMap) -> dict[str, object]:
+        return project(row, columns)
 
     @cached_property
     def english_reader(self) -> RelationalReader:

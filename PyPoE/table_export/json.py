@@ -82,6 +82,38 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
     write("\n        ]" if rows and encoder.indent else "]")
 
 
+def preview_table(table: LoadedTable, *, limit: int) -> str:
+    """Return one bounded, compact table, marking a prefix with its full row count."""
+    reader = table.reader
+    rows = reader.table_data
+    encode = JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
+    document: dict[str, object] = {
+        "filename": table.request.key,
+        "header": _header(reader.specification.fields, False),
+        "data": [],
+    }
+    remaining = limit - len(encode([document]).encode())
+    # Reserve room for the marker only if the complete document won't fit.
+    reserve = len(f',"preview_total":{len(rows)}')
+    sampled = 0
+    for i, row in enumerate(rows):
+        remaining -= len(encode(row).encode()) + (i > 0)
+        if remaining < 0:
+            break
+        if remaining >= reserve:
+            sampled = i + 1
+    if remaining < 0:
+        if not sampled:
+            raise DatExportError(
+                "Table header or first row exceeds preview limit. No partial rows shown."
+            )
+        document["preview_total"] = len(rows)
+        document["data"] = rows[:sampled]
+    else:
+        document["data"] = rows
+    return encode([document])
+
+
 def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptions) -> int:
     line = "" if options.compact else "\n    "
     indent = "" if options.compact else "\n        "

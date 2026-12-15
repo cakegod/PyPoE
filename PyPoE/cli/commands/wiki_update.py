@@ -20,6 +20,7 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
+from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.article_review import (
     editable_field,
@@ -50,7 +51,10 @@ def _projection(
     item_id = item_identity(existing)
     args.id = [item_id]
     matches = []
-    for page in builder.build(source, args):
+    pages = builder.build(source, args)
+    if isinstance(pages, ExporterResult) and (issues := pages.failures or pages.skipped):
+        raise ValueError(f"{base.title}: incomplete Item export for {item_id}: {issues[0][1]}")
+    for page in pages:
         if isinstance(page.text, ItemWikiCondition):
             record = page.text.data
             if (
@@ -58,6 +62,8 @@ def _projection(
                 and record.get("class_id") == existing.get("class_id")
                 and record.get("skill_id") == existing.get("skill_id")
             ):
+                if page.hold:
+                    raise ValueError(f"{base.title}: {page.hold}")
                 matches.append(record)
     if len(matches) != 1:
         raise ValueError(
@@ -188,13 +194,16 @@ def _credentials(interactive: bool) -> tuple[str, str]:
     return user, password
 
 
-def _apply(api: WikiAPI, plan: Plan, interactive: bool) -> None:
+def _apply(plan: Plan, interactive: bool) -> None:
+    plan.require_current()
+    if not plan.edits:
+        print("No changes to publish.")
+        return
+    api = WikiAPI()
     pending = []
     for edit in plan.edits:
         base = api.snapshot(edit.title)
         proposed = edit.check(base)
-        if proposed is not None:
-            require_guided_item(article_fields(base.text))
         if proposed is None:
             print(f"Already up to date: {base.title} (revision {base.revision})")
         else:
@@ -217,11 +226,7 @@ def _apply(api: WikiAPI, plan: Plan, interactive: bool) -> None:
 def update(args: argparse.Namespace) -> int:
     if args.plan is not None:
         interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
-        plan = Plan.read(args.plan.expanduser())
-        if not plan.edits:
-            print("No changes to publish.")
-            return 0
-        _apply(WikiAPI(), plan, interactive)
+        _apply(Plan.read(args.plan.expanduser()), interactive)
         return 0
 
     if args.output is not None:
@@ -243,7 +248,7 @@ def update(args: argparse.Namespace) -> int:
     for base in snapshots:
         try:
             existing = article_fields(base.text)
-            require_guided_item(existing)
+            require_guided_item(existing, base.text)
             item_identity(existing)
         except ValueError as exc:
             raise ValueError(f"{base.title}: {exc}. Use the wiki editor for this article.") from exc

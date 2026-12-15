@@ -4,6 +4,7 @@ import os
 import posixpath
 import re
 import traceback
+from dataclasses import dataclass, field
 from functools import cached_property
 
 from PyPoE.game.formats.translations import (
@@ -181,6 +182,20 @@ class WikiCondition(parser.WikiCondition):
     INDENT = 0
 
 
+@dataclass(slots=True)
+class SectionEvidence:
+    """Keep translated text and source gaps separate from the draft."""
+
+    text: dict[str, str] = field(default_factory=dict)
+    missing: dict[str, set[int]] = field(default_factory=dict)
+
+    def check(self, owner, rows, expected):
+        # A constant-only set need not have per-level rows. Once it scales,
+        # a missing row is not evidence that the stat really fell to zero.
+        if rows and not hidden_stat_set(owner) and (gaps := set(expected) - rows.keys()):
+            self.missing.setdefault(game_id(owner), set()).update(gaps)
+
+
 class SkillParserShared(parser.BaseParser):
     _GEPL_COPY = POE2_FIELDS.effect_fields
     _GESSPL_COPY = POE2_FIELDS.stat_fields
@@ -210,6 +225,7 @@ class SkillParserShared(parser.BaseParser):
         msg_name=None,
         skill_gem=None,
         gem_effect=None,
+        evidence=None,
     ):
         def warn(message: str) -> None:
             diagnostics = getattr(parsed_args, "skill_diagnostics", None)
@@ -434,6 +450,8 @@ class SkillParserShared(parser.BaseParser):
         primary_text = parser.process_keywords(body)
         meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
         section_sources = getattr(parsed_args, "section_sources", None)
+        if section_sources is not None and gem_item:
+            evidence = section_sources[game_id(gem_effect)] = SectionEvidence()
         sections = self._stat_sections(
             gra_eff,
             gem_effect,
@@ -444,11 +462,7 @@ class SkillParserShared(parser.BaseParser):
             commands=commands,
             gem_title=(gem_effect["Name"] or msg_name) if gem_item else "",
             translation_path=act_skill["StatDescription"] if act_skill else None,
-            source_text=(
-                section_sources.setdefault(game_id(gem_effect), {})
-                if section_sources is not None and gem_item
-                else None
-            ),
+            evidence=evidence,
         )
         if gem_item:
             for i, (label, text, is_support) in enumerate(sections, 1):
@@ -475,13 +489,13 @@ class SkillParserShared(parser.BaseParser):
             if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
                 infobox[prefix + "level_requirement"] = requirement["Level"]
 
-                for attr, field in (
+                for attr, requirement_field in (
                     ("Str", "strength_requirement"),
                     ("Dex", "dexterity_requirement"),
                     ("Int", "intelligence_requirement"),
                 ):
                     if skill_gem[attr]:
-                        infobox[prefix + field] = gem_stat_requirement(
+                        infobox[prefix + requirement_field] = gem_stat_requirement(
                             requirement["Level"], skill_gem[attr]
                         )
 
@@ -628,7 +642,7 @@ class SkillParserShared(parser.BaseParser):
         commands=None,
         gem_title="",
         translation_path=None,
-        source_text=None,
+        evidence=None,
     ):
         additional_effects = gem_effect["AdditionalGrantedEffects"] if gem_effect else ()
         cleric_skill = gem_title and game_id(effect) == "SummonSkeletalClericsPlayer"
@@ -656,12 +670,15 @@ class SkillParserShared(parser.BaseParser):
             return text
 
         index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
+        source_text = evidence.text if evidence is not None else None
         gem_levels = [row["GemLevel"] for row in levels]
         if not gem_levels:
             return [("", primary_text, False)] if primary_text else []
 
         def local_rows(stat_set, axis=gem_levels):
             rows = level_axis(index.get(stat_set, ()), "GemLevel")
+            if evidence is not None:
+                evidence.check(stat_set, rows, axis)
             return [rows.get(level) for level in axis]
 
         def inherited_rows(stat_set, rows):
@@ -784,7 +801,12 @@ class SkillParserShared(parser.BaseParser):
             # A support itself has one level, but its triggered active skill
             # may scale with the supported gem. Never extend fixed skills.
             if active and not granted["IsSupport"] and effect["IsSupport"]:
-                own = legacy_level_keys(level_axis(index.get(parent, ()), "GemLevel"))
+                available = level_axis(index.get(parent, ()), "GemLevel")
+                own = legacy_level_keys(available)
+                if evidence is not None and own:
+                    # Check before a missing key truncates the copied progression.
+                    last = max(key for key in available if 1 <= key <= 20)
+                    evidence.check(parent, available, range(1, last + 1))
                 if len(own) > 1:
                     axis = own[:20]
             parent_rows = local_rows(parent, axis)
@@ -814,7 +836,7 @@ class SkillParserShared(parser.BaseParser):
                 local_tf = self._section_translation(path, index_number, tf)
                 if result := section(
                     stat_set,
-                    local_rows(stat_set, axis),
+                    parent_rows if stat_set == parent else local_rows(stat_set, axis),
                     base,
                     local_tf,
                     default_label,

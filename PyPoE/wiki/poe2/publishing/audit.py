@@ -13,7 +13,8 @@ from urllib.parse import quote
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES
-from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES, HISTORICAL
+from PyPoE.wiki.poe2.publishing.article_review import HISTORICAL
+from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, sign_in_reader
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES, import_wiki, read_snapshot
 

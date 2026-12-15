@@ -6,6 +6,7 @@ import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
+from PyPoE.cli.release_inventory import _projection
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
@@ -73,7 +74,11 @@ def item_context(tmp_path, dat_tables):
         context.rr = dat_tables(context.specification)
         context.rr["BaseItemTypes.dat64"] = Table(items)
         context.rr.add("ItemInherentSkills.dat64")
-        context.it = {item["Id"] + ".it": {} for item in items}
+        base = tmp_path / "Metadata/Items/Test/Base.it"
+        base.parent.mkdir(parents=True, exist_ok=True)
+        base.write_text(
+            'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+        )
         context.quantifiers = {}
         return context
 
@@ -231,7 +236,6 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
         Id="Metadata/Items/Gems/SkillGemUncut2",
         ItemClass={"Id": "UncutSkillGemStackable"},
     )
-    item_data.it[base["Id"] + ".it"] = {}
     item_data.rr["ClientStrings.dat64"] = Table(
         Id={
             "ItemDescriptionUncutSkillGem": {"Text": "Choose a skill."},
@@ -287,7 +291,6 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     for i, item in enumerate(items):
         item.rowid = i
         item["Id"] = "Metadata/Items/Rings/FourRing13" + "abc"[i]
-        item_data.it[item["Id"] + ".it"] = {}
     options = ["--data-dir", str(tmp_path), "--quiet"]
     assert main_cli(["item", "find", *options]) == 0
     names = ["Two-Stone Ring (Fire and Cold)", "Two-Stone Ring (Fire and Lightning)"]
@@ -623,3 +626,133 @@ def test_belt_adds_charm_slots_once_without_mutating_the_client_row(item_context
         assert fields["implicit2"] == "LocalBeltImplicitResistance"
         assert "implicit3" not in fields
     assert belt["Implicit_Mods"] == [{"Id": "LocalBeltImplicitResistance"}]
+
+
+@pytest.mark.parametrize("broken", ["missing", "malformed", "nested"])
+def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, broken):
+    item = item_row("Relic", "Relic", "Relic")
+    context = item_context(item)
+    source, args = release_jobs()[0].open(context, exclude_gems=True)
+    base = tmp_path / "Metadata/Items/Test/Base.it"
+    data = base.read_bytes()
+    child = base.with_name("Relic.it")
+    if broken == "missing":
+        base.unlink()
+        child.write_bytes(data.replace("test".encode("utf-16le"), "child".encode("utf-16le")))
+    elif broken == "malformed":
+        base.write_text("invalid", encoding="utf-16")
+    else:
+        child.write_text('version 1\nextends "Missing"\n', encoding="utf-16")
+    [page] = source.export(args, [item])
+    assert "Incomplete item definition" in page.hold and ".it" in page.hold
+    if broken == "missing":
+        assert "|tags = child" in page.render()
+        child.unlink()
+    if broken == "nested":
+        assert "|tags = test" in page.render()
+        child.unlink()
+    else:
+        base.write_bytes(data)
+    [retried] = source.export(args, [item])
+    assert not retried.hold and "|tags = test" in retried.render()
+
+
+def _item_projections(context):
+    source, args = release_jobs()[0].open(context, exclude_gems=True)
+    return [_projection("items", page) for page in source.by_rowid(args)]
+
+
+def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_context):
+    items = [item_row(name, name, "Shield", rowid=i) for i, name in enumerate(("First", "Second"))]
+    context = item_context(*items)
+    context.rr.add(
+        "AttributeRequirements.dat64",
+        {"BaseItemType": 0, "ReqStr": 11, "ReqInt": 0, "ReqDex": 0},
+        {"BaseItemType": 1, "ReqStr": 0, "ReqInt": 18, "ReqDex": -1},
+    )
+    context.rr.add(
+        "ArmourTypes.dat64",
+        *(
+            {
+                "BaseItemType": i,
+                "Armour": i,
+                "Evasion": 7,
+                "EnergyShield": 5,
+                "IncreasedMovementSpeed": 0,
+            }
+            for i in (0, 1)
+        ),
+    )
+    context.rr.add("ShieldTypes.dat64", *({"BaseItemType": i, "Block": 0} for i in (0, 1)))
+    first, second = _item_projections(context)
+    assert first.cleared == {
+        "armour_min",
+        "armour_max",
+        "required_intelligence",
+        "required_dexterity",
+        "movement_speed",
+    }
+    assert second.cleared == {"required_strength", "movement_speed"}
+    assert "|block = 0" in first.text and "|block = 0" in second.text
+
+    def stale(source, fields):
+        return Snapshot(
+            source.title, 1, 2, source.text.replace("}}", fields + "}}") + "\nEditor text", "now"
+        )
+
+    before = stale(first, "|armour_min = 11\n|armour_max = 11\n|required_dexterity = 12\n")
+    result = first.merge(before)
+    assert (
+        "armour_" not in result and "required_dexterity" not in result and "Editor text" in result
+    )
+    with pytest.raises(ValueError, match="required_dexterity"):
+        second.merge(stale(second, "|required_dexterity = 12\n"))
+
+
+@pytest.mark.parametrize("level", [None, 0, 47, "missing"])
+def test_waystone_needs_its_own_map_level_for_release(item_context, level):
+    context = item_context(item_row("Waystone", "Waystone", "Map"))
+    context.rr.add("Maps.dat64", {"BaseItemType": 0, "Tier": 1})
+    context.rr.add("MapTiers.dat64", {"Tier": 2 if level == "missing" else 1, "Level": level})
+    [source] = _item_projections(context)
+    if level in (None, "missing"):
+        assert "map area level" in source.hold
+        with pytest.raises(ValueError, match="map area level"):
+            source.merge(Snapshot(source.title, 0, 0, "", "now"))
+    else:
+        assert not source.hold and article_fields(source.text)["map_area_level"] == str(level)
+
+
+@pytest.mark.parametrize("spirit", [None, 0, 15, "missing"])
+def test_missing_spirit_does_not_make_an_approvable_draft(item_data, spirit):
+    if spirit == "missing":
+        del item_data.rr["ItemSpirit.dat64"]
+    else:
+        item_data.rr.add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": spirit})
+    [source] = _item_projections(item_data)
+    if spirit in (None, "missing"):
+        assert "spirit" in source.hold.lower()
+    else:
+        assert not source.hold and article_fields(source.text)["spirit"] == str(spirit)
+
+
+@pytest.mark.parametrize(("tier", "abyss"), [(0, 0), (12, 12), (0, 15), (10, 0), (11, 12)])
+def test_crafting_level_sources_must_agree_including_zero(item_context, tier, abyss):
+    context = item_context(item_row("Currency", "Coin", "StackableCurrency"), patch="1.0.0.2.8")
+    for name in ("BlightCraftingItems", "Essences"):
+        context.rr.add(name + ".dat64")
+    context.rr.add(
+        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 0}
+    )
+    context.rr.add("TieredCurrency.dat64", {"BaseItemType": 0, "MinimumModLevel": tier})
+    context.rr.add(
+        "AbyssBenchTicketTypes.dat64",
+        {"BaseItemType": 0, "MinimumModLevel": abyss, "MaximumItemLevel": 0},
+    )
+    [source] = _item_projections(context)
+    if tier != abyss:
+        assert "Conflicting client values for crafting_mod_level_min" in source.hold
+    else:
+        assert not source.hold
+        assert {"crafting_item_level_max", "stack_size_currency_tab"} <= source.cleared
+        assert ("crafting_mod_level_min" in source.cleared) == (tier == 0)

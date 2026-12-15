@@ -104,8 +104,11 @@ class AuditCache:
         self.exports: dict[str, str] = {}
         self.aliases: Counter[str] = Counter()
 
-    def collect(self, metadata: str, name: str, aliases: set[str], text: str) -> None:
+    def collect(self, metadata: str, name: str, aliases: set[str], text: str | None) -> None:
+        # A held draft still makes another base's matching alias ambiguous.
         self.aliases.update(query_key(alias) for alias in aliases)
+        if text is None:
+            return
         for key in (metadata, name, gem_name(name)):
             self.exports[query_key(key)] = text
 

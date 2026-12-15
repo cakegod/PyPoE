@@ -73,7 +73,7 @@ the setting. Press **Enter** again to change it.
 
 If a task and a resource share a name, choose **Search resources** at the
 end of the list. Without a local PoE 2 build this searches bundled uniques
-and table schemas. **Tab** switches sections.
+and table schemas. Resize to at least 34 columns by 10 rows to interact.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
 **Help → CLI reference** shows commands without running them.
 
@@ -117,8 +117,10 @@ in this session. In details, **Enter** opens Actions. Choose **Technical details
   and remove that file to force a fresh preview. Exports never use it.
 - Tables search bundled schema names, not a list of installed tables.
   **←→** in details changes rows; **Ctrl+←→** jumps to the first or last
-  row. The second launch example opens Tables directly with an explicit
-  directory, game and language instead of discovering a source.
+  preview row. Large tables show the sample size and the total row count.
+  Use **Retry preview** after restoring missing data, without losing the
+  filter or selection. The second launch example opens Tables directly with
+  an explicit directory, game and language instead of discovering a source.
 
 **Game data.** PyPoE uses `PYPOE2_DATA_DIR`, a saved terminal folder,
 or the CLI's configured folder and local cache discovery. If the default
@@ -152,12 +154,12 @@ font, switch **Settings → Icons** to **Unicode** and choose **Save changes**.
 Both sets use the same fixed columns. Text labels and the focus bar remain
 visible without color. **Appearance** switches to higher contrast.
 
-**Save new.** Choose **Save as…** from the actions for a draft or complete, nonempty table preview,
-enter a new local file name (`.json` for tables) and press **Enter** to review.
+**Save new.** Choose **Save as…** for a draft or complete, nonempty table
+preview, or **Save full table…** for a sample. Enter a new local file name (`.json` for tables) and press **Enter** to review.
 Select **Create file** to create the file and missing folders without overwriting
 existing files. PyPoE exports again, so changes since preview are included.
-Table exports contain all rows. For tables or formatted rows over 64 KiB,
-use the command under **Technical details**. Neither **Esc** nor **Ctrl+Q** interrupts a
+Table exports contain all rows, never just the preview. If the header or a
+single formatted row exceeds 64 KiB, use the command under **Technical details**. Neither **Esc** nor **Ctrl+Q** interrupts a
 confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic

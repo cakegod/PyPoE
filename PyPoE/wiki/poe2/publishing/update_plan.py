@@ -11,6 +11,10 @@ from PyPoE.wiki.poe2.publishing.article_review import item_identity, review_arti
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
 from PyPoE.wiki.wikitext import content_digest
 
+# Earlier plans did not check export holds. The saved fields alone cannot prove
+# that the client data was complete at preview time.
+PLAN_VERSION = 2
+
 
 @dataclass(frozen=True, slots=True)
 class Edit:
@@ -60,10 +64,15 @@ class Edit:
 class Plan:
     patch: PatchVersion
     edits: tuple[Edit, ...]
+    version: int = PLAN_VERSION
+
+    def require_current(self) -> None:
+        if self.version != PLAN_VERSION:
+            raise ValueError("This plan needs a fresh preview. Run 'pypoe wiki preview' again.")
 
     def write(self, path: Path) -> None:
         payload = {
-            "version": 1,
+            "version": self.version,
             "wiki": API_URL,
             "patch": self.patch.value,
             "edits": [asdict(edit) for edit in self.edits],
@@ -86,7 +95,7 @@ class Plan:
         if (
             not isinstance(data, dict)
             or type(data.get("version")) is not int
-            or data["version"] != 1
+            or data["version"] not in (1, PLAN_VERSION)
             or data.get("wiki") != API_URL
             or not isinstance(data.get("patch"), str)
             or not isinstance(data.get("edits"), list)
@@ -125,4 +134,4 @@ class Plan:
                 )
             page_ids.add(edit.page_id)
             edits.append(edit)
-        return cls(PatchVersion(data["patch"]), tuple(edits))
+        return cls(PatchVersion(data["patch"]), tuple(edits), data["version"])

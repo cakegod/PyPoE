@@ -35,6 +35,8 @@ def validate_range(fields: Mapping[str, str], stem: str, *, fixed: bool = False)
         return
     if low not in fields or high not in fields:
         raise ValueError(f"Incomplete {stem} range")
+    if stem == "random_stats" and not all(re.fullmatch(r"[0-9]+", fields[k]) for k in (low, high)):
+        raise ValueError("Review nonstandard random_stats counts")
     minimum, maximum = _number(low, fields[low]), _number(high, fields[high])
     if minimum > maximum or (fixed and minimum != maximum):
         raise ValueError(f"Review {stem} range before replacing it")

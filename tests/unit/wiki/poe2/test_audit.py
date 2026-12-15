@@ -285,3 +285,92 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatc
     assert not api.enable_edits.called and not api.login.called
     assert api.listings.call_args.kwargs["qplimit"] == 5000
     assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == 500
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "warnings",
+        "no pages",
+        "empty index",
+        "missing ID",
+        "bool ID",
+        "duplicate ID",
+        "duplicate title",
+        "stuck",
+        "bad token",
+        "extra page",
+        "missing content",
+        "stale revision",
+        "different text",
+    ],
+)
+def test_incomplete_or_contradictory_item_index_stops_the_import(tmp_path, monkeypatch, problem):
+    api = WikiAPI()
+    row = {"pageid": 1, "ns": 0, "title": "One", "lastrevid": 7}
+    slot = {"contentmodel": "wikitext", "content": "{{Item}}"}
+    page = row | {"revisions": [{"revid": 7, "slots": {"main": slot}}]}
+
+    def response(*rows):
+        return {"query": {"pages": list(rows)}, "curtimestamp": "now"}
+
+    invalid = {
+        "warnings": [response(row) | {"warnings": {"truncated": True}}],
+        "no pages": [{"query": {}, "curtimestamp": "now"}],
+        "empty index": [response()],
+        "missing ID": [response({"title": "One"})],
+        "bool ID": [response(row | {"pageid": True})],
+        "duplicate ID": [response(row, row | {"title": "Other"})],
+        "duplicate title": [response(row, row | {"pageid": 2})],
+        "stuck": [response() | {"continue": {"geicontinue": "a"}}] * 2,
+        "bad token": [response(row) | {"continue": {}}],
+        "extra page": [response(row), response(page, page | {"pageid": 2})],
+        "missing content": [response(row), response(row)],
+        "stale revision": [
+            response(row),
+            response(page | {"lastrevid": 8, "revisions": [{"revid": 8, "slots": {"main": slot}}]}),
+        ],
+        "different text": [
+            response(row),
+            response(page) | {"continue": {"rvcontinue": "next"}},
+            response(
+                page | {"revisions": [{"revid": 7, "slots": {"main": slot | {"content": "other"}}}]}
+            ),
+        ],
+    }
+    request = Mock(side_effect=invalid[problem] + [response(page)])
+    monkeypatch.setattr(api, "_request", request)
+    cache = tmp_path / "pages.db"
+    with pytest.raises(ValueError, match=r"[Ww]iki|changed"):
+        list(import_wiki(api, cache, [0], items_only=True))
+    request.side_effect = [response(row), response(page)]
+    [restored] = import_wiki(api, cache, [0], items_only=True)
+    assert restored.text == "{{Item}}" and request.call_args.kwargs["pageids"] == "1"
+
+
+def test_empty_allpages_namespace_is_not_an_incomplete_item_index(tmp_path, monkeypatch):
+    api = WikiAPI()
+    empty = {"batchcomplete": True, "curtimestamp": "now"}
+    monkeypatch.setattr(api, "_request", Mock(return_value=empty))
+    assert not list(import_wiki(api, tmp_path / "db", [0]))
+    with pytest.raises(ValueError, match="Incomplete wiki"):
+        list(import_wiki(api, tmp_path / "db", [0], items_only=True))
+
+
+def test_cached_body_must_still_match_the_indexed_identity(tmp_path, monkeypatch):
+    import sqlite3
+    from contextlib import closing
+
+    api = WikiAPI()
+    info = {"pageid": 10, "ns": 0, "title": GEM.title, "lastrevid": GEM.revision}
+    slot = {"contentmodel": "wikitext", "content": GEM.text}
+    page = info | {"revisions": [{"revid": GEM.revision, "slots": {"main": slot}}]}
+    rows = (info, page, info)
+    request = Mock(side_effect=[{"query": {"pages": [r]}, "curtimestamp": "now"} for r in rows])
+    monkeypatch.setattr(api, "_request", request)
+    cache = tmp_path / "pages.db"
+    assert list(import_wiki(api, cache, [0], items_only=True)) == [GEM]
+    with closing(sqlite3.connect(cache)) as db, db:
+        db.execute("UPDATE wiki SET data=?", (json.dumps(asdict(ALIAS)),))
+    with pytest.raises(ValueError, match="cache mismatch"):
+        list(import_wiki(api, cache, [0], items_only=True))

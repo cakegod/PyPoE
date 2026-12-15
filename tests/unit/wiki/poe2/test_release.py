@@ -284,3 +284,45 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp
         assert not record.current(replace(new, cleared=frozenset()), old)
     finally:
         baseline.close()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "random_stats_min=1",
+        "random_stats_max=1",
+        "random_stats_min=3|random_stats_max=2",
+        "random_stats_min=-1|random_stats_max=2",
+        "random_stats_min=1.5|random_stats_max=2",
+        "random_stats_min={{manual}}|random_stats_max=2",
+    ],
+)
+def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad):
+    def template(pair):
+        return "{{Passive skill|id=Node|" + pair + "}}"
+
+    current = template("random_stats_min=2|random_stats_max=3")
+    new = template("random_stats_min=0|random_stats_max=1")
+    source = Projection("passives", "Node", new)
+    base = Snapshot("Node", 2, 3, current + "\nManual prose", "now", 10002)
+    assert source.merge(base) == new + "\nManual prose"
+    with pytest.raises(ValueError, match="random_stats"):
+        source.merge(replace(base, text=template(bad)))
+    incomplete = replace(source, text=template(bad))
+    with pytest.raises(ValueError, match="random_stats"):
+        incomplete.merge(base)
+    with pytest.raises(ValueError, match="random_stats"):
+        incomplete.merge(replace(base, page_id=0, text=""))
+    with pytest.raises(ValueError, match="random_stats"):
+        replace(source, text="{{Passive skill|id=Node}}").merge(base)
+
+
+@pytest.mark.parametrize("key", ["area_level", "tags", "loading_screen"])
+def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key):
+    old = "{{Area|id=T1|" + key + "=1}}"
+    base = Snapshot("Gates", 1, 23, old + "\nLocal prose", "now", 10012)
+    source = Projection("areas", "Gates", old.replace("=1}", "=2}"))
+    assert source.merge(base) == source.text + "\nLocal prose"
+    for empty in ("", "|" + key + "="):
+        with pytest.raises(ValueError, match=key):
+            replace(source, text="{{Area|id=T1" + empty + "}}").merge(base)

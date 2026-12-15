@@ -75,3 +75,16 @@ The original color assertion also failed in a monochrome terminal.
   offers retry. Enter during indexing shows a pending request, with Esc
   to cancel it and keep typing. The tests delay one group, retry a failed
   index and click individual duplicate names.
+
+## Wiki export and review
+
+- Run the pinned integration pair explicitly. The standard test selection
+  skips these checks. Use `PYPOE_DATA_DIR=/path/to/1.0.0.2.8 pytest -m slow tests/integration/test_wiki_editor.py`.
+  The tests now operate the visible folder, report and search controls.
+  They compare saved Lua and JSON with the release output byte for byte,
+  page through a module over 1 MiB and check that a partial comparison
+  cannot be selected for publication.
+- With a one-page offline test snapshot, the module review had 13 missing
+  pages and 42 review notes. The table run had 1,837 proposed pages, 11
+  errors and 21 review notes. The scope of the game cache and the wiki
+  snapshot matters. These are fixture results, not live wiki statistics.

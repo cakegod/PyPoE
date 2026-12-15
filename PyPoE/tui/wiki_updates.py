@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
@@ -25,6 +26,7 @@ from PyPoE.tui.chrome import (
 )
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
@@ -743,6 +745,7 @@ class WikiTask(Screen[str | None]):
                 with self.status.activity("Checking selected articles"):
                     reviewed = await asyncio.to_thread(self.reviewed.prepare)
             request = self.request(reviewed)
+            started = monotonic()
             with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
                 result = await self.app.run_wiki_task(request.argv)
             error = _literal(result.stderr)
@@ -754,8 +757,11 @@ class WikiTask(Screen[str | None]):
                 report = request.report
                 if report and (not report.is_file() or report.is_symlink()):
                     report = None
+                elapsed = int(monotonic() - started)
+                outcome = "error" if failed else "success"
+                title = f"{icon_slot(outcome)} Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
                 self.app.push_screen(
-                    Pages(f"Drafts: {self.topic_label}", f"{message}\n\n{error}", report=report)
+                    Pages(title, f"{message}\n\n{error}", report=report, outcome=outcome)
                 )
             else:
                 if not request.directory.is_dir():

@@ -205,6 +205,9 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
             assert isinstance(app.screen, Pages)
             assert str(output) in app.screen.data
             assert ("Save incomplete" in app.screen.data) == fail
+            assert app.screen.outcome == ("error" if fail else "success")
+            lines = app.screen._compositor.render_strips()
+            assert any("Enter View report" in line.text for line in lines[:4])
             drafts = sorted(output.glob("*.wiki"))
             assert len(drafts) == (1 if fail else 2)
             assert "review" in drafts[0].name and drafts[0].read_text().strip() == infobox(0)

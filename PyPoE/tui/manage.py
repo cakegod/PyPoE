@@ -21,7 +21,7 @@ from PyPoE.tui.app import Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, single_value
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup
 
@@ -80,6 +80,8 @@ class Manage(ModalScreen[None]):
         yield self.field
         self.message = StatusLine(markup=False, id="status")
         yield self.message
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -141,9 +143,7 @@ class Manage(ModalScreen[None]):
             options.append(
                 Option(navigation_label("back", "Cancel" if dirty else "Back"), id="cancel")
             )
-            self.keys.update(
-                "↑↓ Move  Enter Choose  F1 Help  " + ("Esc Cancel" if dirty else "Esc Back")
-            )
+            self.keys.update("↑↓ Move  " + ("Esc Cancel" if dirty else "Esc Back") + "  F1 Help")
         else:
             self.summary.display = True
             self.actions.border_title = "Builds and actions"
@@ -201,12 +201,32 @@ class Manage(ModalScreen[None]):
                         ),
                     ]
                 )
-            self.keys.update("Enter Select  Tab Source  F1 Help  Esc Back")
+            self.keys.update("↑↓ Move  Tab Source  Esc Back  F1 Help")
         self.info.update(plain_text(info))
         self.actions.set_options(options)
         self.actions.highlighted = self.actions.get_option_index(selected) if selected else 0
         self.actions.focus()
+        self.update_row_actions()
         self.message.show(plain_text(message), kind)
+
+    def update_row_actions(self) -> None:
+        if self.mode == "confirm":
+            self.row_actions.update(Confirmation.ROW)
+            return
+        if self.mode != "menu":
+            self.row_actions.update("")
+            return
+        if not self.settings:
+            self.row_actions.update("Enter Select")
+            return
+        option = self.actions.highlighted_option
+        if option and option.id == "save":
+            self.row_actions.update("Enter Save changes")
+        elif option and option.id == "cancel":
+            dirty = any(row.id == "save" for row in self.actions.options)
+            self.row_actions.update("Enter Cancel" if dirty else "Enter Back")
+        else:
+            self.row_actions.update("Enter Choose")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
         self.mode = mode
@@ -217,12 +237,12 @@ class Manage(ModalScreen[None]):
         self.field.display = True
         self.field.focus()
         self.message.show(hint)
+        self.row_actions.update("")
         self.keys.update("Enter Apply  Esc Back")
 
     def on_option_list_option_highlighted(self) -> None:
-        if self.settings and self.mode == "menu":
-            back = "Cancel" if any(o.id == "save" for o in self.actions.options) else "Back"
-            self.keys.update(f"↑↓ Move  Enter Choose  F1 Help  Esc {back}")
+        if self.mode == "menu":
+            self.update_row_actions()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (
@@ -322,6 +342,7 @@ class Manage(ModalScreen[None]):
         self.mode = "busy"
         self.actions.display = self.field.display = False
         self.message.show(message, "working")
+        self.row_actions.update("")
         self.keys.update("Esc Cancel")
 
     def verify(self, tables: tuple[str, ...]) -> None:
@@ -371,6 +392,7 @@ class Manage(ModalScreen[None]):
         self.confirmation.offer("Download build")
         self.summary.scroll_home(animate=False)
         self.message.show("May replace damaged files. Not started.", "warning")
+        self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
 
     def action_download(self) -> None:
@@ -383,6 +405,7 @@ class Manage(ModalScreen[None]):
             f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
         )
         self.summary.scroll_home(animate=False)
+        self.row_actions.update("")
         self.keys.update("Writing files. Back and quit locked.")
         argv = (
             "build",
@@ -461,6 +484,7 @@ class Manage(ModalScreen[None]):
                 self.save_error = plain_text(str(exc))
                 self.message.show("Save failed · F1 Details\nEnter to retry", "error")
                 self.actions.restore("save")
+                self.update_row_actions()
 
     def action_back(self) -> None:
         if self.mode == "menu":

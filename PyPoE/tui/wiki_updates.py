@@ -23,7 +23,7 @@ from PyPoE.tui.chrome import (
     topic_kind,
 )
 from PyPoE.tui.controls import Confirm, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
@@ -322,6 +322,8 @@ class WikiTask(Screen[str | None]):
         self.output = self.new_folder() if self.export else session.reports
         self.status = StatusLine(markup=False, id="status")
         yield self.status
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -487,6 +489,7 @@ class WikiTask(Screen[str | None]):
         self.actions.set_options(rows)
         self.actions.restore(action if focus == "run" else focus)
         self.actions.focus()
+        self.keys.update("↑↓ Move  Esc Back  F1 Help  F2 Settings  Ctrl+Q Quit")
         self.update_keys()
 
     def has_copy(self) -> bool:
@@ -515,13 +518,16 @@ class WikiTask(Screen[str | None]):
         self.refresh_mode()
 
     def update_keys(self) -> None:
-        option = self.actions.highlighted_option
-        if self.busy or option is None or option.id not in self.enter_hints:
+        if self.busy:
             return
-        activate = (
-            "Space Toggle" if option.id == "create" else f"Enter {self.enter_hints[option.id]}"
-        )
-        self.keys.update(f"↑↓ Move  {activate}  F1 Help  Esc Back")
+        option = self.actions.highlighted_option
+        if option is None or option.id not in self.enter_hints:
+            self.row_actions.update("")
+            return
+        if option.id == "create":
+            self.row_actions.update("Enter Toggle  Space Toggle")
+        else:
+            self.row_actions.update(f"Enter {self.enter_hints[option.id]}")
 
     def on_option_list_option_highlighted(self) -> None:
         self.update_keys()
@@ -716,6 +722,7 @@ class WikiTask(Screen[str | None]):
             return
         self.busy = self.actions.disabled = True
         self.status.display = True
+        self.row_actions.update("")
         self.keys.update("Esc Stop  No wiki edits")
         self.app.write_task = asyncio.create_task(self.execute())
 

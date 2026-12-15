@@ -12,7 +12,7 @@ from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import RESOURCE_COLORS, navigation_label
 from PyPoE.tui.controls import Matches
-from PyPoE.tui.feedback import KeyBar
+from PyPoE.tui.feedback import KeyBar, RowActions
 from PyPoE.tui.task_catalog import Capability, Effect, Mode, Task, find_tasks
 
 
@@ -145,6 +145,8 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self.brief = Static(id="task-brief", markup=False)
         yield self.brief
         yield self.search
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="task-keys", markup=False)
         yield self.keys
 
@@ -169,22 +171,28 @@ class TaskBrowser(ModalScreen[TaskChoice | None]):
         self._hints()
 
     def _hints(self) -> None:
+        global_keys = "F1 Help  Ctrl+Q Quit"
+        actions = ""
         if self._in_modes:
-            enter = "  Enter Open" if self.note.has_class("open") else ""
             if self.reference:
-                enter = "  Enter Details"
-            hint = f"↑↓ Mode{enter}  Esc Tasks"
+                actions = "Enter Details"
+            elif self.note.has_class("open"):
+                actions = "Enter Open"
+            hint = "↑↓ Mode  Esc Tasks"
         elif not self._tasks:
             hint = "Edit filter  Esc Close"
         elif self.rows.has_focus:
-            hint = "↑↓ Task  Enter Modes  / Filter  Esc Close"
+            actions = "Enter Modes"
+            hint = "↑↓ Task  / Filter  Esc Close"
         else:
-            hint = "↓ Tasks  Enter Modes  Esc Close"
+            actions = "Enter Modes"
+            hint = "↓ Tasks  Esc Close"
         if self.search.value:
             hint = hint.replace("Esc Close", "Esc Clear")
         if self.size.width < 56:
             hint = hint.replace("  Esc ", "\nEsc ")
-        self.keys.update(f"{hint}  Ctrl+Q Quit")
+        self.row_actions.update(actions)
+        self.keys.update(f"{hint}  {global_keys}")
 
     def on_descendant_focus(self, event: events.DescendantFocus) -> None:
         if event.widget is self.rows and self.rows.has_focus:

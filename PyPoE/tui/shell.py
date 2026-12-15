@@ -25,7 +25,7 @@ from PyPoE.tui.chrome import (
     navigation_label,
 )
 from PyPoE.tui.controls import Confirm, Matches, TerminalApp
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.review import Pages
@@ -179,6 +179,8 @@ class Shell(TerminalApp):
         self.home.search_field = self.search
         self.search.border_title = "Search"
         yield self.search
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -208,13 +210,17 @@ class Shell(TerminalApp):
             self.home_keys()
 
     def home_keys(self) -> None:
+        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.search.value:
             move = "↓ Results" if self.search.has_focus else "↑↓ Move"
-            self.keys.update(f"{move}  Enter Open  Esc Clear")
+            self.row_actions.update("Enter Open")
+            self.keys.update(f"{move}  Esc Clear  {global_keys}")
         elif self.search.has_focus:
-            self.keys.update("↓ List  Enter Search all  Esc Back")
+            self.row_actions.update("")
+            self.keys.update(f"↓ List  Enter Search all  Esc Back  {global_keys}")
         else:
-            self.keys.update("↑↓ Move  Enter Open  F1 Help  Ctrl+Q Quit")
+            self.row_actions.update("Enter Open")
+            self.keys.update(f"↑↓ Move  {global_keys}")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input is self.search and event.value == self.search.value:
@@ -273,7 +279,7 @@ class Shell(TerminalApp):
                 "Wiki: compare a topic against English wiki pages or generate local files. Live reads require internet, not a login. Offline copies store page text for later comparisons. Review history reopens comparisons. Publishing is always separate.\n\n"
                 "Use arrows to browse, Enter to choose, Esc to go back, F2 opens Settings, Ctrl+Q quits. The CLI reference lists commands without running them."
             )
-        self.push_screen(Pages("Help", text))
+        self.push_screen(Pages("Help", shortcut_help(self.screen, text)))
 
     def action_open_settings(self) -> None:
         if self.write_task:

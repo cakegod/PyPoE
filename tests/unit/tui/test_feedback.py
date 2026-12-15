@@ -699,6 +699,44 @@ def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
     asyncio.run(exercise())
 
 
+@pytest.mark.parametrize("size", [(48, 14), (80, 24)])
+def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
+    from PyPoE.tui.review import Pages
+    from PyPoE.tui.session import Source
+
+    async def exercise():
+        session = Session()
+        session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
+        app = Shell(session=session)
+        async with app.run_test(size=size) as pilot:
+            await pilot.press(*"wiki", "enter")
+            await pilot.press(*"compare gem", "enter")
+            form = app.screen
+            assert isinstance(form, WikiTask)
+            await pilot.press("home")
+            footer = str(form.keys.content)
+            footer_region = form.keys.region
+            action_region = form.row_actions.region
+            first = str(form.row_actions.content)
+            await pilot.press("down", "down")
+            second = str(form.row_actions.content)
+            assert first and second and first != second
+            assert str(form.keys.content) == footer
+            assert form.keys.region == footer_region
+            assert form.row_actions.region == action_region
+            await pilot.press("up", "up")
+            assert str(form.keys.content) == footer
+            await pilot.press("f1")
+            assert isinstance(app.screen, Pages)
+            help_text = str(app.screen.data)
+            selected = "\n".join(first.split("  "))
+            assert "Navigation\n↑↓ Move\nEsc Back" in help_text
+            assert f"Selected item\n{selected}" in help_text
+            assert "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit" in help_text
+
+    asyncio.run(exercise())
+
+
 def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_path, monkeypatch):
     from textual import events
 

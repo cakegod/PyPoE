@@ -13,7 +13,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.feedback import KeyBar, StatusLine, usable
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
 
 
@@ -193,6 +193,8 @@ class TerminalApp(App[None]):
             for screen in self.screen_stack:
                 for bar in screen.query(KeyBar):
                     bar.set_class(small, "too-small")
+                for line in screen.query(RowActions):
+                    line.set_class(small, "too-small")
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
@@ -248,7 +250,8 @@ class TerminalApp(App[None]):
 
 class Confirmation(Matches):
     DEFAULT_CSS = "Confirmation, Confirmation:focus { height: 2; border: none; padding: 0; }"
-    HINT = "↑↓ Move  Enter Choose  Esc Cancel  PgUp/PgDn Details"
+    ROW = "Enter Choose"
+    HINT = "↑↓ Move  Esc Cancel  PgUp/PgDn Details"
     details: VerticalScroll | None = None
 
     # OptionList normally pages the highlight. Reading a long list of titles
@@ -283,6 +286,7 @@ class Confirm(ModalScreen[bool]):
         )
         yield self.actions.details
         yield self.actions
+        yield RowActions(Confirmation.ROW, id="row-actions")
         yield KeyBar(Confirmation.HINT, id="keys")
 
     def on_mount(self) -> None:

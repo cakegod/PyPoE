@@ -11,7 +11,7 @@ from time import monotonic
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
-from textual.widgets import Static
+from textual.widgets import OptionList, Static
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.chrome import NavigationLabel
@@ -23,38 +23,40 @@ def usable(size: Size) -> bool:
     return size.width >= 34 and size.height >= 10
 
 
+def _split_groups(text: str) -> list[str]:
+    return [group for group in re.split(r" {2,}|\n", text.strip()) if group]
+
+
 class KeyBar(Static):
-    """Keep whole key/action pairs; prioritize the primary action and escape."""
+    """Keep whole key/action pairs in their fixed order."""
 
     DEFAULT_CSS = """
-    KeyBar { height: auto; max-height: 2; background: $panel; color: $foreground; }
+    KeyBar { height: 2; max-height: 2; background: $panel; color: $foreground; }
     KeyBar.too-small { dock: bottom; color: $warning; }
     """
 
     def on_mount(self) -> None:
         self.set_class(not usable(self.app.size), "too-small")
+        self.sync_height()
+
+    def sync_height(self) -> None:
+        width = self.content_size.width or self.app.size.width - 4
+        self.styles.height = 1 if width >= 76 else 2
+
+    def update(self, content) -> None:
+        super().update(content, layout=False)
 
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
         if self.has_class("too-small"):
             return Content("Resize to 34x10" if width >= 15 else "Resize\n34x10")
-        groups = re.split(r" {2,}|\n", str(self.content).strip())
+        groups = _split_groups(str(self.content))
         if len(groups) == 1 and len(groups[0].split()) > 4:
             return Content(groups[0])
         # Avoid splitting an action at a line break even with wide key glyphs.
         lines: list[list[Content]] = [[]]
         used = 0
         compact = width < 68
-        if compact:
-            groups.sort(
-                key=lambda group: (
-                    0
-                    if group.startswith(("Enter ", "Space "))
-                    else 1
-                    if group.startswith("Esc ")
-                    else 2
-                )
-            )
         for group in groups:
             key, _, label = group.partition(" ")
             if not key:
@@ -82,7 +84,87 @@ class KeyBar(Static):
         return Content("\n").join(Content("  ").join(line) for line in lines)
 
     def on_resize(self) -> None:
+        self.sync_height()
         self.refresh(layout=True)
+
+
+class RowActions(Static):
+    """One fixed line for actions on the highlighted row, above the footer."""
+
+    DEFAULT_CSS = """
+    RowActions {
+        height: 1; max-height: 1; background: $panel; color: $foreground;
+        padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis;
+    }
+    RowActions.too-small { display: none; }
+    """
+
+    def on_mount(self) -> None:
+        self.set_class(not usable(self.app.size), "too-small")
+
+    def render(self) -> Content:
+        if self.has_class("too-small"):
+            return Content("")
+        width = self.content_size.width or self.screen.size.width - 4
+        parts: list[Content] = []
+        used = 0
+        for group in _split_groups(str(self.content)):
+            key, _, label = group.partition(" ")
+            if not key:
+                continue
+            action = Content.assemble(
+                (key, f"bold {self.app.current_theme.accent}"), f" {label}" if label else ""
+            )
+            size = cell_len(str(action))
+            if used and used + 2 + size > width:
+                break
+            if not used and size > width:
+                parts.append(action.truncate(width, ellipsis=True))
+                break
+            parts.append(action)
+            used += (2 if used else 0) + size
+        if not parts:
+            return Content("")
+        return Content("  ").join(parts)
+
+
+def shortcut_help(screen, description: str = "") -> str:
+    """Group the visible controls for F1 Help without a second key map."""
+    selected: list[str] = []
+    for widget in screen.query(RowActions):
+        if widget.display:
+            selected.extend(_split_groups(str(widget.content)))
+    has_list = bool(screen.query(OptionList))
+    navigation: list[str] = []
+    global_keys: list[str] = []
+    for bar in screen.query(KeyBar):
+        if not bar.display:
+            continue
+        for group in _split_groups(str(bar.content)):
+            key = group.split(" ", 1)[0]
+            if key in {"F1", "F2", "Ctrl+Q"}:
+                global_keys.append(group)
+            elif not selected and has_list and key in {"Enter", "Space"}:
+                selected.append(group)
+            else:
+                navigation.append(group)
+    if "F1 Help" not in global_keys:
+        global_keys.insert(0, "F1 Help")
+
+    def unique(items: list[str]) -> list[str]:
+        return list(dict.fromkeys(items))
+
+    sections = []
+    for heading, items in (
+        ("Navigation", navigation),
+        ("Selected item", selected),
+        ("Global", global_keys),
+    ):
+        entries = unique(items)
+        sections.append(heading + "\n" + ("\n".join(entries) if entries else "None"))
+    if description:
+        sections.append(description)
+    return "\n\n".join(sections)
 
 
 def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:

@@ -212,6 +212,10 @@ def test_pinned_mod_release(client, tmp_path):
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
     assert len(mods) == 18697
     assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
+    assert "MaxLevel 68" in mods["CorruptedSideAreaLife"].hold
+    assert "omitted for buff stat" in mods["MonsterSoulEater1"].hold
+    assert "zero range omitted" in mods["AmuletImplicitPrefixSuffixAllowed5"].hold
+    assert "local_weapon_no_physical_damage" in mods["LocalIncreasedPhysicalDamagePercent1"].hold
     assert "No modifier description" in mods["TrapTriggerRadius1"].hold
     for row in context.rr["Mods.dat"]:
         page = mods[row["Id"]]

@@ -341,7 +341,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if not buffs:
             return
 
-        descriptions = self.tc["stat_descriptions.csd"]
         parts = []
         for buff in buffs:
             # Each buff owns its values, even when two buffs use the same stat.
@@ -349,7 +348,9 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             flags = definition["GrantedFlags"]
             stats = [game_id(stat) for stat in (*definition["StatsKeys"], *flags)]
             values = buff["StatValues"] + [1] * len(flags)
-            lines = descriptions.get_translation(stats, values, lang=self.lang)
+            if len(stats) != len(values):
+                raise ValueError("Flask buff stats and values have different lengths")
+            lines = self._get_stats(stats, values, translation_file="stat_descriptions.csd")
             if text := parser.process_keywords(self._format_lines(lines)):
                 parts.append(text)
         infobox["buff_stat_text"] = "<br>".join(parts)

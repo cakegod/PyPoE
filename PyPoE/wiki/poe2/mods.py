@@ -98,9 +98,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             if effects := mod["GrantedEffectsPerLevel"]:
                 infobox["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
 
-            stats, values = self._read_mod_stats(
-                mod, buff["StatsKey"] if buff else [], read_stat=_stat_link
-            )
+            buff_stats = buff["StatsKey"] if buff else []
+            stats, values = self._read_mod_stats(mod, buff_stats, read_stat=_stat_link)
             self.page_issues = []
             lines = self._get_stats(stats, values, mod, self._map_descriptions(mod, stats))
             text = _RUNE_ICON.sub("", "<br>".join(lines))
@@ -114,8 +113,20 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             # but neither proves that a blank wiki effect is correct.
             for i in MOD_STATS_RANGE:
                 key = f"Stat{i}"
-                if key in columns and mod[key] is None and (mod[key + "Min"] or mod[key + "Max"]):
-                    self.page_issues.append(f"{key} has a nonzero range but no stat ID")
+                if key not in columns:
+                    continue
+                link = mod[key]
+                if mod[key + "Min"] or mod[key + "Max"]:
+                    if link is None:
+                        self.page_issues.append(f"{key} has a nonzero range but no stat ID")
+                    elif link in buff_stats:
+                        self.page_issues.append(
+                            f"{key} range omitted for buff stat {game_id(link)}"
+                        )
+                elif link is not None:
+                    self.page_issues.append(f"{key} zero range omitted for {game_id(link)}")
+            if "MaxLevel" in columns and mod["MaxLevel"] != 100:
+                self.page_issues.append(f"Nonstandard MaxLevel {mod['MaxLevel']} not represented")
             if not text.strip() and (
                 stats or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
             ):

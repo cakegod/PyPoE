@@ -121,8 +121,24 @@ def test_missing_effect_and_orphan_amounts_require_review(modifier_client, tmp_p
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     orphan, blank, complete = inventory.pages["mods"]
     assert "nonzero range but no stat ID" in orphan.hold
+    assert "zero range omitted for local_power" in blank.hold
     assert "No modifier description" in blank.hold
     assert not complete.hold
+
+
+def test_partial_description_requires_review_even_when_a_line_renders(modifier_client, tmp_path):
+    context = modifier_client({}, {})
+    path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
+    path.write_text(
+        'description\n 2 local_power companion\n 1\n # # "{0} Power"\n', encoding="utf-16"
+    )
+    with pytest.warns(translations.PartialTagMatchWarning):
+        inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    assert not inventory.failures
+    assert len(inventory.pages["mods"]) == 2
+    for page in inventory.pages["mods"]:
+        assert "100 Power" in page.text
+        assert "assumed zero for missing inputs: companion" in page.hold
 
 
 def test_map_descriptions_follow_the_domain_and_spawn_tags(modifier_client, tmp_path):

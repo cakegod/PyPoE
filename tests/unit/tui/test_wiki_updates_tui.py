@@ -384,7 +384,9 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             assert isinstance(dialog, PublishBatch) and not calls
             assert dialog.status.has_class("warning") and len(dialog.changes) == 2
             assert "Test@Bot" in str(dialog.status.content)
-            await pilot.press("up", "enter")
+            await pilot.press("up", "pagedown")
+            assert dialog.actions.highlighted_option.id == "cancel"
+            await pilot.press("enter")
             assert not calls and app.screen is screen
             assert len(list(job.directory.glob("reviewed*.jsonl"))) == 1
             await pilot.press("enter", "down", "enter")
@@ -1033,6 +1035,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
                 await app.write_task
             await pilot.pause()
             assert len(calls) == 2 and app.screen.publication
+            assert "Saved" in str(app.screen.results.get_option_at_index(1).prompt)
             await pilot.press("escape")
             assert app.screen is screen and screen.results.has_focus
             assert [d.title for d in screen.chosen] == [titles[1]]

@@ -31,16 +31,6 @@ class PublishBatch(ModalScreen[None]):
 
     app: Shell
     BINDINGS = [("escape", "back", "Cancel")]
-    BINDINGS += [
-        ("pageup", "scroll_pages(False)", "Previous"),
-        ("pagedown", "scroll_pages(True)", "Next"),
-    ]
-
-    def action_scroll_pages(self, forward: bool) -> None:
-        if forward:
-            self.messages.scroll_page_down()
-        else:
-            self.messages.scroll_page_up()
 
     def __init__(
         self, preview: contract.ReleasePreview, owner: ReviewScreen, changes: list[Decision]
@@ -69,6 +59,7 @@ class PublishBatch(ModalScreen[None]):
         )
         yield self.messages
         self.actions = Confirmation(id="confirm", markup=False)
+        self.actions.details = self.messages
         yield self.actions
         self.keys = KeyBar(id="keys")
         yield self.keys
@@ -78,16 +69,22 @@ class PublishBatch(ModalScreen[None]):
 
     def configure(self) -> None:
         self.actions.focus()
-        self.keys.update(Confirmation.HINT + "  PgUp/PgDn Pages")
+        self.keys.update(Confirmation.HINT)
         self.publisher = None
         try:
             self.check_source()
+        except (ValueError, OSError) as exc:
+            self.status.show(plain_text(str(exc)), "error")
+            self.actions.set_options(["Back"])
+            self.actions.highlighted = 0
+            return
+        try:
             self.publisher = PublisherLogin.resolve(
                 self.app.session.reader, create=bool(self.creates)
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options(["Bot login…", "Cancel"])
+            self.actions.set_options(["Cancel", "Bot login…"])
             self.actions.highlighted = 0
             return
         self.status.show(
@@ -107,7 +104,7 @@ class PublishBatch(ModalScreen[None]):
             return
         if self.publisher and event.option_index == 1:
             self.action_publish()
-        elif not self.publisher and event.option_index == 0:
+        elif not self.publisher and event.option_index == 1:
             self.action_login()
         else:
             self.action_back()

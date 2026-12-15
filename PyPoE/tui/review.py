@@ -434,9 +434,13 @@ class ReviewScreen(Screen[None]):
         self.filter()
         self.results.focus()
 
-    @staticmethod
-    def label(entry: Decision) -> str:
-        return f"{entry.status.capitalize():<10} {entry.title}"
+    def display_status(self, entry: Decision) -> str:
+        if entry.selectable and (entry.topic, entry.title) in self.review.verified:
+            return "Saved"
+        return entry.status.capitalize()
+
+    def label(self, entry: Decision) -> str:
+        return f"{self.display_status(entry):<10} {entry.title}"
 
     def filter(self) -> None:
         if self.mode in {"issues", "missing"}:
@@ -462,6 +466,7 @@ class ReviewScreen(Screen[None]):
         visible = self.entries[start : start + self.SIZE]
         options = []
         for row in visible:
+            status = self.display_status(row)
             mark = ""
             if self.selectable:
                 mark = ("[x] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
@@ -474,11 +479,11 @@ class ReviewScreen(Screen[None]):
                 "current": ("success", "#7bd88f"),
                 "saved": ("success", "#7bd88f"),
                 "skipped": ("pending", "#acb8ca"),
-            }.get(row.status.casefold(), ("error", "#ff8585"))
+            }.get(status.casefold(), ("error", "#ff8585"))
             options.append(
                 Content.assemble(
                     mark,
-                    (f"{icon(glyph)} {plain_text(row.status.capitalize()):<10} ", color),
+                    (f"{icon(glyph)} {plain_text(status):<10} ", color),
                     plain_text(row.title),
                 )
             )
@@ -540,13 +545,11 @@ class ReviewScreen(Screen[None]):
             self.keys.update("↑↓ Move  Enter Choose  Esc Back")
         else:
             index = self.results.highlighted
-            mark = (
-                "Space Mark  "
-                if self.selectable
-                and index is not None
-                and self.entries[self.start + index].selectable
-                else ""
-            )
+            mark = ""
+            if self.selectable and index is not None:
+                entry = self.entries[self.start + index]
+                if entry.selectable:
+                    mark = "Space Unmark  " if entry in self.chosen else "Space Mark  "
             page = "←→ Page  " if len(self.entries) > self.SIZE else ""
             self.keys.update(f"{mark}Enter Open  Tab Actions  {page}Esc Back")
 

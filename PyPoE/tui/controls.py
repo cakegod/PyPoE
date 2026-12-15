@@ -13,7 +13,18 @@ from PyPoE.tui.task_browser import Matches
 
 class Confirmation(Matches):
     DEFAULT_CSS = "Confirmation, Confirmation:focus { height: 2; border: none; padding: 0; }"
-    HINT = "↑↓ Move  Enter Choose  Esc Cancel"
+    HINT = "↑↓ Move  Enter Choose  Esc Cancel  PgUp/PgDn Details"
+    details: VerticalScroll | None = None
+
+    # OptionList normally pages the highlight. Reading a long list of titles
+    # must never arm the confirmation, even when everything fits on screen.
+    def action_page_up(self) -> None:
+        if self.details:
+            self.details.scroll_page_up()
+
+    def action_page_down(self) -> None:
+        if self.details:
+            self.details.scroll_page_down()
 
     def offer(self, action: str) -> None:
         self.set_options([Option("Cancel", id="cancel"), Option(action, id="confirm")])
@@ -31,8 +42,11 @@ class Confirm(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.title_text, "warning")
-        yield VerticalScroll(Static(self.message, markup=False), id="messages", can_focus=False)
         self.actions = Confirmation(markup=False)
+        self.actions.details = VerticalScroll(
+            Static(self.message, markup=False), id="messages", can_focus=False
+        )
+        yield self.actions.details
         yield self.actions
         yield KeyBar(Confirmation.HINT, id="keys")
 

@@ -70,6 +70,7 @@ class SaveNew(ModalScreen[None]):
         yield self.messages
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
+        self.confirmation.details = self.messages
         yield self.confirmation
         self.keys = KeyBar("Enter Review  Esc Back", id="keys")
         yield self.keys
@@ -110,7 +111,7 @@ class SaveNew(ModalScreen[None]):
         self.messages.scroll_home(animate=False)
         self.confirmation.display = True
         self.confirmation.offer("Create file")
-        self.keys.update("↑↓ Move  Enter Choose  Esc Edit  Tab Details")
+        self.keys.update(Confirmation.HINT)
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
         event.stop()

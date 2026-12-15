@@ -42,7 +42,7 @@ def test_compact_gem_rejects_nonconsecutive_presence_flags():
         compact_gem({"level1": True, "level3": True})
 
 
-def test_indented_export_keeps_item_arguments_and_wiki_markup():
+def test_flush_left_export_keeps_item_arguments_and_wiki_markup():
     data = compact_gem(
         {
             "name": "Gem",
@@ -55,22 +55,19 @@ def test_indented_export_keeps_item_arguments_and_wiki_markup():
         }
     )
     text = format_item_infobox(data)
-    assert text.startswith("{{Item\n    |gem_format = 3\n    |name = Gem\n")
+    assert text.startswith("{{Item\n|gem_format = 3\n|name = Gem\n")
     for block, first, second in (
         ("gem_levels", ["level", "field", "value"], ["1", "cost_amounts", "0"]),
     ):
-        start = text.index(f"    |{block} =\n")
+        start = text.index(f"|{block} =\n")
         header, row = text[start:].splitlines()[1:3]
-        assert header.startswith(" " * 8) and row.startswith(" " * 8)
+        assert header == header.lstrip() and row == row.lstrip()
         assert [i for i, char in enumerate(header) if char == ";"] == [
             i for i, char in enumerate(row) if char == ";"
         ]
         assert [cell.strip() for cell in header.split(";")] == first
         assert [cell.strip() for cell in row.split(";")] == second
-    assert (
-        "    |skill_section1_text =\n        [[Physical|Phys]] damage\n        A second line\n"
-        in text
-    )
+    assert "|skill_section1_text =\n[[Physical|Phys]] damage\nA second line\n" in text
     result = find_template(text, "Item")
     assert not result["args"] and set(result["kwargs"]) == data.keys()
 
@@ -117,11 +114,11 @@ def test_stat_breaks_and_numeric_alignment_preserve_projection():
         "gem_levels": "level; level_requirement; cost_amounts\n1; ; 0\n10; 36; 15",
     }
     text = format_item_infobox(data)
-    assert "        First<br>\n        [[Second|2]]" in text
+    assert "\nFirst<br>\n[[Second|2]]" in text
     assert (
-        "        level ; level_requirement ; cost_amounts\n"
-        "        1     ;                   ; 0\n"
-        "        10    ; 36                ; 15" in text
+        "\nlevel ; level_requirement ; cost_amounts\n"
+        "1     ;                   ; 0\n"
+        "10    ; 36                ; 15" in text
     )
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)
 
@@ -131,10 +128,7 @@ def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs():
         {"tags": "quest_item, default", "flavour_text": "First line.\n\nSecond paragraph."}
     )
     assert text == (
-        "{{Item\n"
-        "    |tags = quest_item, default\n"
-        "    |flavour_text = First line.\n\nSecond paragraph.\n"
-        "}}"
+        "{{Item\n|tags = quest_item, default\n|flavour_text = First line.\n\nSecond paragraph.\n}}"
     )
 
 

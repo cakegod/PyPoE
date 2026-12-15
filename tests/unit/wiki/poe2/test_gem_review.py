@@ -105,6 +105,8 @@ def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose():
     result = merge_gem(prefix + article + suffix, source)
     assert result.startswith(prefix + "{{Item") and result.endswith(suffix)
     assert "|custom = {{Hint|[[A|B]]}} <!-- keep -->" in result
+    assert "\n|gem_format = 3\n|gem_effect_id = ThunderVariant\n" in result
+    assert "\n    |" not in result
     fields = candidate(result.removeprefix(prefix))
     assert fields["release_version"] == "0.1.0"
     assert fields["skill_icon"] == "Falling Thunder"

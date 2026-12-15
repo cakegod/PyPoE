@@ -2,7 +2,6 @@
 
 import re
 from collections.abc import Mapping
-from textwrap import indent
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Text
@@ -53,7 +52,7 @@ def _order(key: str) -> tuple[int, int, int, str]:
 
 
 def format_item_infobox(data: Mapping[str, object]) -> str:
-    """Indent arguments and only the continuation blocks understood by the gem readers."""
+    """Keep fields and continuation lines flush left without changing authored spacing."""
     if "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data:
         decode_gem(data)
     formatted: dict[str, object] = {}
@@ -65,15 +64,15 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
         if not isinstance(value, str):
             continue
         if key in GEM_TABLES:
-            formatted[key] = "\n" + indent(_aligned_table(key, value), " " * 8)
+            formatted[key] = "\n" + _aligned_table(key, value)
         elif re.fullmatch(
             r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key
         ):
             # Preserve authored newlines (leading spaces can change MediaWiki markup).
             if "\n" not in value.strip():
-                formatted[key] = "\n" + indent(value.strip().replace("<br>", "<br>\n"), " " * 8)
+                formatted[key] = "\n" + value.strip().replace("<br>", "<br>\n")
         elif re.fullmatch(r"skill_section[1-9]\d*_text", key):
-            formatted[key] = "\n" + indent(value.lstrip("\n"), " " * 8)
+            formatted[key] = "\n" + value.lstrip("\n")
         # A bare pipe is an argument separator even when the same value also
         # contains a piped link or nested template. Escape only outer text.
         if "|" in value and ("[[" in value or "{{" in value):
@@ -81,4 +80,4 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
                 str(node).replace("|", "{{!}}") if isinstance(node, Text) else str(node)
                 for node in parse(str(formatted[key])).nodes
             )
-    return format_template(formatted, "Item", 0, parameter_indent=4)
+    return format_template(formatted, "Item", 0)

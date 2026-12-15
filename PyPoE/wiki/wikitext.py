@@ -58,8 +58,6 @@ def format_template(
     ordered_dict: Mapping[str, object],
     template_name: str,
     indent: int,
-    *,
-    parameter_indent: int = 0,
 ) -> str:
     out = ["{{%s\n" % template_name]
     for k, v in ordered_dict.items():
@@ -69,7 +67,7 @@ def format_template(
                 v = v.replace("|", "{{!}}")
             key = f"|{k} =" if indent == 0 else f"|{k:<{indent}}="
             space = "" if v.startswith("\n") else " "
-            out.append(f"{' ' * parameter_indent}{key}{space}{v}\n")
+            out.append(f"{key}{space}{v}\n")
     out.append("}}")
     return "".join(out)
 

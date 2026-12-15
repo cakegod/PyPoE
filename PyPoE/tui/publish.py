@@ -14,6 +14,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import Matches, _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.controls import Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.review import Pages, ReviewScreen
@@ -26,19 +27,29 @@ if TYPE_CHECKING:
 
 
 class PublishBatch(ModalScreen[None]):
-    """Saving a selection stays local. A separate confirmation starts the release."""
+    """Only a confirmed batch produces a selection file or starts a release."""
 
     app: Shell
     BINDINGS = [("escape", "back", "Cancel")]
-    DEFAULT_CSS = "PublishBatch #confirm { height: 2; }"
+    BINDINGS += [
+        ("pageup", "scroll_pages(False)", "Previous"),
+        ("pagedown", "scroll_pages(True)", "Next"),
+    ]
+
+    def action_scroll_pages(self, forward: bool) -> None:
+        if forward:
+            self.messages.scroll_page_down()
+        else:
+            self.messages.scroll_page_up()
 
     def __init__(
-        self, preview: contract.ReleasePreview, selection: SavedSelection, changes: list[Decision]
+        self, preview: contract.ReleasePreview, owner: ReviewScreen, changes: list[Decision]
     ):
         super().__init__()
         self.preview = preview
-        self.selection = selection
+        self.owner = owner
         self.changes = changes
+        self.creates = sum(row.status == "Create" for row in changes)
         self.publisher: PublisherLogin | None = None
 
     def compose(self) -> ComposeResult:
@@ -46,7 +57,7 @@ class PublishBatch(ModalScreen[None]):
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         details = [
-            f"PoE 2 {self.preview.patch} · {self.selection.updates:,} updates · {self.selection.creates:,} new pages",
+            f"PoE 2 {self.preview.patch} · {len(self.changes) - self.creates:,} updates · {self.creates:,} new pages",
             *(f"{row.status}   {row.title}" for row in self.changes),
             "",
             "Checks live revisions before editing and verifies each save.",
@@ -54,10 +65,10 @@ class PublishBatch(ModalScreen[None]):
         if self.preview.topic in {"gem", "item"}:
             details.append("Checks the item index for renamed or duplicate articles.")
         self.messages = VerticalScroll(
-            Static(plain_text("\n".join(details)), markup=False), id="messages"
+            Static(plain_text("\n".join(details)), markup=False), id="messages", can_focus=False
         )
         yield self.messages
-        self.actions = Matches(id="confirm", markup=False)
+        self.actions = Confirmation(id="confirm", markup=False)
         yield self.actions
         self.keys = KeyBar(id="keys")
         yield self.keys
@@ -67,12 +78,12 @@ class PublishBatch(ModalScreen[None]):
 
     def configure(self) -> None:
         self.actions.focus()
-        self.keys.update("↑↓ Move  Enter Choose  Tab Page list  Esc Cancel")
+        self.keys.update(Confirmation.HINT + "  PgUp/PgDn Pages")
         self.publisher = None
         try:
             self.check_source()
             self.publisher = PublisherLogin.resolve(
-                self.app.session.reader, create=bool(self.selection.creates)
+                self.app.session.reader, create=bool(self.creates)
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
@@ -81,15 +92,18 @@ class PublishBatch(ModalScreen[None]):
             return
         self.status.show(
             plain_text(
-                f"LIVE EDIT · Up to {self.selection.count:,} edits as {self.publisher.user}"
+                f"Public edits as {self.publisher.user} · Up to {len(self.changes):,} edits"
             ),
             "warning",
         )
-        self.actions.set_options(["Cancel", f"Publish {self.selection.count:,} live edits"])
-        self.actions.highlighted = 0
+        self.actions.offer(f"Publish {len(self.changes):,} live edits")
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.app.write_task or event.option is not self.actions.highlighted_option:
+        if (
+            not self.is_active
+            or self.app.write_task
+            or event.option is not self.actions.highlighted_option
+        ):
             return
         if self.publisher and event.option_index == 1:
             self.action_publish()
@@ -116,32 +130,31 @@ class PublishBatch(ModalScreen[None]):
     def action_publish(self) -> None:
         if not self.publisher or self.app.write_task:
             return
-        try:
-            self.check_source()
-            request = contract.release_publish(
-                self.preview,
-                reviewed=self.selection.path,
-                digest=self.selection.digest,
-                limit=self.selection.count,
-                create=bool(self.selection.creates),
-            )
-        except (ValueError, OSError) as exc:
-            self.status.show(plain_text(str(exc)), "error")
-            return
         self.actions.disabled = True
         self.keys.update("LIVE EDIT · Please wait. Quit locked.")
-        self.app.write_task = asyncio.create_task(self.publish(request, self.publisher))
+        self.app.write_task = asyncio.create_task(self.publish(self.publisher))
 
-    async def publish(
-        self, request: contract.ReleasePublication, publisher: PublisherLogin
-    ) -> None:
+    async def publish(self, publisher: PublisherLogin) -> None:
         try:
+            self.check_source()
+            with self.status.activity("Checking selected changes"):
+                saved = await asyncio.to_thread(self.owner.review.save_selection, self.changes)
+            if saved.count != len(self.changes) or saved.creates != self.creates:
+                raise ValueError("The selection changed. Compare again before publishing.")
+            request = contract.release_publish(
+                self.preview,
+                reviewed=saved.path,
+                digest=saved.digest,
+                limit=saved.count,
+                create=bool(saved.creates),
+            )
             with self.status.activity("Live release · Checking revisions", str(request.directory)):
                 result = await self.app.publish_reviewed(request, publisher)
             error = _literal(result.stderr)
             if not request.report.is_file():
                 raise ValueError(error or f"Check the release directory at {request.directory}")
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
+            self.owner.apply_publication(report, self.changes)
             self.app.switch_screen(ReviewScreen(report, result.returncode, error))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None

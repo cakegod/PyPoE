@@ -179,3 +179,18 @@ class Choices(Screen):
 
     def choose(self, key: str) -> None:
         raise NotImplementedError
+
+
+class ActionMenu(Choices):
+    """Choose an action without replacing or rebuilding the underlying view."""
+
+    def __init__(self, heading: str, rows: list[tuple[str, str, str]]) -> None:
+        super().__init__()
+        self.heading = heading
+        self.rows = rows
+
+    def refresh_choices(self) -> None:
+        self.render_choices(self.rows, self.heading)
+
+    def choose(self, key: str) -> None:
+        self.dismiss(key)

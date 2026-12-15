@@ -13,10 +13,12 @@ from textual.containers import VerticalScroll
 from textual.content import Content
 from textual.screen import Screen
 from textual.widgets import Input, Static
+from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.tui.app import Matches, plain_text
-from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.choices import ActionMenu
+from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
@@ -31,7 +33,7 @@ class Pages(Screen[None]):
     AUTO_FOCUS = "#messages"
     BINDINGS = [
         ("escape", "dismiss", "Back"),
-        ("f2", "report", "Open report"),
+        ("enter,f2", "report", "Open report"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -51,7 +53,7 @@ class Pages(Screen[None]):
         self.content_text = Static(markup=False)
         self.panel = VerticalScroll(self.content_text, id="messages")
         yield self.panel
-        report = f"F2 {self.report.name}   " if self.report else ""
+        report = f"Enter {self.report.name}   " if self.report else ""
         yield KeyBar(f"↑↓ Scroll   ←→ Page   {report}Esc Back", id="keys")
 
     def action_report(self) -> None:
@@ -94,7 +96,7 @@ class Pages(Screen[None]):
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. Tab moves to the marked-page actions. Choose Publish to check the list before confirming. F2 lists report files."
+    help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 2; }
@@ -131,9 +133,12 @@ class ReviewScreen(Screen[None]):
         self.exit_code = exit_code
         self.error = error
         self.publication = review.report.get("mode") == "publish"
-        self.mode = "all" if self.publication else "changes" if marked else "summary"
+        self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
+        self.initial_mode = self.mode
+        self.remaining = list(review.changes)
+        self.return_to_articles = False
         self.history = history
-        self.entries: list[Decision | Path] = []
+        self.entries: list[Decision] = []
         self.start = 0
         self.preview = preview
         self.chosen = marked or set()
@@ -222,6 +227,26 @@ class ReviewScreen(Screen[None]):
 
     def on_mount(self) -> None:
         self.filter()
+        if not self.entries:
+            self.batch_actions.focus()
+
+    def on_screen_resume(self) -> None:
+        if self.return_to_articles:
+            self.return_to_articles = False
+            (self.results if self.entries else self.batch_actions).focus()
+
+    def apply_publication(self, report: Review, batch: list[Decision]) -> None:
+        # A partial run can contain both edited and failed pages in plan.jsonl.
+        verified = {row for row in batch if (row.topic, row.title) in report.verified}
+        self.chosen -= verified
+        self.remaining = [row for row in self.remaining if row not in verified]
+        self.return_to_articles = True
+        self.filter()
+        if verified:
+            self.status.show(
+                f"{len(verified):,} verified saves · {len(self.remaining):,} changes left",
+                "success",
+            )
 
     def on_resize(self, event: events.Resize) -> None:
         self.set_class(event.size.height < 20, "compact")
@@ -231,14 +256,18 @@ class ReviewScreen(Screen[None]):
             if (
                 event.key == "down"
                 and self.results.has_focus
-                and self.results.highlighted == self.results.option_count - 1
+                and (
+                    not self.results.option_count
+                    or self.results.highlighted == self.results.option_count - 1
+                )
             ):
                 self.batch_actions.highlighted = 0
                 self.batch_actions.focus()
                 event.stop()
                 return
             if (
-                event.key == "up"
+                self.entries
+                and event.key == "up"
                 and self.batch_actions.has_focus
                 and self.batch_actions.highlighted == 0
             ):
@@ -256,17 +285,16 @@ class ReviewScreen(Screen[None]):
             event.stop()
 
     def action_search(self) -> None:
-        if self.mode == "summary":
-            self.switch("all")
         self.search.display = True
         self.search.focus()
 
     def action_browse(self) -> None:
-        self.results.focus()
+        (self.results if self.entries else self.batch_actions).focus()
 
     def on_input_submitted(self) -> None:
-        self.action_browse()
-        self.results.action_select()
+        if self.entries:
+            self.action_browse()
+            self.results.action_select()
 
     def on_input_changed(self) -> None:
         self.filter()
@@ -278,35 +306,39 @@ class ReviewScreen(Screen[None]):
             self.search.value = ""
             self.search.display = False
             self.results.focus()
-        elif self.mode == "all" and self.publication:
-            self.dismiss()
-        elif self.mode != "summary":
-            self.switch("summary")
+        elif self.mode != self.initial_mode:
+            self.switch(self.initial_mode)
         else:
             self.dismiss()
 
     def action_files(self) -> None:
-        self.switch("files" if self.mode != "files" else "summary")
+        directory = self.review.directory
+        paths = [p for p in sorted(directory.glob("*")) if not p.is_symlink() and p.is_file()]
+        modules = directory / "modules"
+        if not modules.is_symlink():
+            paths.extend(
+                p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
+            )
+        self.app.push_screen(Reports(paths))
 
     def action_mark(self) -> None:
         index = self.results.highlighted
         if (
-            self.mode == "summary"
-            or not self.selectable
+            not self.selectable
             or not self.results.has_focus
             or index is None
             or self.app.write_task
         ):
             return
         entry = self.entries[self.start + index]
-        if isinstance(entry, Decision) and entry.selectable:
+        if entry.selectable:
             self.chosen.symmetric_difference_update([entry])
             self.redraw_selection()
 
     def action_mark_filtered(self) -> None:
         if not self.selectable or not self.results.has_focus or self.app.write_task:
             return
-        rows = {e for e in self.entries if isinstance(e, Decision) and e.selectable}
+        rows = {e for e in self.entries if e.selectable}
         if rows <= self.chosen:
             self.chosen -= rows
         else:
@@ -333,10 +365,16 @@ class ReviewScreen(Screen[None]):
         if not self.chosen:
             self.app.notify("Mark a change with Space first.")
             return
-        self.app.write_task = asyncio.create_task(self.save_selection(publish=publish))
+        if publish and self.can_publish and self.preview:
+            from PyPoE.tui.publish import PublishBatch
 
-    async def save_selection(self, *, publish: bool) -> None:
-        from PyPoE.tui.publish import PublishBatch, SavedReview
+            changes = [row for row in self.remaining if row in self.chosen]
+            self.app.push_screen(PublishBatch(self.preview, self, changes))
+        else:
+            self.app.write_task = asyncio.create_task(self.save_selection())
+
+    async def save_selection(self) -> None:
+        from PyPoE.tui.publish import SavedReview
 
         try:
             chosen = frozenset(self.chosen)
@@ -345,9 +383,7 @@ class ReviewScreen(Screen[None]):
             self.status.show(f"Local selection saved · {saved.path.name}", "success")
             if self.app.screen is self:
                 changes = [d for d in self.review.changes if d in chosen]
-                if publish and self.can_publish and self.preview:
-                    self.app.push_screen(PublishBatch(self.preview, saved, changes))
-                elif not self.can_publish:
+                if not self.can_publish:
                     self.app.push_screen(SavedReview(saved, changes, self.review.report["build"]))
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
@@ -363,61 +399,20 @@ class ReviewScreen(Screen[None]):
         self.results.focus()
 
     @staticmethod
-    def label(entry: Decision | Path) -> str:
-        if isinstance(entry, Path):
-            return entry.name
+    def label(entry: Decision) -> str:
         return f"{entry.status.capitalize():<10} {entry.title}"
 
     def filter(self) -> None:
-        review = self.review
-        if self.mode == "summary":
-            self.batch_actions.display = False
-            self.entries = []
-            self.start = 0
-            missing = sum(p.status == "missing" for p in review.problems)
-            current = sum(c.get("current", 0) for c in review.report.get("counts", {}).values())
-            self.groups = [
-                (
-                    "changes",
-                    "Suggested changes",
-                    len(review.changes) + sum(p.has_diff for p in review.problems),
-                ),
-                ("missing", "Missing pages", missing),
-                ("issues", "Needs attention", len(review.problems) - missing),
-                ("all", "All decisions", len(review.changes) + len(review.problems)),
-            ]
-            kinds = {"changes": "changed", "missing": "warning", "issues": "error", "all": "all"}
-            self.results.set_options(
-                [
-                    navigation_label(kinds[key], f"{count:>5,}  {label}")
-                    for key, label, count in self.groups
-                ]
-            )
-            self.results.highlighted = next((i for i, (_, _, n) in enumerate(self.groups) if n), 0)
-            self.results.border_title = "Review by category"
-            self.results.border_subtitle = ""
-            topics = ", ".join(str(topic) for topic in review.report.get("counts", {}))
-            self.info.update(
-                plain_text(f"{topics} · {current:,} up to date · {len(self.chosen):,} marked")
-            )
-            self.keys.update("↑↓ Move  Enter Open  Esc Back")
-            return
-        if self.mode == "files":
+        if self.mode in {"issues", "missing"}:
             self.entries = [
-                p for p in sorted(review.directory.glob("*")) if not p.is_symlink() and p.is_file()
+                p
+                for p in self.review.problems
+                if (p.status == "missing") == (self.mode == "missing")
             ]
-            modules = review.directory / "modules"
-            if not modules.is_symlink():
-                self.entries.extend(
-                    p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
-                )
-        elif self.mode in {"issues", "missing"}:
-            self.entries = [
-                p for p in review.problems if (p.status == "missing") == (self.mode == "missing")
-            ]
+        elif self.mode == "changes":
+            self.entries = list(self.remaining)
         else:
-            self.entries = [p for p in review.problems if self.mode != "changes" or p.has_diff]
-            self.entries.extend(review.changes)
+            self.entries = [*self.review.problems, *self.remaining]
         if term := self.search.value.casefold().strip():
             self.entries = [e for e in self.entries if term in self.label(e).casefold()]
         self.start = 0
@@ -425,19 +420,12 @@ class ReviewScreen(Screen[None]):
 
     def action_page(self, delta: int) -> None:
         start = self.start + self.SIZE * delta
-        if self.mode == "summary" or start < 0 or (start and start >= len(self.entries)):
+        if start < 0 or (start and start >= len(self.entries)):
             return
         self.start = start
         visible = self.entries[start : start + self.SIZE]
         options = []
         for row in visible:
-            if isinstance(row, Path):
-                options.append(
-                    navigation_label(
-                        "module" if row.suffix == ".lua" else "file", plain_text(row.name)
-                    )
-                )
-                continue
             mark = ""
             if self.selectable:
                 mark = ("[x] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
@@ -462,11 +450,9 @@ class ReviewScreen(Screen[None]):
         self.results.highlighted = 0 if visible else None
         self.info.update(
             plain_text(
-                str(self.review.directory)
-                if self.mode == "files"
-                else self.review.totals
+                self.review.totals
                 if self.publication
-                else f"{len(self.review.changes):,} changes · {len(self.review.problems):,} issues · {len(self.chosen):,} marked"
+                else f"{len(self.remaining):,} changes · {len(self.review.problems):,} issues · {len(self.chosen):,} marked"
             )
         )
         title = {
@@ -474,12 +460,11 @@ class ReviewScreen(Screen[None]):
             "missing": "Missing pages",
             "all": "Problems first",
             "changes": "Differences",
-            "files": "Reports",
         }[self.mode]
         if self.mode == "all" and self.publication:
             title = "Problems and planned changes" if self.review.problems else "Batch changes"
         heading = f"{title} · {len(self.entries):,}"
-        if self.selectable and self.mode != "files":
+        if self.selectable:
             heading += f" · {len(self.chosen):,} marked"
         if len(visible) < len(self.entries):
             heading += f" · {start + 1}-{start + len(visible)}"
@@ -490,35 +475,98 @@ class ReviewScreen(Screen[None]):
             )
         else:
             self.results.border_subtitle = ""
-        page = " ←→ Page " if len(visible) < len(self.entries) else ""
-        selectable = self.selectable and self.mode in {"changes", "all"}
-        self.batch_actions.display = bool(self.chosen and selectable)
-        if self.batch_actions.display:
-            actions = ["Save marks locally"]
+        actions = []
+        if self.chosen:
             if self.can_publish:
-                actions.insert(0, f"Publish {len(self.chosen):,} marked…")
-            self.batch_actions.set_options(actions)
-            self.batch_actions.highlighted = 0
-        mark = "Space Mark  " if selectable else ""
-        batch = "Tab Actions  " if self.batch_actions.display else ""
-        self.keys.update(f"{mark}Enter Open  {batch}{page} Esc Back")
+                actions.append(Option(f"Publish {len(self.chosen):,} marked…", id="publish"))
+            else:
+                actions.append(Option("Save marks locally", id="save"))
+        actions.append(Option("More options…", id="more"))
+        self.batch_actions.display = True
+        self.batch_actions.set_options(actions)
+        self.batch_actions.highlighted = 0
+        self.update_keys()
+
+    def on_descendant_focus(self) -> None:
+        self.update_keys()
+
+    def on_option_list_option_highlighted(self) -> None:
+        self.update_keys()
+
+    def update_keys(self) -> None:
+        if self.search.has_focus:
+            self.keys.update("↓ Results  Enter Open  Esc Clear" if self.entries else "Esc Clear")
+        elif self.batch_actions.has_focus:
+            self.keys.update("↑↓ Move  Enter Choose  Esc Back")
+        else:
+            index = self.results.highlighted
+            mark = (
+                "Space Mark  "
+                if self.selectable
+                and index is not None
+                and self.entries[self.start + index].selectable
+                else ""
+            )
+            page = "←→ Page  " if len(self.entries) > self.SIZE else ""
+            self.keys.update(f"{mark}Enter Open  Tab Actions  {page}Esc Back")
+
+    def more_options(self) -> None:
+        missing = sum(p.status == "missing" for p in self.review.problems)
+        rows = []
+        matches = [row for row in self.entries if row.selectable]
+        if self.selectable and matches:
+            verb = "Unmark" if all(row in self.chosen for row in matches) else "Mark"
+            rows.append(("toggle", f"{verb} all {len(matches):,} matching changes", ""))
+        if self.chosen and self.can_publish:
+            rows.append(("save", "Save marks locally", "selection"))
+        for key, label, count in [
+            ("changes", "Suggested changes", len(self.remaining)),
+            ("issues", "Needs attention", len(self.review.problems) - missing),
+            ("missing", "Missing pages", missing),
+            ("all", "All decisions", len(self.remaining) + len(self.review.problems)),
+        ]:
+            if count and key != self.mode:
+                rows.append((key, f"{label} ({count:,})", "warnings" if key == "issues" else ""))
+        rows.append(("files", "Reports", "files"))
+        self.app.push_screen(ActionMenu("Review options", rows), self.choose_option)
+
+    def choose_option(self, key: str | None) -> None:
+        if key == "files":
+            self.action_files()
+        elif key == "save":
+            self.action_save_selection()
+        elif key == "toggle":
+            self.set_focus(self.results)
+            self.action_mark_filtered()
+        elif key:
+            self.switch(key)
 
     async def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        if not self.is_active or self.app.write_task:
+            return
         if event.option_list is self.batch_actions:
-            if self.batch_actions.display and event.option is self.batch_actions.highlighted_option:
-                self.start_selection(publish=self.can_publish and event.option_index == 0)
+            if event.option is self.batch_actions.highlighted_option:
+                if event.option_id == "more":
+                    self.more_options()
+                else:
+                    self.start_selection(publish=event.option_id == "publish")
             return
         if event.option is not self.results.highlighted_option:
             return
-        if self.mode == "summary":
-            self.switch(self.groups[event.option_index][0])
-            return
         entry = self.entries[self.start + event.option_index]
-        if isinstance(entry, Path):
-            self.app.push_screen(Pages(str(entry), entry))
-            return
         try:
             detail = await asyncio.to_thread(entry.detail, summarize=True)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             detail = f"Could not read the record. {exc}"
         self.app.push_screen(Pages(self.label(entry), detail))
+
+
+class Reports(ActionMenu):
+    def __init__(self, paths: list[Path]):
+        self.paths = paths
+        super().__init__("Reports", [(str(i), path.name, "") for i, path in enumerate(paths)])
+
+    def choose(self, key: str) -> None:
+        path = self.paths[int(key)]
+        if not path.is_symlink():
+            self.app.push_screen(Pages(str(path), path))

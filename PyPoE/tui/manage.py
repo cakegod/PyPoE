@@ -34,7 +34,6 @@ class Manage(ModalScreen[None]):
     BINDINGS = [
         ("escape", "back", "Back"),
         ("f1", "help", "Help"),
-        ("space", "toggle_card_preference", "Toggle"),
     ]
     AUTO_FOCUS = "#actions"
     DEFAULT_CSS = """
@@ -48,8 +47,8 @@ class Manage(ModalScreen[None]):
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
         "Verification checks the local manifest. Review the destination before confirming a download. "
-        "Load cards loads cached and online cards automatically in graphics terminals. "
-        "Choose Save changes to keep preferences. Esc discards unsaved display and language changes."
+        "Choose Save changes to keep preferences. Esc discards unsaved display and language changes. "
+        "Press F2 to return to Settings from any main screen."
     )
 
     def __init__(self, settings: bool = False) -> None:
@@ -89,7 +88,6 @@ class Manage(ModalScreen[None]):
         self.original_source = self.session.source
         self.original_theme = self.session.theme
         self.original_icons = self.session.icons
-        self.original_cards = self.session.load_cards
         warning = self.session.language_warning if self.settings else self.session.source_warning
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
@@ -117,7 +115,6 @@ class Manage(ModalScreen[None]):
                 or source.language != self.original_source.language
                 or self.session.theme != self.original_theme
                 or self.session.icons != self.original_icons
-                or self.session.load_cards != self.original_cards
             )
             info = "Changes not saved" if dirty else ""
             self.summary.display = False
@@ -128,26 +125,17 @@ class Manage(ModalScreen[None]):
 
             options = [
                 setting("language", "Language", source.language, link=True),
-                setting("theme", "Appearance", self.session.theme.title()),
+                setting(
+                    "theme",
+                    "High contrast",
+                    "On" if self.session.theme == "contrast" else "Off",
+                ),
             ]
             if not self.session.offline:
                 account = self.session.reader.user if self.session.reader else "Signed out"
                 options.append(setting("account", "Wiki account", plain_text(account), link=True))
             icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
             options.append(setting("icons", "Icons", icon_name))
-            cards = self.session.load_cards
-            options.append(
-                Option(
-                    navigation_label(
-                        "on" if cards else "off", "Load cards".ljust(14), "On" if cards else "Off"
-                    ),
-                    id="cards",
-                )
-            )
-            if source.game == 2:
-                options.append(
-                    Option(navigation_label("wiki", "Wiki preferences", link=True), id="wiki")
-                )
             if dirty:
                 options.append(Option(navigation_label("save", "Save changes"), id="save"))
             options.append(
@@ -231,17 +219,10 @@ class Manage(ModalScreen[None]):
         self.message.show(hint)
         self.keys.update("Enter Apply  Esc Back")
 
-    def action_toggle_card_preference(self) -> None:
-        row = self.actions.highlighted_option
-        if self.settings and self.actions.has_focus and row and row.id == "cards":
-            self.actions.action_select()
-
     def on_option_list_option_highlighted(self) -> None:
         if self.settings and self.mode == "menu":
-            row = self.actions.highlighted_option
-            hint = "Space Toggle" if row and row.id == "cards" else "Enter Choose"
             back = "Cancel" if any(o.id == "save" for o in self.actions.options) else "Back"
-            self.keys.update(f"↑↓ Move  {hint}  F1 Help  Esc {back}")
+            self.keys.update(f"↑↓ Move  Enter Choose  F1 Help  Esc {back}")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (
@@ -272,10 +253,6 @@ class Manage(ModalScreen[None]):
                     return
                 if action == "account":
                     self.open_account()
-                elif action == "wiki":
-                    from PyPoE.tui.wiki_updates import WikiUpdates
-
-                    self.app.push_screen(WikiUpdates("preferences"))
                 elif action == "language":
                     rows = [
                         (lang, lang + (" · Current" if lang == source.language else ""), "")
@@ -285,9 +262,6 @@ class Manage(ModalScreen[None]):
                         ActionMenu("Language", rows, kind="language", initial=source.language),
                         self.set_language,
                     )
-                elif action == "cards":
-                    self.session.load_cards = not self.session.load_cards
-                    self.refresh_menu(selected=action)
                 elif action == "icons":
                     self.session.icons = "unicode" if self.session.icons == "nerd" else "nerd"
                     self.header.refresh_icon()
@@ -455,7 +429,7 @@ class Manage(ModalScreen[None]):
     def locate(self, key: str) -> None:
         """Home shortcuts may open a picker, never toggle a setting."""
         self.actions.restore(key)
-        if key in {"language", "account", "wiki"}:
+        if key in {"language", "account"}:
             self.actions.action_select()
 
     def set_language(self, language: str | None) -> None:
@@ -494,7 +468,6 @@ class Manage(ModalScreen[None]):
                 self.session.source = self.original_source
                 self.session.theme = self.original_theme
                 self.session.icons = self.original_icons
-                self.session.load_cards = self.original_cards
                 self.app.theme = self.session.theme
             self.dismiss()
         elif self.mode != "download":

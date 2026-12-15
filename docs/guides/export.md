@@ -99,11 +99,9 @@ in this session. In details, **Enter** opens Actions. Choose **Technical details
   Gems without cover artwork show only their header icon. Drafts are
   rendered locally, not uploaded. Other resources can display a published
   MediaWiki card by title; its contents may differ from the selected build.
-  **Settings → Load cards** is on by default. Cached and missing cards load
-  automatically. To default to text, toggle **Load cards** off and choose
-  **Save changes**. You can still choose **Load online card…** from Actions;
-  manual loading asks before fetching. Opening a website requires separate
-  approval.
+  Cached and missing cards load automatically. You can still choose **Load online
+  card…** from Actions; manual loading asks before fetching. Opening a website
+  requires separate approval.
   **Save as…** always exports the local draft. Multiple-variant
   drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser
@@ -143,16 +141,16 @@ A percentage appears only when the total is known. “No update” reports the
 age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
-**Settings.** Choose **Language** or **Appearance**, then **Save changes**.
-**Cancel** or **Esc** restores the previous appearance and language. This does
+**Settings.** Choose **Language** or **High contrast**, then **Save changes**.
+**Cancel** or **Esc** restores the previous display and language. This does
 not save a game folder, build or search history. **Wiki account** manages the
-active identity. **Wiki preferences** applies comparison options for this session.
+active identity. Press **F2** from any main screen to open Settings.
 
 **Icons.** The default uses Nerd Fonts v3 Material Design icons. Select a regular
 Nerd Font in your terminal (the Mono variant shrinks icons). For an unpatched
 font, switch **Settings → Icons** to **Unicode** and choose **Save changes**.
 Both sets use the same fixed columns. Text labels and the focus bar remain
-visible without color. **Appearance** switches to higher contrast.
+visible without color. **High contrast** switches to a higher contrast theme.
 
 **Save new.** Choose **Save as…** for a draft or complete, nonempty table
 preview, or **Save full table…** for a sample. Enter a new local file name (`.json` for tables) and press **Enter** to review.
@@ -187,10 +185,10 @@ game tables, press **Enter** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
 To [compare against the wiki](release.md#review-a-release), choose **Wiki → Compare pages**, then a topic.
-Use **Settings → Wiki preferences** to adjust article matching, new-page
-proposals and the report location. **Apply for session** does not start a
-comparison. Choose **Wiki → Offline copies** for local comparisons, or
-**Wiki → Review history** to reopen a saved review.
+On the Compare form, set **Article matching**, **Wiki XML dump**, **Include new
+pages** and **Reports folder**. **Include new pages** is on by default. Choose
+**Wiki → Offline copies** for local comparisons, or **Wiki → Review history** to
+reopen a saved review.
 
 - **Esc Stop** interrupts a comparison, draft export, wiki download or copy
   import. Wait for the controls to return before restarting. Completed wiki

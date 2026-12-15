@@ -134,7 +134,6 @@ class Session:
         self.offline = offline
         self.wiki_copy: Path | None = None
         self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
-        self.wiki_options: dict[str, tuple[str, Path | None, bool]] = {}
         self.reader: ReaderLogin | None = None
         self.reports = Path("releases").absolute()
         self.source = Source()
@@ -144,7 +143,6 @@ class Session:
         self.recent: list[str] = []
         self.theme = "wraeclast"
         self.icons = "nerd"
-        self.load_cards = True
         self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
@@ -163,7 +161,6 @@ class Session:
             "recent": tuple(self.recent),
             "theme": self.theme,
             "icons": self.icons,
-            "load_cards": self.load_cards,
         }
 
     def changed_preferences(self) -> list[str]:
@@ -214,11 +211,6 @@ class Session:
         if not isinstance(saved, dict):
             saved = {}
         if not switching:
-            self.load_cards = str(saved.get("load_cards", "on")).lower() not in {
-                "off",
-                "false",
-                "0",
-            }
             self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
             self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
             self.recent = (
@@ -229,10 +221,14 @@ class Session:
             )
             self.language_warning = ""
             if language is None:
+                configured = config.option.get("language", "")
+                saved_language = (
+                    configured
+                    if isinstance(configured, str) and configured.strip()
+                    else saved.get("language", "English")
+                )
                 try:
-                    language = validate(
-                        "language", saved.get("language", config.option.get("language", "English"))
-                    )
+                    language = validate("language", saved_language)
                 except ValueError:
                     self.language_warning = (
                         "Invalid saved language. Using English. Choose Language in Settings."
@@ -255,8 +251,16 @@ class Session:
             return
         try:
             key = f"folder{game}"
-            if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and saved.get(key):
-                self.select(str(saved[key]), str(saved.get(f"build{game}", "")) or None)
+            legacy = saved.get(key)
+            configured = config.option.get("poe2_data_dir" if game == 2 else "ggpk_path", "")
+            if isinstance(configured, str) and configured.strip():
+                folder = configured
+                build = str(saved.get(f"build{game}", "")) or None if configured == legacy else None
+            else:
+                folder = legacy
+                build = str(saved.get(f"build{game}", "")) or None
+            if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
+                self.select(str(folder), build)
                 return
             try:
                 root = resolve_data_root(poe2=game == 2, settings=config)
@@ -294,19 +298,24 @@ class Session:
         if not appearance_only:
             section["game"] = str(source.game)
             section["recent"] = " ".join(self.recent)
-            section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
+            folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
+            profile.option[folder_key] = str(source.directory()) if source.root else ""
             section[f"build{source.game}"] = source.build or ""
+            section.pop(f"folder{source.game}", None)
         current = self.preferences()
         changed = self.changed_preferences()
         appearance = {
             "language": source.language,
             "icons": self.icons,
-            "load_cards": "on" if self.load_cards else "off",
             "theme": self.theme,
         }
         for key, value in appearance.items():
             if key in changed or (key == "language" and repair_language) or not appearance_only:
-                section[key] = value
+                if key == "language":
+                    profile.option["language"] = value
+                    section.pop("language", None)
+                else:
+                    section[key] = value
         profile.save()
         if "language" in changed or repair_language or not appearance_only:
             self.language_warning = ""

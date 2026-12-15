@@ -64,25 +64,24 @@ def shell(tmp_path, monkeypatch):
     return Shell(session=session, runner=unexpected)
 
 
-def test_wiki_preferences_report_success_in_the_returning_menu(shell, monkeypatch):
-    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+def test_compare_options_are_on_the_task_form(shell):
+    from PyPoE.tui.wiki_updates import WikiTask
 
-    def unexpected(*args, **kwargs):
-        pytest.fail(f"Unexpected toast: {args}")
-
-    monkeypatch.setattr(shell, "notify", unexpected)
-    menu = WikiUpdates("preferences")
+    session = shell.session
+    session.wiki_copy = wiki_copy(session)
+    form = WikiTask(session.source, "area", export=False)
 
     async def exercise():
         async with shell.run_test(size=(34, 10)) as pilot:
-            await shell.push_screen(menu)
-            await pilot.press(*"areas", "enter")
-            form = shell.screen
-            assert isinstance(form, WikiTask) and form.preferences
-            await pilot.press("space", "enter")
-            assert shell.screen is menu and menu.status.has_class("success")
-            assert "Preferences applied for areas" in str(menu.status.content)
-            assert shell.session.wiki_options["area"] == ("smart", None, False)
+            await shell.push_screen(form)
+            await pilot.pause()
+            assert [o.id for o in form.actions.options] == ["create", "folder", "details", "run"]
+            assert form.create and "--create" in form.request().argv
+            await pilot.press("home", "space")
+            assert not form.create and "--create" not in form.request().argv
+            await pilot.press("space")
+            assert form.create and "--create" in form.request().argv
+            assert not hasattr(session, "wiki_options")
 
     asyncio.run(exercise())
 

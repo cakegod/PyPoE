@@ -128,7 +128,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert report.report["counts"]["gems"] == {
                 "current": 1,
                 "update": 1,
-                "missing": 107,
+                "create": 107,
                 "error": 1,
             }
             assert report.problems[0].status == "error"
@@ -150,11 +150,12 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
                 p.name for p in app.screen.paths
             }
-            await pilot.press("enter", "right")
+            await pilot.press("down", "down", "enter", "right")
             assert isinstance(app.screen, Pages) and app.screen.index == 1
             await pilot.press("escape", "escape")
             assert app.screen is screen and screen.search.value == "renamed"
-            assert screen.entries == report.changes
+            matching = [change for change in report.changes if "renamed" in change.title.lower()]
+            assert matching and screen.entries == matching
             assert not (tmp_path / "profile.ini").exists()
 
     asyncio.run(exercise())
@@ -238,7 +239,7 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             await pilot.press("enter")
             form = app.screen
             assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
-            await pilot.press("home", "enter")
+            await pilot.press("up", "enter")
             assert isinstance(app.screen, Pages)
             assert str(tmp_path) in app.screen.data and "English" in app.screen.data
             await pilot.press("escape")
@@ -480,15 +481,17 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
 
     async def exercise():
         async with app.run_test(size=(80, 20)) as pilot:
-            await pilot.press(*"settings", "enter", "end", "up", "enter", *"tables", "enter")
+            await pilot.press(*"compare data", "enter")
             form = app.screen
             (tmp_path / "pages.jsonl").touch()
             form.set_copy(tmp_path / "pages.jsonl")
-            assert "--create" not in form.request().argv
+            assert "--create" in form.request().argv
             await pilot.press("home", "space")
             argv = form.request().argv
-            assert "--create" in argv and "--offline" in argv
+            assert "--create" not in argv and "--offline" in argv
             assert argv[argv.index("--topic") + 1] == "data"
+            await pilot.press("space")
+            assert "--create" in form.request().argv
 
     asyncio.run(exercise())
 
@@ -773,22 +776,15 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press(*"settings", "enter", "end", "up", "enter", "enter")
-            form = app.screen
+            form = await open_preview(app, pilot)
             assert "smart" in form.request().argv
             form.set_dump(tmp_path / "dump.xml")
             assert "--seed-dump" in form.request().argv
             form.actions.restore("discovery")
             await pilot.press("enter")
-            assert "quick" in form.request().argv and "renamed" in str(form.status.content)
-            assert "--seed-dump" not in form.request().argv
-            await pilot.press("enter")
-            assert "exhaustive" in form.request().argv
+            assert "exhaustive" in form.request().argv and "--seed-dump" in form.request().argv
+            assert "quick" not in form.discovery
             assert "reader" not in {opt.id for opt in form.actions.options}
-            await pilot.press("end", "enter")
-            assert not calls and app.session.wiki_options["gem"][0] == "exhaustive"
-            form = await open_preview(app, pilot)
-            assert "exhaustive" in form.request().argv
             app.session.reader = ReaderLogin("Test@Reader", "test-password", 500)
             assert "--login-reader" in form.request().argv
             assert str(app.session.wiki_cache) in form.request().argv

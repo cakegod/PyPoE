@@ -35,6 +35,12 @@ def test_discover_and_persist_without_writing_on_startup(session, tmp_path, monk
     session.select(str(custom))
     session.recent = ["item", "gem"]
     session.persist()
+    from PyPoE.support.settings import Settings
+
+    shared = Settings()
+    shared.load(session.path)
+    assert shared.get("poe2_data_dir") == str(custom)
+    assert shared.get("language") == "French"
     restored = Session(session.path)
     restored.discover()
     assert restored.source == session.source and restored.source.build == "1.0.2"
@@ -154,7 +160,11 @@ def test_home_global_search_and_language_switch(ui):
             await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "up", "enter")
             await settle(app, p)
             assert app.session.source.language == "German"
-            assert "German" in app.session.path.read_text()
+            from PyPoE.support.settings import Settings
+
+            shared = Settings()
+            shared.load(app.session.path)
+            assert shared.get("language") == "German"
             await p.press(*"base", "enter")
             await settle(app, p)
             assert app.screen.kind == "item"
@@ -364,7 +374,6 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
 
     async def exercise():
         async with app.run_test() as pilot:
-            assert app.session.load_cards
             await pilot.press(*"gems", "enter", *"nova")
             await settle(app, pilot)
             view = app.screen
@@ -527,47 +536,47 @@ def test_login_search_opens_settings_and_operational_shortcuts_are_inert(ui, mon
     asyncio.run(exercise())
 
 
-def test_card_preference_is_persistent_and_manual_loading_still_requires_consent(ui):
+def test_cards_autoload_without_a_setting_and_manual_loading_requires_consent(ui, monkeypatch):
     from textual.widgets import Static
 
+    from PyPoE.tui import wiki_card
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.session import Session
 
     app, _ = ui
     app.image_widget = Static
+    attempts = []
+
+    async def capture(title):
+        attempts.append(title)
+        raise ValueError("missing card")
+
+    monkeypatch.setattr(wiki_card, "capture", capture)
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            for save in (False, True):
-                await pilot.press(*"settings", "enter")
-                menu = app.screen
-                menu.actions.highlighted = menu.actions.get_option_index("cards")
-                await pilot.press("space")
-                assert not app.session.load_cards
-                assert "Off" in str(menu.actions.highlighted_option.prompt)
-                if save:
-                    await pilot.press("end", "up", "enter")
-                else:
-                    await pilot.press("escape")
-                    assert app.session.load_cards
-            restored = Session(app.session.path)
-            restored.discover()
-            assert not restored.load_cards
+            await pilot.press(*"settings", "enter")
+            menu = app.screen
+            assert not {"cards", "wiki"} & {o.id for o in menu.actions.options}
+            await pilot.press("escape")
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await settle(app, pilot)
             view = app.screen
-            assert view.body.display and not view.picture.display
+            assert "Ice Nova" in attempts and view.body.display and not view.picture.display
             await pilot.press("enter", *"card", "enter")
             await settle(app, pilot)
             assert isinstance(app.screen, Confirm)
             await pilot.press("escape")
             assert app.screen is view and not view.picture.display
+            restored = Session(app.session.path)
+            restored.discover()
+            assert not hasattr(restored, "load_cards")
 
     asyncio.run(exercise())
 
 
 @pytest.mark.parametrize("leave", [True, False])
-def test_delayed_preview_autoloads_card_when_setting_is_on(ui, monkeypatch, leave):
+def test_delayed_preview_autoloads_card(ui, monkeypatch, leave):
     import io
 
     from PIL import Image
@@ -650,6 +659,38 @@ def test_quick_input_and_paste_filter_before_selecting(ui):
     asyncio.run(exercise())
 
 
+def test_f2_opens_settings_from_main_screens(ui):
+    from PyPoE.tui.manage import Manage
+
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press("f2")
+            assert isinstance(app.screen, Manage) and app.screen.settings
+            [menu] = [s for s in app.screen_stack if isinstance(s, Manage)]
+            await pilot.press("f2")
+            assert app.screen is menu and app.screen_stack.count(menu) == 1
+            await pilot.press("escape")
+            await pilot.press(*"gems", "enter")
+            await settle(app, pilot)
+            browser = app.screen
+            await pilot.press("f2")
+            assert isinstance(app.screen, Manage) and app.screen.settings
+            await pilot.press("escape")
+            assert app.screen is browser
+            await pilot.press("escape")
+            await pilot.press(*"wiki", "enter")
+            wiki = app.screen
+            before = len(calls)
+            await pilot.press("f2")
+            assert isinstance(app.screen, Manage) and app.screen.settings
+            await pilot.press("escape")
+            assert app.screen is wiki and len(calls) == before
+
+    asyncio.run(exercise())
+
+
 def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui):
     from PyPoE.tui.choices import ActionMenu
 
@@ -699,9 +740,10 @@ def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui):
             await pilot.press("escape")
             assert app.home.highlighted_option.id == "wiki"
             previous = app.session.preferences()
-            await pilot.press(*"cards", "enter")
+            await pilot.press(*"contrast", "enter")
             menu = app.screen
-            assert isinstance(menu, Manage) and menu.actions.highlighted_option.id == "cards"
+            assert isinstance(menu, Manage) and menu.settings
+            assert menu.actions.highlighted_option.id == "theme"
             assert app.session.preferences() == previous and not calls
             await pilot.press("escape")
             assert app.home.highlighted_option.id == "settings"
@@ -718,7 +760,10 @@ def test_home_search_only_offers_available_wiki_tasks(session):
     session.offline = True
     targets = {key for key, _, _ in destinations(session)}
     assert {"draft:mod", "draft:item"} <= targets
-    assert not {"draft:gem", "setting:account", "setting:wiki", "copies", "history"} & targets
+    assert (
+        not {"draft:gem", "setting:account", "setting:wiki", "setting:cards", "copies", "history"}
+        & targets
+    )
     assert not any(key.startswith("compare:") for key in targets)
 
 

@@ -313,6 +313,12 @@ def test_pinned_passive_release(client, tmp_path):
     assert "hidden passive" in nodes["duelist47"].hold
     assert "No passive icon" in nodes["oracle_solo_commander_mastery_"].hold
     assert "absent from all" in nodes["dexterity101_"].hold
+    for replacement in (
+        "generic_attribute_strength",
+        "spell_and_minion_damage1",
+        "AscendancyAltWitch1Notable1",
+    ):
+        assert not nodes[replacement].hold
     unfinished = nodes["RedCityMultichoiceC"]
     assert "unfinished" in unfinished.hold and "[DNT" not in unfinished.text
     alternate = nodes["kalguur_keystone_1"]

@@ -197,6 +197,41 @@ class PassiveSkillParser(BasePassiveSkillParser):
             game_id(row) for row in self.rr[self.table_name] if not parser.visible_name(row["Name"])
         }
 
+    @cached_property
+    def _graph_replacements(self) -> set[str]:
+        """Variants and overrides reuse a graph position, not its stored edges."""
+        anchors = set()
+        types = set()
+        for row in self.rr[self.table_name]:
+            if not parser.visible_name(row["Name"]) or not row["Id"]:
+                continue
+            if not any(row["PassiveSkillGraphId"] in nodes for nodes in self._skill_trees.values()):
+                continue
+            anchors.add(game_id(row))
+            if "VariantType" in row.keys() and row["VariantType"]:  # noqa: SIM118
+                types.add(game_id(row["VariantType"]))
+
+        replacements = set()
+        for table, owner in (
+            ("ClassPassiveSkillOverrides.dat", "CharacterToOverrideFor"),
+            ("AscendancyPassiveSkillOverrides.dat", "AscendancyToOverrideFor"),
+        ):
+            if table not in self.specification:
+                continue
+            for row in self.rr[table]:
+                target, source = row["Override"], row["SkillToOverride"]
+                if not source or not target or not row[owner] or not row[owner]["Id"]:
+                    continue
+                if owner == "AscendancyToOverrideFor" and row[owner]["Disabled"]:
+                    continue
+                if game_id(source) in anchors:
+                    replacements.add(game_id(target))
+        if types and "PassiveSkillVariants.dat" in self.specification:
+            for row in self.rr["PassiveSkillVariants.dat"]:
+                if row["Variant"] and row["Type"] and game_id(row["Type"]) in types:
+                    replacements.add(game_id(row["Variant"]))
+        return replacements
+
     def _connections(self, passive, fields) -> None:
         graph_id = normalize(passive["PassiveSkillGraphId"])
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
@@ -204,7 +239,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
         if self.page_issues is not None:
             # A DAT record can outlive its tree. An isolated node with no
             # edges is different from one missing from every client graph.
-            if not any(graph_id in nodes for nodes in self._skill_trees.values()):
+            if not any(graph_id in nodes for nodes in self._skill_trees.values()) and (
+                not passive["Id"] or game_id(passive) not in self._graph_replacements
+            ):
                 self.page_issues.append("Passive is absent from all available client graphs")
             hidden = self._hidden_nodes.intersection(
                 target

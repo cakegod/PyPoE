@@ -86,7 +86,7 @@ def _render(fs, art):
     return buf.getvalue(), image.size
 
 
-def _stage(folder, api, context, pages, drafts, mappings, check_existing):
+def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_identical=False):
     owners = defaultdict(set)
     sources = defaultdict(set)
     issues = []
@@ -149,7 +149,7 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing):
                 sha1=sha1,
                 sha256=hashlib.sha256(data).hexdigest(),
             )
-            if row["status"] != "identical":
+            if keep_identical or row["status"] != "identical":
                 with (images / name).open("xb") as f:
                     f.write(data)
     return files, issues
@@ -166,6 +166,9 @@ def stage_assets(
     mappings=(),
     allow_download=False,
     check_existing=False,
+    keep_identical=False,
+    proposals=(),
+    log=print,
 ):
     require_new(output)
     digest = pinned_index_sha256(root, patch)
@@ -180,9 +183,10 @@ def stage_assets(
             api,
             context,
             pages,
-            chain(texts, _drafts(drafts, patch)),
+            chain(texts, proposals, _drafts(drafts, patch)),
             mappings,
             check_existing,
+            keep_identical,
         )
         plan = {
             "format": 1,
@@ -197,12 +201,12 @@ def stage_assets(
             json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
     counts = Counter(r["status"] for r in files)
-    print(
+    log(
         f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
     )
     for row in files:
         if row["status"] == "missing":
-            print("  Missing:", row["name"])
+            log(f"  Missing: {row['name']}")
 
 
 def preview(args: argparse.Namespace) -> int:
@@ -235,7 +239,9 @@ def preview(args: argparse.Namespace) -> int:
     return 0
 
 
-def _read_image(folder, row):
+def read_image(folder, row):
+    if file_name(row["name"]) != row["name"]:
+        raise ValueError("Invalid image name")
     path = folder / "images" / row["name"]
     if path.is_symlink() or path.parent.is_symlink():
         raise ValueError(f"Refusing image symlink: {path}")
@@ -251,9 +257,25 @@ def _read_image(folder, row):
 
 
 def _apply(api, folder, selection, interactive):
-    plan = json.loads((folder / "plan.json").read_text(encoding="utf-8"))
+    apply_assets(api, folder, selection, authorize=lambda: api.login(*_credentials(interactive)))
+
+
+def load_plan(folder):
+    raw = (folder / "plan.json").read_bytes()
+    plan = json.loads(raw)
+    if not isinstance(plan, dict):
+        raise ValueError("Invalid asset preview")
     if plan["format"] != 1 or plan["wiki"] != API_URL:
         raise ValueError("Not a PoE2Wiki asset preview")
+    PatchVersion(plan["build"])
+    return plan, hashlib.sha256(raw).hexdigest()
+
+
+def apply_assets(api, folder, selection, *, authorize, digest=None, log=print, verified=None):
+    """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
+    plan, current_digest = load_plan(folder)
+    if digest is not None and digest != current_digest:
+        raise ValueError("Asset plan changed. Reopen the preview before uploading.")
     build = PatchVersion(plan["build"])
     selected = {file_name(name) for name in selection}
     pending = {}
@@ -267,12 +289,12 @@ def _apply(api, folder, selection, interactive):
             continue
         if row["remote_sha1"] is not None or not name.endswith(".png") or len(row["sources"]) != 1:
             raise ValueError(f"Not a missing client PNG: {name}")
-        _read_image(folder, row)
+        read_image(folder, row)
         pending[name] = row
     if selected - pending.keys():
         raise ValueError("Select only missing filenames in this plan")
     if not pending:
-        print("No missing files selected.")
+        log("No missing files selected.")
         return
     for title, page in api.snapshots(plan["revisions"]).items():
         if (
@@ -285,21 +307,25 @@ def _apply(api, folder, selection, interactive):
     for name, current in api.file_states(pending).items():
         if current == pending[name]["sha1"]:
             del pending[name]
+            if verified:
+                verified(name)
         elif current is not None:
             raise ValueError(f"{name} is no longer missing; preview again")
     if not pending:
-        print("All selected files are already present.")
+        log("All selected files are already present.")
         return
-    api.login(*_credentials(interactive))
+    authorize()
     for i, (name, row) in enumerate(pending.items()):
         if i:
             time.sleep(1)
-        api.upload_png(name, _read_image(folder, row), build.value)
+        api.upload_png(name, read_image(folder, row), build.value)
         if api.file_states([name])[name] != row["sha1"]:
             raise ValueError(
                 f"Cannot verify {name} after upload. Inspect the wiki before retrying."
             )
-        print(f"Uploaded and verified File:{name}")
+        if verified:
+            verified(name)
+        log(f"Uploaded and verified File:{name}")
 
 
 def upload(args: argparse.Namespace) -> int:

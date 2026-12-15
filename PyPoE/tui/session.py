@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
@@ -144,6 +145,23 @@ class ReaderLogin:
             self.api.session.close()
             self.api = None
         self.password = ""
+
+    @contextmanager
+    def asset_session(self):
+        """Hold the verified connection for a batch, including multipart uploads."""
+        try:
+            with self._lock:
+                if self.closed or not self.api or not self.api.reader_name:
+                    raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
+                try:
+                    yield self.api
+                except WikiRefusal as exc:
+                    if exc.code in _EXPIRED:
+                        self.closed = True
+                    raise
+        finally:
+            if self.closed:
+                self.close()
 
     def request(self, method: str, values: dict, *, publishing: bool) -> dict:
         """Serialize use of requests.Session. Never replay a publication request."""

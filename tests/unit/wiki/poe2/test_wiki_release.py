@@ -824,6 +824,24 @@ def test_catalog_preview_rejects_a_changed_local_shard(wiki, tmp_path, capsys, d
     assert not wiki.writes and not wiki.login.called
 
 
+@pytest.mark.parametrize("first", [True, False])
+def test_catalog_cannot_omit_a_failed_supported_table(wiki, tmp_path, first):
+    catalog = make_catalog(wiki, tmp_path)
+    if not first:
+        assert run(tmp_path, "publish", "--topic", "data", "--create") == 0
+        catalog = make_catalog(wiki, tmp_path, build="1.2.0.1")
+    catalog.failures.update({"FilterSearchOptions", "newtable"})
+    catalog.unsupported.add("newtable")
+    prior = wiki.writes.copy()
+    flags = ("--topic", "data", "--create", "--patch", catalog.build)
+    assert run(tmp_path, "publish", *flags) == 1
+    assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
+    assert wiki.writes == prior
+    catalog.failures.remove("FilterSearchOptions")
+    assert run(tmp_path, "publish", *flags) == 0
+    assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
+
+
 def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     catalog = make_catalog(wiki, tmp_path)
     flags = ("publish", "--topic", "data", "--create")

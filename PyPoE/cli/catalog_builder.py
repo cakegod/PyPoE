@@ -51,6 +51,8 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
                 _, path = catalog.shards.popitem()
                 path.unlink()
             catalog.failures.add(name)
+            if not entry.known:
+                catalog.unsupported.add(name)
             row["status"] = "error" if entry.known else "unknown"
             row["reason"] = f"{type(exc).__name__}: {exc}"
         if number % 32 == 0:

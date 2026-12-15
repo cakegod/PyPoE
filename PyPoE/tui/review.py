@@ -24,7 +24,6 @@ from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
     NavigationLabel,
-    navigation_label,
     semantic_color,
 )
 from PyPoE.tui.controls import DiscardMarks, Document, MarkableMatches, Matches
@@ -215,7 +214,7 @@ class ReviewScreen(Screen[None]):
             text += " Compare marked changes online before publishing."
         return text + (
             " Check artwork online reads the wiki for all marks (including hidden ones), or the highlighted change if none are marked."
-            " Game bundles controls missing client downloads. Article marks never upload files. Publishing always requires confirmation."
+            " Settings → Game bundles controls downloads for artwork. Article marks never upload files. Publishing always requires confirmation."
         )
 
     AUTO_FOCUS = "#results"
@@ -362,12 +361,15 @@ class ReviewScreen(Screen[None]):
         yield self.keys
 
     def on_mount(self) -> None:
+        self.bundle_policy = self.app.session.artwork_download
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
     def on_screen_resume(self) -> None:
+        if self.is_mounted and self.bundle_policy != self.app.session.artwork_download:
+            self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
             (self.results if self.entries else self.batch_actions).focus()
@@ -738,20 +740,13 @@ class ReviewScreen(Screen[None]):
                         )
                     actions.append(
                         Option(
-                            CommandLabel("artwork", f"Check artwork online · {scope}"),
+                            CommandLabel("artwork", f"{self.app.session.artwork_action} · {scope}"),
                             id="artwork",
                             disabled=not (self.chosen or self.highlighted_change()),
                         )
                     )
-                    actions.append(
-                        Option(
-                            navigation_label(
-                                "switch", "Game bundles   ", self.app.session.artwork_bundle_label
-                            ),
-                            id="bundles",
-                        )
-                    )
             add("more", "More options…")
+        self.bundle_policy = self.app.session.artwork_download
         self.batch_actions.display = True
         current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
         self.batch_actions.set_options(actions)
@@ -801,10 +796,7 @@ class ReviewScreen(Screen[None]):
                 else f"Tab Actions  Esc Clear  {GLOBAL_KEYS}"
             )
         elif self.batch_actions.has_focus:
-            option = self.batch_actions.highlighted_option
-            self.row_actions.update(
-                "Enter Toggle" if option and option.id == "bundles" else "Enter Choose"
-            )
+            self.row_actions.update("Enter Choose")
             previous = (
                 "  Shift+Tab Results"
                 if self.entries
@@ -884,16 +876,6 @@ class ReviewScreen(Screen[None]):
                     self.action_mark_filtered()
                 elif event.option_id == "artwork":
                     self.action_artwork()
-                elif event.option_id == "bundles":
-                    try:
-                        self.app.session.toggle_artwork_bundles()
-                    except (OSError, ValueError, RuntimeError) as exc:
-                        self.status.display = True
-                        self.status.show(
-                            plain_text(f"Cannot save game bundle preference: {exc}"), "error"
-                        )
-                    else:
-                        self.refresh_actions(len(self.chosen.difference(self.entries)))
                 elif event.option_id == "more":
                     self.more_options()
                 elif event.option_id == "resume":

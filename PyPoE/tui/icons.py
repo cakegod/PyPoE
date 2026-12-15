@@ -69,6 +69,7 @@ ICONS = {
 RAILS = {"focus": "▌", "selected": "┆"}
 ALIASES = {
     "artwork": "icons",
+    "artwork_bundles": "download",
     "preview": "retry",
     "show": "open",
     "cancel": "back",

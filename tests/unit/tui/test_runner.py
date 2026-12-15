@@ -236,7 +236,13 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     asyncio.run(runner.run_cli((*live, "--login-reader"), reader=reader))
     asyncio.run(runner.run_cli(live, reader=reader))
     asyncio.run(runner.run_cli(("release", "publish"), reader=reader))
-    assert seen == [(reader.user, reader.password), (None, None), (None, None)]
+    audit = ("wiki", "audit", "--live", "--login-reader")
+    asyncio.run(runner.run_cli(audit, reader=reader))
+    asyncio.run(runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader))
+    asyncio.run(runner.run_cli((*audit, "--offline"), reader=reader))
+    signed_in = (reader.user, reader.password)
+    anonymous = (None, None)
+    assert seen == [signed_in, anonymous, anonymous, signed_in, anonymous, anonymous]
 
 
 def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):

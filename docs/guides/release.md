@@ -243,7 +243,11 @@ Anonymous reads are the default. Open **Settings → Wiki account**:
    confirm deletion to remove it.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
-`--login-reader` to `release preview --live`. In the TUI, explicitly choose the environment
+`--login-reader` to `release preview --live`, `wiki preview --live` or `wiki audit --live`.
+The TUI shows the active account before downloading an offline copy. Downloads
+and live comparisons reuse checked revisions in `wiki-copies/revisions.sqlite`.
+For the CLI, `--cache-file` sets the revision cache for audits and releases.
+In the TUI, explicitly choose the environment
 account in the sign-in form and confirm. The verified identity is used for both
 comparisons and publication. A reviewed publication reuses one authenticated
 session for the checks, edits and verification. If sign-in fails, the operation

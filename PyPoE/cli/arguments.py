@@ -44,6 +44,27 @@ def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False)
         )
 
 
+def add_wiki_reader(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--login-reader",
+        action="store_true",
+        help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD for authenticated live reads",
+    )
+
+
+def add_wiki_cache(parser: argparse.ArgumentParser) -> None:
+    from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
+
+    parser.add_argument(
+        "--cache-file",
+        dest="cache",
+        type=Path,
+        default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
+        metavar="FILE",
+        help="Reuse previously downloaded wiki revisions after checking their IDs",
+    )
+
+
 def nonblank(value: str) -> str:
     """An explicitly empty selector or path must not silently choose a default."""
     if not value.strip():

@@ -123,7 +123,11 @@ async def run_cli(
 ) -> Result:
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     environment = _RUNTIME_PATHS
-    if argv[:3] == ("release", "preview", "--live") and "--login-reader" in argv:
+    if (
+        argv[:3] in {("release", "preview", "--live"), ("wiki", "audit", "--live")}
+        and "--login-reader" in argv
+        and not {"--offline", "--wiki-snapshot"}.intersection(argv)
+    ):
         if reader is not None:
             return await _run(argv, durable, environment, reader=reader)
         raise ValueError("Select a verified account under Settings → Wiki account.")

@@ -27,7 +27,7 @@ from PyPoE.wiki.poe2.publishing.article_review import (
     require_guided_item,
     review_article,
 )
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, sign_in_reader
 from PyPoE.wiki.poe2.publishing.update_plan import Edit, Plan
 
 
@@ -234,6 +234,8 @@ def update(args: argparse.Namespace) -> int:
             raise ValueError(f"Plan already exists: {args.output}. Choose a new file.")
     patch, pages = args.patch, args.pages
     api = WikiAPI()
+    if args.login_reader:
+        sign_in_reader(api)
     snapshots = [api.snapshot(title) for title in pages]
     if len({base.page_id for base in snapshots}) != len(snapshots):
         raise ValueError("The page list contains duplicate titles or aliases")

@@ -25,7 +25,7 @@ from PyPoE.tui.chrome import (
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.review import Pages, ReviewScreen, count_text
-from PyPoE.tui.runner import run_cli, stop_progress
+from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
@@ -658,6 +658,9 @@ class WikiTask(Screen[None]):
             snapshot=None if self.live else self.snapshot,
             live=self.live,
             login_reader=self.live and self.app.session.reader is not None,
+            cache_file=self.app.session.wiki_cache
+            if self.live and self.topic in {"item", "gem"}
+            else None,
             seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
@@ -745,12 +748,7 @@ class WikiTask(Screen[None]):
                     reviewed = await asyncio.to_thread(self.reviewed.prepare)
             request = self.request(reviewed)
             with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
-                if self.app.runner is run_cli and "--login-reader" in request.argv:
-                    result = await run_cli(
-                        request.argv, durable=True, reader=self.app.session.reader
-                    )
-                else:
-                    result = await self.app.runner(request.argv, durable=True)
+                result = await self.app.run_wiki_task(request.argv)
             error = _literal(result.stderr)
             if isinstance(request, contract.BulkExport):
                 failed = bool(result.returncode) or not request.directory.is_dir()

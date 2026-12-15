@@ -608,10 +608,13 @@ def test_import_copy_and_compare_without_pasting_internal_paths(editor, tmp_path
     asyncio.run(exercise())
 
 
-def test_download_requires_explicit_confirmation_without_a_game(editor):
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_download_requires_explicit_confirmation_without_a_game(editor, signed_in):
     app, calls = editor
     app.session.source = Source()
     app.session.offline = False
+    if signed_in:
+        app.session.reader = ReaderLogin("Helper@Read", "mock", 500)
 
     async def simulate(argv, *, durable=False):
         assert durable
@@ -629,12 +632,15 @@ def test_download_requires_explicit_confirmation_without_a_game(editor):
     async def exercise():
         async with app.run_test() as pilot:
             await pilot.press(*"copies", "enter", "enter", "escape", "enter")
+            assert ("Helper@Read" if signed_in else "Anonymous") in app.screen.message
             assert not calls
             await pilot.press("down", "enter")
             if app.write_task:
                 await app.write_task
             [argv] = calls
             assert argv[:3] == ("wiki", "audit", "--live")
+            assert ("--login-reader" in argv) == signed_in
+            assert str(app.session.wiki_cache) in argv
             assert "1,234 pages" in str(app.screen.actions.highlighted_option.prompt)
             await pilot.press("enter")
             assert app.session.wiki_copy.is_file()
@@ -783,6 +789,7 @@ def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path
             assert "exhaustive" in form.request().argv
             app.session.reader = ReaderLogin("Test@Reader", "test-password", 500)
             assert "--login-reader" in form.request().argv
+            assert str(app.session.wiki_cache) in form.request().argv
             path = tmp_path / "pages"
             path.touch()
             form.set_copy(path)

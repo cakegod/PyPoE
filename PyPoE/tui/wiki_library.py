@@ -49,8 +49,8 @@ class WikiCopies(Choices):
     help_text = (
         "A copy contains English PoE2Wiki page text and revision numbers, not game data. "
         "Use it for repeated comparisons without a connection. It cannot be published from.\n\n"
-        "Download reads public pages without a login. Import copies a PyPoE wiki audit file "
-        "(.jsonl or .jsonl.gz) and checks it offline. Esc stops either operation. Neither operation edits the wiki. "
+        "Download reads public pages using the account shown at confirmation. Import checks a PyPoE wiki audit file "
+        "(.jsonl or .jsonl.gz) offline. Esc stops either operation. Neither operation edits the wiki. "
         "Imported files may omit pages; a missing page in a copy might exist online.\n\n"
         "Copies are kept in wiki-copies/ in the launch folder. To download on another computer, "
         "run pypoe wiki audit --live --output-dir audit and transfer audit/pages.jsonl.gz."
@@ -58,10 +58,10 @@ class WikiCopies(Choices):
 
     def __init__(self) -> None:
         super().__init__()
-        self.root = Path("wiki-copies").absolute()
         self.files: dict[str, Path] = {}
 
     def on_mount(self) -> None:
+        self.root = self.app.session.wiki_cache.parent
         self.scan()
 
     def scan(self) -> None:
@@ -126,13 +126,25 @@ class WikiCopies(Choices):
             self.app.notify("Live wiki selected. Each comparison requires approval.")
             self.dismiss()
         elif key == "download":
+            reader = self.app.session.reader
+
+            def approved(yes: bool | None) -> None:
+                if yes and self.is_active:
+                    if reader is not self.app.session.reader:
+                        self.problem("Wiki account changed. Confirm the download again.")
+                        return
+                    self.start(None)
+
+            account = reader.user if reader else "Anonymous"
             self.app.push_screen(
                 Confirm(
                     "Download English PoE2Wiki?",
-                    "Read public English PoE2Wiki pages over the internet and save them locally. This may take a while. No wiki edits.",
+                    plain_text(
+                        f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
+                    ),
                     "Download now",
                 ),
-                lambda yes: self.start(None) if yes else None,
+                approved,
             )
         elif key in self.files:
             self.app.session.wiki_copy = self.files[key]
@@ -158,14 +170,19 @@ class WikiCopies(Choices):
         source = (
             ("--offline", "--wiki-snapshot", str(path))
             if path
-            else ("--live", "--cache-file", str(self.root / "revisions.sqlite"))
+            else (
+                "--live",
+                *(("--login-reader",) if self.app.session.reader else ()),
+                "--cache-file",
+                str(self.app.session.wiki_cache),
+            )
         )
         try:
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages"
             ):
-                result = await self.app.runner(
-                    ("wiki", "audit", *source, "--output-dir", str(folder)), durable=True
+                result = await self.app.run_wiki_task(
+                    ("wiki", "audit", *source, "--output-dir", str(folder))
                 )
             self.scan()
             saved = next(

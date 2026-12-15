@@ -270,3 +270,18 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
     assert pages["Two"].text == "Live" and downloads == ["2"]
     assert [p.text for p in import_wiki(api, cache, [0])] == ["Live", "Live"]
     assert downloads == ["2", "1"]
+
+
+def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatch, tmp_path):
+    api = Mock(title_limit=500, list_limit=5000)
+    api.listings.return_value = []
+    monkeypatch.setattr(audit, "WikiAPI", lambda: api)
+    monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM]))
+    monkeypatch.setenv("PYPOE_READ_USER", "Test@Read")
+    monkeypatch.setenv("PYPOE_READ_PASSWORD", "test-only")
+    args = ["wiki", "audit", "--live", "--login-reader", "--output-dir", str(tmp_path)]
+    assert main_cli(args) == 0
+    api.login_reader.assert_called_once_with("Test@Read", "test-only")
+    assert not api.enable_edits.called and not api.login.called
+    assert api.listings.call_args.kwargs["qplimit"] == 5000
+    assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == 500

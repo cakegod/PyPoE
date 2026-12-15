@@ -133,8 +133,10 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         ("map export", "--kind", ("item", "series", "atlas"), "item"),
         ("build verify", "--game", (1, 2), 2),
         ("table find", "--game", (1, 2), 2),
+        ("table export", "--language", None, None),
         ("tui table", "--game", (1, 2), 2),
-        ("tui table", "--language", None, "English"),
+        # None defers resolution to the terminal's saved language or English.
+        ("tui table", "--language", None, None),
         ("release publish", "--batch-size", range(1, 51), 25),
     ],
 )

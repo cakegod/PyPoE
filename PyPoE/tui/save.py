@@ -106,6 +106,7 @@ class SaveNew(ModalScreen[None]):
         if (
             self._phase == "edit"
             and self.status.has_class("error")
+            and event.value == self.destination.value
             and event.value != self.destination.rejected
         ):
             self._edit()

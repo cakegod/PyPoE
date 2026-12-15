@@ -218,9 +218,9 @@ Screen, ModalScreen, TaskBrowser {
 #status.error { color: $error; }
 #status.success { color: $success; }
 #status.working { color: #c9abff; }
-#warning { max-height: 2; }
+#warning, #notice { max-height: 2; }
 #status { color: #89bcff; max-height: 3; }
-#status, StatusLine#warning { padding: 0 1 0 2; }
+#status, StatusLine#warning, StatusLine#notice { padding: 0 1 0 2; }
 #keys, #task-keys { color: $foreground; background: $panel; padding: 0 1; }
 OptionList, OptionList:focus {
     border: none; background: $background; background-tint: transparent;

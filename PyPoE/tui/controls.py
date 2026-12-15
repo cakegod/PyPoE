@@ -30,6 +30,11 @@ class SingleInput(Input):
 
     rejected: str | None = None
 
+    def watch_value(self) -> None:
+        # A fresh edit makes the value deliberate again, even if the user
+        # eventually types back the same text that preceded the bad paste.
+        self.rejected = None
+
     def on_paste(self, event: events.Paste) -> None:
         event.prevent_default()
         event.stop()

@@ -823,7 +823,7 @@ class WikiTask(Screen[str | None]):
         self.actions.highlighted = None
         self.status.display = True
         self.row_actions.update("")
-        self.keys.update("Esc Stop  No wiki edits")
+        self.keys.update("Esc Stop")
         self.app.write_task = asyncio.create_task(self.execute())
 
     async def execute(self) -> None:
@@ -885,7 +885,7 @@ class WikiTask(Screen[str | None]):
                 else:
                     self.app.push_screen(screen)
         except asyncio.CancelledError:
-            message = "Comparison stopped. No wiki edits."
+            message = "Comparison stopped."
             if self.export:
                 message = f"Export stopped. Check for partial drafts in {self.output}"
             stopped = True

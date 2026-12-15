@@ -17,7 +17,7 @@ from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
-from PyPoE.support.names import NoNameMatches, matching_names
+from PyPoE.support.names import matching_names
 from PyPoE.support.settings import LANGUAGES, config, validate
 from PyPoE.table_export.plan import DatExportError, ExportPlan, iter_dat_files
 
@@ -33,11 +33,7 @@ def list_tables(args: Namespace) -> int:
     if args.patch and args.game != 2:
         raise UsageError("Table names vary by patch only for PoE 2.")
     specification = search_schema(args.game, args.patch)
-    try:
-        names = matching_names(specification, args.query, "table")
-    except NoNameMatches:
-        return 0
-    print("\n".join(names))
+    print("\n".join(matching_names(specification, args.query, "table")))
     return 0
 
 

@@ -9,7 +9,7 @@ from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_pa
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.names import NoNameMatches, checked_local_name, matching_names
+from PyPoE.support.names import checked_local_name, matching_names
 
 
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
@@ -82,11 +82,7 @@ def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[st
 
 def _search(args: argparse.Namespace) -> None:
     search = name_search(args.kind, args, args.label)
-    try:
-        names = search(args.query)
-    except NoNameMatches:
-        return
-    print("\n".join(names))
+    print("\n".join(search(args.query)))
 
 
 def add_build(commands: argparse._SubParsersAction) -> None:
@@ -174,8 +170,17 @@ def add_find(actions: argparse._SubParsersAction, kind: str) -> None:
 
 
 def add_schema(commands: argparse._SubParsersAction) -> None:
-    resource = commands.add_parser("schema", help="Generate DAT schema modules from JSON")
-    task = resource.commands("action").add_parser("generate", help="Generate a Python module")
+    resource = commands.add_parser(
+        "schema",
+        help="Generate DAT schema modules from JSON",
+        description="Convert a DAT schema to a Python module.",
+        epilog="Show options and examples:\n  pypoe schema generate --help",
+    )
+    task = resource.commands("action").add_parser(
+        "generate",
+        help="Generate a Python module from a DAT schema",
+        description="Read local schema JSON, a URL or the upstream schema. Print Python code or save a new module.",
+    )
     add_game(task)
     import_schema.add_arguments(task)
     task.set_defaults(func=_generate)

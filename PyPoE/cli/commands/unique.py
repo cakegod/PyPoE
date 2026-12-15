@@ -5,7 +5,6 @@ from pathlib import Path
 
 from PyPoE.cli.arguments import CommandParser, UsageError, add_destination
 from PyPoE.cli.contract import validate_unique_name
-from PyPoE.support.names import NoNameMatches
 
 
 def add_unique(commands: argparse._SubParsersAction) -> None:
@@ -22,7 +21,7 @@ def _configure(resource: CommandParser) -> None:
     actions = resource.commands("action")
     find = actions.add_parser(
         "find",
-        help="List matching unique names",
+        help="Search unique item names",
         description="Search current names and aliases. Omit the query to list every current name once.",
         epilog='Examples:\n  pypoe unique find hail\n  pypoe unique find "The Dancing Mirage"',
     )
@@ -30,7 +29,8 @@ def _configure(resource: CommandParser) -> None:
     find.set_defaults(func=_find)
     export = actions.add_parser(
         "export",
-        help="Print or save exact unique drafts",
+        help="Print or save unique item drafts",
+        usage="%(prog)s [OPTIONS] (NAME [NAME ...] | --all)",
         description="Quote each complete name separately. Print wikitext by default. Existing files are never replaced.",
         epilog='Examples:\n  pypoe unique export -o Widowhail.wiki Widowhail\n  pypoe unique export --output-dir drafts "Vow of Naoma" Agnar',
     )
@@ -59,11 +59,7 @@ def _configure(resource: CommandParser) -> None:
 def _find(args: argparse.Namespace) -> None:
     from PyPoE.wiki.poe2.uniques import UniquesParser
 
-    try:
-        matches = UniquesParser(None, args).search(args.query)
-    except NoNameMatches:
-        return
-    print("\n".join(matches))
+    print("\n".join(UniquesParser(None, args).search(args.query)))
 
 
 def _export(args: argparse.Namespace) -> int:

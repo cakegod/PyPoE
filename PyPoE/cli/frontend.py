@@ -44,7 +44,7 @@ def _parser() -> CommandParser:
             "  pypoe unique find hail\n"
             "  pypoe unique export Widowhail\n"
             "  pypoe table find Item\n\n"
-            "Run pypoe help RESOURCE ACTION for examples."
+            "Run pypoe RESOURCE ACTION --help for examples."
         ),
     )
     parser.add_argument(
@@ -97,14 +97,18 @@ def _parser() -> CommandParser:
     add_config(commands)
     add_unique(commands)
     for kind, (summary, _, _) in export.SELECTORS.items():
-        commands.add_parser(kind, help=summary, configure=partial(_local, kind))
+        commands.add_parser(
+            kind, help=summary, description=summary + ".", configure=partial(_local, kind)
+        )
     for kind, summary in (
         ("table", "Look up table names or export DAT records"),
         ("map", "Maps, map series and atlas nodes (PoE 1)"),
         ("module", "Named wiki Lua modules"),
         ("batch", "Local PoE 2 release export suite"),
     ):
-        commands.add_parser(kind, help=summary, configure=partial(_local, kind))
+        commands.add_parser(
+            kind, help=summary, description=summary + ".", configure=partial(_local, kind)
+        )
     commands.add_parser(
         "gem",
         configure=_gems,
@@ -117,14 +121,15 @@ def _parser() -> CommandParser:
     commands.add_parser(
         "wiki",
         configure=_wiki,
-        help="Preview or apply an item plan, or audit the wiki",
-        description="Only apply and upload-assets write to the wiki. Both require a separate preview.",
+        help="Review item pages and artwork, audit pages or manage a publishing login",
+        description="Only apply and upload-assets write to PoE2Wiki. Both require a separate preview.",
         epilog='Examples:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"\n  pypoe wiki audit --live --output-dir audit',
     )
     commands.add_parser(
         "site",
         configure=_site,
         help="Export the wiki modules, templates and CSS",
+        description="Save local copies of the PoE2Wiki modules, templates and CSS.",
         epilog="Example:\n  pypoe site export --output-dir readers",
     )
     commands.add_parser(
@@ -145,6 +150,9 @@ def _local(kind: str, resource: CommandParser) -> None:
     if kind in {"item", "table"}:
         add_find(actions, kind)
     add_export(actions, kind)
+    resource.epilog = "Show options and examples:\n" + "\n".join(
+        f"  {command.prog} --help" for command in actions.choices.values()
+    )
 
 
 def _gem_check(task: CommandParser) -> None:
@@ -196,7 +204,7 @@ def _gems(gem: CommandParser) -> None:
             configure=configure,
             help=summary,
             description=summary,
-            epilog=f"Example:\n  pypoe gem {example}",
+            epilog=("Examples" if "\n" in example else "Example") + f":\n  pypoe gem {example}",
         )
         if name != "check":
             selection = task.add_mutually_exclusive_group(required=True)
@@ -269,7 +277,9 @@ def _assets(args: argparse.Namespace) -> int:
 def _wiki(wiki: CommandParser) -> None:
     actions = wiki.commands("action")
     login = actions.add_parser(
-        "login", help="Verify and save a publishing Bot Password in the OS keyring"
+        "login",
+        help="Manage the CLI publishing login",
+        description="Verify a PoE2Wiki Bot Password and save it in the OS keyring for interactive publishing. This login is separate from the TUI wiki account.",
     )
     login.add_argument("--forget", action="store_true", help="Delete the saved publishing login")
     login.set_defaults(func=_login, live=True)
@@ -303,7 +313,8 @@ def _wiki(wiki: CommandParser) -> None:
     )
     assets = actions.add_parser(
         "assets",
-        help="Check linked artwork and stage missing client PNGs",
+        help="Check artwork online and prepare local PNGs",
+        description="Check wiki page titles, local drafts or PNG mappings against PoE2Wiki. Save a local review folder without uploading anything.",
         epilog='Example:\n  pypoe wiki assets --live --allow-download --output-dir art "Morukoa Vault Key"',
     )
     assets.add_argument(
@@ -348,7 +359,9 @@ def _wiki(wiki: CommandParser) -> None:
         )
     assets.set_defaults(func=_assets)
     upload = actions.add_parser(
-        "upload-assets", help="Upload reviewed missing PNGs without replacing existing files"
+        "upload-assets",
+        help="Upload reviewed missing PNGs",
+        description="Upload selected missing PNGs from a wiki assets review folder to PoE2Wiki. Existing files are never replaced.",
     )
     upload.add_argument("folder", type=Path, metavar="DIR", help="Reviewed asset preview folder")
     choice = upload.add_mutually_exclusive_group(required=True)
@@ -439,7 +452,8 @@ def _release(resource: CommandParser) -> None:
     actions.add_parser(
         "preview",
         configure=partial(_configure_release, publish=False),
-        help="Compare with a saved snapshot or the live wiki",
+        help="Compare pages with an offline copy or the live wiki",
+        description="Compare a local PoE 2 build with PoE2Wiki and save a local report. No wiki edits.",
         epilog="Example:\n  pypoe release preview --live --topic gem",
     )
     actions.add_parser(

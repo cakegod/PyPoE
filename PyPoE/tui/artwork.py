@@ -237,7 +237,7 @@ class Artwork(Screen):
         try:
             if folder.name == "plan.json" and folder.is_file():
                 folder = folder.parent
-            self.app.push_screen(AssetReview(folder))
+            self.app.push_screen(AssetReview(folder, saved=True))
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
             self.status.show(plain_text(f"Cannot open artwork: {exc}"), "error")
 

@@ -202,7 +202,22 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Type to filter titles. Enter opens a diff. Click a checkbox or press Space to toggle a change. Check artwork reads the live wiki for all marks (including hidden ones), or the highlighted change if none are marked. Game bundles controls missing client downloads. Marking articles does not upload files. Move down past the articles or use Tab to reach actions. Mark all toggles all matching changes across pages. More options includes warnings, reports and local saves. Publishing always requires confirmation."
+
+    @property
+    def help_text(self) -> str:
+        text = "Type to filter by title or status. Enter opens the diff or details. Tab moves to actions."
+        if not self.selectable:
+            return text + " This report is read-only."
+        text += " Click a checkbox or press Space to toggle a change. Mark all toggles matching changes across pages. More options includes reports and local saves."
+        if self.app.session.offline:
+            return text + " Offline reviews can be saved locally but not published."
+        if self.history or not self.preview or not self.preview.live:
+            text += " Compare marked changes online before publishing."
+        return text + (
+            " Check artwork online reads the wiki for all marks (including hidden ones), or the highlighted change if none are marked."
+            " Game bundles controls missing client downloads. Article marks never upload files. Publishing always requires confirmation."
+        )
+
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 7; }
@@ -274,6 +289,10 @@ class ReviewScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         report = self.review.report
         mode = "Offline copy" if "snapshot" in report else "Live wiki" if report else "Comparison"
+        if self.history:
+            mode = "Saved comparison · " + (
+                "Offline copy" if "snapshot" in report else "Not refreshed"
+            )
         header = HeaderLine(
             "Review history" if self.history else "Wiki results",
             "history" if self.history else "wiki",

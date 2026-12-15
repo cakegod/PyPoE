@@ -140,3 +140,109 @@ def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypat
             assert api.upload_png.call_count == 2
 
     asyncio.run(exercise())
+
+
+def test_wiki_artwork_saved_offline(editor, folder):
+    from PyPoE.tui.artwork import Artwork
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+    app.session.offline = True
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            app.navigate("wiki")
+            await pilot.pause()
+            await pilot.press("slash", *"artwork", "enter")
+            assert isinstance(app.screen, Artwork)
+            form = app.screen
+            form.output.value = str(folder)
+            await pilot.press("ctrl+r")
+            assert "Offline" in str(form.status.content)
+            await pilot.press("ctrl+o")
+            assert isinstance(app.screen, AssetReview)
+            api.snapshots.assert_not_called()
+            api.file_states.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_live_confirmation_uses_active_login_and_no_upload(editor, folder, monkeypatch):
+    from PyPoE.tui import artwork
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.controls import Confirm
+
+    app, api = editor
+    api.snapshots.return_value = {"Key": Mock(missing=False)}
+    import shutil
+
+    def stage(api, root, patch, output, pages, **kwargs):
+        shutil.copytree(folder, output)
+
+    preview = Mock(side_effect=stage)
+    monkeypatch.setattr(artwork, "stage_assets", preview)
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            app.navigate("artwork")
+            await pilot.pause()
+            form = app.screen
+            form.titles.value = "Key | Key"
+            await pilot.press("ctrl+r")
+            assert isinstance(app.screen, Confirm)
+            await pilot.press("enter")
+            api.snapshots.assert_not_called()
+            await pilot.press("ctrl+r", "down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert isinstance(app.screen, AssetReview)
+            api.snapshots.assert_called_once_with(["Key"])
+            assert preview.call_args.args[0] is api
+            assert not preview.call_args.kwargs["allow_download"]
+            assert preview.call_args.kwargs["keep_identical"]
+            api.enable_edits.assert_not_called()
+            api.upload_png.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
+    from PyPoE.tui.artwork import Artwork, _proposal_text
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
+
+    app, api = editor
+    path = tmp_path / "plan.jsonl"
+    review = Review(
+        tmp_path,
+        report={
+            "build": DEFAULT_BUILD.value,
+            "topics": ["gems"],
+            "mode": "preview",
+            "completed": True,
+        },
+    )
+    with path.open("wb") as file:
+        for name in ["Ice", "Fire"]:
+            line = (
+                json.dumps({"title": name, "after": "new " + name, "before": "old"}) + "\n"
+            ).encode()
+            review.changes.append(
+                Decision(name, "update", path, file.tell(), "gems", hashlib.sha256(line).digest())
+            )
+            file.write(line)
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
+            await app.push_screen(screen)
+            await pilot.press("ctrl+g")
+            assert isinstance(app.screen, Artwork)
+            assert list(_proposal_text(app.screen.decisions)) == [("Fire", "new Fire")]
+            path.write_text("changed")
+            with pytest.raises(ValueError, match="changed"):
+                list(_proposal_text(app.screen.decisions))
+            api.snapshots.assert_not_called()
+
+    asyncio.run(exercise())

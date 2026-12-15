@@ -142,6 +142,7 @@ class Session:
         self.recent: list[str] = []
         self.theme = "wraeclast"
         self.icons = "nerd"
+        self.load_cards = True
         self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
@@ -156,6 +157,7 @@ class Session:
             "recent": tuple(self.recent),
             "theme": self.theme,
             "icons": self.icons,
+            "load_cards": self.load_cards,
         }
 
     def changed_preferences(self) -> list[str]:
@@ -199,6 +201,11 @@ class Session:
             if not isinstance(saved, dict):
                 saved = {}
             if not switching:
+                self.load_cards = str(saved.get("load_cards", "on")).lower() not in {
+                    "off",
+                    "false",
+                    "0",
+                }
                 self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
                 self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
             game = game or (1 if saved.get("game") == "1" else 2)
@@ -256,9 +263,15 @@ class Session:
             section[f"build{source.game}"] = source.build or ""
         section["language"] = source.language
         section["icons"] = self.icons
+        section["load_cards"] = "on" if self.load_cards else "off"
         section["theme"] = self.theme
         profile.save()
         if appearance_only:
-            self._saved.update(language=source.language, theme=self.theme, icons=self.icons)
+            self._saved.update(
+                language=source.language,
+                theme=self.theme,
+                icons=self.icons,
+                load_cards=self.load_cards,
+            )
         else:
             self._saved = self.preferences()

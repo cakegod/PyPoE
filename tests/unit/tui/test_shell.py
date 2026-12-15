@@ -343,6 +343,7 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
     from textual.widgets import Static
 
     from PyPoE.tui import wiki_card
+    from PyPoE.tui.controls import Confirm
 
     class Picture(Static):
         image = None
@@ -363,15 +364,18 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
 
     async def exercise():
         async with app.run_test() as pilot:
-            await pilot.press(*"gems", "enter", *"nova", "enter")
+            assert app.session.load_cards
+            await pilot.press(*"gems", "enter", *"nova")
             await settle(app, pilot)
             view = app.screen
-            assert not titles and not urls
-            await pilot.press("enter", *"card", "enter", "enter")
-            assert not titles and not urls
-            if not app.session.offline:
-                await pilot.press("enter", *"card", "enter", "down", "enter")
-                await settle(app, pilot)
+            assert view.ready and not titles and not urls
+            await pilot.press("enter")
+            await settle(app, pilot)
+            assert isinstance(app.screen, Confirm) and "Ice Nova" in app.screen.message
+            await pilot.press("enter")
+            assert app.screen is view and not titles and not urls
+            await pilot.press("enter", *"card", "enter", "down", "enter")
+            await settle(app, pilot)
             assert titles == ["Ice Nova"] and view.picture.display and not view.body.display
             assert "Published:" in str(view.status.content)
             assert view.picture.image.getvalue() == data.getvalue()
@@ -382,9 +386,10 @@ def test_published_card_and_local_export_are_distinct(ui, monkeypatch):
             assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
             assert not view.picture.display and view.body.display
             assert "Draft:" in str(view.status.content)
-            await pilot.press(
-                "enter", *"card", "enter", "down", "enter", "enter", *"wikitext", "enter"
-            )
+            await pilot.press("escape", "enter")
+            await settle(app, pilot)
+            assert app.screen is view and view.picture.display and titles == ["Ice Nova"]
+            await pilot.press("enter", *"wikitext", "enter")
             assert titles == ["Ice Nova"] and "{{Item" in app.screen._text
             await pilot.press("escape", "escape", "slash", "x")
             assert not view.picture.display and view.picture.image is None
@@ -397,6 +402,7 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
     from textual.widgets import Static
 
     from PyPoE.tui import wiki_card
+    from PyPoE.tui.controls import Confirm
 
     async def capture(title):
         assert not offline
@@ -411,10 +417,11 @@ def test_unavailable_wiki_does_not_replace_local_preview(ui, monkeypatch, offlin
         async with app.run_test() as pilot:
             await pilot.press(*"gems", "enter", *"nova", "enter")
             await settle(app, pilot)
-            view = app.screen
             if not app.session.offline:
-                await pilot.press("enter", *"card", "enter", "down", "enter")
+                assert isinstance(app.screen, Confirm)
+                await pilot.press("down", "enter")
                 await settle(app, pilot)
+            view = app.screen
             assert view.body.display and view.ready and not view.picture.display
             assert ("missing card" in view.diagnostics) is not offline
 
@@ -521,5 +528,83 @@ def test_login_search_opens_settings_and_operational_shortcuts_are_inert(ui, mon
             await p.press("escape")
             assert isinstance(app.screen, Manage) and app.screen.settings
             assert not calls
+
+    asyncio.run(exercise())
+
+
+def test_card_preference_is_persistent_and_manual_loading_still_requires_consent(ui):
+    from textual.widgets import Static
+
+    from PyPoE.tui.controls import Confirm
+    from PyPoE.tui.session import Session
+
+    app, _ = ui
+    app.image_widget = Static
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            for save in (False, True):
+                await pilot.press(*"settings", "enter")
+                menu = app.screen
+                menu.actions.highlighted = menu.actions.get_option_index("cards")
+                await pilot.press("space")
+                assert not app.session.load_cards
+                assert "Off" in str(menu.actions.highlighted_option.prompt)
+                if save:
+                    await pilot.press("end", "up", "enter")
+                else:
+                    await pilot.press("escape")
+                    assert app.session.load_cards
+            restored = Session(app.session.path)
+            restored.discover()
+            assert not restored.load_cards
+            await pilot.press(*"gems", "enter", *"nova", "enter")
+            await settle(app, pilot)
+            view = app.screen
+            assert view.body.display and not view.picture.display
+            await pilot.press("enter", *"card", "enter")
+            await settle(app, pilot)
+            assert isinstance(app.screen, Confirm)
+            await pilot.press("escape")
+            assert app.screen is view and not view.picture.display
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("leave", [True, False])
+def test_delayed_card_only_prompts_for_the_open_details(ui, leave):
+    from textual.widgets import Static
+
+    from PyPoE.tui.controls import Confirm
+
+    app, _ = ui
+    app.image_widget = Static
+    original = app.runner
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(argv, **kwargs):
+        if argv[1] == "export":
+            started.set()
+            await release.wait()
+        return await original(argv, **kwargs)
+
+    app.runner = delayed
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"gems", "enter", *"nova", "enter")
+            await asyncio.wait_for(started.wait(), timeout=3)
+            view = app.screen
+            assert view.details.has_focus
+            if leave:
+                await pilot.press("escape")
+            release.set()
+            await settle(app, pilot)
+            if leave:
+                assert app.screen is view and view.matches.has_focus
+            else:
+                assert isinstance(app.screen, Confirm) and "Ice Nova" in app.screen.message
+                await pilot.press("escape")
+            assert view.body.display and not view.picture.display
 
     asyncio.run(exercise())

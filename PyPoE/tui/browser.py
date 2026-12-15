@@ -26,7 +26,7 @@ from PyPoE.tui.app import Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label, resource_label
 from PyPoE.tui.controls import Confirm, Document, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
@@ -214,6 +214,8 @@ class Browser(Screen[None]):
         self.matches.search_field = self.search
         self.search.border_title = "Search"
         yield self.search
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -605,18 +607,29 @@ class Browser(Screen[None]):
 
     def preview_keys(self) -> None:
         back = "Esc Clear" if self.search.value else "Esc Back"
+        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.submitted:
-            hint = "Esc Cancel"
+            actions = ""
+            hint = f"Esc Cancel  {global_keys}"
         elif self.details.has_focus:
-            row = "←→ Row  " if self.table and len(self.table.rows) > 1 else ""
-            hint = f"↑↓ Scroll  {row}Enter Actions  Esc Back"
+            actions = "Enter Actions"
+            if self.table and len(self.table.rows) > 1:
+                actions += "  ←→ Row"
+            hint = f"↑↓ Scroll  Esc Back  {global_keys}"
         elif self.filtered:
-            move = "↑↓ Move  / Search" if self.matches.has_focus else "↓ Browse"
-            hint = f"{move}  Enter Details  {back}"
+            actions = "Enter Details"
+            if self.matches.has_focus:
+                hint = f"↑↓ Move  / Search  {back}  {global_keys}"
+            else:
+                hint = f"↓ Browse  {back}  {global_keys}"
         elif self.loaded:
-            hint = f"Enter Actions  {back}"
+            actions = ""
+            hint = f"Enter Actions  {back}  {global_keys}"
         else:
-            hint = back
+            actions = ""
+            hint = f"{back}  {global_keys}"
+        if actions != self.row_actions.content:
+            self.row_actions.update(actions)
         if hint != self.keys.content:
             self.keys.update(hint)
 

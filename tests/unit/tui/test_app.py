@@ -67,7 +67,7 @@ def test_keyboard_preview_is_literal_and_only_enter_runs_a_command(new_app, size
             assert app.matches.has_focus and app.matches.highlighted == 1
             assert app.matches.option_count == 2
             assert "Search warning" in str(app.diagnostics.content)
-            assert app.keys.size.height == 1
+            assert app.keys.region.bottom <= size[1]
             await pilot.press("enter")
             assert runner.calls[-1] == ("draft-test", name)
             assert app.details.has_focus and app.details.display

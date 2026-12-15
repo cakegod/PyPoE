@@ -15,7 +15,7 @@ from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine, usable
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -63,6 +63,8 @@ class PublishBatch(ModalScreen[None]):
         self.actions = Confirmation(id="confirm", markup=False)
         self.actions.details = self.messages
         yield self.actions
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -71,6 +73,7 @@ class PublishBatch(ModalScreen[None]):
 
     def configure(self) -> None:
         self.actions.focus()
+        self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
         self.publisher = None
         try:
@@ -79,6 +82,7 @@ class PublishBatch(ModalScreen[None]):
             self.status.show(plain_text(str(exc)), "error")
             self.actions.set_options(["Back"])
             self.actions.highlighted = 0
+            self.row_actions.update("Enter Back")
             return
         try:
             self.publisher = PublisherLogin.resolve(
@@ -88,6 +92,7 @@ class PublishBatch(ModalScreen[None]):
             self.status.show(plain_text(str(exc)), "error")
             self.actions.set_options(["Back"])
             self.actions.highlighted = 0
+            self.row_actions.update("Enter Back")
             return
         self.status.show(
             plain_text(f"www.poe2wiki.net · {self.publisher.user}"),
@@ -123,6 +128,7 @@ class PublishBatch(ModalScreen[None]):
         if not self.publisher or self.app.write_task or not usable(self.app.size):
             return
         self.actions.disabled = True
+        self.row_actions.update("")
         self.keys.update("Publishing · Wait for verification before quitting")
         self.app.write_task = asyncio.create_task(self.publish(self.publisher))
 
@@ -165,6 +171,7 @@ class PublishBatch(ModalScreen[None]):
             self.actions.highlighted = 0
             self.actions.focus()
             self.status.show(plain_text(str(exc)), "error")
+            self.row_actions.update("Enter Back")
             self.keys.update("Esc Back · Check live pages before retrying")
         finally:
             self.app.write_task = None

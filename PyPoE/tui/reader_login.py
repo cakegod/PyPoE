@@ -16,7 +16,7 @@ from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirm, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
@@ -28,7 +28,8 @@ class ReaderSetup(ModalScreen[bool]):
     app: Shell
     AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
-    SHORTCUTS = "Tab Next  ↑↓ Move  Enter Choose  Esc Cancel"
+    ACCOUNT_KEYS = "↑↓ Move  Esc Back  F1 Help"
+    SHORTCUTS = "↑↓ Move  Tab Next  Esc Cancel  F1 Help"
     DEFAULT_CSS = """
     ReaderSetup HeaderLine { margin: 0; }
     ReaderSetup #status { height: auto; max-height: 2; }
@@ -67,6 +68,8 @@ class ReaderSetup(ModalScreen[bool]):
         yield self.actions
         self.status = StatusLine(id="status", markup=False)
         yield self.status
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(self.SHORTCUTS, id="keys")
         yield self.keys
 
@@ -111,7 +114,8 @@ class ReaderSetup(ModalScreen[bool]):
         self.actions.set_options(options)
         self.actions.highlighted = 0
         self.actions.focus()
-        self.keys.update("↑↓ Move  Enter Choose  Esc Back")
+        self.keys.update(self.ACCOUNT_KEYS)
+        self.update_keys()
 
     def show_form(self) -> None:
         self.user.display = self.password.display = True
@@ -128,6 +132,7 @@ class ReaderSetup(ModalScreen[bool]):
         self.actions.highlighted = 0
         self.user.focus()
         self.keys.update(self.SHORTCUTS)
+        self.update_keys()
 
     def on_descendant_focus(self) -> None:
         self.update_keys()
@@ -136,7 +141,10 @@ class ReaderSetup(ModalScreen[bool]):
         self.update_keys()
 
     def update_keys(self) -> None:
-        if self.busy or not self.user.display:
+        if self.busy:
+            return
+        if not self.user.display:
+            self.row_actions.update("Enter Choose")
             return
         option = self.actions.highlighted_option
         if self.user.has_focus:
@@ -144,10 +152,14 @@ class ReaderSetup(ModalScreen[bool]):
         elif self.password.has_focus:
             hint = "Enter Review"
         elif option and option.id == "remember":
-            hint = "Space Toggle"
+            hint = "Enter Toggle  Space Toggle"
         else:
             hint = "Enter Choose"
-        self.keys.update(f"↑↓ Move  {hint}  Tab Next  Esc Cancel")
+        self.row_actions.update(hint)
+
+    def restore_keys(self) -> None:
+        self.keys.update(self.SHORTCUTS if self.password.display else self.ACCOUNT_KEYS)
+        self.update_keys()
 
     def remember_label(self) -> str:
         return ("[x]" if self.remember else "[ ]") + " Remember login in OS keyring"
@@ -264,6 +276,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.confirm_login(self.saved_user)
 
     async def forget(self, expected: tuple[str, str]) -> None:
+        self.row_actions.update("")
         self.keys.update("Deleting saved login…")
         try:
             if not await asyncio.to_thread(BotLogin.READER.forget, expected=expected):
@@ -279,7 +292,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.dismiss(True)
         finally:
             self.writing = self.busy = False
-            self.keys.update(self.SHORTCUTS)
+            self.restore_keys()
 
     def submit(self, focus_password: bool, *, save: bool) -> None:
         if self.busy or self.app.session.offline:
@@ -328,6 +341,7 @@ class ReaderSetup(ModalScreen[bool]):
     @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
     async def verify(self, user: str, password: str | None, *, save: bool) -> None:
         self.user.disabled = self.password.disabled = True
+        self.row_actions.update("")
         self.keys.update("Esc Cancel")
         try:
             if password is None:
@@ -357,9 +371,9 @@ class ReaderSetup(ModalScreen[bool]):
         finally:
             self.user.disabled = self.password.disabled = False
             self.password.value = ""
-            self.keys.update(self.SHORTCUTS)
+            self.writing = self.busy = False
             if self.password.display:
                 self.password.focus()
             else:
                 self.actions.focus()
-            self.writing = self.busy = False
+            self.restore_keys()

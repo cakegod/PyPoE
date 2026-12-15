@@ -514,6 +514,7 @@ def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
     async def exercise():
         async with shell.run_test(size=(34, 10)) as pilot:
             await shell.push_screen(copies)
+            await pilot.pause()
             await pilot.press("enter")
             shell.screen.query_one(Input).value = str(path)
             await pilot.press("enter")

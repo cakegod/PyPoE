@@ -50,7 +50,7 @@ The launch code imports only `Session` and `Shell`.
 
 | Screen | Reachable with | Main actions | Keys |
 | --- | --- | --- | --- |
-| Home (`Shell`) | `pypoe tui` | Five destinations, search across destinations and tools, setup warning, context help | ↑↓ Move, Enter Open, type to filter, Esc Clear/Back, F1 Help, F2 Settings, Ctrl+Q Quit |
+| Home (`Shell`) | `pypoe tui` | Five destinations, search across destinations and tools, setup warning, context help | Footer: ↑↓ Move, type to filter, Esc Clear/Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter Open |
 | Browse menu (`ActionMenu`) | Home → Browse | Gems, Base items, Uniques, Tables, All resources; remembers the last category | ↑↓, type to filter, Enter Choose, Esc Back, F1 Help |
 | Help menu (`ActionMenu`) | Home → Help | Using PyPoE, CLI reference | same menu keys |
 | `Browser` | Browse → category; Home search `Search resources`; `pypoe tui table` | Search names, preview a draft/card or table rows, Actions: Save as…, View wikitext, View gem JSON, Open wiki in browser…, Load online card…, Retry, Technical details | typing, ↓/↑ browse, Enter Details/Actions, `/` Search, Tab search, ←→ Row (tables), Ctrl+←→ First/Last, Esc Back/Clear |
@@ -58,11 +58,11 @@ The launch code imports only `Session` and `Shell`.
 | `Reports` / `Report` (gem JSON) | Browser → View gem JSON; Review → Reports | Page through source or reports | ←→ Page, ↑↓ Scroll, Esc Back (Report also F6 Close) |
 | `SaveNew` | Browser or preview → Save as… | Enter a destination, review the exact file, then create it; shows saved path or error | Enter Review/Create file, ↑↓ Move, ← navigate, Esc Back/Cancel, PgUp/PgDn Details |
 | `WikiUpdates` (`Choices`) | Home → Wiki; Home searches like `draft passive` | Save local drafts, Compare pages, Review history, Offline copies, topic lists, Lua module list | type to filter, ↑↓, Enter Choose, Esc Back/Clear, F1 Help |
-| `WikiTask` | Wiki → a workflow → topic; Home shortcuts | Choose format/discovery/seed/new pages/folder, read Details, Save drafts or Compare; offline copy and game data shortcuts | ↑↓ Move, Enter the named action, Space Toggle new pages, F1 Help, Esc Back; Esc Stop while busy |
+| `WikiTask` | Wiki → a workflow → topic; Home shortcuts | Choose format/discovery/seed/new pages/folder, read Details, Save drafts or Compare; offline copy and game data shortcuts | Footer: ↑↓ Move, Esc Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter the named action, Space Toggle new pages; Esc Stop while busy |
 | `LocalPath` (modal) | WikiTask folder or dump; History/WikiCopies browse | Enter or cancel a local path | Enter Use path, Esc Cancel |
 | `Confirm` (modal) | Online compare, download, sign-in, browser open, delete saved login, card load | Confirm or cancel an explicitly named action; Cancel is the initial choice | ↑↓ Move, Enter Choose, Esc Cancel, PgUp/PgDn Details |
 | `Pages` | Help → Using PyPoE; task details; reports and diffs | Read paged text and open a report | ↑↓ Scroll, ←→ Page, Enter Open report, Esc Back |
-| `ReviewScreen` | Wiki → Compare pages (after a comparison); Review history | Filter titles, open a diff, mark articles, publication and recheck, view reports | type to filter, `/` Find title, ↑↓ Move, Enter Open, Space Mark, Tab Actions, ←→ Page (over 100 rows), Esc Back, F1 Help |
+| `ReviewScreen` | Wiki → Compare pages (after a comparison); Review history | Filter titles, open a diff, mark articles, publication and recheck, view reports | Footer: type to filter, `/` Find title, ↑↓ Move, Tab Actions, ←→ Page (over 100 rows), Esc Back, F1 Help, F2 Settings, Ctrl+Q Quit; row: Enter Open, Space Mark/Unmark |
 | `ActionMenu` in review / `PublishBatch` | Review → More options… / Publish N articles… | Switch views, save a review, publish a confirmed batch | menu keys; publication keeps its own confirmation |
 | `SavedReview` (`Choices`) | Review → Save review | Return to the review or open the saved selection file | menu keys |
 | `WikiCopies` (`Choices`) | Wiki → Offline copies | Choose a saved copy, download English pages, import a wiki audit file, switch back to live | menu keys, Esc Stop while busy |
@@ -75,6 +75,10 @@ The launch code imports only `Session` and `Shell`.
 
 ## Shared interactions
 
+- Screen and global keys stay in a fixed footer. Actions for the highlighted
+  row sit on one fixed line above it. F1 Help groups the visible keys under
+  Navigation, Selected item and Global. F2 Settings stays global on main
+  screens; other modal screens ignore it, and writes block it.
 - Typing on a searchable list focuses its filter. Esc clears the filter
   before returning. Where Space marks a row or toggles a setting, it does not
   switch to the filter.

@@ -14,7 +14,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput, single_value
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -100,6 +100,8 @@ class Choices(Screen):
         yield self.search
         self.status = StatusLine(id="status", markup=False)
         yield self.status
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -147,12 +149,15 @@ class Choices(Screen):
         if self.actions.disabled:
             return
         back = "Esc Clear" if self.search.display else "Esc Back"
+        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if not self.actions.option_count:
-            self.keys.update(f"{back}  F1 Help")
+            self.row_actions.update("")
+            self.keys.update(f"{back}  {global_keys}")
             return
         move = "↓ Results" if self.search.has_focus else "↑↓ Move"
         hint = "" if self.search.display else "  Type to filter"
-        self.keys.update(f"{move}  Enter Choose{hint}  {back}  F1 Help")
+        self.row_actions.update("Enter Choose")
+        self.keys.update(f"{move}{hint}  {back}  {global_keys}")
 
     def refresh_choices(self) -> None:
         raise NotImplementedError

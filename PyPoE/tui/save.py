@@ -10,7 +10,7 @@ from textual.widgets import Input, Static
 
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, SingleInput, single_value
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 
 
 def _destination(value: str) -> Path:
@@ -87,6 +87,8 @@ class SaveNew(ModalScreen[None]):
         self.confirmation.display = False
         self.confirmation.details = self.messages
         yield self.confirmation
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar("Enter Review  Esc Back", id="keys")
         yield self.keys
 
@@ -97,6 +99,7 @@ class SaveNew(ModalScreen[None]):
         self.status.update("Save not confirmed" if error else "New local file")
         self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
+        self.row_actions.update("")
         self.keys.update("Enter Review  Tab Details  Esc Back")
         self.confirmation.display = False
         self.destination.display = True
@@ -135,6 +138,7 @@ class SaveNew(ModalScreen[None]):
         self.messages.scroll_home(animate=False)
         self.confirmation.display = True
         self.confirmation.offer("Create file")
+        self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
@@ -160,6 +164,7 @@ class SaveNew(ModalScreen[None]):
         self.confirmation.display = False
         self.set_focus(self.messages)
         self.status.update("Saving new file…")
+        self.row_actions.update("")
         self.keys.update("Please wait. Back and quit locked.")
 
     def finish(self, error: str, diagnostics: str) -> None:
@@ -175,6 +180,7 @@ class SaveNew(ModalScreen[None]):
         log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
         self.text.update(f"{self.spec.subject}\nSaved to: {self._target}{log}")
         self.messages.scroll_home(animate=False)
+        self.row_actions.update("")
         self.keys.update("↑↓ Scroll  Esc Back  Ctrl+Q Quit")
 
     def action_back(self) -> None:

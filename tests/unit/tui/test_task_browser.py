@@ -61,10 +61,10 @@ def test_keyboard_browsing_returns_one_view_request_only(browser, size):
             await pilot.press(*"unique", "down", "down", "enter")
             assert screen.modes.has_focus
             assert "pypoe help unique export" in _display(pilot)
-            assert "Enter Open" in str(screen.keys.content)
+            assert "Enter Open" in str(screen.row_actions.content)
             await pilot.press("down", "enter")
             assert not outcomes
-            assert "Enter Open" not in str(screen.keys.content)
+            assert "Enter Open" not in str(screen.row_actions.content)
             assert state.highlighted == ui.TaskChoice("unique-export", "save")
             assert "preview" in str(screen.modes.highlighted_option.prompt)
             assert "review" in str(screen.note.content)
@@ -197,7 +197,7 @@ def test_no_effectful_mode_can_open_even_if_mislabeled_and_registered(browser, m
                 assert screen.modes.has_focus
                 assert requested[task.id, task.modes[0].id] in str(screen.note.content)
                 assert task.help_command in _display(pilot)
-                assert "Enter Open" not in str(screen.keys.content)
+                assert "Enter Open" not in str(screen.row_actions.content)
                 await pilot.press("escape", "slash")
 
     asyncio.run(exercise())
@@ -234,7 +234,7 @@ def test_stale_selection_replacement_and_revocation_never_dispatch(browser):
             assert not outcomes
             offers.clear()
             await pilot.press("enter", "enter")
-            assert not outcomes and "Enter Open" not in str(screen.keys.content)
+            assert not outcomes and "Enter Open" not in str(screen.row_actions.content)
             offers.add(TaskChoice("table-find", "schema"))
             await pilot.press("enter")
             assert not outcomes
@@ -267,7 +267,7 @@ def test_registration_alone_cannot_enable_pending_or_cli_only_reads(browser):
                 await pilot.press("enter", "enter", "end", "enter")
                 assert not outcomes
                 assert note in str(screen.note.content)
-                assert "Enter Open" not in str(screen.keys.content)
+                assert "Enter Open" not in str(screen.row_actions.content)
                 await pilot.press("escape", "slash")
 
     asyncio.run(exercise())

@@ -21,7 +21,7 @@ from PyPoE.tui.app import plain_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, semantic_color
 from PyPoE.tui.controls import Confirm, Document, Matches
-from PyPoE.tui.feedback import KeyBar, StatusLine
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -328,6 +328,8 @@ class ReviewScreen(Screen[None]):
         self.search.display = False
         self.results.search_field = self.search
         yield self.search
+        self.row_actions = RowActions(id="row-actions")
+        yield self.row_actions
         self.keys = KeyBar(id="keys")
         yield self.keys
 
@@ -735,19 +737,27 @@ class ReviewScreen(Screen[None]):
         self.update_keys()
 
     def update_keys(self) -> None:
+        global_keys = "F1 Help  F2 Settings  Ctrl+Q Quit"
         if self.search.has_focus:
-            self.keys.update("↓ Results  Enter Open  Esc Clear" if self.entries else "Esc Clear")
+            self.row_actions.update("Enter Open" if self.entries else "")
+            self.keys.update(
+                f"↓ Results  Esc Clear  {global_keys}"
+                if self.entries
+                else f"Esc Clear  {global_keys}"
+            )
         elif self.batch_actions.has_focus:
-            self.keys.update("↑↓ Move  Enter Choose  Esc Back")
+            self.row_actions.update("Enter Choose")
+            self.keys.update(f"↑↓ Move  Esc Back  {global_keys}")
         else:
             index = self.results.highlighted
-            mark = ""
+            actions = "Enter Open"
             if self.selectable and index is not None:
                 entry = self.entries[self.start + index]
                 if entry.selectable:
-                    mark = "Space Unmark  " if entry in self.chosen else "Space Mark  "
-            page = "←→ Page  " if len(self.entries) > self.SIZE else ""
-            self.keys.update(f"{mark}Enter Open  Tab Actions  {page}Esc Back")
+                    actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
+            page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
+            self.row_actions.update(actions)
+            self.keys.update(f"↑↓ Move  Tab Actions{page}  Esc Back  {global_keys}")
 
     def more_options(self) -> None:
         missing = sum(p.status == "missing" for p in self.review.problems)

@@ -979,9 +979,9 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
             setup = app.screen
             setup.user.value = "Reader@Preview"
             setup.password.value = "invalid"
-            assert "Space" not in str(setup.keys.content)
+            assert "Space" not in str(setup.row_actions.content)
             await pilot.press("tab", "tab", "down")
-            assert "Space Toggle" in str(setup.keys.content)
+            assert "Space Toggle" in str(setup.row_actions.content)
             await pilot.press("space", "up", "enter", "down", "enter")
             await app.workers.wait_for_complete()
             assert not stored and not app.session.reader
@@ -1085,6 +1085,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2
             await pilot.press("m", "a", "p")
             assert screen.search.has_focus and "Space" not in str(screen.keys.content)
+            assert "Space" not in str(screen.row_actions.content)
             await pilot.press(
                 "escape", "down", "tab", "end", "enter", *"reports", "enter", "escape"
             )

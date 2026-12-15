@@ -78,11 +78,14 @@ def test_no_replay_of_publication_or_unrelated_refusal(reader, method, publishin
     api.login_reader.assert_called_once()
 
 
-def test_two_comparisons_and_download_reuse_one_session(reader, tmp_path):
+def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
     import asyncio
     import json
 
+    import requests
+
     from PyPoE.cli.contract import release_preview
+    from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.runner import progress_listener, run_cli
 
     def wiki(method, **params):
@@ -102,7 +105,28 @@ def test_two_comparisons_and_download_reuse_one_session(reader, tmp_path):
             "query": {"pages": [page] if not params.get("gapnamespace") else []},
         }
 
-    reader.api._request.side_effect = wiki
+    logins = []
+    reads = []
+
+    def respond(session, method, url, *, params, data, **kwargs):
+        if data and data["action"] == "login":
+            logins.append(data["lgname"])
+            session.cookies.set("wiki", "simulated-login")
+            payload = {"login": {"result": "Success"}}
+        elif params.get("meta") == "tokens":
+            payload = {"query": {"tokens": {"logintoken": "fake"}}}
+        elif params.get("meta") == "userinfo":
+            payload = {"query": {"userinfo": {"name": "Alice", "rights": ["apihighlimits"]}}}
+        else:
+            assert params["assert"] == "user" and params["assertuser"] == "Alice"
+            assert session.cookies.get("wiki") == "simulated-login"
+            reads.append(session)
+            payload = wiki(method, **params)
+        return Mock(status_code=200, headers={}, json=lambda: payload)
+
+    monkeypatch.setattr(requests.Session, "request", respond)
+    monkeypatch.setattr("PyPoE.wiki.poe2.publishing.update_api._wait", lambda delay: None)
+    reader = ReaderSetup.check("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
     events = []
@@ -139,8 +163,9 @@ def test_two_comparisons_and_download_reuse_one_session(reader, tmp_path):
     asyncio.run(exercise())
     report = json.loads((output / "report.json").read_text())
     assert report["pages"] == 1 and report["read_batch_limit"] == 500
-    reader.api.login_reader.assert_called_once()
-    reader.api.session.close.assert_not_called()
+    assert logins == ["Alice@Wiki"]
+    assert len(reads) >= 3 and set(reads) == {reader.api.session}
+    reader.close()
     assert events and not any("Signing in" in event.phase for event in events)
 
 

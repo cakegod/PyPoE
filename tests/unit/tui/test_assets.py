@@ -23,6 +23,7 @@ def editor(tmp_path, monkeypatch):
     session = Session(tmp_path / "prefs.ini")
     session.source = Source(2, tmp_path, DEFAULT_BUILD.value)
     api = Mock(spec=WikiAPI)
+    api.image_for_sha1.return_value = None
     api.session = Mock()
     api.reader_name = "Editor"
     session.reader = ReaderLogin("Editor@test", "secret", 50, frozenset({"edit", "upload"}), api)
@@ -37,7 +38,7 @@ def folder(tmp_path):
     rows = []
     for name, state in [("Key.png", "missing"), ("Orb.png", "missing"), ("Gem.png", "different")]:
         path = images / name
-        Image.new("RGBA", (10, 8), "green").save(path)
+        Image.new("RGBA", (10, 8), "blue" if name == "Orb.png" else "green").save(path)
         rows.append(
             {
                 "name": name,

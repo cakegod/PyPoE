@@ -382,6 +382,27 @@ class WikiAPI:
                 raise ValueError("Incomplete wiki file lookup")
         return result
 
+    def image_for_sha1(self, digest: str) -> str | None:
+        """Find one current local wiki image with these exact bytes, independent of title."""
+        result = self._request(
+            "GET", action="query", list="allimages", aisha1=digest, aiprop="sha1", ailimit=1
+        )
+        rows = result.get("query", {}).get("allimages")
+        if result.get("warnings") or not isinstance(rows, list):
+            raise ValueError("Cannot confirm wiki image checksum lookup")
+        if not rows:
+            if "continue" in result:
+                raise ValueError("Incomplete wiki image checksum lookup")
+            return None
+        row = rows[0]
+        if (
+            row.get("ns") != 6
+            or not row.get("title", "").startswith("File:")
+            or row.get("sha1") != digest
+        ):
+            raise ValueError("Unexpected wiki image checksum result")
+        return row["title"][5:]
+
     def upload_png(self, name: str, data: bytes, build: str) -> None:
         if not self.account or not self.csrf:
             raise ValueError("Log in before uploading")

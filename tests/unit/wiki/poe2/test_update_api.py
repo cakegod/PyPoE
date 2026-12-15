@@ -467,3 +467,22 @@ def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch):
     assert sent["files"] == {"file": ("A.png", b"png", "image/png")}
     assert "ignorewarnings" not in sent["data"] and sent["data"]["assertuser"] == "Editor"
     assert "Copyright Grinding Gear Games" in sent["data"]["text"]
+
+
+def test_wiki_wide_image_match_must_return_requested_digest(monkeypatch):
+    api = WikiAPI()
+    rows = []
+    response = {"query": {"allimages": rows}}
+    request = Mock(return_value=response)
+    monkeypatch.setattr(api, "_request", request)
+    digest = "a" * 40
+    assert api.image_for_sha1(digest) is None
+    assert request.call_args.kwargs["aisha1"] == digest
+    rows.append({"title": "File:Shared image.png", "ns": 6, "sha1": digest})
+    assert api.image_for_sha1(digest) == "Shared image.png"
+    rows[0]["sha1"] = "b" * 40
+    with pytest.raises(ValueError, match="checksum"):
+        api.image_for_sha1(digest)
+    response["warnings"] = {"allimages": "Invalid parameter"}
+    with pytest.raises(ValueError, match="checksum"):
+        api.image_for_sha1(digest)

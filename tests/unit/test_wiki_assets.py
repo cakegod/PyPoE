@@ -31,6 +31,7 @@ def plan(tmp_path, monkeypatch):
     monkeypatch.setattr(assets, "_credentials", lambda _: ("user", "password"))
     page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
     api = Mock(spec=WikiAPI)
+    api.image_for_sha1.return_value = None
     api.linked_images.return_value = [(page.title, "A.png"), (page.title, "Photo.jpg")]
     api.snapshots.return_value = {page.title: page}
     api.file_states.return_value = {
@@ -152,4 +153,66 @@ def test_bound_selection_cannot_follow_a_changed_plan(plan):
     with pytest.raises(ValueError, match="plan changed"):
         assets.apply_assets(api, folder, ["A.png"], authorize=api.enable_edits, digest=digest)
     api.enable_edits.assert_not_called()
+    api.upload_png.assert_not_called()
+
+
+def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatch):
+    api = Mock(spec=WikiAPI)
+    api.linked_images.return_value = [("Key one", "Common_key.png"), ("Key two", "Common key.png")]
+    api.file_states.return_value = {"Common key.png": None}
+    image = BytesIO()
+    Image.new("RGBA", (3, 5), "red").save(image, format="PNG")
+    render = Mock(return_value=(image.getvalue(), (3, 5)))
+    monkeypatch.setattr(assets, "_render", render)
+    monkeypatch.setattr(
+        assets,
+        "article_art",
+        lambda *_: [assets.Artwork("Common key.png", "Art/Key.dds", "inventory_icon")],
+    )
+    rows, _ = assets._stage(
+        tmp_path, api, Mock(), [], [("Key one", "a"), ("Key two", "b")], [], True
+    )
+    [row] = rows
+    assert row["owners"] == ["Key one", "Key two"]
+    render.assert_called_once()
+    (tmp_path / "plan.json").write_text(
+        json.dumps(
+            {
+                "wiki": assets.API_URL,
+                "build": DEFAULT_BUILD.value,
+                "format": 1,
+                "revisions": {},
+                "files": rows,
+            }
+        )
+    )
+    api.snapshots.return_value = {}
+    api.image_for_sha1.return_value = None
+    api.file_states.side_effect = [{"Common key.png": None}, {"Common key.png": row["sha1"]}]
+    assets.apply_assets(api, tmp_path, [], authorize=api.enable_edits)
+    api.upload_png.assert_called_once()
+
+
+def test_existing_remote_duplicate_blocks_before_login(plan):
+    api, folder, rows = plan
+    api.file_states.return_value = {"A.png": None}
+    api.image_for_sha1.return_value = "Shared.png"
+    with pytest.raises(ValueError, match=r"File:Shared\.png"):
+        assets._apply(api, folder, ["A.png"], False)
+    api.image_for_sha1.assert_called_once_with(rows["A.png"]["sha1"])
+    api.login.assert_not_called()
+    api.upload_png.assert_not_called()
+
+
+def test_duplicate_batch_blocks_before_first_upload(plan):
+    api, folder, rows = plan
+    path = folder / "plan.json"
+    data = json.loads(path.read_text())
+    data["files"].append(rows["A.png"] | {"name": "Alias.png"})
+    path.write_text(json.dumps(data))
+    (folder / "images/Alias.png").write_bytes((folder / "images/A.png").read_bytes())
+    api.file_states.return_value = {"A.png": None, "Alias.png": None}
+    with pytest.raises(ValueError, match="Identical PNGs"):
+        assets._apply(api, folder, [], False)
+    api.login.assert_not_called()
     api.upload_png.assert_not_called()

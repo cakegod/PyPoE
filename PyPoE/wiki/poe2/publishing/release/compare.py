@@ -143,8 +143,10 @@ def _compare(
         return None
     try:
         proposed = source.merge(page)
-        if expected and expected.shared_icon:
-            proposed = link_icon(proposed, expected.shared_icon)
+        if expected and (
+            icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
+        ):
+            proposed = link_icon(proposed, icon)
     except ValueError as exc:
         log.note(
             topic,
@@ -166,6 +168,7 @@ def _compare(
         source,
         expected.uploads if expected and log.publish else (),
         shared_icon=expected.shared_icon if expected else "",
+        reuse_icon=expected.reuse_icon if expected else None,
     )
 
 

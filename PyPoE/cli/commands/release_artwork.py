@@ -10,6 +10,7 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.release.log import Change
 from PyPoE.wiki.poe2.publishing.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
+from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, link_icon
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 
 
@@ -30,7 +31,9 @@ class ReleaseArtwork:
         log = self.writer.log
         # A publish may only recheck files named by the reviewed article rows.
         articles = [
-            c for c in candidates if c.topic in ARTWORK_TOPICS and (not log.publish or c.uploads)
+            c
+            for c in candidates
+            if c.topic in ARTWORK_TOPICS and (not log.publish or c.uploads or c.reuse_icon)
         ]
         if not articles:
             yield from candidates
@@ -43,7 +46,11 @@ class ReleaseArtwork:
             self.folder,
             [c.base for c in articles if not c.edits_text],
             proposals=((c.title, c.text) for c in articles if c.edits_text),
-            shared_icons={c.title: c.shared_icon for c in articles if c.shared_icon},
+            shared_icons={
+                c.title: c.reuse_icon.name if c.reuse_icon else c.shared_icon
+                for c in articles
+                if c.shared_icon or c.reuse_icon
+            },
             allow_download=self.allow_download,
             log=lambda _: None,
         )
@@ -58,11 +65,30 @@ class ReleaseArtwork:
         for row in files:
             for title in row["owners"]:
                 by_article[title][row["name"]] = row
+        # Multiple articles may have the same default image under different
+        # filenames. Look up each missing inventory image just once.
+        existing: dict[str, str | None] = {}
         for change in candidates:
             if change.topic not in ARTWORK_TOPICS:
                 yield change
                 continue
             rows = by_article[change.title]
+            if change.reuse_icon:
+                file = change.reuse_icon
+                found = rows.get(file.name)
+                if (
+                    not found
+                    or found["status"] != "identical"
+                    or found.get("sha256") != file.sha256
+                    or found.get("remote_sha1") != file.sha1
+                ):
+                    log.note(
+                        change.topic,
+                        "conflict",
+                        change.title,
+                        f"Shared icon changed or unavailable: {file.name}. Compare again.",
+                    )
+                    continue
             if log.publish:
                 for file in change.uploads:
                     row = rows.get(file.name)
@@ -90,6 +116,28 @@ class ReleaseArtwork:
             notes = []
             for name, row in rows.items():
                 if row["status"] == "missing":
+                    if change.topic in {"items", "gems"} and row["sources"][0][1] in {
+                        "inventory_icon",
+                        "flask",
+                    }:
+                        digest = row["sha1"]
+                        if digest not in existing:
+                            existing[digest] = self.writer.api.image_for_sha1(digest)
+                        if target := existing[digest]:
+                            try:
+                                if icon_filename(target) != target or target == name:
+                                    raise ValueError("Check the existing wiki filename")
+                                linked = link_icon(change.text, target)
+                            except ValueError as exc:
+                                notes.append(f"{name} · Identical to {target}. {exc}")
+                            else:
+                                change = replace(
+                                    change,
+                                    text=linked,
+                                    shared_icon="",
+                                    reuse_icon=Upload(target, row["sha256"], digest),
+                                )
+                            continue
                     uploads.append(Upload(name, row["sha256"], row["sha1"]))
                 elif row["remote_sha1"] is None:
                     reason = row.get("error") or {

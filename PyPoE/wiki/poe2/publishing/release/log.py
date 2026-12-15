@@ -27,6 +27,7 @@ class Change:
     uploads: tuple[Upload, ...] = ()
     artwork_notes: tuple[str, ...] = ()
     shared_icon: str = ""
+    reuse_icon: Upload | None = None
 
     @property
     def edits_text(self) -> bool:
@@ -161,6 +162,7 @@ class ReleaseLog(ExitStack):
                 **(
                     {"uploads": [asdict(file) for file in change.uploads]} if change.uploads else {}
                 ),
+                **({"reuse_icon": asdict(change.reuse_icon)} if change.reuse_icon else {}),
                 **({"shared_icon": change.shared_icon} if change.shared_icon else {}),
                 **({"artwork_notes": change.artwork_notes} if change.artwork_notes else {}),
             },

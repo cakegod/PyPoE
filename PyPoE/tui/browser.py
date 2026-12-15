@@ -160,6 +160,7 @@ class Browser(Screen[None]):
         self.diagnostics = ""
         self.failures: list[str] = []
         self.sequence = 0
+        self.opened = False
         self.last_selection = 0.0
         self.flush = asyncio.Event()
         self.ready = False
@@ -406,6 +407,7 @@ class Browser(Screen[None]):
 
     def reset_preview(self) -> None:
         self.sequence += 1
+        self.opened = False
         self.workers.cancel_group(self, "preview")
         self.workers.cancel_group(self, "published")
         self.show_local()
@@ -460,8 +462,11 @@ class Browser(Screen[None]):
     def open_preview(self) -> None:
         self.submitted = False
         self.details.display = True
-        self.details.focus()
+        self.set_focus(self.details)
         self.select_preview(immediate=True)
+        self.opened = True
+        if self.ready:
+            self.auto_card()
 
     def select_preview(self, immediate: bool = False) -> None:
         index = self.matches.highlighted
@@ -544,6 +549,8 @@ class Browser(Screen[None]):
             self.ready = True
         self.details.scroll_home(animate=False)
         self.preview_keys()
+        if self.ready:
+            self.auto_card()
 
     def _preview_error(self, exc: Exception) -> None:
         reason = plain_text(str(exc).strip() or "Read timed out.")
@@ -627,8 +634,22 @@ class Browser(Screen[None]):
             self.details.scroll_home(animate=False)
             self._card_status(*self.current)
             return
-        sequence = self.sequence
+        self.request_card(title, ask=True)
 
+    def auto_card(self) -> None:
+        if not self.app.session.load_cards or self.picture is None or self.picture.display:
+            return
+        if title := self.wiki_title():
+            self.request_card(title, ask=self.opened)
+
+    def request_card(self, title: str, *, ask: bool) -> None:
+        # Highlighting can only show a locally cached image. Opening details
+        # explicitly may offer a download; it never grants network permission.
+        self.run_worker(
+            self.load_published(self.sequence, title, ask=ask), group="published", exclusive=True
+        )
+
+    def confirm_card(self, sequence: int, title: str) -> None:
         def load(approved: bool | None) -> None:
             if (
                 approved
@@ -637,7 +658,9 @@ class Browser(Screen[None]):
                 and title == self.wiki_title()
             ):
                 self.run_worker(
-                    self.load_published(sequence, title), group="published", exclusive=True
+                    self.load_published(sequence, title, approved=True),
+                    group="published",
+                    exclusive=True,
                 )
 
         self.app.push_screen(
@@ -649,8 +672,15 @@ class Browser(Screen[None]):
             load,
         )
 
-    async def load_published(self, sequence: int, title: str) -> None:
-        if not self.current or self.picture is None:
+    async def load_published(
+        self, sequence: int, title: str, *, ask: bool = False, approved: bool = False
+    ) -> None:
+        if (
+            not self.current
+            or self.picture is None
+            or sequence != self.sequence
+            or self.app.session.offline
+        ):
             return
         kind, _ = self.current
         from PyPoE.wiki.poe2.article import article_fields
@@ -671,7 +701,13 @@ class Browser(Screen[None]):
                     if len(cache) >= 12:
                         del cache[next(iter(cache))]
                     cache[key] = saved
+            if sequence != self.sequence or self.app.session.offline:
+                return
             if key not in cache:
+                if not approved:
+                    if ask and self.is_active and self.details.has_focus:
+                        self.confirm_card(sequence, title)
+                    return
                 self.status.show(f"{self.count_label} · Loading card…", "working")
                 async with asyncio.timeout(30):
                     if illustrated:
@@ -832,6 +868,7 @@ class Browser(Screen[None]):
         self.app.session.positions[self.key] = (self.search.value, self.matches.highlighted or 0)
 
     def action_back(self) -> None:
+        self.opened = False
         if self.details.has_focus:
             self.matches.display = True
             self.matches.focus()

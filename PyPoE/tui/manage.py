@@ -34,6 +34,7 @@ class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
+        ("space", "toggle_card_preference", "Toggle"),
     ]
     AUTO_FOCUS = "#actions"
     DEFAULT_CSS = """
@@ -46,7 +47,8 @@ class Manage(ModalScreen[None]):
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
         "Verification checks the local manifest. Review the destination before confirming a download. "
-        "In Settings, preview changes, then choose Save changes. Cancel or Esc restores the previous language and appearance."
+        "Load cards shows cached cards in graphics terminals and asks before fetching a card when you open details. "
+        "Choose Save changes to keep preferences. Esc discards unsaved display and language changes."
     )
 
     def on_resize(self, event: events.Resize) -> None:
@@ -83,12 +85,10 @@ class Manage(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self.session = self.app.session
-        self.original = (
-            self.session.source,
-            self.session.theme,
-            self.session.warning,
-            self.session.icons,
-        )
+        self.original_source = self.session.source
+        self.original_theme = self.session.theme
+        self.original_icons = self.session.icons
+        self.original_cards = self.session.load_cards
         self.refresh_menu(self.session.warning, "warning")
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
@@ -103,10 +103,11 @@ class Manage(ModalScreen[None]):
         info = source.label
         options = []
         if self.settings:
-            dirty = (source.language, self.session.theme, self.session.icons) != (
-                self.original[0].language,
-                self.original[1],
-                self.original[3],
+            dirty = (
+                source.language != self.original_source.language
+                or self.session.theme != self.original_theme
+                or self.session.icons != self.original_icons
+                or self.session.load_cards != self.original_cards
             )
             self.actions.border_title = "Settings"
             info = "Changes not saved" if dirty else ""
@@ -124,6 +125,15 @@ class Manage(ModalScreen[None]):
                 options.append(setting("account", "Wiki account", plain_text(account), link=True))
             icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
             options.append(setting("icons", "Icons", icon_name))
+            cards = self.session.load_cards
+            options.append(
+                Option(
+                    navigation_label(
+                        "on" if cards else "off", "Load cards".ljust(14), "On" if cards else "Off"
+                    ),
+                    id="cards",
+                )
+            )
             if source.game == 2:
                 options.append(
                     Option(navigation_label("wiki", "Wiki preferences", link=True), id="wiki")
@@ -208,6 +218,18 @@ class Manage(ModalScreen[None]):
         self.message.show(hint)
         self.keys.update("Enter Apply  Esc Back")
 
+    def action_toggle_card_preference(self) -> None:
+        row = self.actions.highlighted_option
+        if self.settings and self.actions.has_focus and row and row.id == "cards":
+            self.actions.action_select()
+
+    def on_option_list_option_highlighted(self) -> None:
+        if self.settings and self.mode == "menu":
+            row = self.actions.highlighted_option
+            hint = "Space Toggle" if row and row.id == "cards" else "Enter Choose"
+            back = "Cancel" if any(o.id == "save" for o in self.actions.options) else "Back"
+            self.keys.update(f"↑↓ Move  {hint}  Esc {back}")
+
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if (
             self.mode == "confirm"
@@ -244,6 +266,9 @@ class Manage(ModalScreen[None]):
                 elif action == "language":
                     rows = [(lang, lang, "") for lang in LANGUAGES]
                     self.app.push_screen(ActionMenu("Language", rows), self.set_language)
+                elif action == "cards":
+                    self.session.load_cards = not self.session.load_cards
+                    self.refresh_menu(selected=action)
                 elif action == "icons":
                     self.session.icons = "unicode" if self.session.icons == "nerd" else "nerd"
                     self.header.refresh_icon()
@@ -431,12 +456,10 @@ class Manage(ModalScreen[None]):
     def action_back(self) -> None:
         if self.mode == "menu":
             if self.settings:
-                (
-                    self.session.source,
-                    self.session.theme,
-                    self.session.warning,
-                    self.session.icons,
-                ) = self.original
+                self.session.source = self.original_source
+                self.session.theme = self.original_theme
+                self.session.icons = self.original_icons
+                self.session.load_cards = self.original_cards
                 self.app.theme = self.session.theme
             self.dismiss()
         elif self.mode != "download":

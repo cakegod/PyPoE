@@ -159,7 +159,7 @@ class AssetReview(Screen):
             placeholder="Filter filename, article or status", id="query", select_on_focus=False
         )
         self.search.display = False
-        self.matches.search_field = self.search
+        self.matches.search_field = self.actions.search_field = self.search
         yield self.search
         self.status = StatusLine(id="status", markup=False)
         yield self.status
@@ -379,7 +379,7 @@ class AssetReview(Screen):
         self.search.display = False
         self.search.value = ""
         self.filter()
-        self.matches.focus()
+        (self.matches if self.current else self.actions).focus()
 
     @property
     def current(self):

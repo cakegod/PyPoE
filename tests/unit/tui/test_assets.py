@@ -265,6 +265,10 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             assert actions.get_option("artwork").disabled
             await pilot.press("tab")
             assert actions.has_focus and not actions.highlighted_option.disabled
+            await pilot.press("up")
+            assert screen.search.has_focus
+            await pilot.press("escape", "tab", *"ice upda")
+            assert screen.search.has_focus and screen.entries == [review.changes[0]]
             await pilot.press("escape", "down", "space", *"Ice")
             assert actions.get_option("artwork").prompt.label.endswith("1 marked (1 hidden)")
             await pilot.press("tab", "end", "up")
@@ -655,7 +659,7 @@ def test_artwork_filter_navigation_matches_article_review(editor, folder):
             await app.push_screen(screen)
             await pilot.press("down", "space", "slash", "escape")
             assert app.screen is screen and not screen.search.display
-            await pilot.press(*"key", "enter")
+            await pilot.press("tab", *"key miss", "enter")
             assert isinstance(app.screen, Pages) and "Key.png" in app.screen.data
             await pilot.press("escape", "escape")
             assert screen.current["name"] == "Orb.png" and screen.matches.has_focus

@@ -202,7 +202,12 @@ class MarkableMatches(Matches):
         ):
             actions.action_first()
             actions.focus()
-        elif event.key == "up" and actions.has_focus and actions.highlighted == 0:
+        elif (
+            event.key == "up"
+            and actions.has_focus
+            and actions.highlighted is not None
+            and all(option.disabled for option in actions.options[: actions.highlighted])
+        ):
             if self.option_count:
                 self.focus()
             elif self.search_field and self.search_field.display:

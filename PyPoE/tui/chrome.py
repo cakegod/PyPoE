@@ -6,6 +6,7 @@ from rich.cells import cell_len
 from textual.app import ComposeResult, active_app
 from textual.containers import Horizontal
 from textual.content import Content
+from textual.css.styles import RulesMap
 from textual.geometry import Spacing
 from textual.strip import Strip
 from textual.style import Style
@@ -107,6 +108,11 @@ class NavigationLabel(Padding):
 
     def __str__(self) -> str:
         return f"{self.badge} {self.text}"
+
+    def get_height(self, rules: RulesMap, width: int) -> int:
+        # A tiny terminal can leave no cells between the two badges. Rich
+        # cannot wrap a word at width zero, even for an off-screen option.
+        return super().get_height(rules, max(width, self._spacing.width + 1))
 
     def render_strips(
         self, width: int, height: int | None, style: Style, options: RenderOptions

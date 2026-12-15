@@ -1,6 +1,7 @@
 """Read the CLI's release reports without retaining whole articles in memory."""
 
 import json
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
@@ -12,6 +13,26 @@ from mwparserfromhell import parse
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, Selection
+
+_REVIEW_ROWS = {
+    "create",
+    "update",
+    "review",
+    "error",
+    "conflict",
+    "blocked",
+    "todo",
+    "missing",
+    "unmatched",
+}
+
+
+def valid_counts(counts: object) -> bool:
+    """Only non-negative integer counts can establish a clean comparison."""
+    return isinstance(counts, dict) and all(
+        isinstance(values, dict) and all(type(n) is int and n >= 0 for n in values.values())
+        for values in counts.values()
+    )
 
 
 def field_summary(before: str, after: str) -> str:
@@ -198,13 +219,15 @@ class Review:
                 raise ValueError("The report belongs to a different run.")
             if report.get("mode") != mode:
                 raise ValueError(f"Expected a release {mode} report.")
+            if not valid_counts(report.get("counts")):
+                raise ValueError("Invalid comparison counts.")
             review.totals = "\n".join(
                 f"{topic.title()}   "
                 + " · ".join(f"{n:,} {status}" for status, n in counts.items())
                 for topic, counts in report["counts"].items()
             )
             review.report = report
-        except (OSError, ValueError, AttributeError, TypeError, KeyError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             review.errors.append(f"Could not read report.json. {exc}")
         for name, entries in (("todos.jsonl", review.problems), ("plan.jsonl", review.changes)):
             path = directory / name
@@ -220,6 +243,10 @@ class Review:
                         )
                         if not isinstance(row["title"], str) or not isinstance(status, str):
                             raise ValueError("Expected a page title and a decision.")
+                        if name == "plan.jsonl" and not (
+                            isinstance(row["before"], str) and isinstance(row["after"], str)
+                        ):
+                            raise ValueError("Expected article text for both sides of the diff.")
                         entries.append(
                             Decision(
                                 row["title"],
@@ -232,8 +259,19 @@ class Review:
                             )
                         )
                         offset += len(line)
-            except (OSError, ValueError, TypeError, KeyError) as exc:
+            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
                 review.errors.append(f"Could not finish {name}. {exc}")
+        if mode == "preview" and review.completed:
+            # A file truncated at a line boundary is still valid JSONL.
+            rows = Counter(
+                (entry.topic, entry.status.lower())
+                for group in (review.changes, review.problems)
+                for entry in group
+            )
+            for topic, counts in review.report["counts"].items():
+                for status, n in counts.items():
+                    if status in _REVIEW_ROWS and n > rows[topic, status]:
+                        review.errors.append(f"Missing {status} records for {topic}.")
         if mode == "publish" and review.report:
             try:
                 with (directory / "coverage.jsonl").open("rb") as stream:
@@ -243,7 +281,7 @@ class Review:
                             review.verified.add((record["topic"], record["title"]))
                         elif record["status"] == "current" and "reviewed" in review.report:
                             review.current.add((record["topic"], record["title"]))
-            except (OSError, ValueError, TypeError, KeyError) as exc:
+            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
                 review.errors.append(f"Could not finish coverage.jsonl. {exc}")
         review.problems.sort(key=lambda row: row.status not in {"error", "conflict", "blocked"})
         return review

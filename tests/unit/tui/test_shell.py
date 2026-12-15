@@ -884,3 +884,40 @@ def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui):
                 )
 
     asyncio.run(exercise())
+
+
+def test_save_suggests_unused_file_and_preserves_focus(ui, tmp_path):
+    app, calls = ui
+    app.initial = "gem"
+    original = tmp_path / "Ice Nova.wiki"
+    original.write_text("manual edits")
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await settle(app, pilot)
+            browser = app.screen
+            await pilot.press(*"nova", "enter")
+            await settle(app, pilot)
+            await pilot.press("enter", "enter")
+            dialog = app.screen
+            assert dialog.destination.value == "Ice Nova (2).wiki"
+            assert "Enter Review" in str(dialog.keys.content)
+            await pilot.press("tab")
+            assert dialog.messages.has_focus and "Enter Review" not in str(dialog.keys.content)
+            await pilot.press("tab", "enter", "tab")
+            assert dialog.messages.has_focus and dialog.confirmation.highlighted == 0
+            assert "Tab Actions" in str(dialog.keys.content)
+            await pilot.press("tab")
+            assert dialog.confirmation.has_focus
+            assert not any(durable for _, durable in calls)
+            await pilot.press("down", "enter")
+            await settle(app, pilot)
+            assert (tmp_path / "Ice Nova (2).wiki").read_text() == "draft"
+            await pilot.press("escape")
+            assert browser.details.has_focus and browser.search.value == "nova"
+            await pilot.press("enter", "enter", *"custom.wiki")
+            assert app.screen.destination.value == "custom.wiki"
+            await pilot.press("escape")
+            assert browser.details.has_focus and original.read_text() == "manual edits"
+
+    asyncio.run(exercise())

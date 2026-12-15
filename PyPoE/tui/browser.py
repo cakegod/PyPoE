@@ -159,7 +159,7 @@ class ResourceActions(ActionMenu):
 
 
 class Browser(Screen[None]):
-    help_text = "Type to filter resource names. ↓ browses results, Enter opens details. Enter in Details opens Actions for saving a local file, reading wikitext or JSON, and inspecting the source. Save never edits the wiki. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
+    help_text = "Type to filter resource names. ↓ browses results, Enter opens details. Enter in Details opens Actions for saving, reading wikitext or JSON, and inspecting the source. Save never edits the wiki. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
     app: Shell
     AUTO_FOCUS = "#query"
     DEFAULT_CSS = """
@@ -588,14 +588,18 @@ class Browser(Screen[None]):
         if kind == "table":
             self.details.remove_class("wiki-card")
             if len(result.stdout) > LIMIT:
-                raise ValueError("Over 64 KiB. No partial rows shown. See Source and commands.")
+                raise ValueError(
+                    "Over 64 KiB. No partial rows shown. See Actions → Technical details."
+                )
             self.table = _decode(name, result.stdout)
             self.row = 0
             self.render_row()
             self.ready = self.table.previewable
         else:
             if len(result.stdout) > LIMIT:
-                raise ValueError("Over 64 KiB. No partial cards shown. See Source and commands.")
+                raise ValueError(
+                    "Over 64 KiB. No partial cards shown. See Actions → Technical details."
+                )
             self.review_warning = review_warning(diagnostics)
             self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
             card = render_infobox(kind, self.draft)
@@ -625,7 +629,7 @@ class Browser(Screen[None]):
         elif self.details.has_focus:
             actions = "Enter Actions"
             if self.table and len(self.table.rows) > 1:
-                actions += "  ←→ Row"
+                actions += "  ←→ Row  Ctrl+←→ First/last"
             hint = f"↑↓ Scroll  Esc Back  {GLOBAL_KEYS}"
         elif self.filtered:
             actions = "Enter Details"
@@ -644,6 +648,13 @@ class Browser(Screen[None]):
         if hint != self.keys.content:
             self.keys.update(hint)
 
+    def save_label(self) -> str:
+        if self.table and self.table.sample_total:
+            return "Save full table…"
+        if self.picture is not None and self.picture.display:
+            return "Save local draft…"
+        return "Save as…"
+
     def action_actions(self) -> None:
         if not self.is_active or (self.filtered and not self.details.has_focus):
             return
@@ -651,14 +662,7 @@ class Browser(Screen[None]):
         if self.preview_failed:
             rows.append(("preview", "Retry preview", "refresh"))
         if self.ready:
-            label = (
-                "Save full table…"
-                if self.table and self.table.sample_total
-                else "Save local draft…"
-                if self.picture is not None and self.picture.display
-                else "Save as…"
-            )
-            rows.append(("save", label, "export"))
+            rows.append(("save", self.save_label(), "export"))
         if self.draft:
             rows.append(("draft", "View wikitext", "draft"))
             if self.source.game == 2 and not self.app.session.offline:
@@ -903,7 +907,7 @@ class Browser(Screen[None]):
         self.status.show(f"{label} · {name}")
         text = table.row_text(self.row)
         self.body.update(
-            text if text is not None else "Row exceeds 64 KiB. See Source and commands."
+            text if text is not None else "Row exceeds 64 KiB. See Actions → Technical details."
         )
         self.details.scroll_home(animate=False)
 
@@ -931,7 +935,7 @@ class Browser(Screen[None]):
                 except (ValueError, RuntimeError, OSError) as exc:
                     commands.append(str(exc))
         commands.append(self.diagnostics)
-        self.app.push_screen(Readout("Source and commands", plain_text("\n\n".join(commands))))
+        self.app.push_screen(Readout("Technical details", plain_text("\n\n".join(commands))))
 
     def action_report(self) -> None:
         if self.current and self.current[0] == "gem" and self.source.build:
@@ -950,7 +954,14 @@ class Browser(Screen[None]):
             self.app.push_screen(Readout("Wiki draft", self.draft))
 
     def action_save_new(self) -> None:
-        if not self.current or not self.ready or not self.is_active:
+        if not self.current or not self.ready or not self.is_active or self.submitted:
+            return
+        index = self.matches.highlighted
+        if (
+            index is None
+            or self.current != self.filtered[index]
+            or self.last_query != self.search.value
+        ):
             return
         kind, name = self.current
         source = self.source
@@ -966,6 +977,11 @@ class Browser(Screen[None]):
             if kind == "table"
             else "Export the complete wiki draft again.",
             ".json" if kind == "table" else "",
+            name.removesuffix(".dat")
+            if kind == "table"
+            else name.rsplit("/", 1)[-1]
+            if name.startswith("Metadata/")
+            else name,
         )
 
         selected = self.matches.highlighted_option

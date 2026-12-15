@@ -574,6 +574,7 @@ class UniqueApp(PreviewApp):
             "PoE 2 wikitext",
             f"Draft: {name}",
             "Export again from the included unique item database.",
+            name=name,
         )
 
 

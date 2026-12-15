@@ -236,9 +236,7 @@ class Browser(Screen[None]):
             else "Search by name"
         )
         self.limited = self.kind == "all" and (not self.source.root or self.source.game == 1)
-        self.results.border_subtitle = (
-            "Limited · F3 for PoE 2 gems and items" if self.limited else ""
-        )
+        self.results.border_subtitle = "Limited · Set up PoE 2 in Game data" if self.limited else ""
         self.status.show("Loading names…", "working")
         self.search.focus()
         self.layout_panes()
@@ -383,7 +381,7 @@ class Browser(Screen[None]):
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
         if self.failures:
-            status += " · Some names unavailable (F2)"
+            status += " · Some names unavailable"
         previous = getattr(self, "count_label", "")
         self.count_label = status
         if count:
@@ -409,19 +407,15 @@ class Browser(Screen[None]):
             self.status.show("Indexing remaining resources…", "working")
             return
         if self.failures:
-            message = "Incomplete search · F2 Details\n" + plain_text(self.failures[0])[:90]
+            message = "Incomplete search · See source details\n" + plain_text(self.failures[0])[:90]
         elif self.limited:
-            message = "Gems and base items not searched.\nNo matches · F3 Set up PoE 2 data."
+            message = "Gems and base items not searched.\nNo matches · Set up PoE 2 in Game data."
         elif not self.entries:
-            message = "Empty index · F2 Source · F3 Change data"
+            message = "Empty index · Check Game data"
         else:
             message = "No matches · Try another name or Esc to clear."
         self.status.show(message, "error" if self.failures else "warning")
-        self.keys.update(
-            "Esc Clear  F2 Source  F3 Data  F4 Menu"
-            if needle
-            else "Esc Back  F2 Source  F3 Data  F4 Menu"
-        )
+        self.keys.update("Enter Actions  Esc Clear" if needle else "Enter Actions  Esc Back")
 
     def reset_preview(self) -> None:
         self.sequence += 1
@@ -469,6 +463,8 @@ class Browser(Screen[None]):
                 self.submitted = True
             elif self.filtered:
                 self.open_preview()
+            else:
+                self.action_actions()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.is_active and event.option is self.matches.highlighted_option:
@@ -547,14 +543,14 @@ class Browser(Screen[None]):
             raise ValueError("Empty preview.")
         if kind == "table":
             if len(result.stdout) > LIMIT:
-                raise ValueError("Over 64 KiB. No partial rows shown. F2 for the export command.")
+                raise ValueError("Over 64 KiB. No partial rows shown. See Source and commands.")
             self.table = _decode(name, result.stdout)
             self.row = 0
             self.render_row()
             self.ready = self.table.previewable
         else:
             if len(result.stdout) > LIMIT:
-                raise ValueError("Over 64 KiB. No partial cards shown. F2 for the export command.")
+                raise ValueError("Over 64 KiB. No partial cards shown. See Source and commands.")
             self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
             card = render_infobox(kind, self.draft)
             self._card_status(kind, name)
@@ -567,7 +563,7 @@ class Browser(Screen[None]):
 
     def _preview_error(self, exc: Exception) -> None:
         reason = plain_text(str(exc).strip() or "Read timed out.")
-        self.status.show("Preview failed · F2 Details\n" + " ".join(reason.split())[:78], "error")
+        self.status.show("Preview failed\n" + " ".join(reason.split())[:78], "error")
         self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
         self.body.update(reason)
         self.preview_keys()
@@ -582,7 +578,7 @@ class Browser(Screen[None]):
             self.keys.update("↑↓ Browse  Enter Details  Esc Back")
 
     def action_actions(self) -> None:
-        if not self.details.has_focus or not self.is_active:
+        if not self.is_active or (self.filtered and not self.details.has_focus):
             return
         rows = []
         if self.ready:
@@ -747,9 +743,7 @@ class Browser(Screen[None]):
         except (ValueError, RuntimeError, OSError, ImportError) as exc:
             if sequence == self.sequence:
                 self.show_local()
-                self.status.show(
-                    f"{self.count_label} · Local draft · Card unavailable (F2)", "warning"
-                )
+                self.status.show(f"{self.count_label} · Local draft · Card unavailable", "warning")
                 self.diagnostics += "\n\nWiki: " + plain_text(str(exc) or "Timed out")
 
     def render_row(self) -> None:
@@ -764,7 +758,9 @@ class Browser(Screen[None]):
             return
         self.status.show(f"Row {self.row + 1} of {len(table.rows)} · {name}")
         text = table.row_text(self.row)
-        self.body.update(text if text is not None else "Row exceeds 64 KiB. F2 for command.")
+        self.body.update(
+            text if text is not None else "Row exceeds 64 KiB. See Source and commands."
+        )
         self.details.scroll_home(animate=False)
 
     def action_edge(self, last: bool) -> None:

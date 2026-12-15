@@ -1053,3 +1053,38 @@ def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui):
             assert app.screen.kind == "all" and not app.screen.search.value
 
     asyncio.run(exercise())
+
+
+def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(ui):
+    from PyPoE.tui.wiki_updates import WikiUpdates
+
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            app.search.focus()
+            expected = {}
+            for query in ("draft", "compare", "draft gem", "compare gems", "wiki item", "artwork"):
+                app.search.value = query
+                await pilot.pause()
+                rows = [
+                    o.id
+                    for o in app.home.options
+                    if o.id != "all" and not o.id.startswith("setting:")
+                ]
+                assert len(rows) == len(set(rows))
+                expected[query] = rows
+            assert expected["artwork"][0] == "artwork"
+            assert expected["draft"][0] == "draft" and "draft:gem" in expected["draft"]
+            assert expected["compare"][0] == "compare" and "compare:gem" in expected["compare"]
+            await pilot.press("escape", "down", "tab", "enter")
+            wiki = app.screen
+            assert isinstance(wiki, WikiUpdates)
+            await pilot.press("slash")
+            for query, rows in expected.items():
+                wiki.search.value = query
+                await pilot.pause()
+                assert [o.id for o in wiki.actions.options] == rows
+            assert not calls
+
+    asyncio.run(exercise())

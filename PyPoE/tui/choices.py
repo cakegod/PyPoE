@@ -31,6 +31,19 @@ def matches_query(query: str, label: str, aliases: str) -> bool:
     )
 
 
+def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[str, str, str]]:
+    """Prefer a title to an alias, keeping the menu order within each group."""
+    if not query.strip():
+        return rows
+    return sorted(
+        rows,
+        key=lambda row: (
+            row[1].casefold() != query.strip().casefold(),
+            not matches_query(query, row[1], ""),
+        ),
+    )
+
+
 class LocalPath(ModalScreen[Path | None]):
     BINDINGS = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"

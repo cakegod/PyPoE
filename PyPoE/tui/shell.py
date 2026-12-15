@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Literal
 
 from textual import events, work
 from textual.app import ComposeResult
@@ -18,7 +17,7 @@ from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.app import Runner, save_result
 from PyPoE.tui.browser import Browser
-from PyPoE.tui.choices import ActionMenu, matches_query
+from PyPoE.tui.choices import ActionMenu, matches_query, ranked_choices
 from PyPoE.tui.chrome import (
     CONTRAST_THEME,
     POE_THEME,
@@ -36,10 +35,9 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
-from PyPoE.tui.session import LIVE_WIKI, PublisherLogin, Session
+from PyPoE.tui.session import PublisherLogin, Session
 from PyPoE.tui.wiki_card import GemRenderer
-from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import WikiUpdates, task_screen, task_verb, topic_tasks, workflows
+from PyPoE.tui.wiki_updates import open_wiki, task_verb, wiki_destinations
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
@@ -70,9 +68,7 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
     rows.extend(
         (f"setting:{key}", label, aliases) for key, label, aliases in settings_rows(session.offline)
     )
-    if session.source.game == 2:
-        rows.extend(workflows(session.offline))
-    rows.extend(topic_tasks(session.source.game, query))
+    rows.extend(wiki_destinations(session, query))
     return rows
 
 
@@ -96,16 +92,7 @@ class Destinations(Matches):
         options = []
         session = self.app.session
         if query:
-            # A visible title beats an alias. For example, "artwork" opens the
-            # workflow even when another match is a preference for downloads.
-            rows = destinations(session, query)
-            rows.sort(
-                key=lambda row: (
-                    row[1].casefold() != query.casefold(),
-                    not matches_query(query, row[1], ""),
-                )
-            )
-            for key, label, aliases in rows:
+            for key, label, aliases in ranked_choices(destinations(session, query), query):
                 if matches_query(query, label, aliases):
                     kind = destination_kind(key)
                     options.append(Option(navigation_label(kind, label), id=key))
@@ -269,7 +256,7 @@ class Shell(TerminalApp):
             self.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
         elif self.search.has_focus:
             self.row_actions.update("")
-            self.keys.update(f"↓ List  Enter Search all  Esc Back  {GLOBAL_KEYS}")
+            self.keys.update(f"Enter Open  ↓ List  Esc Back  {GLOBAL_KEYS}")
         else:
             self.row_actions.update("Enter Open")
             self.keys.update(f"↑↓ Move  {GLOBAL_KEYS}")
@@ -293,10 +280,8 @@ class Shell(TerminalApp):
         if event.input is self.search and self.screen is self.home.screen:
             if event.value != self.search.value:
                 return
-            if event.value.strip() and self.home.highlighted_option:
+            if self.home.highlighted_option:
                 self.open_home(self.home.highlighted_option.id)
-            else:
-                self.open_home("all")
 
     def open_home(self, key: str | None) -> None:
         if key == "all":
@@ -373,43 +358,17 @@ class Shell(TerminalApp):
                 settings.call_after_refresh(settings.locate, key.split(":")[1])
             return
         source = self.session.source
-        if key == "artwork":
-            from PyPoE.tui.artwork import Artwork
-
-            self.push_screen(Artwork())
-            return
-        if key == "history":
-            self.push_screen(History())
-            return
-        if key == "copies":
-            self.push_screen(WikiCopies(), self.copy_changed)
-            return
         if key in ("gem", "item") and (not source.root or source.game != 2):
             self.pending_resource = key
             setup = Manage()
             self.push_screen(setup, self.managed)
             setup.call_after_refresh(lambda: setup.message.show("Select local PoE 2 data first."))
             return
-        if key == "wiki":
-            self.push_screen(WikiUpdates())
-            return
-        if key in ("draft", "compare"):
-            self.push_screen(WikiUpdates(key))
-            return
-        if key.startswith(("compare:", "draft:", "module:")):
-            group = key.partition(":")[0]
-            if source.game == 1:
-                initial = "draft:module" if group == "module" else key
-            else:
-                initial = "draft" if group == "module" else group
-            self.push_screen(
-                task_screen(source, key),
-                lambda _: self.push_screen(WikiUpdates(initial=initial)),
-            )
-            return
         if key in RESOURCES or key == "all":
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]
             self.push_screen(Browser(key))
+        else:
+            open_wiki(self, key)
 
     def managed(self, menu: Manage | None = None) -> None:
         if self.session.reader:
@@ -421,12 +380,6 @@ class Shell(TerminalApp):
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
-
-    def copy_changed(self, selection: Path | Literal["live"] | None) -> None:
-        if selection == "live":
-            self.update_home(f"{LIVE_WIKI} selected.")
-        elif selection is not None:
-            self.update_home("Offline copy selected.")
 
     def confirm_browser(self, url: str) -> None:
         if not self.session.offline:

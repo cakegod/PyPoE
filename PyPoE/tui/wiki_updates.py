@@ -16,7 +16,7 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
 from PyPoE.tui.app import _literal
-from PyPoE.tui.choices import Choices, LocalPath
+from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
@@ -31,7 +31,7 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
-from PyPoE.tui.session import LIVE_WIKI, Source
+from PyPoE.tui.session import LIVE_WIKI, Session, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
@@ -88,7 +88,7 @@ def task_verb(key: str) -> str:
 
 
 def task_screen(source: Source, key: str) -> Screen:
-    """Build the destination for a direct Home shortcut."""
+    """Resolve the same task from the topic menu or a search result."""
     if key == "draft:module":
         return WikiUpdates("modules")
     kind, topic = key.split(":", 1)
@@ -131,6 +131,51 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
             for name in contract.module_names(game)
         )
     return rows
+
+
+def wiki_destinations(session: Session, query: str) -> list[tuple[str, str, str]]:
+    """The full set of searchable wiki workflows and topics in this session."""
+    game = session.source.game
+    menu = workflows(session.offline) if game == 2 else []
+    return [*menu, *topic_tasks(game, query)]
+
+
+def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
+    """Open one wiki destination. A direct task returns to its parent on Back."""
+    if key == "wiki":
+        app.push_screen(WikiUpdates())
+    elif key == "artwork":
+        from PyPoE.tui.artwork import Artwork
+
+        app.push_screen(Artwork())
+    elif key == "history":
+        app.push_screen(History())
+    elif key == "copies":
+
+        def selected(choice: CopyChoice) -> None:
+            if choice is None:
+                return
+            message = f"{LIVE_WIKI} selected." if choice == "live" else "Offline copy selected."
+            if menu:
+                menu.status.show(message, "success")
+            else:
+                app.update_home(message)
+
+        app.push_screen(WikiCopies(), selected)
+    elif key in ("compare", "draft"):
+        app.push_screen(WikiUpdates(key))
+    elif key.startswith(("compare:", "draft:", "module:")):
+        source = app.session.source
+        task = task_screen(source, key)
+        if menu:
+            app.push_screen(task)
+        else:
+            group = key.partition(":")[0]
+            if source.game == 1:
+                initial = "draft:module" if group == "module" else key
+            else:
+                initial = "draft" if group == "module" else group
+            app.push_screen(task, lambda _: app.push_screen(WikiUpdates(initial=initial)))
 
 
 class WikiUpdates(Choices):
@@ -195,12 +240,8 @@ class WikiUpdates(Choices):
                 (f"module:{name}", module_label(name), f"{name} save export lua module")
                 for name in contract.module_names(game)
             ]
-        elif (
-            not self.section
-            and self.search.value
-            and (game == 1 or not any(self.matches(label, aliases) for _, label, aliases in menu))
-        ):
-            rows = topic_tasks(game, self.search.value)
+        elif not self.section and self.search.value.strip():
+            rows = ranked_choices(wiki_destinations(session, self.search.value), self.search.value)
         elif section:
             rows = topic_tasks(game, section=section)
         else:
@@ -232,33 +273,8 @@ class WikiUpdates(Choices):
         elif hasattr(self, "actions"):
             self.refresh_choices()
 
-    def open_task(self, key: str) -> None:
-        group = key.partition(":")[0]
-        if self.app.session.source.game == 1:
-            self.actions.restore("draft:module" if group == "module" else key)
-        else:
-            self.actions.restore("draft" if group == "module" else group)
-        self.choose(key)
-
     def choose(self, key: str) -> None:
-        if key == "artwork":
-            from PyPoE.tui.artwork import Artwork
-
-            self.app.push_screen(Artwork())
-        elif key == "history":
-            self.app.push_screen(History())
-        elif key == "copies":
-            self.app.push_screen(WikiCopies(), self.selected_copy)
-        elif ":" not in key:
-            self.app.push_screen(WikiUpdates(key))
-        else:
-            self.app.push_screen(task_screen(self.app.session.source, key))
-
-    def selected_copy(self, choice: CopyChoice) -> None:
-        if isinstance(choice, Path):
-            self.status.show("Offline copy selected for comparisons.", "success")
-        elif choice == "live":
-            self.status.show(f"{LIVE_WIKI} selected. Comparisons require approval.", "info")
+        open_wiki(self.app, key, self)
 
 
 @dataclass(frozen=True)

@@ -51,3 +51,21 @@ The original color assertion also failed in a monochrome terminal.
   quick picker. Leaving a browser returns to Home, and reopening Browse
   highlights the last resource category. A resource search keeps its
   query in the browser so Home is ready for the next task.
+
+## Search and preview
+
+- Keep one option per source entry and only render visible labels. Entries
+  with identical text keep independent mouse targets. A narrower query
+  that still selects the same record updates the count without starting a
+  second read. A delayed response test covers both the count and pane height.
+- A 110×35 typing trial with 5,110 real names alternated broad queries,
+  `fireball`, `widowhail`, no matches and clearing the input. The first
+  implementation kept the list at 27 rows as previews loaded. Previously
+  the list jumped between 26 and 27 rows and a pending `fireball` could
+  still show the count for `fireb`.
+- In an exploratory five-pair offline benchmark (18 distinct rows per
+  category), the median reopened gem, item and unique preview times
+  changed from 44.5, 41.8 and 41.8 ms to 18.7, 17.4 and 17.5 ms.
+  Reopened search p95 went from 84.7 to 92.3 ms on just 25 observations.
+  This motivated a separate look at layout and broad queries. The preview
+  cache only holds display data. Saving still runs a fresh local export.

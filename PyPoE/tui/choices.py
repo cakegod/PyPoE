@@ -230,6 +230,7 @@ class ActionMenu(Choices):
         self.initial = initial
 
     def refresh_choices(self) -> None:
+        self.actions.set_class(self.kind == "action", "commands")
         self.render_choices(self.rows, "Actions" if self.kind == "action" else "")
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:

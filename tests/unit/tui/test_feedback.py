@@ -406,7 +406,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                     )
                     == 1
                 )
-                assert rows[0].index(icon("open")) == rows[2].index(icon("open"))
+                assert all(icon("open") not in row for row in rows)
                 menu.actions.highlighted = menu.actions.get_option_index("icons")
                 await pilot.press("enter")
                 assert "Unicode" in screen_text(app) and not any(
@@ -474,7 +474,9 @@ def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
             await app.push_screen(dialog, decisions.append)
             await pilot.press("down")
             assert dialog.actions.highlighted == 1
-            assert "Enter Replace" in screen_text(app) and "Enter Choose" not in screen_text(app)
+            row = dialog.actions.render_line(1).text
+            assert row.count("Replace") == 1 and row.rstrip().endswith("Enter")
+            assert "[" not in row and "]" not in row
             assert dialog.actions.region.y < 10
             await pilot.resize_terminal(102, 29)
             await pilot.press("down", "enter")

@@ -124,3 +124,66 @@ The launch code imports only `Session` and `Shell`.
   `PreviewApp`, `LocalDiscovery`, `BuildVerify` and `ReadForm`
   are exercised in tests but remain unreachable from public entry points.
   Retiring or exposing them is a separate product decision.
+
+## Adversarial review: actions and progress (2026-12-15)
+
+These are **open findings**, not implemented changes. Evidence: Textual
+`Shell.run_test` compositor output and keyboard input at 96×24, 80×24 and
+34×10, Unicode icons, synthetic local review data and simulated draft progress.
+No live calls, native font checks or publication. Row numbers below are 1-based.
+
+### Fix interaction failures first
+
+1. **A valid filter can hide every article.** At 34×10, open a history fixture
+   from `tests/unit/tui/test_review.py::comparison` with 102 changes, one
+   warning and `discovery="quick"`. Mark the first change, press `/`, `0`, ↓.
+   The screen reports 102 results but `#results` has room only for its border.
+   ↓ changes Mark/Unmark without showing the target. Enter and Space do nothing
+   because `Matches.reveal_highlight` correctly rejects an empty viewport.
+   `ReviewScreen.compose` and `on_resize` should reserve a visible article
+   before allocating batch rows. Collapse batch commands to a single Actions
+   trigger at this size. Test visible title, focus rail and working Open/Mark,
+   not just the highlighted index.
+2. **Paging can change the command under Enter.** At 80×24 with that fixture,
+   press Space, Tab, ↓ to focus Warnings, then →. The page changes and Save
+   review takes focus. `ReviewScreen.action_page` resets the command index to
+   zero even when the command list owns focus. Restrict paging to results and
+   preserve command IDs on rebuild. Test that Enter still opens Warnings.
+   This does not bypass publication confirmation.
+3. **Hints describe the wrong state.** With a review filter open, ↓ or Tab
+   changes `Esc Clear` to `Esc Back`, but `action_back` still clears the filter.
+   `update_keys` should derive the label from filter visibility, not focus.
+   At 34×10 the paged review also drops Ctrl+Q from `KeyBar`; keep essential
+   local actions ahead of global hints and expose overflow via F1.
+
+### Reduce eye travel without consuming more result rows
+
+- **Selection:** Home at 96×24 puts Browse on row 4 and Enter Open on row 23.
+  Put a compact `Enter Open` key hint at the end of the focused row, or in
+  the focused pane title when space is tight. Preserve the focus rail, literal
+  item name and stable column widths. Keep global shortcuts in the footer.
+  `RowActions` currently shares the footer background and remains a full row
+  even when empty. Reuse its shortcut data for F1 rather than duplicating it.
+- **Commands:** In Review, article 014 on row 19 is immediately followed by
+  Save review on row 20; both lists show a selection rail. Give batch actions
+  a labelled, contrasting Actions group and show a command cursor only while
+  that group owns focus. Separate Save drafts from fields in `WikiTask`, and
+  Save changes/Cancel from preferences in `Manage`. Avoid a new full-height
+  screen just to select one of two commands.
+- **Progress:** A simulated `Writing drafts` event at 96×24 left Save drafts
+  on row 6 and the phase/count on rows 21–22. At 34×10 a wrapped destination
+  changing to a page count changed which disabled fields were visible. Replace
+  the idle command area with a stable task summary while busy: phase, elapsed,
+  count or percentage, and Stop or a write-lock explanation. Keep the outcome
+  there. Prefer the existing top status position in Browser and PublishBatch
+  over adding a second progress display. Keep unknown totals indeterminate;
+  file percentages must not imply overall completion.
+- **Visual vocabulary:** `navigation_label` already colors many icons, but
+  ordinary command text inherits the row color. `Confirmation.offer` and
+  `ReaderSetup` use plain options; `preview`, `retry` and `show` fall back to
+  the generic action glyph. `publish` aliases the live icon but not its warning
+  color. Use one command presentation for named verbs, icon, keycap and effect
+  (open, toggle, local write, live action, destructive action). For confirmations
+  show the actual verb instead of `Enter Choose`, keep Cancel first, and reserve
+  success/error colors for outcomes. Check both icon families, high contrast
+  and monochrome; shape and wording must distinguish commands without color.

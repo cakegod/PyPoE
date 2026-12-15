@@ -8,7 +8,7 @@ import math
 import re
 from collections.abc import Mapping
 
-GEM_FORMAT = 3
+GEM_FORMAT = 1
 GEM_CLASSES = frozenset({"Active Skill Gem", "Meta Skill Gem", "Support Skill Gem"})
 UNCUT_GEM_CLASSES = frozenset(
     {"UncutSkillGemStackable", "UncutSupportGemStackable", "UncutReservationGemStackable"}
@@ -183,16 +183,30 @@ def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
     return result
 
 
+def flat_gem(data: Mapping[str, str]) -> bool:
+    """The original wide format 1 had no level count and different table headers."""
+    version = data.get("gem_format")
+    if version != "1":
+        return version == "3"
+    if "gem_level_count" in data or "gem_fixed_level" in data:
+        return True
+    for key in ("gem_levels", "gem_stats", "gem_quality_stats"):
+        if key in data:
+            header = data[key].lstrip().partition("\n")[0]
+            return [cell.strip() for cell in header.split(";")] == HEADERS[key].split("; ")
+    return True
+
+
 def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
-    """Validate format 3, then project to the same semantic tables as legacy readers."""
+    """Validate flat tables, then project to the same semantic tables as legacy readers."""
     args = {k: str(v) for k, v in data.items() if v is not None}
     version = args.get("gem_format")
     for key in ("gem_level_count", "gem_fixed_level"):
-        if version != "3" and key in args:
-            raise ValueError(f"{key} requires gem_format = 3")
-    if version in (None, "1", "2"):
+        if version not in ("1", "3") and key in args:
+            raise ValueError(f"{key} requires gem_format = 1 or 3")
+    if version in (None, "2") or (version == "1" and not flat_gem(args)):
         return args
-    if version != "3":
+    if version not in ("1", "3"):
         raise ValueError(f"Unsupported gem_format: {version}")
     count = args.pop("gem_level_count", None)
     if count is not None and (not _index(count) or int(count) > 200):
@@ -215,7 +229,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
             or (name.startswith("static_") and name != "static_stat_text")
             or re.match(r"quality_type\d+_stat\d+_", name)
         ):
-            raise ValueError(f"Unexpected legacy field in format 3: {name}")
+            raise ValueError(f"Unexpected legacy field in flat gem: {name}")
     levels: dict[str, dict[str, str]] = {i: {} for i in level_keys}
     columns: set[str] = set()
     for key, header in HEADERS.items():

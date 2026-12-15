@@ -26,14 +26,14 @@ from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
 BOT_USER, BOT_PASSWORD = "Mock@Bot", "fake-test-password"
 STYLESHEET = "Template:Item/gem-sections.css"
 GEM_CARD = (
-    '<span class="item-box -gem" data-gem-format="3" '
+    '<span class="item-box -gem" data-gem-format="1" '
     'data-gem-effect-id="SparkA" data-gem-level-count="1"></span>'
 )
 OLD = "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|level1=True|level1_cost_amounts=9|release_version=Early}}\nEditor text. {{Todo|verify boss}}\n"
 GEM = Projection(
     "gems",
     "Spark",
-    "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|gem_effect_id=SparkA|gem_format=3|gem_level_count=1|gem_levels=level; field; value\n1; cost_amounts; 12}}",
+    "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|gem_effect_id=SparkA|gem_format=1|gem_level_count=1|gem_levels=level; field; value\n1; cost_amounts; 12}}",
     ItemKey("Metadata/Spark", "SparkPlayer", "SparkA"),
 )
 BOW = Projection(
@@ -154,7 +154,7 @@ class Wiki:
         assert "Editor text" not in text and "{{Todo|" not in text
         fields = article_fields(text)
         assert fields["gem_effect_id"] == "SparkA"
-        assert fields["gem_format"] == "3" and fields["gem_level_count"] == "1"
+        assert fields["gem_format"] == "1" and fields["gem_level_count"] == "1"
         self.events.append(("parse", params["title"]))
         return {"parse": {"text": self.card_html}}
 

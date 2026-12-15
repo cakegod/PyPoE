@@ -179,7 +179,7 @@ function h.display.factory.range_value(args)
     return function (tpl_args)
         local value = {}
         local static = tpl_args.skill_levels[0] or {}
-        local first_level = tpl_args.gem_format == '3' and tpl_args._gem_min_level or 1
+        local first_level = tpl_args._flat_gem and tpl_args._gem_min_level or 1
         local first = tpl_args.skill_levels[first_level] or {}
         local last = tpl_args.skill_levels[tpl_args.max_level] or {}
         if args.set_name and args.set_id then
@@ -1136,7 +1136,7 @@ local function grouped_stat_rows(rows)
     return result
 end
 
--- Each format-3 row identifies its own destination. Validate the complete set
+-- Each flat row identifies its own destination. Validate the complete set
 -- before the caller can store anything (including quality and item metadata).
 local flat_tables = {
     {'gem_static', 'field;value', 2},
@@ -1161,7 +1161,7 @@ local function expand_flat_gem(args, allowed)
             if key:match('^level%d+$') or key:match('^level%d+_') or
                (key:match('^static_') and key ~= 'static_stat_text') or
                key:match('^quality_type%d+_stat%d+_') then
-                error('Unexpected legacy field in format 3: ' .. key)
+                error('Unexpected legacy field in flat gem: ' .. key)
             end
             local q = key:match('^quality_type(%d+)_stat_text$')
             if q then
@@ -1262,6 +1262,20 @@ local function check_legacy_slots(args)
     end
 end
 
+-- Older format-1 articles have wide levels or stat IDs before values.
+local function flat_gem(args)
+    if args.gem_format ~= '1' then return args.gem_format == '3' end
+    if args.gem_level_count or args.gem_fixed_level then return true end
+    for _, spec in ipairs(flat_tables) do
+        local key = spec[1]
+        if key ~= 'gem_static' and key ~= 'gem_level_text' and args[key] then
+            local header = args[key]:match('^%s*([^\r\n]+)') or ''
+            return header:gsub('%s*;%s*', ';'):gsub('%s+$', '') == spec[2]
+        end
+    end
+    return true
+end
+
 local function expand_compact_gem(args)
     if args._gem_tables_expanded == true then return end
     local reservation = tonumber(args.reservation_multiplier)
@@ -1269,9 +1283,9 @@ local function expand_compact_gem(args)
        reservation > 0 and reservation ~= 100 and reservation % 1 == 0 then
         args._gem_reservation_multiplier = string.format('%d%%', reservation)
     end
-    if args.gem_format ~= '3' then
-        if args.gem_level_count then error('gem_level_count requires gem_format = 3') end
-        if args.gem_fixed_level then error('gem_fixed_level requires gem_format = 3') end
+    if args.gem_format ~= '1' and args.gem_format ~= '3' then
+        if args.gem_level_count then error('gem_level_count requires gem_format = 1 or 3') end
+        if args.gem_fixed_level then error('gem_fixed_level requires gem_format = 1 or 3') end
     end
     if args.gem_format == nil then
         for _, spec in ipairs(flat_tables) do
@@ -1295,7 +1309,8 @@ local function expand_compact_gem(args)
             allowed[field.name] = field.type
         end
     end
-    if args.gem_format == '3' then
+    args._flat_gem = flat_gem(args)
+    if args._flat_gem then
         expand_flat_gem(args, allowed)
         args._gem_tables_expanded = true
         return

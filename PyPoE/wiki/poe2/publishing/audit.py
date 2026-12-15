@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES, flat_gem
 from PyPoE.wiki.poe2.publishing.article_review import HISTORICAL
 from PyPoE.wiki.poe2.publishing.job_api import JobAPI
 from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
@@ -102,8 +102,8 @@ def review(page: Snapshot) -> Review:
                 required.append("metadata_id")
             if fields.get("class_id") in GEM_ITEM_CLASSES:
                 topic = "gems"
-                if fields.get("gem_format") != str(GEM_FORMAT):
-                    reason = f"Older gem reader format. Current format is {GEM_FORMAT}."
+                if fields.get("gem_format") != str(GEM_FORMAT) or not flat_gem(fields):
+                    reason = f"Older gem reader layout. Use format {GEM_FORMAT} with flat tables."
                 if fields.get("class_id") in GEM_CLASSES:
                     required.extend(("skill_id", "gem_effect_id", "gem_description"))
     elif topic in DATA_NAMESPACES.values():

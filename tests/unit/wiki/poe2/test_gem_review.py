@@ -105,13 +105,13 @@ def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose():
     result = merge_gem(prefix + article + suffix, source)
     assert result.startswith(prefix + "{{Item") and result.endswith(suffix)
     assert "|custom = {{Hint|[[A|B]]}} <!-- keep -->" in result
-    assert "\n|gem_format = 3\n|gem_effect_id = ThunderVariant\n" in result
+    assert "\n|gem_format = 1\n|gem_effect_id = ThunderVariant\n" in result
     assert "\n    |" not in result
     fields = candidate(result.removeprefix(prefix))
     assert fields["release_version"] == "0.1.0"
     assert fields["skill_icon"] == "Falling Thunder"
     assert fields["quality_type1_weight"] == "1"
-    assert fields["gem_format"] == "3" and fields["gem_level_count"] == "20"
+    assert fields["gem_format"] == "1" and fields["gem_level_count"] == "20"
     assert fields["gem_effect_id"] == "ThunderVariant"
     assert "stat_text" not in fields and "skill_section1_text" in fields
     assert not any(key.startswith(("level", "static_")) for key in fields)
@@ -129,7 +129,7 @@ def test_compact_update_removes_obsolete_effects_as_a_group(version):
         + "|skill_id=FallingThunderPlayer|skill_section2_text=Old|additional_skill_ids=Old}}"
     )
     result = candidate(merge_gem(old, export_thunder()))
-    assert result["gem_format"] == "3"
+    assert result["gem_format"] == "1"
     assert "skill_section2_text" not in result and "additional_skill_ids" not in result
     assert "metadata_id" not in result and result["base_item_id"] == FALLING_THUNDER
 
@@ -175,7 +175,7 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
     name, cls, effect, field, old, new
 ):
     gem = (
-        "{{Item|gem_format=3|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
+        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
         "|skill_id=" + effect + "|gem_effect_id=Fixture|name=" + name
     )
     before = gem + f"|{field}={old}|skill_icon=Custom" + "}}\nHistory."
@@ -185,3 +185,23 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
     assert merge_gem(expected, generated) == expected
     with pytest.raises(ValueError, match=field):
         merge_gem(before, gem + "}}")
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        "|gem_format=1|gem_levels=level;cost_amounts\n1;0",
+        "|gem_format=3|gem_level_count=1|gem_levels=level;field;value\n1;cost_amounts;0",
+    ],
+)
+def test_migrate_wide_or_flat_gem_to_current_layout(layout):
+    old = (
+        "{{Item|metadata_id=" + FALLING_THUNDER + "|class_id=Active Skill Gem"
+        "|skill_id=FallingThunderPlayer" + layout + "}}"
+    )
+    source = export_thunder()
+    result = merge_gem(old, source)
+    fields = candidate(result)
+    assert fields["gem_format"] == "1"
+    assert projection_fields(fields)["gem_levels[20].cost_amounts"] == "0"
+    assert merge_gem(result, source) == result

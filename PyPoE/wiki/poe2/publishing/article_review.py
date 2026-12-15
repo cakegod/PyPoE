@@ -15,6 +15,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     GEM_ITEM_CLASSES,
     GEM_TABLES,
     decode_gem,
+    flat_gem,
     gem_table_rows,
     progression_field,
 )
@@ -133,7 +134,11 @@ def merge_gem(article: str, generated: str) -> str:
     target, source = ArticleTemplate.read(article), ArticleTemplate.read(generated)
     before, after = target.fields, source.fields
     cls = after.get("class_id")
-    if cls not in GEM_ITEM_CLASSES or after.get("gem_format") != str(GEM_FORMAT):
+    if (
+        cls not in GEM_ITEM_CLASSES
+        or after.get("gem_format") != str(GEM_FORMAT)
+        or not flat_gem(after)
+    ):
         raise ValueError(f"Expected a format {GEM_FORMAT} gem")
     _check_identity(before, item_identity(after), gem_only=False)
     if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
@@ -182,13 +187,12 @@ def merge_gem(article: str, generated: str) -> str:
     # Keep manual alignment, stat order and equivalent link escaping on current pages.
     expected = {key: value for key, value in before.items() if key not in owned}
     expected.update((key, value) for key, value in after.items() if key in owned)
-    if before.get("gem_format") not in {None, "1", "2", str(GEM_FORMAT)}:
+    if before.get("gem_format") not in {None, "1", "2", "3"}:
         raise ValueError("Unsupported gem_format on article")
-    if projection_fields(expected) == (
-        projection_fields(before) if before.get("gem_format") == str(GEM_FORMAT) else None
-    ):
+    flat = flat_gem(before)
+    if projection_fields(expected) == (projection_fields(before) if flat else None):
         return article
-    proposed = target.merge(source, owned, regroup=before.get("gem_format") != str(GEM_FORMAT))
+    proposed = target.merge(source, owned, regroup=not flat)
     if article_fields(proposed) != expected:
         raise ValueError("Gem migration did not preserve the surrounding Item fields")
     return proposed

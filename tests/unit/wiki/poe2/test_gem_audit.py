@@ -114,7 +114,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
                         "name": "Shared",
                         "class_id": cls,
                         "skill_id": "SharedPlayer",
-                        "gem_format": 3,
+                        "gem_format": 1,
                         "gem_effect_id": key,
                     },
                     options,

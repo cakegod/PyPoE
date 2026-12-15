@@ -37,7 +37,7 @@ class ReleaseWriter:
         self.can_edit = False
         self.next_write = 0.0
 
-    def sign_in_for_checks(self) -> None:
+    def sign_in_for_checks(self, *, upload: bool = False) -> None:
         """Use the confirmed publisher for reads without requesting an edit token."""
         if not self.log.publish:
             raise RuntimeError("Cannot authenticate a publisher for a preview")
@@ -45,12 +45,14 @@ class ReleaseWriter:
             credentials = self.credentials()
             report_progress("Signing in to check selected pages")
             try:
-                self.api.login_reader(*credentials)
+                rights = self.api.login_reader(*credentials)
             except (ValueError, KeyError) as exc:
                 self.log.metadata["publisher_login_failed"] = True
                 raise ValueError(
                     "Publisher sign-in failed. Check the Bot Password and connection."
                 ) from exc
+            if upload and "upload" not in rights:
+                raise ValueError("The wiki account lacks upload permission.")
         self.signed_in = True
         self.log.metadata["read_batch_limit"] = self.api.title_limit
 

@@ -22,6 +22,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.images import decode_dds, flask_icon
 from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
 from PyPoE.wiki.poe2.parser import DataContext
@@ -95,7 +96,7 @@ def _compare_png(api, url, remote, data):
         Image.open(BytesIO(raw), formats=["PNG"]) as wiki,
         Image.open(BytesIO(data), formats=["PNG"]) as client,
     ):
-        if wiki.is_animated or wiki.width * wiki.height > 8_388_608:
+        if getattr(wiki, "is_animated", False) or wiki.width * wiki.height > 8_388_608:
             raise ValueError("Cannot compare an animated or oversized image")
         return (
             wiki.size == client.size
@@ -134,7 +135,8 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
     images = folder / "images"
     images.mkdir()
     files = []
-    for name in sorted(owners):
+    for number, name in enumerate(sorted(owners)):
+        report_progress("Checking artwork", number, len(owners), "files")
         remote = states[name]
         row = {
             "name": name,
@@ -222,9 +224,8 @@ def stage_assets(
             "issues": issues,
             "files": files,
         }
-        (folder / "plan.json").write_text(
-            json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
+        (folder / "plan.json").write_bytes(raw)
     counts = Counter(r["status"] for r in files)
     log(
         f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
@@ -232,6 +233,7 @@ def stage_assets(
     for row in files:
         if row["status"] == "missing":
             log(f"  Missing: {row['name']}")
+    return plan, hashlib.sha256(raw).hexdigest()
 
 
 def preview(args: argparse.Namespace) -> int:
@@ -308,7 +310,9 @@ def require_distinct_images(rows):
             )
 
 
-def apply_assets(api, folder, selection, *, authorize, digest=None, log=print, verified=None):
+def apply_assets(
+    api, folder, selection, *, authorize, digest=None, log=print, verified=None, pace=None
+):
     """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
     plan, current_digest = load_plan(folder)
     if digest is not None and digest != current_digest:
@@ -360,7 +364,10 @@ def apply_assets(api, folder, selection, *, authorize, digest=None, log=print, v
             )
     authorize()
     for i, (name, row) in enumerate(pending.items()):
-        if i:
+        report_progress("Uploading artwork", i, len(pending), "files", detail=name)
+        if pace:
+            pace()
+        elif i:
             time.sleep(1)
         api.upload_png(name, read_image(folder, row), build.value)
         if api.file_states([name])[name] != row["sha1"]:

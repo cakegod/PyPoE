@@ -1,19 +1,23 @@
 """Run the real CLI through a small in-memory wiki. No network or game install."""
 
 import gzip
+import hashlib
 import json
 from dataclasses import asdict, replace
+from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from PIL import Image
 
 from PyPoE.cli import release_inventory
-from PyPoE.cli.commands import wiki_release, wiki_update
+from PyPoE.cli.commands import wiki_assets, wiki_release, wiki_update
 from PyPoE.cli.contract import release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.assets import Artwork
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, literal, read_manifest
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
@@ -82,11 +86,24 @@ class Wiki:
         self.card_html = GEM_CARD
         self.reader_version = "1"
         self.inventory = release_inventory.Inventory({"gems": [GEM], "items": [BOW]})
+        self.files = {}
+        self.artwork = []
+        self.linked_images = Mock(return_value=[])
+        self.image_for_sha1 = Mock(return_value=None)
+        self.upload_png = Mock(side_effect=self._upload)
+
+    def file_states(self, names, *, urls=None):
+        return {name: self.files.get(name) for name in names}
+
+    def _upload(self, name, data, build):
+        assert self.enable_edits.called and name not in self.files and build == DEFAULT_BUILD.value
+        self.events.append(("upload", name))
+        self.files[name] = hashlib.sha1(data, usedforsecurity=False).hexdigest()
 
     def _login_reader(self, username, password):
         assert (username, password) == (BOT_USER, BOT_PASSWORD)
         self.title_limit, self.list_limit = 500, 5000
-        return frozenset({"edit", "apihighlimits"})
+        return frozenset({"edit", "upload", "apihighlimits"})
 
     def _login(self, username, password):
         assert (username, password) == (BOT_USER, BOT_PASSWORD)
@@ -177,6 +194,14 @@ def wiki(monkeypatch, tmp_path):
     monkeypatch.setattr(wiki_snapshot, "import_wiki", imported)
     monkeypatch.setattr(wiki_update, "_cached_patch", lambda patch: tmp_path)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
+    monkeypatch.setattr(wiki_assets, "pinned_index_sha256", manifest.pinned_index_sha256)
+    monkeypatch.setattr(wiki_assets, "DataContext", Mock())
+    bundle = Mock()
+    buf = BytesIO()
+    Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
+    bundle.dds.return_value = buf.getvalue()
+    monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=bundle))
+    monkeypatch.setattr(wiki_assets, "article_art", lambda rr, index, text: api.artwork)
 
     def inventory(_context, topics, _output, _digest, _debug):
         return release_inventory.Inventory(
@@ -1246,3 +1271,123 @@ def test_catalog_publication_never_assumes_empty_prefix(wiki, tmp_path):
     assert run(tmp_path, "publish", "--topic", "data", "--create") == 1
     assert not wiki.writes
     assert reports(tmp_path)[-1]["counts"]["data"]["blocked"] == 1
+
+
+def bow_with_art(wiki, tmp_path, *, current=False):
+    wiki.pages["Bow"] = Snapshot(
+        "Bow", 3, 5, BOW.text if current else BOW.text.replace("1.2", "1.1"), "now"
+    )
+    wiki.artwork = [Artwork("Bow inventory icon.png", "Art/Bow.dds", "inventory_icon")]
+    preview = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(preview.argv) == 0
+    return preview, Review.read(preview.directory)
+
+
+@pytest.mark.parametrize("current", [False, True])
+def test_one_review_verifies_missing_png_before_any_article_edit(wiki, tmp_path, current):
+    preview, review = bow_with_art(wiki, tmp_path, current=current)
+    [change] = review.changes
+    [upload] = change.uploads
+    assert change.status == ("Artwork" if current else "Update")
+    assert change.selectable and upload.name == "Bow inventory icon.png"
+    assert review.report["counts"]["items"] == {change.status.lower(): 1}
+    png = preview.directory / "artwork/images" / upload.name
+    assert upload.sha256 == hashlib.sha256(png.read_bytes()).hexdigest()
+    assert upload.name in change.detail() and ("No page edit" in change.detail()) == current
+    assert ("-{{Item" in change.detail()) != current
+    saved = review.save_selection([change])
+    assert saved.count == 1 and saved.artwork_only == int(current)
+    assert review.restore(saved.path) == ({change}, saved.digest)
+    assert not wiki.writes and not wiki.login.called and not wiki.upload_png.called
+    request = release_publish(
+        preview, reviewed=saved.path, digest=saved.digest, create=False, limit=1 if current else 2
+    )
+    assert main_cli(request.argv) == 0
+    results = Review.read(request.directory, mode="publish").publication_results([change])
+    assert results[0].status == ("Artwork verified" if current else "Published")
+    assert "Verified · Bow inventory icon.png" in results[0].outcome
+    assert wiki.events[1] == ("upload", upload.name)
+    if current:
+        assert not wiki.writes and wiki.pages["Bow"].revision == 5
+    else:
+        assert wiki.events[2] == ("edit", "Bow")
+    # Idempotent retries must not attempt a second upload or a no-op page edit.
+    assert run(tmp_path, "publish", "--topic", "item", "--reviewed", str(saved.path)) == 0
+    assert wiki.upload_png.call_count == 1
+    assert len(wiki.writes) == (0 if current else 1)
+    assert run(tmp_path, "preview", "--topic", "item") == 0
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"current": 1}
+    # A saved text baseline cannot hide a deleted file.
+    wiki.files.clear()
+    assert run(tmp_path, "preview", "--topic", "item") == 0
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"artwork": 1}
+
+
+@pytest.mark.parametrize(
+    "failure", ["changed_pixels", "appeared", "unverified", "limit", "wrong_name", "duplicate"]
+)
+def test_failed_artwork_preflight_or_upload_never_commits_the_article(wiki, tmp_path, failure):
+    preview, review = bow_with_art(wiki, tmp_path)
+    [change] = review.changes
+    saved = review.save_selection([change])
+    [file] = change.uploads
+    if failure == "changed_pixels":
+        buf = BytesIO()
+        Image.new("RGBA", (4, 4), "red").save(buf, format="DDS")
+        wiki_assets.CdnFileSystem.return_value.dds.return_value = buf.getvalue()
+    elif failure == "appeared":
+        wiki.files[file.name] = "d" * 40
+    elif failure == "unverified":
+        wiki.upload_png.side_effect = lambda *_: None
+    elif failure == "wrong_name":
+        wiki.artwork.clear()
+    elif failure == "duplicate":
+        wiki.image_for_sha1.return_value = "Other.png"
+    request = release_publish(
+        preview,
+        reviewed=saved.path,
+        digest=saved.digest,
+        create=False,
+        limit=1 if failure == "limit" else 2,
+    )
+    assert main_cli(request.argv) == 1
+    assert not wiki.writes
+    if failure != "unverified":
+        assert not wiki.enable_edits.called and not wiki.upload_png.called
+    else:
+        [outcome] = Review.read(request.directory, mode="publish").publication_results([change])
+        assert outcome.status == "Unverified" and "Not verified" in outcome.outcome
+        assert wiki.upload_png.call_count == 1
+
+
+def test_missing_artwork_without_local_texture_is_never_counted_current(wiki, tmp_path):
+    wiki_assets.CdnFileSystem.return_value.dds.side_effect = FileNotFoundError("Missing bundle")
+    _, review = bow_with_art(wiki, tmp_path, current=True)
+    assert review.report["counts"]["items"] == {"artwork_needed": 1}
+    [problem] = review.problems
+    assert problem.title == "Bow" and "Missing bundle" in problem.detail()
+    assert "Bow inventory icon.png" in problem.detail()
+    assert not problem.selectable and not review.changes and not wiki.upload_png.called
+
+
+def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles(wiki, tmp_path):
+    second = replace(
+        BOW,
+        title="Bow 2",
+        text=BOW.text.replace("Metadata/Bow", "Metadata/Bow2"),
+        key=ItemKey("Metadata/Bow2"),
+    )
+    wiki.inventory.pages["items"].append(second)
+    wiki.pages["Bow 2"] = Snapshot("Bow 2", 4, 8, second.text, "now")
+    preview, review = bow_with_art(wiki, tmp_path, current=True)
+    assert len(review.changes) == 2
+    saved = review.save_selection(review.changes)
+    request = release_publish(
+        preview, reviewed=saved.path, digest=saved.digest, create=False, limit=1
+    )
+    assert main_cli(request.argv) == 0
+    assert not wiki.writes and wiki.upload_png.call_count == 1
+    outcomes = Review.read(request.directory, mode="publish").publication_results(review.changes)
+    assert [r.status for r in outcomes] == ["Artwork verified", "Artwork verified"]

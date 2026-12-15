@@ -455,14 +455,14 @@ def _release(resource: CommandParser) -> None:
         "preview",
         configure=partial(_configure_release, publish=False),
         help="Compare pages with an offline copy or the live wiki",
-        description="Compare a local PoE 2 build with PoE2Wiki and save a local report. No wiki edits.",
+        description="Compare a local PoE 2 build with PoE2Wiki. Live article checks include missing artwork where supported. Save a local report without editing pages or uploading files.",
         epilog="Example:\n  pypoe release preview --live --topic gem",
     )
     actions.add_parser(
         "publish",
         configure=partial(_configure_release, publish=True),
         help="Compare again and submit eligible live edits",
-        description="Requires a build, explicit scope and submission limit. Does not replay a preview.",
+        description="Recheck the selected articles. Reviewed PNG uploads count toward --limit and are verified before article edits. Requires a build and explicit scope.",
     )
 
 

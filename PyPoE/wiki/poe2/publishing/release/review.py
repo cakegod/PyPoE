@@ -12,9 +12,13 @@ from mwparserfromhell import parse
 
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
-from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, Selection
+from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, Selection, Upload
+
+VERIFIED_STATUSES = frozenset({"Published", "Current", "Artwork verified"})
 
 _REVIEW_ROWS = {
+    "artwork",
+    "artwork_needed",
     "create",
     "update",
     "review",
@@ -79,6 +83,8 @@ class Decision:
     digest: bytes
     has_diff: bool = False
     outcome: str = ""
+    uploads: tuple[Upload, ...] = ()
+    artwork_notes: tuple[str, ...] = ()
 
     @property
     def selectable(self) -> bool:
@@ -97,10 +103,19 @@ class Decision:
         with self.path.open("rb") as stream:
             row = json.loads(self.line(stream))
         if self.path.name == "plan.jsonl":
+            artwork = []
+            if self.uploads:
+                artwork.extend(["Upload missing PNGs", *(file.name for file in self.uploads)])
+            if self.artwork_notes:
+                artwork.extend(["Needs manual review", *self.artwork_notes])
+            if self.status == "Artwork":
+                artwork.append("Article text is current. No page edit is needed.")
+            if artwork:
+                artwork.append("")
             summary = (
                 field_summary(row["before"], row["after"]) if summarize and self.selectable else ""
             )
-            return summary + article_diff(row["before"], row["after"])
+            return "\n".join(artwork) + summary + article_diff(row["before"], row["after"])
         extra = (
             f"{key.replace('_', ' ').capitalize()}  {value}"
             for key, value in row.items()
@@ -116,10 +131,11 @@ class SavedSelection:
     digest: str
     updates: int
     creates: int
+    artwork_only: int = 0
 
     @property
     def count(self) -> int:
-        return self.updates + self.creates
+        return self.updates + self.creates + self.artwork_only
 
 
 @dataclass(slots=True)
@@ -132,6 +148,7 @@ class Review:
     errors: list[str] = field(default_factory=list)
     verified: set[tuple[str, str]] = field(default_factory=set)
     current: set[tuple[str, str]] = field(default_factory=set)
+    verified_files: dict[str, str] = field(default_factory=dict)
 
     @property
     def completed(self) -> bool:
@@ -166,10 +183,20 @@ class Review:
                     status = "Failed"
             else:
                 status, detail = "Unverified", "No final result was recorded for this article."
+            if original.uploads:
+                files = []
+                for file in original.uploads:
+                    verified = self.verified_files.get(file.name) == file.sha256
+                    files.append(f"{'Verified' if verified else 'Not verified'} · {file.name}")
+                    if not verified and status in {"Current", "Published"}:
+                        status = "Unverified"
+                if status == "Current":
+                    status = "Artwork verified"
+                detail += "\n\n" + "\n".join(files)
             if status == "Unverified":
                 detail += "\nThe edit may have reached the wiki. Check the article before retrying."
             results.append(replace(original, status=status, outcome=detail))
-        return sorted(results, key=lambda row: row.status in {"Published", "Current"})
+        return sorted(results, key=lambda row: row.status in VERIFIED_STATUSES)
 
     def restore(self, path: Path) -> tuple[set[Decision], str]:
         """Restore only byte-identical rows of this comparison, never live authorization."""
@@ -209,7 +236,13 @@ class Review:
                         target.write(decision.line(source))
             selection = Selection.read(temporary, {d.topic for d in wanted}, create=True)
         creates = sum(not edit.page_id for edit in selection.pending.values())
-        return SavedSelection(file, selection.digest, len(wanted) - creates, creates)
+        return SavedSelection(
+            file,
+            selection.digest,
+            selection.edit_count - creates,
+            creates,
+            len(wanted) - selection.edit_count,
+        )
 
     @classmethod
     def read(cls, directory: Path, *, mode: str = "preview") -> "Review":
@@ -238,10 +271,22 @@ class Review:
                     offset = 0
                     for line in stream:
                         row = json.loads(line)
+                        if not isinstance(row, dict):
+                            raise ValueError("Expected an article record")
+                        uploads = Upload.for_article(row) if name == "plan.jsonl" else ()
+                        notes = row.get("artwork_notes", [])
+                        if not isinstance(notes, list) or not all(
+                            isinstance(n, str) for n in notes
+                        ):
+                            raise ValueError("Invalid artwork notes")
                         status = (
                             row["status"]
                             if name == "todos.jsonl"
-                            else ("Update" if row["page_id"] else "Create")
+                            else "Artwork"
+                            if uploads and row["before"] == row["after"]
+                            else "Update"
+                            if row["page_id"]
+                            else "Create"
                         )
                         if not isinstance(row["title"], str) or not isinstance(status, str):
                             raise ValueError("Expected a page title and a decision.")
@@ -258,6 +303,8 @@ class Review:
                                 str(row.get("topic", "")),
                                 sha256(line).digest(),
                                 bool(row.get("diff")),
+                                uploads=uploads,
+                                artwork_notes=tuple(notes),
                             )
                         )
                         offset += len(line)
@@ -281,6 +328,8 @@ class Review:
                         record = json.loads(line)
                         if record["status"] == "saved":
                             review.verified.add((record["topic"], record["title"]))
+                        elif record["status"] == "verified" and record["topic"] == "artwork":
+                            review.verified_files[record["title"]] = record["sha256"]
                         elif record["status"] == "current" and "reviewed" in review.report:
                             review.current.add((record["topic"], record["title"]))
             except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:

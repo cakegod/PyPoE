@@ -6,6 +6,7 @@ from itertools import chain
 from pathlib import Path
 
 from PyPoE.cli.arguments import add_wiki_cache, add_wiki_reader, nonblank, output_directory
+from PyPoE.cli.commands.release_artwork import ReleaseArtwork
 from PyPoE.cli.data_paths import parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
@@ -13,7 +14,7 @@ from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, run_name
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
-from PyPoE.wiki.poe2.publishing.release.selection import Selection
+from PyPoE.wiki.poe2.publishing.release.selection import ARTWORK_TOPICS, Selection
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 
@@ -43,7 +44,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
             type=_positive,
             required=True,
             metavar="N",
-            help="Maximum submitted edits, including site changes",
+            help="Maximum wiki writes, including reviewed PNG uploads and site changes",
         )
         parser.add_argument(
             "--batch-size",
@@ -110,10 +111,15 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         help="Include missing readers and known upstream upgrades for the selected topics",
     )
     parser.add_argument(
+        "--allow-download",
+        action="store_true",
+        help="Download missing artwork bundles from the matching game CDN",
+    )
+    parser.add_argument(
         "--reviewed",
         type=Path,
         metavar="FILE",
-        help="Limit fresh article changes to matching rows copied from a reviewed plan.jsonl",
+        help="Recheck only reviewed plan.jsonl rows, including their listed PNG uploads",
     )
     parser.add_argument(
         "--reviewed-sha256",
@@ -167,17 +173,24 @@ def _site(writer: ReleaseWriter, install: bool, assets: tuple[Asset, ...] = GEM_
     return ready
 
 
-def _apply(writer: ReleaseWriter, changes: dict[str, list[Change]], install: bool) -> None:
+def _apply(
+    writer: ReleaseWriter,
+    changes: dict[str, list[Change]],
+    install: bool,
+    artwork: ReleaseArtwork | None = None,
+) -> None:
     from PyPoE.wiki.poe2.article import article_fields
     from PyPoE.wiki.poe2.site import preview_gem
 
+    reviewed = [c for group in changes.values() for c in group if c.uploads]
+    changes = {key: [c for c in group if c.edits_text] for key, group in changes.items()}
     gems = changes.pop("gems", [])
     ready = _site(writer, install) if gems or install else True
     if not writer.log.publish:
         return
+    samples: dict[tuple[str, bool, bool], Change] = {}
     if gems and writer.remaining != 0:
         problem = "Site readers need installation or a manual merge"
-        samples: dict[tuple[str, bool, bool], Change] = {}
         if ready:
             for change in gems[: writer.remaining]:
                 fields = article_fields(change.text)
@@ -195,7 +208,14 @@ def _apply(writer: ReleaseWriter, changes: dict[str, list[Change]], install: boo
         if not ready:
             for change in gems:
                 writer.log.note("gems", "blocked", change.title, problem)
-        else:
+            if reviewed:
+                return
+    if reviewed:
+        if artwork is None:
+            raise ValueError("Reviewed files require a live artwork check.")
+        artwork.publish(reviewed)
+    if gems and writer.remaining != 0:
+        if ready:
             # Verify a representative of every card shape before the bulk of the queue.
             writer.apply(list(samples.values()))
             pilots = {s.title for s in samples.values()}
@@ -251,6 +271,16 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError(
             "The reviewed file does not match the confirmed selection. Review it again."
         )
+    uploads = selection.uploads if selection else {}
+    if args.publish and selection and uploads and args.limit < selection.edit_count + len(uploads):
+        raise ValueError("Set --limit high enough for all selected article edits and PNG uploads.")
+    check_files = (
+        args.live and bool(topics & ARTWORK_TOPICS) and (not args.publish or bool(uploads))
+    )
+    if args.allow_download and not (
+        args.live and topics & ARTWORK_TOPICS and (not args.publish or selection)
+    ):
+        raise ValueError("--allow-download requires a live comparison or reviewed artwork.")
     live_items = args.live and "todos" not in topics and bool(topics & {"gems", "items"})
     if not args.publish and args.discovery and not live_items:
         raise ValueError("--discovery requires a live gem or item preview without todos")
@@ -331,7 +361,7 @@ def run(args: argparse.Namespace) -> int:
                 limit=args.limit,
             )
             if args.publish and selection is not None:
-                writer.sign_in_for_checks()
+                writer.sign_in_for_checks(upload=bool(uploads))
             if live_items and (selection or not args.publish):
                 from PyPoE.wiki.poe2.publishing.release.discovery import item_exclusions
 
@@ -370,6 +400,11 @@ def run(args: argparse.Namespace) -> int:
             for group, title, reason in inventory.failures:
                 log.note(group, "error", title, reason)
             console("Matching wiki pages to game data…")
+            artwork = (
+                ReleaseArtwork(writer, root, args.patch, allow_download=args.allow_download)
+                if check_files
+                else None
+            )
             changes = compare_wiki(
                 reader,
                 log,
@@ -378,8 +413,9 @@ def run(args: argparse.Namespace) -> int:
                 create=args.create,
                 selection=selection,
                 item_pages=item_pages,
+                check_artwork=artwork.check if artwork else None,
             )
-            _apply(writer, changes, args.install_site and "gems" in topics)
+            _apply(writer, changes, args.install_site and "gems" in topics, artwork)
             if inventory.catalog:
                 from PyPoE.wiki.poe2.publishing.release.publish_catalog import publish_catalog
 

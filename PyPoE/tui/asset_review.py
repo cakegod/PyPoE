@@ -99,12 +99,12 @@ class AssetReview(Screen):
         "The picture is from the client. On wiki means the filename exists, not necessarily that the pictures match. ! flags different pixels or dimensions. "
         "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Mark file. "
         "Mark all skips shared name choices. For each Shared group, select one ( ) name. Selecting another moves the mark; selecting the same name clears it. "
-        "Review upload lists the selected files before confirmation. "
-        "Uploads never edit articles or overwrite files. Type to filter. Enter shows details. Esc clears the filter or goes back."
+        "Type to filter. Enter shows details. Esc clears the filter or goes back."
     )
 
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, *, saved: bool = False):
         super().__init__()
+        self.saved = saved
         self.folder = folder
         self.plan, self.digest = load_plan(folder)
         self.rows = _validate(self.plan)
@@ -169,8 +169,19 @@ class AssetReview(Screen):
         yield self.keys
 
     def on_mount(self):
-        mode = "Offline · No uploads · " if self.app.session.offline else ""
-        self.header.context.update(f"{mode}PoE 2 · {self.plan['build']}")
+        context = []
+        if self.saved:
+            context.append("Saved preview · Not refreshed")
+            self.help_text += (
+                " File states come from the saved check. Reopening does not contact the wiki."
+            )
+        if self.app.session.offline:
+            context.append("Offline · No uploads")
+            self.help_text += " Offline marks are temporary. Uploads are disabled."
+        else:
+            self.help_text += " Review upload lists marked files before confirmation. Uploads recheck the wiki and never edit articles or replace files."
+        context.append(f"PoE 2 · {self.plan['build']}")
+        self.header.context.update(" · ".join(context))
         self.filter()
         if not self.rows and self.notes:
             self.actions.focus()
@@ -505,8 +516,9 @@ class AssetReview(Screen):
                 self.action_upload()
         elif self.current:
             row = self.current
+            remote = row["sha1"] if self.state(row) == "verified" else row.get("remote_sha1")
             details = self.description(row) + plain_text(
-                f"\n\nWiki SHA-1: {row.get('remote_sha1') or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
+                f"\n\nWiki SHA-1: {remote or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
             )
             self.app.push_screen(Pages("Artwork details", details))
 

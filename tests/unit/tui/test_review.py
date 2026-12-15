@@ -637,6 +637,8 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
             lines = [line.text for line in screen._compositor.render_strips()]
             assert any("Mod 000" in line and "▌" in line for line in lines), lines
             assert "Esc Clear" in str(screen.keys.content)
+            assert any("Saved comparison" in row for row in lines)
+            assert "Check artwork online" not in screen.help_text
             await pilot.press("tab")
             assert "Esc Clear" in str(screen.keys.content)
             await pilot.press("up", "down", "space")

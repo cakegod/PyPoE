@@ -628,6 +628,15 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
             app.focused.value = f'"{folder / "plan.json"}"'
             await pilot.press("enter")
             assert isinstance(app.screen, AssetReview) and app.screen.folder == folder
+            await pilot.pause()
+            header = next(
+                row.text
+                for row in app.screen._compositor.render_strips()
+                if "Wiki artwork" in row.text
+            )
+            assert "Saved preview · Not refreshed" in header and DEFAULT_BUILD.value in header
+            assert ("No uploads" in header) is offline
+            assert ("Review upload" in app.screen.help_text) is not offline
             api.snapshots.assert_not_called()
             api.file_states.assert_not_called()
 
@@ -683,6 +692,8 @@ def test_verified_does_not_claim_an_upload_if_file_appeared_in_the_meantime(edit
             await pilot.pause()
             assert screen.file_label(screen.current) == "Verified"
             assert "Verified 1 file on" in str(screen.status.content)
+            await pilot.press("enter")
+            assert f"Wiki SHA-1: {screen.current['sha1']}" in app.screen.data
             api.upload_png.assert_not_called()
             api.enable_edits.assert_not_called()
 

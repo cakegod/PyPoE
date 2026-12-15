@@ -140,7 +140,7 @@ end
 
 local skill = dofile(arg[1])
 assert(loadfile(arg[2])) -- compile the entire Item module
-local art = {gem_format='3', gem_effect_id='Variant', gem_level_count='20'}
+local art = {gem_format='1', gem_effect_id='Variant', gem_level_count='20'}
 local box = html('span')
 local attrs = {}
 box.attr = function(self, key, value) attrs[key] = value; return self end
@@ -156,7 +156,7 @@ end
 art.skill_card_cover = 'Thunder.png'
 skill.decorate_gem(box, art)
 assert(art._has_gem_cover and tostring(box):find('[[File:Thunder.png|360px|link=|alt=]]', 1, true))
-assert(attrs['data-gem-format']=='3' and attrs['data-gem-effect-id']=='Variant' and attrs['data-gem-level-count']=='20')
+assert(attrs['data-gem-format']=='1' and attrs['data-gem-effect-id']=='Variant' and attrs['data-gem-level-count']=='20')
 local function args(overrides)
     local base = {page = 'Cast on Critical', c1_header = 'Energy', c1_abbr = 'Energy', c1_pattern_value = '%d%%'}
     for key, value in pairs(overrides) do base[key] = value end
@@ -260,10 +260,10 @@ project_extra{
     level1_stat_text = '[[Energy|energy]]; includes a semicolon',
     quality_type1_stat_text = 'Extra<br>quality text',
 }
-invalid_compact({gem_static = 'field; value\nspirit_reservation_flat; unknown'}, 'Invalid gem_static row')
-invalid_compact({gem_static = 'field; value\nstat_text; 1'}, 'Invalid gem_static row')
+invalid_compact({gem_static = 'field; value\nspirit_reservation_flat; unknown'}, 'gem_static row 1')
+invalid_compact({gem_static = 'field; value\nstat_text; 1'}, 'gem_static row 1')
 invalid_compact({gem_quality_stats = 'type; slot; stat; value\n1; 1; some_stat; 0', quality_type1_stat1_id = 'other'}, 'Duplicate gem field')
-invalid_compact({gem_level_text = 'level; text\n2; unknown level'}, 'Invalid gem_level_text row')
+invalid_compact({gem_level_text = 'level; text\n2; unknown level'}, 'gem_level_text row 1')
 
 local grouped = {
     test = true, gem_format = '2', skill_id = 'FallingThunderPlayer',
@@ -296,7 +296,7 @@ require('Module:Cargo').store = function(row)
     writes[#writes+1] = copy
 end
 local function reject(fields, message)
-    fields.gem_format = fields.gem_format or '3'
+    fields.gem_format = fields.gem_format or '1'
     fields.quality_type1_stat_text = 'Must not be stored'
     local ok, err = pcall(skill.process_skill_data, fields)
     assert(not ok and err:find(message, 1, true), tostring(err))
@@ -345,7 +345,7 @@ compare_storage({
     gem_level_text = 'level;text\n1;A<br> sentence; literal<br>',
     gem_quality_stats = 'type;slot;stat;value\n1;1;bonus;0',
 }, {
-    gem_format = '3', gem_level_count = '2', gem_levels = 'level;field;value\n1;duration;0\n1;cost_amounts;7,0',
+    gem_format = '1', gem_level_count = '2', gem_levels = 'level;field;value\n1;duration;0\n1;cost_amounts;7,0',
     gem_static = 'field;value\ncost_types;Mana,Life',
     gem_stats = flat_header .. '1;2;-3;b\nstatic;1;0;flag\n1;1;5;a',
     gem_level_text = 'level;text\n1;A<br> sentence; literal<br>',
@@ -367,7 +367,7 @@ end
 local mana = 'field;value\ncost_types;Mana'
 local function scalable(min, cost)
     return {
-        gem_format = '3', gem_level_count = '3', gem_min_level = min,
+        gem_format = '1', gem_level_count = '3', gem_min_level = min,
         gem_static = mana,
         gem_levels = 'level;field;value\n1;cost_amounts;5\n2;cost_amounts;' .. (cost or 17) .. '\n3;cost_amounts;29',
     }
@@ -408,7 +408,7 @@ check_cost({
 }, '5-29')
 
 local fixed = {
-    gem_format = '3', gem_level_count = '1', gem_fixed_level = '14',
+    gem_format = '1', gem_level_count = '1', gem_fixed_level = '14',
     gem_static = mana,
     gem_levels = 'level;field;value\n14;level_requirement;58\n14;cost_amounts;30',
     gem_stats = flat_header .. '14;1;123;flag',

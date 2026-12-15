@@ -23,7 +23,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(tmp_path, monkeyp
     monkeypatch.setattr(Path, "write_text", crlf_default)
     site_command(Namespace(output=tmp_path, live=False))
     manifest = json.loads((tmp_path / "site.json").read_text())
-    assert manifest["gem_format"] == 3
+    assert manifest["gem_format"] == 1
     assert [row["title"] for row in manifest["assets"]] == [
         "Template:Item/gem-sections.css",
         "Module:Skill",
@@ -76,8 +76,8 @@ def test_automatic_upgrades_require_known_predecessors():
 
 def test_preview_uses_only_infobox_and_requires_correct_rendered_identity():
     api = Mock()
-    article = "{{Item|gem_format=3|gem_effect_id=Spark|gem_level_count=20}}\nArticle prose"
-    card = '<span class="item-box -gem" data-gem-format="3" data-gem-effect-id="Spark" data-gem-level-count="20"></span>'
+    article = "{{Item|gem_format=1|gem_effect_id=Spark|gem_level_count=20}}\nArticle prose"
+    card = '<span class="item-box -gem" data-gem-format="1" data-gem-effect-id="Spark" data-gem-level-count="20"></span>'
     api._request.return_value = {"parse": {"text": card}}
     preview_gem(api, "Spark", article)
     assert "Article prose" not in api._request.call_args.kwargs["text"]

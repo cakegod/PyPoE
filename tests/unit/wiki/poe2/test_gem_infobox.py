@@ -23,7 +23,7 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
             "quality_type1_stat_text": "Quality (+0.5%)",
         }
     ) == {
-        "gem_format": 3,
+        "gem_format": 1,
         "name": "Gem",
         "gem_level_text": "\nlevel; text\n1; [[Link|text]]; {{Template|a=b}}",
         "quality_type1_stat_text": "Quality (+0.5%)",
@@ -34,7 +34,7 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
 
 
 def test_uncut_gem_does_not_invent_progression():
-    assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 3, "name": "Uncut Skill Gem"}
+    assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 1, "name": "Uncut Skill Gem"}
 
 
 def test_compact_gem_rejects_nonconsecutive_presence_flags():
@@ -55,7 +55,7 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup():
         }
     )
     text = format_item_infobox(data)
-    assert text.startswith("{{Item\n|gem_format = 3\n|name = Gem\n")
+    assert text.startswith("{{Item\n|gem_format = 1\n|name = Gem\n")
     for block, first, second in (
         ("gem_levels", ["level", "field", "value"], ["1", "cost_amounts", "0"]),
     ):
@@ -229,9 +229,10 @@ def test_legacy_grouped_stats_remain_readable():
         ("gem_quality_stats", "quality_type;slot;value;stat_id\n2;1;0;a"),
     ],
 )
-def test_invalid_flat_table(key, value):
+@pytest.mark.parametrize("version", ["1", "3"])
+def test_invalid_flat_table(key, value, version):
     with pytest.raises(ValueError, match=key):
-        decode_gem({"gem_format": "3", "gem_level_count": "1"} | {key: value})
+        decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value})
 
 
 def test_multiline_level_text_is_not_silently_normalized():

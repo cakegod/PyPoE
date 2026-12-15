@@ -59,7 +59,7 @@ def infobox(index):
     return (
         "{{Item|metadata_id=Metadata/Gem"
         + str(index)
-        + "|class_id=Active Skill Gem|skill_id=ArrowPlayer|gem_effect_id=Arrow|gem_format=3\n"
+        + "|class_id=Active Skill Gem|skill_id=ArrowPlayer|gem_effect_id=Arrow|gem_format=1\n"
         "|cast_time=1\n}}"
     )
 

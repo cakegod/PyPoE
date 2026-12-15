@@ -81,7 +81,7 @@ merging an infobox. For batch review, use the [release workflow](release.md).
 
 ## Edit a compact infobox
 
-In `{{Item}}` with `gem_format = 3`, keep descriptions and translated quality
+In `{{Item}}` with `gem_format = 1`, keep descriptions and translated quality
 as named arguments. Give each populated table its header. Omit absent fields
 and empty tables, preserve explicit zeroes and avoid defining a field twice.
 
@@ -95,7 +95,9 @@ and empty tables, preserve explicit zeroes and avoid defining a field twice.
 
 Slots start at 1 in each group and must be consecutive. Keep stat IDs unique
 within a group. Reader errors count nonblank rows after the header.
-`gem_level_count` includes internal levels, even those with no rows.
+`gem_level_count` includes internal levels, even those with no rows. Keep this
+count on leveled gems: it distinguishes the flat tables from legacy format-1
+articles with wide level columns. Existing format-3 tables remain readable.
 `gem_min_level` sets the first playable level shown by Item and the lower
 bound of saved Skill ranges. Keep lower levels in the data: they still
 appear in the progression table.

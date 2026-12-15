@@ -88,7 +88,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
         # list of stat links. Never assign a leftover amount to another stat.
         if self.page_issues is None:
             return
-        for key in passive.keys():
+        for key in passive.keys():  # noqa: SIM118 - DatRecord iterates values, not columns.
             slot = re.fullmatch(r"Stat(\d+)(?:Value|Min|Max)", key)
             if slot and int(slot[1]) > count and passive[key]:
                 self.page_issues.append(f"{key} is {passive[key]} but has no stat ID")
@@ -260,6 +260,8 @@ class PassiveSkillParser(BasePassiveSkillParser):
             value = passive[f"Stat{slot}Value"]
             buff_slot = slot
             if value == 0:
+                if self.page_issues is not None:
+                    self.page_issues.append(f"Stat{slot} zero value omitted for {game_id(stat)}")
                 continue
             stat_id = game_id(stat)
             fields[f"stat{slot}_id"] = stat_id

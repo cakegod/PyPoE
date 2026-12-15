@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,12 +19,12 @@ from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label, topic_kind
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
-from PyPoE.tui.review import Pages, ReviewScreen
+from PyPoE.tui.review import Pages, ReviewScreen, count_text
 from PyPoE.tui.runner import run_cli, stop_progress
 from PyPoE.tui.session import Source
 from PyPoE.tui.wiki_library import History, WikiCopies, copy_label
 from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
-from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
 
 if TYPE_CHECKING:
@@ -213,6 +214,22 @@ class WikiUpdates(Choices):
             self.status.show("Offline copy selected for comparisons.", "success")
 
 
+@dataclass(frozen=True)
+class Recheck:
+    """The exact rows shown for approval. Never fall back to a whole-topic read."""
+
+    review: Review
+    rows: tuple[Decision, ...]
+    path: Path | None
+
+    def prepare(self) -> Path:
+        if self.path is None:
+            return self.review.save_selection(self.rows).path
+        if self.review.restore(self.path) != set(self.rows):
+            raise ValueError("Saved review changed. Open the comparison again.")
+        return self.path
+
+
 class WikiTask(Screen[None]):
     app: Shell
     AUTO_FOCUS = "#actions"
@@ -243,7 +260,7 @@ class WikiTask(Screen[None]):
         direct: bool = False,
         preferences: bool = False,
         module: str | None = None,
-        selection: Path | None = None,
+        selection: Recheck | None = None,
         create: bool = False,
         build: str | None = None,
     ):
@@ -335,7 +352,9 @@ class WikiTask(Screen[None]):
                     "Live PoE2Wiki"
                     if self.live
                     else str(self.snapshot or "Choose an offline copy"),
-                    f"Scope: {self.reviewed or 'Whole topic'}",
+                    count_text(len(self.reviewed.rows), "selected article")
+                    if self.reviewed
+                    else "Whole topic",
                 ]
             )
         lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
@@ -577,7 +596,9 @@ class WikiTask(Screen[None]):
             self.keys.update("Stopping…")
             stop_progress(self.app.write_task)
 
-    def request(self) -> contract.BulkExport | contract.ReleasePreview:
+    def request(
+        self, reviewed: Path | None = None
+    ) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
         if not source.root or (source.game == 2 and not source.build):
             self.focus_setting("data")
@@ -612,7 +633,7 @@ class WikiTask(Screen[None]):
                 if self.app.session.offline
                 else "Choose Offline copy to download or import saved pages."
             )
-        if self.reviewed and not self.reviewed.is_file():
+        if self.reviewed and (not reviewed or not reviewed.is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
         return contract.release_preview(
             self.topic,
@@ -626,7 +647,7 @@ class WikiTask(Screen[None]):
             seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
-            reviewed=self.reviewed,
+            reviewed=reviewed,
         )
 
     def action_start(self) -> None:
@@ -645,19 +666,23 @@ class WikiTask(Screen[None]):
             self.app.notify(f"Preferences applied for {self.topic_label} this session.")
             self.dismiss()
             return
-        try:
-            request = self.request()
-        except (ValueError, OSError) as exc:
-            self.status.show(plain_text(str(exc)), "error")
-            return
-        if isinstance(request, contract.ReleasePreview) and request.live:
+        if self.live:
             reader = self.app.session.reader
-            scope = "Selected articles" if self.reviewed else "Whole topic"
+            scope = (
+                count_text(len(self.reviewed.rows), "selected article")
+                if self.reviewed
+                else "Whole topic"
+            )
             message = (
-                f"{scope}: {self.topic_label} · PoE 2 {request.patch}\n"
+                f"{scope}: {self.topic_label} · PoE 2 {self.source.build}\n"
                 f"Account: {reader.user if reader else 'Anonymous'}\n\n"
                 "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
             )
+
+            if self.topic in {"gem", "item"} and self.discovery[0] != "quick":
+                message += " Checks the item index for renamed or duplicate articles."
+            if self.reviewed:
+                message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
 
             def answer(approved: bool | None) -> None:
                 if not self.is_active:
@@ -675,28 +700,33 @@ class WikiTask(Screen[None]):
                         "Account or game data changed. Start the comparison again.", "error"
                     )
                     return
-                self.start_request(request)
+                self.start_request()
 
             self.app.push_screen(
                 Confirm("Compare online?", plain_text(message), f"Compare {self.topic_label}"),
                 answer,
             )
             return
-        self.start_request(request)
+        self.start_request()
 
-    def start_request(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
+    def start_request(self) -> None:
         if self.busy or self.app.write_task or not self.is_active:
             return
         self.busy = self.actions.disabled = True
         self.status.remove_class("error")
         self.keys.update("Esc Stop  No wiki edits")
-        self.app.write_task = asyncio.create_task(self.execute(request))
+        self.app.write_task = asyncio.create_task(self.execute())
 
-    async def execute(self, request: contract.BulkExport | contract.ReleasePreview) -> None:
+    async def execute(self) -> None:
         verb = "Saving" if self.export else "Comparing"
         message, failed = "Interrupted. Check the destination.", True
         stopped = False
         try:
+            reviewed = None
+            if self.reviewed:
+                with self.status.activity("Checking selected articles"):
+                    reviewed = await asyncio.to_thread(self.reviewed.prepare)
+            request = self.request(reviewed)
             with self.status.activity(f"{verb} {self.topic_label}", str(request.directory)):
                 if self.app.runner is run_cli and "--login-reader" in request.argv:
                     result = await run_cli(
@@ -739,7 +769,7 @@ class WikiTask(Screen[None]):
         except asyncio.CancelledError:
             message = "Comparison stopped. No wiki edits."
             if self.export:
-                message = f"Export stopped. Check for partial drafts in {request.directory}"
+                message = f"Export stopped. Check for partial drafts in {self.output}"
                 if not self.custom_folder:
                     self.output = self.new_folder()
             stopped = True

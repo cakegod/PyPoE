@@ -70,7 +70,7 @@ def test_public_forms_preserve_french_selectors_and_do_not_attest_a_layout(poe2_
         english = contract.gem_find("", data_dir=root, language="English", patch=patch)
         assert (await run_cli(english.argv)).stdout == b"One\nThree\nTwo\n"
         async with app.run_test(size=(50, 16)) as pilot:
-            await pilot.press("f4", *"gem", "space", *"find", "enter", "enter", "enter")
+            await pilot.press("tab", "enter", "enter", *"gem", "space", *"find", "enter", "enter")
             form = app.screen
             assert isinstance(form, LocalDiscovery) and form.directory.has_focus
             form.directory.value = str(root)

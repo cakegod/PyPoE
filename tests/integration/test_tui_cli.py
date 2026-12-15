@@ -163,12 +163,12 @@ def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
             os.write(host, b"\x1b[B\x1b[B\r")
         expect(b"Find a bundled schema name" if tables else b"Search by name")
         os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
-        expect(b"1 match")
-        os.write(host, b"\r")
         expect(b"Row 1 of 105" if tables else b"Draft: Widowhail")
         if tables:
             os.write(host, b"\x1b[C")
             expect(b"Row 2 of 105")
+        os.write(host, b"\r")
+        expect(b"Save new local file")
         os.write(host, b"\x11")  # Ctrl+Q
         expect(b"\x1b[?1049l")  # Leave the alternate screen.
         assert process.wait(timeout=5) == 0

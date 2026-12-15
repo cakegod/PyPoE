@@ -1,7 +1,7 @@
 """Run with python -m tools.browser_benchmark ROOT BUILD [--runs 30 --warm 100].
 
 Each pair uses a private, initially empty cache and two fresh interpreters.
---published explicitly enables network access. --profile DIR writes cProfile
+--published includes card cache lookups. --profile DIR writes cProfile
 files for reader/CLI children (inspect with pstats, not for latency numbers).
 """
 
@@ -25,12 +25,11 @@ from PyPoE.tui.shell import Shell
 
 
 def rss(pid):
-    """Combined resident KiB on Linux, including descendants."""
+    """Resident KiB of a single Linux process."""
     root = Path("/proc") / str(pid)
     try:
-        children = (root / "task" / str(pid) / "children").read_text().split()
         pages = int((root / "statm").read_text().split()[1])
-        return pages * os.sysconf("SC_PAGE_SIZE") // 1024 + sum(map(rss, children))
+        return pages * os.sysconf("SC_PAGE_SIZE") // 1024
     except (OSError, IndexError):
         return 0
 
@@ -43,11 +42,11 @@ async def sample(args):
         from textual_image.widget import Image
 
         app.image_widget = Image
-        app.published = True
     data = defaultdict(list)
     counts: defaultdict[str, float] = defaultdict(
         int, dict.fromkeys(("memory hits", "disk hits", "discarded", "process starts"), 0)
     )
+    children = []
     spawn = asyncio.create_subprocess_exec
 
     def elapsed(label, start):
@@ -72,12 +71,15 @@ async def sample(args):
             cmd = (*cmd[:index], "-m", "cProfile", "-o", str(path), *cmd[index:])
         start = clock()
         child = await spawn(*cmd, **kw)
+        children.append(child)
         elapsed("spawn", start)
         return child
 
     async def monitor():
         while True:
-            counts["peak KiB"] = max(counts["peak KiB"], rss(os.getpid()))
+            children[:] = [p for p in children if p.returncode is None]
+            resident = rss(os.getpid()) + sum(rss(p.pid) for p in children)
+            counts["peak KiB"] = max(counts["peak KiB"], resident)
             start = clock()
             await asyncio.sleep(0.025)
             counts["max loop stall ms"] = max(
@@ -203,7 +205,7 @@ def main():
                     values[phase + " " + key].extend(samples)
     print(
         "Local paint latency (ms unless labelled),",
-        "published enabled" if args.published else "offline",
+        "card cache enabled" if args.published else "offline",
     )
     for key, samples in values.items():
         samples.sort()

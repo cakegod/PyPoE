@@ -6,11 +6,16 @@ import pytest
 
 pytest.importorskip("textual")
 
+from textual.widgets import OptionList
+
 from PyPoE.support.progress import Progress
+from PyPoE.tui.browser import Browser
 from PyPoE.tui.feedback import activity_text
 from PyPoE.tui.icons import ICONS, icon, icon_slot
+from PyPoE.tui.manage import Manage
 from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
+from PyPoE.tui.wiki_updates import WikiTask
 
 
 def screen_text(app):
@@ -55,6 +60,7 @@ def test_first_run_palette_and_settings(tmp_path):
             assert "Search resources" in screen_text(app) and "Enter Open" in screen_text(app)
             await pilot.press("escape", *"settings", "enter")
             menu = app.screen
+            assert isinstance(menu, Manage)
             menu.actions.highlighted = menu.actions.get_option_index("theme")
             await pilot.press("enter")
             assert "Changes not saved" in screen_text(app) and not path.exists()
@@ -91,7 +97,7 @@ def test_compact_search_scope_and_failed_preview():
             await pilot.pause()
             text = screen_text(app)
             assert "Preview failed" in text and "Test failure" in text and "Enter Details" in text
-            assert not app.screen.details.display
+            assert isinstance(app.screen, Browser) and not app.screen.details.display
             await pilot.press("enter")
             assert "Scroll" in screen_text(app)
 
@@ -147,8 +153,8 @@ def test_topic_badges_match_home_in_wiki_tools():
 
     assert all(cell_len(icon(key)) == 1 for key in ICONS)
 
-    def check(widget, index, kind, title):
-        line = widget.render_line(index)
+    def check(app, index, kind, title):
+        line = app.screen.query_one("#actions", OptionList).render_line(index)
         column = line.text.index(title)
         assert line.text[column - 3 : column] == icon_slot(kind) + " "
         for text in (title, icon_slot(kind)):
@@ -160,8 +166,8 @@ def test_topic_badges_match_home_in_wiki_tools():
         app = Shell(session=Session())
         async with app.run_test(size=(48, 14)) as pilot:
             await pilot.press("enter")
-            column = check(app.screen.actions, 0, "gem", "Gems")
-            assert check(app.screen.actions, 1, "item", "Base items") == column
+            column = check(app, 0, "gem", "Gems")
+            assert check(app, 1, "item", "Base items") == column
             await pilot.press("escape")
             await pilot.press(*"wiki tools", "enter")
 
@@ -175,16 +181,22 @@ def test_topic_badges_match_home_in_wiki_tools():
                     ("ascendancy", "Ascendancies"),
                 ]
             ):
-                assert check(app.screen.actions, i, kind, label) == column
+                assert check(app, i, kind, label) == column
             await pilot.press(*"draft", "enter")
-            assert check(app.screen.actions, 0, "gem", "Gems") == column
+            assert check(app, 0, "gem", "Gems") == column
             await pilot.press("escape", "escape", *"compare gem")
-            assert check(app.screen.actions, 0, "gem", "Gems") == column
+            assert check(app, 0, "gem", "Gems") == column
 
     asyncio.run(exercise())
 
 
-def test_nerd_font_default_and_continuous_row():
+@pytest.mark.parametrize("mono", [False, True])
+def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
+    if mono:
+        monkeypatch.setenv("NO_COLOR", "1")
+    else:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+
     async def exercise():
         app = Shell(session=Session())
         async with app.run_test(size=(84, 28)) as pilot:
@@ -199,10 +211,17 @@ def test_nerd_font_default_and_continuous_row():
                 for s in row.crop(row.text.index(icon("focus")))
                 if s.text.strip() and s.text != "│"
             ]
-            assert len({s.style.bgcolor for s in segments}) == 1
-            assert segments[0].style.color.get_truecolor().hex == "#67d8ef"
-            assert next(s for s in segments if "Settings" in s.text).style.bold
-            assert not segments[-1].style.bold
+            assert len({s.style.bgcolor for s in segments if s.style}) == 1
+            focus = segments[0].style
+            label = next(s.style for s in segments if "Settings" in s.text)
+            hint = segments[-1].style
+            assert focus and focus.color
+            if mono:
+                assert len(set(focus.color.get_truecolor())) == 1
+            else:
+                assert focus.color.get_truecolor().hex == "#67d8ef"
+            assert label and label.bold
+            assert hint and not hint.bold
 
     asyncio.run(exercise())
 
@@ -225,13 +244,13 @@ def test_home_sections_reclaim_space_before_scrolling():
             for size in [(80, 22), (48, 14), (80, 24)]:
                 await pilot.resize_terminal(*size)
                 await pilot.pause()
-                assert app.home.highlighted_option.id == "settings"
+                assert app.home.highlighted_option and app.home.highlighted_option.id == "settings"
                 assert "Settings" in screen_text(app)
                 if size[1] >= 22:
                     assert app.home.virtual_size.height <= app.home.size.height
                     assert "CLI reference" in screen_text(app)
             await pilot.press(*"offline wiki copies")
-            assert app.home.highlighted_option.id == "copies"
+            assert app.home.highlighted_option and app.home.highlighted_option.id == "copies"
 
     asyncio.run(exercise())
 
@@ -274,6 +293,7 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert "Gems" in screen_text(app)
             await pilot.press("escape", *"settings", "enter", "end", "up", "enter", "enter")
             form = app.screen
+            assert isinstance(form, WikiTask)
             assert "Apply for session" in screen_text(app)
             await pilot.press("home")
             assert "Enter Change matching" in screen_text(app)
@@ -284,7 +304,9 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert form.create and icon("on") in screen_text(app)
             await pilot.resize_terminal(48, 14)
             await pilot.pause()
-            assert form.actions.highlighted_option.id == "create"
+            assert (
+                form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
+            )
             assert "Space Toggle" in screen_text(app)
             assert "Include new pages" in screen_text(app)
             await pilot.press("enter", "down")
@@ -294,7 +316,7 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert isinstance(app.screen, LocalPath)
             await pilot.press("escape", "end", "space")
             assert app.screen is form and not app.write_task
-            assert form.actions.highlighted_option.id == "run"
+            assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
             assert "Apply for session" in screen_text(app)
 
     asyncio.run(exercise())
@@ -363,6 +385,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
             for save in (False, True):
                 await pilot.press(*"settings", "enter")
                 menu = app.screen
+                assert isinstance(menu, Manage)
                 rows = [menu.actions.render_line(i).text for i in range(4)]
                 assert (
                     len(

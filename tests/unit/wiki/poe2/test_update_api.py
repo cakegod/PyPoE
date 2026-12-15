@@ -320,4 +320,5 @@ def test_large_content_response_follows_revision_continuation(monkeypatch):
     monkeypatch.setattr(api, "_request", request)
     pages = api.snapshots(["A", "B"])
     assert request.call_args.kwargs["rvcontinue"] == "next"
-    assert pages["A"].text == "Text A" and pages["B"].text == "Text B"
+    assert pages["A"] and pages["A"].text == "Text A"
+    assert pages["B"] and pages["B"].text == "Text B"

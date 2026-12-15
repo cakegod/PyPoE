@@ -175,14 +175,15 @@ def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
 def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypatch):
     async def record(argv, durable, environment):
         assert "PYPOE_BOT_PASSWORD" not in environment
-        return "PYPOE_READ_PASSWORD" in environment
+        assert "PYPOE_READ_PASSWORD" not in environment
+        return runner.Result(0, b"", b"")
 
     monkeypatch.setattr(runner, "_run", record)
     args = ("release", "preview", "--live")
-    assert not asyncio.run(runner.run_cli(args))
+    assert asyncio.run(runner.run_cli(args)).returncode == 0
     with pytest.raises(ValueError, match="Wiki account"):
         asyncio.run(runner.run_cli((*args, "--login-reader")))
-    assert not asyncio.run(runner.run_cli(("find-test", "--login-reader")))
+    assert asyncio.run(runner.run_cli(("find-test", "--login-reader"))).returncode == 0
 
 
 def test_explicit_stop_reaps_unresponsive_durable_preview(monkeypatch, tmp_path):

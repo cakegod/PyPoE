@@ -189,7 +189,7 @@ class History(Choices):
     prompt = "Filter by topic, version or date"
     help_text = (
         "Open a comparison to read differences or continue marking changes. Saved reviews restore "
-        "your marks. History never authorizes publishing: save the selection and compare it live first.\n\n"
+        "your marks. Choose Resume review to recheck marked articles live before publishing.\n\n"
         "History looks in releases/ under the launch folder. Choose another reports folder for custom locations."
     )
 
@@ -319,6 +319,7 @@ class History(Choices):
                             )
                         ),
                         history=True,
+                        saved_path=path,
                         marked=marked,
                     ),
                     lambda _: self.scan(),

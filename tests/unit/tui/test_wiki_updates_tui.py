@@ -63,7 +63,7 @@ def infobox(index):
 
 
 async def open_preview(app, pilot):
-    await pilot.press("f4", *"wiki", "enter", "enter", "enter")
+    await pilot.press("f4", *"wiki", "enter", *"settings", "enter", "enter")
     await pilot.pause()
     return app.screen
 
@@ -183,7 +183,7 @@ def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
 
     async def exercise():
         async with app.run_test(size=(48, 14)) as pilot:
-            await pilot.press("f4", *"wiki", "enter", "down", "enter", "enter")
+            await pilot.press("f4", *"wiki", "enter", *"draft", "enter", "enter")
             form = app.screen
             await pilot.press("f6")
             assert form.export and not form.live and form.snapshot is None
@@ -510,7 +510,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
             assert form.live and not calls
             await pilot.press("home", "enter")
             assert form.live and form.snapshot is None and not calls
-            await pilot.press("f5")
+            await pilot.press("enter")
             if app.write_task:
                 await app.write_task
             [argv] = calls
@@ -537,17 +537,17 @@ def test_wiki_search_help_and_compact_validation(editor, tmp_path):
         async with app.run_test(size=(48, 14)) as pilot:
             await pilot.press("f4", *"wiki", "enter")
             menu = app.screen
-            assert menu.actions.option_count == 5
+            assert menu.actions.option_count == 12
             for term, key in [
                 ("draft", "draft"),
                 ("review", "history"),
                 ("snapshot", "copies"),
-                ("compare", "compare"),
+                ("settings", "compare"),
             ]:
                 await pilot.press(*term)
                 assert menu.actions.highlighted_option.id == key
                 await pilot.press("escape")
-            await pilot.press("enter", "enter", "f5")
+            await pilot.press(*"settings", "enter", "enter", "f5")
             form = app.screen
             assert form.status.region.bottom <= 14 and "F3" in str(form.status.content)
             await pilot.press("f3")
@@ -687,6 +687,28 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
             await pilot.press("end", "enter", "f9")
             assert isinstance(app.screen, WikiTask) and app.screen.live and not calls
             assert "--reviewed" in app.screen.request().argv
+            await pilot.press("escape", "escape")
+            previous = set(job.directory.glob("reviewed*.jsonl"))
+
+            async def recheck(argv, *, durable=False):
+                assert durable and argv[1] == "preview" and "--live" in argv
+                assert Path(argv[argv.index("--reviewed") + 1]) == saved
+                calls.append(argv)
+                folder = job.directory.parent / argv[argv.index("--run-id") + 1]
+                folder.mkdir()
+                (folder / "report.json").write_text(
+                    json.dumps(json.loads(job.report.read_text()) | {"run_id": folder.name})
+                )
+                (folder / "plan.jsonl").write_text(line)
+                (folder / "todos.jsonl").touch()
+                return Result(0, b"", b"")
+
+            app.runner = recheck
+            await pilot.press("down", "enter")
+            await pilot.pause()
+            assert len(calls) == 1 and isinstance(app.screen, ReviewScreen)
+            assert app.screen.can_publish and len(app.screen.chosen) == 1
+            assert previous == set(job.directory.glob("reviewed*.jsonl"))
             saved.write_text(line.replace("old", "changed"))
             with pytest.raises(ValueError, match="does not match"):
                 Review.read(job.directory).restore(saved)
@@ -760,7 +782,7 @@ def test_escape_stops_wiki_progress_and_restores_controls(editor, tmp_path, oper
                 form.start(path if operation == "import" else None)
             else:
                 if operation == "draft":
-                    await pilot.press("f4", *"wiki", "enter", "down", "enter", "enter")
+                    await pilot.press("f4", *"wiki", "enter", *"draft", "enter", "enter")
                     form = app.screen
                 else:
                     form = await open_preview(app, pilot)
@@ -996,11 +1018,8 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
     app.runner = simulate
 
     async def exercise():
-        from PyPoE.tui.wiki_updates import WikiTask
-
         async with app.run_test(size=size) as pilot:
-            await app.push_screen(WikiTask(app.session.source, "area", export=False))
-            await pilot.press("f5")
+            await pilot.press("f4", *"wiki", "enter", *"areas", "enter")
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2

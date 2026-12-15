@@ -256,6 +256,9 @@ def test_pinned_mod_release(client, tmp_path):
     assert (f["spawn_weight1_tag"], f["spawn_weight1_value"]) == ("ring", "1")
     assert f["stat_text"] == "+(5-8) to [[Strength]]"
     assert "25% more [[Waystone]]s" in mods["MapAbyssalOverrun"].text
+    abyss = mods["MapAbyssPackUnionofSouls"]
+    assert "Conflicting ranges for dummy_stat_display_nothing" in abyss.hold
+    assert "22% more Pack size" in abyss.text and "20% more [[Waystone]]s" in abyss.text
     assert "Merging Radius" in mods["EndgameCorruptionMergingRadius"].text
     assert "second buff" in mods["ExpeditionMonsterModRuneArcane"].hold
     assert "Hidden" in mods["ExpeditionMonsterModRuneFire"].text

@@ -304,8 +304,21 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
             assert not review.marked
             details = review.description(review.current)
             assert "2 references" in details and "Same PNG: Orb.png" in details
-            await pilot.press("space", "down", "space")
-            assert review.marked == {"Key.png"}
+            assert "1 distinct PNG" in str(review.info.content)
+            await pilot.press("space", "down")
+            assert "Selected: Key.png" in review.description(orb)
+            assert review.actions.get_option("include").prompt.label == "Switch to this name"
+            assert "(*) Shared 1" in str(review.matches.get_option("Key.png").prompt)
+            assert "( ) Shared 1" in str(review.matches.get_option("Orb.png").prompt)
+            await pilot.press("space")
+            assert review.marked == {"Orb.png"}
+            await pilot.press("space")
+            assert not review.marked
+            await pilot.press("space", *"key", "down")
+            assert review.hidden == {"Orb.png"}
+            await pilot.press("tab", "enter", "escape")
+            assert review.marked == {"Key.png"} and not review.hidden
+            await pilot.press("down")
             await pilot.press("ctrl+u", "down", "enter")
             await pilot.pause()
             assert review.verified == {"Key.png"}

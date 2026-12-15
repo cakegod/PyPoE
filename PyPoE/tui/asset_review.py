@@ -24,7 +24,7 @@ from PyPoE.tui.app import plain_text
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.review import Pages
+from PyPoE.tui.review import Pages, count_text
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.poe2.assets import file_name
 
@@ -32,14 +32,14 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
-def _picture(folder, row, native):
+def _picture(folder, row, native, height_limit):
     data = read_image(folder, row)
     with Image.open(io.BytesIO(data)) as image:
         width, height = image.size
         if native:
             return width, height, io.BytesIO(data)
         # Half cells preserve the aspect ratio without a terminal graphics protocol.
-        image.thumbnail((42, 24))
+        image.thumbnail((42, height_limit))
         rgb = Image.new("RGB", image.size, "#161b23")
         rgba = image.convert("RGBA")
         rgb.paste(rgba, mask=rgba.getchannel("A"))
@@ -63,6 +63,10 @@ def _validate(plan):
         if name != row["name"] or name in names:
             raise ValueError(f"Invalid or repeated filename {name}")
         names.add(name)
+        if row["status"] == "missing" and (
+            row.get("remote_sha1") is not None or not row.get("sha256") or not row.get("sha1")
+        ):
+            raise ValueError(f"Invalid missing image metadata for {name}")
         if (
             not isinstance(row["status"], str)
             or not isinstance(row["owners"], list)
@@ -110,7 +114,8 @@ class AssetReview(Screen):
     help_text = (
         "The picture is from the client. On wiki means no upload is needed. A different PNG encoding can have identical pixels. "
         "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Include file. "
-        "Mark all toggles the filtered list; for shared PNGs choose one name manually. Review upload lists the selected files before confirmation. "
+        "Mark all skips shared name choices. For each Shared group, select one ( ) name. Selecting another moves the mark; selecting the same name clears it. "
+        "Review upload lists the selected files before confirmation. "
         "Uploads never edit articles or overwrite files. Enter shows details. Esc clears the filter or goes back."
     )
 
@@ -129,6 +134,14 @@ class AssetReview(Screen):
                 self.live_names[row["remote_sha1"]].add(row["name"])
                 if row["status"] == "pixel_match":
                     self.live_names[row["sha1"]].add(row["name"])
+        # Number only actual choices. A wiki file with different pixels isn't an
+        # alternative upload name even when its local source matches this PNG.
+        choices = defaultdict(list)
+        for row in self.rows:
+            if row.get("sha256") and row["status"] == "missing" and not self.reusable(row):
+                choices[row["sha256"]].append(row["name"])
+        groups = [digest for digest, names in choices.items() if len(names) > 1]
+        self.groups = {digest: i for i, digest in enumerate(groups, 1)}
         self.notes = "\n".join(f"{owner}: {reason}" for owner, reason in self.plan["issues"])
         self.marked = set()
         self.verified = set()
@@ -182,6 +195,12 @@ class AssetReview(Screen):
     def shared(self, row):
         return len(self.aliases.get(row.get("sha256"), ())) > 1
 
+    def choice(self, row):
+        return self.groups.get(row.get("sha256")) if self.can_include(row) else None
+
+    def chosen_name(self, row):
+        return next(iter(self.marked.intersection(self.aliases[row["sha256"]])), None)
+
     def reusable(self, row):
         return self.live_names.get(row.get("sha1"), set()) - {row["name"]}
 
@@ -190,7 +209,8 @@ class AssetReview(Screen):
         if state == "missing":
             if self.reusable(row):
                 return "Reuse"
-            return "Shared" if self.shared(row) else "Missing"
+            group = self.choice(row)
+            return f"Shared {group}" if group else "Missing"
         if state == "verified":
             return "Uploaded"
         if row.get("remote_sha1"):
@@ -203,7 +223,7 @@ class AssetReview(Screen):
     def bulk(self):
         # Shared files need a deliberate name choice, but must never trap a mark.
         rows = [r for r in self.filtered if self.can_include(r)]
-        automatic = {r["name"] for r in rows if not self.shared(r)}
+        automatic = {r["name"] for r in rows if not self.choice(r)}
         marked = {r["name"] for r in rows if r["name"] in self.marked}
         return ("Unmark", marked) if marked and automatic <= marked else ("Mark", automatic)
 
@@ -220,7 +240,11 @@ class AssetReview(Screen):
             haystack = f"{name} {state} {label} {shared} {row['owners']}".casefold()
             if not all(term in haystack for term in terms):
                 continue
-            mark = "[x]" if name in self.marked else "[ ]" if self.can_include(row) else "   "
+            mark = "   "
+            if self.choice(row):
+                mark = "(*)" if name in self.marked else "( )"
+            elif self.can_include(row):
+                mark = "[x]" if name in self.marked else "[ ]"
             prompt = Text(plain_text(f"{mark} {label:10} {name}"))
             if self.can_include(row):
                 prompt.stylize(Style(meta={"mark_file": True}), 0, len(mark))
@@ -232,10 +256,15 @@ class AssetReview(Screen):
             f"{len(options):,} of {len(self.rows):,} files · {len(self.marked):,} marked"
         )
         verb, names = self.bulk()
-        self.bulk_label = f"{verb} all" + (" matches" if terms else "") if names else ""
+        self.bulk_label = ""
+        if names:
+            self.bulk_label = f"{verb} all" + (" matches" if terms else "")
+            if verb == "Mark" and any(self.choice(r) for r in self.filtered):
+                self.bulk_label += " except shared"
         self.hidden = self.marked - {r["name"] for r in self.filtered}
         existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
-        eligible = sum(self.can_include(r) for r in self.rows)
+        eligible = {r["sha256"] for r in self.rows if self.can_include(r)}
+        has_choices = not self.groups.keys().isdisjoint(eligible)
         mismatches = sum(r["status"] == "pixel_mismatch" for r in self.rows)
         if not self.rows:
             summary = (
@@ -246,7 +275,10 @@ class AssetReview(Screen):
         elif existing == len(self.rows):
             summary = "All files already on wiki · No upload needed"
         else:
-            summary = f"{existing:,} on wiki · {eligible:,} available to upload · {len(self.marked):,} marked for upload"
+            available = count_text(len(eligible), "distinct PNG")
+            summary = f"{existing:,} on wiki · {available} available · {len(self.marked):,} marked"
+            if has_choices:
+                summary += " · Choose one name per shared PNG"
         if mismatches:
             summary += f" · {mismatches:,} with different pixels (!)"
         self.info.update(summary)
@@ -257,6 +289,8 @@ class AssetReview(Screen):
         if self.can_include(self.current):
             remove = self.current["name"] in self.marked
             label = "Remove file" if remove else "Include file"
+            if self.choice(self.current) and not remove:
+                label = "Switch to this name" if self.chosen_name(self.current) else "Use this name"
             actions.append(Option(CommandLabel("toggle", label), id="include"))
         if self.bulk_label:
             actions.append(Option(CommandLabel("toggle", self.bulk_label), id="toggle"))
@@ -287,7 +321,17 @@ class AssetReview(Screen):
             hint = "Enter File details" if row else ""
             if self.can_include(row):
                 verb = "Remove" if row["name"] in self.marked else "Include"
-                hint = f"Space {verb} file  " + hint
+                if self.choice(row):
+                    verb = (
+                        "Clear"
+                        if row["name"] in self.marked
+                        else "Switch"
+                        if self.chosen_name(row)
+                        else "Use"
+                    )
+                    hint = f"Space {verb} name  " + hint
+                else:
+                    hint = f"Space {verb} file  " + hint
             self.hint.update(hint)
             move = "↑↓ Move  Tab " + ("Actions" if self.actions.display else "Filter")
         back = "Clear" if self.search.value else "Back"
@@ -339,6 +383,15 @@ class AssetReview(Screen):
                     "conflict": "Conflicting client sources. Existing image kept.",
                 }.get(state, "Existing image kept. Pixels not compared.")
             )
+        elif self.choice(row):
+            chosen = self.chosen_name(row)
+            if chosen == row["name"]:
+                notes.append("Selected upload name. Space clears it.")
+            elif chosen:
+                notes.append(f"Selected: {chosen}\nSpace switches to this name.")
+            else:
+                notes.append("Same PNG, multiple missing names. Choose one with Space.")
+            notes.append("Other article links are not changed.")
         elif state == "missing" and not self.reusable(row):
             notes.append(
                 "Marked for upload."
@@ -351,8 +404,6 @@ class AssetReview(Screen):
             notes.append(f"One filename · {len(row['owners'])} references in this check")
         if self.state(row) == "missing" and self.reusable(row):
             notes.append("Reuse existing File:" + sorted(self.reusable(row))[0])
-        elif self.shared(row):
-            notes.append("Shared PNG · choose one filename. Article links are separate.")
         aliases = sorted(self.aliases.get(row.get("sha256"), set()) - {row["name"]})
         return plain_text(
             "\n".join(
@@ -392,8 +443,10 @@ class AssetReview(Screen):
     async def show_png(self, row, sequence):
         try:
             await asyncio.sleep(0.06)
+            # Leave space for the selected name and instructions below the image.
+            height_limit = min(24, max(12, 2 * (self.details.content_size.height - 6)))
             width, height, image = await asyncio.to_thread(
-                _picture, self.folder, row, bool(self.app.image_widget)
+                _picture, self.folder, row, bool(self.app.image_widget), height_limit
             )
             if sequence != self.sequence:
                 return
@@ -403,7 +456,7 @@ class AssetReview(Screen):
                     min(
                         self.details.content_size.width - 2,
                         round(width / self.app.cell_pixels),
-                        round(24 * width / height),
+                        round(height_limit * width / height),
                     ),
                 )
                 self.picture.image = image
@@ -455,16 +508,16 @@ class AssetReview(Screen):
             if reuse:
                 self.status.show(plain_text(f"Reuse File:{sorted(reuse)[0]} instead."), "warning")
                 return
-            others = (self.marked & self.aliases.get(self.current.get("sha256"), set())) - {
-                self.current["name"]
-            }
-            if others:
-                self.status.show(
-                    plain_text(f"Same PNG already marked: {sorted(others)[0]}"), "warning"
-                )
-                return
             self.status.show("")
-            self.marked.symmetric_difference_update([self.current["name"]])
+            name = self.current["name"]
+            if (
+                self.choice(self.current)
+                and (previous := self.chosen_name(self.current))
+                and previous != name
+            ):
+                self.marked.remove(previous)
+                self.status.show(plain_text(f"Switched upload name to {name}"))
+            self.marked.symmetric_difference_update([name])
             self.filter()
 
     def action_mark_all(self):
@@ -475,7 +528,7 @@ class AssetReview(Screen):
                 self.marked -= names
             else:
                 self.marked |= names
-                if any(self.shared(r) and self.can_include(r) for r in self.filtered):
+                if any(self.choice(r) for r in self.filtered):
                     self.status.show("Shared PNGs need one filename. Include those individually.")
             self.filter()
 

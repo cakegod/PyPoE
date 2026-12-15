@@ -1,0 +1,13 @@
+"""Never consult a developer's real Wiki credentials when starting a test shell."""
+
+import pytest
+
+from PyPoE.support import bot_login
+
+
+@pytest.fixture(autouse=True)
+def isolated_keyring(monkeypatch):
+    def unavailable():
+        raise ValueError("No test keyring configured")
+
+    monkeypatch.setattr(bot_login, "_vault", unavailable)

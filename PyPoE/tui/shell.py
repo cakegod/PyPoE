@@ -6,13 +6,15 @@ import asyncio
 from pathlib import Path
 from typing import Literal
 
-from textual import events
+from textual import events, work
 from textual.app import ComposeResult
+from textual.reactive import reactive
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePublication
+from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.app import Runner, plain_text, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.choices import ActionMenu, matches_query
@@ -28,6 +30,7 @@ from PyPoE.tui.controls import Confirm, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
+from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.review import Pages
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
@@ -114,6 +117,7 @@ class Destinations(Matches):
 
 
 class Shell(TerminalApp):
+    restoring_reader = reactive(False)
     AUTO_FOCUS = "#home"
     BINDINGS = [("f1", "context_help", "Help"), ("f2", "open_settings", "Settings")]
     CSS = SHELL_CSS
@@ -164,6 +168,9 @@ class Shell(TerminalApp):
         self.header = HeaderLine("Home", "home")
         self.context = self.header.context
         yield self.header
+        self.login_status = StatusLine(markup=False)
+        self.login_status.display = False
+        yield self.login_status
         self.home = Destinations(id="home", classes="inline-actions", markup=False)
         yield self.home
         self.notice = StatusLine(id="notice", markup=False)
@@ -186,8 +193,37 @@ class Shell(TerminalApp):
 
     def on_mount(self) -> None:
         self.update_home()
+        if not self.session.offline and self.session.reader is None:
+            self.restoring_reader = True
+            self.restore_reader()
         if self.initial:
             self.navigate(self.initial)
+
+    @work(description="Restore saved Wiki account")
+    async def restore_reader(self) -> None:
+        """Try the remembered reader once per launch, never environment or publisher logins."""
+        try:
+            try:
+                pair = await asyncio.to_thread(BotLogin.READER.load)
+            except ValueError:
+                return  # The native keyring is optional.
+            if not pair or self.session.offline or self.session.reader is not None:
+                return
+            self.login_status.display = True
+            try:
+                with self.login_status.activity("Signing in to PoE2Wiki", plain_text(pair[0])):
+                    reader = await asyncio.to_thread(ReaderSetup.check, *pair)
+            except (ValueError, KeyError, OSError):
+                self.login_status.show(
+                    "Wiki sign-in failed. Reading anonymously. Retry in Settings → Wiki account.",
+                    "warning",
+                )
+                return
+            if not self.session.offline and self.session.reader is None:
+                self.session.reader = reader
+            self.login_status.display = False
+        finally:
+            self.restoring_reader = False
 
     def update_home(self, notice: str = "") -> None:
         source = self.session.source
@@ -371,6 +407,8 @@ class Shell(TerminalApp):
             self.push_screen(Browser(key))
 
     def managed(self, menu: Manage | None = None) -> None:
+        if self.session.reader:
+            self.login_status.display = False
         self.header.refresh_icon()
         if self.gems and not self.session.names:
             self.gems.invalidate()

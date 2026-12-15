@@ -936,3 +936,93 @@ def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_re
             assert checks == ["Example@Reader"]
 
     asyncio.run(exercise())
+
+
+def test_remembered_account_restores_once_without_blocking_navigation(monkeypatch):
+    from threading import Event
+
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin
+
+    started, release = Event(), Event()
+    checks = []
+
+    def check(user, password):
+        checks.append(user)
+        started.set()
+        assert release.wait(8)
+        return ReaderLogin(user, password, 500, frozenset({"edit"}))
+
+    monkeypatch.setattr(
+        BotLogin,
+        "load",
+        lambda role: ("Example@Reader", "test-secret") if role == BotLogin.READER else None,
+    )
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+
+    async def exercise():
+        app = Shell(session=Session())
+        async with app.run_test(size=(102, 30)) as pilot:
+            try:
+                assert await asyncio.to_thread(started.wait, 1)
+                await pilot.pause()
+                assert "Signing in to PoE2Wiki" in screen_text(app)
+                await pilot.press(*"login", "enter")
+                assert isinstance(app.screen, ReaderSetup)
+                assert "Restoring saved" in screen_text(app) and not app.screen.actions.display
+            finally:
+                release.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.session.reader.user == "Example@Reader"
+            assert "Edit" in screen_text(app) and "test-secret" not in screen_text(app)
+            await pilot.press("down", "down", "enter")
+            assert app.session.reader is None
+            await pilot.press("enter")
+            assert "Saved account" in screen_text(app)
+            assert checks == ["Example@Reader"]
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("mode", ["offline", "active", "empty", "locked", "failed"])
+def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeypatch, mode):
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin
+
+    loads, checks = [], []
+
+    def load(role):
+        loads.append(role)
+        if mode == "locked":
+            raise ValueError("test-secret")
+        return None if mode == "empty" else ("Example@Reader", "test-secret")
+
+    def check(user, password):
+        checks.append(user)
+        raise ValueError(password)
+
+    monkeypatch.setattr(BotLogin, "load", load)
+    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
+    monkeypatch.setenv("PYPOE_BOT_PASSWORD", "test-secret")
+
+    async def exercise():
+        session = Session(offline=mode == "offline")
+        if mode == "active":
+            session.reader = ReaderLogin("Active@Reader", "test-secret", 500)
+        original = session.reader
+        app = Shell(session=session)
+        async with app.run_test(size=(102, 30)) as pilot:
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert loads == ([] if mode in ("offline", "active") else [BotLogin.READER])
+            assert checks == (["Example@Reader"] if mode == "failed" else [])
+            assert session.reader is original and not app.restoring_reader
+            text = screen_text(app)
+            assert "test-secret" not in text
+            assert ("Wiki sign-in failed" in text) == (mode == "failed")
+
+    asyncio.run(exercise())

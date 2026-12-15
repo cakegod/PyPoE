@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Horizontal, VerticalScroll
 from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.visual import Visual
@@ -174,6 +174,8 @@ class Browser(Screen[None]):
         self.flush = asyncio.Event()
         self.ready = False
         self.loaded = False
+        self.submitted = False
+        self.count_label = ""
         self.generation = 0
         self.rows: dict[tuple[str, str], SearchOption] = {}
         self.aliases: list[tuple[str, str]] = []
@@ -182,22 +184,19 @@ class Browser(Screen[None]):
         header = HeaderLine(RESOURCES.get(self.kind, "All resources"), self.kind)
         self.heading = header.context
         yield header
-        with Vertical(id="results") as results:
-            self.results = results
-            results.border_title = "Results"
-            self.status = StatusLine(id="status", markup=False)
-            yield self.status
-            with Horizontal():
-                self.matches = Matches(id="matches", markup=False)
-                yield self.matches
-                self.body = Static(markup=False)
-                self.picture = None
-                with VerticalScroll(id="details") as self.details:
-                    yield self.body
-                    if self.app.image_widget:
-                        self.picture = self.app.image_widget(id="published-card")
-                        self.picture.display = False
-                        yield self.picture
+        self.status = StatusLine(id="status", markup=False)
+        yield self.status
+        with Horizontal():
+            self.matches = Matches(id="matches", markup=False)
+            yield self.matches
+            self.body = Static(markup=False)
+            self.picture = None
+            with VerticalScroll(id="details") as self.details:
+                yield self.body
+                if self.app.image_widget:
+                    self.picture = self.app.image_widget(id="published-card")
+                    self.picture.display = False
+                    yield self.picture
         self.search = Input(
             placeholder="Search by name", id="query", select_on_focus=False, max_length=512
         )
@@ -230,6 +229,8 @@ class Browser(Screen[None]):
         self.key = (self.source, self.kind)
         query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
         self.initial_query = query
+        self.before_search = 0
+        self.last_query = query
         self.search.value = query
         label = "PoE 2 · Bundled uniques" if self.kind == "unique" else self.source.summary
         self.heading.update(plain_text(label))
@@ -241,8 +242,8 @@ class Browser(Screen[None]):
             else "Search by name"
         )
         self.limited = self.kind == "all" and (not self.source.root or self.source.game == 1)
-        self.results.border_subtitle = "Limited · Set up PoE 2 in Game data" if self.limited else ""
-        self.status.show("Loading names…", "working")
+        self.index_progress = "Loading names…"
+        self.status.show(self.index_progress, "working")
         self.search.focus()
         self.layout_panes()
         self.run_worker(self.load_names(self.generation), group="names", exclusive=True)
@@ -317,18 +318,14 @@ class Browser(Screen[None]):
             position = (
                 self.initial if self.loaded and self.initial_query == self.search.value else 0
             )
+            self.index_progress = f"Loading names · {len(groups)}/{len(kinds)} checked"
             self.filter_names(position, keep=self.current)
-            if not self.loaded:
-                remaining = ", ".join(RESOURCES[k] for k in kinds if k not in groups)
-                self.results.border_title = (
-                    f"Indexed {len(groups)}/{len(kinds)} · Loading {remaining}"
-                )
-            elif self.submitted and self.filtered:
-                self.open_preview()
-            elif not self.ready:
-                self.results.border_title = "Results"
-            elif self.current and not self.table:
-                self._card_status(*self.current)
+            if self.loaded and self.submitted:
+                self.submitted = False
+                if self.filtered:
+                    self.open_preview()
+                else:
+                    self.preview_keys()
 
         await asyncio.gather(*(index(kind) for kind in kinds))
 
@@ -337,8 +334,9 @@ class Browser(Screen[None]):
             self.submitted = False
             if event.value != self.initial_query:
                 self.initial = 0
-            if self.loaded or self.entries:
-                self.filter_names(0)
+            if event.value and not self.last_query:
+                self.before_search = self.matches.highlighted or 0
+            self.filter_names(0 if event.value else self.before_search)
 
     def _matching_names(self, raw: str, needle: str) -> list[tuple[str, str]]:
         if not needle:
@@ -366,7 +364,7 @@ class Browser(Screen[None]):
         return row if row and row.entry is entry else SearchOption(entry, self.kind == "all")
 
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
-        raw = self.search.value
+        raw = self.last_query = self.search.value
         needle = raw.casefold().strip()
         matches = self._matching_names(raw, needle)
         if matches != self.filtered:
@@ -380,11 +378,16 @@ class Browser(Screen[None]):
         else:
             keep = None
         count = len(self.filtered)
-        status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
+        self.matches.can_focus = self.details.can_focus = bool(count)
+        status = "1 match" if count == 1 else f"{count:,} matches" if count else "No matches"
         if self.failures:
-            status += " · Some names unavailable"
-        previous = getattr(self, "count_label", "")
+            missing = ", ".join(error.partition(":")[0] for error in self.failures)
+            status += f" · Missing {missing}"
+        elif self.limited:
+            status += " · Uniques and tables only"
+        previous = self.count_label
         self.count_label = status
+        self.preview_keys()
         if count:
             index = min(index, count - 1)
             self.matches.highlighted = index
@@ -399,23 +402,30 @@ class Browser(Screen[None]):
                         self.status.update(status + current[len(previous) :])
                 return
         self.reset_preview()
+        if not self.loaded:
+            self.show_loading()
+            return
         if count:
             self.status.show(status, "warning" if self.failures else "info")
             self.body.update("Select a result to preview it.")
             return
-        if not self.loaded:
-            self.status.show("Indexing remaining resources…", "working")
-            return
         if self.failures:
-            message = "Incomplete search · See source details\n" + plain_text(self.failures[0])[:90]
+            message = f"Unavailable: {missing}.\nOpen Actions to retry."
         elif self.limited:
-            message = "Gems and base items not searched.\nNo matches · Set up PoE 2 in Game data."
+            message = "Gems and base items not searched.\nSelect PoE 2 in Game data."
+        elif self.kind == "all" and raw.startswith("Metadata/"):
+            message = "Open Gems or Base items to search by ID."
         elif not self.entries:
             message = "Empty index · Check Game data"
         else:
-            message = "No matches · Try another name or Esc to clear."
+            message = "No matches · Try another name."
         self.status.show(message, "error" if self.failures else "warning")
-        self.keys.update("Enter Actions  Esc Clear" if needle else "Enter Actions  Esc Back")
+
+    def show_loading(self) -> None:
+        count = f"{self.count_label} · " if self.filtered else ""
+        label = "Opening after names load…" if self.submitted else count + self.index_progress
+        self.status.show(label, "working")
+        self.preview_keys()
 
     def reset_preview(self, *, clear: bool = True) -> None:
         self.sequence += 1
@@ -430,8 +440,6 @@ class Browser(Screen[None]):
         if clear:
             self.details.remove_class("wiki-card")
             self.body.update("")
-            self.results.border_title = "Results"
-            self.keys.update("↑↓ Browse  Enter Details  Esc Back")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
         if event.option is self.matches.highlighted_option and self.matches.has_focus:
@@ -440,18 +448,22 @@ class Browser(Screen[None]):
     def action_move(self, delta: int) -> None:
         if not self.filtered or self.details.has_focus:
             return
+        self.submitted = False
         self.matches.focus()
         if delta < 0:
             self.matches.action_cursor_up()
         self.select_preview()
 
     def action_search(self) -> None:
+        self.opened = False
+        self.search.display = True
         self.search.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input is self.search:
+        if event.input is self.search and event.value == self.search.value:
             if not self.loaded:
                 self.submitted = True
+                self.show_loading()
             elif self.filtered:
                 self.open_preview()
             else:
@@ -499,7 +511,6 @@ class Browser(Screen[None]):
             self._preview_error(exc)
             return
         self.body.update("")
-        self.results.border_title = "Results"
         self.preview_keys()
         self.status.show(f"{self.count_label} · Loading {plain_text(name)}…", "working")
         self.run_worker(
@@ -509,12 +520,6 @@ class Browser(Screen[None]):
     def _card_status(self, kind: str, name: str, label: str = "Draft") -> None:
         prefix = f"{self.count_label} · {label}: "
         self.status.show(resource_label(kind, plain_text(name), prefix=prefix))
-        mode = {
-            "Draft": "Local draft",
-            "Published": "Published · Saves local draft",
-            "Gem card": "Local card · Saves local draft",
-        }[label]
-        self.results.border_title = f"{RESOURCES[kind]} · {mode}"
 
     async def preview(
         self, sequence: int, entry: tuple[str, str], argv: tuple[str, ...], flush: asyncio.Event
@@ -562,27 +567,39 @@ class Browser(Screen[None]):
     def _preview_error(self, exc: Exception) -> None:
         reason = plain_text(str(exc).strip() or "Read timed out.")
         self.details.remove_class("wiki-card")
-        self.results.border_title = "Results"
         self.status.show("Preview failed\n" + " ".join(reason.split())[:78], "error")
         self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
         self.body.update(reason)
         self.preview_keys()
 
     def preview_keys(self) -> None:
-        if not self.current:
-            return
-        if self.details.has_focus:
-            row = "←→ Row  " if self.table else ""
-            self.keys.update(f"↑↓ Scroll  {row}Enter Actions  Esc Back")
+        back = "Esc Clear" if self.search.value else "Esc Back"
+        if self.submitted:
+            hint = "Esc Cancel"
+        elif self.details.has_focus:
+            row = "←→ Row  " if self.table and len(self.table.rows) > 1 else ""
+            hint = f"↑↓ Scroll  {row}Enter Actions  Esc Back"
+        elif self.filtered:
+            move = "↑↓ Move  / Search" if self.matches.has_focus else "↓ Browse"
+            hint = f"{move}  Enter Details  {back}"
+        elif self.loaded:
+            hint = f"Enter Actions  {back}"
         else:
-            self.keys.update("↑↓ Browse  Enter Details  Esc Back")
+            hint = back
+        if hint != self.keys.content:
+            self.keys.update(hint)
 
     def action_actions(self) -> None:
         if not self.is_active or (self.filtered and not self.details.has_focus):
             return
         rows = []
         if self.ready:
-            rows.append(("save", "Save as…", "export"))
+            label = (
+                "Save local draft…"
+                if self.picture is not None and self.picture.display
+                else "Save as…"
+            )
+            rows.append(("save", label, "export"))
         if self.draft:
             rows.append(("draft", "View wikitext", "draft"))
         if self.current and self.current[0] == "gem" and self.source.build:
@@ -597,12 +614,15 @@ class Browser(Screen[None]):
                         "preview",
                     )
                 )
+        if self.failures:
+            rows.append(("retry", "Retry loading names", "reload refresh"))
         rows.append(("info", "Technical details", "diagnostics source commands"))
         self.app.push_screen(ActionMenu("Resource actions", rows), self.choose_action)
 
     def choose_action(self, action: str | None) -> None:
         if action and self.is_active:
             handlers = {
+                "retry": self.retry,
                 "save": self.action_save_new,
                 "draft": self.action_draft,
                 "report": self.action_report,
@@ -611,6 +631,11 @@ class Browser(Screen[None]):
                 "info": self.action_diagnostics,
             }
             handlers[action]()
+
+    def retry(self) -> None:
+        self.remember()
+        self.matches.display = self.search.display = True
+        self.reload()
 
     def show_local(self) -> None:
         if self.picture is not None:
@@ -781,7 +806,6 @@ class Browser(Screen[None]):
         if not table or not self.current:
             return
         name = self.current[1]
-        self.results.border_title = "Tables · Local rows" if table.rows else "Tables · Schema"
         if not table.rows:
             self.status.show(f"No rows · {name}", "warning")
             self.body.update("\n".join(table.columns))
@@ -863,22 +887,32 @@ class Browser(Screen[None]):
         self.layout_panes()
 
     def on_descendant_focus(self) -> None:
+        if self.matches.has_focus:
+            self.submitted = False
+            self.select_preview()
         self.layout_panes()
+
+    def on_key(self, event: events.Key) -> None:
+        if event.key in ("tab", "shift+tab") and not self.search.display:
+            self.action_search()
+            event.stop()
 
     def layout_panes(self) -> None:
         narrow = self.has_class("narrow")
-        self.matches.display = not narrow or not self.details.has_focus
+        self.matches.display = self.search.display = not narrow or not self.details.has_focus
         self.details.display = not narrow or self.details.has_focus
-        if self.current and (self.ready or self.status.has_class("error")):
-            self.preview_keys()
+        self.preview_keys()
 
     def remember(self) -> None:
         self.app.session.positions[self.key] = (self.search.value, self.matches.highlighted or 0)
 
     def action_back(self) -> None:
         self.opened = False
-        if self.details.has_focus:
-            self.matches.display = True
+        if self.submitted:
+            self.submitted = False
+            self.show_loading()
+        elif self.details.has_focus:
+            self.matches.display = self.search.display = True
             self.matches.focus()
         elif self.search.value:
             self.search.value = ""

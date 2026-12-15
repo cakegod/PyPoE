@@ -818,6 +818,8 @@ def test_topic_shortcuts_follow_labels_not_terminal_edges():
                 await pilot.press("down")
                 text = screen_text(app)
                 assert text.index("Source: Live wiki") < text.index("Choose a topic")
+                assert text.count("Enter Configure") == 1
+                assert "↑↓ Move  Type to filter" in text.splitlines()[-1]
                 assert icon("open") not in text
                 row = next(line for line in text.splitlines() if icon("focus") in line)
                 columns.add(row.index("Enter Configure"))
@@ -876,6 +878,8 @@ def test_filtered_command_labels_have_one_effect_and_a_local_key():
             assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
             await pilot.press("r", "e", "t", "down")
             assert menu.search.region.width <= 66
+            assert "Type to filter" not in screen_text(app)
+            assert "Enter" not in str(menu.keys.content)
             row = menu.actions.render_line(0).text
             assert row.count("Retry") == 1 and row.index("Enter") < 40
             await pilot.press("f1")

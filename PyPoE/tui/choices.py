@@ -179,14 +179,14 @@ class Choices(Screen):
             self.keys.update(f"{back}  {GLOBAL_KEYS}")
             return
         move = "↓ Results" if self.search.has_focus else "↑↓ Move"
-        hint = "" if self.search.display else "  Type to filter"
+        filter_hint = "" if self.search.display else "  Type to filter"
         option = self.actions.highlighted_option
         if option and isinstance(option.prompt, CommandLabel):
             hint = f"Enter {option.prompt.label}" if self.search.has_focus else "Enter"
         else:
             hint = f"Enter {self.enter_verb(option.id or '')}" if option else ""
         self.row_actions.update(hint)
-        self.keys.update(f"{move}{hint}  {back}  {GLOBAL_KEYS}")
+        self.keys.update(f"{move}{filter_hint}  {back}  {GLOBAL_KEYS}")
 
     def refresh_choices(self) -> None:
         raise NotImplementedError

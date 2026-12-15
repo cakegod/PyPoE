@@ -46,7 +46,7 @@ preview again to publish: older previews did not check for incomplete drafts.
 
 ### Terminal UI
 
-From an article review, choose **Check artwork**. It checks the proposed text
+From an article review, press **Tab** for **Actions** and choose **Check artwork**. It checks the proposed text
 of marked articles, or just the highlighted change when nothing is marked.
 **Mark all** switches to **Unmark all**; with a filter, the toggle affects
 only the matches. Clear the filter to see all marks. The item and gem browsers
@@ -194,7 +194,7 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
    rights for new pages). From a live review, **More options → Go to Settings**
    preserves the selection. Environment credentials never replace your active
    account automatically.
-2. Press **Space** on each proposed change. **More options → Mark all** marks
+2. Press **Space** on each proposed change. **Actions → Mark all** marks
    matching articles across pages. Filtering keeps previously marked articles;
    the summary counts hidden marks. Warnings cannot be marked.
 3. Press **Tab** or move past the last article. Choose **Publish**. Check **all**

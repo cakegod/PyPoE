@@ -10,18 +10,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
-from textual.containers import Horizontal, VerticalScroll
+from textual.containers import VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Button, Checkbox, Static
+from textual.widgets import Static
+from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import stage_assets
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.asset_review import AssetReview
-from PyPoE.tui.chrome import HeaderLine
-from PyPoE.tui.controls import Confirm, SingleInput
-from PyPoE.tui.feedback import KeyBar, StatusLine, usable
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirm, Matches, SingleInput
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 if TYPE_CHECKING:
@@ -57,8 +58,7 @@ class Artwork(Screen):
     Artwork #art-form { padding: 0 2; height: 1fr; }
     Artwork #art-form Static { height: auto; }
     Artwork #art-form Input { width: 100%; margin-bottom: 1; }
-    Artwork #art-controls { height: auto; padding: 0 2; }
-    Artwork Button { margin-right: 1; }
+    Artwork #art-controls { height: auto; }
     """
     help_text = (
         "Supply one or more wiki titles separated by |, a draft file or folder, or a JSON object mapping PNG filenames to Art/...dds paths. "
@@ -74,10 +74,11 @@ class Artwork(Screen):
         self.proposed = bool(decisions or draft)
         self.build = build
         self.busy = False
+        self.download = False
 
     def compose(self) -> ComposeResult:
         yield HeaderLine("Check artwork", "wiki")
-        with VerticalScroll(id="art-form") as self.form:
+        with VerticalScroll(id="art-form", can_focus=False) as self.form:
             if self.proposed:
                 articles = [row.title for row in self.decisions] or [
                     self.initial_title or "Local draft"
@@ -115,17 +116,13 @@ class Artwork(Screen):
                 yield self.mappings
                 yield Static("Preview folder · new for checks, existing to open")
                 yield self.output
-            self.download = Checkbox(
-                "Allow missing game bundles from the PoE 2 CDN", id="art-download"
-            )
-            yield self.download
-        with Horizontal(id="art-controls") as self.controls:
-            yield Button("Check artwork…", id="art-check", variant="primary")
-            if not self.proposed:
-                yield Button("Open saved", id="art-open")
+        self.controls = Matches(id="art-controls", classes="inline-actions commands", markup=False)
+        self.controls.border_title = "Actions · Tab"
+        yield self.controls
         self.status = StatusLine(id="status", markup=False)
         yield self.status
-        yield KeyBar("Tab Move  Enter Choose  Esc Back  F1 Help", id="keys")
+        yield RowActions("Enter Choose", id="row-actions")
+        yield KeyBar("↑↓ Move  Tab Fields  Esc Back  F1 Help", id="keys")
 
     def next_folder(self):
         return str(
@@ -133,24 +130,48 @@ class Artwork(Screen):
         )
 
     def on_mount(self):
+        self.refresh_actions()
         if self.proposed:
-            self.query_one("#art-check", Button).focus()
+            self.controls.focus()
+        if self.app.session.offline:
+            if not self.proposed:
+                self.output.focus()
             self.status.show(
                 "Offline · Enable online access to check artwork."
-                if self.app.session.offline
-                else "Check artwork online. No uploads."
+                if self.proposed
+                else "Offline · Enter a folder and choose Open saved.",
+                "warning",
             )
-        elif self.app.session.offline:
-            self.output.focus()
-            self.status.show("Offline · Enter a folder and choose Open saved.", "warning")
         else:
             self.status.show("Check the live wiki and save a local preview. No uploads.")
 
-    def on_button_pressed(self, event):
-        if event.button.id == "art-open":
+    def refresh_actions(self, focus="check"):
+        actions = []
+        if not self.app.session.offline:
+            actions.append(Option(CommandLabel("run", "Check artwork…"), id="check"))
+            mode = "Download missing from PoE 2 CDN" if self.download else "Local only"
+            actions.append(
+                Option(navigation_label("switch", "Game bundles   ", mode), id="bundles")
+            )
+        if not self.proposed:
+            actions.append(Option(CommandLabel("folder", "Open saved"), id="open"))
+        elif not actions:
+            actions.append(Option(CommandLabel("back", "Back"), id="back"))
+        self.controls.set_options(actions)
+        self.controls.restore(focus)
+
+    def on_option_list_option_selected(self, event):
+        if self.busy or not self.is_active or event.option is not self.controls.highlighted_option:
+            return
+        if event.option_id == "bundles":
+            self.download = not self.download
+            self.refresh_actions("bundles")
+        elif event.option_id == "open":
             self.action_open()
-        else:
+        elif event.option_id == "check":
             self.action_check()
+        elif event.option_id == "back":
+            self.action_back()
 
     def on_input_submitted(self, event):
         if not self.proposed and event.input is self.output and self.path().is_dir():
@@ -214,7 +235,7 @@ class Artwork(Screen):
             self.status.show(plain_text(str(exc)), "error")
             return
         reader = session.reader
-        download = self.download.value
+        download = self.download
         account = reader.user if reader else "Anonymous"
         message = (
             f"www.poe2wiki.net · {account} · PoE 2 {source.build}\n"
@@ -287,6 +308,7 @@ class Artwork(Screen):
             self.status.show(plain_text(f"Check failed: {exc}"), "error")
         finally:
             self.form.disabled = self.controls.disabled = False
+            self.controls.focus()
             self.busy = False
             self.app.write_task = None
 

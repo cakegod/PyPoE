@@ -93,8 +93,8 @@ class Choices(Screen):
         return {
             "root": "folder",
             "cancel": "back",
-            "download": "data",
-            "start": "data",
+            "download": "download",
+            "start": "run",
             "prepare": "live",
             "recheck": "compare",
         }.get(key, self.kind if key.isdigit() else key)

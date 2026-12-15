@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from textual.app import ComposeResult
+from textual.app import ComposeResult, active_app
 from textual.containers import Horizontal
 from textual.content import Content
 from textual.geometry import Spacing
@@ -52,6 +52,9 @@ CONTRAST_THEME = replace(
     accent="#88ffff",
     primary="#ffdc80",
     secondary="#dce4ef",
+    error="#ffaaaa",
+    warning="#ffe189",
+    success="#9dffb0",
 )
 
 
@@ -65,23 +68,23 @@ def topic_kind(topic: str) -> str:
     return "table" if topic == "data" else topic
 
 
-ACTION_COLORS = {
-    **dict.fromkeys(
-        ("wiki", "history", "copies", "compare", "draft", "scope", "import"), "#d0a6ff"
-    ),
-    "live": "#ff8585",
-    "pending": "#acb8ca",
-    "on": "#7bd88f",
-    "off": "#acb8ca",
-    "edit": "#f5cb78",
-    "run": "#7bd88f",
-    "active": "#7bd88f",
-    "new": "#7bd88f",
-    "success": "#7bd88f",
-    "warning": "#f2c866",
-    "error": "#ff8585",
-    "changed": "#86bdff",
-}
+def semantic_color(key: str) -> str:
+    """Reserve success and failure for outcomes, not proposed actions."""
+    app = active_app.get(None)
+    theme = CONTRAST_THEME if app and app.theme == CONTRAST_THEME.name else POE_THEME
+    if key in RESOURCE_COLORS:
+        return RESOURCE_COLORS[key]
+    if key in {"pending", "off", "secondary"}:
+        return theme.secondary or "#acb8ca"
+    if key in {"focus", "on", "active", "open"}:
+        return theme.accent or "#67d8ef"
+    if key == "success":
+        return theme.success or "#7bd88f"
+    if key in {"warning", "live", "issues", "missing"}:
+        return theme.warning or "#f2c866"
+    if key == "error":
+        return theme.error or "#ff8585"
+    return "#b3daff" if theme is CONTRAST_THEME else "#89bcff"
 
 
 class NavigationLabel(Padding):
@@ -108,17 +111,17 @@ class NavigationLabel(Padding):
 def navigation_label(
     key: str, label: str, hint: str = "", *, warning: bool = False, link: bool = False
 ) -> NavigationLabel:
-    color = RESOURCE_COLORS.get(key, ACTION_COLORS.get(key, "#89bcff"))
+    color = semantic_color(key)
     # Let the row own its background and the foreground of ordinary actions.
     # Semantic resource colors stay stable, even under the cursor.
     label_style = f"bold {color}" if key in RESOURCE_COLORS else "bold"
-    hint_style = "#f2c866" if warning else "#939faf"
+    hint_style = semantic_color("warning" if warning else "secondary")
     return NavigationLabel(
         Content.assemble((f" {icon(key)} ", f"bold {color}")),
         Content.assemble(
             (label, label_style),
             (hint, f"not bold {hint_style}"),
-            (f"  {icon('open')}" if link else "", "bold #80def0"),
+            (f"  {icon('open')}" if link else "", f"bold {semantic_color('open')}"),
         ),
     )
 
@@ -170,7 +173,7 @@ Screen, ModalScreen, TaskBrowser {
 #source, #task-heading { margin: 1 0; }
 #info, #recent { padding: 0 1; color: $secondary; }
 #recent { height: 1; }
-#warning, #status.warning { color: $warning; }
+#warning, #info.warning, #status.warning { color: $warning; }
 #status.error { color: $error; }
 #status.success { color: $success; }
 #status.working { color: #c9abff; }
@@ -183,9 +186,9 @@ OptionList, OptionList:focus {
 }
 OptionList > .option-list--option { padding: 0 1 0 2; }
 OptionList > .option-list--option-hover { background: #303947; }
-OptionList > .option-list--option-highlighted { color: $foreground; background: #292f3b; }
+OptionList > .option-list--option-highlighted { color: $foreground; background: $panel; }
 OptionList:focus > .option-list--option-highlighted {
-    color: #ffffff; background: #19415a; text-style: bold;
+    color: #ffffff; background: #123952; text-style: bold;
 }
 #actions:focus, #commands:focus, #results:focus {
     border-top: solid $accent; border-title-color: $accent;

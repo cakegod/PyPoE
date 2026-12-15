@@ -111,7 +111,10 @@ class Matches(OptionList):
             if first.text.startswith(" "):
                 cursor = icon("focus" if self.has_focus else "selected")
                 style = (first.style or Style()) + Style(
-                    color="#74edff" if self.has_focus else "#acb8ca", bold=False
+                    color=self.app.current_theme.accent
+                    if self.has_focus
+                    else self.app.current_theme.secondary,
+                    bold=False,
                 )
                 return Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
         return line

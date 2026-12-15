@@ -82,7 +82,9 @@ and table schemas. Resize to at least 102 columns by 30 rows to interact.
 **Help → CLI reference** shows commands without running them.
 
 If you saved a Wiki account in the OS keyring, the TUI signs in automatically
-at startup unless you use `--offline`. Browsing, typing and highlighting do not
+at startup unless you use `--offline`. Comparisons and downloads [reuse the
+signed-in session](release.md#wiki-sessions-in-the-tui) until you sign out,
+change accounts or close the TUI. Browsing, typing and highlighting do not
 approve a live comparison, download or edit. Each of these has its own
 confirmation with **Cancel** selected. Check the destination
 and effect, then press **↓** and **Enter** to proceed. **PgUp/PgDn** scroll

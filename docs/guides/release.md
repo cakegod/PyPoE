@@ -254,11 +254,27 @@ For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 The TUI shows the active account before downloading an offline copy. Downloads
 and live comparisons reuse checked revisions in `wiki-copies/revisions.sqlite`.
 For the CLI, `--cache-file` sets the revision cache for audits and releases.
-In the TUI, explicitly choose the environment
-account in the sign-in form and confirm. The verified identity is used for both
-comparisons and publication. A reviewed publication reuses one authenticated
-session for the checks, edits and verification. If sign-in fails, the operation
-stops before reading any articles.
+
+### Wiki sessions in the TUI
+
+Sign in once per launch, either manually or with a remembered login. To use an
+account from the environment, explicitly choose it in the sign-in form and
+confirm. Live comparisons, downloads and confirmed publications share that
+account's authenticated session. Separate CLI jobs send requests through a
+private connection to the TUI. They receive neither the Bot Password nor the
+session cookies. Sign out, change accounts or close the TUI to end the session.
+The OS keyring stores the remembered login, not a session cookie.
+
+If the wiki reports that a comparison or download has lost its session, PyPoE
+tries to sign in again once for that request. It repeats the read only if the
+account and permissions still match. Otherwise the task stops rather than
+silently switching to anonymous access. Open **Settings → Wiki account** to
+sign in again.
+
+Publication still requires separate confirmation. The TUI checks the reviewed
+selection and only obtains an edit token after preflight. It does not sign in
+again or replay edits on session expiry. Check the report and live history for
+any edits already made before starting a new comparison.
 
 PyPoE checks the session's `apihighlimits` right, not your account name or group.
 If granted, batches can contain up to 500 page IDs instead of 50 and index

@@ -665,3 +665,53 @@ def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui):
             assert not app.session.changed_preferences()
 
     asyncio.run(exercise())
+
+
+def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui):
+    from textual import events
+
+    from PyPoE.tui.manage import Manage
+    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+
+    app, calls = ui
+
+    async def exercise():
+        async with app.run_test(size=(34, 10)) as pilot:
+            await pilot.press("end", "up")
+            app.post_message(events.Paste("draft passive"))
+            await pilot.pause()
+            assert app.home.highlighted_option.id == "draft:passive"
+            await pilot.press("escape")
+            assert app.home.highlighted_option.id == "settings"
+            app.post_message(events.Paste("draft passive"))
+            await pilot.pause()
+            await pilot.press("enter")
+            form = app.screen
+            assert isinstance(form, WikiTask) and form.export and form.topic == "passive"
+            await pilot.press("escape")
+            wiki = app.screen
+            assert isinstance(wiki, WikiUpdates) and wiki.actions.highlighted_option.id == "draft"
+            await pilot.press("escape")
+            assert app.home.highlighted_option.id == "wiki"
+            previous = app.session.preferences()
+            await pilot.press(*"cards", "enter")
+            menu = app.screen
+            assert isinstance(menu, Manage) and menu.actions.highlighted_option.id == "cards"
+            assert app.session.preferences() == previous and not calls
+            await pilot.press("escape")
+            assert app.home.highlighted_option.id == "settings"
+
+    asyncio.run(exercise())
+
+
+def test_home_search_only_offers_available_wiki_tasks(session):
+    pytest.importorskip("textual")
+    from PyPoE.tui.session import Source
+    from PyPoE.tui.shell import destinations
+
+    session.source = Source(game=1)
+    session.offline = True
+    targets = {key for key, _, _ in destinations(session)}
+    assert {"draft:mod", "draft:item"} <= targets
+    assert not {"draft:gem", "setting:account", "setting:wiki", "copies", "history"} & targets
+    assert not any(key.startswith("compare:") for key in targets)

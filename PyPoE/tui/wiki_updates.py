@@ -43,6 +43,25 @@ TOPICS = {
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
+def topic_tasks(game: int) -> list[tuple[str, str, str]]:
+    """The same direct searches work on Home and in Wiki."""
+    rows = []
+    for key, label in TOPICS.items():
+        if game == 2:
+            rows.append(
+                (f"compare:{key}", f"Compare {label}", f"{key} wiki preview diff update outdated")
+            )
+        if key != "module" and (formats := contract.bulk_formats(key, game)):
+            rows.append(
+                (
+                    f"draft:{key}",
+                    f"Save drafts · {label}",
+                    f"{key} wiki export generate {' '.join(formats)}",
+                )
+            )
+    return rows
+
+
 class WikiUpdates(Choices):
     heading = "Wiki"
     prompt = "Find a workflow or topic"
@@ -111,30 +130,15 @@ class WikiUpdates(Choices):
                 )
             )
             # Topic searches can jump directly to a task without expanding the whole menu.
-            terms = self.search.value.casefold().split()
-            if terms:
-                candidates = []
-                for topic, label in TOPICS.items():
-                    if game == 2 and topic in {"module", "data"}:
-                        candidates.append(
-                            (
-                                "compare:" + topic,
-                                f"Compare {label} with wiki",
-                                f"{topic} preview diff update outdated",
-                            )
-                        )
-                    if topic != "module" and contract.bulk_formats(topic, game):
-                        candidates.append(
-                            ("draft:" + topic, f"Save {label} drafts", f"{topic} export wikitext")
-                        )
-                candidates.extend(
+            if self.search.value and not any(
+                self.matches(label, aliases) for key, label, aliases in rows if ":" not in key
+            ):
+                visible = {key for key, _, _ in rows}
+                rows.extend(row for row in topic_tasks(game) if row[0] not in visible)
+                rows.extend(
                     ("module:" + name, f"Save Lua module: {name}", "export draft")
                     for name in modules
                 )
-                if not any(
-                    self.matches(label, aliases) for key, label, aliases in rows if ":" not in key
-                ):
-                    rows.extend(candidates)
         elif self.section == "advanced":
             if game == 2:
                 rows.extend(
@@ -183,6 +187,13 @@ class WikiUpdates(Choices):
             self.dismiss()
         elif hasattr(self, "actions"):
             self.refresh_choices()
+
+    def open_task(self, key: str) -> None:
+        group, _, topic = key.partition(":")
+        self.actions.restore(
+            "advanced" if topic in ("data", "module") else "draft" if group == "draft" else key
+        )
+        self.choose(key)
 
     def choose(self, key: str) -> None:
         if key == "history":

@@ -80,6 +80,7 @@ class Matches(OptionList):
 
 
 class TerminalApp(App[None]):
+    TITLE = "PyPoE"
     ENABLE_COMMAND_PALETTE = False
     HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
     VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]

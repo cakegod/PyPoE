@@ -66,9 +66,14 @@ pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language Engli
 ```
 
 **Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **Help**.
-Use **↑↓** to move and **Enter** to open. Type to find destinations, or choose
-**Search resources** to search across resources. Without a local PoE 2 build,
-search covers only bundled uniques and table schemas. **Tab** switches sections.
+Use **↑↓** to move and **Enter** to open. Start typing anywhere on Home.
+Try `Widowhail` to find an item, `draft passive` to prepare local drafts,
+or `language` to open the language picker. Searching for `cards` highlights
+the setting. Press **Enter** again to change it.
+
+If a task and a resource share a name, choose **Search resources** at the
+end of the list. Without a local PoE 2 build this searches bundled uniques
+and table schemas. **Tab** switches sections.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
 **Help → CLI reference** shows commands without running them.
 

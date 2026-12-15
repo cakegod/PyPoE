@@ -84,6 +84,7 @@ def modifier_client(tmp_path, dat_tables):
         for n, changes in enumerate(rows):
             fixture = json.loads(FIXTURE.read_text())
             fixture["row"].update(Id=f"Mod{n}", Stat1={"Id": "local_power"})
+            fixture["columns"].extend(key for key in changes if key not in fixture["columns"])
             fixture["row"].update(changes)
             fixture["row"]["StatsKey1"] = fixture["row"]["Stat1"]
             records.append(_record(fixture))
@@ -126,6 +127,23 @@ def test_missing_effect_and_orphan_amounts_require_review(modifier_client, tmp_p
     assert fields["stat1_min"] == fields["stat1_max"] == "0"
     assert "No modifier description" in blank.hold
     assert not complete.hold
+
+
+def test_conflicting_ranges_keep_slots_without_choosing_an_input(modifier_client, tmp_path):
+    second = {"Stat2": {"Id": "local_power"}, "Stat2Min": 5, "Stat2Max": 10}
+    context = modifier_client(
+        {**second, "Stat3": {"Id": "local_power"}, "Stat3Min": 7, "Stat3Max": 7},
+        {**second, "Stat2Min": 100, "Stat2Max": 100},
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    conflict, identical = inventory.pages["mods"]
+    fields = ArticleTemplate.read(conflict.text, "Mod").fields
+    assert [fields[f"stat{i}_min"] for i in range(1, 4)] == ["100", "5", "7"]
+    assert fields["stat2_max"] == "10"
+    assert not fields.get("stat_text")
+    assert conflict.hold.count("Conflicting ranges for local_power") == 1
+    assert not identical.hold
+    assert ArticleTemplate.read(identical.text, "Mod").fields["stat_text"] == "100 Power"
 
 
 def test_partial_description_requires_review_even_when_a_line_renders(modifier_client, tmp_path):

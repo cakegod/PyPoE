@@ -129,7 +129,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             # a buff's values as a second, direct modifier effect.
             self.page_issues = []
             columns = mod.keys()
-            stats, values = [], []
+            ranges = {}
+            conflicts = set()
             for i in MOD_STATS_RANGE:
                 key = f"Stat{i}"
                 if key not in columns:
@@ -148,10 +149,15 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 infobox[f"stat{i}_id"] = stat
                 infobox[f"stat{i}_min"] = low
                 infobox[f"stat{i}_max"] = high
-                if link not in buff_stats:
-                    stats.append(stat)
-                    values.append((low, high))
-            lines = self._mod_lines(mod, stats, values)
+                if link in buff_stats or stat in conflicts:
+                    continue
+                # CSD inputs are keyed by ID, not slot. Never choose one of
+                # several different ranges or combine them without evidence.
+                if ranges.setdefault(stat, (low, high)) != (low, high):
+                    del ranges[stat]
+                    conflicts.add(stat)
+                    self.page_issues.append(f"Conflicting ranges for {stat}; translation omitted")
+            lines = self._mod_lines(mod, list(ranges), list(ranges.values()))
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
             if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):
@@ -161,7 +167,9 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             if "MaxLevel" in columns and mod["MaxLevel"] != 100:
                 self.page_issues.append(f"Nonstandard MaxLevel {mod['MaxLevel']} not represented")
             if not text.strip() and (
-                stats or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
+                ranges
+                or conflicts
+                or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
             ):
                 self.page_issues.append("No modifier description for the client effect")
             if "BuffTemplate2" in columns and mod["BuffTemplate2"]:

@@ -739,7 +739,7 @@ def test_help_keeps_search_actions_out_of_selected_item():
             assert app.search.has_focus
             await pilot.press("f1")
             navigation, global_keys = str(app.screen.data).split("\n\n")[:2]
-            assert navigation == "Navigation\n↓ List\nEnter Search all\nEsc Back"
+            assert navigation == "Navigation\nEnter Open\n↓ List\nEsc Back"
             assert "Selected item" not in str(app.screen.data)
             assert global_keys == "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit"
 

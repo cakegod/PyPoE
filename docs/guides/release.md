@@ -163,12 +163,10 @@ gem article before a one-page pilot, run
 pypoe release preview --live --patch BUILD --topic gem --state-dir releases --reviewed reviewed.jsonl
 ```
 
-Inspect the new report and verify that the readers are ready. After approval,
-use the same arguments with `release publish` and an explicit edit limit.
-
-```sh
-pypoe release publish --patch BUILD --topic gem --state-dir releases --reviewed reviewed.jsonl --limit 1
-```
+Inspect the report and verify that the readers are ready. Only after approval,
+replace `release preview --live` in the command above with `release publish`
+and add `--limit 1` for the first public edit. Keep the same build, topic,
+report location and reviewed file.
 
 The selection only narrows the comparison. PyPoE rebuilds the proposed edits
 from the client and reads live pages before saving. It checks every selected

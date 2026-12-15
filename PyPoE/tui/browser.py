@@ -42,20 +42,24 @@ if TYPE_CHECKING:
 @lru_cache(maxsize=256)
 def _label(kind: str, label: str, width: int, _icons: str):
     row = navigation_label(kind, label)
-    text = row.text.truncate(max(1, width - row.badge.cell_length - 1), ellipsis=True)
-    # Padding owns the visual, so use the truncated content for layout too.
-    return type(row)(row.badge, text)
+    return Content.assemble(row.badge, " ", row.text).truncate(max(1, width), ellipsis=True)
 
 
-class SearchRow(Visual):
-    """One logical line. Only the viewport needs styled content or wrapping work."""
+class SearchOption(Option):
+    """Reuse the search index and option across queries. Style only visible rows."""
 
-    def __init__(self, kind: str, name: str, mixed: bool):
-        self.kind = kind
+    def __init__(self, entry: tuple[str, str], mixed: bool):
+        self.entry = entry
+        kind, name = entry
         self.folded = name.casefold()
         self.compact = re.sub(r"[\W_]", "", self.folded)
         label = plain_text(name.replace("\\", "\\\\"))
-        self.label = f"{RESOURCES[kind]} · {label}" if mixed else label
+        super().__init__(SearchRow(kind, f"{RESOURCES[kind]} · {label}" if mixed else label))
+
+
+class SearchRow(Visual):
+    def __init__(self, kind: str, label: str):
+        self.kind, self.label = kind, label
 
     def get_height(self, rules, width):
         return 1
@@ -136,6 +140,11 @@ class Browser(Screen[None]):
     help_text = "Type to filter resource names. ↓ browses results, Enter opens details. Enter in Details opens Actions for saving a local file, reading wikitext or JSON, and inspecting the source. Save never edits the wiki. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
     app: Shell
     AUTO_FOCUS = "#query"
+    DEFAULT_CSS = """
+    Browser #status.info, Browser #status.working {
+        height: 1; text-wrap: nowrap; text-overflow: ellipsis;
+    }
+    """
     BINDINGS = [
         ("enter", "actions", "Actions"),
         ("escape", "back", "Back"),
@@ -166,7 +175,7 @@ class Browser(Screen[None]):
         self.ready = False
         self.loaded = False
         self.generation = 0
-        self.rows: dict[tuple[str, str], SearchRow] = {}
+        self.rows: dict[tuple[str, str], SearchOption] = {}
         self.aliases: list[tuple[str, str]] = []
 
     def compose(self) -> ComposeResult:
@@ -298,7 +307,7 @@ class Browser(Screen[None]):
                 self.failures.append(f"{RESOURCES[kind]}: {exc or 'Timed out'}")
             groups[kind] = entries
             for entry in entries:
-                self.rows[entry] = SearchRow(*entry, self.kind == "all")
+                self.rows[entry] = SearchOption(entry, self.kind == "all")
             self.loaded = len(groups) == len(kinds)
             if not self.loaded and all_cached:
                 return
@@ -350,19 +359,26 @@ class Browser(Screen[None]):
             found = [e for e in self.entries if compact in self.rows[e].compact]
         return found
 
+    def option_for(self, entry: tuple[str, str]) -> SearchOption:
+        # Equal labels may occupy separate rows. Textual uses each Option's
+        # identity for mouse clicks, so only reuse it for the original row.
+        row = self.rows.get(entry)
+        return row if row and row.entry is entry else SearchOption(entry, self.kind == "all")
+
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.search.value
         needle = raw.casefold().strip()
-        self.filtered = self._matching_names(raw, needle)
+        matches = self._matching_names(raw, needle)
+        if matches != self.filtered:
+            self.filtered = matches
+            if matches:
+                self.matches.set_options(map(self.option_for, matches))
+            else:
+                self.matches.clear_options()
         if keep and keep in self.filtered:
             index = self.filtered.index(keep)
         else:
             keep = None
-        # Textual owns scrolling, mouse metadata and keyboard navigation. The
-        # lightweight logical rows never allocate off-screen Rich content.
-        self.matches.set_options(
-            Option(self.rows.get(entry) or SearchRow(*entry, False)) for entry in self.filtered
-        )
         count = len(self.filtered)
         status = f"{count} match" if count == 1 else f"{count} matches" if count else "No matches"
         if self.failures:
@@ -372,7 +388,6 @@ class Browser(Screen[None]):
         if count:
             index = min(index, count - 1)
             self.matches.highlighted = index
-            self.matches.call_after_refresh(self.matches.scroll_to_highlight)
             if (needle and self.loaded) or keep:
                 if self.current != self.filtered[index]:
                     self.select_preview()
@@ -402,7 +417,7 @@ class Browser(Screen[None]):
         self.status.show(message, "error" if self.failures else "warning")
         self.keys.update("Enter Actions  Esc Clear" if needle else "Enter Actions  Esc Back")
 
-    def reset_preview(self) -> None:
+    def reset_preview(self, *, clear: bool = True) -> None:
         self.sequence += 1
         self.opened = False
         self.workers.cancel_group(self, "preview")
@@ -412,10 +427,11 @@ class Browser(Screen[None]):
         self.ready = False
         self.table = None
         self.draft = self.diagnostics = ""
-        self.details.remove_class("wiki-card")
-        self.body.update("")
-        self.results.border_title = "Results"
-        self.keys.update("↑↓ Browse  Enter Details  Esc Back")
+        if clear:
+            self.details.remove_class("wiki-card")
+            self.body.update("")
+            self.results.border_title = "Results"
+            self.keys.update("↑↓ Browse  Enter Details  Esc Back")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
         if event.option is self.matches.highlighted_option and self.matches.has_focus:
@@ -463,11 +479,13 @@ class Browser(Screen[None]):
             if immediate:
                 self.flush.set()
             return
-        self.reset_preview()
+        self.reset_preview(clear=False)
         self.current = entry
         now = asyncio.get_running_loop().time()
         self.flush = asyncio.Event()
-        if immediate or now - self.last_selection > 0.1:
+        # A partial name often changes again before the reader can start.
+        typing = self.search.has_focus and self.search.value
+        if immediate or (not typing and now - self.last_selection > 0.1):
             self.flush.set()
         self.last_selection = now
         kind, name = entry
@@ -480,6 +498,9 @@ class Browser(Screen[None]):
         except (ValueError, RuntimeError, OSError) as exc:
             self._preview_error(exc)
             return
+        self.body.update("")
+        self.results.border_title = "Results"
+        self.preview_keys()
         self.status.show(f"{self.count_label} · Loading {plain_text(name)}…", "working")
         self.run_worker(
             self.preview(self.sequence, entry, argv, self.flush), group="preview", exclusive=True
@@ -500,8 +521,7 @@ class Browser(Screen[None]):
     ) -> None:
         kind, name = entry
         try:
-            with self.status.activity(f"{self.count_label} · Generating preview", plain_text(name)):
-                result, icon = await self.read_resource(self.source, kind, name, argv, flush)
+            result, icon = await self.read_resource(self.source, kind, name, argv, flush)
             if sequence == self.sequence:
                 self._display_preview(entry, result, icon)
         except (ValueError, RuntimeError, OSError) as exc:
@@ -518,6 +538,7 @@ class Browser(Screen[None]):
         if not result.stdout.strip():
             raise ValueError("Empty preview.")
         if kind == "table":
+            self.details.remove_class("wiki-card")
             if len(result.stdout) > LIMIT:
                 raise ValueError("Over 64 KiB. No partial rows shown. See Source and commands.")
             self.table = _decode(name, result.stdout)
@@ -540,6 +561,8 @@ class Browser(Screen[None]):
 
     def _preview_error(self, exc: Exception) -> None:
         reason = plain_text(str(exc).strip() or "Read timed out.")
+        self.details.remove_class("wiki-card")
+        self.results.border_title = "Results"
         self.status.show("Preview failed\n" + " ".join(reason.split())[:78], "error")
         self.diagnostics += "\n" + reason if reason not in self.diagnostics else ""
         self.body.update(reason)

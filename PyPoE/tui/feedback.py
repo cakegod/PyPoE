@@ -123,15 +123,17 @@ class StatusLine(Static):
             return Content("")
         kind = next((name for name in self.kinds if self.has_class(name)), "info")
         symbol = icon_slot(kind)
-        if kind == "working":
+        if kind == "working" and self.frame:
             symbol = "|/-\\"[self.frame % 4] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
         return NavigationLabel(Content.styled(symbol, "not bold"), body)
 
     def show(self, text: str | Content, kind: str = "info") -> None:
-        self.remove_class(*self.kinds)
-        self.add_class(kind)
-        self.update(text)
+        if not self.has_class(kind):
+            self.remove_class(*self.kinds)
+            self.add_class(kind)
+        if self.content != text:
+            self.update(text)
 
     @contextmanager
     def activity(self, phase: str, detail: str = "") -> Generator[None, None, None]:
@@ -165,4 +167,5 @@ class StatusLine(Static):
         finally:
             progress_listener.reset(token)
             timer.stop()
+            self.frame = 0
             self.remove_class("working")

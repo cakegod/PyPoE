@@ -715,3 +715,64 @@ def test_home_search_only_offers_available_wiki_tasks(session):
     assert {"draft:mod", "draft:item"} <= targets
     assert not {"draft:gem", "setting:account", "setting:wiki", "copies", "history"} & targets
     assert not any(key.startswith("compare:") for key in targets)
+
+
+def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui):
+    from PyPoE.tui.browser import Browser
+
+    app, calls = ui
+    release = asyncio.Event()
+    app.initial = "gem"
+    app.session.names[app.session.source, "gem"] = ["Ice Nova", "Ice Wall"]
+
+    async def delayed(argv, *, durable=False):
+        calls.append(argv)
+        await release.wait()
+        return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
+
+    app.runner = delayed
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            view = app.screen
+            assert isinstance(view, Browser)
+            height = view.matches.size.height
+            await pilot.press(*"ice")
+            assert "2 matches" in str(view.status.content)
+            assert view.matches.size.height == height
+            original = view.matches.highlighted_option
+            await pilot.press("space", "n")
+            assert view.matches.highlighted_option is original
+            assert "1 match" in str(view.status.content)
+            assert not view.ready and view.matches.size.height == height
+            release.set()
+            await settle(app, pilot)
+            assert view.ready and view.matches.size.height == height
+            assert len(calls) == 1
+            await pilot.press("z")
+            assert view.matches.option_count == view.matches.virtual_size.height == 0
+            assert not view.ready and not view.current
+
+    asyncio.run(exercise())
+
+
+def test_identical_names_keep_separate_click_targets(ui):
+    from PyPoE.tui.browser import Browser
+
+    app, _ = ui
+    app.initial = "gem"
+    app.session.names[app.session.source, "gem"] = ["Ice Nova", "Ice Nova", "Fireball"]
+
+    async def exercise():
+        async with app.run_test(size=(80, 24)) as pilot:
+            view = app.screen
+            assert isinstance(view, Browser)
+            assert view.matches.option_count == 3
+            for index in range(3):
+                await pilot.click("#matches", offset=(8, index))
+                await settle(app, pilot)
+                assert view.matches.highlighted == index
+                assert view.current == view.filtered[index] and view.details.has_focus
+                await pilot.press("escape")
+
+    asyncio.run(exercise())

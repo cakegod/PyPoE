@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from functools import lru_cache
 
 from mwparserfromhell import parse
 from textual.content import Content
@@ -234,6 +235,7 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
     return lines
 
 
+@lru_cache(maxsize=32)
 def render_infobox(kind: str, draft: str) -> Content:
     """Render complete top-level cards only. One gem may export multiple variants."""
     templates = parse(draft).filter_templates(recursive=False)

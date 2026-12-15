@@ -1,10 +1,11 @@
-"""One local source shared by every browser. Nothing here contacts the network."""
+"""Game sources, appearance preferences and verified Wiki session ownership."""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Lock
 
 from PyPoE.cli import contract
 from PyPoE.game.source.builds import (
@@ -17,7 +18,9 @@ from PyPoE.game.source.builds import (
 from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.support.settings import Settings, validate
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
+_EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
 RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
 
@@ -105,12 +108,83 @@ class Source:
         ).argv
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class ReaderLogin:
+    """One verified identity and its connection pool for the lifetime of the login."""
+
     user: str
     password: str = field(repr=False)
     title_limit: int
     rights: frozenset[str] = frozenset()
+    api: WikiAPI | None = field(default=None, repr=False)
+    _lock: Lock = field(default_factory=Lock, init=False, repr=False)
+    closed: bool = field(default=False, init=False)
+
+    @classmethod
+    def connect(cls, user: str, password: str) -> ReaderLogin:
+        api = WikiAPI()
+        try:
+            rights = api.login_reader(user, password)
+            return cls(user, password, api.title_limit, rights, api)
+        except BaseException:
+            api.session.close()
+            raise
+
+    def close(self) -> None:
+        # A cancelled child may still have one HTTP call finishing in a thread.
+        self.closed = True
+        if self._lock.acquire(blocking=False):
+            try:
+                self._dispose()
+            finally:
+                self._lock.release()
+
+    def _dispose(self) -> None:
+        if self.api is not None:
+            self.api.session.close()
+            self.api = None
+        self.password = ""
+
+    def request(self, method: str, values: dict, *, publishing: bool) -> dict:
+        """Serialize use of requests.Session. Never replay a publication request."""
+        try:
+            with self._lock:
+                api = self.api
+                if self.closed or api is None or not api.reader_name:
+                    raise ValueError(
+                        "Wiki session ended. Sign in again in Settings → Wiki account."
+                    )
+                try:
+                    return api._request(method, **values)
+                except WikiRefusal as exc:
+                    if exc.code not in _EXPIRED:
+                        raise
+                    if publishing or method != "GET" or self.closed:
+                        self.closed = True
+                        raise
+                self._renew(api)
+                try:
+                    return api._request(method, **values)
+                except WikiRefusal as exc:
+                    if exc.code in _EXPIRED:
+                        self.closed = True
+                    raise
+        finally:
+            if self.closed:
+                self.close()
+
+    def _renew(self, api: WikiAPI) -> None:
+        name = api.reader_name
+        try:
+            api.session.cookies.clear()
+            rights = api.login_reader(self.user, self.password)
+            if self.closed or name != api.reader_name or rights != self.rights:
+                raise ValueError("Account or permissions changed.")
+        except (KeyError, ValueError, OSError):
+            self.closed = True
+            raise ValueError(
+                "Wiki session expired. Sign in again in Settings → Wiki account."
+            ) from None
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +209,7 @@ class Session:
         self.offline = offline
         self.wiki_copy: Path | None = None
         self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
-        self.reader: ReaderLogin | None = None
+        self._reader: ReaderLogin | None = None
         self.reports = Path("releases").absolute()
         self.source = Source()
         self.source_warning = ""
@@ -147,6 +221,16 @@ class Session:
         self._saved = self.preferences()
         self.aliases: dict[str, str] = {}
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
+
+    @property
+    def reader(self) -> ReaderLogin | None:
+        return self._reader if self._reader and not self._reader.closed else None
+
+    @reader.setter
+    def reader(self, value: ReaderLogin | None) -> None:
+        if self._reader is not None and self._reader is not value:
+            self._reader.close()
+        self._reader = value
 
     @property
     def warning(self) -> str:

@@ -54,7 +54,7 @@ Use **Advanced** for Lua modules or game tables. Press **F1** for help.
    import a [wiki audit file](#compare-against-a-saved-wiki) from another machine.
    Copies live in `wiki-copies/` under the launch folder. Partial copies can
    make existing pages look missing. `--offline` disables live reads and downloads.
-2. Review the settings with **↑↓** and **Enter**. Press **F5** to compare.
+2. Review the settings with **↑↓** and **Enter**. Choose **Compare** at the bottom of the list.
    No wiki edits are made. Each run saves its own reports under `releases/`
    unless you change **Reports**. **F2** shows full paths.
 3. Open a category with **Enter**, type to find a title, then press **Enter**
@@ -71,23 +71,24 @@ comparison to a saved review for the same topic and build.
 1. After a successful comparison, open **Suggested changes**. Use **Space**
    to mark a change and **Ctrl+A** to toggle matching articles across all
    filtered pages. Problems stay out of the selection.
-2. **Ctrl+S** saves a local review. **Continue reviewing** is the default.
-   **Review history** on Home opens previous comparisons or restores saved
-   marks. For custom locations choose the reports folder containing version
-   folders. Reopened and offline reviews cannot be published directly.
-   To recheck, save the marks online and select **Compare these changes with
-   live pages**. Check the settings and press **F5**. Review and mark the new
-   comparison before saving again.
-3. After saving a fresh live review, explicitly choose **Prepare for publishing**.
-   Check the selected titles and the maximum edit
-   count. The default is one. **Enter** opens confirmation. **Esc** cancels.
-   **F9** submits the confirmed batch to the release CLI. It needs the
-   [bot environment settings](#credentials-and-recovery) in the process
-   that launched the TUI. The TUI never prompts for a password.
-4. Check the number of verified saves and the live pilot before increasing
-   the limit. The CLI rechecks the selection fingerprint and every live
-   revision. An edited selection requires another review. Reader upgrades
-   remain separate from article batches.
+2. Press **Tab** to move to the actions. Choose **Publish marked** with
+   **Enter**. This saves the selection locally and shows the titles, edit
+   count and account. No separate save or edit limit is needed. To try just
+   one page, mark only that page.
+3. Check the titles and account. **Cancel** is selected by default. Choose
+   **Publish live edits** with **↓** and **Enter**, or **Esc** to go back.
+   If prompted, choose **Bot login** and sign in with edit rights (and page
+   creation rights for new pages). A complete `PYPOE_BOT_USER` and
+   `PYPOE_BOT_PASSWORD` pair takes precedence over the session login.
+4. Check the verified saves and any errors. The CLI regenerates the proposed
+   edits and checks selected revisions before writing. Areas, modifiers,
+   passives and ascendancies look up only the reviewed titles. Items and gems
+   still require broader identity checks to detect duplicates and renames.
+
+**Save marks locally** is optional. **Review history** on Home restores saved
+marks. Offline and reopened reviews cannot be published directly. To recheck
+one online, save the marks and choose **Compare these changes with live pages**.
+Review the new comparison before publishing.
 
 For the same live comparison from the command line, run
 
@@ -139,7 +140,7 @@ also stay in review.
   also create data modules, which must be verified before activation.
 - **Preview Lua modules** shows differences in the review entries and saves
   changed Lua drafts under the run's `modules/` directory for a site maintainer.
-  **Preview game tables** uses **F7** to include the first catalog when the
+  **Preview game tables** uses **Include new pages** to propose the first catalog when the
   wiki has none. Saved snapshots can omit the immutable data shards, so use a
   fresh live comparison to verify which shards already exist before publishing.
 - Inspect reader changes with `pypoe site export --live --output-dir site`. Review the
@@ -225,17 +226,16 @@ again before resuming.
 
 ### Optional higher read limits
 
-Anonymous reads are the default. In a live comparison, open **Reader login**:
+Anonymous reads are the default. In a live comparison, open **Bot login**:
 
-1. Press **F2** to open [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
-   Create a separate bot named `Preview` with basic and high-volume API access
-   if available. No edit rights are needed.
+1. Choose **Create Bot Password in browser** to open [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
+   For comparisons only, use basic and high-volume API access if available.
+   Grant edit rights only if you intend to publish with this login.
 2. Enter `Account@Preview` and the generated Bot Password, not your account
-   password. Press **Enter** to verify for this session only, or **F7** to verify
-   and save it in your OS keyring. The comparison form shows the batch limit.
-3. Next time, open **Reader login** and press **F5** to use the saved login.
-   **F6** switches to anonymous reads without deleting it. **F8** removes the
-   saved reader login and signs out. These controls do not affect publishing.
+   password. Press **Enter** for this session only, or **Tab** to the actions
+   and choose **Sign in and save in OS keyring**.
+3. Next time, choose **Use saved login**. **Sign out** switches to anonymous
+   reads without deleting it. **Delete saved login and sign out** removes it.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 `--login-reader` to `release preview --live`. The TUI also accepts these

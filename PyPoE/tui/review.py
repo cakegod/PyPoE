@@ -94,9 +94,10 @@ class Pages(Screen[None]):
 
 class ReviewScreen(Screen[None]):
     app: Shell
-    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. After a live comparison, F8 lists marked pages for confirmation. F9 on that screen publishes them. F2 lists report files."
+    help_text = "Open a category to see articles. Type to filter titles. Enter shows field changes and the raw diff. Space marks one change; Ctrl+A toggles all matching changes across every page. Ctrl+S saves locally. Tab moves to the marked-page actions. Choose Publish to check the list before confirming. F2 lists report files."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
+    ReviewScreen #batch { height: auto; max-height: 2; }
     ReviewScreen #info { max-height: 4; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     ReviewScreen.compact #info { max-height: 3; }
@@ -110,7 +111,6 @@ class ReviewScreen(Screen[None]):
         ("space", "mark", "Mark article"),
         ("ctrl+a", "mark_filtered", "Mark filtered articles"),
         ("ctrl+s", "save_selection", "Save selection"),
-        ("f8", "confirm_batch", "Publish marked…"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -130,7 +130,8 @@ class ReviewScreen(Screen[None]):
         self.review = review
         self.exit_code = exit_code
         self.error = error
-        self.mode = "changes" if marked else "summary"
+        self.publication = review.report.get("mode") == "publish"
+        self.mode = "all" if self.publication else "changes" if marked else "summary"
         self.history = history
         self.entries: list[Decision | Path] = []
         self.start = 0
@@ -165,12 +166,14 @@ class ReviewScreen(Screen[None]):
         )
         header.context.update(f"{mode} · {report.get('build', '')}")
         yield header
-        if report.get("mode") == "publish":
+        if self.publication:
             saved = sum(counts.get("saved", 0) for counts in report["counts"].values())
             info = f"{saved:,} verified saves · " + (
                 "Check problems before retrying"
-                if self.exit_code or not self.review.completed
+                if self.exit_code or not self.review.completed or self.review.problems
                 else "Check the live pages"
+                if saved
+                else "No edits needed"
             )
         elif not self.review.completed:
             info = "Incomplete · Check the problems below"
@@ -197,10 +200,18 @@ class ReviewScreen(Screen[None]):
         issue = self.review.errors or (
             [self.error] if self.exit_code and not self.review.problems else []
         )
+        if self.publication and self.review.problems and not issue:
+            try:
+                issue = [self.review.problems[0].detail().split("\n", 1)[0]]
+            except (OSError, ValueError, KeyError, TypeError):
+                issue = [self.review.problems[0].title]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
         self.results = Matches(id="results", markup=False)
         yield self.results
+        self.batch_actions = Matches(id="batch", markup=False)
+        self.batch_actions.display = False
+        yield self.batch_actions
         self.search = Input(
             placeholder="Filter by title or status", id="query", select_on_focus=False
         )
@@ -216,6 +227,24 @@ class ReviewScreen(Screen[None]):
         self.set_class(event.size.height < 20, "compact")
 
     def on_key(self, event: events.Key) -> None:
+        if self.batch_actions.display:
+            if (
+                event.key == "down"
+                and self.results.has_focus
+                and self.results.highlighted == self.results.option_count - 1
+            ):
+                self.batch_actions.highlighted = 0
+                self.batch_actions.focus()
+                event.stop()
+                return
+            if (
+                event.key == "up"
+                and self.batch_actions.has_focus
+                and self.batch_actions.highlighted == 0
+            ):
+                self.results.focus()
+                event.stop()
+                return
         if (
             self.results.has_focus
             and event.is_printable
@@ -249,6 +278,8 @@ class ReviewScreen(Screen[None]):
             self.search.value = ""
             self.search.display = False
             self.results.focus()
+        elif self.mode == "all" and self.publication:
+            self.dismiss()
         elif self.mode != "summary":
             self.switch("summary")
         else:
@@ -292,10 +323,6 @@ class ReviewScreen(Screen[None]):
         return bool(
             self.selectable and self.preview and self.preview.live and not self.app.session.offline
         )
-
-    def action_confirm_batch(self) -> None:
-        if self.can_publish:
-            self.start_selection(publish=True)
 
     def action_save_selection(self) -> None:
         self.start_selection(publish=False)
@@ -344,6 +371,7 @@ class ReviewScreen(Screen[None]):
     def filter(self) -> None:
         review = self.review
         if self.mode == "summary":
+            self.batch_actions.display = False
             self.entries = []
             self.start = 0
             missing = sum(p.status == "missing" for p in review.problems)
@@ -372,7 +400,7 @@ class ReviewScreen(Screen[None]):
             self.info.update(
                 plain_text(f"{topics} · {current:,} up to date · {len(self.chosen):,} marked")
             )
-            self.keys.update("Enter Review  / Find  F2 Reports  F1 Help  Esc Back")
+            self.keys.update("↑↓ Move  Enter Open  Esc Back")
             return
         if self.mode == "files":
             self.entries = [
@@ -436,6 +464,8 @@ class ReviewScreen(Screen[None]):
             plain_text(
                 str(self.review.directory)
                 if self.mode == "files"
+                else self.review.totals
+                if self.publication
                 else f"{len(self.review.changes):,} changes · {len(self.review.problems):,} issues · {len(self.chosen):,} marked"
             )
         )
@@ -446,6 +476,8 @@ class ReviewScreen(Screen[None]):
             "changes": "Differences",
             "files": "Reports",
         }[self.mode]
+        if self.mode == "all" and self.publication:
+            title = "Problems and planned changes" if self.review.problems else "Batch changes"
         heading = f"{title} · {len(self.entries):,}"
         if self.selectable and self.mode != "files":
             heading += f" · {len(self.chosen):,} marked"
@@ -459,15 +491,23 @@ class ReviewScreen(Screen[None]):
         else:
             self.results.border_subtitle = ""
         page = " ←→ Page " if len(visible) < len(self.entries) else ""
-        keys = f"Enter Open  / Find {page} F2 Reports  Esc Back"
-        if self.selectable and self.mode in {"changes", "all"}:
-            keys += "\nSpace Mark  Ctrl+A All matches"
+        selectable = self.selectable and self.mode in {"changes", "all"}
+        self.batch_actions.display = bool(self.chosen and selectable)
+        if self.batch_actions.display:
+            actions = ["Save marks locally"]
             if self.can_publish:
-                keys += "  F8 Publish marked…"
-            keys += "  Ctrl+S Save locally"
-        self.keys.update(keys if visible else "/ Find  F2 Reports  Esc Back")
+                actions.insert(0, f"Publish {len(self.chosen):,} marked…")
+            self.batch_actions.set_options(actions)
+            self.batch_actions.highlighted = 0
+        mark = "Space Mark  " if selectable else ""
+        batch = "Tab Actions  " if self.batch_actions.display else ""
+        self.keys.update(f"{mark}Enter Open  {batch}{page} Esc Back")
 
     async def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        if event.option_list is self.batch_actions:
+            if self.batch_actions.display and event.option is self.batch_actions.highlighted_option:
+                self.start_selection(publish=self.can_publish and event.option_index == 0)
+            return
         if event.option is not self.results.highlighted_option:
             return
         if self.mode == "summary":

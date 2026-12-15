@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
@@ -57,10 +57,11 @@ class Decision:
     topic: str
     digest: bytes
     has_diff: bool = False
+    outcome: str = ""
 
     @property
     def selectable(self) -> bool:
-        return self.path.name == "plan.jsonl" and self.topic in ARTICLE_TOPICS
+        return not self.outcome and self.path.name == "plan.jsonl" and self.topic in ARTICLE_TOPICS
 
     def line(self, stream: BinaryIO) -> bytes:
         stream.seek(self.offset)
@@ -70,6 +71,8 @@ class Decision:
         return line
 
     def detail(self, *, summarize: bool = False) -> str:
+        if self.outcome:
+            return self.outcome
         with self.path.open("rb") as stream:
             row = json.loads(self.line(stream))
         if self.path.name == "plan.jsonl":
@@ -111,6 +114,33 @@ class Review:
     @property
     def completed(self) -> bool:
         return self.report.get("completed") is True and not self.errors
+
+    def publication_results(self, selected: Collection[Decision]) -> list[Decision]:
+        """Resolve only the requested titles. A proposal is not evidence of an edit."""
+        issues = {(d.topic, d.title): d for d in self.problems}
+        results = []
+        for original in selected:
+            key = original.topic, original.title
+            if key in self.verified:
+                status, detail = "Published", "The wiki returned the expected revision and content."
+            elif key in issues:
+                issue = issues[key]
+                try:
+                    detail = issue.detail()
+                except (OSError, ValueError, KeyError, TypeError):
+                    detail = "Could not read the error details."
+                if detail.startswith("Could not verify the saved revision"):
+                    status = "Unverified"
+                elif issue.status in {"conflict", "review", "blocked"}:
+                    status = "Blocked"
+                else:
+                    status = "Failed"
+            else:
+                status, detail = "Unverified", "No final result was recorded for this article."
+            if status == "Unverified":
+                detail += "\nThe edit may have reached the wiki. Check the article before retrying."
+            results.append(replace(original, status=status, outcome=detail))
+        return sorted(results, key=lambda row: row.status == "Published")
 
     def restore(self, path: Path) -> set[Decision]:
         """Restore only byte-identical rows of this comparison, never live authorization."""

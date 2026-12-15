@@ -92,7 +92,9 @@ class PublishBatch(ModalScreen[None]):
             ),
             "warning",
         )
-        self.actions.offer(f"Publish {len(self.changes):,} live edits")
+        self.actions.offer(
+            f"Publish {len(self.changes):,} article" + ("s" if len(self.changes) != 1 else "")
+        )
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if (
@@ -121,7 +123,7 @@ class PublishBatch(ModalScreen[None]):
         if not self.publisher or self.app.write_task:
             return
         self.actions.disabled = True
-        self.keys.update("LIVE EDIT · Please wait. Quit locked.")
+        self.keys.update("Publishing · Wait for verification before quitting")
         self.app.write_task = asyncio.create_task(self.publish(self.publisher))
 
     async def publish(self, publisher: PublisherLogin) -> None:
@@ -143,16 +145,19 @@ class PublishBatch(ModalScreen[None]):
                 limit=saved.count,
                 create=bool(saved.creates),
             )
-            with self.status.activity("Live release · Checking revisions", str(request.directory)):
+            with self.status.activity("Checking revisions and publishing"):
                 result = await self.app.publish_reviewed(request, publisher)
             error = _literal(result.stderr)
-            if not request.report.is_file():
-                raise ValueError(error or f"Check the release directory at {request.directory}")
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
-            self.owner.apply_publication(report, self.changes)
-            self.app.switch_screen(ReviewScreen(report, result.returncode, error))
+            results = await asyncio.to_thread(report.publication_results, self.changes)
+            self.owner.apply_publication(report, self.changes, results)
+            self.app.switch_screen(ReviewScreen(report, result.returncode, error, outcomes=results))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
+            self.actions.disabled = False
+            self.actions.set_options(["Back"])
+            self.actions.highlighted = 0
+            self.actions.focus()
             self.status.show(plain_text(str(exc)), "error")
             self.keys.update("Esc Back · Check live pages before retrying")
         finally:

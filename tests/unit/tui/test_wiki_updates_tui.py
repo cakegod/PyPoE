@@ -355,9 +355,16 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         async with app.run_test() as pilot:
             screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
             await app.push_screen(screen)
-            await pilot.press("ctrl+a")
+            await pilot.press("tab", "enter", "enter")
             assert len(screen.chosen) == 2
-            await pilot.press("space", "ctrl+s")
+            await pilot.press(*"test2")
+            assert "1 hidden" in str(screen.info.content)
+            await pilot.press("escape")
+            await pilot.press("space", "tab")
+            if live:
+                await pilot.press("end", "enter", *"save", "enter")
+            else:
+                await pilot.press("enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -370,11 +377,11 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 assert not calls and app.screen is dialog
                 return
             assert app.screen is screen
-            await pilot.press("space", "down", "down")
+            await pilot.press("tab", "space", "down", "down")
             assert screen.batch_actions.has_focus and screen.batch_actions.region.height == 2
             await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls
-            assert "Sign in" in str(app.screen.status.content)
+            assert "Wiki account" in str(app.screen.status.content)
             await pilot.press("escape")
             app.session.reader = ReaderLogin("Test@Reader", "test", 500)
             await pilot.press("enter")
@@ -408,7 +415,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             assert app.screen.review.report["counts"]["mods"]["saved"] == 2
             await pilot.press("escape")
             assert app.screen is screen and not screen.chosen and not screen.entries
-            assert screen.batch_actions.highlighted_option.id == "more"
+            assert screen.batch_actions.highlighted_option.id == "back"
 
     asyncio.run(exercise())
 
@@ -1039,12 +1046,56 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
                 await app.write_task
             await pilot.pause()
             assert len(calls) == 2 and app.screen.publication
-            assert "Saved" in str(app.screen.results.get_option_at_index(1).prompt)
+            assert [(d.title, d.status) for d in app.screen.entries] == [
+                (titles[1], "Failed"),
+                (titles[0], "Published"),
+            ]
             await pilot.press("escape")
             assert app.screen is screen and screen.results.has_focus
             assert [d.title for d in screen.chosen] == [titles[1]]
             assert screen.entries == list(screen.chosen)
             await pilot.press("enter")
             assert len(calls) == 2
+
+    asyncio.run(exercise())
+
+
+def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(tmp_path):
+    from PyPoE.wiki.poe2.publishing.release.review import Decision
+
+    def row(title):
+        return Decision(title, "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
+
+    report = Review(tmp_path)
+    selected = [row("Area:MapSwarm"), row("Area:MapMezzanine")]
+    report.changes = [*selected, row("Unrelated")]
+    report.verified = {("areas", selected[0].title), ("areas", "Unrelated")}
+    result = report.publication_results(selected)
+    assert [(r.title, r.status) for r in result] == [
+        (selected[1].title, "Unverified"),
+        (selected[0].title, "Published"),
+    ]
+    assert "before retrying" in result[0].detail()
+    assert not any(row.selectable for row in result)
+
+
+def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+
+    app, _ = editor
+    report = Review(
+        tmp_path,
+        report={"mode": "preview", "completed": True, "counts": {"areas": {"current": 750}}},
+    )
+
+    async def exercise():
+        async with app.run_test(size=(48, 14)) as pilot:
+            screen = ReviewScreen(report, 0)
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert "All 750 articles are up to date" in str(screen.status.content)
+            assert not screen.results.display and screen.batch_actions.has_focus
+            await pilot.press("enter")
+            assert app.screen is not screen
 
     asyncio.run(exercise())

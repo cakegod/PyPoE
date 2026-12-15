@@ -94,12 +94,16 @@ class Pages(Screen[None]):
         self.panel.scroll_home(animate=False)
 
 
+def count_text(n: int, noun: str) -> str:
+    return f"{n:,} {noun}" + ("" if n == 1 else "s")
+
+
 class ReviewScreen(Screen[None]):
     app: Shell
     help_text = "Type to filter titles. Enter opens a diff. Space marks a change. Move down past the articles or use Tab to reach actions. More options includes warnings, reports, marking all matches and local saves. Publishing always requires confirmation."
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 2; }
+    ReviewScreen #batch { height: auto; max-height: 3; }
     ReviewScreen #info { max-height: 4; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     ReviewScreen.compact #info { max-height: 3; }
@@ -128,12 +132,15 @@ class ReviewScreen(Screen[None]):
         history: bool = False,
         saved_path: Path | None = None,
         marked: set[Decision] | None = None,
+        outcomes: list[Decision] | None = None,
     ):
         super().__init__()
         self.review = review
         self.exit_code = exit_code
         self.error = error
-        self.publication = review.report.get("mode") == "publish"
+        self.outcomes = outcomes
+        self.publication = outcomes is not None
+        self.uncertain: set[tuple[str, str]] = set()
         self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
         self.initial_mode = self.mode
         self.remaining = list(review.changes)
@@ -174,21 +181,33 @@ class ReviewScreen(Screen[None]):
         )
         header.context.update(f"{mode} · {report.get('build', '')}")
         yield header
-        if self.publication:
-            saved = sum(counts.get("saved", 0) for counts in report["counts"].values())
-            info = f"{saved:,} verified saves · " + (
-                "Check problems before retrying"
-                if self.exit_code or not self.review.completed or self.review.problems
-                else "Check the live pages"
-                if saved
-                else "No edits needed"
+        level = "info"
+        if self.outcomes is not None:
+            saved = sum(row.status == "Published" for row in self.outcomes)
+            count = len(self.outcomes)
+            level = "success" if saved == count else "warning" if saved else "error"
+            info = (
+                f"Published {count_text(saved, 'article')}"
+                if saved == count
+                else f"Published {saved:,} of {count_text(count, 'article')}"
             )
-        elif not self.review.completed:
-            info = "Incomplete · Check the problems below"
-        elif self.exit_code:
-            info = "Complete with errors · Check problems"
+            if any(row.status == "Unverified" for row in self.outcomes):
+                info += " · Check unverified edits before retrying"
+                level = "warning"
+        elif not self.review.completed or self.exit_code:
+            info, level = "Comparison incomplete · Check the errors", "error"
+        elif not self.remaining and not self.review.problems:
+            current = sum(c.get("current", 0) for c in report.get("counts", {}).values())
+            info = (
+                "1 article is up to date."
+                if current == 1
+                else f"All {current:,} articles are up to date."
+                if current
+                else "No changes needed."
+            )
+            level = "success"
         else:
-            info = "Comparison complete · No wiki edits"
+            info = ""
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif isinstance(index := report.get("item_index"), dict) and index:
@@ -200,19 +219,17 @@ class ReviewScreen(Screen[None]):
         self.status = StatusLine(
             info,
             id="status",
-            classes="error" if self.exit_code or not self.review.completed else "success",
+            classes=level,
         )
+        self.status.display = bool(info)
         yield self.status
         self.info = Static(plain_text(self.review.totals), id="info", markup=False)
         yield self.info
         issue = self.review.errors or (
             [self.error] if self.exit_code and not self.review.problems else []
         )
-        if self.publication and self.review.problems and not issue:
-            try:
-                issue = [self.review.problems[0].detail().split("\n", 1)[0]]
-            except (OSError, ValueError, KeyError, TypeError):
-                issue = [self.review.problems[0].title]
+        if self.outcomes and self.outcomes[0].status != "Published" and not issue:
+            issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
         self.results = Matches(id="results", markup=False)
@@ -238,7 +255,12 @@ class ReviewScreen(Screen[None]):
             self.return_to_articles = False
             (self.results if self.entries else self.batch_actions).focus()
 
-    def apply_publication(self, report: Review, batch: list[Decision]) -> None:
+    def apply_publication(
+        self, report: Review, batch: list[Decision], results: list[Decision]
+    ) -> None:
+        self.uncertain.update(
+            (row.topic, row.title) for row in results if row.status == "Unverified"
+        )
         # A partial run can contain both edited and failed pages in plan.jsonl.
         verified = {row for row in batch if (row.topic, row.title) in report.verified}
         self.chosen -= verified
@@ -246,8 +268,9 @@ class ReviewScreen(Screen[None]):
         self.return_to_articles = True
         self.filter()
         if verified:
+            self.status.display = True
             self.status.show(
-                f"{len(verified):,} verified saves · {len(self.remaining):,} changes left",
+                f"Published {count_text(len(verified), 'article')} · {len(self.remaining):,} left",
                 "success",
             )
 
@@ -339,7 +362,7 @@ class ReviewScreen(Screen[None]):
             self.redraw_selection()
 
     def action_mark_filtered(self) -> None:
-        if not self.selectable or not self.results.has_focus or self.app.write_task:
+        if not self.selectable or self.app.write_task:
             return
         rows = {e for e in self.entries if e.selectable}
         if rows <= self.chosen:
@@ -356,7 +379,11 @@ class ReviewScreen(Screen[None]):
     @property
     def can_publish(self) -> bool:
         return bool(
-            self.selectable and self.preview and self.preview.live and not self.app.session.offline
+            self.selectable
+            and self.preview
+            and self.preview.live
+            and not self.app.session.offline
+            and not any((d.topic, d.title) in self.uncertain for d in self.chosen)
         )
 
     @property
@@ -387,6 +414,7 @@ class ReviewScreen(Screen[None]):
     async def save_selection(self, *, resume: bool = False) -> None:
         from PyPoE.tui.publish import SavedReview
 
+        self.status.display = True
         try:
             chosen = frozenset(self.chosen)
             if resume:
@@ -435,15 +463,17 @@ class ReviewScreen(Screen[None]):
         self.results.focus()
 
     def display_status(self, entry: Decision) -> str:
-        if entry.selectable and (entry.topic, entry.title) in self.review.verified:
-            return "Saved"
         return entry.status.capitalize()
 
     def label(self, entry: Decision) -> str:
         return f"{self.display_status(entry):<10} {entry.title}"
 
     def filter(self) -> None:
-        if self.mode in {"issues", "missing"}:
+        if self.outcomes is not None:
+            self.entries = list(self.outcomes)
+        elif self.mode == "warnings":
+            self.entries = list(self.review.problems)
+        elif self.mode in {"issues", "missing"}:
             self.entries = [
                 p
                 for p in self.review.problems
@@ -472,7 +502,10 @@ class ReviewScreen(Screen[None]):
                 mark = ("[x] " if row in self.chosen else "[ ] ") if row.selectable else "[-] "
             glyph, color = {
                 "update": ("changed", "#86bdff"),
-                "create": ("new", "#7bd88f"),
+                "create": ("new", "#86bdff"),
+                "published": ("success", "#7bd88f"),
+                "unverified": ("warning", "#f2c866"),
+                "blocked": ("warning", "#f2c866"),
                 "missing": ("warning", "#f2c866"),
                 "conflict": ("warning", "#f2c866"),
                 "review": ("warning", "#f2c866"),
@@ -489,44 +522,49 @@ class ReviewScreen(Screen[None]):
             )
         self.results.set_options(options)
         self.results.highlighted = 0 if visible else None
-        self.info.update(
-            plain_text(
-                self.review.totals
-                if self.publication
-                else f"{len(self.remaining):,} changes · {len(self.review.problems):,} issues · {len(self.chosen):,} marked"
-            )
-        )
-        title = {
-            "issues": "Needs attention",
-            "missing": "Missing pages",
-            "all": "Problems first",
-            "changes": "Differences",
-        }[self.mode]
-        if self.mode == "all" and self.publication:
-            title = "Problems and planned changes" if self.review.problems else "Batch changes"
-        heading = f"{title} · {len(self.entries):,}"
-        if self.selectable:
-            heading += f" · {len(self.chosen):,} marked"
-        if len(visible) < len(self.entries):
-            heading += f" · {start + 1}-{start + len(visible)}"
-        self.results.border_title = heading
-        if not visible:
-            self.results.border_subtitle = (
-                "No matches · Esc Clear" if self.search.value else "No entries"
-            )
-        else:
-            self.results.border_subtitle = ""
-        actions = []
+        hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
+        summary = []
+        if self.search.value:
+            summary.append(count_text(len(self.entries), "result"))
+        elif not self.publication and self.remaining:
+            summary.append(count_text(len(self.remaining), "change"))
         if self.chosen:
-            if self.can_publish:
-                actions.append(Option(f"Publish {len(self.chosen):,} marked…", id="publish"))
-            elif self.can_resume:
-                actions.append(
-                    Option(f"Resume review · Recheck {len(self.chosen):,} live…", id="resume")
-                )
-            else:
-                actions.append(Option("Save marks locally", id="save"))
-        actions.append(Option("More options…", id="more"))
+            summary.append(f"{len(self.chosen):,} marked")
+        if hidden:
+            summary.append(f"{hidden:,} hidden")
+        self.info.update(" · ".join(summary))
+        self.info.display = bool(summary)
+        self.info.set_class(bool(hidden), "warning")
+        title = {
+            "issues": "Warnings",
+            "missing": "Articles not found",
+            "all": "Articles",
+            "warnings": "Warnings",
+            "changes": "Changes",
+        }[self.mode]
+        if self.publication:
+            title = "Publication results"
+        if len(visible) < len(self.entries):
+            title += f" · {start + 1}-{start + len(visible)} of {len(self.entries)}"
+        self.results.border_title = title
+        self.results.display = bool(visible or self.search.value)
+        self.results.border_subtitle = "No matches · Esc clears filter" if not visible else ""
+        actions = []
+        if self.publication or (not self.remaining and not self.review.problems):
+            actions.append(Option("Back to review" if self.publication else "Done", id="back"))
+            actions.append(Option("View reports", id="files"))
+        else:
+            if self.chosen:
+                label = count_text(len(self.chosen), "article")
+                if self.can_publish:
+                    actions.append(Option(f"↑ Publish {label}…", id="publish"))
+                elif self.can_resume:
+                    actions.append(Option(f"Check {label} online…", id="resume"))
+                else:
+                    actions.append(Option("Save review", id="save"))
+            if self.mode == "changes" and self.review.problems:
+                actions.append(Option(f"! Warnings ({len(self.review.problems):,})", id="warnings"))
+            actions.append(Option("More options…", id="more"))
         self.batch_actions.display = True
         self.batch_actions.set_options(actions)
         self.batch_actions.highlighted = 0
@@ -561,12 +599,12 @@ class ReviewScreen(Screen[None]):
             verb = "Unmark" if all(row in self.chosen for row in matches) else "Mark"
             rows.append(("toggle", f"{verb} all {len(matches):,} matching changes", ""))
         if self.chosen and (self.can_publish or self.can_resume):
-            rows.append(("save", "Save marks locally", "selection"))
+            rows.append(("save", "Save review", "selection"))
         for key, label, count in [
             ("changes", "Suggested changes", len(self.remaining)),
             ("issues", "Needs attention", len(self.review.problems) - missing),
             ("missing", "Missing pages", missing),
-            ("all", "All decisions", len(self.remaining) + len(self.review.problems)),
+            ("all", "All articles", len(self.remaining) + len(self.review.problems)),
         ]:
             if count and key != self.mode:
                 rows.append((key, f"{label} ({count:,})", "warnings" if key == "issues" else ""))
@@ -595,7 +633,13 @@ class ReviewScreen(Screen[None]):
             return
         if event.option_list is self.batch_actions:
             if event.option is self.batch_actions.highlighted_option:
-                if event.option_id == "more":
+                if event.option_id == "back":
+                    self.action_back()
+                elif event.option_id == "files":
+                    self.action_files()
+                elif event.option_id == "warnings":
+                    self.switch("warnings")
+                elif event.option_id == "more":
                     self.more_options()
                 elif event.option_id == "resume":
                     self.resume_review()

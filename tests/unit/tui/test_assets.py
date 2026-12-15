@@ -83,6 +83,7 @@ def test_offline_preview_filter_and_mark_only_missing(editor, folder):
             await pilot.press("ctrl+a", "ctrl+u")
             assert review.marked == {"Key.png", "Orb.png"}
             assert "offline" in str(review.status.content)
+            assert all(action.id != "upload" for action in review.actions.options)
             await pilot.press("g", "e", "m", "down", "space")
             assert review.current["name"] == "Gem.png" and "Gem.png" not in review.marked
             await pilot.press("escape", "ctrl+a")
@@ -347,7 +348,7 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             actions = screen.actions
             await pilot.press("tab", "enter")
             assert actions.has_focus and screen.marked == {"Key.png"}
-            assert actions.highlighted_option.prompt.label == "Remove file"
+            assert actions.highlighted_option.prompt.label == "Unmark file"
             await pilot.press("down", "space")
             assert screen.marked == {"Key.png"}
             await pilot.press("enter")
@@ -385,7 +386,7 @@ def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder, sta
         async with app.run_test(size=(102, 30)) as pilot:
             screen = AssetReview(folder)
             await app.push_screen(screen)
-            assert "No upload needed" in str(screen.info.content)
+            assert "All files on wiki · No replacements" in str(screen.info.content)
             assert all(screen.file_label(r).startswith("On wiki") for r in screen.rows)
             if status == "pixel_match":
                 assert "Same pixels" in screen.description(screen.rows[0])
@@ -470,7 +471,7 @@ def test_mouse_can_include_and_remove_from_action_list(editor, folder):
             screen = AssetReview(folder)
             await app.push_screen(screen)
             await pilot.pause()
-            for label, marks in [("Include file", {"Key.png"}), ("Remove file", set())]:
+            for label, marks in [("Mark file", {"Key.png"}), ("Unmark file", set())]:
                 lines = screen._compositor.render_strips()
                 y, line = next(
                     (y, row.text)
@@ -637,5 +638,52 @@ def test_artwork_filter_navigation_matches_article_review(editor, folder):
             await pilot.press("enter")
             assert not screen.search.display and screen.matches.has_focus
             assert screen.current["name"] == "Orb.png"
+
+    asyncio.run(exercise())
+
+
+def test_verified_does_not_claim_an_upload_if_file_appeared_in_the_meantime(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+    api.snapshots.return_value = {}
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            api.file_states.return_value = {"Key.png": screen.current["sha1"]}
+            await pilot.press("space", "tab", "end", "enter")
+            assert app.screen.label == "Upload 1 file"
+            await pilot.press("down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert screen.file_label(screen.current) == "Verified"
+            assert "Verified 1 file on" in str(screen.status.content)
+            api.upload_png.assert_not_called()
+            api.enable_edits.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_source_notes_can_be_read_even_without_any_file_rows(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.review import Pages
+
+    app, _ = editor
+    path = folder / "plan.json"
+    data = json.loads(path.read_text())
+    data.update(files=[], issues=[["Example", "No source for this page"]])
+    path.write_text(json.dumps(data))
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            screen = AssetReview(folder)
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert screen.actions.has_focus and screen.actions.highlighted_option.id == "notes"
+            await pilot.press("enter")
+            assert isinstance(app.screen, Pages) and "Example: No source" in app.screen.data
 
     asyncio.run(exercise())

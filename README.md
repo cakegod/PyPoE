@@ -44,19 +44,20 @@ resource-first syntax and how to migrate scripts.
 
 To preview without saving a draft, run
 `uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
-Select **Uniques**, type `Widowhail` and press **Enter**. In the preview,
+Select **Browse → Uniques**, type `Widowhail` and press **Enter**. In the preview,
 press **Enter** for actions such as viewing wikitext or saving a local draft.
 **Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
 for local game data automatically. Choose **Game data** to switch builds,
-add a folder or review a download. On Sixel or Kitty graphics terminals PyPoE
-can show local gem cards with online artwork and fonts, or published wiki cards.
-Use `pypoe --offline tui` to keep browsing entirely local.
+add a folder or review a download. Browsing and filtering are local. On Sixel or Kitty graphics terminals,
+choose **Load online card…** and confirm to fetch artwork or a published card.
+Use `pypoe --offline tui` to disable live operations entirely.
 
-To check a patch, select a PoE 2 build, type `wiki` on Home, press **Enter**
-and choose a topic such as **Gems**. This compares against the selected wiki
-source and saves reports locally without editing the wiki. Choose **Comparison
-settings** first to change the defaults. **Offline wiki copies** downloads or
-imports pages. **Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
+To check a patch, select a PoE 2 build and choose **Wiki → Areas** (or type
+`areas` on Home). Confirm the live comparison, or select a saved source first
+under **Wiki → Offline copies**. Comparing saves a local report without editing
+pages. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
+Use **Settings → Wiki account** to sign in and **Settings → Wiki preferences**
+to change comparison defaults. Publishing requires a separate confirmation.
 Press **F1** for help.
 
 The [optional terminal browser](docs/guides/export.md#terminal-browser)

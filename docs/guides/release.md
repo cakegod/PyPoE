@@ -44,55 +44,45 @@ before changing articles.
 
 In the [terminal browser](export.md#terminal-browser), choose a local PoE 2
 build under **Game data**. Type `wiki` on Home and press **Enter**. Choose a
-[supported topic](export.md#export-a-whole-topic), such as **Areas**, to start
-a comparison immediately. Choose **Advanced** for Lua modules or game tables.
+[supported topic](export.md#export-a-whole-topic), such as **Areas**. For Lua modules
+or game tables choose **Advanced**. You can also type a topic on Home.
 
-- Check the source on the Wiki screen. **Live wiki** reads current English
-  pages over the internet. **Bot login** is optional for comparisons.
-  Choose **Offline wiki copies** to download pages or import a
-  [wiki audit file](#compare-against-a-saved-wiki). Copies contain page text
-  and revisions, not game data, and live in `wiki-copies/` under the launch
-  folder. Partial copies can make existing pages look missing. `--offline`
-  disables live reads and downloads.
-- To change defaults first, choose **Comparison settings** and the topic.
-  Select a source and options, then choose **Compare**. Each run saves its
-  reports under `releases/` unless you change **Reports**. No wiki edits
-  are made. **Details** shows full paths.
-- Successful comparisons open the changes directly. Type to filter titles;
-  **Enter** opens a difference. **←→** changes pages. Review the full diff,
-  not just the named fields. Check problems even if the comparison finished.
-  **More options** opens warnings and reports, including coverage and Lua drafts.
+- **Live wiki** asks before reading English pages from PoE2Wiki. Check the topic,
+  build and account, then choose **Compare**. Reading can be anonymous. No pages
+  are edited. Reports go under `releases/` by default.
+- **Wiki → Offline copies** selects a saved source, downloads pages after
+  confirmation, or imports a [wiki audit file](#compare-against-a-saved-wiki).
+  Copies contain page text and revisions, not game data, and live in `wiki-copies/`
+  under the launch folder. Partial copies can make existing pages look missing.
+  Select **Use live wiki** here to switch back. `--offline` disables live operations.
+- **Settings → Wiki preferences** changes topic options such as **Include new
+  pages** and the report location. **Apply for session** makes no requests.
+- Open differences with **Enter**, filter by typing and use **←→** to change
+  pages. Check **Warnings** even when a comparison finished. **More options →
+  Reports** opens local files including coverage and Lua drafts.
 
 ### Select and publish from the TUI
 
-Gems, base items, modifiers, passives, areas and ascendancies share these
-controls. **Include new pages** proposes creations. **Scope** can limit the
-comparison to a saved review for the same topic and build.
+1. Sign in under **Settings → Wiki account** with edit rights (and creation
+   rights for new pages). From a live review, **More options → Go to Settings**
+   preserves the selection. Environment credentials never replace your active
+   account automatically.
+2. Press **Space** on each proposed change. **More options → Mark all** marks
+   matching articles across pages. Filtering keeps previously marked articles;
+   the summary counts hidden marks. Warnings cannot be marked.
+3. Press **Tab** or move past the last article. Choose **Publish**. Check **all**
+   titles, the build and account. **Cancel** is selected. Use **↓** then **Enter**
+   to confirm public edits, or **Esc** to return without saving a selection.
+4. Check the result for each title. The CLI regenerates edits and checks selected
+   revisions before writing. Areas, modifiers, passives and ascendancies look up
+   only reviewed titles. Items and gems also check for duplicates and renames.
+   **Esc** returns to the review with verified edits removed. An unverified edit
+   may have reached the wiki. Inspect the live page before trying again.
 
-1. Press **Space** on each change to mark it. **More options → Mark all**
-   selects matching articles across all filtered pages. Filtering does not
-   unmark previously selected articles. Problems cannot be marked.
-2. Move **↓** past the last article or press **Tab** to reach the actions.
-   Choose **Publish marked** with **Enter**. Check the titles, edit count,
-   build and account. No separate save or edit limit is needed.
-3. **Cancel** is selected by default. Choose **Publish live edits** with
-   **↓** and **Enter**, or press **Esc** to return without saving a selection.
-   If prompted, choose **Bot login** and sign in with edit rights (and page
-   creation rights for new pages). A complete `PYPOE_BOT_USER` and
-   `PYPOE_BOT_PASSWORD` pair takes precedence over the session login.
-4. Check the verified saves and any errors. The CLI regenerates the proposed
-   edits and checks selected revisions before writing. Areas, modifiers,
-   passives and ascendancies look up only the reviewed titles. Items and gems
-   still require broader identity checks to detect duplicates and renames.
-
-After publication, **Esc** returns to the review. Verified saves are removed
-from the pending changes; unverified changes stay marked. Check the live pages
-and any errors before retrying.
-
-**Save marks locally** is optional. **Review history** on Home restores saved
-marks. Offline and reopened reviews cannot be published directly. With network
-access, choose **Resume review** to recheck selected changes live. Review the
-new comparison before publishing.
+**Save review** is optional. **Wiki → Review history** restores saved marks
+locally. Offline and reopened reviews cannot be published directly. Choose
+**Check … online** and confirm to recheck selected changes. Review the new
+comparison before publishing.
 
 For the same live comparison from the command line, run
 
@@ -100,7 +90,7 @@ For the same live comparison from the command line, run
 pypoe release preview --live --patch BUILD --topic gem --state-dir releases
 ```
 
-For live gem and base item comparisons, cycle **Discovery** with Enter or pass
+For live gem and base item comparisons, cycle **Article matching** with Enter or pass
 `--discovery smart|quick|exhaustive` to `release preview --live --topic gem`
 (or `--topic item`):
 
@@ -230,28 +220,29 @@ again before resuming.
 
 ### Optional higher read limits
 
-Anonymous reads are the default. In **Wiki tools**, open **Bot login**:
+Anonymous reads are the default. Open **Settings → Wiki account**:
 
 1. Choose **Create Bot Password in browser** to open [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
    For comparisons only, use basic and high-volume API access if available.
    Grant edit rights only if you intend to publish with this login.
 2. Enter `Account@Preview` and the generated Bot Password, not your account
    password. Press **Enter** for this session only, or toggle **Remember login
-   in OS keyring** with **Space**, then choose **Sign in**.
+   in OS keyring** with **Space**, then choose **Sign in**. Check the account and confirm before connecting.
 3. Next time, choose **Sign in** for the saved account. **Sign out** switches
    to anonymous reads without deleting it. Choose **Manage saved login** and
    confirm deletion to remove it.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
-`--login-reader` to `release preview --live`. The TUI also accepts these
-settings: leave the masked field blank to verify the configured account.
+`--login-reader` to `release preview --live`. In the TUI, explicitly choose the environment
+account in the sign-in form and confirm. The verified identity is used for both
+comparisons and publication.
 
 PyPoE checks the session's `apihighlimits` right, not your account name or group.
 If granted, batches can contain up to 500 page IDs instead of 50 and index
 requests up to 5,000 instead of 500 entries. URL length, response size and wiki
 limits can reduce these numbers. Request pacing is unchanged. Check
-`read_batch_limit` in `report.json` to see which limit applied. Reader login
-does not request an edit token or use the publishing credentials.
+`read_batch_limit` in `report.json` to see which limit applied. Signing in to compare
+does not request an edit token or authorize publication.
 
 ### Start with a trusted XML dump
 

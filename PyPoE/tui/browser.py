@@ -5,9 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
-import re
 import shlex
-import unicodedata
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -20,7 +18,7 @@ from textual.visual import Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
-from PyPoE.support.names import is_local_label
+from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import Readout, _literal, _names, plain_text
 from PyPoE.tui.choices import ActionMenu
@@ -46,20 +44,12 @@ def _label(kind: str, label: str, width: int, _icons: str):
     return Content.assemble(row.badge, " ", row.text).truncate(max(1, width), ellipsis=True)
 
 
-def _fold(value: str) -> str:
-    return "".join(
-        c for c in unicodedata.normalize("NFD", value.casefold()) if not unicodedata.combining(c)
-    )
-
-
 class SearchOption(Option):
     """Reuse the search index and option across queries. Style only visible rows."""
 
     def __init__(self, entry: tuple[str, str], mixed: bool):
         self.entry = entry
         kind, name = entry
-        self.folded = _fold(name)
-        self.compact = re.sub(r"[\W_]", "", self.folded)
         label = plain_text(name.replace("\\", "\\\\"))
         super().__init__(SearchRow(kind, f"{RESOURCES[kind]} · {label}" if mixed else label))
 
@@ -213,7 +203,6 @@ class Browser(Screen[None]):
         self.count_label = ""
         self.generation = 0
         self.rows: dict[tuple[str, str], SearchOption] = {}
-        self.aliases: list[tuple[str, str]] = []
 
     def compose(self) -> ComposeResult:
         header = HeaderLine(RESOURCES.get(self.kind, "All resources"), self.kind)
@@ -255,7 +244,6 @@ class Browser(Screen[None]):
                 self.app.gems.invalidate()
         self.generation += 1
         self.rows.clear()
-        self.aliases.clear()
         self.loaded = False
         self.submitted = False
         self.reset_preview()
@@ -334,10 +322,6 @@ class Browser(Screen[None]):
                             return
                         self.app.session.aliases = parser.aliases
                     cache[key] = names
-                if kind == "unique":
-                    self.aliases = [
-                        (_fold(alias), target) for alias, target in self.app.session.aliases.items()
-                    ]
                 entries = [(kind, n) for n in cache[key]]
             except (ValueError, RuntimeError, OSError) as exc:
                 if generation != self.generation:
@@ -375,30 +359,34 @@ class Browser(Screen[None]):
                 self.before_search = self.matches.highlighted or 0
             self.filter_names(0 if event.value else self.before_search)
 
-    def _matching_names(self, raw: str, needle: str) -> list[tuple[str, str]]:
-        if not needle:
+    def _matching_names(self, raw: str) -> list[tuple[str, str]]:
+        if not raw.strip():
             return self.entries.copy()
         if raw.startswith("Metadata/") and self.kind in ("gem", "item"):
             return [(self.kind, raw)]
-        found = [e for e in self.entries if needle in self.rows[e].folded]
-        targets = {target for alias, target in self.aliases if needle in alias}
-        if targets:
-            seen = set(found)
-            for entry in self.entries:
-                if entry[0] == "unique" and entry[1] in targets and entry not in seen:
+        groups: dict[str, list[str]] = {}
+        for kind, name in self.entries:
+            groups.setdefault(kind, []).append(name)
+        ranks = {
+            kind: search_ranks(
+                names,
+                raw,
+                table=kind == "table",
+                aliases=self.app.session.aliases if kind == "unique" else None,
+            )
+            for kind, names in groups.items()
+        }
+        # Preserve the identity of equal game rows. A renamed unique is
+        # only one result however many of its aliases matched.
+        found = []
+        seen = set()
+        for entry in self.entries:
+            kind, name = entry
+            if name in ranks[kind] and entry not in seen:
+                found.append(entry)
+                if kind == "unique":
                     seen.add(entry)
-                    found.append(entry)
-        if found:
-
-            def rank(entry):
-                name = self.rows[entry].folded
-                return name != needle and not (
-                    entry[0] == "table" and name.removesuffix(".dat") == needle
-                )
-
-            found.sort(key=rank)
-        elif compact := re.sub(r"[\W_]", "", needle):
-            found = [e for e in self.entries if compact in self.rows[e].compact]
+        found.sort(key=lambda entry: ranks[entry[0]][entry[1]])
         return found
 
     def option_for(self, entry: tuple[str, str]) -> SearchOption:
@@ -409,8 +397,7 @@ class Browser(Screen[None]):
 
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.last_query = self.search.value
-        needle = _fold(raw).strip()
-        matches = self._matching_names(raw, needle)
+        matches = self._matching_names(raw)
         if matches != self.filtered:
             self.filtered = matches
             if matches:
@@ -435,7 +422,7 @@ class Browser(Screen[None]):
         if count:
             index = min(index, count - 1)
             self.matches.highlighted = index
-            if (needle and self.loaded) or keep:
+            if (raw.strip() and self.loaded) or keep:
                 if self.current != self.filtered[index]:
                     self.select_preview()
                 elif previous != status:

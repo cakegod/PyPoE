@@ -152,7 +152,9 @@ class ReaderLogin:
         try:
             with self._lock:
                 if self.closed or not self.api or not self.api.reader_name:
-                    raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
+                    raise ValueError(
+                        "Wiki session ended. Sign in again in Settings → Wiki account."
+                    )
                 try:
                     yield self.api
                 except WikiRefusal as exc:

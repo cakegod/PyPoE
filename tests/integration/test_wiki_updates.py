@@ -23,21 +23,22 @@ from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
 
 pytestmark = pytest.mark.slow
-PATCH = PatchVersion("1.0.0.2.8")
+PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058}
 
 
 @pytest.fixture(scope="module")
 def client(poe_path, game_build):
     root = Path(poe_path)
-    if game_build != PATCH.value or download_needed(root):
-        pytest.skip("Requires the scoped English PoE 2 1.0.0.2.8 cache.")
-    return DataContext(poe_path, Language("English"), PATCH), pinned_index_sha256(root, PATCH)
+    if game_build not in PINNED_ROWS or download_needed(root):
+        pytest.skip(f"Requires a scoped English PoE 2 cache: {list(PINNED_ROWS)}")
+    patch = PatchVersion(game_build)
+    return DataContext(poe_path, Language("English"), patch), pinned_index_sha256(root, patch)
 
 
 @pytest.mark.filterwarnings("ignore::PyPoE.wiki.poe2.skills.UntranslatedSkillStatWarning")
 @pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
 @pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
-def test_pinned_gem_release(client, tmp_path):
+def test_pinned_gem_release(client, tmp_path, game_build):
     context, digest = client
     inventory = build_inventory(context, {"gems"}, tmp_path, digest)
     assert not inventory.failures
@@ -99,7 +100,7 @@ def test_pinned_gem_release(client, tmp_path):
             Snapshot(support.title, 2, 201, support.text, "now"),
         ]
     )
-    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+    with ReleaseLog(tmp_path, game_build, False) as log:
         changes = compare_wiki(wiki, log, [arrow, support, *ambiguous], {"gems"}, create=True)
         assert log.counts["gems"] == {"update": 1, "current": 1, "review": 3}
         [change] = changes["gems"]
@@ -109,7 +110,7 @@ def test_pinned_gem_release(client, tmp_path):
     assert all("Multiple client records" in line for line in problems)
 
 
-def test_pinned_item_release(client, tmp_path):
+def test_pinned_item_release(client, tmp_path, game_build):
     context, digest = client
     inventory = build_inventory(context, {"items"}, tmp_path, digest)
     assert not inventory.failures
@@ -173,7 +174,7 @@ def test_pinned_item_release(client, tmp_path):
             Snapshot("Another orb", 4, 24, orb.text, "now"),
         ]
     )
-    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+    with ReleaseLog(tmp_path, game_build, False) as log:
         changes = compare_wiki(wiki, log, [bow, orb, *rings], {"items"}, create=True)
         assert log.counts["items"] == {"update": 1, "current": 1, "review": 3}
         [change] = changes["items"]
@@ -183,7 +184,7 @@ def test_pinned_item_release(client, tmp_path):
     assert "Ambiguous wiki identity" in problems
 
 
-def check_pages(tmp_path, changed, current, other, namespace, old, expected):
+def check_pages(game_build, tmp_path, changed, current, other, namespace, old, expected):
     """Only one page is eligible. A different game record occupies the third title."""
     wiki = SnapshotWiki(
         [
@@ -193,7 +194,7 @@ def check_pages(tmp_path, changed, current, other, namespace, old, expected):
         ]
     )
     topic = changed.topic
-    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+    with ReleaseLog(tmp_path, game_build, False) as log:
         changes = compare_wiki(wiki, log, [changed, current, other], {topic}, create=True)
         assert log.counts[topic] == {"update": 1, "current": 1, "review": 1}
         [change] = changes[topic]
@@ -235,6 +236,7 @@ def test_pinned_mod_release(client, tmp_path):
     expected = strength.text.replace("}}", "|tier_text = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("+(5-8)", "+(5-7)")
     check_pages(
+        context.patch.value,
         tmp_path,
         strength,
         mods["ExpeditionMonsterModRuneFire"],
@@ -288,7 +290,9 @@ def test_pinned_passive_release(client, tmp_path):
 
     expected = divine.text.replace("}}", "|icon_note = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("8% chance", "5% chance")
-    check_pages(tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected)
+    check_pages(
+        context.patch.value, tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected
+    )
 
 
 def test_pinned_area_release(client, tmp_path):
@@ -319,7 +323,9 @@ def test_pinned_area_release(client, tmp_path):
 
     expected = vale.text.replace("}}", "|screenshot = Vale.jpg\n}}") + "\nHistory."
     old = expected.replace("= 5\n", "= 4\n")
-    check_pages(tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected)
+    check_pages(
+        context.patch.value, tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected
+    )
 
 
 def test_pinned_ascendancy_release(client, tmp_path):
@@ -343,7 +349,9 @@ def test_pinned_ascendancy_release(client, tmp_path):
     assert "too long.<br>You are vengeance incarnate.''" in shaman.text
     expected = "Introduction.\n" + deadeye.text + "\n== Strategy ==\nEditor's notes."
     old = expected.replace("name = Deadeye", "name = Ranger1")
-    check_pages(tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected)
+    check_pages(
+        context.patch.value, tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected
+    )
 
 
 @pytest.fixture(scope="module")
@@ -361,7 +369,7 @@ def modules(client, tmp_path_factory):
     return {p.title: p for p in inventory.pages["modules"]}
 
 
-def test_pinned_module_release(modules, tmp_path):
+def test_pinned_module_release(modules, tmp_path, game_build):
     assert len(modules) == 13
     packs = modules["Module:Monster_packs/data"]
     assert "min_count = 2," in packs.text and "ExpeditionSubArea_Kalguur_Act3" in packs.text
@@ -375,7 +383,7 @@ def test_pinned_module_release(modules, tmp_path):
             Snapshot(icons.title, 3, 23, icons.text, "now", 828, "wikitext"),
         ]
     )
-    with ReleaseLog(tmp_path, PATCH.value, False) as log:
+    with ReleaseLog(tmp_path, game_build, False) as log:
         compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True)
         assert log.counts["modules"] == {"review": 2, "current": 1}
     assert not (log.directory / "plan.jsonl").read_bytes()
@@ -386,14 +394,16 @@ def test_pinned_module_release(modules, tmp_path):
     assert "direct Scribunto" in blocked["reason"]
 
 
-def test_pinned_module_cli_matches_inventory(modules, exporter_cli, tmp_path, poe_path, lua):
+def test_pinned_module_cli_matches_inventory(
+    modules, exporter_cli, tmp_path, poe_path, lua, game_build
+):
     drafts = []
     for name in module_names(2):
         request = bulk_export(
             "module",
             game=2,
             data_dir=poe_path,
-            patch=PATCH.value,
+            patch=game_build,
             language="English",
             format="lua",
             module=name,
@@ -417,7 +427,7 @@ def catalog(client, tmp_path_factory):
     return directory, build_inventory(context, {"data"}, directory, digest)
 
 
-def test_pinned_table_inventory(catalog):
+def test_pinned_table_inventory(catalog, game_build):
     directory, inventory = catalog
     data = inventory.catalog
     report = json.loads((directory / "tables.json").read_bytes())
@@ -432,7 +442,10 @@ def test_pinned_table_inventory(catalog):
     assert report["HeistDoors"]["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
     assert report["Incursion2RoomPerLevel"]["unindexed"] == {"": [0, 69, 70]}
     assert read_manifest((directory / "catalog.lua").read_text()) == data.tables
-    assert len(data.shards) == 1836 and sum(t.count for t in data.tables.values()) == 544001
+    assert (
+        len(data.shards) == 1836
+        and sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build]
+    )
     for digest, path in data.shards.items():
         payload = path.read_bytes()
         assert len(payload) <= PAGE_BYTES and sha256(payload).hexdigest() == digest
@@ -449,7 +462,7 @@ def test_pinned_table_reader(catalog, lua):
 
 
 def test_pinned_table_preview_keeps_partial_reports_and_proposes_no_rewrites(
-    catalog, exporter_cli, tmp_path, poe_path
+    catalog, exporter_cli, tmp_path, poe_path, game_build
 ):
     directory, inventory = catalog
     data = inventory.catalog
@@ -461,7 +474,7 @@ def test_pinned_table_preview_keeps_partial_reports_and_proposes_no_rewrites(
             page = Snapshot(title, i, i, path.read_text(encoding="utf-8"), "now", 828, "Scribunto")
             print(json.dumps(asdict(page)), file=file)
     request = release_preview(
-        "data", patch=PATCH.value, data_dir=poe_path, state_dir=tmp_path, snapshot=snapshot
+        "data", patch=game_build, data_dir=poe_path, state_dir=tmp_path, snapshot=snapshot
     )
     result = exporter_cli(*request.argv)
     assert result.returncode == 1

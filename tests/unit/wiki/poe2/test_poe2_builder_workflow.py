@@ -623,20 +623,41 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
     assert dest.read_text(encoding="utf-8") == "unchanged"
 
 
-def test_belt_adds_charm_slots_once_without_mutating_the_client_row(item_context):
+@pytest.mark.parametrize("explicit", [True, False])
+def test_belt_charm_slots_require_a_link_from_the_base_item(item_context, explicit):
     belt = item_row("Fixture Belt", "Belt", "Belt")
     belt["Implicit_Mods"] = [{"Id": "LocalBeltImplicitResistance"}]
-    item_data = item_context(belt)
-    item_data.rr.add("Mods.dat64", {"Id": "BeltImplicitCharmSlots3"})
-    source, args = release_jobs()[0].open(item_data)
+    if explicit:
+        belt["Implicit_Mods"].append({"Id": "BeltImplicitCharmSlots1"})
+    context = item_context(belt)
+    context.rr.add("Mods.dat64", {"Id": "BeltImplicitCharmSlots3"})
+    [page] = _item_projections(context)
+    fields = article_fields(page.text)
+    assert fields["implicit1"] == "LocalBeltImplicitResistance"
+    if explicit:
+        assert not page.hold and fields["implicit2"] == "BeltImplicitCharmSlots1"
+    else:
+        assert "charm-slot" in page.hold and "implicit2" not in fields
 
-    for _ in range(2):
-        [page] = source.export(args, [belt])
-        fields = article_fields(page.render())
-        assert fields["implicit1"] == "BeltImplicitCharmSlots3"
-        assert fields["implicit2"] == "LocalBeltImplicitResistance"
-        assert "implicit3" not in fields
-    assert belt["Implicit_Mods"] == [{"Id": "LocalBeltImplicitResistance"}]
+
+def test_manual_level_exception_requires_review(item_context):
+    item = item_row("Stellar Amulet", "Amulet", "Amulet", drop_level=25)
+    item["Id"] = "Metadata/Items/Amulets/FourAmulet8"
+    [page] = _item_projections(item_context(item))
+    assert article_fields(page.text)["drop_level"] == "25"
+    assert "manual value 22" in page.hold and "Required level 24" in page.hold
+
+
+@pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
+def test_atlas_items_use_currency_rows(item_context, cls):
+    context = item_context(item_row("Fragment", "Fragment", cls))
+    context.rr.add(
+        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000}
+    )
+    [page] = _item_projections(context)
+    fields = article_fields(page.text)
+    assert not page.hold
+    assert fields["stack_size"] == "5" and fields["stack_size_currency_tab"] == "5000"
 
 
 @pytest.mark.parametrize("broken", ["missing", "malformed", "nested"])

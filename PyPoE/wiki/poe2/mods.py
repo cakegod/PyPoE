@@ -2,6 +2,7 @@
 
 import re
 
+from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import DatValue, Table
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
@@ -109,6 +110,16 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             if "<Monster Mod>" in text:
                 self.page_issues.append("Client description has an unresolved monster modifier")
             columns = mod.keys()
+            # Null stat links and empty translations are both legal client data,
+            # but neither proves that a blank wiki effect is correct.
+            for i in MOD_STATS_RANGE:
+                key = f"Stat{i}"
+                if key in columns and mod[key] is None and (mod[key + "Min"] or mod[key + "Max"]):
+                    self.page_issues.append(f"{key} has a nonzero range but no stat ID")
+            if not text.strip() and (
+                stats or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
+            ):
+                self.page_issues.append("No modifier description for the client effect")
             if "BuffTemplate2" in columns and mod["BuffTemplate2"]:
                 self.page_issues.append(
                     "The modifier has a second buff that this template cannot show"

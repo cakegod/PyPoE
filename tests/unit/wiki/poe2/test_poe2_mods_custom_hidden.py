@@ -112,6 +112,19 @@ def test_bad_stat_link_leaves_the_other_modifiers_reviewable(modifier_client, tm
     assert not first.hold and "untranslated" in last.hold
 
 
+def test_missing_effect_and_orphan_amounts_require_review(modifier_client, tmp_path):
+    context = modifier_client(
+        {"Stat1": None},
+        {"Stat1Min": 0, "Stat1Max": 0},
+        {},
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    orphan, blank, complete = inventory.pages["mods"]
+    assert "nonzero range but no stat ID" in orphan.hold
+    assert "No modifier description" in blank.hold
+    assert not complete.hold
+
+
 def test_map_descriptions_follow_the_domain_and_spawn_tags(modifier_client, tmp_path):
     mapped = {"Stat1": {"Id": "map_gain"}}
     tagged = {"SpawnWeight_Tags": [{"Id": "map"}], "SpawnWeight_Values": [1]}

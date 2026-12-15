@@ -2,6 +2,7 @@
 
 from collections import deque
 
+from rich.cells import cell_len
 from rich.segment import Segment
 from rich.style import Style
 from textual import events
@@ -105,6 +106,33 @@ class Matches(OptionList):
     def action_cursor_down(self) -> None:
         self._step(1)
 
+    hints: RowActions | None = None
+
+    def on_mount(self) -> None:
+        if self.has_class("inline-actions") and self.app.minimum_size == MINIMUM:
+            self.hints = self.screen.query_one(RowActions)
+
+    def with_hint(self, line: Strip, base: Style) -> Strip:
+        if not self.has_focus or self.hints is None or not self.hints.content or self.disabled:
+            return line
+        # The option padding reserves this column before wrapping, so even
+        # long or double-width titles keep every cell and their mouse target.
+        text = str(self.hints.content)
+        if cell_len(text) > 30:
+            text = "Enter"
+        start = line.cell_length - cell_len(text) - 2
+        if start < 1:
+            return line
+        accent = base + Style(color=self.app.current_theme.accent, bold=True)
+        label = base + Style(bold=False)
+        segments = []
+        for group in text.split("  "):
+            if segments:
+                segments.append(Segment("  ", label))
+            key, space, verb = group.partition(" ")
+            segments.extend([Segment(key, accent), Segment(space + verb, label)])
+        return Strip.join([line.crop(0, start), Strip(segments), line.crop(line.cell_length - 2)])
+
     def render_line(self, y: int) -> Strip:
         line = super().render_line(y)
         # Textual maps wrapped option lines to (index, offset). Replace just
@@ -125,7 +153,8 @@ class Matches(OptionList):
                     else self.app.current_theme.secondary,
                     bold=False,
                 )
-                return Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
+                line = Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
+                return self.with_hint(line, first.style or Style())
         return line
 
     def on_resize(self) -> None:
@@ -252,6 +281,7 @@ class TerminalApp(App[None]):
 
 
 class Confirmation(Matches):
+    DEFAULT_CLASSES = "inline-actions"
     DEFAULT_CSS = "Confirmation, Confirmation:focus { height: 2; border: none; padding: 0; }"
     ROW = "Enter Choose"
     HINT = "↑↓ Move  Esc Cancel  PgUp/PgDn Details"

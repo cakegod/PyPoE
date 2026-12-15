@@ -311,9 +311,9 @@ class ReviewScreen(Screen[None]):
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
             yield Static(plain_text(issue[0]), id="warning", markup=False)
-        self.results = Matches(id="results", markup=False)
+        self.results = Matches(id="results", classes="inline-actions", markup=False)
         yield self.results
-        self.batch_actions = Matches(id="batch", markup=False)
+        self.batch_actions = Matches(id="batch", classes="inline-actions", markup=False)
         self.batch_actions.display = False
         yield self.batch_actions
         self.search = Input(

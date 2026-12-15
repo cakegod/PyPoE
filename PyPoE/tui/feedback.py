@@ -11,7 +11,7 @@ from time import monotonic
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
-from textual.widgets import Static
+from textual.widgets import OptionList, Static
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.chrome import NavigationLabel
@@ -38,7 +38,7 @@ def _action(key: str, label: str, accent: str) -> Content:
 
 
 class KeyBar(Static):
-    """Keep whole key/action pairs in their fixed order."""
+    """Keep whole key/action pairs, prioritizing escape and quit on overflow."""
 
     DEFAULT_CSS = """
     KeyBar { height: 2; max-height: 2; background: $panel; color: $foreground; }
@@ -51,10 +51,12 @@ class KeyBar(Static):
 
     def sync_height(self) -> None:
         width = self.content_size.width or self.app.size.width - 4
-        self.styles.height = 1 if width >= 76 else 2
+        self.styles.height = 2 if width < 76 or cell_len(str(self.content)) > width else 1
 
     def update(self, content) -> None:
         super().update(content, layout=False)
+        if self.is_mounted:
+            self.sync_height()
 
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
@@ -74,6 +76,9 @@ class KeyBar(Static):
         lines: list[list[Content]] = [[]]
         used = 0
         compact = width < 68
+        if cell_len(str(self.content)) > 2 * width - 12:
+            priority = {"Esc": 0, "Ctrl+Q": 1, "Enter": 2, "Tab": 3, "F1": 4}
+            groups.sort(key=lambda group: priority.get(group.partition(" ")[0], 5))
         for group in groups:
             key, _, label = group.partition(" ")
             if not key:
@@ -104,18 +109,38 @@ class KeyBar(Static):
 
 
 class RowActions(Static):
-    """One fixed line for actions on the highlighted row, above the footer."""
+    """Share the focused row hint with F1. Use a heading for split panes and inputs."""
 
     DEFAULT_CSS = """
     RowActions {
+        dock: top;
         height: 1; max-height: 1; background: $panel; color: $foreground;
         padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis;
     }
-    RowActions.too-small { display: none; }
+    RowActions.too-small, RowActions.inlined, RowActions.empty { display: none; }
     """
 
     def on_mount(self) -> None:
         self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
+
+        self.watch(self.screen, "focused", self._place_hint)
+
+    def _place_hint(self) -> None:
+        target = self.screen.focused
+        inline = (
+            self.app.minimum_size == MINIMUM
+            and isinstance(target, OptionList)
+            and target.has_class("inline-actions")
+        )
+        self.set_class(inline, "inlined")
+        self.set_class(not self.content, "empty")
+        if inline:
+            target.refresh()
+
+    def update(self, content) -> None:
+        super().update(content)
+        if self.is_mounted:
+            self._place_hint()
 
     def render(self) -> Content:
         if self.has_class("too-small"):

@@ -327,14 +327,14 @@ class WikiTask(Screen[str | None]):
         self.title_text = ("Save " if self.export else "Compare ") + self.topic_label
         self.header = HeaderLine(self.title_text, topic_kind(self.topic))
         yield self.header
+        self.info = Static(id="info", markup=False)
+        yield self.info
         self.actions = Matches(id="actions", classes="inline-actions", markup=False)
         yield self.actions
-        self.info = Static(id="info", markup=False)
         self.custom_folder: Path | None = None
         self.output = self.new_folder() if self.export else session.reports
         self.status = StatusLine(markup=False, id="status")
         yield self.status
-        yield self.info
         self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
         self.keys = KeyBar(id="keys")
@@ -424,10 +424,7 @@ class WikiTask(Screen[str | None]):
                 rows.append(
                     field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
                 )
-            self.info.update(info)
-            message = ""
         else:
-            self.info.update("English · No wiki edits")
             if self.topic in {"gem", "item"}:
                 rows.append(
                     field(
@@ -457,9 +454,14 @@ class WikiTask(Screen[str | None]):
                         "Toggle",
                     )
                 )
-            message = "Live PoE2Wiki · Requires approval" if self.live else "Offline copy"
-            if not self.live and self.snapshot and self.has_copy():
-                message = f"{copy_label(self.snapshot)} · Partial copies may show missing pages."
+            info = "English · No wiki edits"
+            if self.live:
+                info = f"Source: Live PoE2Wiki · Requires approval · {info}"
+            elif self.snapshot and self.has_copy():
+                info = f"Source: Offline copy · {copy_label(self.snapshot)} · {info}\nPartial copies may show missing pages."
+            else:
+                info = f"Source: Offline copy required · {info}"
+        self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
             "./" + str(self.output.relative_to(cwd))
@@ -476,6 +478,7 @@ class WikiTask(Screen[str | None]):
             )
         )
         rows.append(field("details", "info", "Details", "Full paths", "Show details"))
+        message = ""
         action = "run"
         if not self.has_data():
             action = "data"
@@ -715,6 +718,7 @@ class WikiTask(Screen[str | None]):
                     or self.app.session.reader is not reader
                     or self.app.session.source != self.source
                 ):
+                    self.status.display = True
                     self.status.show(
                         "Account or game data changed. Start the comparison again.", "error"
                     )

@@ -96,11 +96,11 @@ class AssetReview(Screen):
     AssetReview #asset-actions { height: auto; }
     """
     help_text = (
-        "The picture is from the client. On wiki means no upload is needed. A different PNG encoding can have identical pixels. "
-        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Include file. "
+        "The picture is from the client. On wiki means the filename exists, not necessarily that the pictures match. ! flags different pixels or dimensions. "
+        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Mark file. "
         "Mark all skips shared name choices. For each Shared group, select one ( ) name. Selecting another moves the mark; selecting the same name clears it. "
         "Review upload lists the selected files before confirmation. "
-        "Uploads never edit articles or overwrite files. Enter shows details. Esc clears the filter or goes back."
+        "Uploads never edit articles or overwrite files. Type to filter. Enter shows details. Esc clears the filter or goes back."
     )
 
     def __init__(self, folder: Path):
@@ -169,12 +169,11 @@ class AssetReview(Screen):
         yield self.keys
 
     def on_mount(self):
-        self.header.context.update(f"PoE 2 · {self.plan['build']}")
+        mode = "Offline · No uploads · " if self.app.session.offline else ""
+        self.header.context.update(f"{mode}PoE 2 · {self.plan['build']}")
         self.filter()
-        if self.notes:
-            self.status.show(
-                f"{len(self.plan['issues'])} source notes · Enter for details", "warning"
-            )
+        if not self.rows and self.notes:
+            self.actions.focus()
 
     def state(self, row):
         return "verified" if row["name"] in self.verified else row["status"]
@@ -199,7 +198,7 @@ class AssetReview(Screen):
             group = self.choice(row)
             return f"Shared {group}" if group else "Missing"
         if state == "verified":
-            return "Uploaded"
+            return "Verified"
         if row.get("remote_sha1"):
             return "On wiki !" if state == "pixel_mismatch" else "On wiki"
         return {"unmapped": "No source", "unavailable": "No preview"}.get(state, state.title())
@@ -245,9 +244,7 @@ class AssetReview(Screen):
         self.matches.can_focus = bool(options)
         self.matches.set_options(options)
         self.matches.restore(target)
-        self.matches.border_title = (
-            f"{len(options):,} of {len(self.rows):,} files · {len(self.marked):,} marked"
-        )
+        self.matches.border_title = f"{len(options):,} of {count_text(len(self.rows), 'file')}"
         verb, names = self.bulk()
         self.bulk_label = ""
         if names:
@@ -266,12 +263,14 @@ class AssetReview(Screen):
                 else "No artwork found."
             )
         elif existing == len(self.rows):
-            summary = "All files already on wiki · No upload needed"
+            summary = "All files on wiki · No replacements"
         else:
             available = count_text(len(eligible), "distinct PNG")
             summary = f"{existing:,} on wiki · {available} available · {len(self.marked):,} marked"
             if has_choices:
                 summary += " · Choose one name per shared PNG"
+        if self.hidden:
+            summary += f" · {len(self.hidden):,} hidden"
         if mismatches:
             summary += f" · {mismatches:,} with different pixels (!)"
         self.info.update(summary)
@@ -281,18 +280,27 @@ class AssetReview(Screen):
         actions = []
         if self.can_include(self.current):
             remove = self.current["name"] in self.marked
-            label = "Remove file" if remove else "Include file"
-            if self.choice(self.current) and not remove:
-                label = "Switch to this name" if self.chosen_name(self.current) else "Use this name"
+            label = "Unmark file" if remove else "Mark file"
+            if self.choice(self.current):
+                label = (
+                    "Clear name"
+                    if remove
+                    else "Switch to this name"
+                    if self.chosen_name(self.current)
+                    else "Use this name"
+                )
             actions.append(Option(CommandLabel("toggle", label), id="include"))
         if self.bulk_label:
             actions.append(Option(CommandLabel("toggle", self.bulk_label), id="toggle"))
         if self.hidden:
             label = f"Show {count_text(len(self.hidden), 'hidden mark')}"
             actions.append(Option(CommandLabel("show", label), id="show"))
-        elif self.marked:
+        elif self.marked and not self.app.session.offline:
             label = f"Review upload ({len(self.marked):,})…"
             actions.append(Option(CommandLabel("live", label), id="upload"))
+        if self.notes:
+            label = f"Source notes ({len(self.plan['issues']):,})"
+            actions.append(Option(CommandLabel("warning", label), id="notes"))
         selected = self.actions.highlighted_option if self.actions.has_focus else None
         self.actions.display = bool(actions)
         self.actions.set_options(actions)
@@ -305,7 +313,11 @@ class AssetReview(Screen):
     def update_keys(self):
         if self.actions.has_focus:
             self.hint.update("Enter Choose")
-            move = "↑↓ Move  Shift+Tab Results" if self.current else "↑↓ Move  Shift+Tab Filter"
+            move = "↑↓ Move"
+            if self.current:
+                move += "  Shift+Tab Results"
+            elif self.search.display:
+                move += "  Shift+Tab Filter"
         elif self.search.has_focus:
             self.hint.update("Enter File details" if self.current else "")
             move = "↓ Results" if self.current else ""
@@ -315,7 +327,7 @@ class AssetReview(Screen):
             row = self.current
             hint = "Enter File details" if row else ""
             if self.can_include(row):
-                verb = "Remove" if row["name"] in self.marked else "Include"
+                verb = "Unmark" if row["name"] in self.marked else "Mark"
                 if self.choice(row):
                     verb = (
                         "Clear"
@@ -381,6 +393,12 @@ class AssetReview(Screen):
                     "conflict": "Conflicting client sources. Existing image kept.",
                 }.get(state, "Existing image kept. Pixels not compared.")
             )
+        elif state == "verified":
+            notes.append("Verified on wiki. The file matches the client PNG.")
+        elif state == "reserved":
+            notes.append("The wiki has not confirmed this filename is free. No upload allowed.")
+        elif state == "conflict":
+            notes.append("Multiple client sources for this filename. Resolve the mapping first.")
         elif self.choice(row):
             chosen = self.chosen_name(row)
             if chosen == row["name"]:
@@ -391,11 +409,12 @@ class AssetReview(Screen):
                 notes.append("Same PNG, multiple missing names. Choose one with Space.")
             notes.append("Other article links are not changed.")
         elif state == "missing" and not self.reusable(row):
-            notes.append(
-                "Marked for upload."
-                if row["name"] in self.marked
-                else "Missing from wiki. Include to upload this file."
-            )
+            if row["name"] in self.marked:
+                notes.append(
+                    "Marked for this review." if self.app.session.offline else "Marked for upload."
+                )
+            else:
+                notes.append("Missing from wiki. Space marks this file.")
         elif state == "unmapped":
             notes.append("Missing from wiki. No matching client source.")
         if len(row["owners"]) > 1:
@@ -480,12 +499,14 @@ class AssetReview(Screen):
                 self.toggle_current()
             elif event.option_id == "toggle":
                 self.action_mark_all()
+            elif event.option_id == "notes":
+                self.app.push_screen(Pages("Artwork source notes", self.notes))
             elif event.option_id in {"show", "upload"}:
                 self.action_upload()
         elif self.current:
             row = self.current
             details = self.description(row) + plain_text(
-                f"\n\nWiki SHA-1: {row.get('remote_sha1') or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}\n\n{self.notes}"
+                f"\n\nWiki SHA-1: {row.get('remote_sha1') or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
             )
             self.app.push_screen(Pages("Artwork details", details))
 
@@ -497,8 +518,8 @@ class AssetReview(Screen):
         if self.current and not self.app.write_task:
             if self.state(self.current) != "missing":
                 self.status.show(
-                    "Already on wiki. No upload needed."
-                    if self.current.get("remote_sha1")
+                    "Already on wiki. Existing files cannot be replaced."
+                    if self.current.get("remote_sha1") or self.state(self.current) == "verified"
                     else "Only missing client PNGs can be marked."
                 )
                 return
@@ -527,7 +548,7 @@ class AssetReview(Screen):
             else:
                 self.marked |= names
                 if any(self.choice(r) for r in self.filtered):
-                    self.status.show("Shared PNGs need one filename. Include those individually.")
+                    self.status.show("Shared PNGs need one filename. Choose those individually.")
             self.filter()
 
     def publisher(self):
@@ -549,7 +570,7 @@ class AssetReview(Screen):
                 row["name"] for row in self.rows if row["name"] in self.hidden
             )
             self.clear_filter()
-            self.status.show("Filter cleared. Review all marked files before uploading.")
+            self.status.show("Filter cleared. Showing the first hidden mark.")
             return
         names = sorted(self.marked)
         try:
@@ -567,10 +588,13 @@ class AssetReview(Screen):
         def confirmed(ok):
             if ok and usable(self.app.size) and not self.app.write_task:
                 self.matches.disabled = self.search.disabled = self.actions.disabled = True
+                self.hint.update("")
+                self.keys.update("Uploading · Wait for verification before quitting")
                 self.app.write_task = asyncio.create_task(self.upload(login, names))
 
         self.app.push_screen(
-            Confirm("Upload artwork?", message, f"Upload {len(names):,} files"), confirmed
+            Confirm("Upload artwork?", message, f"Upload {count_text(len(names), 'file')}"),
+            confirmed,
         )
 
     async def upload(self, login, names):
@@ -593,7 +617,9 @@ class AssetReview(Screen):
                 raise ValueError("Account or selection changed. Confirm again.")
             with self.status.activity("Checking revisions, uploading and verifying"):
                 await asyncio.to_thread(send)
-            self.status.show(f"Verified {len(verified):,} files on PoE2Wiki.", "success")
+            self.status.show(
+                f"Verified {count_text(len(verified), 'file')} on PoE2Wiki.", "success"
+            )
         except (
             OSError,
             ValueError,
@@ -615,7 +641,7 @@ class AssetReview(Screen):
             self.marked -= verified
             self.matches.disabled = self.search.disabled = self.actions.disabled = False
             self.filter()
-            self.matches.focus()
+            (self.matches if self.current else self.search).focus()
 
     def action_back(self):
         if self.app.write_task:

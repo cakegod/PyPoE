@@ -86,6 +86,23 @@ def _render(fs, art):
     return buf.getvalue(), image.size
 
 
+def _compare_png(api, url, remote, data):
+    # File digests also cover compression and metadata, not just the artwork.
+    if not url:
+        raise ValueError("Wiki image URL unavailable")
+    raw = api.image_bytes(url, remote)
+    with (
+        Image.open(BytesIO(raw), formats=["PNG"]) as wiki,
+        Image.open(BytesIO(data), formats=["PNG"]) as client,
+    ):
+        if wiki.is_animated or wiki.width * wiki.height > 8_388_608:
+            raise ValueError("Cannot compare an animated or oversized image")
+        return (
+            wiki.size == client.size
+            and wiki.convert("RGBA").tobytes() == client.convert("RGBA").tobytes()
+        )
+
+
 def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_identical=False):
     owners = defaultdict(set)
     sources = defaultdict(set)
@@ -112,7 +129,8 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
                 add(owner, art)
         except ValueError as exc:
             issues.append([owner, str(exc)])
-    states = api.file_states(sorted(owners))
+    urls = {}
+    states = api.file_states(sorted(owners), urls=urls if check_existing else None)
     images = folder / "images"
     images.mkdir()
     files = []
@@ -141,10 +159,17 @@ def _stage(folder, api, context, pages, drafts, mappings, check_existing, keep_i
                 row.update(status="unavailable", error=str(exc))
                 continue
             sha1 = hashlib.sha1(data, usedforsecurity=False).hexdigest()
+            status = "missing" if remote is None else "identical"
+            if remote and remote != sha1:
+                try:
+                    matches = _compare_png(api, urls.get(name), remote, data)
+                except (OSError, ValueError, Image.DecompressionBombError) as exc:
+                    status = "present"
+                    row["error"] = f"Pixels not compared: {exc}"
+                else:
+                    status = "pixel_match" if matches else "pixel_mismatch"
             row.update(
-                status=(
-                    "missing" if remote is None else "identical" if remote == sha1 else "different"
-                ),
+                status=status,
                 dimensions=size,
                 sha1=sha1,
                 sha256=hashlib.sha256(data).hexdigest(),

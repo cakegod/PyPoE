@@ -6,6 +6,7 @@ from urllib.parse import quote_plus
 import pytest
 import requests
 
+from PyPoE import __version__
 from PyPoE.wiki.poe2.publishing import update_api
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, WikiRefusal
 
@@ -184,7 +185,7 @@ def test_save_only_targets_the_reviewed_page_identity(monkeypatch, base, bot, ta
             "maxlag": 5,
             "action": "edit",
             "text": "Text",
-            "summary": "PyPoE/ExporterBot/1.0.0.1: update reviewed item data",
+            "summary": f"PyPoE {__version__} ExporterBot (PoE 2 build 1.0.0.1): update reviewed item data",
             "starttimestamp": "start",
             "token": "fake-token",
             "assertuser": "Bot",

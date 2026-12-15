@@ -7,6 +7,7 @@ from urllib.parse import quote_plus
 
 import requests
 
+from PyPoE import __version__
 from PyPoE.support.progress import report_progress
 
 API_URL = "https://www.poe2wiki.net/api.php"
@@ -263,7 +264,7 @@ class WikiAPI:
             "POST",
             action="edit",
             text=text,
-            summary=f"PyPoE/ExporterBot/{build}: {summary}",
+            summary=f"PyPoE {__version__} ExporterBot (PoE 2 build {build}): {summary}",
             starttimestamp=base.server_time,
             maxlag=5,
             token=self.csrf,

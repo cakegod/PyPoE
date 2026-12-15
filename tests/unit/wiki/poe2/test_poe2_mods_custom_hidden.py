@@ -121,7 +121,9 @@ def test_missing_effect_and_orphan_amounts_require_review(modifier_client, tmp_p
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     orphan, blank, complete = inventory.pages["mods"]
     assert "nonzero range but no stat ID" in orphan.hold
-    assert "zero range omitted for local_power" in blank.hold
+    fields = ArticleTemplate.read(blank.text, "Mod").fields
+    assert fields["stat1_id"] == "local_power"
+    assert fields["stat1_min"] == fields["stat1_max"] == "0"
     assert "No modifier description" in blank.hold
     assert not complete.hold
 

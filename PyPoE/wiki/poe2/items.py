@@ -312,6 +312,8 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             self.page_issues.append(
                 f"Required level {required} is a manual exception to client drop level {level}"
             )
+            # Neither the disputed override nor DropLevel proves a requirement.
+            return True
         infobox["required_level"] = required
         return True
 

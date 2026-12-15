@@ -10,19 +10,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PIL import Image
-from rich.style import Style
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
+from textual.content import Content
 from textual.screen import Screen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
-from PyPoE.tui.chrome import CommandLabel, HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel
 from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, Matches
-from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import count_text
 from PyPoE.tui.session import PublisherLogin
@@ -85,8 +85,6 @@ class AssetReview(Screen):
     BINDINGS = [
         ("escape", "back", "Back"),
         ("space", "mark", "Mark"),
-        ("ctrl+a", "mark_all", "Mark matches"),
-        ("ctrl+u", "upload", "Review upload"),
         ("down", "browse", "Browse"),
     ]
     DEFAULT_CSS = """
@@ -96,10 +94,10 @@ class AssetReview(Screen):
     AssetReview #asset-actions { height: auto; }
     """
     help_text = (
-        "The picture is from the client. On wiki means the filename exists, not necessarily that the pictures match. ! flags different pixels or dimensions. "
-        "Article marks select the pages to check, not the files to upload. Click [ ], press Space or use Tab and choose Mark file. "
-        "Mark all skips shared name choices. For each Shared group, select one ( ) name. Selecting another moves the mark; selecting the same name clears it. "
-        "Type to filter. Enter shows details. Esc clears the filter or goes back."
+        "The preview shows the local client image. On wiki means the filename exists. "
+        "! flags different pixels or dimensions. Filter by filename, article or status. "
+        "Only missing files can be marked. For each Shared group, choose one name. "
+        "Choosing a different name moves the mark. Mark all skips these groups."
     )
 
     def __init__(self, folder: Path, *, saved: bool = False):
@@ -242,26 +240,28 @@ class AssetReview(Screen):
             haystack = f"{name} {state} {label} {shared} {row['owners']}".casefold()
             if not all(term in haystack for term in terms):
                 continue
-            mark = "   "
-            if self.choice(row):
-                mark = "(*)" if name in self.marked else "( )"
-            elif self.can_include(row):
-                mark = "[x]" if name in self.marked else "[ ]"
-            prompt = Text(plain_text(f"{mark} {label:10} {name}"))
-            if self.can_include(row):
-                prompt.stylize(Style(meta={"toggle_mark": True}), 0, len(mark))
+            mark = self.matches.checkbox(
+                name in self.marked if self.can_include(row) else None,
+                shared=bool(self.choice(row)),
+            )
+            prompt = NavigationLabel(
+                Content.assemble(mark, f"{label:10}"), Content(plain_text(name))
+            )
             options.append(Option(prompt, id=name))
             self.filtered.append(row)
         self.matches.can_focus = bool(options)
         self.matches.set_options(options)
         self.matches.restore(target)
-        self.matches.border_title = f"{len(options):,} of {count_text(len(self.rows), 'file')}"
+        title = count_text(len(self.rows), "file")
+        if len(options) != len(self.rows):
+            title = f"{len(options):,} of {title}"
+        self.matches.border_title = title
         verb, names = self.bulk()
-        self.bulk_label = ""
-        if names:
-            self.bulk_label = f"{verb} all" + (" matches" if terms else "")
-            if verb == "Mark" and any(self.choice(r) for r in self.filtered):
-                self.bulk_label += " except shared"
+        self.bulk_option = self.matches.bulk_action(
+            verb,
+            len(names),
+            skip_shared=verb == "Mark" and any(self.choice(r) for r in self.filtered),
+        )
         self.hidden = self.marked - {r["name"] for r in self.filtered}
         existing = sum(bool(r.get("remote_sha1")) or r["name"] in self.verified for r in self.rows)
         eligible = {r["sha256"] for r in self.rows if self.can_include(r)}
@@ -280,8 +280,7 @@ class AssetReview(Screen):
             summary = f"{existing:,} on wiki · {available} available · {len(self.marked):,} marked"
             if has_choices:
                 summary += " · Choose one name per shared PNG"
-        if self.hidden:
-            summary += f" · {len(self.hidden):,} hidden"
+        self.info.set_class(bool(self.hidden), "warning")
         if mismatches:
             summary += f" · {mismatches:,} with different pixels (!)"
         self.info.update(summary)
@@ -289,26 +288,14 @@ class AssetReview(Screen):
 
     def refresh_actions(self):
         actions = []
-        if self.can_include(self.current):
-            remove = self.current["name"] in self.marked
-            label = "Unmark file" if remove else "Mark file"
-            if self.choice(self.current):
-                label = (
-                    "Clear name"
-                    if remove
-                    else "Switch to this name"
-                    if self.chosen_name(self.current)
-                    else "Use this name"
-                )
-            actions.append(Option(CommandLabel("toggle", label), id="include"))
-        if self.bulk_label:
-            actions.append(Option(CommandLabel("toggle", self.bulk_label), id="toggle"))
         if self.hidden:
             label = f"Show {count_text(len(self.hidden), 'hidden mark')}"
             actions.append(Option(CommandLabel("show", label), id="show"))
         elif self.marked and not self.app.session.offline:
             label = f"Review upload ({len(self.marked):,})…"
             actions.append(Option(CommandLabel("live", label), id="upload"))
+        if self.bulk_option:
+            actions.append(self.bulk_option)
         if self.notes:
             label = f"Source notes ({len(self.plan['issues']):,})"
             actions.append(Option(CommandLabel("warning", label), id="notes"))
@@ -322,42 +309,20 @@ class AssetReview(Screen):
         self.update_keys()
 
     def update_keys(self):
-        if self.actions.has_focus:
-            self.hint.update("Enter Choose")
-            move = "↑↓ Move"
-            if self.current:
-                move += "  Shift+Tab Results"
-            elif self.search.display:
-                move += "  Shift+Tab Filter"
-        elif self.search.has_focus:
-            self.hint.update("Enter File details" if self.current else "")
-            move = "↓ Results" if self.current else ""
-            if self.actions.display:
-                move += "  Tab Actions"
-        else:
-            row = self.current
-            hint = "Enter File details" if row else ""
-            if self.can_include(row):
-                verb = "Unmark" if row["name"] in self.marked else "Mark"
-                if self.choice(row):
-                    verb = (
-                        "Clear"
-                        if row["name"] in self.marked
-                        else "Switch"
-                        if self.chosen_name(row)
-                        else "Use"
-                    )
-                    hint = f"Space {verb} name  " + hint
-                else:
-                    hint = f"Space {verb} file  " + hint
-            self.hint.update(hint)
-            move = "↑↓ Move" if row else ""
-            if self.actions.display:
-                move += "  Tab Actions"
-            if row:
-                move += "  / Filter"
-        back = "Clear" if self.search.display else "Back"
-        self.keys.update(f"{move}  Esc {back}  {GLOBAL_KEYS}")
+        row = self.current
+        mark = ""
+        if self.can_include(row):
+            marked = row["name"] in self.marked
+            mark = "Unmark" if marked else "Mark"
+            if self.choice(row):
+                mark = (
+                    "Clear name"
+                    if marked
+                    else "Switch name"
+                    if self.chosen_name(row)
+                    else "Use name"
+                )
+        self.matches.show_controls(self.actions, mark=mark)
 
     def on_key(self, event: events.Key):
         self.matches.navigate(event, self.actions)
@@ -413,34 +378,28 @@ class AssetReview(Screen):
         elif self.choice(row):
             chosen = self.chosen_name(row)
             if chosen == row["name"]:
-                notes.append("Selected upload name. Space clears it.")
+                notes.append("Selected upload name.")
             elif chosen:
-                notes.append(f"Selected: {chosen}\nSpace switches to this name.")
+                notes.append(f"Selected: {chosen}")
             else:
-                notes.append("Same PNG, multiple missing names. Choose one with Space.")
+                notes.append("Same PNG, multiple missing names.")
             notes.append("Other article links are not changed.")
-        elif state == "missing" and not self.reusable(row):
-            if row["name"] in self.marked:
-                notes.append(
-                    "Marked for this review." if self.app.session.offline else "Marked for upload."
-                )
-            else:
-                notes.append("Missing from wiki. Space marks this file.")
         elif state == "unmapped":
             notes.append("Missing from wiki. No matching client source.")
         if len(row["owners"]) > 1:
-            notes.append(f"One filename · {len(row['owners'])} references in this check")
+            notes.append(f"{len(row['owners'])} references")
         if self.state(row) == "missing" and self.reusable(row):
             notes.append("Reuse existing File:" + sorted(self.reusable(row))[0])
         aliases = sorted(self.aliases.get(row.get("sha256"), set()) - {row["name"]})
         return plain_text(
             "\n".join(
                 [
-                    row["name"],
-                    self.file_label(row),
                     *notes,
-                    *(str(x) for x in row["owners"]),
-                    *(f"{role}: {path}" for path, role in row["sources"]),
+                    *(f"Article · {owner}" for owner in row["owners"]),
+                    *(
+                        f"{role.replace('_', ' ').capitalize()} · {path}"
+                        for path, role in row["sources"]
+                    ),
                     *(f"Same PNG: {x}" for x in aliases),
                     str(row.get("error", "")).replace(
                         "Use --allow-download to fetch it.",
@@ -458,9 +417,7 @@ class AssetReview(Screen):
         self.refresh_actions()
         self.details.border_title = "Client artwork"
         if not row:
-            self.body.update(
-                plain_text(self.notes if self.notes and not self.rows else "No matching files.")
-            )
+            self.body.update("")
             return
         self.body.update(self.description(row))
         if row.get("sha256") and (
@@ -478,7 +435,9 @@ class AssetReview(Screen):
             )
             if sequence != self.sequence:
                 return
-            if self.app.image_widget:
+            if isinstance(self.picture, Static):
+                self.picture.update(image)
+            else:
                 self.picture.styles.width = max(
                     1,
                     min(
@@ -488,8 +447,6 @@ class AssetReview(Screen):
                     ),
                 )
                 self.picture.image = image
-            else:
-                self.picture.update(image)
             self.details.border_title = f"Client PNG · {width} x {height}"
             self.picture.display = True
         except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
@@ -506,9 +463,7 @@ class AssetReview(Screen):
         ):
             return
         if event.option_list is self.actions:
-            if event.option_id == "include":
-                self.toggle_current()
-            elif event.option_id == "toggle":
+            if event.option_id == "toggle":
                 self.action_mark_all()
             elif event.option_id == "notes":
                 self.app.push_screen(Readout("Artwork source notes", self.notes))
@@ -517,8 +472,13 @@ class AssetReview(Screen):
         elif self.current:
             row = self.current
             remote = row["sha1"] if self.state(row) == "verified" else row.get("remote_sha1")
-            details = self.description(row) + plain_text(
-                f"\n\nWiki SHA-1: {remote or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
+            heading = plain_text(f"{row['name']} · {self.file_label(row)}\n")
+            details = (
+                heading
+                + self.description(row)
+                + plain_text(
+                    f"\n\nWiki SHA-1: {remote or '—'}\nClient SHA-1: {row.get('sha1') or '—'}\n{self.folder}"
+                )
             )
             self.app.push_screen(Readout("Artwork details", details))
 
@@ -661,10 +621,7 @@ class AssetReview(Screen):
         if self.search.display:
             self.clear_filter()
         elif self.unsaved_marks:
-            self.app.push_screen(
-                DiscardMarks(self.unsaved_marks),
-                lambda discard: self.dismiss() if discard else None,
-            )
+            DiscardMarks.leave(self, self.unsaved_marks)
         else:
             self.dismiss()
 

@@ -300,6 +300,43 @@ def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
     asyncio.run(exercise())
 
 
+def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(shell):
+    from PyPoE.tui.review import ReviewScreen
+
+    folder = comparison(
+        shell.session.reports,
+        count=1,
+        warnings=2,
+        counts={"mods": {"update": 1, "review": 1, "missing": 1}},
+    )
+    problems = folder / "todos.jsonl"
+    problems.write_text(problems.read_text().replace('"review"', '"missing"', 1))
+    screen = ReviewScreen(Review.read(folder), 0, history=True)
+
+    def actions():
+        return [o.id for o in screen.batch_actions.options]
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(screen)
+            assert actions() == ["warnings", "all", "files"]
+            await pilot.press("space")
+            assert actions() == ["save", "warnings", "all", "files"]
+            await pilot.press("tab", "down", "enter")
+            assert actions() == ["show", "files"]
+            assert [r.status for r in screen.entries] == ["missing", "review"]
+            await pilot.press(*"missing")
+            assert [r.title for r in screen.entries] == ["Check 0"]
+            assert "Space" not in str(screen.row_actions.content)
+            await pilot.press("escape", "escape", "tab", "down", "down", "enter")
+            assert [r.title for r in screen.entries] == ["Check 0", "Check 1", "Mod 000"]
+            assert actions() == ["save", "files"]
+            await pilot.press("escape")
+            assert screen.results.has_focus and screen.chosen == {screen.entries[0]}
+
+    asyncio.run(exercise())
+
+
 def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
     from PyPoE.tui.readout import Readout
 
@@ -690,7 +727,6 @@ def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
 
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
 def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
-    from PyPoE.tui.icons import icon
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.review import ReviewScreen
 
@@ -702,13 +738,13 @@ def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, i
         async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.pause()
-            for symbol, expected in [("off", {review.changes[1]}), ("on", set())]:
+            for symbol, expected in [("[ ]", {review.changes[1]}), ("[x]", set())]:
                 y, line = next(
                     (y, row.text)
                     for y, row in enumerate(screen._compositor.render_strips())
                     if "Mod 001" in row.text
                 )
-                await pilot.click(offset=(line.index(icon(symbol)), y))
+                await pilot.click(offset=(line.index(symbol), y))
                 assert shell.screen is screen and screen.chosen == expected
             await pilot.click(offset=(line.index("Mod 001"), y))
             await shell.workers.wait_for_complete()

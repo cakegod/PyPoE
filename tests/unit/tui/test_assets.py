@@ -80,13 +80,13 @@ def test_offline_preview_filter_and_mark_only_missing(editor, folder):
             await app.push_screen(review)
             await pilot.pause(0.2)
             assert review.picture.display and "10 x 8" in str(review.details.border_title)
-            await pilot.press("ctrl+a", "ctrl+u")
+            await pilot.press("tab", "enter")
             assert review.marked == {"Key.png", "Orb.png"}
-            assert "offline" in str(review.status.content)
+            assert "No uploads" in str(review.header.context.content)
             assert all(action.id != "upload" for action in review.actions.options)
             await pilot.press("g", "e", "m", "down", "space")
             assert review.current["name"] == "Gem.png" and "Gem.png" not in review.marked
-            await pilot.press("escape", "ctrl+a")
+            await pilot.press("escape", "tab", "enter")
             assert not review.marked
             api.upload_png.assert_not_called()
 
@@ -105,12 +105,12 @@ def test_confirm_only_marked_files_and_verify(editor, folder):
             review = AssetReview(folder)
             await app.push_screen(review)
             api.file_states.side_effect = [{"Key.png": None}, {"Key.png": review.rows[0]["sha1"]}]
-            await pilot.press("space", "ctrl+u")
+            await pilot.press("space", "tab", "enter")
             assert isinstance(app.screen, Confirm)
             assert "Key.png" in app.screen.message and "Orb.png" not in app.screen.message
             await pilot.press("enter")
             api.enable_edits.assert_not_called()
-            await pilot.press("ctrl+u", "down", "enter")
+            await pilot.press("enter", "down", "enter")
             await pilot.pause()
             assert not app.write_task and review.verified == {"Key.png"} and not review.marked
             api.upload_png.assert_called_once_with(
@@ -138,7 +138,7 @@ def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypat
                 {"Key.png": review.rows[0]["sha1"]},
                 {"Orb.png": None},
             ]
-            await pilot.press("ctrl+a", "ctrl+u", "down", "enter")
+            await pilot.press("tab", "enter", "up", "enter", "down", "enter")
             await pilot.pause()
             assert review.verified == {"Key.png"} and review.marked == {"Orb.png"}
             assert "Cannot verify" in str(review.status.content)
@@ -254,14 +254,14 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             await app.push_screen(screen)
             await pilot.pause()
             actions = screen.batch_actions
-            await pilot.press("tab", "down", "enter")
+            await pilot.press("tab", "down", "down", "enter")
             assert (
                 len(screen.chosen) == 2 and actions.highlighted_option.prompt.label == "Unmark all"
             )
             await pilot.press("enter")
             assert not screen.chosen and actions.highlighted_option.prompt.label == "Mark all"
             await pilot.press("up", *"unmatched")
-            assert actions.get_option("artwork").disabled
+            assert "artwork" not in {o.id for o in actions.options}
             await pilot.press("tab")
             assert actions.has_focus and not actions.highlighted_option.disabled
             await pilot.press("up")
@@ -269,7 +269,8 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             await pilot.press("escape", "tab", *"ice upda")
             assert screen.search.has_focus and screen.entries == [review.changes[0]]
             await pilot.press("escape", "down", "space", *"Ice")
-            assert actions.get_option("artwork").prompt.label.endswith("1 marked (1 hidden)")
+            assert actions.get_option("show").prompt.label == "Show 1 hidden mark"
+            assert actions.get_option("artwork").prompt.label.endswith("all marks")
             await pilot.press("tab", "end", "up")
             assert actions.has_focus and actions.highlighted_option.id == "artwork"
             assert "Local bundles only" in str(actions.get_option("artwork").prompt)
@@ -336,14 +337,15 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
         async with app.run_test(size=(102, 30)) as pilot:
             review = AssetReview(folder)
             await app.push_screen(review)
-            await pilot.press("ctrl+a")
-            assert not review.marked
+            assert not review.actions.display and not review.marked
+            assert "Space Use name" in str(review.hint.content)
             details = review.description(review.current)
             assert "2 references" in details and "Same PNG: Orb.png" in details
             assert "1 distinct PNG" in str(review.info.content)
             await pilot.press("space", "down")
             assert "Selected: Key.png" in review.description(orb)
-            assert review.actions.get_option("include").prompt.label == "Switch to this name"
+            assert "Space Switch name" in str(review.hint.content)
+            assert all(o.id != "toggle" for o in review.actions.options)
             assert "(*) Shared 1" in str(review.matches.get_option("Key.png").prompt)
             assert "( ) Shared 1" in str(review.matches.get_option("Orb.png").prompt)
             await pilot.press("space")
@@ -352,10 +354,10 @@ def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
             assert not review.marked
             await pilot.press("space", *"key", "down")
             assert review.hidden == {"Orb.png"}
-            await pilot.press("tab", "enter", "escape")
+            await pilot.press("space", "escape")
             assert review.marked == {"Key.png"} and not review.hidden
             await pilot.press("down")
-            await pilot.press("ctrl+u", "down", "enter")
+            await pilot.press("tab", "enter", "down", "enter")
             await pilot.pause()
             assert review.verified == {"Key.png"}
             assert "Reuse existing File:Key.png" in review.description(orb)
@@ -377,9 +379,12 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             await app.push_screen(screen)
             await pilot.pause()
             actions = screen.actions
-            await pilot.press("tab", "enter")
+            assert "Space Mark" in str(screen.hint.content)
+            await pilot.press("space")
+            assert "Space Unmark" in str(screen.hint.content)
+            await pilot.press("tab")
             assert actions.has_focus and screen.marked == {"Key.png"}
-            assert actions.highlighted_option.prompt.label == "Unmark file"
+            assert [o.id for o in actions.options] == ["upload", "toggle"]
             await pilot.press("down", "space")
             assert screen.marked == {"Key.png"}
             await pilot.press("enter")
@@ -389,9 +394,10 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             assert not screen.marked and actions.highlighted_option.prompt.label == "Mark all"
             await pilot.press("shift+tab", "space", "o", "r", "b", "down")
             assert screen.hidden == {"Key.png"}
-            await pilot.press("tab", "end", "enter")
+            assert [o.id for o in actions.options] == ["show"]
+            await pilot.press("tab", "enter")
             assert app.screen is screen and not screen.hidden and not screen.search.value
-            await pilot.press("tab", "end", "enter")
+            await pilot.press("tab", "enter")
             assert isinstance(app.screen, Confirm) and "Key.png" in app.screen.message
             await pilot.press("escape", "escape")
             assert isinstance(app.screen, Confirm) and "unmarked" in app.screen.message
@@ -492,7 +498,7 @@ def test_click_name_previews_click_box_toggles_only_that_file(editor, folder):
     asyncio.run(exercise())
 
 
-def test_mouse_can_include_and_remove_from_action_list(editor, folder):
+def test_mouse_can_toggle_multiple_files_from_action_list(editor, folder):
     from PyPoE.tui.asset_review import AssetReview
 
     app, api = editor
@@ -502,7 +508,7 @@ def test_mouse_can_include_and_remove_from_action_list(editor, folder):
             screen = AssetReview(folder)
             await app.push_screen(screen)
             await pilot.pause()
-            for label, marks in [("Mark file", {"Key.png"}), ("Unmark file", set())]:
+            for label, marks in [("Mark all", {"Key.png", "Orb.png"}), ("Unmark all", set())]:
                 lines = screen._compositor.render_strips()
                 y, line = next(
                     (y, row.text)
@@ -722,7 +728,7 @@ def test_verified_does_not_claim_an_upload_if_file_appeared_in_the_meantime(edit
             screen = AssetReview(folder)
             await app.push_screen(screen)
             api.file_states.return_value = {"Key.png": screen.current["sha1"]}
-            await pilot.press("space", "tab", "end", "enter")
+            await pilot.press("space", "tab", "enter")
             assert app.screen.label == "Upload 1 file"
             await pilot.press("down", "enter")
             if app.write_task:

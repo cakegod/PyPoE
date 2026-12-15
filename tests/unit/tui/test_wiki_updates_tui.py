@@ -147,7 +147,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             assert "Cast time: 2 → 1" in app.screen.data
             await pilot.press("right")
             assert app.screen.index == 1
-            await pilot.press("escape", "tab", "end", "enter", *"reports", "enter")
+            await pilot.press("escape", "tab", "end", "enter")
             assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
                 p.name for p in app.screen.paths
             }
@@ -367,11 +367,11 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             await pilot.press("tab", "enter", "shift+tab")
             assert len(screen.chosen) == 2
             await pilot.press(*"test2")
-            assert "1 hidden" in str(screen.info.content)
+            assert screen.batch_actions.get_option("show").prompt.label == "Show 1 hidden mark"
             await pilot.press("escape")
             await pilot.press("space", "tab")
             if live:
-                await pilot.press("end", "enter", *"save", "enter")
+                await pilot.press("down", "enter")
             else:
                 await pilot.press("enter")
             if app.write_task:
@@ -390,9 +390,10 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             assert screen.batch_actions.has_focus
             assert [action.id for action in screen.batch_actions.options] == [
                 "publish",
+                "save",
                 "toggle",
                 "artwork",
-                "more",
+                "files",
             ]
             assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
             await pilot.press("up", "tab", "enter")
@@ -744,7 +745,7 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
             await pilot.press("escape")
             assert app.screen is original and len(original.chosen) == 2
             assert not calls and list(job.directory.glob("reviewed*.jsonl")) == [saved]
-            await pilot.press("up", "space", "tab", "end", "enter", *"save", "enter")
+            await pilot.press("up", "space", "tab", "down", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -1128,9 +1129,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
             await pilot.press("m", "a", "p")
             assert screen.search.has_focus and "Space" not in str(screen.keys.content)
             assert "Space" not in str(screen.row_actions.content)
-            await pilot.press(
-                "escape", "down", "tab", "end", "enter", *"reports", "enter", "escape"
-            )
+            await pilot.press("escape", "down", "tab", "end", "enter", "escape")
             assert screen.results.highlighted == 1 and screen.results.has_focus
             await pilot.press("up")
             await pilot.press("space", "down", "space", "down", "enter", "down", "enter")

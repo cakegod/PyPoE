@@ -17,7 +17,7 @@ def test_definitions(schema_table, game_build):
     assert schema_table.table_columns
     if schema_table.table_rows:
         assert schema_table.table_data[0] is not None
-        if game_build == "1.0.0.2.8":
+        if game_build in {"1.0.0.2.8", "1.0.0.4.3"}:
             assert schema_table.cast_size == schema_table.table_record_length
 
 

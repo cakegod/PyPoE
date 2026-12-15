@@ -16,6 +16,7 @@ from typing import NamedTuple
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
+from PyPoE.tui.wiki_channel import WikiChannel
 
 progress_listener: ContextVar[Callable[[Progress], None] | None] = ContextVar(
     "progress_listener", default=None
@@ -129,13 +130,13 @@ async def run_cli(
         and not {"--offline", "--wiki-snapshot"}.intersection(argv)
     ):
         if reader is not None:
-            return await _run(argv, durable, environment, reader=reader)
+            return await _run(argv, durable, environment, channel=WikiChannel(reader))
         raise ValueError("Select a verified account under Settings → Wiki account.")
     return await _run(argv, durable, environment)
 
 
 async def run_publication(request: ReleasePublication, publisher: PublisherLogin) -> Result:
-    """Only the confirmed release CLI can inherit the two Bot Password settings."""
+    """Only the confirmed release CLI can request reviewed edits."""
     argv = request.argv
     if (
         argv[:2] != ("release", "publish")
@@ -143,7 +144,15 @@ async def run_publication(request: ReleasePublication, publisher: PublisherLogin
         or {"--install-site", "--all", "--offline", "--wiki-snapshot"}.intersection(argv)
     ):
         raise ValueError("Expected a limited, reviewed article publication.")
-    return await _run(argv, True, _RUNTIME_PATHS, publisher=publisher)
+    reader = publisher.reader
+    create = "--create" in argv
+    PublisherLogin.resolve(reader, create=create)
+    limit = int(argv[argv.index("--limit") + 1])
+    if limit < 1:
+        raise ValueError("Expected a positive edit limit.")
+    return await _run(
+        argv, True, _RUNTIME_PATHS, channel=WikiChannel(reader, limit=limit, create=create)
+    )
 
 
 async def _run(
@@ -151,18 +160,13 @@ async def _run(
     durable: bool,
     environment: tuple[str, ...],
     *,
-    reader: ReaderLogin | None = None,
-    publisher: PublisherLogin | None = None,
+    channel: WikiChannel | None = None,
 ) -> Result:
     env = {key: os.environ[key] for key in environment if key in os.environ}
-    if reader is not None:
-        env.update(PYPOE_READ_USER=reader.user, PYPOE_READ_PASSWORD=reader.password)
-    if publisher is not None:
-        env.update(PYPOE_BOT_USER=publisher.user, PYPOE_BOT_PASSWORD=publisher.password)
     tag = secrets.token_hex(16)
     if progress_listener.get():
         env[CHANNEL] = tag
-    process = await asyncio.create_subprocess_exec(
+    command = (
         sys.executable,
         "-B",
         "-E",
@@ -171,12 +175,19 @@ async def _run(
         "-m",
         "PyPoE",
         *argv,
-        cwd=Path(__file__).resolve().parents[2],
-        env=env,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
     )
+    options = {
+        "cwd": Path(__file__).resolve().parents[2],
+        "env": env,
+        "stdin": asyncio.subprocess.DEVNULL,
+        "stdout": asyncio.subprocess.PIPE,
+        "stderr": asyncio.subprocess.PIPE,
+    }
+    service = None
+    if channel:
+        process, service = await channel.spawn(*command, **options)
+    else:
+        process = await asyncio.create_subprocess_exec(*command, **options)
     # Keep both readers alive until the child exits, even on cancellation: waiting
     # for a child while either pipe is full can deadlock.
     limit = REPORT_LIMIT if argv[:2] == ("gem", "inspect") else LIMIT
@@ -202,4 +213,8 @@ async def _run(
                 process.kill()
         await asyncio.gather(done, process.wait(), return_exceptions=True)
         raise
+    finally:
+        if service is not None:
+            service.cancel()
+            await asyncio.gather(service, return_exceptions=True)
     return Result(status, stdout, stderr)

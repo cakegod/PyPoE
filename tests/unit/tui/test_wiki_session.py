@@ -76,3 +76,69 @@ def test_no_replay_of_publication_or_unrelated_refusal(reader, method, publishin
         reader.request(method, {}, publishing=publishing)
     api._request.assert_called_once()
     api.login_reader.assert_called_once()
+
+
+def test_two_comparisons_and_download_reuse_one_session(reader, tmp_path):
+    import asyncio
+    import json
+
+    from PyPoE.cli.contract import release_preview
+    from PyPoE.tui.runner import progress_listener, run_cli
+
+    def wiki(method, **params):
+        assert method == "GET" and params["action"] == "query"
+        if "list" in params:
+            assert params["qplimit"] == 5000
+            return {"query": {"querypage": {"results": []}}}
+        page = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
+        if "pageids" in params:
+            assert params["pageids"] == "42"
+            slot = {"contentmodel": "wikitext", "content": "<!-- TODO: check -->\n" + "星" * 80000}
+            page["revisions"] = [{"revid": 7, "slots": {"main": slot}}]
+        else:
+            assert params["gaplimit"] == 5000
+        return {
+            "curtimestamp": "2026-01-01T00:00:00Z",
+            "query": {"pages": [page] if not params.get("gapnamespace") else []},
+        }
+
+    reader.api._request.side_effect = wiki
+    cache = tmp_path / "cache.sqlite"
+    output = tmp_path / "download"
+    events = []
+
+    async def exercise():
+        progress_listener.set(events.append)
+        for _ in range(2):
+            job = release_preview(
+                "todo",
+                patch="1.0.0.2.8",
+                data_dir=tmp_path,
+                state_dir=tmp_path,
+                live=True,
+                login_reader=True,
+                cache_file=cache,
+            )
+            result = await run_cli(job.argv, reader=reader)
+            assert result.returncode == 0, result
+        result = await run_cli(
+            (
+                "wiki",
+                "audit",
+                "--live",
+                "--login-reader",
+                "--cache-file",
+                str(cache),
+                "--output-dir",
+                str(output),
+            ),
+            reader=reader,
+        )
+        assert result.returncode == 0, result
+
+    asyncio.run(exercise())
+    report = json.loads((output / "report.json").read_text())
+    assert report["pages"] == 1 and report["read_batch_limit"] == 500
+    reader.api.login_reader.assert_called_once()
+    reader.api.session.close.assert_not_called()
+    assert events and not any("Signing in" in event.phase for event in events)

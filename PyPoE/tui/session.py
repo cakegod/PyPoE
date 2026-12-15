@@ -189,18 +189,21 @@ class ReaderLogin:
 
 @dataclass(frozen=True, slots=True)
 class PublisherLogin:
-    user: str
-    password: str = field(repr=False)
+    reader: ReaderLogin = field(repr=False)
+
+    @property
+    def user(self) -> str:
+        return self.reader.user
 
     @classmethod
     def resolve(cls, reader: ReaderLogin | None, *, create: bool) -> PublisherLogin:
-        if reader is None:
+        if reader is None or reader.closed:
             raise ValueError("Not signed in. Open Settings → Wiki account.")
         if "edit" not in reader.rights:
             raise ValueError(f"{reader.user} cannot edit. Check Settings → Wiki account.")
         if create and "createpage" not in reader.rights:
             raise ValueError(f"{reader.user} cannot create pages. Check Settings → Wiki account.")
-        return cls(reader.user, reader.password)
+        return cls(reader)
 
 
 class Session:

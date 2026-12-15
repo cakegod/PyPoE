@@ -1,0 +1,59 @@
+"""Child end of a private, single-job connection to the TUI's Wiki session.
+
+No listener, cookie file or credentials in the environment. The ordinary CLI
+has no inherited endpoint and continues to use its own WikiAPI.
+"""
+
+import atexit
+import json
+import os
+import socket
+import sys
+
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+
+CHANNEL = "PYPOE_WIKI_CHANNEL"
+# Bound work submitted to the supervisor. Replies can contain large revision batches.
+MAX_REQUEST = 32 * 1024 * 1024
+
+
+class JobAPI(WikiAPI):
+    """Use the same page parsing, preflight and save logic with a different transport."""
+
+    def __init__(self, endpoint: str) -> None:
+        self._reset_login()
+        if sys.platform == "win32":
+            sock = socket.fromshare(sys.stdin.buffer.read())
+        else:
+            sock = socket.socket(fileno=int(endpoint))
+            sock.set_inheritable(False)
+        with sock:
+            self._stream = sock.makefile("rwb")
+        atexit.register(self._stream.close)
+        ready = self._request("session")
+        self._reader = ready["account"]
+        self.title_limit = ready["title_limit"]
+        self.list_limit = self.title_limit * 10
+
+    @classmethod
+    def inherited(cls) -> "JobAPI | None":
+        endpoint = os.environ.pop(CHANNEL, None)
+        return cls(endpoint) if endpoint is not None else None
+
+    def _request(self, method: str, **values: str | int) -> dict:
+        packet = json.dumps([method, values], ensure_ascii=False).encode() + b"\n"
+        if len(packet) > MAX_REQUEST:
+            raise ValueError("Wiki request exceeds the session channel limit.")
+        try:
+            self._stream.write(packet)
+            self._stream.flush()
+            reply = json.loads(self._stream.readline())
+        except (OSError, ValueError):
+            raise ValueError(
+                "Wiki session disconnected. Check the report before retrying."
+            ) from None
+        if "refusal" in reply:
+            raise WikiRefusal(reply["refusal"], reply["error"])
+        if "error" in reply:
+            raise ValueError(reply["error"])
+        return reply["result"]

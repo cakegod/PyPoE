@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.poe2.publishing.job_api import JobAPI
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
@@ -40,15 +41,16 @@ class ReleaseWriter:
         """Use the confirmed publisher for reads without requesting an edit token."""
         if not self.log.publish:
             raise RuntimeError("Cannot authenticate a publisher for a preview")
-        credentials = self.credentials()
-        report_progress("Signing in to check selected pages")
-        try:
-            self.api.login_reader(*credentials)
-        except (ValueError, KeyError) as exc:
-            self.log.metadata["publisher_login_failed"] = True
-            raise ValueError(
-                "Publisher sign-in failed. Check the Bot Password and connection."
-            ) from exc
+        if not isinstance(self.api, JobAPI):
+            credentials = self.credentials()
+            report_progress("Signing in to check selected pages")
+            try:
+                self.api.login_reader(*credentials)
+            except (ValueError, KeyError) as exc:
+                self.log.metadata["publisher_login_failed"] = True
+                raise ValueError(
+                    "Publisher sign-in failed. Check the Bot Password and connection."
+                ) from exc
         self.signed_in = True
         self.log.metadata["read_batch_limit"] = self.api.title_limit
 

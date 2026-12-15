@@ -216,6 +216,7 @@ def run(args: argparse.Namespace) -> int:
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.poe2.parser import DataContext
+    from PyPoE.wiki.poe2.publishing.job_api import JobAPI
     from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
     from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, sign_in_reader
     from PyPoE.wiki.poe2.publishing.wiki_snapshot import (
@@ -294,10 +295,16 @@ def run(args: argparse.Namespace) -> int:
             if args.snapshot:
                 reader = api = SnapshotWiki(read_snapshot(args.snapshot))
             else:
-                reader = api = WikiAPI()
+                job = (
+                    JobAPI.inherited()
+                    if login_reader or (args.publish and selection is not None)
+                    else None
+                )
+                reader = api = job or WikiAPI()
                 if login_reader:
                     try:
-                        sign_in_reader(api)
+                        if job is None:
+                            sign_in_reader(api)
                     except ValueError:
                         log.metadata["reader_login_failed"] = True
                         raise

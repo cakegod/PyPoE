@@ -34,6 +34,7 @@ class WikiRefusal(ValueError):
     def __init__(self, code: str, info: str) -> None:
         super().__init__(f"PoE2Wiki refused the request ({code}): {info}")
         self.code = code
+        self.info = info
 
 
 @dataclass(frozen=True, slots=True)

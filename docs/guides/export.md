@@ -65,23 +65,23 @@ pypoe tui
 pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language English
 ```
 
-**Home.** Choose Gems, Base items, Uniques or Tables with **↑↓** and
-**Enter**. Or type to find destinations and choose **Search resources**
-to search across resources. **Tab** switches sections. Number keys on Home
-reopen recent resources.
-**F1** gives contextual help. The separate CLI reference shows commands without
-running them. **Esc** goes back and **Ctrl+Q** quits.
+**Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **Help**.
+Use **↑↓** to move and **Enter** to open. Type to find destinations, or choose
+**Search resources** to search across resources. Without a local PoE 2 build,
+search covers only bundled uniques and table schemas. **Tab** switches sections.
+**Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
+**Help → CLI reference** shows commands without running them.
 
-The arrow beside a selected row changes when focus moves to another control.
-**Esc** clears a filter before leaving the view. If local PoE 2 data is missing,
-search covers only bundled uniques and table schemas. Choose **Game data** to set up a build.
+Browsing, typing and highlighting do not authorize network access. Each live
+operation has its own confirmation with **Cancel** selected. Check the destination
+and effect, then press **↓** and **Enter** to proceed. **PgUp/PgDn** scroll
+long details without changing the choice. **Esc** cancels.
 
 **Search and preview.** Start typing to filter. Use **↓** to focus the
 results, **↑↓** to browse, **Enter** for details, and **/** from the list to
 return to the query. On wide terminals the preview appears beside the list.
 Changing resources preserves the last search and selection for each source
-in this session. In details, **Enter** opens Actions. Choose **Source and
-commands** for paths and diagnostics.
+in this session. In details, **Enter** opens Actions. Choose **Technical details** for paths and diagnostics.
 
 - Uniques use the included PoE 2 unique item database. Gems and base items use local PoE 2
   files. Paste an exact `Metadata/…` ID to select by ID. **View wikitext** shows the
@@ -94,8 +94,9 @@ commands** for paths and diagnostics.
   Gems without cover artwork show only their header icon. Drafts are
   rendered locally, not uploaded. Other resources can display a published
   MediaWiki card by title; its contents may differ from the selected build.
-  From Actions, switch previews or open the wiki in your browser.
-  **Save new local file** always exports the local draft. Multiple-variant
+  Choose **Load online card…** for this article. Opening a website in your
+  browser requires separate approval.
+  **Save as…** always exports the local draft. Multiple-variant
   drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser
   explicitly, run `uv run --locked --extra tui playwright install chromium`.
@@ -121,8 +122,7 @@ Choose a cached build to switch immediately, or **Verify active build**
 to check its required files against the local manifest. You can also check
 specific tables. **Esc** cancels a check. Neither check repairs files.
 
-**Download latest build** contacts the version service
-on request. You can also enter a specific version. Review the build and
+**Check latest build online…** asks before contacting the version service. You can also enter a specific version. Review the build and
 cache destination, then select **Download build** to fetch missing or damaged files.
 `pypoe --offline tui` disables both network actions. No wiki changes are made.
 
@@ -133,33 +133,29 @@ A percentage appears only when the total is known. “No update” reports the
 age of the last progress message; it does not mean the operation failed.
 Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
 
-**Settings.** Use **Enter** to choose a language or theme.
-Missing translations may fall back to English. **Cancel** or **Esc** restores
-previous preferences. **Save preferences** saves appearance, game, folder, build, language and recent resources to
-`[Terminal]` in the PyPoE settings file (`--config FILE` to choose another).
+**Settings.** Choose **Language** or **Appearance**, then **Save changes**.
+**Cancel** or **Esc** restores the previous appearance and language. This does
+not save a game folder, build or search history. **Wiki account** manages the
+active identity. **Wiki preferences** applies comparison options for this session.
 
-**Icons.** Configure your terminal to use a Nerd Font v3 (for example,
-MesloLGM Nerd Font) before opening the TUI. Use the regular Nerd Font variant
-rather than Nerd Font Mono: the latter shrinks icons to one cell. The TUI
-reserves two cells for each Material Design glyph. If icons still look small,
-increase the terminal's font size. All screens use this set; the former Icons
-setting and `PYPOE_ICONS` override no longer apply.
+**Symbols.** No icon font is required. A solid cursor shows focus. A check
+inside a box means marked, not published. `+` and `~` indicate proposed
+creations and updates; `✓`, `!` and `✗` accompany outcomes. Text labels remain
+visible without color. Choose **Appearance** for higher contrast.
 
-![Home with Settings selected in Alacritty using MesloLGM Nerd Font](tui-home.png)
-
-**Save new.** Choose **Save new local file** from the actions for a draft or complete, nonempty table preview,
+**Save new.** Choose **Save as…** from the actions for a draft or complete, nonempty table preview,
 enter a new local file name (`.json` for tables) and press **Enter** to review.
 Select **Create file** to create the file and missing folders without overwriting
 existing files. PyPoE exports again, so changes since preview are included.
 Table exports contain all rows. For tables or formatted rows over 64 KiB,
-use the command under **Source and commands**. Neither **Esc** nor **Ctrl+Q** interrupts a
+use the command under **Technical details**. Neither **Esc** nor **Ctrl+Q** interrupts a
 confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Use **Game data** to choose a local build. Open **Wiki tools → Save local drafts**
+Use **Game data** to choose a local build. Open **Wiki → Save local drafts**
 and choose a topic. For modules and game tables use **Advanced**. You can
-also type a search like `draft passive` in Wiki tools. Check the build and
+also type a search like `draft passive` in Wiki. Check the build and
 language. **Details** shows full paths. Select **Format** and press **Enter**
 to switch formats where available.
 
@@ -179,20 +175,12 @@ The browser shows where it saved the files and any errors. For gems and
 game tables, press **Enter** on the result screen to page through the full
 report, including a partial export. This works offline without a wiki preview.
 
-To [compare against the wiki](release.md#review-a-release), select the topic directly in **Wiki tools**.
-Choose **Comparison settings** first to adjust the following options.
+To [compare against the wiki](release.md#review-a-release), select the topic directly in **Wiki**.
+Use **Settings → Wiki preferences** to adjust article matching, new-page
+proposals and the report location. **Apply for session** does not start a
+comparison. Choose **Wiki → Offline copies** for local comparisons, or
+**Wiki → Review history** to reopen a saved review.
 
-![Comparison options with the live source selected](tui-comparison.png)
-
-- **Radio buttons** mark the selected source. **Enter** on Offline copy
-  opens the copy picker; **Esc** returns without changing the source.
-- **Chevrons** open another screen. Choose **Scope** to use a saved review.
-  Select that row again to clear the review and compare the entire topic.
-- **Switches** show On or Off. Press **Space** or **Enter** on Include new
-  pages to change it without starting the comparison.
-- **Pencils** open a text field. Press **Enter** to accept the path, or
-  **Esc** to cancel. **Details** shows full paths.
-- **Play** starts the operation. Press **Enter** on **Compare**. A comparison writes local reports, not public edits.
 - **Esc Stop** interrupts a comparison, draft export, wiki download or copy
   import. Wait for the controls to return before restarting. Completed wiki
   cache batches are kept. Interrupted reports and draft folders may be partial.
@@ -297,7 +285,7 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   and `absent` for schema tables missing from this client. For a readable table,
   `unindexed` maps duplicate keys to zero-based row numbers. The empty key
   lists rows without an ID. Use `row=` with the same build to inspect those rows.
-- In **Wiki tools → Advanced**, select a named Lua module or **Save game tables** from
+- In **Wiki → Advanced**, select a named Lua module or **Save game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.
   The PoE 1 base item action passes `--exclude-gems`.

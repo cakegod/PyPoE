@@ -37,6 +37,7 @@ class ExporterResult(list[PageResult]):
     def __init__(self, pages: Iterable[PageResult] = ()) -> None:
         super().__init__(pages)
         self.skipped: list[tuple[str, str]] = []
+        self.failures: list[tuple[str, str]] = []
 
     def add_template(
         self,

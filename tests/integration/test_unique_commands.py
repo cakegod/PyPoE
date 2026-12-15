@@ -165,3 +165,29 @@ def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     result = exporter_cli(*unique_export("Widowhail", output=target).argv)
     assert result.returncode == 1 and "supports hard links" in result.stderr
     assert not result.stdout and not target.exists() and not list(tmp_path.glob("*.part"))
+
+
+def test_review_notes_survive_quiet_exports_without_becoming_wikitext(exporter_cli, tmp_path):
+    source = tmp_path / "source.json"
+    rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("Test", "Other")]
+    rows[0]["review_note"] = "Épreuve\nReview B\r\x1b[2J"
+    source.write_text(json.dumps({"uniques": rows}))
+    options = ["--unique-snapshot", source, "--quiet"]
+    printed = exporter_cli("unique", "export", "--all", *options)
+    assert printed.returncode == 0
+    assert printed.stdout.count("{{Item") == 2 and "Épreuve" not in printed.stdout
+    [line] = printed.stderr.splitlines()
+    assert "Test" in line and r"Épreuve\nReview B\r\x1b[2J" in line
+    folder = tmp_path / "drafts"
+    saved = exporter_cli("unique", "export", "Test", "--output-dir", folder, *options)
+    assert saved.returncode == 0 and "Épreuve" in saved.stderr
+    [draft] = folder.iterdir()
+    assert draft.stem.endswith(" - review") and "Épreuve" not in draft.read_text()
+
+
+def test_invalid_review_note_is_not_silently_discarded(exporter_cli, tmp_path):
+    source = tmp_path / "invalid.json"
+    row = {"name": "Test", "base_item": "Bow", "class_id": "Bow", "review_note": []}
+    source.write_text(json.dumps({"uniques": [row]}))
+    result = exporter_cli("unique", "export", "Test", "--unique-snapshot", source)
+    assert result.returncode == 1 and "review_note" in result.stderr and not result.stdout

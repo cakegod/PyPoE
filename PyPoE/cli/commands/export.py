@@ -23,7 +23,7 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.diagnostics import console, quiet_mode
+from PyPoE.support.diagnostics import Msg, console, quiet_mode, review
 
 if TYPE_CHECKING:
     from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
@@ -559,7 +559,7 @@ def preview_pages(pages, args: argparse.Namespace) -> str:
     rendered = []
     for filename, text, hold in _render(pages):
         if hold:
-            console(f"Review {filename} · {hold}")
+            review(f"{filename} · {hold}")
         rendered.append(text.rstrip("\n"))
     return "\n\n".join(rendered) + "\n"
 
@@ -622,6 +622,11 @@ def _pages(args: argparse.Namespace) -> int:
                 extra = alternate.build(alternate.open(workspace, args, source.data_context), args)
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
+        failures = getattr(pages, "failures", ())
+        if failures:
+            console(f"Failed to render {len(failures):,} records.", msg=Msg.error)
+            for title, reason in failures if args.debug else failures[:5]:
+                console(f"{title} · {reason}", msg=Msg.error)
         require_pages(pages, args)
         if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
@@ -629,12 +634,12 @@ def _pages(args: argparse.Namespace) -> int:
             require_new(target)
         files = {}
         rendered = []
-        review = 0
+        held = 0
         for index, (filename, text, hold) in enumerate(_render(pages), 1):
             if hold:
-                review += 1
-                if review <= 5 or args.debug:
-                    console(f"Review {filename} · {hold}")
+                held += 1
+                if held <= 5 or args.debug:
+                    review(f"{filename} · {hold}")
             if not split:
                 rendered.append(text.rstrip("\n"))
                 continue
@@ -648,22 +653,24 @@ def _pages(args: argparse.Namespace) -> int:
             if key in files:
                 raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
             files[key] = (name, text)
-    if review > 5 and not args.debug:
-        console(f"{review:,} drafts need review. Use --debug for all reasons.")
-    if not split:
-        write_output(rendered, target, overwrite=False)
-        return 0
-    with new_directory(args.output_dir) as folder:
-        for name, text in files.values():
-            with (folder / name).open("x", encoding="utf-8") as stream:
-                stream.write(text)
-    console(f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}")
-    if review:
-        console(f"Check the {review:,} files marked 'review' for incomplete data.")
+    if held > 5 and not args.debug:
+        review(f"needed for {held:,} drafts. Use --debug for all reasons.")
     if skipped := getattr(pages, "skipped", ()):
         console(f"Skipped {len(skipped):,} unsupported records.")
         for title, reason in skipped if args.debug else skipped[:5]:
             console(f"  {title} · {reason}")
         if len(skipped) > 5 and not args.debug:
             console("Use --debug for the complete list.")
-    return 0
+    if not split:
+        write_output(rendered, target, overwrite=False)
+    else:
+        with new_directory(args.output_dir) as folder:
+            for name, text in files.values():
+                with (folder / name).open("x", encoding="utf-8") as stream:
+                    stream.write(text)
+        console(
+            f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}"
+        )
+        if held:
+            console(f"Check the {held:,} files marked 'review' for incomplete data.")
+    return int(bool(failures))

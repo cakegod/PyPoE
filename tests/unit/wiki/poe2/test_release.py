@@ -17,7 +17,7 @@ from PyPoE.wiki.poe2.publishing.update_api import Snapshot
             "items",
             0,
             "Item",
-            "metadata_id=Metadata/Items/Bow|class_id=Bow",
+            "metadata_id=Metadata/Items/Bow|class_id=Bow|physical_damage_min=1",
             "physical_damage_max=3",
             "physical_damage_max=17",
             "inventory_icon=Custom",
@@ -211,3 +211,76 @@ def test_passive_without_stats_cannot_erase_an_editor_description():
     source = Projection("passives", base.title, "{{Passive skill|id=X|is_icon_only=True}}")
     with pytest.raises(ValueError, match="No replacement"):
         source.merge(base)
+
+
+def _item(fields):
+    return "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|" + fields + "}}"
+
+
+def test_release_guard_covers_numeric_fields_without_touching_editor_values():
+    from PyPoE.wiki.poe2.numeric import ITEM_NUMBERS, ITEM_RANGES
+
+    # Exercise replacements and missing evidence for every supported column.
+    for field in sorted(ITEM_NUMBERS):
+        stem = field.rsplit("_", 1)[0]
+        partner = ""
+        if stem in ITEM_RANGES:
+            partner = f"|{stem}_{'max' if field.endswith('_min') else 'min'}=12"
+        source = Projection("items", "Test", _item(f"{field}=12{partner}"))
+        for old in ("{{Q|12}}", "12-13", "1 + 3", "12%", "2e4", "NaN"):
+            page = Snapshot("Test", 1, 2, _item(f"{field}={old}{partner}"), "now")
+            with pytest.raises(ValueError, match=field):
+                source.merge(page)
+        ordinary = Snapshot("Test", 1, 2, _item(f"{field}=12.00{partner}"), "now")
+        assert source.merge(ordinary) == source.text
+        with pytest.raises(ValueError, match=field):
+            replace(source, text=_item("tags=unchanged" + partner)).merge(ordinary)
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        "physical_damage_min=8|physical_damage_max=7",
+        "physical_damage_min=3",
+        "physical_damage_max=4",
+        "armour_min=3|armour_max=4",
+        "energy_shield_min=-1|energy_shield_max=-1",
+    ],
+)
+def test_invalid_item_ranges_are_not_proposed_even_on_creation(after):
+    source = Projection("items", "Test", _item(after))
+    with pytest.raises(ValueError, match=r"range|negative"):
+        source.merge(Snapshot("Test", 0, 0, "", "now"))
+
+
+def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp_path):
+    from PyPoE.wiki.poe2.publishing.release.state import Baseline
+
+    old = Snapshot("Test", 1, 2, _item("armour_min=5|armour_max=5|attack_speed=1.2"), "now")
+    new = Projection(
+        "items",
+        "Test",
+        _item("attack_speed=1.200"),
+        ItemKey("Metadata/Items/Fixture"),
+        cleared=frozenset({"armour_min", "armour_max"}),
+    )
+    assert new.merge(old) == new.text
+    with pytest.raises(ValueError, match="armour"):
+        new.merge(replace(old, text=old.text.replace("armour_max=5", "armour_max=15")))
+    with pytest.raises(ValueError, match="evidence"):
+        replace(new, cleared=frozenset()).merge(old)
+    with pytest.raises(ValueError, match="evidence"):
+        replace(new, cleared=frozenset({"tags"})).merge(old)
+
+    # A previous matching page may not stand in for changed source evidence.
+    baseline = Baseline(tmp_path, "1.0", True)
+    baseline.confirm(new, replace(old, text=new.text))
+    baseline.commit()
+    baseline.close()
+    baseline = Baseline(tmp_path, "1.1", False)
+    try:
+        record = baseline.records[new.identity]
+        assert record.current(new, old)
+        assert not record.current(replace(new, cleared=frozenset()), old)
+    finally:
+        baseline.close()

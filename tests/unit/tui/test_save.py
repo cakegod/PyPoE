@@ -366,7 +366,7 @@ def test_table_save_refuses_source_shadow_and_late_collision_then_exports_fresh_
                 (target, ""),
             ):
                 dialog.destination.value = str(path.relative_to(tmp_path))
-                await pilot.press("enter", "enter")
+                await pilot.press("enter")
                 assert not path.exists() and str(path.resolve()) in str(dialog.text.content)
                 assert "all rows" in str(dialog.text.content)
                 if path == target:
@@ -378,7 +378,7 @@ def test_table_save_refuses_source_shadow_and_late_collision_then_exports_fresh_
                             "ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le")
                         )
                     )
-                await pilot.press("ctrl+s")
+                await pilot.press("down", "enter")
                 if app._saving:
                     await app._saving
                 await pilot.pause()

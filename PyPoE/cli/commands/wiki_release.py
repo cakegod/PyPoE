@@ -10,6 +10,7 @@ from PyPoE.cli.data_paths import parse_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.release import TOPICS, run_name
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.selection import Selection
@@ -382,6 +383,7 @@ def run(args: argparse.Namespace) -> int:
             if inventory.catalog:
                 from PyPoE.wiki.poe2.publishing.release.publish_catalog import publish_catalog
 
+                report_progress("Checking game table readers")
                 ready = _site(writer, args.install_site, DATA_ASSETS)
                 publish_catalog(writer, inventory.catalog, create=args.create, ready=ready)
             complete = True

@@ -8,19 +8,23 @@ from pathlib import Path
 
 from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.formats.table_paths import poe2_tables, table_is_64bit
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.parser import DataContext
 
 
 def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str, dict]]:
     build = getattr(context.patch, "value", str(context.patch))
+    report_progress("Finding game tables")
     fs, spec = context.file_system, context.specification
     if fs.index is None:
         raise ValueError("An indexed PoE 2 client is required for table discovery")
     catalog = Catalog(output / "data", build)
     records: dict[str, dict] = {}
-    for number, entry in enumerate(poe2_tables(fs.index, spec), 1):
+    entries = list(poe2_tables(fs.index, spec))
+    for number, entry in enumerate(entries, 1):
         name = entry.key.removesuffix(".dat")
+        report_progress("Building game tables", number - 1, len(entries), "tables", detail=name)
         row: dict = {"path": entry.path}
         records[name] = row
         if not entry.path:
@@ -52,6 +56,7 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
         if number % 32 == 0:
             gc.collect()
 
+    report_progress("Building game tables", len(entries), len(entries), "tables")
     (output / "tables.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

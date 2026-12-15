@@ -3,6 +3,7 @@
 from dataclasses import replace
 from hashlib import sha256
 
+from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import (
     CATALOG,
     DATA_ROOT,
@@ -16,6 +17,9 @@ from PyPoE.wiki.poe2.publishing.release.log import Change
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.wikitext import content_digest
+
+# Keep the worst-case revision payload below MediaWiki's result byte ceiling.
+_BATCH = 20
 
 
 def _module(title: str, page: Snapshot | None) -> Snapshot:
@@ -34,8 +38,12 @@ def _verify_retained(writer: ReleaseWriter, retained: dict[str, Dataset]) -> Non
     dependencies = set()
     for directories in (True, False):
         hashes = sorted(roots if directories else dependencies)
-        for offset in range(0, len(hashes), 20):
-            group = [DATA_ROOT + digest for digest in hashes[offset : offset + 20]]
+        if not hashes:
+            continue
+        phase = "Checking retained table indexes" if directories else "Checking retained table data"
+        report_progress(phase, 0, len(hashes), "modules")
+        for offset in range(0, len(hashes), _BATCH):
+            group = [DATA_ROOT + digest for digest in hashes[offset : offset + _BATCH]]
             pages = writer.api.snapshots(group)
             for title in group:
                 page = _module(title, pages.get(title))
@@ -44,16 +52,18 @@ def _verify_retained(writer: ReleaseWriter, retained: dict[str, Dataset]) -> Non
                     raise ValueError(f"Missing or changed retained data at {title}")
                 if directories:
                     dependencies.update(referenced_shards(page.text, roots[digest]))
+            report_progress(phase, offset + len(group), len(hashes), "modules")
 
 
 def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
     log = writer.log
     names = [DATA_ROOT + digest for digest in catalog.shards]
-    # Avoid MediaWiki's result byte ceiling even when pages approach the shard limit.
-    for offset in range(0, len(names), 20):
+    phase = "Staging game table modules" if log.publish else "Comparing game table modules"
+    report_progress(phase, 0, len(names), "modules")
+    for offset in range(0, len(names), _BATCH):
         if writer.remaining == 0 and log.publish:
             return False
-        group = names[offset : offset + 20]
+        group = names[offset : offset + _BATCH]
         pages = writer.api.snapshots(group)
         changes = []
         for title in group:
@@ -81,6 +91,7 @@ def _stage(writer: ReleaseWriter, catalog: Catalog) -> bool:
         writer.apply(changes)
         if log.publish and not all(log.last.get(c.title, {}).get("saved") for c in changes):
             return False
+        report_progress(phase, offset + len(group), len(names), "modules")
     return True
 
 
@@ -90,6 +101,7 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
         log.note("data", "error", CATALOG, "No readable tables. Keeping the current catalog.")
         return
     try:
+        report_progress("Reading game table catalog")
         base = _module(CATALOG, writer.api.snapshots([CATALOG])[CATALOG])
         if base.missing and not create:
             log.note("data", "missing", CATALOG, "Use --create for the first catalog.")

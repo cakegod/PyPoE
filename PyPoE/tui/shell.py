@@ -8,6 +8,7 @@ from typing import Literal
 
 from textual import events
 from textual.app import ComposeResult
+from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
@@ -48,7 +49,7 @@ HOME = {
         "Builds and installations",
         "version build download verify folder cache install",
     ),
-    "settings": ("Settings", "Language, theme, account", "preferences"),
+    "settings": ("Settings", "Language, contrast, account", "preferences"),
     "help": ("Help", "Guide and CLI reference", "guide"),
 }
 
@@ -60,15 +61,13 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
         [
             ("reference", "CLI reference", "commands manual"),
             ("setting:language", "Language", "settings"),
-            ("setting:theme", "Appearance", "settings theme colors contrast"),
+            ("setting:theme", "High contrast", "settings appearance theme colors contrast"),
             ("setting:icons", "Icons", "settings unicode font symbols"),
-            ("setting:cards", "Load cards", "settings images graphics illustrations"),
         ]
     )
     if not session.offline:
         rows.append(("setting:account", "Wiki account", "bot login credentials sign in settings"))
     if session.source.game == 2:
-        rows.append(("setting:wiki", "Wiki preferences", "settings matching"))
         rows.extend(WORKFLOWS)
     rows.extend(topic_tasks(session.source.game, query))
     return rows
@@ -116,7 +115,7 @@ class Destinations(Matches):
 
 class Shell(TerminalApp):
     AUTO_FOCUS = "#home"
-    BINDINGS = [("f1", "context_help", "Help")]
+    BINDINGS = [("f1", "context_help", "Help"), ("f2", "open_settings", "Settings")]
     CSS = SHELL_CSS
 
     def __init__(
@@ -270,11 +269,26 @@ class Shell(TerminalApp):
         text = getattr(self.screen, "save_error", "") or getattr(self.screen, "help_text", None)
         if not text:
             text = (
-                "Type on Home to find destinations or search resources. Open a resource and press Enter in Details for actions. Game data selects a game folder or downloads a build. Settings manages appearance and your wiki account.\n\n"
+                "Type on Home to find destinations or search resources. Open a resource and press Enter in Details for actions. Game data selects a game folder or downloads a build. Settings manages language, contrast, icons and your wiki account.\n\n"
                 "Wiki: compare a topic against English wiki pages or generate local files. Live reads require internet, not a login. Offline copies store page text for later comparisons. Review history reopens comparisons. Publishing is always separate.\n\n"
-                "Use arrows to browse, Enter to choose, Esc to go back, Ctrl+Q to quit. The CLI reference lists commands without running them."
+                "Use arrows to browse, Enter to choose, Esc to go back, F2 opens Settings, Ctrl+Q quits. The CLI reference lists commands without running them."
             )
         self.push_screen(Pages("Help", text))
+
+    def action_open_settings(self) -> None:
+        if self.write_task:
+            return
+        current = self.screen
+        if isinstance(current, ModalScreen) and not (
+            isinstance(current, Manage) and not current.settings
+        ):
+            return
+        if current is self.home.screen:
+            self.home.focus()
+            self.search.value = ""
+            self.home.section = "settings"
+        menu = Manage(True)
+        self.push_screen(menu, lambda _: self.managed(menu))
 
     def navigate(self, key: str | None) -> None:
         if not key or self.screen is not self.home.screen:

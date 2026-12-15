@@ -59,8 +59,8 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
   Copies contain page text and revisions, not game data, and live in `wiki-copies/`
   under the launch folder. Partial copies can make existing pages look missing.
   Select **Use live wiki** here to switch back. `--offline` disables live operations.
-- **Settings → Wiki preferences** changes topic options such as **Include new
-  pages** and the report location. **Apply for session** makes no requests.
+- The Compare form sets topic options such as **Article matching**, **Include new
+  pages** and **Reports folder**. Changing options makes no requests.
 - Open differences with **Enter**, filter by typing and use **←→** to change
   pages. Check **Warnings** even when a comparison finished. **More options →
   Reports** opens local files including coverage and Lua drafts.

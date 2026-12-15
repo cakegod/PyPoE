@@ -270,11 +270,8 @@ def test_navigation_keeps_absolute_label_columns(size):
             await pilot.press(*"wiki tools", "enter")
             assert position("Wiki") == title
             assert position("Save local drafts") == column
-            await pilot.press("escape", *"settings", "enter", "end", "up", "enter")
-            assert position("Wiki preferences") == title
-            assert position("Gems") == column
-            await pilot.press("enter")
-            assert position("Configure gems") == title
+            await pilot.press("escape", *"compare gem", "enter")
+            assert position("Compare gems") == title
             assert position("Article matching") == column
 
     asyncio.run(exercise())
@@ -291,17 +288,17 @@ def test_wiki_control_types_and_resize(tmp_path):
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.press(*"wiki", "enter")
             assert "Compare pages" in screen_text(app)
-            await pilot.press("escape", *"settings", "enter", "end", "up", "enter", "enter")
+            await pilot.press("escape", *"compare gem", "enter")
             form = app.screen
-            assert isinstance(form, WikiTask)
-            assert "Apply for session" in screen_text(app)
+            assert isinstance(form, WikiTask) and form.create
+            assert "Compare gems" in screen_text(app)
             await pilot.press("home")
             assert "Enter Change matching" in screen_text(app)
             await pilot.press("down", "down")
             assert "Space Toggle" in screen_text(app)
-            assert icon("off") in screen_text(app)
+            assert icon("on") in screen_text(app)
             await pilot.press("space")
-            assert form.create and icon("on") in screen_text(app)
+            assert not form.create and icon("off") in screen_text(app)
             await pilot.resize_terminal(48, 14)
             await pilot.pause()
             assert (
@@ -310,14 +307,14 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert "Space Toggle" in screen_text(app)
             assert "Include new pages" in screen_text(app)
             await pilot.press("enter", "down")
-            assert not form.create and "Enter Edit path" in screen_text(app)
+            assert form.create and "Enter Edit path" in screen_text(app)
             assert icon("edit") in screen_text(app)
             await pilot.press("enter")
             assert isinstance(app.screen, LocalPath)
             await pilot.press("escape", "end", "space")
             assert app.screen is form and not app.write_task
             assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
-            assert "Apply for session" in screen_text(app)
+            assert "Compare" in screen_text(app)
 
     asyncio.run(exercise())
 
@@ -393,7 +390,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                             row.index(value)
                             for row, value in zip(
                                 rows,
-                                ("English", "Wraeclast", "Signed out", "Nerd Font"),
+                                ("English", "Off", "Signed out", "Nerd Font"),
                                 strict=True,
                             )
                         }
@@ -601,7 +598,7 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
     explicit = Session(profile)
     explicit.discover(2, folder=str(folder), language="French")
     assert explicit.source.language == "French" and explicit.source.root == folder
-    assert explicit.icons == "unicode" and not explicit.load_cards
+    assert explicit.icons == "unicode" and not hasattr(explicit, "load_cards")
     explicit.theme = "contrast"
     explicit.persist(appearance_only=True)
     assert "language = Broken" in profile.read_text() and "folder1 = absent" in profile.read_text()

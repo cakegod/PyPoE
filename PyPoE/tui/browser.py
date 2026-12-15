@@ -715,10 +715,10 @@ class Browser(Screen[None]):
         self.request_card(title, ask=True)
 
     def auto_card(self) -> None:
-        if not self.app.session.load_cards or self.picture is None or self.picture.display:
+        if self.picture is None or self.picture.display:
             return
         if title := self.wiki_title():
-            # Turning Load cards on permits automatic cached or online loading.
+            # Cards load automatically. Manual loading still asks for approval.
             self.request_card(title, ask=False, approved=True)
 
     def request_card(self, title: str, *, ask: bool, approved: bool = False) -> None:

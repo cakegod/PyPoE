@@ -82,8 +82,6 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
             search = "preview game tables" if tables else "preview lua"
             app.session.wiki_copy = saved
             app.session.reports = tmp_path / "reviews"
-            if tables:
-                app.session.wiki_options["data"] = ("smart", None, True)
             await pilot.press(*search, "enter")
             await finish(app, pilot)
             screen = app.screen

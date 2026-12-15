@@ -49,10 +49,8 @@ press **Enter** for actions such as viewing wikitext or saving a local draft.
 **Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
 for local game data automatically. Choose **Game data** to switch builds,
 add a folder or review a download. Browsing and filtering are local. On Sixel or Kitty graphics terminals,
-cached and missing cards load automatically. To default to text, switch off
-**Settings → Load cards** and choose **Save changes**. Loading a card manually
-still asks before fetching it.
-Use `pypoe --offline tui` to disable live operations entirely.
+cached and missing cards load automatically. Loading a card manually still asks
+before fetching it. Use `pypoe --offline tui` to disable live operations entirely.
 
 To [save local drafts](docs/guides/export.md#export-a-whole-topic), choose
 **Wiki → Save local drafts** and pick a topic. You can also type `draft gems`
@@ -63,9 +61,9 @@ To check a patch, select a PoE 2 build and choose **Wiki → Compare pages → A
 `areas` on Home). Confirm the live comparison, or select a saved source first
 under **Wiki → Offline copies**. Comparing saves a local report without editing
 pages. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
-Use **Settings → Wiki account** to sign in and **Settings → Wiki preferences**
-to change comparison defaults. Publishing requires a separate confirmation.
-Press **F1** for help.
+Use **Settings → Wiki account** to sign in. Set article matching, new pages and the
+reports folder on each Compare form. Publishing requires a separate confirmation.
+Press **F1** for help and **F2** for Settings.
 
 The [optional terminal browser](docs/guides/export.md#terminal-browser)
 can also show rows from a local game table. Try it with the small PoE 1

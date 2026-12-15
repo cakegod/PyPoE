@@ -66,7 +66,7 @@ def module_label(name: str) -> str:
     }.get(name, name.replace("-", " ").capitalize())
 
 
-def task_screen(source: Source, key: str, *, preferences: bool = False) -> Screen:
+def task_screen(source: Source, key: str) -> Screen:
     """Build the destination for a direct Home shortcut."""
     if key == "draft:module":
         return WikiUpdates("modules")
@@ -75,7 +75,6 @@ def task_screen(source: Source, key: str, *, preferences: bool = False) -> Scree
         source,
         "module" if kind == "module" else topic,
         export=kind != "compare",
-        preferences=preferences,
         module=topic if kind == "module" else None,
     )
 
@@ -129,9 +128,8 @@ class WikiUpdates(Choices):
         super().__init__()
         self.section = section
         self.initial = initial
-        self.kind = {"preferences": "settings", "modules": "module"}.get(section, section or "wiki")
+        self.kind = {"modules": "module"}.get(section, section or "wiki")
         self.heading = {
-            "preferences": "Wiki preferences",
             "draft": "Save local drafts",
             "compare": "Compare pages",
             "modules": "Save Lua module",
@@ -177,7 +175,7 @@ class WikiUpdates(Choices):
         ):
             rows = topic_tasks(game, self.search.value)
         elif section:
-            rows = topic_tasks(game, section="compare" if section == "preferences" else section)
+            rows = topic_tasks(game, section=section)
         else:
             rows = WORKFLOWS
 
@@ -192,8 +190,6 @@ class WikiUpdates(Choices):
             )
             if context == "Live wiki":
                 context += " · " + (session.reader.user if session.reader else "Anonymous")
-        elif section == "preferences":
-            context = "Changes apply to this session."
         elif section == "draft":
             context = "No wiki access needed"
         self.info.display = bool(context)
@@ -201,7 +197,7 @@ class WikiUpdates(Choices):
         self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
 
     def on_screen_resume(self) -> None:
-        if self.section in {"compare", "preferences"} and self.app.session.source.game != 2:
+        if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
             self.refresh_choices()
@@ -222,18 +218,7 @@ class WikiUpdates(Choices):
         elif ":" not in key:
             self.app.push_screen(WikiUpdates(key))
         else:
-            self.app.push_screen(
-                task_screen(
-                    self.app.session.source,
-                    key,
-                    preferences=self.section == "preferences",
-                ),
-                self.preferences_applied,
-            )
-
-    def preferences_applied(self, message: str | None) -> None:
-        if message:
-            self.status.show(message, "success")
+            self.app.push_screen(task_screen(self.app.session.source, key))
 
     def selected_copy(self, choice: CopyChoice) -> None:
         if isinstance(choice, Path):
@@ -278,9 +263,9 @@ class WikiTask(Screen[str | None]):
         "Choose a topic under Wiki to compare it. Select saved pages under Wiki → Offline copies. "
         "Live requests require approval and use the account in Settings → Wiki account. "
         "Public edits always require a separate confirmation.\n\n"
-        "Smart matching checks renamed and duplicate articles. Quick checks game titles only. "
-        "Exhaustive checks every item article. Live comparisons check current revisions. "
-        "Include new pages to propose creations. Drafts write new local files only."
+        "Smart matching checks renamed and duplicate articles. Exhaustive checks every item article. "
+        "Live comparisons check current revisions. Include new pages proposes creations. "
+        "Drafts write new local files only."
     )
 
     def __init__(
@@ -290,10 +275,9 @@ class WikiTask(Screen[str | None]):
         *,
         export: bool,
         direct: bool = False,
-        preferences: bool = False,
         module: str | None = None,
         selection: Recheck | None = None,
-        create: bool = False,
+        create: bool = True,
         build: str | None = None,
     ):
         super().__init__()
@@ -301,7 +285,6 @@ class WikiTask(Screen[str | None]):
         self.topic = topic
         self.export = export
         self.direct = direct
-        self.preferences = preferences and not export
         self.module = module
         if export:
             self.help_text = (
@@ -314,7 +297,7 @@ class WikiTask(Screen[str | None]):
             )
         self.topic_label = module_label(module) if module else TOPICS[topic]
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
-        self.discovery = ("smart", "quick", "exhaustive")
+        self.discovery = ("smart", "exhaustive")
         self.seed_dump: Path | None = None
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
@@ -325,16 +308,10 @@ class WikiTask(Screen[str | None]):
     def compose(self) -> ComposeResult:
         session = self.app.session
         self.snapshot = None if self.export else session.wiki_copy
-        if not self.export and not self.reviewed and self.topic in session.wiki_options:
-            discovery, self.seed_dump, self.create = session.wiki_options[self.topic]
-            index = self.discovery.index(discovery)
-            self.discovery = self.discovery[index:] + self.discovery[:index]
         self.live = (
             not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
         )
-        self.title_text = (
-            "Save " if self.export else "Configure " if self.preferences else "Compare "
-        ) + self.topic_label
+        self.title_text = ("Save " if self.export else "Compare ") + self.topic_label
         self.header = HeaderLine(self.title_text, topic_kind(self.topic))
         yield self.header
         self.actions = Matches(id="actions", markup=False)
@@ -439,10 +416,8 @@ class WikiTask(Screen[str | None]):
             self.info.update(info)
             message = ""
         else:
-            self.info.update(
-                "Applies to this session" if self.preferences else "English · No wiki edits"
-            )
-            if self.preferences and self.topic in {"gem", "item"}:
+            self.info.update("English · No wiki edits")
+            if self.topic in {"gem", "item"}:
                 rows.append(
                     field(
                         "discovery",
@@ -452,17 +427,16 @@ class WikiTask(Screen[str | None]):
                         "Change matching",
                     )
                 )
-                if self.discovery[0] != "quick":
-                    rows.append(
-                        field(
-                            "seed",
-                            "edit",
-                            "Wiki XML dump",
-                            self.seed_dump.name if self.seed_dump else "Optional",
-                            "Clear dump" if self.seed_dump else "Choose dump",
-                        )
+                rows.append(
+                    field(
+                        "seed",
+                        "edit",
+                        "Wiki XML dump",
+                        self.seed_dump.name if self.seed_dump else "Optional",
+                        "Clear dump" if self.seed_dump else "Choose dump",
                     )
-            if self.preferences and (self.articles or self.topic == "data"):
+                )
+            if self.articles or self.topic == "data":
                 rows.append(
                     field(
                         "create",
@@ -473,33 +447,26 @@ class WikiTask(Screen[str | None]):
                     )
                 )
             message = "Live PoE2Wiki · Requires approval" if self.live else "Offline copy"
-            if self.preferences:
-                message = ""
-                if self.discovery[0] == "quick":
-                    message = "Titles only. May miss renamed or duplicate articles."
-            elif not self.live and self.snapshot and self.has_copy():
+            if not self.live and self.snapshot and self.has_copy():
                 message = f"{copy_label(self.snapshot)} · Partial copies may show missing pages."
-        if self.export or self.preferences:
-            cwd = Path.cwd()
-            path = (
-                "./" + str(self.output.relative_to(cwd))
-                if self.output.is_relative_to(cwd)
-                else str(self.output)
+        cwd = Path.cwd()
+        path = (
+            "./" + str(self.output.relative_to(cwd))
+            if self.output.is_relative_to(cwd)
+            else str(self.output)
+        )
+        rows.append(
+            field(
+                "folder",
+                "edit",
+                "New folder" if self.export else "Reports folder",
+                path if len(path) <= 36 else "…/" + path[-32:].lstrip("/"),
+                "Edit path",
             )
-            rows.append(
-                field(
-                    "folder",
-                    "edit",
-                    "New folder" if self.export else "Report location",
-                    path if len(path) <= 36 else "…/" + path[-32:].lstrip("/"),
-                    "Edit path",
-                )
-            )
+        )
         rows.append(field("details", "info", "Details", "Full paths", "Show details", link=True))
         action = "run"
-        if self.preferences:
-            verb = "Apply for session"
-        elif not self.has_data():
+        if not self.has_data():
             action = "data"
             verb = "Game data"
             message = f"Choose {self.required_build or 'a build'} in Game data."
@@ -513,7 +480,7 @@ class WikiTask(Screen[str | None]):
             )
         link = action != "run"
         self.enter_hints[action] = verb
-        icon = action if link else "save" if self.preferences or self.export else "run"
+        icon = action if link else "save" if self.export else "run"
         rows.append(Option(navigation_label(icon, verb, link=link), id=action))
         self.status.display = bool(message)
         self.status.show(message, "warning" if link else "info")
@@ -688,7 +655,7 @@ class WikiTask(Screen[str | None]):
             cache_file=self.app.session.wiki_cache
             if self.live and self.topic in {"item", "gem"}
             else None,
-            seed_dump=self.seed_dump if self.live and self.discovery[0] != "quick" else None,
+            seed_dump=self.seed_dump if self.live else None,
             discovery=self.discovery[0] if self.live and self.topic in {"item", "gem"} else None,
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
@@ -697,19 +664,6 @@ class WikiTask(Screen[str | None]):
 
     def action_start(self) -> None:
         if self.busy or self.app.write_task:
-            return
-        if self.preferences:
-            if self.output.exists() and not self.output.is_dir():
-                self.status.display = True
-                self.status.show("Choose a folder for reports, not a file.", "error")
-                return
-            self.app.session.reports = self.output
-            self.app.session.wiki_options[self.topic] = (
-                self.discovery[0],
-                self.seed_dump,
-                self.create,
-            )
-            self.dismiss(f"Preferences applied for {self.topic_label} this session.")
             return
         if not self.export and not self.live and not self.has_copy():
             self.refresh_mode("copies")
@@ -727,7 +681,7 @@ class WikiTask(Screen[str | None]):
                 "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
             )
 
-            if self.topic in {"gem", "item"} and self.discovery[0] != "quick":
+            if self.topic in {"gem", "item"}:
                 message += " Checks the item index for renamed or duplicate articles."
             if self.reviewed:
                 message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)

@@ -118,6 +118,9 @@ class Report(Readout):
 
 
 class ResourceActions(ActionMenu):
+    def on_mount(self) -> None:
+        self.source = self.app.session.source
+
     def choice_label(self, key: str, label: str):
         if key == "artwork":
             label = self.app.session.artwork_action
@@ -125,7 +128,11 @@ class ResourceActions(ActionMenu):
 
     def on_screen_resume(self) -> None:
         if self.is_mounted:
-            self.refresh_choices()
+            if self.source != self.app.session.source:
+                # The menu describes the previous draft. Return to the updated search.
+                self.dismiss()
+            else:
+                self.refresh_choices()
 
 
 class Browser(Screen[None]):
@@ -206,7 +213,12 @@ class Browser(Screen[None]):
     def on_mount(self) -> None:
         self.reload()
 
-    def reload(self) -> None:
+    def on_screen_resume(self) -> None:
+        if self.generation and self.source != self.app.session.source:
+            self.remember()
+            self.reload(position=self.app.session.positions[self.key])
+
+    def reload(self, *, position: tuple[str, int] | None = None) -> None:
         if self.generation and self.source == self.app.session.source:
             for kind in RESOURCES:
                 self.app.session.names.pop((self.source, kind), None)
@@ -223,7 +235,9 @@ class Browser(Screen[None]):
         self.failures.clear()
         self.source = self.app.session.source
         self.key = (self.source, self.kind)
-        query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
+        query, self.initial = position or self.app.session.positions.get(
+            self.key, (self.search.value, 0)
+        )
         self.initial_query = query
         self.before_search = 0
         self.last_query = query

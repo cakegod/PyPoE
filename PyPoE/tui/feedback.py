@@ -202,7 +202,7 @@ def shortcut_help(screen, description: str = "") -> str:
                 global_keys.append(group)
             else:
                 navigation.append(group)
-    if "F1 Help" not in global_keys:
+    if not any(group.startswith("F1 ") for group in global_keys):
         global_keys.insert(0, "F1 Help")
 
     sections = []

@@ -275,7 +275,7 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             assert "Local bundles only" in str(actions.get_option("artwork").prompt)
             await pilot.press("f2")
             app.screen.actions.restore("artwork_bundles")
-            await pilot.press("enter", "end", "up", "enter")
+            await pilot.press("enter", "end", "enter")
             assert app.screen is screen and actions.highlighted_option is actions.get_option(
                 "artwork"
             )
@@ -547,7 +547,7 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
                 assert session.artwork_bundle_label in str(
                     settings.actions.highlighted_option.prompt
                 )
-                await pilot.press("end", "up", "enter")
+                await pilot.press("end", "enter")
                 assert app.screen is form and form.titles.has_focus
                 assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
                 restored = Session(session.path)
@@ -580,7 +580,7 @@ def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
             indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
             assert indexed == [f"setting:{key}" for key in ids]
             settings.actions.restore("artwork_bundles")
-            await pilot.press("enter", "end", "up", "enter")
+            await pilot.press("enter", "end", "enter")
             assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
             assert app.session.artwork_download and "Download missing" in str(
                 menu.actions.highlighted_option.prompt

@@ -388,6 +388,15 @@ class WikiTask(Screen[str | None]):
         ):
             self.action_start()
 
+    def on_screen_resume(self) -> None:
+        if not self.is_mounted or self.busy:
+            return
+        source = self.app.session.source
+        if self.source.language != source.language and self.source.game == source.game:
+            current = self.actions.highlighted_option
+            self.source = source
+            self.refresh_mode(current.id if current and current.id else "run")
+
     def on_resize(self) -> None:
         self.update_header()
 

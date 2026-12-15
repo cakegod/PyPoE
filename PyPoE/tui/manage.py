@@ -68,7 +68,7 @@ class Manage(ModalScreen[None]):
         super().__init__()
         self.settings = settings
         if settings:
-            self.help_text = "Save changes keeps the preferences you edited. Cancel restores their previous values."
+            self.help_text = "Changes are previewed until you choose Save changes."
         self.mode = "menu"
         self.pending = ""
         self.saved = False
@@ -84,7 +84,7 @@ class Manage(ModalScreen[None]):
         self.actions.border_title = "" if self.settings else "Builds and actions"
         yield self.actions
         self.info = Static(markup=False, id="info")
-        self.summary = VerticalScroll(self.info, id="summary")
+        self.summary = VerticalScroll(self.info, id="summary", can_focus=False)
         yield self.summary
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
@@ -113,6 +113,9 @@ class Manage(ModalScreen[None]):
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
         self.refresh_menu(warning, "warning")
+        if not self.settings:
+            self.watch(self.summary, "virtual_size", self.update_source_keys, init=False)
+
         if self.settings and not self.session.offline and self.app.restoring_reader:
             self.watch(self.app, "restoring_reader", self.update_account, init=False)
 
@@ -157,23 +160,23 @@ class Manage(ModalScreen[None]):
         self.actions.display = True
         self.field.display = False
         source = self.session.source
-        self.header.context.update(source.summary)
-        info = source.label
+        if not self.settings:
+            self.header.context.update(source.summary)
         options: list[Option | None] = []
         if self.settings:
             dirty = bool(self.edited_settings())
-            info = "Changes not saved" if dirty else ""
+            info = "Unsaved changes" if dirty else ""
             self.summary.display = False
             self.actions.border_title = info
 
             self.labels = {key: title for key, title, _ in settings_rows(self.session.offline)}
             self.column = max(map(len, self.labels.values())) + 2
             options = [Option(self.setting_label(key), id=key) for key in self.labels]
-            options.append(None)
             if dirty:
+                options.append(None)
                 options.append(Option(CommandLabel("save", "Save changes"), id="save"))
-            options.append(Option(CommandLabel("back", "Cancel" if dirty else "Back"), id="cancel"))
-            self.keys.update("↑↓ Move  " + ("Esc Cancel" if dirty else "Esc Back") + "  F1 Help")
+            back = "Esc Discard changes" if dirty else "Esc Back"
+            self.keys.update(f"↑↓ Move  {back}  F1 Help")
         else:
             self.summary.display = True
             self.actions.border_title = "Builds and actions"
@@ -182,12 +185,13 @@ class Manage(ModalScreen[None]):
             except OSError as exc:
                 self.roots = ()
                 message = str(exc)
-            info = f"Active: {source.root or 'No local folder'}\nDefault: {self.session.default}  ·  Cached: {len(self.roots)}"
+            info = f"Folder: {source.root}\n" if source.root else ""
+            info += f"Default build {self.session.default} · {len(self.roots)} cached"
             if self.session.offline:
                 info += " · Offline"
             for i, root in enumerate(self.roots):
                 active = root == source.selected
-                if active:
+                if active and not selected:
                     selected = f"cache{i}"
                 options.append(
                     Option(
@@ -227,13 +231,32 @@ class Manage(ModalScreen[None]):
                         Option(CommandLabel("download", "Download specific build…"), id="specific"),
                     ]
                 )
-            self.keys.update("↑↓ Move  Tab Source  Esc Back  F1 Help")
+            self.call_after_refresh(self.update_source_keys)
         self.info.update(plain_text(info))
         self.actions.set_options(options)
-        self.actions.highlighted = self.actions.get_option_index(selected) if selected else 0
+        self.actions.restore(selected or None)
         self.actions.focus()
         self.update_row_actions()
         self.message.show(plain_text(message), kind)
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.update_source_keys)
+
+    def on_descendant_focus(self) -> None:
+        self.update_source_keys()
+
+    def update_source_keys(self) -> None:
+        if self.settings or self.mode != "menu":
+            return
+        self.summary.can_focus = bool(self.summary.max_scroll_y)
+        if self.summary.has_focus and not self.summary.can_focus:
+            self.actions.focus()
+        if self.summary.has_focus:
+            move = "↑↓ Scroll  Tab Actions"
+        else:
+            move = "↑↓ Move" + ("  Tab Source" if self.summary.can_focus else "")
+        self.keys.update(f"{move}  Esc Back  F1 Help")
+        self.update_row_actions()
 
     def update_row_actions(self) -> None:
         if self.mode == "confirm":
@@ -243,7 +266,7 @@ class Manage(ModalScreen[None]):
             self.row_actions.update("")
             return
         if not self.settings:
-            self.row_actions.update("Enter Select")
+            self.row_actions.update("" if self.summary.has_focus else "Enter Select")
             return
         option = self.actions.highlighted_option
         verb = {
@@ -259,12 +282,19 @@ class Manage(ModalScreen[None]):
         self.actions.display = False
         self.field.rejected = None
         self.field.value = value
-        self.field.placeholder = hint
+        self.summary.can_focus = False
+        self.field.border_title = hint
         self.field.display = True
         self.field.focus()
-        self.message.show(hint)
+        self.message.show("")
         self.row_actions.update("")
-        self.keys.update("Enter Apply  Esc Back")
+        verb = {
+            "folder": "Use folder",
+            "identify": "Use build",
+            "specific": "Review download",
+            "tables": "Verify tables",
+        }[mode]
+        self.keys.update(f"Enter {verb}  Esc Cancel  F1 Help")
 
     def on_option_list_option_highlighted(self) -> None:
         if self.mode == "menu":
@@ -291,9 +321,6 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         try:
             if self.settings:
-                if action == "cancel":
-                    self.action_back()
-                    return
                 if action == "save":
                     self.action_save()
                     return
@@ -328,7 +355,10 @@ class Manage(ModalScreen[None]):
                 self.dismiss()
             elif action == "switch":
                 self.session.discover(3 - source.game)
-                self.refresh_menu(self.session.warning, "warning")
+                warning = self.session.warning
+                self.refresh_menu(
+                    "" if warning.startswith("No game data found.") else warning, "warning"
+                )
             elif action == "verify":
                 self.verify(())
             elif action == "latest":
@@ -359,10 +389,15 @@ class Manage(ModalScreen[None]):
             value = single_value(event.value)
             if self.mode == "folder":
                 self.session.select(value)
-                self.refresh_menu("Selected folder.", "success")
+                if self.session.source.build:
+                    self.dismiss()
+                else:
+                    self.refresh_menu(
+                        "Folder selected. Build unknown.", "warning", selected="identify"
+                    )
             elif self.mode == "identify":
                 self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
-                self.refresh_menu("User-specified build · Not verified", "warning")
+                self.dismiss()
             elif self.mode == "specific":
                 self.confirm(PatchVersion(value).value)
             elif self.mode == "tables":
@@ -416,14 +451,16 @@ class Manage(ModalScreen[None]):
         )
         self.info.update(
             plain_text(
-                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\n\nDownload missing or damaged files to:\n{self.session.cache / build}\n\nThis may replace damaged cache files."
+                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\n"
+                f"Missing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
             )
         )
         self.add_class("confirming")
+        self.summary.can_focus = False
         self.confirmation.display = True
         self.confirmation.offer("Download build")
         self.summary.scroll_home(animate=False)
-        self.message.show("May replace damaged files. Not started.", "warning")
+        self.message.show("")
         self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
 
@@ -519,7 +556,8 @@ class Manage(ModalScreen[None]):
                 self.dismiss()
             except (ValueError, RuntimeError, OSError) as exc:
                 self.save_error = plain_text(str(exc))
-                self.message.show("Save failed · F1 Details\nEnter to retry", "error")
+                self.message.show("Save failed. Your changes are still here.", "error")
+                self.keys.update("↑↓ Move  Esc Discard changes  F1 Details")
                 self.actions.restore("save")
                 self.update_row_actions()
 
@@ -536,4 +574,5 @@ class Manage(ModalScreen[None]):
             self.dismiss()
         elif self.mode != "download":
             self.workers.cancel_group(self, "check")
-            self.refresh_menu()
+            previous = self.actions.highlighted_option
+            self.refresh_menu(selected=previous.id if previous and previous.id else "")

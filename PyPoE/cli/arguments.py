@@ -459,8 +459,12 @@ class CommandParser(argparse.ArgumentParser):
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
             parent._load()
             if parent._commands:
-                for action in parent._commands._get_subactions():
-                    yield parent.children[action.dest], action.help
+                titles = {action.dest: action.help for action in parent._commands._get_subactions()}
+                groups = getattr(parent._commands, "display_groups", None)
+                sections = groups.values() if groups else (titles,)
+                for section in sections:
+                    for name in section:
+                        yield parent.children[name], titles[name]
 
         for resource, summary in summaries(self):
             if resource.get_default("func"):

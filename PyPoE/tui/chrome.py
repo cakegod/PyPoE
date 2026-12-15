@@ -70,6 +70,24 @@ def topic_kind(topic: str) -> str:
     return "table" if topic == "data" else topic
 
 
+def command_kind(family: str) -> str:
+    if family in RESOURCE_COLORS:
+        return family
+    return {
+        "build": "data",
+        "config": "settings",
+        "schema": "table",
+        "wiki": "wiki",
+        "release": "compare",
+        "site": "wiki",
+        "skill": "gem",
+        "mastery": "passive",
+        "map": "area",
+        "incursion": "area",
+        "batch": "draft",
+    }.get(family, "help")
+
+
 def destination_kind(key: str) -> str:
     group, _, name = key.partition(":")
     if group == "setting":
@@ -294,6 +312,7 @@ Manage.confirming #summary { height: auto; max-height: 60%; }
 WikiTask #actions, ReaderSetup #actions, Manage #actions, Choices #actions {
     height: auto; max-height: 55%;
 }
+CLIReference #actions.inline-actions { width: 100%; max-width: 116; height: 1fr; max-height: 100%; }
 #keys { dock: bottom; }
 #matches, #details, #messages { scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line; }
 #matches { width: 36%; height: 1fr; }

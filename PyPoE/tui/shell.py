@@ -31,11 +31,11 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shor
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.reader_login import ReaderSetup
+from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.review import Pages
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
-from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
 from PyPoE.tui.wiki_updates import WikiUpdates, task_screen, task_verb, topic_tasks, workflows
@@ -53,7 +53,7 @@ HOME = {
         "version build download verify folder cache install",
     ),
     "settings": ("Settings", "Language, contrast, account", "preferences"),
-    "help": ("Help", "Guide and CLI reference", "guide"),
+    "reference": ("CLI reference", "Commands and examples", "help guide commands manual"),
 }
 
 
@@ -62,7 +62,6 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
     rows.extend((key, title, "") for key, title in RESOURCES.items())
     rows.extend(
         [
-            ("reference", "CLI reference", "commands manual"),
             ("setting:language", "Language", "settings"),
             ("setting:theme", "High contrast", "settings appearance theme colors contrast"),
             ("setting:icons", "Icons", "settings unicode font symbols"),
@@ -109,7 +108,7 @@ class Destinations(Matches):
                 if key == "wiki" and session.source.game == 1:
                     description = "Save local drafts"
                 hint = description if self.size.width >= 44 else ""
-                options.append(Option(navigation_label(key, title.ljust(12), hint), id=key))
+                options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section
         self.query = query
         self.set_options(options)
@@ -143,7 +142,6 @@ class Shell(TerminalApp):
         self.renderer = GemRenderer()
         self.initial = initial
         self.write_task: asyncio.Task[None] | None = None
-        self.reference = BrowserState()
         self.pending_resource: str | None = None
         self.image_widget = None
         self.cell_pixels = 8
@@ -296,8 +294,6 @@ class Shell(TerminalApp):
             self.home.section = key
         elif key and key.startswith("setting:"):
             self.home.section = "settings"
-        elif key == "reference":
-            self.home.section = "help"
         else:
             self.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
         self.home.focus()
@@ -352,21 +348,8 @@ class Shell(TerminalApp):
                 self.navigate,
             )
             return
-        if key == "help":
-            self.push_screen(
-                ActionMenu(
-                    "Help",
-                    [("guide", "Using PyPoE", "guide"), ("reference", "CLI reference", "commands")],
-                    kind="help",
-                ),
-                self.navigate,
-            )
-            return
-        if key == "guide":
-            self.action_context_help()
-            return
         if key == "reference":
-            self.push_screen(TaskBrowser(self.reference, available=set(), reference=True))
+            self.push_screen(CLIReference())
             return
         if key in ("data", "settings") or key.startswith("setting:"):
             settings = Manage(key != "data")

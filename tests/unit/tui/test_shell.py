@@ -921,3 +921,33 @@ def test_save_suggests_unused_file_and_preserves_focus(ui, tmp_path):
             assert browser.details.has_focus and original.read_text() == "manual edits"
 
     asyncio.run(exercise())
+
+
+def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, monkeypatch):
+    from PyPoE.cli.frontend import _parser
+    from PyPoE.tui.reference import CLIReference
+
+    app, calls = ui
+    monkeypatch.setattr("PyPoE.cli.frontend.run", lambda *_: pytest.fail("unexpected dispatch"))
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press("end", "enter")
+            reference = app.screen
+            assert isinstance(reference, CLIReference)
+            assert reference.actions.option_count == len(list(_parser().command_index())) + 1
+            await pilot.press(*"release publish", "enter")
+            assert "Usage: pypoe release publish" in app.screen._text
+            assert "--reviewed-sha256" in app.screen._text
+            assert not calls
+            await pilot.press("escape")
+            assert app.screen is reference and reference.search.value == "release publish"
+            reference.search.value = "pypoe item find --help"
+            await pilot.pause()
+            assert [row.id for row in reference.actions.options] == ["item find"]
+            await pilot.press("escape", "home", "enter")
+            assert "--offline" in app.screen._text
+            await pilot.press("escape", "escape")
+            assert app.home.highlighted_option.id == "reference"
+
+    asyncio.run(exercise())

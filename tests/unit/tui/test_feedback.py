@@ -249,7 +249,7 @@ def test_home_sections_reclaim_space_before_scrolling():
                 "wiki",
                 "data",
                 "settings",
-                "help",
+                "reference",
             ]
             await pilot.press("end", "up")
             for size in [(128, 40), (102, 30), (120, 36)]:
@@ -390,7 +390,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                         ("wiki", "Wiki"),
                         ("data", "Game data"),
                         ("settings", "Settings"),
-                        ("help", "Help"),
+                        ("reference", "CLI reference"),
                     )
                 ):
                     row = app.home.render_line(i).text

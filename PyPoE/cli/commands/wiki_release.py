@@ -241,31 +241,27 @@ def run(args: argparse.Namespace) -> int:
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
     topics = {TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS.values())
-    item_preview = (
-        not args.publish
-        and args.live
-        and "todos" not in topics
-        and bool(topics & {"gems", "items"})
-    )
-    if not args.publish and args.discovery and not item_preview:
-        raise ValueError("--discovery requires a live gem or item preview without todos")
-    if (
-        not args.publish
-        and args.seed_dump
-        and (not args.live or args.discovery == "quick" or not (item_preview or "todos" in topics))
-    ):
-        raise ValueError("--seed-dump requires live item, gem or todo discovery, not Quick")
     selection = None
     if args.reviewed is not None:
         if args.install_site:
             raise ValueError("Review and install site readers separately from --reviewed articles.")
         selection = Selection.read(args.reviewed.expanduser(), topics, create=args.create)
+        topics = {row.topic for row in selection.pending.values()}
     if args.reviewed_sha256 is not None and (
         selection is None or args.reviewed_sha256 != selection.digest
     ):
         raise ValueError(
             "The reviewed file does not match the confirmed selection. Review it again."
         )
+    live_items = args.live and "todos" not in topics and bool(topics & {"gems", "items"})
+    if not args.publish and args.discovery and not live_items:
+        raise ValueError("--discovery requires a live gem or item preview without todos")
+    if (
+        not args.publish
+        and args.seed_dump
+        and (not args.live or args.discovery == "quick" or not (live_items or "todos" in topics))
+    ):
+        raise ValueError("--seed-dump requires live item, gem or todo discovery, not Quick")
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
     with ReleaseLog(
         args.output.expanduser(),
@@ -340,25 +336,39 @@ def run(args: argparse.Namespace) -> int:
             )
             if args.publish and selection is not None:
                 writer.sign_in_for_checks()
-            if item_preview:
-                from PyPoE.wiki.poe2.publishing.release.discovery import preview_exclusions
+            if live_items and (selection or not args.publish):
+                from PyPoE.wiki.poe2.publishing.release.discovery import item_exclusions
 
-                mode = args.discovery or "smart"
+                mode = "reviewed" if selection else args.discovery or "smart"
                 log.metadata["discovery"] = mode
                 if mode == "quick":
                     console("Quick preview: title lookups can miss renamed or duplicate articles.")
                     item_pages = ()
                 else:
-                    sources = [p for t in ("gems", "items") for p in inventory.pages.get(t, ())]
-                    exclude = (
-                        preview_exclusions(api, sources, topics, log.metadata)
-                        if mode == "smart"
-                        else set()
-                    )
+                    sources = [
+                        page
+                        for t in ("gems", "items")
+                        for page in inventory.pages.get(t, ())
+                        if selection is None or selection.includes(t, page.title)
+                    ]
+                    exclude = set()
+                    if mode != "exhaustive":
+                        exclude = item_exclusions(
+                            api, sources, set() if selection else topics, log.metadata
+                        )
+                    if selection:
+                        # These come directly from the live API, even with a warm cache.
+                        exclude.update(row.page_id for row in selection.pending.values())
                     stats: dict[str, int] = {}
                     log.metadata["item_index"] = stats
                     item_pages = import_wiki(
-                        api, cache, [0], items_only=True, exclude=exclude, stats=stats, preview=True
+                        api,
+                        cache,
+                        [0],
+                        items_only=True,
+                        exclude=exclude,
+                        stats=stats,
+                        preview=selection is None,
                     )
             log.metadata["sources"] = inventory.sources
             log.metadata["generated"] = {k: len(v) for k, v in inventory.pages.items()}

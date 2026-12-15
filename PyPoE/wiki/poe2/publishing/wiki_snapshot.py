@@ -103,6 +103,8 @@ def import_wiki(
                         current[row["pageid"]] = row["lastrevid"], row["title"], timestamp
                 report_progress("Indexing " + label, len(current), unit="pages")
             if not current:
+                if stats is not None:
+                    stats.update(candidates=0, cached=0, downloads=0)
                 continue
             existing = {
                 id_: (revision, title)

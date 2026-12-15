@@ -101,3 +101,11 @@ The original color assertion also failed in a monochrome terminal.
   corresponding chooser and return to the same form. Returning never
   starts a comparison or writes drafts automatically. An existing output
   folder keeps the prompt open for correction.
+- A simulated release with one renamed gem, one base item and 1,250
+  unrelated records reproduced a wide read before publisher login.
+  The original gem publication looked up 1,252 titles in 26 batches.
+  The recorded tests now require one direct article lookup, one verification
+  and, for gems, a separate check of five site assets. With a complete index
+  there were two metadata requests and zero additional article downloads.
+  A partial index needs more identity checks. Sign-in precedes the first
+  read and the edit token follows successful checks. No live edits were made.

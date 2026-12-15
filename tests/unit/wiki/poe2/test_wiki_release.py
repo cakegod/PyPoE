@@ -20,8 +20,8 @@ from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
-from PyPoE.wiki.poe2.site import ASSETS
+from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki, import_wiki
+from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
 
 BOT_USER, BOT_PASSWORD = "Mock@Bot", "fake-test-password"
 STYLESHEET = "Template:Item/gem-sections.css"
@@ -577,7 +577,7 @@ def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(wi
     ]
     selected.write_bytes(spark)
     assert run(tmp_path, "preview", *flags) == 0
-    assert reports(tmp_path)[-1]["counts"]["items"] == {"unselected": 1}
+    assert "items" not in reports(tmp_path)[-1]["counts"]
     assert not wiki.login.called
     assert run(tmp_path, "publish", *flags) == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
@@ -597,7 +597,18 @@ def test_reviewed_pilot_can_resume_without_repeating_writes(wiki, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "change", ["revision", "identity", "live", "source", "deleted", "held", "tampered", "collision"]
+    "change",
+    [
+        "revision",
+        "identity",
+        "live",
+        "source",
+        "deleted",
+        "held",
+        "tampered",
+        "collision",
+        "client_duplicate",
+    ],
 )
 def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(wiki, tmp_path, change):
     selection, flags = reviewed_articles(tmp_path)
@@ -614,6 +625,8 @@ def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(wiki, tmp_p
         del wiki.pages[page.title]
     elif change == "held":
         wiki.inventory.pages["gems"] = [replace(GEM, hold="Check this gem")]
+    elif change == "client_duplicate":
+        wiki.inventory.pages["gems"].append(replace(GEM, title="Another name"))
     elif change == "tampered":
         selection.write_bytes(selection.read_bytes().replace(b"; 12", b"; 777"))
     else:
@@ -941,3 +954,97 @@ def test_publication_login_failure_never_falls_back_to_anonymous_reads(wiki, tmp
     assert BOT_PASSWORD not in json.dumps(reports(tmp_path))
     [todo] = sorted(tmp_path.glob("*/*/todos.jsonl"))[-1].read_text().splitlines()
     assert "sign-in failed" in todo and BOT_PASSWORD not in todo
+
+
+@pytest.mark.parametrize("topic", ["gem", "item"])
+def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, topic, monkeypatch):
+    """Record both direct article lookups and reads by ID through the real cache."""
+    wiki.pages["Bow"] = Snapshot("Bow", 4, 6, BOW.text.replace("1.2", "1.1"), "now")
+    selected, flags = reviewed_articles(tmp_path)
+    row = next(
+        line
+        for line in selected.read_bytes().splitlines()
+        if json.loads(line)["topic"] == topic + "s"
+    )
+    selected.write_bytes(row)
+    target = json.loads(row)["title"]
+    assert target == ("Old Spark" if topic == "gem" else "Bow")
+    source = GEM if topic == "gem" else BOW
+    rows = {1: ("Old Spark", "Metadata/Spark"), 4: ("Bow", "Metadata/Bow")}
+    for i in range(1250):
+        name = f"Unmarked {i}"
+        metadata = f"Metadata/Other{i}"
+        rows[i + 100] = name, metadata
+        wiki.inventory.pages[source.topic].append(
+            replace(source, title=name, key=ItemKey(metadata))
+        )
+
+    original = wiki._request
+    requests = []
+
+    def recorded(method, **params):
+        assert wiki.login_reader.called
+        assert wiki.title_limit == 500
+        if params["action"] == "cargoquery":
+            requests.append("identities")
+            assert params["limit"] == 5000
+            return {
+                "cargoquery": [
+                    {
+                        "title": {
+                            "pid": str(pid),
+                            "metadata": metadata,
+                            "kind": "Bow",
+                            "rarity": "normal",
+                        }
+                    }
+                    for pid, (_, metadata) in rows.items()
+                ]
+            }
+        if params["action"] == "query":
+            assert params["prop"] == "info" and params["geilimit"] == 5000
+            requests.append("index")
+            return {
+                "curtimestamp": "now",
+                "query": {
+                    "pages": [
+                        {"pageid": pid, "title": name, "lastrevid": 10}
+                        for pid, (name, _) in rows.items()
+                    ]
+                },
+            }
+        return original(method, **params)
+
+    monkeypatch.setattr(wiki_release, "DEFAULT_CACHE_POE2", tmp_path)
+    monkeypatch.setattr(wiki_snapshot, "import_wiki", import_wiki)
+    monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
+    monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
+    wiki._request = recorded
+    wiki.listings = Mock(side_effect=AssertionError("Unbounded title lookup"))
+    original_snapshots = wiki.snapshots
+    lookups = []
+
+    def snapshots(titles):
+        assert wiki.login_reader.called
+        lookups.append(list(titles))
+        return original_snapshots(lookups[-1])
+
+    wiki.snapshots = snapshots
+    for action, extra in (("preview", ["--login-reader"]), ("publish", [])):
+        lookups.clear()
+        wiki.login_reader.reset_mock()
+        requests.clear()
+        assert run(tmp_path, action, *flags, *extra) == 0
+        wiki.login_reader.assert_called_once_with(BOT_USER, BOT_PASSWORD)
+        assert requests == ["identities", "index"]
+        expected = [[target]]
+        if topic == "gem":
+            expected.append([asset.title for asset in GEM_ASSETS])
+        if action == "publish":
+            expected.append([target])
+        assert lookups == expected
+        report = reports(tmp_path)[-1]
+        assert report["direct_lookups"] == 1 and report["topics"] == [source.topic]
+        assert report["item_index"]["downloads"] == 0
+        assert "unselected" not in report["counts"][source.topic]
+    assert wiki.writes == [(target, DEFAULT_BUILD.value)]

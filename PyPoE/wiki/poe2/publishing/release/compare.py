@@ -109,7 +109,6 @@ def _compare(
     if selection is not None:
         expected = selection.pending.get(title)
         if expected is None or expected.topic != topic:
-            log.note(topic, "unselected", title, game_id=source.identity[1])
             return None
     if match.reason or source.hold or page is None:
         log.note(
@@ -175,9 +174,6 @@ def compare_wiki(
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
 ) -> dict[str, list[Change]]:
-    # Keep the full local inventory for duplicate identity checks. Only Item
-    # articles need broad wiki discovery to resolve renamed or ambiguous IDs.
-    scoped = selection is not None and not topics.intersection({"items", "gems"})
     ready = []
     for source in sources:
         if not source.title.strip() or re.search(
@@ -204,22 +200,37 @@ def compare_wiki(
                 f"Last confirmed in {record.build}. Check removal or a changed game ID.",
                 revision=record.revision,
             )
-    report_progress("Discovering wiki pages", detail=f"{len(ready):,} game records")
+    batch = [s for s in ready if selection.includes(s.topic, s.title)] if selection else ready
+    total = len(batch)
+    report_progress(
+        "Checking marked pages" if selection else "Discovering wiki pages", 0, total, "records"
+    )
     pages: dict[str, Snapshot | None] = {}
     if item_pages is not None:
         pages.update((page.title, page) for page in item_pages)
     titles = dict.fromkeys(_discover(api, topics)) if item_pages is None else {}
-    # The item index isn't a complete namespace. Resolve other titles (including
-    # redirects, missing pages and mixed-topic targets) through the live API.
-    for source in ready:
-        if scoped and selection and normalize_title(source.title)[0] not in selection.source_titles:
+    if selection:
+        # Use the actual reviewed wiki title for ID matches, including renamed
+        # and shared-name items. Other topics must still resolve their aliases.
+        titles.update(
+            dict.fromkeys(
+                title for title, row in selection.pending.items() if row.topic in {"items", "gems"}
+            )
+        )
+    for source in batch:
+        if selection and source.topic in {"items", "gems"}:
             continue
         if not source.match_only and source.title not in pages:
             titles[source.title] = None
-    if item_pages is not None:
+    if item_pages is not None or selection:
         log.metadata["direct_lookups"] = len(titles)
-    if titles:
-        pages.update(api.snapshots(titles))
+    direct = api.snapshots(titles) if titles else {}
+    pages.update(direct)
+    if selection:
+        # A proposed creation can come back with normalized casing or spaces.
+        for source in batch:
+            if source.key and source.title not in pages:
+                pages[source.title] = direct.get(normalize_title(source.title)[0])
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()
     items = topics.intersection({"items", "gems"})
@@ -240,15 +251,21 @@ def compare_wiki(
     changes: dict[str, list[Change]] = defaultdict(list)
     matched = set()
     unmatched = 0
-    for number, match in enumerate(index.resolve(ready, pages)):
+    for number, match in enumerate(index.resolve(batch, pages, inventory=ready)):
         report_progress(
             "Comparing",
             number,
-            len(ready),
+            total,
             "records",
             detail=f"{sum(map(len, changes.values())):,} changes · {unmatched:,} unmatched",
         )
-        if scoped and match.projection.title not in pages:
+        if (
+            selection
+            and match.projection.key
+            and match.page
+            and direct.get(match.page.title) is not match.page
+        ):
+            # Competing identities can block a change, never authorize one.
             continue
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)

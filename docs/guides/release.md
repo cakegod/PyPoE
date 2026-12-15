@@ -73,9 +73,11 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
 3. Press **Tab** or move past the last article. Choose **Publish**. Check **all**
    titles, the build and account. **Cancel** is selected. Use **↓** then **Enter**
    to confirm public edits, or **Esc** to return without saving a selection.
-4. Check the result for each title. The CLI regenerates edits and checks selected
-   revisions before writing. Areas, modifiers, passives and ascendancies look up
-   only reviewed titles. Items and gems also check for duplicates and renames.
+4. Check the result for each title. The CLI regenerates the marked changes
+   and checks their current revisions before writing. It uses the actual reviewed
+   title, including renamed items. For items and gems, it also checks the item
+   index for competing game IDs. A possible duplicate or an unclassified page
+   may need a separate read. Gem changes also check the wiki's rendering code.
    **Esc** returns to the review with verified edits removed. An unverified edit
    may have reached the wiki. Inspect the live page before trying again.
 
@@ -181,6 +183,13 @@ verified.
 Choose explicit article topics. A selection containing new pages requires
 `--create` on both commands. Review site upgrades separately. The selection
 cannot include reader installation, table activation or manual Lua drafts.
+For a reviewed run, `direct_lookups` in `report.json` counts article title
+lookups before editing. For gems and items, `item_index.downloads` counts
+additional pages fetched to check identities. The index is checked against
+live revision IDs. If Cargo is unavailable, the duplicate check uses the full
+item index. A cached revision cannot supply a public edit. PyPoE reads each
+marked target directly, then verifies each saved revision.
+
 Without `--reviewed`, the full requested release scope remains eligible.
 
 ## Compare against a saved wiki

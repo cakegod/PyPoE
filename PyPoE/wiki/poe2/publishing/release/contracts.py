@@ -228,10 +228,16 @@ class ItemIndex:
         return key
 
     def resolve(
-        self, sources: list[Projection], pages: dict[str, Snapshot | None]
+        self,
+        sources: list[Projection],
+        pages: dict[str, Snapshot | None],
+        *,
+        inventory: list[Projection] | None = None,
     ) -> Iterator[Match]:
-        counts = Counter(src.key.legacy for src in sources if src.key)
-        identities = Counter(src.identity for src in sources)
+        # A filtered batch cannot turn a duplicate game ID into a unique one.
+        all_sources = inventory if inventory is not None else sources
+        counts = Counter(src.key.legacy for src in all_sources if src.key)
+        identities = Counter(src.identity for src in all_sources)
         matches = []
         identified: dict[str, list[Projection]] = defaultdict(list)
         for source in sources:

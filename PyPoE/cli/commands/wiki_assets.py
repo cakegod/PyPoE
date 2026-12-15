@@ -271,6 +271,18 @@ def load_plan(folder):
     return plan, hashlib.sha256(raw).hexdigest()
 
 
+def require_distinct_images(rows):
+    """Different filenames do not justify uploading the same file more than once."""
+    seen = {}
+    for row in rows:
+        name = row["name"]
+        other = seen.setdefault(row["sha256"], name)
+        if other != name:
+            raise ValueError(
+                f"Identical PNGs: {other} and {name}. Choose one filename and reuse it."
+            )
+
+
 def apply_assets(api, folder, selection, *, authorize, digest=None, log=print, verified=None):
     """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
     plan, current_digest = load_plan(folder)
@@ -314,6 +326,13 @@ def apply_assets(api, folder, selection, *, authorize, digest=None, log=print, v
     if not pending:
         log("All selected files are already present.")
         return
+    require_distinct_images(pending.values())
+    for name, row in pending.items():
+        match = api.image_for_sha1(row["sha1"])
+        if match:
+            raise ValueError(
+                f"{name} already exists as File:{match}. Reuse it or review the article links."
+            )
     authorize()
     for i, (name, row) in enumerate(pending.items()):
         if i:

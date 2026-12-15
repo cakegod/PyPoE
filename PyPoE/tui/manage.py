@@ -17,11 +17,13 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
-from PyPoE.support.settings import LANGUAGES, default_path
+from PyPoE.support.settings import LANGUAGES
 from PyPoE.tui.app import Matches, Readout, _literal, plain_text
+from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation
 from PyPoE.tui.feedback import KeyBar, StatusLine, icon
+from PyPoE.tui.reader_login import ReaderSetup
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -31,7 +33,6 @@ class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("ctrl+s", "save", "Save preferences"),
     ]
     AUTO_FOCUS = "#actions"
     DEFAULT_CSS = """
@@ -96,41 +97,47 @@ class Manage(ModalScreen[None]):
         info = source.label
         options = []
         if self.settings:
-            dirty = self.session.changed_preferences()
-            self.actions.border_title = "Preferences"
-            info = f"{source.summary}\nSave includes game data and recent resources.\n{self.session.path or default_path()}"
-            if dirty:
-                message = "Unsaved: " + ", ".join(dirty) + (". " + message if message else "")
-                if kind != "error":
-                    kind = "warning"
+            dirty = (source.language, self.session.theme) != (
+                self.original[0].language,
+                self.original[1],
+            )
+            self.actions.border_title = "Settings"
+            info = "Changes not saved" if dirty else ""
+            self.summary.display = bool(info)
             options = [
                 Option(
-                    navigation_label("active" if name == source.language else "pending", name),
-                    id=name,
-                )
-                for name in LANGUAGES
+                    navigation_label("settings", "Language", "  " + source.language, link=True),
+                    id="language",
+                ),
+                Option(
+                    navigation_label(
+                        "switch", "Appearance", "  " + self.session.theme.title(), link=True
+                    ),
+                    id="theme",
+                ),
             ]
-            selected = selected or source.language
-            options.extend(
-                [
+            if not self.session.offline:
+                account = self.session.reader.user if self.session.reader else "Signed out"
+                options.append(
                     Option(
                         navigation_label(
-                            "switch", "Theme", f"  {self.session.theme.title()} · Enter to switch"
+                            "reader", "Wiki account", "  " + plain_text(account), link=True
                         ),
-                        id="theme",
-                    ),
-                    Option(
-                        navigation_label("data", "Game, build and folder", link=True), id="data"
-                    ),
-                ]
+                        id="account",
+                    )
+                )
+            if source.game == 2:
+                options.append(
+                    Option(navigation_label("wiki", "Wiki preferences", link=True), id="wiki")
+                )
+            if dirty:
+                options.append(Option(navigation_label("save", "Save changes"), id="save"))
+            options.append(
+                Option(navigation_label("back", "Cancel" if dirty else "Back"), id="cancel")
             )
-            options.extend(
-                [
-                    Option(navigation_label("success", "Save preferences"), id="save"),
-                    Option(navigation_label("back", "Cancel"), id="cancel"),
-                ]
+            self.keys.update(
+                "↑↓ Move  Enter Choose  Esc Cancel" if dirty else "↑↓ Move  Enter Choose  Esc Back"
             )
-            self.keys.update("↑↓ Move  Enter Choose  Esc Cancel")
         else:
             try:
                 self.roots = cached_roots(poe2=source.game == 2)
@@ -228,16 +235,20 @@ class Manage(ModalScreen[None]):
                 if action == "save":
                     self.action_save()
                     return
-                if action == "data":
-                    self.app.push_screen(Manage(), lambda _: self.refresh_menu(selected="data"))
-                    return
-                if action == "theme":
+                if action == "account":
+                    self.app.push_screen(ReaderSetup(), self.account_changed)
+                elif action == "wiki":
+                    from PyPoE.tui.wiki_updates import WikiUpdates
+
+                    self.app.push_screen(WikiUpdates("compare"))
+                elif action == "language":
+                    rows = [(lang, lang, "") for lang in LANGUAGES]
+                    self.app.push_screen(ActionMenu("Language", rows), self.set_language)
+                elif action == "theme":
                     self.app.theme = self.session.theme = (
                         "contrast" if self.session.theme == "wraeclast" else "wraeclast"
                     )
-                else:
-                    self.session.source = replace(source, language=action)
-                self.refresh_menu(selected=action)
+                    self.refresh_menu(selected=action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))
                 self.dismiss()
@@ -386,18 +397,25 @@ class Manage(ModalScreen[None]):
             Readout(title, plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))))
         )
 
+    def set_language(self, language: str | None) -> None:
+        if language:
+            self.session.source = replace(self.session.source, language=language)
+            self.refresh_menu(selected="language")
+
+    def account_changed(self, changed: bool | None) -> None:
+        if changed:
+            reader = self.session.reader
+            message = (
+                f"Signed in as {reader.user}" if reader else "Signed out. Reading anonymously."
+            )
+            self.refresh_menu(message, "success", selected="account")
+
     def action_save(self) -> None:
         if self.settings and self.mode == "menu":
             try:
-                self.session.persist()
-                self.original = self.session.source, self.session.theme, self.session.warning
-                self.refresh_menu(
-                    "Preferences saved.",
-                    "success",
-                    selected=self.actions.highlighted_option.id or ""
-                    if self.actions.highlighted_option
-                    else "",
-                )
+                self.session.persist(appearance_only=True)
+                self.app.notify("Preferences saved.")
+                self.dismiss()
             except (ValueError, RuntimeError, OSError) as exc:
                 self.message.show(plain_text(str(exc)), "error")
 

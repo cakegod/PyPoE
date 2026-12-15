@@ -180,7 +180,8 @@ def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypat
     monkeypatch.setattr(runner, "_run", record)
     args = ("release", "preview", "--live")
     assert not asyncio.run(runner.run_cli(args))
-    assert asyncio.run(runner.run_cli((*args, "--login-reader")))
+    with pytest.raises(ValueError, match="Wiki account"):
+        asyncio.run(runner.run_cli((*args, "--login-reader")))
     assert not asyncio.run(runner.run_cli(("find-test", "--login-reader")))
 
 
@@ -250,7 +251,9 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
     assert publisher.password not in repr(publisher)
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other-test-password")
-    assert PublisherLogin.resolve(reader, create=False).user == "Other@Bot"
+    assert PublisherLogin.resolve(reader, create=False) == publisher
+    with pytest.raises(ValueError, match="Wiki account"):
+        PublisherLogin.resolve(None, create=False)
     preview = release_preview(
         "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
     )

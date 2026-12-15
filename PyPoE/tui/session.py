@@ -119,20 +119,12 @@ class PublisherLogin:
 
     @classmethod
     def resolve(cls, reader: ReaderLogin | None, *, create: bool) -> PublisherLogin:
-        user = os.getenv("PYPOE_BOT_USER")
-        password = os.getenv("PYPOE_BOT_PASSWORD")
-        if user or password:
-            if not user or not password:
-                raise ValueError("Set both PYPOE_BOT_USER and PYPOE_BOT_PASSWORD or unset both.")
-            return cls(user, password)
         if reader is None:
-            raise ValueError("Sign in with a Bot Password to publish.")
+            raise ValueError("Not signed in. Open Settings → Wiki account.")
         if "edit" not in reader.rights:
-            raise ValueError(f"{reader.user} cannot edit. Use a Bot Password with edit rights.")
+            raise ValueError(f"{reader.user} cannot edit. Check Settings → Wiki account.")
         if create and "createpage" not in reader.rights:
-            raise ValueError(
-                f"{reader.user} cannot create pages. Use a Bot Password with creation rights."
-            )
+            raise ValueError(f"{reader.user} cannot create pages. Check Settings → Wiki account.")
         return cls(reader.user, reader.password)
 
 
@@ -245,19 +237,23 @@ class Session:
             if not switching:
                 self._saved = self.preferences()
 
-    def persist(self) -> None:
+    def persist(self, *, appearance_only: bool = False) -> None:
         profile = Settings()
         profile.load(self.path)
         source = self.source
         section = profile.document.setdefault("Terminal", {})
         if not isinstance(section, dict):
             raise ValueError("Expected a [Terminal] section in settings.")
-        section["game"] = str(source.game)
+        if not appearance_only:
+            section["game"] = str(source.game)
+            section["recent"] = " ".join(self.recent)
+            section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
+            section[f"build{source.game}"] = source.build or ""
         section["language"] = source.language
-        section["recent"] = " ".join(self.recent)
-        section[f"folder{source.game}"] = str(source.directory()) if source.root else ""
-        section[f"build{source.game}"] = source.build or ""
         section.pop("icons", None)  # Obsolete pre-Nerd-Fonts preference.
         section["theme"] = self.theme
         profile.save()
-        self._saved = self.preferences()
+        if appearance_only:
+            self._saved.update(language=source.language, theme=self.theme)
+        else:
+            self._saved = self.preferences()

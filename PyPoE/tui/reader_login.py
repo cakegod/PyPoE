@@ -36,8 +36,8 @@ class ReaderSetup(ModalScreen[bool]):
     help_text = (
         "Choose Create Bot Password to open Special:BotPasswords. For comparisons use basic access "
         "and high-volume API access if available. To publish, also grant edit rights and creation rights for new pages. "
-        "A configured PYPOE_BOT login takes precedence for publishing.\n\n"
-        "Use the generated password, never your regular wiki password. Enter verifies the login for this session. "
+        "Comparisons and edits use this same verified account.\n\n"
+        "Use the generated password, never your regular wiki password. Review the account before signing in. "
         "Toggle Remember login to keep it in your OS keyring. Signing out leaves the saved login intact."
     )
 
@@ -48,11 +48,11 @@ class ReaderSetup(ModalScreen[bool]):
         self.writing = False
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Bot login", "live")
+        yield HeaderLine("Wiki account", "reader")
         current = self.app.session.reader
-        user = current.user if current else os.getenv("PYPOE_READ_USER", "")
+        user = current.user if current else ""
         self.user = Input(user, placeholder="Account@Preview", id="reader-user")
-        self.user.border_title = "Bot login · Account@Preview"
+        self.user.border_title = "Bot username · Account@Bot"
         yield self.user
         self.password = Input(
             placeholder="Generated Bot Password", password=True, id="reader-password"
@@ -111,19 +111,16 @@ class ReaderSetup(ModalScreen[bool]):
 
     def show_form(self) -> None:
         self.user.display = self.password.display = True
-        self.status.show(
-            "Leave password blank to reuse the configured Bot Password."
-            if self.saved_password()
-            else "Publishing requires edit rights."
+        self.status.show("Use a generated Bot Password. Editing requires edit rights.")
+        options = [Option("Sign in…", id="session"), Option(self.remember_label(), id="remember")]
+        for role in ("BOT", "READ"):
+            if user := os.getenv(f"PYPOE_{role}_USER"):
+                if os.getenv(f"PYPOE_{role}_PASSWORD"):
+                    options.append(Option(plain_text(f"Use {user} · PYPOE_{role}…"), id=role))
+        options.extend(
+            [Option("Create Bot Password in browser…", id="create"), Option("Cancel", id="back")]
         )
-        self.actions.set_options(
-            [
-                Option("Sign in", id="session"),
-                Option(self.remember_label(), id="remember"),
-                Option("Create Bot Password in browser…", id="create"),
-                Option("Cancel", id="back"),
-            ]
-        )
+        self.actions.set_options(options)
         self.actions.highlighted = 0
         self.user.focus()
         self.keys.update(self.SHORTCUTS)
@@ -180,6 +177,14 @@ class ReaderSetup(ModalScreen[bool]):
             return
         if event.option_id == "session":
             self.submit(False, save=self.remember)
+        elif event.option_id in {"BOT", "READ"}:
+            role = event.option_id
+            user = os.getenv(f"PYPOE_{role}_USER")
+            password = os.getenv(f"PYPOE_{role}_PASSWORD")
+            if user and password:
+                self.confirm_login(user, password)
+            else:
+                self.status.show("Environment login no longer available.", "error")
         elif event.option_id == "remember":
             self.toggle_remember()
         elif event.option_id == "switch":
@@ -219,15 +224,6 @@ class ReaderSetup(ModalScreen[bool]):
     def confirm_forget(self, confirmed: bool | None) -> None:
         if confirmed:
             self.action_forget()
-
-    def saved_password(self) -> str:
-        current = self.app.session.reader
-        user = self.user.value.strip()
-        if current and current.user == user:
-            return current.password
-        if os.getenv("PYPOE_READ_USER") == user:
-            return os.getenv("PYPOE_READ_PASSWORD", "")
-        return ""
 
     def action_create_password(self) -> None:
         if not self.busy and not self.app.session.offline:
@@ -288,7 +284,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.user.focus()
         elif focus_password:
             self.password.focus()
-        elif not (password := self.password.value.strip() or self.saved_password()):
+        elif not (password := self.password.value.strip()):
             self.status.show("Enter the generated Bot Password.", "error")
             self.password.focus()
         else:

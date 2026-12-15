@@ -11,7 +11,9 @@ import pytest
 
 from PyPoE.cli.contract import bulk_export, module_names, release_preview
 from PyPoE.cli.release_inventory import build_inventory
+from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.table_paths import table_is_64bit
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
@@ -455,13 +457,50 @@ def test_pinned_table_inventory(catalog, game_build):
         assert len(payload) <= PAGE_BYTES and sha256(payload).hexdigest() == digest
 
 
-def test_pinned_table_reader(catalog, lua):
-    directory, _ = catalog
+def _wire_value(value):
+    """Independent, typed comparison format, not a second Lua source generator."""
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "T" if value else "F"
+    if isinstance(value, int) and abs(value) >= 2**53:
+        # The reader returns these as decimal strings to avoid Lua double rounding.
+        value = str(int(value))
+    if isinstance(value, str):
+        return f"{len(value.encode('utf-8'))}:{value}"
+    if isinstance(value, (int, float)):
+        return f"#{float(value):.17g};"
+    assert isinstance(value, (tuple, list))
+    return "[" + "".join(map(_wire_value, value)) + "]"
+
+
+def test_pinned_table_reader(catalog, client, lua, tmp_path):
+    directory, inventory = catalog
+    context, _ = client
+    report = json.loads((directory / "tables.json").read_bytes())
+    # Compare by physical row, including empty and duplicate keys. Stream one
+    # table at a time; the Python and Lua processes need not share memory.
+    expected = tmp_path / "rows.bin"
+    with expected.open("wb") as stream:
+        for name in sorted(inventory.catalog.tables):
+            info = report[name]
+            path = info["path"]
+            raw = context.file_system.get_file(path)
+            assert sha256(raw).hexdigest() == info["sha256"], name
+            table = DatFile(name + ".dat", context.specification).read(
+                raw, use_dat_value=False, x64=table_is_64bit(path)
+            )
+            assert len(table.table_data) == int.from_bytes(raw[:4], "little") == info["count"], name
+            stream.write((name + "\n").encode())
+            stream.write(_wire_value(list(table.specification.fields)).encode())
+            for row in table.table_data:
+                stream.write("".join(map(_wire_value, row)).encode())
+            del table
     reader = Path(__file__).resolve().parents[2] / "PyPoE/wiki/poe2/site/PyPoE.lua"
     subprocess.run(
-        [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory],
+        [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
         check=True,
-        timeout=60,
+        timeout=120,
     )
 
 

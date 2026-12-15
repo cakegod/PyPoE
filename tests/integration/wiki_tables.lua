@@ -1,23 +1,55 @@
 -- Load the catalog and each generated data page through the packaged Scribunto reader.
 local dir = arg[2] .. '/'
-local hashes = {}
+local hashes, cache = {}, {}
 mw = {
     loadData = function(name)
         if name == 'Module:PyPoE/catalog' then return dofile(dir .. 'catalog.lua') end
         local hash = assert(name:match('^Module:PyPoE/data/(%x+)$'))
         hashes[hash] = true
-        return dofile(dir .. 'data/' .. hash .. '.lua')
+        if not cache[hash] then cache[hash] = dofile(dir .. 'data/' .. hash .. '.lua') end
+        return cache[hash]
     end,
 }
 local reader = dofile(arg[1])
 local catalog = mw.loadData('Module:PyPoE/catalog')
 local function load(hash) return mw.loadData('Module:PyPoE/data/' .. hash) end
-for name, entry in pairs(catalog.tables) do
+-- Compare actual Lua values with the DAT stream, preserving false, nil,
+-- string lengths in bytes and holes in numeric lists.
+local function wire(value)
+    if value == nil then return '-' end
+    if type(value) == 'boolean' then return value and 'T' or 'F' end
+    if type(value) == 'string' then return #value .. ':' .. value end
+    if type(value) == 'number' then return string.format('#%.17g;', value) end
+    local last, parts = 0, {}
+    for i in pairs(value) do last = math.max(last, i) end
+    for i = 1, last do parts[i] = wire(value[i]) end
+    return '[' .. table.concat(parts) .. ']'
+end
+
+local expected = assert(io.open(arg[3], 'rb'))
+local seen = {}
+while true do
+    local name = expected:read('*l')
+    if not name then break end
+    assert(not seen[name], name)
+    seen[name] = true
+    cache = {}
+    local entry = assert(catalog.tables[name], name)
     local header = load(entry[1])
     assert(header.count == entry[2] and header.key == entry[3], name)
     for _, part in ipairs(header.parts or {}) do assert(load(part[2])) end
     for _, part in ipairs(header.keyParts or {}) do assert(load(part[2])) end
+    local fields = wire(header.fields)
+    assert(expected:read(#fields) == fields, name .. ' fields')
+    for i = 0, entry[2] - 1 do
+        local row, parts = assert(reader.get(name, nil, nil, i)), {}
+        for j, field in ipairs(header.fields) do parts[j] = wire(row[field]) end
+        local actual = table.concat(parts)
+        assert(expected:read(#actual) == actual, name .. ' row ' .. i)
+    end
 end
+expected:close()
+for name in pairs(catalog.tables) do assert(seen[name], name) end
 local count = 0
 for _ in pairs(hashes) do count = count + 1 end
 assert(count == 1836)

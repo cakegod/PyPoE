@@ -16,6 +16,7 @@ from PyPoE.tui.controls import Confirm
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
+from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection, valid_counts
 
@@ -82,9 +83,12 @@ class WikiCopies(Choices):
         "run pypoe wiki audit --live --output-dir audit and transfer audit/pages.jsonl.gz."
     )
 
-    def __init__(self, *, for_comparison: bool = False) -> None:
+    def __init__(self, *, for_comparison: bool = False, current: CopyChoice = None) -> None:
         super().__init__()
         self.for_comparison = for_comparison
+        self.current = current
+        if for_comparison:
+            self.heading = "Comparison source"
         self.files: dict[str, Path] = {}
         self.import_path: Path | None = None
         self.copy_error = ""
@@ -99,6 +103,8 @@ class WikiCopies(Choices):
 
     def on_mount(self) -> None:
         self.root = self.app.session.wiki_cache.parent
+        if not self.for_comparison:
+            self.current = self.app.session.wiki_copy
         self.scan()
 
     def scan(self) -> None:
@@ -126,22 +132,27 @@ class WikiCopies(Choices):
 
     def refresh_choices(self) -> None:
         offline = self.app.session.offline
+        scope = "this comparison" if self.for_comparison else "future comparisons in this session"
         self.info.update(
-            "Saved English pages for offline comparisons. "
-            + (
-                "Restart without --offline to download, or import a copy."
-                if offline
-                else "No login needed. No wiki edits."
-            )
+            f"Choose the source for {scope}."
+            + (" Offline mode allows imports only." if offline else "")
         )
         rows = list(self.rows)
         if not offline:
             if self.for_comparison or self.app.session.wiki_copy:
-                scope = "this comparison" if self.for_comparison else "future comparisons"
-                rows.append(("live", f"Use live wiki for {scope}", "source online"))
+                rows.append(("live", LIVE_WIKI, "use live wiki source online"))
             rows.append(("download", "Download English PoE2Wiki…", "live refresh snapshot"))
         rows.append(("import", "Import a wiki audit file…", "pages.jsonl.gz snapshot file offline"))
-        self.render_choices(rows, "Choose a copy" if self.files else "No copies saved yet")
+        current = next((key for key, path in self.files.items() if path == self.current), None)
+        if self.current == "live" and not offline:
+            current = "live"
+        self.initial = current
+        if current:
+            rows = [
+                (key, label + (" · Current" if key == current else ""), aliases)
+                for key, label, aliases in rows
+            ]
+        self.render_choices(rows, "" if self.files else "No copies saved yet")
 
     def action_back(self) -> None:
         if self.actions.disabled and self.app.write_task:
@@ -253,7 +264,10 @@ class WikiCopies(Choices):
             self.actions.restore(saved)
             if path is not None:
                 self.import_path = None
-            self.status.show("Copy saved. Choose it to use for comparisons.", "success")
+            if self.for_comparison and self.is_active:
+                self.choose(saved)
+            else:
+                self.status.show("Copy saved. Choose it to use for comparisons.", "success")
         except asyncio.CancelledError:
             self.status.show(
                 "Import stopped." if path else "Download stopped. Cached batches kept.", "warning"

@@ -28,6 +28,7 @@ from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
 
@@ -211,7 +212,7 @@ class ReviewScreen(Screen[None]):
 
     def compose(self) -> ComposeResult:
         report = self.review.report
-        mode = "Offline copy" if "snapshot" in report else "Live wiki" if report else "Comparison"
+        mode = "Offline copy" if "snapshot" in report else LIVE_WIKI if report else "Comparison"
         if self.history:
             mode = "Saved comparison · " + (
                 "Offline copy" if "snapshot" in report else "Not refreshed"

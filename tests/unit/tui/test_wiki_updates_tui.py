@@ -244,7 +244,8 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             await pilot.press("enter")
             form = app.screen
             assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
-            await pilot.press("up", "enter")
+            form.actions.restore("details")
+            await pilot.press("enter")
             assert isinstance(app.screen, Readout)
             assert str(tmp_path) in app.screen.data and "English" in app.screen.data
             await pilot.press("escape")
@@ -498,7 +499,7 @@ def test_table_preview_can_include_a_new_catalog(editor, tmp_path):
             (tmp_path / "pages.jsonl").touch()
             form.set_copy(tmp_path / "pages.jsonl")
             assert "--create" in form.request().argv
-            await pilot.press("home", "enter")
+            await pilot.press("home", "down", "enter")
             argv = form.request().argv
             assert "--create" not in argv and "--offline" in argv
             assert argv[argv.index("--topic") + 1] == "data"
@@ -582,11 +583,13 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
                 await pilot.press("escape")
             await pilot.press("down", "enter", "enter")
             form = app.screen
-            assert form.status.region.bottom <= 30 and "Game data" in str(form.status.content)
+            assert form.status.region.bottom <= 30 and "local build" in str(form.status.content)
+            assert form.actions.highlighted_option is form.actions.get_option("data")
             assert not isinstance(form, Manage)
             app.session.source = Source(2, tmp_path, "1.0.0.2.8")
             await pilot.press("escape", "enter")
-            assert "Offline copies" in str(app.screen.status.content)
+            assert app.screen.actions.highlighted_option is app.screen.actions.get_option("copies")
+            assert "Choose an offline copy" in str(app.screen.actions.highlighted_option.prompt)
             await pilot.press("f1")
             assert isinstance(app.screen, Readout) and "revision" in app.screen.data
             assert not calls
@@ -1327,5 +1330,39 @@ def test_matching_choices_reflect_the_actual_comparison(editor):
                     await pilot.press("escape")
                 await pilot.press("escape")
             assert not calls
+
+    asyncio.run(exercise())
+
+
+def test_import_from_source_returns_to_ready_comparison_only(editor, tmp_path):
+    from textual.widgets import Input
+
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    app, calls = editor
+    pages = tmp_path / "my audit.jsonl"
+    pages.write_text(
+        json.dumps(asdict(Snapshot("Test", 1, 2, "Article", "2025-01-01T10:00:00Z"))) + "\n"
+    )
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press(*"compare areas", "enter")
+            form = app.screen
+            assert isinstance(form, WikiTask)
+            assert form.actions.highlighted_option is form.actions.get_option("copies")
+            await pilot.press("enter", "enter")
+            app.screen.query_one(Input).value = str(pages)
+            await pilot.press("enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert (
+                app.screen is form
+                and form.actions.highlighted_option is form.actions.get_option("run")
+            )
+            assert form.snapshot and form.snapshot.is_file() and not app.session.wiki_copy
+            assert len(calls) == 1 and calls[0][:2] == ("wiki", "audit")
+            assert str(form.snapshot) in form.request().argv and "--live" not in form.request().argv
 
     asyncio.run(exercise())

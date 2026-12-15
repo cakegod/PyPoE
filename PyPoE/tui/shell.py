@@ -35,7 +35,7 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
-from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
+from PyPoE.tui.session import LIVE_WIKI, RESOURCES, PublisherLogin, Session
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
 from PyPoE.tui.wiki_updates import WikiUpdates, task_screen, task_verb, topic_tasks, workflows
@@ -414,7 +414,7 @@ class Shell(TerminalApp):
 
     def copy_changed(self, selection: Path | Literal["live"] | None) -> None:
         if selection == "live":
-            self.update_home("Live wiki selected.")
+            self.update_home(f"{LIVE_WIKI} selected.")
         elif selection is not None:
             self.update_home("Offline copy selected.")
 

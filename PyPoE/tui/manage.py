@@ -160,8 +160,7 @@ class Manage(ModalScreen[None]):
         self.actions.display = True
         self.field.display = False
         source = self.session.source
-        if not self.settings:
-            self.header.context.update(source.summary)
+        self.header.context.update(source.build_label if self.settings else source.summary)
         options: list[Option | None] = []
         if self.settings:
             dirty = bool(self.edited_settings())

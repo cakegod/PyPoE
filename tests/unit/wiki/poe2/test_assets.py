@@ -68,7 +68,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
 def test_normalize_wiki_names_and_reject_non_client_paths():
     assert file_name("a_key.png") == "A key.png"
     for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="indexed Art"):
             Artwork("A.png", path, "manual")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid asset filename"):
         file_name("../A.png")

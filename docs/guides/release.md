@@ -8,6 +8,7 @@ table, resolve the schema mismatch before publishing.
 | Goal | Start with | What can write to the wiki |
 | --- | --- | --- |
 | Review specific base items | `wiki preview --live` | `wiki apply` applies a saved plan |
+| [Check artwork](#check-and-upload-artwork) | `wiki assets --live` | `wiki upload-assets` uploads selected missing files |
 | Compare a whole topic, including gems | `release preview --live --topic TOPIC` | `release publish` makes a fresh comparison and applies eligible edits |
 | Inspect the wiki or its readers | `wiki audit` or `site export` | Neither command publishes |
 
@@ -40,6 +41,77 @@ This checks the original revisions and content before login, applies the
 saved edits and verifies each save. If someone edited a page, preview it
 again and review the new diff. Version 1 plans remain readable, but you must
 preview again to publish: older previews did not check for incomplete drafts.
+
+## Check and upload artwork
+
+To check files while reviewing a base item, add `--assets-dir` to the item
+preview. An unchanged article can still be missing its icon:
+
+```sh
+pypoe wiki preview --live "Morukoa Vault Key" --save-plan edits.json \
+  --assets-dir key-art --allow-download
+```
+
+For **any mix of pages**, use the separate asset preview. It checks files
+linked by the live page (including transcluded images) and also looks up
+client artwork even if a template isn't displaying it yet. Supply titles,
+not URLs. These examples create new folders and never upload anything:
+
+```sh
+pypoe wiki assets --live "Morukoa Vault Key" "Ice Nova" "Passive Skill:Attributes1" \
+  "Area:HideoutCave" --output-dir artwork --allow-download --check-existing
+pypoe wiki assets --live --draft drafts/ --output-dir draft-art --allow-download
+```
+
+- Use a downloaded PoE 2 build with its bundle index. `--patch BUILD` selects
+  another build. `--allow-download` fetches missing artwork bundles from that
+  build's CDN into temporary storage. Without it, missing bundles are reported
+  as `unavailable`. `--live` is required even for local drafts to check wiki files.
+- Repeat `--draft` for local `.wiki` files, directories of `.wiki` files, or
+  individual unheld `.jsonl` batches (`build`, `title`, `text`, `status: unheld`).
+  Held, match-only and other-build JSONL rows are rejected. Local drafts supply
+  article identities, not live page revisions or expanded links.
+- Automatic sources include ordinary item and gem inventory textures, skill icons
+  and covers, passive icons and area loading screens. A client asset is not
+  evidence that a particular page or variant should display it. Check the owner,
+  client path and rendered PNG before publishing, especially for shared artwork.
+- For other topics, including unique items without a reliable client link,
+  provide an explicit mapping. Do **not** substitute a base item's artwork for a
+  unique. Save a JSON object like the following as `icons.json` and pass
+  `--mapping icons.json` to `wiki assets`, alone or alongside pages or drafts:
+
+```json
+{
+  "Morukoa Vault Key inventory icon.png": "Art/2DItems/QuestItems/FaustusLockboxKey.dds"
+}
+```
+
+The keys are wiki filenames **without** `File:`. Values must be indexed client
+`Art/...dds` textures, not local pictures or URLs. A mapping supplies a source;
+it cannot force replacement of a conflicting source or an existing file.
+
+Read `plan.json` and inspect `images/`. Only `missing` entries are eligible.
+`present` means the wiki has a file, not that it matches. `--check-existing`
+compares the PNG file SHA-1 for known sources (`identical` or `different`).
+Different compression can change the hash without changing the pixels.
+`unmapped` means no client source was found for a missing linked file;
+`reserved` and `conflict` block ambiguous names or sources. A shared placeholder
+on an article can require a separate template change; uploading never rewrites links.
+
+After reviewing your own folder, use a [publisher login](#credentials-and-recovery)
+with upload permission. Upload **before** editing the article, because a revision
+change invalidates the preview:
+
+```sh
+pypoe wiki upload-assets key-art --file "Morukoa Vault Key inventory icon.png"
+```
+
+Repeat `--file` to select more, or use `--all-missing` instead after inspecting
+**every** eligible image. The uploader rechecks page revisions, local hashes
+and file availability before login, skips an already matching upload, and checks
+the wiki SHA-1 after each save. It never requests a warning override. A duplicate
+or other warning stops the run; check the wiki before retrying. Earlier uploads
+may already be live. `wiki apply` and `release publish` do not upload artwork.
 
 ## Review a release
 
@@ -225,8 +297,8 @@ from a partial capture can still look missing. Snapshots cannot be published.
 
 For publishing, enter an approved MediaWiki Bot Password login (`Account@Bot`)
 and its password at the hidden password prompt. To save a verified login in
-your OS keyring, run `pypoe wiki login`. Interactive `wiki apply` and `release
-publish` reuse it unless you provide credentials through the environment.
+your OS keyring, run `pypoe wiki login`. Interactive `wiki apply`, `wiki upload-assets`
+and `release publish` reuse it unless you provide credentials through the environment.
 Run `pypoe wiki login` again to replace it or `pypoe wiki login --forget` to
 remove it. No credentials are saved to a file if the keyring is unavailable.
 
@@ -260,7 +332,7 @@ Anonymous reads are the default. Open **Settings → Wiki account**:
    both the keyring lookup and sign-in.
 
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
-`--login-reader` to `release preview --live`, `wiki preview --live` or `wiki audit --live`.
+`--login-reader` to `release preview --live`, `wiki preview --live`, `wiki assets --live` or `wiki audit --live`.
 The TUI shows the active account before downloading an offline copy. Downloads
 and live comparisons reuse checked revisions in `wiki-copies/revisions.sqlite`.
 For the CLI, `--cache-file` sets the revision cache for audits and releases.

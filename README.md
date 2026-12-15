@@ -94,6 +94,7 @@ Choose **Show preview** to check the result before saving anything on the wiki.
   searching, files, artwork, tables, builds and common problems.
 - [Check PoE 2 gems](docs/guides/poe2-skill-rendering.md) explains variants,
   levels and quality.
+- [Check and upload artwork](docs/guides/release.md#check-and-upload-artwork) for live pages or local drafts.
 - [Review or publish wiki changes](docs/guides/release.md) explains live previews,
   saved plans and recovery.
 - **Current priority:** [Wiki update plan](docs/plans/wiki-updates.md) — review

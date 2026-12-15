@@ -252,10 +252,14 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             )
             await pilot.press("enter")
             assert not screen.chosen and actions.highlighted_option.prompt.label == "Mark all"
-            await pilot.press("up", "down", "space", *"Ice")
+            await pilot.press("up", *"unmatched")
+            assert actions.get_option("artwork").disabled
+            await pilot.press("tab")
+            assert actions.has_focus and not actions.highlighted_option.disabled
+            await pilot.press("escape", "down", "space", *"Ice")
             assert actions.get_option("artwork").prompt.label.endswith("1 marked (1 hidden)")
-            await pilot.press("down", "tab", "end", "up")
-            assert actions.highlighted_option.id == "bundles"
+            await pilot.press("tab", "end", "up")
+            assert actions.has_focus and actions.highlighted_option.id == "bundles"
             await pilot.press("enter", "up")
             assert actions.highlighted_option.id == "artwork"
             await pilot.press("enter")

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from PyPoE.game.formats.dat import Table
+from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.wikitext import content_digest
 
 CATALOG = "Module:PyPoE/catalog"
@@ -92,18 +93,20 @@ class Catalog:
 
     def add(self, name: str, table: Table) -> Dataset:
         """Publish all physical columns in client order, including zero and false."""
-        spec = table.specification
         if table.table_rows and table.cast_size != table.table_record_length:
             raise ValueError(
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
             )
+        return self.add_rows(name, table.specification, table.table_data)
+
+    def add_rows(self, name: str, spec: TableSpec, records: Sequence[Sequence[object]]) -> Dataset:
         fields = list(spec.fields)
         key = "Id" if "Id" in fields else next(iter(spec.columns_unique), "")
         directory: dict[str, object] = {
             "fields": fields,
             "types": [f.type for f in spec.fields.values()],
             "key": key,
-            "count": table.table_rows,
+            "count": len(records),
             "links": {
                 k: [f.key.removesuffix(".dat"), f.key_offset, f.key_id or ""]
                 for k, f in spec.fields.items()
@@ -114,7 +117,7 @@ class Catalog:
         ids: dict[str, int] = {}
         unindexed: dict[str, list[int]] = {}
         col = fields.index(key) if key else None
-        for number, row in enumerate(table.table_data, 1):
+        for number, row in enumerate(records, 1):
             values = list(row)
             if len(values) != len(fields):
                 raise ValueError(f"Unexpected field count in row {number - 1}")
@@ -132,6 +135,10 @@ class Catalog:
                 ids[value] = 0
             else:
                 ids[value] = number
+        # Keep singular lookup fail-closed, but expose every ambiguous row to
+        # callers that explicitly request matches (including the blank group).
+        if unindexed:
+            directory["unindexed"] = unindexed
         inline = ""
         if sum(map(len, rows)) < self.page_bytes:
             header = literal(directory)[:-1]
@@ -145,7 +152,7 @@ class Catalog:
                 self._parts([f"[{literal(k)}]={ids[k]}" for k in keys], keys)
             )
             digest = self.store(literal(directory))
-        dataset = Dataset(name, digest, table.table_rows, key, self.build)
+        dataset = Dataset(name, digest, len(records), key, self.build)
         self.tables[name] = dataset
         if unindexed:
             self.unindexed[name] = unindexed

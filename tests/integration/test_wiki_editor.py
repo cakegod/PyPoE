@@ -90,11 +90,11 @@ def test_pinned_editor_retains_drafts_diffs_and_partial_reports(editor, tmp_path
             directory = screen.review.directory
             assert screen.review.problems[0].status == ("error" if tables else "review")
             if tables:
-                assert len(screen.review.changes) == 1837 and not screen.selectable
+                assert len(screen.review.changes) == 1839 and not screen.selectable
                 assert screen.review.changes[-1].title == "Module:PyPoE/catalog"
                 assert Counter((row.topic, row.status) for row in screen.entries) == {
-                    ("data", "Create"): 1837,
-                    ("data", "error"): 11,
+                    ("data", "Create"): 1839,
+                    ("data", "error"): 1,
                     ("data", "review"): 18,
                     ("site", "review"): 3,
                 }

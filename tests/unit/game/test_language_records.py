@@ -1,0 +1,32 @@
+import struct
+
+import pytest
+
+from PyPoE.game.formats.languages import read_languages
+
+
+def _record(index, *strings):
+    return (
+        struct.pack("<I", index)
+        + "".join(text + "\0" for text in strings).encode("utf-16-le")
+        + struct.pack("<III", 0, 1, 0)
+    )
+
+
+def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_words():
+    raw = (
+        struct.pack("<I", 2)
+        + _record(0, "French", "Français", "fr", "")
+        + _record(1, "Japanese", "日本語", "ja-JP", "jp")
+    )
+    assert read_languages(raw) == [
+        (0, "French", "Français", "fr", "", 0, 1, 0),
+        (1, "Japanese", "日本語", "ja-JP", "jp", 0, 1, 0),
+    ]
+    for length in range(len(raw)):
+        with pytest.raises(ValueError):
+            read_languages(raw[:length])
+    with pytest.raises(ValueError, match="trailing"):
+        read_languages(raw + b"\x00")
+    with pytest.raises(ValueError, match="language ID"):
+        read_languages(raw[:4] + struct.pack("<I", 1) + raw[8:])

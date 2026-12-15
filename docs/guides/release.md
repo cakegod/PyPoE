@@ -58,24 +58,30 @@ current draft. You do not need to retype its title or create a live page first.
    to allow downloads of missing client bundles from the PoE 2 CDN, or again
    to turn them off. The choice is saved across screens and restarts.
    **Check artwork online** starts the read-only check immediately. No files
-   are uploaded. **Esc** from an unmarked preview returns to your review.
-2. Click a filename to preview the client image. **Enter** opens details.
+   are uploaded. If a check fails, **Enter** retries it. **Esc** from an
+   unmarked preview returns to the original review with its filter intact.
+2. Highlight a filename to preview the client image. **Enter** opens details.
+   **Source notes** lists any problems finding artwork, even if no files were found.
    **On wiki** means the file exists. **On wiki !** means the image dimensions
    or pixels differ. Neither can be selected for upload. Recheck old saved
    previews to compare pixels instead of just file hashes.
 3. For a **Missing** file, click its `[ ]`, press **Space**, or choose
-   **Actions → Include file**. Repeat to remove it. **Mark all** and **Unmark all** toggle
-   eligible files in the filtered list. Shared PNG groups need a manual name choice.
+   **Actions → Mark file**. Repeat to unmark it. **Mark all** and **Unmark all**
+   toggle matching files. Shared PNG groups need a manual name choice.
 4. Choose **Review upload** to confirm the exact files. If marks are hidden,
-   choose **Show hidden marks** first. An account with upload permission is
-   required. Uploads never edit articles or replace files. Publish article
-   changes separately, after the assets.
+   choose **Show … hidden marks** first. An account with upload permission is
+   required. **Verified** means the file matches the client PNG, including if
+   someone else uploaded it since the check. Uploads never edit articles or
+   replace files. Publish article changes separately, after the assets.
 
 For a standalone check, use **Wiki → Check artwork**. Supply page titles
 separated by `|`, a local `.wiki` file, a directory of `.wiki` files, a saved
 unheld JSONL draft batch, or a JSON mapping as described below. Select the
-matching PoE 2 build first. **Open saved** reopens a preview folder offline.
-New previews default to the configured reports directory (`releases/`).
+matching PoE 2 build first. New previews default to the configured reports
+folder (`releases/`). To reopen one, choose **Open saved…** (in offline mode,
+**Wiki → Open saved artwork**) and enter the folder or its `plan.json` file.
+Opening a saved preview does not refresh its file statuses. Offline marks
+are temporary and uploading is disabled.
 
 ### Shared files
 
@@ -191,8 +197,10 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
   Select **Use live wiki** here to switch back. `--offline` disables live operations.
 - The Compare form sets topic options such as **Article matching**, **Include new
   pages** and **Reports folder**. Changing options makes no requests.
-- Open differences with **Enter**, filter by typing and use **←→** to change
-  pages. Check **Warnings** even when a comparison finished. **More options →
+- Open differences with **Enter** or click a title. Use **←→** to change pages.
+  In article and artwork reviews, type to filter by name or status. Words can
+  appear in any order. Press **↓** for results, **Tab** for actions or **Esc**
+  to clear the filter. Check **Warnings** even when a comparison finished. **More options →
   Reports** opens local files including coverage and Lua drafts.
 
 ### Select and publish from the TUI
@@ -201,8 +209,9 @@ build under **Game data**. Choose **Wiki → Compare pages** and pick a
    rights for new pages). From a live review, **More options → Go to Settings**
    preserves the selection. Environment credentials never replace your active
    account automatically.
-2. Press **Space** on each proposed change. **Actions → Mark all** marks
-   matching articles across pages. Filtering keeps previously marked articles;
+2. Click the checkbox or press **Space** on each proposed change. **Actions →
+   Mark all** marks matching articles across pages and switches to **Unmark all**.
+   Filtering keeps previously marked articles;
    the summary counts hidden marks. Warnings cannot be marked.
 3. Press **Tab** or move past the last article. Choose **Publish**. Check **all**
    titles, the build and account. **Cancel** is selected. Use **↓** then **Enter**

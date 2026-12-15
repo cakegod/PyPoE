@@ -102,8 +102,8 @@ class Shell(App[None]):
     BINDINGS = [("f1", "context_help", "Help")]
     CSS = SHELL_CSS
 
-    def on_resize(self, event: events.Resize) -> None:
-        self.screen.set_class(event.size.height < 19, "compact")
+    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
+    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
 
     def __init__(
         self,
@@ -263,13 +263,14 @@ class Shell(App[None]):
         if key == "browse":
             rows = [(k, v, "") for k, v in RESOURCES.items()]
             rows.append(("all", "All resources", "search"))
-            self.push_screen(ActionMenu("Browse", rows), self.navigate)
+            self.push_screen(ActionMenu("Browse", rows, kind="browse"), self.navigate)
             return
         if key == "help":
             self.push_screen(
                 ActionMenu(
                     "Help",
                     [("guide", "Using PyPoE", "guide"), ("reference", "CLI reference", "commands")],
+                    kind="help",
                 ),
                 self.navigate,
             )

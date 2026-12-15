@@ -418,3 +418,32 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
     restored = Session(path)
     restored.discover()
     assert restored.icons == "unicode"
+
+
+def test_source_and_menu_titles_fit_across_resizes(tmp_path):
+    from PyPoE.tui.session import Source
+
+    async def exercise():
+        session = Session()
+        session.source = Source(2, tmp_path, "1.0.0.2.8")
+        app = Shell(session=session)
+        async with app.run_test(size=(48, 14)) as pilot:
+            await pilot.press(*"settings", "enter")
+            text = screen_text(app)
+            assert text.count("Settings") == 1
+            assert session.source.summary in text.splitlines()[0]
+            for width in (34, 24, 56, 96):
+                await pilot.resize_terminal(width, 10)
+                await pilot.pause()
+                top = screen_text(app).splitlines()[0]
+                assert "Settings" in top and "…" not in top
+                assert ("1.0.0.2.8" in top) == (width >= 34)
+                if width == 24:
+                    assert "PoE 2" in top and "1.0" not in top
+                if width == 96:
+                    assert "PyPoE" in top and session.source.summary in top
+            await pilot.press("enter")
+            text = screen_text(app)
+            assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
+
+    asyncio.run(exercise())

@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from rich.cells import cell_len
 from textual.app import ComposeResult, active_app
 from textual.containers import Horizontal
 from textual.content import Content
@@ -146,6 +147,21 @@ class ResourceName(str):
         return navigation_label(self.kind, self)
 
 
+class SourceLabel(Static):
+    """Drop whole fields on small terminals. A partial build looks like a different build."""
+
+    def render(self) -> Content:
+        parts = str(self.content).split(" · ")
+        while parts:
+            label = " · ".join(parts)
+            if cell_len(label) <= self.size.width:
+                return Content(label)
+            if len(parts) == 2 and cell_len(label) - 2 <= self.size.width:
+                return Content(" ".join(parts))
+            parts.pop()
+        return Content("")
+
+
 class HeaderLine(Horizontal):
     """Two small labels with source context aligned to the far edge."""
 
@@ -153,7 +169,7 @@ class HeaderLine(Horizontal):
 HeaderLine { height: 1; margin: 0 0 1 0; }
 HeaderLine .brand, HeaderLine .view { width: auto; text-style: bold; color: $background; }
 HeaderLine .brand { background: $primary; }
-HeaderLine .view { background: $panel; color: $accent; margin-left: 1; max-width: 75%; text-overflow: ellipsis; text-wrap: nowrap; }
+HeaderLine .view { background: $panel; color: $accent; margin-left: 1; max-width: 100%; text-overflow: ellipsis; text-wrap: nowrap; }
 HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
     """
 
@@ -161,7 +177,7 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
         super().__init__()
         self.kind, self.title_text = kind, view
         self.view = navigation_label(kind, view + " ") if kind else Content(f" {view} ")
-        self.context = Static(markup=False, classes="meta")
+        self.context = SourceLabel(markup=False, classes="meta")
 
     def refresh_icon(self) -> None:
         if self.kind:
@@ -236,6 +252,8 @@ Input:focus { border: round $accent; border-title-color: $foreground; }
 Input > .input--placeholder { color: $secondary; }
 Input > .input--cursor { color: $background; background: $accent; }
 Input > .input--selection { background: #294861; color: $foreground; }
+Screen.slim HeaderLine .brand { display: none; }
+Screen.slim HeaderLine .view { margin-left: 0; }
 Screen.compact HeaderLine, Screen.compact #source, Screen.compact #task-heading { margin: 0; }
 Screen.compact Input { border: none; border-left: solid $line; height: 1; }
 Screen.compact Input:focus { border-left: solid $accent; background: $panel; }

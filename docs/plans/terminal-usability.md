@@ -29,3 +29,12 @@ advanced exports and the Fireball draft on PoE 2 `1.0.0.2.8`.
 The walk-through exposed clipped source labels, repeated headings, unrelated
 menu icons, unhelpful empty file prompts and crowded forms at short heights.
 The original color assertion also failed in a monochrome terminal.
+
+## Layout and navigation
+
+- Shared height rules now apply when opening a dialog or resizing one.
+  At 34×10 the CLI reference showed three lines of command choices instead
+  of an empty frame. Settings kept the complete build at 34 columns and the
+  language as well at 48. A 24-column stress check dropped the build whole.
+- Browse, Help, Language and action menus have one title with the corresponding
+  icon. The selected resource, source and key hints still have separate roles.

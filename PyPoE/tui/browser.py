@@ -221,11 +221,7 @@ class Browser(Screen[None]):
         query, self.initial = self.app.session.positions.get(self.key, (self.search.value, 0))
         self.initial_query = query
         self.search.value = query
-        label = (
-            "PoE 2 · Included unique item database"
-            if self.kind == "unique"
-            else self.source.summary
-        )
+        label = "PoE 2 · Bundled uniques" if self.kind == "unique" else self.source.summary
         self.heading.update(plain_text(label))
         self.search.placeholder = (
             "Find a bundled schema name"
@@ -850,7 +846,6 @@ class Browser(Screen[None]):
         self.app.push_screen(dialog)
 
     def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 19, "compact")
         self.set_class(event.size.width < 68, "narrow")
         self.layout_panes()
 

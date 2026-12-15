@@ -57,7 +57,7 @@ class Choices(Screen):
     DEFAULT_CSS = """
     Choices #info { max-height: 3; }
     Choices #status { max-height: 3; }
-    Choices.compact HeaderLine { margin: 0; }
+    ActionMenu #info, ActionMenu #status { display: none; }
     """
     heading = "Choose"
     kind = "wiki"
@@ -78,9 +78,6 @@ class Choices(Screen):
         yield self.status
         self.keys = KeyBar("Type to filter  Enter Choose  F1 Help  Esc Back", id="keys")
         yield self.keys
-
-    def on_resize(self, event: events.Resize) -> None:
-        self.set_class(event.size.height < 19, "compact")
 
     def matches(self, label: str, aliases: str) -> bool:
         words = aliases.casefold().split()
@@ -184,13 +181,15 @@ class Choices(Screen):
 class ActionMenu(Choices):
     """Choose an action without replacing or rebuilding the underlying view."""
 
-    def __init__(self, heading: str, rows: list[tuple[str, str, str]]) -> None:
+    def __init__(
+        self, heading: str, rows: list[tuple[str, str, str]], *, kind: str = "action"
+    ) -> None:
         super().__init__()
-        self.heading = heading
+        self.heading, self.kind = heading, kind
         self.rows = rows
 
     def refresh_choices(self) -> None:
-        self.render_choices(self.rows, self.heading)
+        self.render_choices(self.rows)
 
     def choose(self, key: str) -> None:
         self.dismiss(key)

@@ -822,3 +822,33 @@ def test_topic_shortcuts_follow_labels_not_terminal_edges():
             assert "Selected item\nEnter Configure" in app.screen.data
 
     asyncio.run(exercise())
+
+
+def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path):
+    path = tmp_path / "preferences.toml"
+
+    async def exercise():
+        app = Shell(session=Session(path))
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press("f2")
+            menu = app.screen
+            menu.actions.highlighted = menu.actions.get_option_index("icons")
+            await pilot.press("enter", "enter")
+            assert "Minimal" in screen_text(app)
+            assert icon("gem") == icon("unrecognized") == " "
+            assert icon("on") == "☑" and icon("warning") == "!"
+            await pilot.press("end", "up", "enter")
+            assert app.home.render_line(0).text[2:5] == "   "
+            assert "Enter Open" in screen_text(app)
+            await pilot.press("f2")
+            menu = app.screen
+            menu.actions.highlighted = menu.actions.get_option_index("icons")
+            await pilot.press("enter")
+            assert "Nerd Font" in screen_text(app)
+            await pilot.press("escape")
+            assert app.session.icons == "minimal"
+
+    asyncio.run(exercise())
+    restored = Session(path)
+    restored.discover()
+    assert restored.icons == "minimal"

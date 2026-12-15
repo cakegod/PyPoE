@@ -24,6 +24,7 @@ from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, sing
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.reader_login import ReaderSetup
+from PyPoE.tui.session import ICON_STYLES
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -136,7 +137,7 @@ class Manage(ModalScreen[None]):
             if not self.session.offline:
                 account = self.session.reader.user if self.session.reader else "Signed out"
                 options.append(setting("account", "Wiki account", plain_text(account)))
-            icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
+            icon_name = ICON_STYLES[self.session.icons]
             options.append(setting("icons", "Icons", icon_name))
             options.append(None)
             if dirty:
@@ -275,7 +276,10 @@ class Manage(ModalScreen[None]):
                         self.set_language,
                     )
                 elif action == "icons":
-                    self.session.icons = "unicode" if self.session.icons == "nerd" else "nerd"
+                    styles = list(ICON_STYLES)
+                    self.session.icons = styles[
+                        (styles.index(self.session.icons) + 1) % len(styles)
+                    ]
                     self.header.refresh_icon()
                     self.refresh_menu(selected=action)
                 elif action == "theme":

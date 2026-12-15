@@ -18,6 +18,7 @@ from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.support.settings import Settings, validate
 
+ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
 RESOURCES = {"gem": "Gems", "item": "Base items", "unique": "Uniques", "table": "Tables"}
 
 
@@ -211,7 +212,8 @@ class Session:
         if not isinstance(saved, dict):
             saved = {}
         if not switching:
-            self.icons = "unicode" if saved.get("icons") == "unicode" else "nerd"
+            style = saved.get("icons")
+            self.icons = style if isinstance(style, str) and style in ICON_STYLES else "nerd"
             self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
             self.recent = (
                 self.recent

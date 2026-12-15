@@ -85,6 +85,32 @@ ALIASES = {
 }
 
 
+# Keep state and consequential operations legible without a patched font.
+MINIMAL_ICONS = {
+    "active",
+    "pending",
+    "on",
+    "off",
+    "toggle",
+    "changed",
+    "new",
+    "missing",
+    "warning",
+    "error",
+    "success",
+    "working",
+    "info",
+    "retry",
+    "external",
+    "save",
+    "download",
+    "live",
+    "delete",
+    "edit",
+    "more",
+}
+
+
 def icon_style() -> str:
     app = active_app.get(None)
     return getattr(getattr(app, "session", None), "icons", "nerd")
@@ -93,8 +119,11 @@ def icon_style() -> str:
 def icon(name: str) -> str:
     if name in RAILS:
         return RAILS[name]
-    pair = ICONS.get(ALIASES.get(name, name), ICONS["action"])
-    return pair[icon_style() == "unicode"]
+    key = ALIASES.get(name, name)
+    style = icon_style()
+    if key not in ICONS or (style == "minimal" and key not in MINIMAL_ICONS):
+        return " "  # Preserve the gutter for rows with meaningful symbols.
+    return ICONS[key][style != "nerd"]
 
 
 def icon_slot(name: str) -> str:

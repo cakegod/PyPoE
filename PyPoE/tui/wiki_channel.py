@@ -6,10 +6,11 @@ import socket
 import sys
 from contextlib import suppress
 from pathlib import Path
+from threading import Event
 
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.poe2.publishing.job_api import CHANNEL, MAX_REQUEST
-from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal
+from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal, read_stop
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -140,6 +141,9 @@ class WikiChannel:
 
     async def serve(self, sock: socket.socket) -> None:
         stream, writer = await asyncio.open_connection(sock=sock, limit=MAX_REQUEST)
+        stop = Event()
+        if not self.publishing:
+            read_stop.set(stop)
         try:
             while packet := await stream.readline():
                 # Keep network waits and large revision encodes off the UI loop.
@@ -149,6 +153,7 @@ class WikiChannel:
             # A stopped job can close the socket at any point in a frame.
             pass
         finally:
+            stop.set()
             writer.close()
             with suppress(OSError):
                 await writer.wait_closed()

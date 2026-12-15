@@ -477,10 +477,10 @@ class Shell(TerminalApp):
         await super().action_quit()
 
     async def on_unmount(self) -> None:
-        if self.gems:
-            await self.gems.close()
-        await self.renderer.close()
         try:
+            if self.gems:
+                await self.gems.close()
+            await self.renderer.close()
             if self.write_task:
                 await self.write_task
         finally:

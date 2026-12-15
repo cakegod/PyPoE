@@ -14,7 +14,7 @@ from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
 
-from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.icons import ALIASES, icon_slot
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.
 RESOURCE_COLORS = {
@@ -81,17 +81,22 @@ def semantic_color(key: str) -> str:
     """Reserve success and failure for outcomes, not proposed actions."""
     app = active_app.get(None)
     theme = CONTRAST_THEME if app and app.theme == CONTRAST_THEME.name else POE_THEME
+    key = ALIASES.get(key, key)
+    if key == "run":
+        return theme.primary or "#e5c07b"
+    if key == "external":
+        return "#c9abff"
     if key in RESOURCE_COLORS:
         return RESOURCE_COLORS[key]
-    if key in {"pending", "off", "secondary"}:
+    if key in {"pending", "off", "secondary", "back"}:
         return theme.secondary or "#acb8ca"
-    if key in {"focus", "on", "active", "open"}:
+    if key in {"focus", "on", "active", "open", "retry", "toggle"}:
         return theme.accent or "#67d8ef"
     if key == "success":
         return theme.success or "#7bd88f"
     if key in {"warning", "live", "issues", "missing"}:
         return theme.warning or "#f2c866"
-    if key == "error":
+    if key in {"error", "delete"}:
         return theme.error or "#ff8585"
     return "#b3daff" if theme is CONTRAST_THEME else "#89bcff"
 
@@ -144,6 +149,20 @@ def navigation_label(
         ),
         Content.styled(icon_slot("open"), f"not bold {semantic_color('open')}") if link else None,
     )
+
+
+class CommandLabel(NavigationLabel):
+    """An executable choice, visually distinct from fields even without color."""
+
+    def __init__(self, kind: str, label: str) -> None:
+        self.label = label
+        color = semantic_color(kind)
+        super().__init__(
+            Content.styled(icon_slot(kind), f"not bold {color}"),
+            Content.styled(
+                f"[ {label} ]", f"bold {color} on {active_app.get().current_theme.panel}"
+            ),
+        )
 
 
 class ResourceName(str):
@@ -230,6 +249,12 @@ OptionList > .option-list--option { padding: 0 1 0 2; }
 Matches.inline-actions > .option-list--option { padding: 0 32 0 2; }
 OptionList > .option-list--option-hover { background: #303947; }
 OptionList > .option-list--option-highlighted { color: $foreground; background: $panel; }
+Matches.commands, Matches.commands:focus {
+    background: $surface; border: round $secondary; border-title-color: $primary;
+    border-title-style: bold;
+}
+Matches.commands:focus { border: round $accent; border-title-color: $accent; }
+Matches.commands > .option-list--option-highlighted { background: $surface; }
 OptionList:focus > .option-list--option-highlighted {
     color: #ffffff; background: #123952; text-style: bold;
 }
@@ -249,6 +274,12 @@ OptionList:focus > .option-list--option-highlighted {
     border-title-style: bold; background: $background; padding: 0;
 }
 #messages { padding: 0 1; }
+Confirm #messages, SaveNew #messages, PublishBatch Document { height: auto; max-height: 60%; }
+Manage.confirming #summary { height: auto; max-height: 60%; }
+WikiTask #actions, ReaderSetup #actions, Manage #actions, Choices #actions {
+    height: auto; max-height: 55%;
+}
+#keys { dock: bottom; }
 #matches, #details, #messages { scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line; }
 #matches { width: 36%; height: 1fr; }
 #details, #task-details { width: 1fr; border-left: solid $line; padding: 0 1; }

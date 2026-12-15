@@ -383,7 +383,10 @@ class Shell(TerminalApp):
         if not self.session.offline:
             self.push_screen(
                 Confirm(
-                    "Open external browser?", f"Your browser will open:\n{url}", "Open website"
+                    "Open external browser?",
+                    f"Your browser will open:\n{url}",
+                    "Open website",
+                    kind="external",
                 ),
                 lambda yes: self.open_url(url) if yes and not self.session.offline else None,
             )

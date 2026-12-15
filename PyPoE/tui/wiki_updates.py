@@ -16,6 +16,7 @@ from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import (
+    CommandLabel,
     HeaderLine,
     NavigationLabel,
     destination_kind,
@@ -391,7 +392,7 @@ class WikiTask(Screen[str | None]):
 
     def refresh_mode(self, focus: str = "run") -> None:
         self.update_header()
-        rows: list[Option] = []
+        rows: list[Option | None] = []
         self.enter_hints: dict[str, str] = {}
         verb = "Save drafts" if self.export else "Compare"
 
@@ -483,7 +484,8 @@ class WikiTask(Screen[str | None]):
         link = action != "run"
         self.enter_hints[action] = verb
         icon = action if link else "save" if self.export else "run"
-        rows.append(Option(navigation_label(icon, verb, link=link), id=action))
+        rows.append(None)
+        rows.append(Option(CommandLabel(icon, verb), id=action))
         self.status.display = bool(message)
         self.status.show(message, "warning" if link else "info")
         self.actions.set_options(rows)

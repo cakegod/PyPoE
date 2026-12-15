@@ -381,7 +381,9 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 return
             assert app.screen is screen and screen.results.has_focus
             await pilot.press("space", "down", "down")
-            assert screen.batch_actions.has_focus and screen.batch_actions.region.height == 2
+            assert (
+                screen.batch_actions.has_focus and screen.batch_actions.content_region.height == 2
+            )
             await pilot.press("up", "tab", "enter")
             assert isinstance(app.screen, PublishBatch) and not calls
             assert "Wiki account" in str(app.screen.status.content)

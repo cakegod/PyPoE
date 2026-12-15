@@ -13,7 +13,7 @@ from textual.strip import Strip
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.feedback import MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
 
@@ -117,7 +117,7 @@ class Matches(OptionList):
             return line
         # The option padding reserves this column before wrapping, so even
         # long or double-width titles keep every cell and their mouse target.
-        text = str(self.hints.content)
+        text = self.hints.current()
         if cell_len(text) > 30:
             text = "Enter"
         start = line.cell_length - cell_len(text) - 2
@@ -146,6 +146,8 @@ class Matches(OptionList):
         ):
             first = next(iter(line))
             if first.text.startswith(" "):
+                if not self.has_focus and self.has_class("commands"):
+                    return line
                 cursor = icon("focus" if self.has_focus else "selected")
                 style = (first.style or Style()) + Style(
                     color=self.app.current_theme.accent
@@ -281,8 +283,9 @@ class TerminalApp(App[None]):
 
 
 class Confirmation(Matches):
-    DEFAULT_CLASSES = "inline-actions"
-    DEFAULT_CSS = "Confirmation, Confirmation:focus { height: 2; border: none; padding: 0; }"
+    DEFAULT_CLASSES = "inline-actions commands"
+    BORDER_TITLE = "Confirm"
+    DEFAULT_CSS = "Confirmation, Confirmation:focus { height: auto; max-height: 6; border: none; padding: 0; }"
     ROW = "Enter Choose"
     HINT = "↑↓ Move  Esc Cancel  PgUp/PgDn Details"
     details: VerticalScroll | None = None
@@ -297,8 +300,13 @@ class Confirmation(Matches):
         if self.details:
             self.details.scroll_page_down()
 
-    def offer(self, action: str) -> None:
-        self.set_options([Option("Cancel", id="cancel"), Option(action, id="confirm")])
+    def offer(self, action: str, kind: str = "live") -> None:
+        self.set_options(
+            [
+                Option(CommandLabel("back", "Cancel"), id="cancel"),
+                Option(CommandLabel(kind, action), id="confirm"),
+            ]
+        )
         self.highlighted = 0
         self.focus()
 
@@ -307,8 +315,9 @@ class Confirm(ModalScreen[bool]):
     BINDINGS = [("escape", "dismiss(False)", "Cancel")]
     AUTO_FOCUS = "Confirmation"
 
-    def __init__(self, title: str, message: str, action: str):
+    def __init__(self, title: str, message: str, action: str, *, kind: str = "live"):
         super().__init__()
+        self.kind = kind
         self.title_text, self.message, self.label = title, message, action
 
     def compose(self) -> ComposeResult:
@@ -323,7 +332,7 @@ class Confirm(ModalScreen[bool]):
         yield KeyBar(Confirmation.HINT, id="keys")
 
     def on_mount(self) -> None:
-        self.actions.offer(self.label)
+        self.actions.offer(self.label, self.kind)
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.is_active and event.option is self.actions.highlighted_option:

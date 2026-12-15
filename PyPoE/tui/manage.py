@@ -19,7 +19,7 @@ from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES
 from PyPoE.tui.app import Readout, _literal, plain_text
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, single_value
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
@@ -138,11 +138,10 @@ class Manage(ModalScreen[None]):
                 options.append(setting("account", "Wiki account", plain_text(account), link=True))
             icon_name = "Nerd Font" if self.session.icons == "nerd" else "Unicode"
             options.append(setting("icons", "Icons", icon_name))
+            options.append(None)
             if dirty:
-                options.append(Option(navigation_label("save", "Save changes"), id="save"))
-            options.append(
-                Option(navigation_label("back", "Cancel" if dirty else "Back"), id="cancel")
-            )
+                options.append(Option(CommandLabel("save", "Save changes"), id="save"))
+            options.append(Option(CommandLabel("back", "Cancel" if dirty else "Back"), id="cancel"))
             self.keys.update("↑↓ Move  " + ("Esc Cancel" if dirty else "Esc Back") + "  F1 Help")
         else:
             self.summary.display = True
@@ -171,23 +170,21 @@ class Manage(ModalScreen[None]):
                 )
             if options:
                 options.append(None)
-            options.append(
-                Option(navigation_label("edit", "Add game or build folder…"), id="folder")
-            )
+            options.append(Option(CommandLabel("edit", "Add game or build folder…"), id="folder"))
             if source.root and not source.build:
                 options.append(
-                    Option(navigation_label("edit", "Identify unknown build…"), id="identify")
+                    Option(CommandLabel("edit", "Identify unknown build…"), id="identify")
                 )
             if source.root and source.build == source.root.name:
                 options.extend(
                     [
-                        Option(navigation_label("run", "Verify active build"), id="verify"),
-                        Option(navigation_label("table", "Verify selected tables…"), id="tables"),
+                        Option(CommandLabel("run", "Verify active build"), id="verify"),
+                        Option(CommandLabel("table", "Verify selected tables…"), id="tables"),
                     ]
                 )
             options.append(
                 Option(
-                    navigation_label("switch", f"Switch to PoE {3 - source.game}"),
+                    CommandLabel("switch", f"Switch to PoE {3 - source.game}"),
                     id="switch",
                 )
             )
@@ -195,10 +192,8 @@ class Manage(ModalScreen[None]):
                 options.append(None)
                 options.extend(
                     [
-                        Option(navigation_label("data", "Check latest build online…"), id="latest"),
-                        Option(
-                            navigation_label("download", "Download specific build…"), id="specific"
-                        ),
+                        Option(CommandLabel("live", "Check latest build online…"), id="latest"),
+                        Option(CommandLabel("download", "Download specific build…"), id="specific"),
                     ]
                 )
             self.keys.update("↑↓ Move  Tab Source  Esc Back  F1 Help")
@@ -226,7 +221,9 @@ class Manage(ModalScreen[None]):
             dirty = any(row.id == "save" for row in self.actions.options)
             self.row_actions.update("Enter Cancel" if dirty else "Enter Back")
         else:
-            self.row_actions.update("Enter Choose")
+            self.row_actions.update(
+                "Enter Toggle" if option and option.id in {"theme", "icons"} else "Enter Open"
+            )
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
         self.mode = mode

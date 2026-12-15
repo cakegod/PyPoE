@@ -13,7 +13,7 @@ from textual.widgets import Static
 from PyPoE.cli import contract
 from PyPoE.tui.app import _literal, plain_text
 from PyPoE.tui.choices import Choices
-from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, Matches
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.review import Pages, ReviewScreen, SelectionReader, count_text
@@ -51,7 +51,7 @@ class PublishBatch(ModalScreen[None]):
             *(f"{row.status}   {row.title}" for row in self.changes),
             "",
             f"{count_text(len(self.changes) - self.creates, 'update')} · {count_text(self.creates, 'new page')}",
-            "Checks only marked changes and verifies each save.",
+            "Edits the live wiki. Checks only marked changes and verifies each save.",
         ]
         if self.preview.topic in {"gem", "item"}:
             details.append("Also checks the item index for duplicate game IDs.")
@@ -80,7 +80,7 @@ class PublishBatch(ModalScreen[None]):
             self.check_source()
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options(["Back"])
+            self.actions.set_options([CommandLabel("back", "Back")])
             self.actions.highlighted = 0
             self.row_actions.update("Enter Back")
             return
@@ -90,7 +90,7 @@ class PublishBatch(ModalScreen[None]):
             )
         except (ValueError, OSError) as exc:
             self.status.show(plain_text(str(exc)), "error")
-            self.actions.set_options(["Back"])
+            self.actions.set_options([CommandLabel("back", "Back")])
             self.actions.highlighted = 0
             self.row_actions.update("Enter Back")
             return
@@ -167,7 +167,7 @@ class PublishBatch(ModalScreen[None]):
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
             self.actions.disabled = False
-            self.actions.set_options(["Back"])
+            self.actions.set_options([CommandLabel("back", "Back")])
             self.actions.highlighted = 0
             self.actions.focus()
             self.status.show(plain_text(str(exc)), "error")

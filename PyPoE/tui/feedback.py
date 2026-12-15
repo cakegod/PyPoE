@@ -14,10 +14,9 @@ from textual.geometry import Size
 from textual.widgets import OptionList, Static
 
 from PyPoE.support.progress import Progress
-from PyPoE.tui.chrome import NavigationLabel
+from PyPoE.tui.chrome import CommandLabel, NavigationLabel
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
-
 
 MINIMUM = Size(102, 30)
 
@@ -125,6 +124,15 @@ class RowActions(Static):
 
         self.watch(self.screen, "focused", self._place_hint)
 
+    def current(self) -> str:
+        text = str(self.content)
+        target = self.screen.focused
+        if isinstance(target, OptionList) and target.highlighted_option:
+            prompt = target.highlighted_option.prompt
+            if isinstance(prompt, CommandLabel) and text.startswith("Enter "):
+                return f"Enter {prompt.label}"
+        return text
+
     def _place_hint(self) -> None:
         target = self.screen.focused
         inline = (
@@ -170,8 +178,8 @@ def shortcut_help(screen, description: str = "") -> str:
     """Group the visible controls for F1 Help without a second key map."""
     selected: list[str] = []
     for widget in screen.query(RowActions):
-        if widget.display:
-            selected.extend(_split_groups(str(widget.content)))
+        if widget.display or widget.has_class("inlined"):
+            selected.extend(_split_groups(widget.current()))
     navigation: list[str] = []
     global_keys: list[str] = []
     for bar in screen.query(KeyBar):

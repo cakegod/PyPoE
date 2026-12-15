@@ -137,7 +137,7 @@ class SaveNew(ModalScreen[None]):
         )
         self.messages.scroll_home(animate=False)
         self.confirmation.display = True
-        self.confirmation.offer("Create file")
+        self.confirmation.offer("Create file", "save")
         self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
 

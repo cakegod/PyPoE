@@ -188,6 +188,8 @@ class SectionEvidence:
     text: dict[str, str] = field(default_factory=dict)
     missing: dict[str, set[int]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    untranslated: set[str] = field(default_factory=set)
+    partial_inputs: set[str] = field(default_factory=set)
 
     def check_progression(self, stats, timing):
         # A standalone skill has no experience table. Only check through
@@ -248,9 +250,10 @@ class SkillParserShared(parser.BaseParser):
         evidence=None,
     ):
         def warn(message: str) -> None:
-            if evidence is not None and not gem_item:
+            if evidence is not None:
                 evidence.warnings.append(message)
-                return
+                if not gem_item:
+                    return
             diagnostics = getattr(parsed_args, "skill_diagnostics", None)
             if diagnostics is not None:
                 diagnostics[message] += 1
@@ -446,6 +449,7 @@ class SkillParserShared(parser.BaseParser):
             first=first,
             last=max_level - 1,
             missing=UntranslatedSkillStatWarning,
+            untranslated=evidence.untranslated if evidence is not None else None,
             warn_missing_range=lambda key: warn(
                 f'{msg_name}: no minimum or maximum level value for "{key}".'
             ),
@@ -474,9 +478,6 @@ class SkillParserShared(parser.BaseParser):
                 body = "<br>".join(filter(None, (hint.only()["Text"], body)))
         primary_text = parser.process_keywords(body)
         meta_tooltip = gem_item and skill_gem is not None and skill_gem["GemType"] == 2
-        section_sources = getattr(parsed_args, "section_sources", None)
-        if section_sources is not None and gem_item:
-            evidence = section_sources[game_id(gem_effect)] = SectionEvidence()
         sections = self._stat_sections(
             gra_eff,
             gem_effect,
@@ -491,6 +492,9 @@ class SkillParserShared(parser.BaseParser):
         )
         if gem_item:
             for i, (label, text, is_support) in enumerate(sections, 1):
+                if label and not parser.visible_name(label):
+                    warn(f"Client marks section {i} label as internal: {label}")
+                    label = ""
                 if label:
                     infobox[f"skill_section{i}_name"] = self._section_label(label)
                 if is_support:

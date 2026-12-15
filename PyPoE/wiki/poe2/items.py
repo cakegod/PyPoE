@@ -13,6 +13,7 @@ from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.it import ITFile
+from PyPoE.game.formats.translations import collect_partial_inputs
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, id_words
@@ -48,7 +49,7 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.numeric import OMITTED_ZERO
 from PyPoE.wiki.poe2.page_results import ExporterResult
-from PyPoE.wiki.poe2.skills import SkillParserShared
+from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
 def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = False):
@@ -264,15 +265,22 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
 
         primary = OrderedDict()
-        self._skill(
-            gra_eff=ge,
-            infobox=primary,
-            parsed_args=self._parsed_args,
-            msg_name=base_item_type["Name"],
-            max_level=max_level,
-            skill_gem=skill_gem,
-            gem_effect=gem_type,
-        )
+        evidence = SectionEvidence()
+        with collect_partial_inputs() as missing:
+            self._skill(
+                gra_eff=ge,
+                infobox=primary,
+                parsed_args=self._parsed_args,
+                msg_name=base_item_type["Name"],
+                max_level=max_level,
+                skill_gem=skill_gem,
+                gem_effect=gem_type,
+                evidence=evidence,
+            )
+        evidence.partial_inputs = missing
+        sources = getattr(self._parsed_args, "section_sources", None)
+        if sources is not None:
+            sources[game_id(gem_type)] = evidence
 
         for k, v in primary.items():
             infobox[k] = v

@@ -749,6 +749,20 @@ class TranslationRange(TranslationReprMixin[TranslationString]):
         return -10000
 
 
+_PARTIAL_INPUTS: ContextVar[set[str] | None] = ContextVar("partial_stat_inputs", default=None)
+
+
+@contextmanager
+def collect_partial_inputs() -> Generator[set[str]]:
+    """Record absent companion IDs for one render, independent of warning filters."""
+    keys: set[str] = set()
+    token = _PARTIAL_INPUTS.set(keys)
+    try:
+        yield keys
+    finally:
+        _PARTIAL_INPUTS.reset(token)
+
+
 _QUANTIFIER_OVERRIDES: ContextVar["dict[str, TranslationQuantifier] | None"] = ContextVar(
     "translation_quantifier_overrides", default=None
 )
@@ -1830,6 +1844,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 for key in tr.ids:
                     number = values.get(key)
                     if number is None:
+                        if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
+                            missing_inputs.add(key)
                         incomplete = True
                         number = 0
                     numbers.append(number)

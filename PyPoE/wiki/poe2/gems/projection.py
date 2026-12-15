@@ -120,6 +120,8 @@ def check_gem_page(
         "game_class": cls,
         "findings": findings,
     }
+    if variant_id and (evidence := section_sources.get(variant_id)) and evidence.untranslated:
+        record["untranslated_stats"] = sorted(evidence.untranslated)
     if internal:
         record["internal_reason"] = internal
     return record, rendered_text

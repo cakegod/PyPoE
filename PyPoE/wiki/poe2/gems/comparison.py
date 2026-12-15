@@ -21,6 +21,7 @@ class Record(TypedDict):
     findings: list[dict[str, object]]
     status: NotRequired[str]
     internal_reason: NotRequired[str]
+    untranslated_stats: NotRequired[list[str]]
 
 
 def normalize_stat_text(key: str, value: str) -> str:
@@ -145,6 +146,7 @@ def compare_audits(baseline, records: Sequence[Record]):
         if (
             differences
             or before[key]["findings"] != row["findings"]
+            or before[key].get("untranslated_stats") != row.get("untranslated_stats")
             or before[key].get("internal_reason") != row.get("internal_reason")
         ):
             changed.append(

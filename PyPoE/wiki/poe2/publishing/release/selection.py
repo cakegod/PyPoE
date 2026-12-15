@@ -8,6 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from PyPoE.wiki.poe2.assets import file_name
+from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.titles import normalize_title
 from PyPoE.wiki.wikitext import content_digest
@@ -61,6 +62,7 @@ class ReviewedEdit:
     before: str
     after: str
     uploads: tuple[Upload, ...] = ()
+    shared_icon: str = ""
 
     def matches(self, page: Snapshot, proposed: str) -> bool:
         if content_digest(proposed) != self.after:
@@ -112,6 +114,13 @@ class Selection:
                     page, revision = row["page_id"], row["revision"]
                     before, after = row["before"], row["after"]
                     uploads = Upload.for_article(row)
+                    shared_icon = row.get("shared_icon", "")
+                    if "shared_icon" in row and (
+                        topic not in {"items", "gems"}
+                        or icon_filename(shared_icon) != shared_icon
+                        or not any(f.name == shared_icon for f in uploads)
+                    ):
+                        raise ValueError("Expected a reviewed upload for the shared inventory icon")
                     if (
                         topic not in topics
                         or not isinstance(title, str)
@@ -146,6 +155,7 @@ class Selection:
                         content_digest(before),
                         content_digest(after),
                         uploads,
+                        shared_icon,
                     )
                 except (ValueError, KeyError, TypeError) as exc:
                     raise ValueError(f"Invalid --reviewed row {number} in {path}. {exc}") from exc

@@ -12,7 +12,13 @@ from mwparserfromhell import parse
 
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
-from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, Selection, Upload
+from PyPoE.wiki.poe2.publishing.release.selection import (
+    ARTICLE_TOPICS,
+    Selection,
+    Upload,
+    unique_uploads,
+)
+from PyPoE.wiki.poe2.publishing.release.shared_icons import apply_choice, shared_icons
 
 VERIFIED_STATUSES = frozenset({"Published", "Current", "Artwork verified"})
 
@@ -85,6 +91,7 @@ class Decision:
     outcome: str = ""
     uploads: tuple[Upload, ...] = ()
     artwork_notes: tuple[str, ...] = ()
+    shared_icon: str = ""
 
     @property
     def selectable(self) -> bool:
@@ -216,24 +223,60 @@ class Review:
             )
         return marked, digest.hexdigest()
 
-    def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
-        """Copy the exact selected rows, preserving preview order across filtered pages."""
+    def with_shared_icons(
+        self, chosen: Collection[Decision], icons: dict[str, str]
+    ) -> list[Decision]:
+        """Resolve the same pinned proposals that will be written after confirmation."""
+        if set(icons) != shared_icons(chosen).keys():
+            raise ValueError("Choose one name per shared inventory icon.")
+        resolved = []
+        with (self.directory / "plan.jsonl").open("rb") as source:
+            for decision in chosen:
+                if any(f.sha256 in icons for f in decision.uploads):
+                    row = apply_choice(json.loads(decision.line(source)), icons)
+                    status = (
+                        "Update"
+                        if row["page_id"] and row["before"] != row["after"]
+                        else decision.status
+                    )
+                    decision = replace(
+                        decision,
+                        status=status,
+                        uploads=Upload.for_article(row),
+                        shared_icon=row["shared_icon"],
+                    )
+                resolved.append(decision)
+        unique_uploads(f for d in resolved for f in d.uploads)
+        return resolved
+
+    def save_selection(
+        self, chosen: Collection[Decision], *, icons: dict[str, str] | None = None
+    ) -> SavedSelection:
+        """Save exact marks or the explicitly confirmed shared-icon publication."""
         if not self.completed or self.report.get("mode") != "preview":
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
         if not wanted or not wanted.issubset(self.changes) or not all(d.selectable for d in wanted):
             raise ValueError("Choose article changes from this preview.")
-        file = self.directory / "reviewed.jsonl"
+        # Aliased rows have a new diff and cannot masquerade as restorable marks.
+        if icons and set(icons) != shared_icons(wanted).keys():
+            raise ValueError("The shared icons changed. Review the selection again.")
+        stem = "publication" if icons else "reviewed"
+        file = self.directory / f"{stem}.jsonl"
         n = 1
         while file.exists() or file.is_symlink():
             n += 1
-            file = self.directory / f"reviewed-{n}.jsonl"
+            file = self.directory / f"{stem}-{n}.jsonl"
         plan = self.directory / "plan.jsonl"
         with atomic_output(file, overwrite=False) as temporary:
             with plan.open("rb") as source, temporary.open("wb") as target:
                 for decision in self.changes:
                     if decision in wanted:
-                        target.write(decision.line(source))
+                        line = decision.line(source)
+                        if icons and any(f.sha256 in icons for f in decision.uploads):
+                            row = apply_choice(json.loads(line), icons)
+                            line = (json.dumps(row, ensure_ascii=False) + "\n").encode()
+                        target.write(line)
             selection = Selection.read(temporary, {d.topic for d in wanted}, create=True)
         creates = sum(not edit.page_id for edit in selection.pending.values())
         return SavedSelection(
@@ -274,6 +317,10 @@ class Review:
                         if not isinstance(row, dict):
                             raise ValueError("Expected an article record")
                         uploads = Upload.for_article(row) if name == "plan.jsonl" else ()
+                        if "shared_icon" in row and not any(
+                            f.name == row["shared_icon"] for f in uploads
+                        ):
+                            raise ValueError("Invalid shared inventory icon")
                         notes = row.get("artwork_notes", [])
                         if not isinstance(notes, list) or not all(
                             isinstance(n, str) for n in notes
@@ -305,6 +352,7 @@ class Review:
                                 bool(row.get("diff")),
                                 uploads=uploads,
                                 artwork_notes=tuple(notes),
+                                shared_icon=row.get("shared_icon", ""),
                             )
                         )
                         offset += len(line)

@@ -43,6 +43,7 @@ class ReleaseArtwork:
             self.folder,
             [c.base for c in articles if not c.edits_text],
             proposals=((c.title, c.text) for c in articles if c.edits_text),
+            shared_icons={c.title: c.shared_icon for c in articles if c.shared_icon},
             allow_download=self.allow_download,
             log=lambda _: None,
         )
@@ -65,7 +66,11 @@ class ReleaseArtwork:
             if log.publish:
                 for file in change.uploads:
                     row = rows.get(file.name)
-                    if row and row["remote_sha1"] == file.sha1:
+                    if (
+                        row
+                        and row["remote_sha1"] == file.sha1
+                        and (file.name != change.shared_icon or row.get("sha256") == file.sha256)
+                    ):
                         self.present.add(file.name)
                     elif (
                         not row

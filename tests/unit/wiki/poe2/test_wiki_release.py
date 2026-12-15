@@ -75,11 +75,18 @@ class Wiki:
                 asset.model,
             )
         self.login = Mock(side_effect=self._login)
+        self.login_reader = Mock(side_effect=self._login_reader)
+        self.enable_edits = Mock(side_effect=lambda: self.login(BOT_USER, BOT_PASSWORD))
         self.writes = []
         self.events = []
         self.card_html = GEM_CARD
         self.reader_version = "1"
         self.inventory = release_inventory.Inventory({"gems": [GEM], "items": [BOW]})
+
+    def _login_reader(self, username, password):
+        assert (username, password) == (BOT_USER, BOT_PASSWORD)
+        self.title_limit, self.list_limit = 500, 5000
+        return frozenset({"edit", "apihighlimits"})
 
     def _login(self, username, password):
         assert (username, password) == (BOT_USER, BOT_PASSWORD)
@@ -489,6 +496,7 @@ def test_article_topics_share_the_review_and_verified_save_path(
     assert main_cli(preview.argv) == 0
     review = Review.read(preview.directory)
     [decision] = review.changes
+    assert not wiki.login_reader.called
     assert decision.selectable and decision.topic == projection.topic
     assert "-{{" in decision.detail()
     chosen = review.save_selection([decision])
@@ -501,6 +509,9 @@ def test_article_topics_share_the_review_and_verified_save_path(
     )
     assert "--no-input" in publish.argv and "--install-site" not in publish.argv
     assert main_cli(publish.argv) == 0
+    wiki.login_reader.assert_called_once_with(BOT_USER, BOT_PASSWORD)
+    wiki.enable_edits.assert_called_once()
+    assert reports(tmp_path)[-1]["read_batch_limit"] == 500
     assert wiki.writes == [(decision.title, DEFAULT_BUILD.value)]
     assert "Editor text." in wiki.pages[decision.title].text
     published = Review.read(publish.directory, mode="publish")
@@ -588,7 +599,7 @@ def test_reviewed_pilot_can_resume_without_repeating_writes(wiki, tmp_path):
 @pytest.mark.parametrize(
     "change", ["revision", "identity", "live", "source", "deleted", "held", "tampered", "collision"]
 )
-def test_stale_reviewed_row_blocks_the_whole_batch_before_login(wiki, tmp_path, change):
+def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(wiki, tmp_path, change):
     selection, flags = reviewed_articles(tmp_path)
     page = wiki.pages["Old Spark"]
     if change == "revision":
@@ -608,6 +619,8 @@ def test_stale_reviewed_row_blocks_the_whole_batch_before_login(wiki, tmp_path, 
     else:
         wiki.pages["Duplicate"] = replace(page, title="Duplicate", page_id=1000)
     assert run(tmp_path, "publish", *flags) == 1
+    wiki.login_reader.assert_called_once_with(BOT_USER, BOT_PASSWORD)
+    assert not wiki.enable_edits.called
     assert not wiki.login.called and not wiki.events and not wiki.writes
     counts = reports(tmp_path)[-1]["counts"]
     assert counts["gems"]["conflict"] == 1
@@ -914,3 +927,17 @@ def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki, tmp_path):
     assert [list(call.args[0]) for call in wiki.snapshots.call_args_list] == [expected, expected]
     assert [title for title, _ in wiki.writes] == expected
     assert reports(tmp_path)[-1]["counts"] == {"areas": {"create": 2, "saved": 2}}
+
+
+def test_publication_login_failure_never_falls_back_to_anonymous_reads(wiki, tmp_path, capsys):
+    _, flags = reviewed_articles(tmp_path)
+    wiki.login_reader.side_effect = ValueError(BOT_PASSWORD)
+    wiki.snapshots = Mock(side_effect=AssertionError("Unauthenticated read"))
+    wiki.listings = Mock(side_effect=AssertionError("Unauthenticated listing"))
+    assert run(tmp_path, "publish", *flags) == 1
+    assert not wiki.enable_edits.called and not wiki.writes
+    output = capsys.readouterr()
+    assert BOT_PASSWORD not in output.out + output.err
+    assert BOT_PASSWORD not in json.dumps(reports(tmp_path))
+    [todo] = sorted(tmp_path.glob("*/*/todos.jsonl"))[-1].read_text().splitlines()
+    assert "sign-in failed" in todo and BOT_PASSWORD not in todo

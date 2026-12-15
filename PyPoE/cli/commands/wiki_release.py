@@ -331,6 +331,15 @@ def run(args: argparse.Namespace) -> int:
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context
+            writer = ReleaseWriter(
+                api,
+                log,
+                lambda: _credentials(interactive),
+                batch_size=args.batch_size,
+                limit=args.limit,
+            )
+            if args.publish and selection is not None:
+                writer.sign_in_for_checks()
             if item_preview:
                 from PyPoE.wiki.poe2.publishing.release.discovery import preview_exclusions
 
@@ -369,13 +378,6 @@ def run(args: argparse.Namespace) -> int:
                 create=args.create,
                 selection=selection,
                 item_pages=item_pages,
-            )
-            writer = ReleaseWriter(
-                api,
-                log,
-                lambda: _credentials(interactive),
-                batch_size=args.batch_size,
-                limit=args.limit,
             )
             _apply(writer, changes, args.install_site and "gems" in topics)
             if inventory.catalog:

@@ -295,7 +295,7 @@ def test_read_login_checks_actual_rights_without_an_edit_token(monkeypatch, righ
         side_effect=[
             {"query": {"tokens": {"logintoken": "t"}}},
             {"login": {"result": "Success"}},
-            {"query": {"userinfo": {"rights": rights}}},
+            {"query": {"userinfo": {"name": "Name", "rights": rights}}},
         ]
     )
     monkeypatch.setattr(api, "_request", request)
@@ -322,3 +322,33 @@ def test_large_content_response_follows_revision_continuation(monkeypatch):
     assert request.call_args.kwargs["rvcontinue"] == "next"
     assert pages["A"] and pages["A"].text == "Text A"
     assert pages["B"] and pages["B"].text == "Text B"
+
+
+@pytest.mark.parametrize("account", ["Wiki Bot", "Different bot"])
+def test_reviewed_read_and_edit_share_one_verified_account(monkeypatch, account):
+    api = WikiAPI()
+    request = Mock(
+        side_effect=[
+            response({"query": {"tokens": {"logintoken": "t"}}}),
+            response({"login": {"result": "Success"}}),
+            response({"query": {"userinfo": {"name": "Wiki Bot", "rights": ["apihighlimits"]}}}),
+            response({"curtimestamp": "now", "query": {"pages": [page("A", 1)]}}),
+            response({"query": {"tokens": {"csrftoken": "edit"}, "userinfo": {"name": account}}}),
+        ]
+    )
+    monkeypatch.setattr(api.session, "request", request)
+    monkeypatch.setattr(update_api.time, "sleep", lambda _: None)
+    api.login_reader("Wiki Bot@Exporter", "password")
+    assert not api.csrf and api.title_limit == 500
+    assert api.snapshots(["A"])["A"]
+    if account == "Wiki Bot":
+        api.enable_edits()
+        assert api.account == account and api.csrf == "edit"
+    else:
+        with pytest.raises(ValueError, match="authenticated"):
+            api.enable_edits()
+        assert not api.account and not api.csrf
+    assert request.call_count == 5
+    for sent in request.call_args_list[3:]:
+        assert sent.kwargs["params"]["assertuser"] == "Wiki Bot"
+        assert sent.kwargs["params"]["assert"] == "user"

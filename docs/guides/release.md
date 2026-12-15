@@ -170,8 +170,9 @@ pypoe release publish --patch BUILD --topic gem --state-dir releases --reviewed 
 
 The selection only narrows the comparison. PyPoE rebuilds the proposed edits
 from the client and reads live pages before saving. It checks every selected
-page ID, revision and both article texts. A mismatch or missing target blocks
-the whole selection before login. Recheck the diff before retrying. Already
+page ID, revision and both article texts. The publisher signs in for these reads.
+A mismatch or missing target blocks the whole selection before PyPoE requests
+an edit token. Recheck the diff before retrying. Already
 current pages need no save, so the same selection can resume after the pilot.
 Check the pilot's saved revision, rendered page and Cargo rows first. A larger
 `--limit` bounds the next batch. `--batch-size` controls how often saves are
@@ -235,7 +236,9 @@ Anonymous reads are the default. Open **Settings → Wiki account**:
 For the CLI, set `PYPOE_READ_USER` and `PYPOE_READ_PASSWORD` and add
 `--login-reader` to `release preview --live`. In the TUI, explicitly choose the environment
 account in the sign-in form and confirm. The verified identity is used for both
-comparisons and publication.
+comparisons and publication. A reviewed publication reuses one authenticated
+session for the checks, edits and verification. If sign-in fails, the operation
+stops before reading any articles.
 
 PyPoE checks the session's `apihighlimits` right, not your account name or group.
 If granted, batches can contain up to 500 page IDs instead of 50 and index

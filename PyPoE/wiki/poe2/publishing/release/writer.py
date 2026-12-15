@@ -32,15 +32,34 @@ class ReleaseWriter:
         self.batch_size = batch_size
         self.remaining = limit
         self.delay = delay
-        self.logged_in = False
+        self.signed_in = False
+        self.can_edit = False
         self.next_write = 0.0
+
+    def sign_in_for_checks(self) -> None:
+        """Use the confirmed publisher for reads without requesting an edit token."""
+        if not self.log.publish:
+            raise RuntimeError("Cannot authenticate a publisher for a preview")
+        credentials = self.credentials()
+        report_progress("Signing in to check selected pages")
+        try:
+            self.api.login_reader(*credentials)
+        except (ValueError, KeyError) as exc:
+            raise ValueError(
+                "Publisher sign-in failed. Check the Bot Password and connection."
+            ) from exc
+        self.signed_in = True
+        self.log.metadata["read_batch_limit"] = self.api.title_limit
 
     def authenticate(self) -> None:
         if not self.log.publish:
             raise RuntimeError("Cannot authenticate a preview")
-        if not self.logged_in:
-            self.api.login(*self.credentials())
-            self.logged_in = True
+        if not self.can_edit:
+            if self.signed_in:
+                self.api.enable_edits()
+            else:
+                self.api.login(*self.credentials())
+            self.can_edit = True
 
     def pace(self) -> None:
         if (wait := self.next_write - time.monotonic()) > 0:

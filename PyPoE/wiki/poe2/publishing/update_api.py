@@ -80,15 +80,19 @@ class WikiAPI:
     def __init__(self) -> None:
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
-        self.account = ""
-        self.csrf = ""
         self.next_query = 0.0
+        self._reset_login()
+
+    def _reset_login(self) -> None:
+        self.account = self.csrf = self._reader = ""
         self.title_limit = MAX_TITLES
         self.list_limit = 500
 
     def _request(self, method: str, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
+        if reading and self._reader:
+            data.update({"assert": "user", "assertuser": self._reader})
         for attempt in range(4):
             delay = 5 * 2**attempt
             if reading and method == "GET":
@@ -207,6 +211,7 @@ class WikiAPI:
                 return
 
     def _authenticate(self, username: str, password: str) -> None:
+        self._reset_login()
         tokens = self._request("GET", action="query", meta="tokens", type="login")["query"][
             "tokens"
         ]
@@ -226,7 +231,11 @@ class WikiAPI:
         result = self._request(
             "GET", action="query", meta="userinfo", uiprop="rights", **{"assert": "user"}
         )
-        rights = frozenset(result["query"]["userinfo"]["rights"])
+        user = result["query"]["userinfo"]
+        if not user.get("name"):
+            raise ValueError("Could not verify the signed-in wiki account.")
+        self._reader = user["name"]
+        rights = frozenset(user["rights"])
         if "apihighlimits" in rights:
             self.title_limit = 500
             self.list_limit = 5000
@@ -234,13 +243,17 @@ class WikiAPI:
 
     def login(self, username: str, password: str) -> None:
         self._authenticate(username, password)
+        self.enable_edits()
+
+    def enable_edits(self) -> None:
+        """Obtain the edit token only once the preflight permits a write."""
         query = self._request("GET", action="query", meta="tokens|userinfo", **{"assert": "user"})[
             "query"
         ]
-        self.account = query["userinfo"]["name"]
-        self.csrf = query["tokens"]["csrftoken"]
-        if not self.account or self.csrf == "+\\":
+        account, csrf = query["userinfo"]["name"], query["tokens"]["csrftoken"]
+        if not account or not csrf or csrf == "+\\" or (self._reader and account != self._reader):
             raise ValueError("Could not establish an authenticated wiki session")
+        self.account, self.csrf = account, csrf
 
     def save(
         self,

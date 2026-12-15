@@ -23,7 +23,7 @@ from PyPoE.tui.chrome import (
     NavigationLabel,
     semantic_color,
 )
-from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches
+from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
@@ -143,7 +143,6 @@ class ReviewScreen(Screen[None]):
 
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
-    ReviewScreen #batch { height: auto; max-height: 9; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
     BINDINGS = [
@@ -269,9 +268,7 @@ class ReviewScreen(Screen[None]):
             id="results", classes="inline-actions article-list", markup=False
         )
         yield self.results
-        self.batch_actions = Matches(id="batch", classes="inline-actions commands", markup=False)
-        self.batch_actions.display = False
-        self.batch_actions.border_title = "Actions"
+        self.batch_actions = ReviewActions(id="batch", markup=False)
         yield self.batch_actions
         self.search = Input(
             placeholder="Filter by title or status", id="query", select_on_focus=False
@@ -598,7 +595,7 @@ class ReviewScreen(Screen[None]):
             )
         elif self.total != len(self.entries):
             title = f"{len(self.entries):,} of {title}"
-        if self.chosen:
+        if self.selectable:
             title += f" · {len(self.chosen):,} marked"
         self.results.border_title = title
         self.results.display = bool(visible or self.search.value)
@@ -606,7 +603,7 @@ class ReviewScreen(Screen[None]):
         self.refresh_actions(hidden)
 
     def refresh_actions(self, hidden: int) -> None:
-        actions = []
+        actions: list[Option | None] = []
 
         def add(key: str, label: str) -> None:
             actions.append(Option(CommandLabel(key, label), id=key))
@@ -623,6 +620,9 @@ class ReviewScreen(Screen[None]):
                 elif self.can_resume:
                     add("resume", f"Compare {label} online…")
                 add("save", "Save review")
+            if self.selectable:
+                capacity = 1 if self.app.session.offline else 2
+                actions.extend([None] * (capacity - len(actions)))
 
             if self.review.problems and self.remaining and self.mode == self.initial_mode:
                 add("warnings", f"Warnings ({len(self.review.problems):,})")
@@ -634,16 +634,15 @@ class ReviewScreen(Screen[None]):
                 verb = "Unmark" if rows <= self.chosen else "Mark"
                 if bulk := self.results.bulk_action(verb, len(rows)):
                     actions.append(bulk)
-                if not self.app.session.offline and (self.chosen or self.highlighted_change()):
-                    scope = "all marks" if self.chosen else "highlighted change"
-                    add("artwork", f"{self.app.session.artwork_action} · {scope}")
-
+                if not self.app.session.offline:
+                    if self.chosen or self.highlighted_change():
+                        scope = "all marks" if self.chosen else "highlighted change"
+                        add("artwork", f"{self.app.session.artwork_action} · {scope}")
+                    else:
+                        actions.append(None)
         add("files", "View reports")
         self.bundle_policy = self.app.session.artwork_download
-        self.batch_actions.display = True
-        current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
-        self.batch_actions.set_options(actions)
-        self.batch_actions.restore(current.id if current else None)
+        self.batch_actions.offer(actions)
         self.update_keys()
 
     def highlighted_change(self):

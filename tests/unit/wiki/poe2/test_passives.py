@@ -5,6 +5,7 @@ from PyPoE.wiki.poe2.passives import PassiveSkillParser
 
 def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatch):
     parser = object.__new__(PassiveSkillParser)
+    parser.page_issues = []
     parser.specification = SimpleNamespace(poe2_patch=None)
     monkeypatch.setattr(parser, "_get_stats", lambda stats, values, **kwargs: list(stats))
     passive = {
@@ -16,6 +17,8 @@ def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatc
         "Stat1Value": 0,
         "Stat2Value": 3,
         "Stat3Value": 0,
+        "Stat4Value": 0,
+        "Stat7Value": -8,
         "PassiveSkillBuffs": [
             {
                 "BuffDefinition": {"Stats": [{"Id": "[[Nearby|nearby]]"}]},
@@ -26,6 +29,7 @@ def test_buff_reuses_final_zero_slot_without_renumbering_normal_stats(monkeypatc
     }
     fields = {}
     text = parser._stats(passive, fields)
+    assert parser.page_issues == ["Stat7Value is -8 but has no stat ID"]
     assert text == "Grants Skill: [[Example]]<br>damage<br>{{Radius|nearby|2.5m}}"
     assert fields == {
         "stat2_id": "damage",

@@ -260,6 +260,10 @@ def test_pinned_passive_release(client, tmp_path):
             if value := row[f"Stat{i}Value"]:
                 assert fields[f"stat{i}_id"] == stat["Id"], page.title
                 assert int(fields[f"stat{i}_value"]) == value, page.title
+        for i in range(len(row["Stats"]) + 1, 8):
+            if row[f"Stat{i}Value"]:
+                assert f"Stat{i}Value" in page.hold, page.title
+    assert "no stat ID" in nodes["buckler1"].hold
     divine = nodes["RedDivinityNotable"]
     fields = ArticleTemplate.read(divine.text, "Passive skill").fields
     assert fields["is_atlas_passive"] == "True" and fields["tree1_id"] == "Atlas"

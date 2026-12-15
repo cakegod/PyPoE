@@ -361,19 +361,23 @@ class ReaderSetup(ModalScreen[bool]):
 
     @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
     async def verify(self, user: str, password: str | None, *, save: bool) -> None:
-        self.user.disabled = self.password.disabled = True
+        editing = self.password.display
+        self.actions.display = self.user.display = self.password.display = False
+        self.password.value = ""
         self.row_actions.update("")
         self.keys.update("Esc Cancel")
         try:
             if password is None:
-                with self.status.activity("Reading OS keyring"):
+                with self.status.activity("Reading OS keyring", keys=self.keys):
                     login = await asyncio.to_thread(BotLogin.READER.load)
                 if not login or login[0] != user:
                     self.status.show("Saved login unavailable. Use another account.", "error")
                     return
                 password = login[1]
             try:
-                with self.status.activity("Signing in"):
+                with self.status.activity(
+                    "Signing in to PoE2Wiki", plain_text(user), keys=self.keys
+                ):
                     verified = await asyncio.to_thread(self.check, user, password)
             except (ValueError, KeyError, OSError):
                 self.status.show(
@@ -384,17 +388,16 @@ class ReaderSetup(ModalScreen[bool]):
             if save:
                 self.writing = True
                 self.keys.update("Saving login…")
-                await asyncio.to_thread(BotLogin.READER.save, user, password)
+                with self.status.activity("Saving login in OS keyring", plain_text(user)):
+                    await asyncio.to_thread(BotLogin.READER.save, user, password)
             self.app.session.reader = verified
             self.dismiss(True)
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
-            self.user.disabled = self.password.disabled = False
-            self.password.value = ""
             self.writing = self.busy = False
-            if self.password.display:
-                self.password.focus()
-            else:
-                self.actions.focus()
-            self.restore_keys()
+            if self.is_active:
+                self.actions.display = True
+                self.user.display = self.password.display = editing
+                (self.password if editing else self.actions).focus()
+                self.restore_keys()

@@ -13,6 +13,7 @@ from typing import Literal, NamedTuple, Protocol
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
+from textual.geometry import Size
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
@@ -99,6 +100,8 @@ class Readout(ModalScreen[None]):
 class PreviewApp(TerminalApp):
     """Only explicit submissions run a command; navigation never does."""
 
+    # Standalone preview hosts use a separate, single-pane layout.
+    minimum_size = Size(34, 10)
     heading: str
     prompt: str
     intro: str

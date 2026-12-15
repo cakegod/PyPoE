@@ -32,7 +32,7 @@ def test_progress_never_guesses_a_total_or_shows_stale_throughput():
     assert "17 pages" in unknown and "%" not in unknown
 
 
-@pytest.mark.parametrize("size", [(48, 14), (60, 18), (80, 24), (100, 32), (120, 40)])
+@pytest.mark.parametrize("size", [(102, 30), (110, 31), (120, 36), (140, 38), (120, 40)])
 def test_focus_and_key_pairs(size):
     async def exercise():
         app = Shell(session=Session())
@@ -54,7 +54,7 @@ def test_first_run_palette_and_settings(tmp_path):
 
     async def exercise():
         app = Shell(session=session)
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             assert "Choose Game data" in screen_text(app)
             await pilot.press(*"zzz")
             assert "Search resources" in screen_text(app) and "Enter Open" in screen_text(app)
@@ -83,7 +83,7 @@ def test_compact_search_scope_and_failed_preview():
 
     async def exercise():
         app = Shell(session=Session(), runner=runner)
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"zzz", "enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
@@ -97,7 +97,7 @@ def test_compact_search_scope_and_failed_preview():
             await pilot.pause()
             text = screen_text(app)
             assert "Preview failed" in text and "Test failure" in text and "Enter Details" in text
-            assert isinstance(app.screen, Browser) and not app.screen.details.display
+            assert isinstance(app.screen, Browser) and app.screen.details.display
             await pilot.press("enter")
             assert "Scroll" in screen_text(app)
 
@@ -120,7 +120,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
             return Result(1, b"", b"Test interrupted transfer")
 
         app = Shell(session=Session(), runner=runner)
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             try:
                 await pilot.press(*"build", "enter", "end", "enter", "enter", "down", "enter")
                 await pilot.pause()
@@ -135,7 +135,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
                 ):
                     assert label in text, text
                 assert "Not started" not in text
-                await pilot.resize_terminal(100, 32)
+                await pilot.resize_terminal(140, 38)
                 await pilot.pause(0.35)
                 assert "[#####-----]" in screen_text(app)
             finally:
@@ -164,7 +164,7 @@ def test_topic_badges_match_home_in_wiki_tools():
 
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("enter")
             column = check(app, 0, "gem", "Gems")
             assert check(app, 1, "item", "Base items") == column
@@ -199,7 +199,7 @@ def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
 
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(84, 28)) as pilot:
+        async with app.run_test(size=(120, 34)) as pilot:
             app.home.highlighted = app.home.get_option_index("settings")
             await pilot.pause()
             row = next(
@@ -232,7 +232,7 @@ def test_home_sections_reclaim_space_before_scrolling():
 
     async def exercise():
         app = Shell(session=session)
-        async with app.run_test(size=(100, 32)) as pilot:
+        async with app.run_test(size=(140, 38)) as pilot:
             assert [o.id for o in app.home.options] == [
                 "browse",
                 "wiki",
@@ -241,7 +241,7 @@ def test_home_sections_reclaim_space_before_scrolling():
                 "help",
             ]
             await pilot.press("end", "up")
-            for size in [(80, 22), (48, 14), (80, 24)]:
+            for size in [(128, 40), (102, 30), (120, 36)]:
                 await pilot.resize_terminal(*size)
                 await pilot.pause()
                 assert app.home.highlighted_option and app.home.highlighted_option.id == "settings"
@@ -255,7 +255,7 @@ def test_home_sections_reclaim_space_before_scrolling():
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("size", [(48, 14), (84, 28)])
+@pytest.mark.parametrize("size", [(102, 30), (120, 34)])
 def test_navigation_keeps_absolute_label_columns(size):
     async def exercise():
         app = Shell(session=Session())
@@ -285,7 +285,7 @@ def test_wiki_control_types_and_resize(tmp_path):
         session = Session()
         session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
         app = Shell(session=session)
-        async with app.run_test(size=(80, 24)) as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press(*"wiki", "enter")
             assert "Compare pages" in screen_text(app)
             await pilot.press("escape", *"compare gem", "enter")
@@ -299,7 +299,7 @@ def test_wiki_control_types_and_resize(tmp_path):
             assert icon("on") in screen_text(app)
             await pilot.press("space")
             assert not form.create and icon("off") in screen_text(app)
-            await pilot.resize_terminal(48, 14)
+            await pilot.resize_terminal(102, 30)
             await pilot.pause()
             assert (
                 form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
@@ -339,7 +339,7 @@ def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
         session.theme = theme
         session.icons = "unicode"
         app = Shell(session=session)
-        async with app.run_test(size=(48, 14)):
+        async with app.run_test(size=(102, 30)):
             assert all(ord(icon(k)) < 0xE000 for k in ICONS)
             assert semantic_color("success") != semantic_color("run")
             assert semantic_color("error") != semantic_color("live")
@@ -362,7 +362,7 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
 
     async def exercise():
         app = Shell(session=Session(path))
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
 
             def columns():
                 for i, (kind, label) in enumerate(
@@ -424,21 +424,17 @@ def test_source_and_menu_titles_fit_across_resizes(tmp_path):
         session = Session()
         session.source = Source(2, tmp_path, "1.0.0.2.8")
         app = Shell(session=session)
-        async with app.run_test(size=(48, 14)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"settings", "enter")
             text = screen_text(app)
             assert text.count("Settings") == 1
             assert session.source.summary in text.splitlines()[0]
-            for width in (34, 24, 56, 96):
-                await pilot.resize_terminal(width, 10)
+            for width in (140, 102, 120):
+                await pilot.resize_terminal(width, 30)
                 await pilot.pause()
                 top = screen_text(app).splitlines()[0]
                 assert "Settings" in top and "…" not in top
-                assert ("1.0.0.2.8" in top) == (width >= 34)
-                if width == 24:
-                    assert "PoE 2" in top and "1.0" not in top
-                if width == 96:
-                    assert "PyPoE" in top and session.source.summary in top
+                assert "PyPoE" in top and session.source.summary in top
             await pilot.press("enter")
             text = screen_text(app)
             assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
@@ -453,15 +449,15 @@ def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
 
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"game")
-            await pilot.resize_terminal(12, 8)
+            await pilot.resize_terminal(101, 30)
             await pilot.pause()
-            assert "Resize" in screen_text(app)
+            assert "Resize to 102x30" in screen_text(app)
             app.post_message(Paste("settings"))
             await pilot.press("down", "enter", "x")
             assert app.focused is app.search and app.search.value == "game"
-            await pilot.resize_terminal(34, 10)
+            await pilot.resize_terminal(102, 30)
             await pilot.pause()
             assert "Resize" not in screen_text(app)
             decisions = []
@@ -469,10 +465,10 @@ def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
             await app.push_screen(dialog, decisions.append)
             await pilot.press("down")
             assert dialog.actions.highlighted == 1
-            await pilot.resize_terminal(34, 9)
+            await pilot.resize_terminal(102, 29)
             await pilot.press("down", "enter")
             assert not decisions
-            await pilot.resize_terminal(34, 10)
+            await pilot.resize_terminal(102, 30)
             await pilot.press("enter")
             assert decisions == [False]
 
@@ -484,16 +480,16 @@ def test_document_pins_end_through_reflow_until_manual_scroll():
 
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(34, 10)) as pilot:
-            await app.push_screen(Readout("Guide", "First " + "Long paragraph " * 160 + "Last"))
+        async with app.run_test(size=(102, 30)) as pilot:
+            await app.push_screen(Readout("Guide", "First " + "Long paragraph " * 600 + "Last"))
             await pilot.press("end")
-            for width in (92, 34):
-                await pilot.resize_terminal(width, 12)
+            for width in (132, 102):
+                await pilot.resize_terminal(width, 30)
                 await pilot.pause()
                 assert "Last" in screen_text(app)
             await pilot.press("home")
             await pilot.pause(0.35)
-            await pilot.resize_terminal(60, 16)
+            await pilot.resize_terminal(120, 34)
             await pilot.pause()
             assert "First" in screen_text(app) and "Last" not in screen_text(app)
 
@@ -512,7 +508,7 @@ def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatc
             "No game data found. Open Game data to add a folder or download a build."
         )
         app = Shell(session=session)
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             for name in ("game", "settings"):
                 await pilot.press(*name, "enter")
                 menu = app.screen
@@ -556,7 +552,7 @@ def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkey
         session = Session()
         session.reader = ReaderLogin("Preview@Reader", "fake", 500)
         app = Shell(session=session)
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             setup = ReaderSetup()
             await app.push_screen(setup)
             for stale in (None, '["Replacement@Reader","fake"]', '["Preview@Reader","rotated"]'):
@@ -609,7 +605,7 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
         assert session.source.language == "English" and "absent" in session.warning
         assert session.language_warning and session.theme == "contrast"
         app = Shell(session=session)
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"settings", "enter", "enter", "enter")
             broken = tmp_path / "directory"
             broken.mkdir()
@@ -639,7 +635,7 @@ def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, m
 
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             dialog = SaveNew(SaveSpec("Draft", "A long source path " * 4, "Save"), writes.append)
             await app.push_screen(dialog)
             await pilot.press(*"old")
@@ -684,7 +680,7 @@ def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
         session = Session(offline=True)
         session.wiki_cache = tmp_path / "revisions.sqlite"
         app = Shell(session=session)
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press(*"offline copies", "enter")
             assert isinstance(app.screen, WikiCopies) and not session.wiki_copy
             await pilot.press("enter")
@@ -702,7 +698,7 @@ def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
 def test_help_keeps_search_actions_out_of_selected_item():
     async def exercise():
         app = Shell(session=Session())
-        async with app.run_test(size=(80, 24)) as pilot:
+        async with app.run_test(size=(120, 36)) as pilot:
             await pilot.press("tab")
             assert app.search.has_focus
             await pilot.press("f1")
@@ -714,7 +710,7 @@ def test_help_keeps_search_actions_out_of_selected_item():
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize("size", [(48, 14), (80, 24)])
+@pytest.mark.parametrize("size", [(102, 30), (120, 36)])
 def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
     from PyPoE.tui.review import Pages
     from PyPoE.tui.session import Source
@@ -771,7 +767,7 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
 
     async def exercise():
         app = Shell(session=Session(offline=True), initial="unique", runner=run)
-        async with app.run_test(size=(34, 10)) as pilot:
+        async with app.run_test(size=(102, 30)) as pilot:
             await app.workers.wait_for_complete()
             await pilot.press(*"mjolnex")
             for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):

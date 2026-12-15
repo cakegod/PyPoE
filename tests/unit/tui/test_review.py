@@ -72,7 +72,7 @@ def test_compare_options_are_on_the_task_form(shell):
     form = WikiTask(session.source, "area", export=False)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(form)
             await pilot.pause()
             assert [o.id for o in form.actions.options] == ["create", "folder", "details", "run"]
@@ -108,7 +108,7 @@ def test_damaged_history_is_not_a_clean_comparison(shell):
     (unreadable / "report.json").write_text("[" * 1200 + "]" * 1200)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             history = History()
             await shell.push_screen(history)
             for name in ("bad", "short", "ok"):
@@ -148,7 +148,7 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
         (last / f"reviewed{number}.jsonl").touch()
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             history = History()
             await shell.push_screen(history)
             await pilot.pause()
@@ -188,28 +188,28 @@ def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell):
         state_dir=session.reports,
         live=True,
     )
-    folder = comparison(session.reports, job.directory.name, count=12)
+    folder = comparison(session.reports, job.directory.name, count=40)
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job, marked=set(review.changes))
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             screen.start_selection(publish=True)
             await pilot.pause()
             dialog = shell.screen
             assert isinstance(dialog, PublishBatch)
             visible = "\n".join(s.text for s in dialog._compositor.render_strips())
-            for expected in ("www.poe2wiki.net", "Test@Bot", BUILD, "12 articles", "Mod 000"):
+            for expected in ("www.poe2wiki.net", "Test@Bot", BUILD, "40 articles", "Mod 000"):
                 assert expected in visible
             await pilot.press("pagedown")
             await pilot.pause()
             assert dialog.actions.highlighted == 0 and dialog.messages.scroll_y > 0
             await pilot.press("down")
             assert dialog.actions.highlighted == 1
-            await pilot.resize_terminal(33, 9)
+            await pilot.resize_terminal(102, 29)
             await pilot.press("down", "enter")
-            await pilot.resize_terminal(34, 10)
+            await pilot.resize_terminal(102, 30)
             assert dialog.actions.highlighted == 0
             await pilot.press("enter")
             assert shell.screen is screen and not list(folder.glob("reviewed*"))
@@ -227,7 +227,7 @@ def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
         return screen.entries[screen.start + screen.results.highlighted].title
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("right", "down")
             assert title() == "Mod 101"
@@ -274,7 +274,7 @@ def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
     )
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("space", "right", "down", "space")
             assert screen.batch_actions.highlighted_option.id == route
@@ -298,13 +298,13 @@ def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
     from PyPoE.tui.review import Pages
 
     async def exercise():
-        async with shell.run_test(size=(90, 24)) as pilot:
+        async with shell.run_test(size=(156, 42)) as pilot:
             screen = Pages("Article diff", "+long line of text\n" * 800)
             await shell.push_screen(screen)
             await pilot.pause()
             await pilot.press("end")
             assert screen.panel.scroll_y > 0
-            await pilot.resize_terminal(34, 10)
+            await pilot.resize_terminal(102, 30)
             await pilot.pause()
             assert screen.panel.scroll_y == screen.panel.max_scroll_y > 0
             await pilot.press("right")
@@ -325,7 +325,7 @@ def test_save_restores_article_and_rejects_replaced_file(shell):
     screen = ReviewScreen(review, 0, history=True)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("down", "space", "escape")
             assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
@@ -387,7 +387,7 @@ def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
     screen = ReviewScreen(review, 0, history=True)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.pause()
             try:
@@ -428,7 +428,7 @@ def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage
     form = WikiTask(session.source, "area", export=False)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(form)
             await pilot.pause()
             assert form.actions.highlighted_option.id == "run"
@@ -472,7 +472,7 @@ def test_chooser_does_not_select_stale_row(shell):
     copies = WikiCopies()
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(copies)
             await pilot.pause()
             original.unlink()
@@ -512,7 +512,7 @@ def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
     shell.runner = audit
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(copies)
             await pilot.pause()
             await pilot.press("enter")
@@ -568,7 +568,7 @@ def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, k
         monkeypatch.setattr(History, "open_review", staticmethod(lambda *_: delayed()))
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             if kind == "saved-review":
                 owner = ReviewScreen(review, 0, history=True, marked=marked, saved=selection)
                 await shell.push_screen(owner)
@@ -607,7 +607,7 @@ def test_replacement_copy_only_applies_to_the_current_comparison(shell):
     form = WikiTask(session.source, "area", export=False)
 
     async def exercise():
-        async with shell.run_test(size=(34, 10)) as pilot:
+        async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(form)
             await pilot.press("enter", "enter")
             assert shell.screen is form and session.wiki_copy == original
@@ -624,7 +624,7 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
     async def exercise():
-        async with shell.run_test(size=(80, 24)) as pilot:
+        async with shell.run_test(size=(120, 36)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("space", "tab", "down", "right")
             assert screen.start == 0
@@ -632,7 +632,7 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
             await pilot.press("enter")
             assert screen.mode == "warnings"
             await pilot.press("escape")
-            await pilot.resize_terminal(34, 10)
+            await pilot.resize_terminal(102, 30)
             await pilot.press("slash", "0", "down")
             lines = [line.text for line in screen._compositor.render_strips()]
             assert any("Mod 000" in line and "▌" in line for line in lines), lines

@@ -55,7 +55,7 @@ class PublishBatch(ModalScreen[None]):
         ]
         if self.preview.topic in {"gem", "item"}:
             details.append("Also checks the item index for duplicate game IDs.")
-        # Leave room for titles even at 34x10; keep the target and scope pinned.
+        # Keep the target and scope pinned.
         self.messages = Document(
             Static(plain_text("\n".join(details)), markup=False), can_focus=False
         )

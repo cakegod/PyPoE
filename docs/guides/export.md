@@ -73,7 +73,7 @@ the setting. Press **Enter** again to change it.
 
 If a task and a resource share a name, choose **Search resources** at the
 end of the list. Without a local PoE 2 build this searches bundled uniques
-and table schemas. Resize to at least 34 columns by 10 rows to interact.
+and table schemas. Resize to at least 102 columns by 30 rows to interact.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
 **Help → CLI reference** shows commands without running them.
 

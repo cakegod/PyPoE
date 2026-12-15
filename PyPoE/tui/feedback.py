@@ -19,8 +19,11 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
 
 
-def usable(size: Size) -> bool:
-    return size.width >= 34 and size.height >= 10
+MINIMUM = Size(102, 30)
+
+
+def usable(size: Size, minimum: Size = MINIMUM) -> bool:
+    return size.width >= minimum.width and size.height >= minimum.height
 
 
 GLOBAL_KEYS = "F1 Help  F2 Settings  Ctrl+Q Quit"
@@ -43,7 +46,7 @@ class KeyBar(Static):
     """
 
     def on_mount(self) -> None:
-        self.set_class(not usable(self.app.size), "too-small")
+        self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
         self.sync_height()
 
     def sync_height(self) -> None:
@@ -56,7 +59,14 @@ class KeyBar(Static):
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
         if self.has_class("too-small"):
-            return Content("Resize to 34x10" if width >= 15 else "Resize\n34x10")
+            minimum = self.app.minimum_size
+            target = f"{minimum.width}x{minimum.height}"
+            if width < 18:
+                return Content(f"Resize\n{target}")
+            text = f"Resize to {target}"
+            if width >= 60:
+                text += f" or larger · Now {self.app.size.width}x{self.app.size.height} · Esc Back  Ctrl+Q Quit"
+            return Content(text)
         groups = _split_groups(str(self.content))
         if len(groups) == 1 and len(groups[0].split()) > 4:
             return Content(groups[0])
@@ -105,7 +115,7 @@ class RowActions(Static):
     """
 
     def on_mount(self) -> None:
-        self.set_class(not usable(self.app.size), "too-small")
+        self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
 
     def render(self) -> Content:
         if self.has_class("too-small"):

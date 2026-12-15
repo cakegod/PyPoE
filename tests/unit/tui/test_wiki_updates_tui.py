@@ -1019,7 +1019,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
 
     async def exercise():
         async with app.run_test(size=size) as pilot:
-            await pilot.press("f4", *"wiki", "enter", *"areas", "enter")
+            await pilot.press(*"wiki", "enter", *"areas", "enter")
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, ReviewScreen) and len(screen.entries) == 2

@@ -38,7 +38,7 @@ from PyPoE.tui.session import RESOURCES, PublisherLogin, Session
 from PyPoE.tui.task_browser import BrowserState, TaskBrowser
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_library import History, WikiCopies
-from PyPoE.tui.wiki_updates import WORKFLOWS, WikiUpdates, task_screen, task_verb, topic_tasks
+from PyPoE.tui.wiki_updates import WikiUpdates, task_screen, task_verb, topic_tasks, workflows
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
@@ -71,7 +71,7 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
     if not session.offline:
         rows.append(("setting:account", "Wiki account", "bot login credentials sign in settings"))
     if session.source.game == 2:
-        rows.extend(WORKFLOWS)
+        rows.extend(workflows(session.offline))
     rows.extend(topic_tasks(session.source.game, query))
     return rows
 

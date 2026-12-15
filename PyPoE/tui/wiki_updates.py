@@ -51,13 +51,20 @@ TOPICS = {
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
-WORKFLOWS = [
-    ("draft", "Save local drafts", "wiki export wikitext generate"),
-    ("compare", "Compare pages", "wiki preview diff update outdated"),
-    ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
-    ("copies", "Offline copies", "wiki download snapshot import audit"),
-    ("artwork", "Check artwork", "wiki assets upload images icons png preview"),
-]
+def workflows(offline: bool) -> list[tuple[str, str, str]]:
+    return [
+        ("draft", "Save local drafts", "wiki export wikitext generate"),
+        ("compare", "Compare pages", "wiki preview diff update outdated"),
+        ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
+        ("copies", "Offline copies", "wiki download snapshot import audit"),
+        (
+            "artwork",
+            "Open saved artwork" if offline else "Check artwork",
+            "wiki assets images icons png preview check"
+            if offline
+            else "wiki assets upload images icons png preview open saved",
+        ),
+    ]
 
 
 def module_label(name: str) -> str:
@@ -133,6 +140,7 @@ class WikiUpdates(Choices):
         "Compare pages checks game data against English PoE2Wiki pages and opens a review. "
         "Publishing always needs separate approval.\n\n"
         "Review history reopens comparisons. Offline copies store wiki pages for later comparisons.\n\n"
+        "Artwork opens saved PNG previews. Online you can also check wiki files and review missing uploads.\n\n"
         "Type a shortcut like “draft passive” or “compare gems” here or on Home."
     )
 
@@ -162,7 +170,7 @@ class WikiUpdates(Choices):
                 "draft": "Wikitext or Lua",
                 "compare": "Offline copy" if self.app.session.offline else "Live or offline",
                 "history": "Resume a review",
-                "artwork": "Open saved" if self.app.session.offline else "Preview PNGs",
+                "artwork": "Local preview" if self.app.session.offline else "Preview PNGs",
                 "copies": "Import saved pages"
                 if self.app.session.offline
                 else "Download or import",
@@ -179,6 +187,7 @@ class WikiUpdates(Choices):
         game = source.game
         self.header.context.update(f"PoE {game} · {source.build or 'No build'}")
         section = self.section or ("draft" if game == 1 else "")
+        menu = workflows(session.offline)
         if section == "modules":
             rows = [
                 (f"module:{name}", module_label(name), f"{name} save export lua module")
@@ -187,16 +196,13 @@ class WikiUpdates(Choices):
         elif (
             not self.section
             and self.search.value
-            and (
-                game == 1
-                or not any(self.matches(label, aliases) for _, label, aliases in WORKFLOWS)
-            )
+            and (game == 1 or not any(self.matches(label, aliases) for _, label, aliases in menu))
         ):
             rows = topic_tasks(game, self.search.value)
         elif section:
             rows = topic_tasks(game, section=section)
         else:
-            rows = WORKFLOWS
+            rows = menu
 
         context = ""
         if section == "compare":

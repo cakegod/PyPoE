@@ -79,7 +79,9 @@ class Artwork(Screen):
 
     def compose(self) -> ComposeResult:
         offline = self.app.session.offline
-        if offline:
+        if self.proposed:
+            self.help_text = "Check artwork reads PoE2Wiki for the listed drafts. No uploads. If the check fails, retry here or return to change the selection or game bundle settings."
+        elif offline:
             self.help_text = "Enter a saved artwork folder or its plan.json file to preview local PNGs. No wiki access or uploads offline."
         yield HeaderLine("Open saved artwork" if offline else "Check artwork", "wiki")
         with VerticalScroll(id="art-form", can_focus=False) as self.form:
@@ -160,10 +162,12 @@ class Artwork(Screen):
         self.update_keys()
 
     def update_keys(self):
-        if self.proposed:
-            return
         if self.busy:
             self.hint.update("")
+            return
+        if self.proposed:
+            self.hint.update("Enter Choose" if self.controls.display else "")
+            self.keys.update(f"Esc Back  {GLOBAL_KEYS}")
             return
         if self.controls.has_focus:
             option = self.controls.highlighted_option
@@ -237,6 +241,18 @@ class Artwork(Screen):
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
             self.status.show(plain_text(f"Cannot open artwork: {exc}"), "error")
 
+    def check_failed(self, message):
+        self.status.show(plain_text(message), "error")
+        if self.proposed and not self.app.session.offline:
+            self.controls.set_options(
+                [Option(CommandLabel("run", "Retry artwork check online"), id="check")]
+            )
+            self.controls.display = True
+            self.controls.restore("check")
+            if not self.busy:
+                self.controls.focus()
+                self.update_keys()
+
     def action_check(self):
         if self.busy or not self.is_active or self.app.write_task or not usable(self.app.size):
             return
@@ -282,7 +298,7 @@ class Artwork(Screen):
             root = source.directory()
             patch = PatchVersion(source.build)
         except (OSError, ValueError, RuntimeError) as exc:
-            self.status.show(plain_text(str(exc)), "error")
+            self.check_failed(str(exc))
             return
         reader = session.reader
         download = session.artwork_download
@@ -316,12 +332,15 @@ class Artwork(Screen):
                 )
 
         self.busy = True
+        if self.proposed:
+            self.controls.display = False
         self.update_keys()
         self.keys.display = False
+        previous = self.focused
         self.form.disabled = self.controls.disabled = True
-        self.app.write_task = asyncio.create_task(self.run_check(check, output))
+        self.app.write_task = asyncio.create_task(self.run_check(check, output, previous))
 
-    async def run_check(self, check, output):
+    async def run_check(self, check, output, previous):
         try:
             with self.status.activity("Checking artwork and preparing PNGs"):
                 await asyncio.to_thread(check)
@@ -339,10 +358,12 @@ class Artwork(Screen):
                 else:
                     self.app.push_screen(review)
         except (OSError, ValueError, KeyError, RuntimeError, TypeError, ParserError) as exc:
-            self.status.show(plain_text(f"Check failed: {exc}"), "error")
+            self.check_failed(f"Check failed: {exc}")
         finally:
             self.form.disabled = self.controls.disabled = False
             if not self.proposed:
+                (previous or self.titles).focus()
+            elif self.controls.display:
                 self.controls.focus()
             self.keys.display = True
             self.busy = False

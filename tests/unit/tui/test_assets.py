@@ -150,6 +150,7 @@ def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypat
 def test_wiki_artwork_saved_offline(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.shell import destinations
 
     app, api = editor
     app.session.offline = True
@@ -158,7 +159,12 @@ def test_wiki_artwork_saved_offline(editor, folder):
         async with app.run_test(size=(102, 30)) as pilot:
             app.navigate("wiki")
             await pilot.pause()
-            await pilot.press("slash", *"artwork", "enter")
+            assert ("artwork", "Open saved artwork") in [
+                (k, label) for k, label, _ in destinations(app.session)
+            ]
+            await pilot.press("slash", *"saved artwork")
+            assert app.screen.actions.highlighted_option.id == "artwork"
+            await pilot.press("enter")
             assert isinstance(app.screen, Artwork)
             form = app.screen
             form.output.value = str(folder)
@@ -202,6 +208,8 @@ def test_one_step_live_check_uses_active_login_and_no_upload(editor, folder, mon
             assert preview.call_args.args[0] is api
             assert not preview.call_args.kwargs["allow_download"]
             assert preview.call_args.kwargs["keep_identical"]
+            await pilot.press("escape")
+            assert app.screen is form and form.titles.has_focus
             api.enable_edits.assert_not_called()
             api.upload_png.assert_not_called()
 
@@ -273,6 +281,7 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             await pilot.press("escape")
             assert app.screen is screen and actions.has_focus
             assert screen.search.value == "Ice" and actions.highlighted_option.id == "artwork"
+            original = path.read_bytes()
             path.write_text("changed")
             await pilot.press("enter")
             if app.write_task:
@@ -281,6 +290,19 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             assert isinstance(app.screen, artwork.Artwork)
             assert "changed" in str(app.screen.status.content)
             preview.assert_called_once()
+            assert app.screen.controls.has_focus
+            assert (
+                app.screen.controls.highlighted_option.prompt.label == "Retry artwork check online"
+            )
+            path.write_bytes(original)
+            await pilot.press("enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert isinstance(app.screen, AssetReview)
+            assert preview.call_count == 2
+            await pilot.press("escape")
+            assert app.screen is screen and actions.highlighted_option.id == "artwork"
             api.upload_png.assert_not_called()
             api.snapshots.assert_not_called()
 

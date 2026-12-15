@@ -6,15 +6,16 @@ import asyncio
 import os
 from typing import TYPE_CHECKING
 
-from textual import work
+from textual import events, work
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input
 from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.app import Matches
+from PyPoE.tui.app import Matches, plain_text
 from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.controls import Confirm
 from PyPoE.tui.feedback import KeyBar, StatusLine
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 
 class ReaderSetup(ModalScreen[bool]):
     app: Shell
-    AUTO_FOCUS = "#reader-user"
+    AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Cancel")]
     SHORTCUTS = "Tab Next  ↑↓ Move  Enter Choose  Esc Cancel"
     DEFAULT_CSS = """
@@ -37,7 +38,7 @@ class ReaderSetup(ModalScreen[bool]):
         "and high-volume API access if available. To publish, also grant edit rights and creation rights for new pages. "
         "A configured PYPOE_BOT login takes precedence for publishing.\n\n"
         "Use the generated password, never your regular wiki password. Enter verifies the login for this session. "
-        "Choose Sign in and save to keep it in your OS keyring. Signing out leaves the saved login intact."
+        "Toggle Remember login to keep it in your OS keyring. Signing out leaves the saved login intact."
     )
 
     def __init__(self, *, error: str = "") -> None:
@@ -58,42 +59,140 @@ class ReaderSetup(ModalScreen[bool]):
         )
         self.password.border_title = "Bot Password · not your account password"
         yield self.password
-        self.actions = Matches(
-            Option("Sign in for this session", id="session"),
-            Option("Sign in and save in OS keyring", id="save"),
-            Option("Use saved login", id="reuse"),
-            Option("Create Bot Password in browser…", id="create"),
-            Option("Sign out · read anonymously", id="anonymous"),
-            Option("Delete saved login and sign out", id="forget"),
-            id="actions",
-            markup=False,
-        )
+        self.actions = Matches(id="actions", markup=False)
         yield self.actions
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         self.keys = KeyBar(self.SHORTCUTS, id="keys")
         yield self.keys
 
-    def on_mount(self) -> None:
+    async def on_mount(self) -> None:
+        self.remember = False
+        self.saved_user = ""
+        self.user.display = self.password.display = False
+        if not self.app.session.reader:
+            try:
+                with self.status.activity("Checking OS keyring"):
+                    pair = await asyncio.to_thread(BotLogin.READER.load)
+                    self.saved_user = pair[0] if pair else ""
+            except ValueError:
+                # Session sign-in also works without a native keyring.
+                pass
+        self.show_account()
         if self.error:
             self.status.show(self.error, "error")
-        elif self.saved_password():
-            self.status.show("Leave password blank to reuse the configured Bot Password.")
+
+    def show_account(self) -> None:
+        self.user.display = self.password.display = False
+        current = self.app.session.reader
+        if current:
+            rights = ["Read"]
+            if "edit" in current.rights:
+                rights.append("Edit")
+            if "createpage" in current.rights:
+                rights.append("Create pages")
+            self.status.show(plain_text(f"{current.user} · {' · '.join(rights)}"))
+            options = [
+                Option("Done", id="back"),
+                Option("Switch account…", id="switch"),
+                Option("Sign out", id="anonymous"),
+            ]
+        elif self.saved_user:
+            self.status.show(plain_text(f"Saved account: {self.saved_user}"))
+            options = [Option("Sign in", id="reuse"), Option("Use another account…", id="switch")]
         else:
-            self.status.show("Publishing requires edit rights.")
+            self.show_form()
+            return
+        options.append(Option("Manage saved login…", id="manage"))
+        self.actions.set_options(options)
+        self.actions.highlighted = 0
+        self.actions.focus()
+        self.keys.update("↑↓ Move  Enter Choose  Esc Back")
+
+    def show_form(self) -> None:
+        self.user.display = self.password.display = True
+        self.status.show(
+            "Leave password blank to reuse the configured Bot Password."
+            if self.saved_password()
+            else "Publishing requires edit rights."
+        )
+        self.actions.set_options(
+            [
+                Option("Sign in", id="session"),
+                Option(self.remember_label(), id="remember"),
+                Option("Create Bot Password in browser…", id="create"),
+                Option("Cancel", id="back"),
+            ]
+        )
+        self.actions.highlighted = 0
+        self.user.focus()
+        self.keys.update(self.SHORTCUTS)
+
+    def remember_label(self) -> str:
+        return ("[x]" if self.remember else "[ ]") + " Remember login in OS keyring"
+
+    def toggle_remember(self) -> None:
+        self.remember = not self.remember
+        self.actions.replace_option_prompt("remember", self.remember_label())
+
+    def on_key(self, event: events.Key) -> None:
+        if self.busy or not self.user.display:
+            return
+        if event.key == "down" and (self.user.has_focus or self.password.has_focus):
+            (self.password if self.user.has_focus else self.actions).focus()
+        elif event.key == "up" and self.password.has_focus:
+            self.user.focus()
+        elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
+            self.password.focus()
+        elif event.key == "space" and self.actions.has_focus and self.actions.highlighted == 1:
+            self.toggle_remember()
+        else:
+            return
+        event.stop()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.busy or event.option is not self.actions.highlighted_option:
+        if self.busy or not self.is_active or event.option is not self.actions.highlighted_option:
             return
-        if event.option_id in {"session", "save"}:
-            self.submit(False, save=event.option_id == "save")
+        if event.option_id == "session":
+            self.submit(False, save=self.remember)
+        elif event.option_id == "remember":
+            self.toggle_remember()
+        elif event.option_id == "switch":
+            self.show_form()
         elif event.option_id == "reuse":
             self.action_reuse()
         elif event.option_id == "create":
             self.action_create_password()
         elif event.option_id == "anonymous":
             self.action_anonymous()
-        elif event.option_id == "forget":
+        elif event.option_id == "manage":
+            self.check_saved()
+        else:
+            self.action_back()
+
+    @work(exclusive=True, group="verify")
+    async def check_saved(self) -> None:
+        self.busy = True
+        try:
+            pair = await asyncio.to_thread(BotLogin.READER.load)
+            if not pair:
+                self.status.show("No login saved in the OS keyring.")
+                return
+            self.app.push_screen(
+                Confirm(
+                    "Delete saved login?",
+                    plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
+                    "Delete saved login and sign out",
+                ),
+                self.confirm_forget,
+            )
+        except ValueError as exc:
+            self.status.show(str(exc), "error")
+        finally:
+            self.busy = False
+
+    def confirm_forget(self, confirmed: bool | None) -> None:
+        if confirmed:
             self.action_forget()
 
     def saved_password(self) -> str:
@@ -118,13 +217,17 @@ class ReaderSetup(ModalScreen[bool]):
     def action_back(self) -> None:
         if self.writing:
             return
+        if self.user.display and not self.busy and (self.app.session.reader or self.saved_user):
+            self.password.value = ""
+            self.show_account()
+            return
         self.workers.cancel_group(self, "verify")
         self.password.value = ""
         self.dismiss(False)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
-        self.submit(event.input is self.user, save=False)
+        self.submit(event.input is self.user, save=self.remember)
 
     def action_reuse(self) -> None:
         if not self.busy and not self.app.session.offline:
@@ -184,7 +287,7 @@ class ReaderSetup(ModalScreen[bool]):
                 with self.status.activity("Reading OS keyring"):
                     login = await asyncio.to_thread(BotLogin.READER.load)
                 if not login:
-                    self.status.show("No saved login. Choose Sign in and save.", "error")
+                    self.status.show("Saved login unavailable. Use another account.", "error")
                     return
                 self.user.value = login[0]
             try:
@@ -208,5 +311,8 @@ class ReaderSetup(ModalScreen[bool]):
             self.user.disabled = self.password.disabled = False
             self.password.value = ""
             self.keys.update(self.SHORTCUTS)
-            self.password.focus()
+            if self.password.display:
+                self.password.focus()
+            else:
+                self.actions.focus()
             self.writing = self.busy = False

@@ -21,6 +21,7 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import add_data_arguments, parse_patch
+from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.game.source.builds import DEFAULT_BUILD
 
 
@@ -66,7 +67,7 @@ def _parser(*, color: bool = True) -> CommandParser:
         "task",
         groups={
             "Get started": ("start", "tui", "config"),
-            "Find and export": ("unique", "item", "gem", "table"),
+            "Find and export": tuple(RESOURCES),
             "Other exports": (
                 *[kind for kind in export.SELECTORS if kind != "item"],
                 "map",
@@ -80,13 +81,13 @@ def _parser(*, color: bool = True) -> CommandParser:
     start = commands.add_parser(
         "start",
         help="Make a wiki draft step by step",
-        description="Choose a PoE 2 unique, base item or gem. Save a local draft or print it. Nothing is published.",
+        description="Choose a PoE 2 unique item, base item or gem. Save a local draft or print it. Nothing is published.",
         epilog='Examples:\n  pypoe start\n  pypoe start unique hail\n  pypoe start gem "Ice Nova"',
     )
     start.add_argument(
         "resource",
         nargs="?",
-        choices=("unique", "item", "gem"),
+        choices=tuple(DRAFT_EXAMPLES),
         help="Skip the first question and start with this resource",
     )
     start.add_argument(

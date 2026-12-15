@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from PyPoE.cli.arguments import CommandParser, UsageError, add_destination
+from PyPoE.cli.commands.data import add_find
 from PyPoE.cli.contract import validate_unique_name
 
 
@@ -19,14 +20,7 @@ def add_unique(commands: argparse._SubParsersAction) -> None:
 
 def _configure(resource: CommandParser) -> None:
     actions = resource.commands("action")
-    find = actions.add_parser(
-        "find",
-        help="Search unique item names",
-        description="Search current names and aliases. Omit the query to list every current name once.",
-        epilog='Examples:\n  pypoe unique find hail\n  pypoe unique find "The Dancing Mirage"',
-    )
-    find.add_argument("query", nargs="?", default="", metavar="TEXT", help="Part of a name")
-    find.set_defaults(func=_find)
+    find = add_find(actions, "unique")
     export = actions.add_parser(
         "export",
         help="Print or save unique item drafts",
@@ -54,12 +48,6 @@ def _configure(resource: CommandParser) -> None:
             metavar="FILE",
             help="Read this local PoE2DB JSON snapshot instead of the included copy",
         )
-
-
-def _find(args: argparse.Namespace) -> None:
-    from PyPoE.wiki.poe2.uniques import UniquesParser
-
-    print("\n".join(UniquesParser(None, args).search(args.query)))
 
 
 def _export(args: argparse.Namespace) -> int:

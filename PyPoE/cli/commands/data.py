@@ -6,6 +6,7 @@ from collections.abc import Callable
 from PyPoE.cli.arguments import CommandParser, UsageError, directory_path, nonblank
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
+from PyPoE.cli.resources import NAMES
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
 from PyPoE.game.source.discovery import resolve_data_root
@@ -67,13 +68,14 @@ def context_names(kind: str, data) -> set[str]:
     return set(choices)
 
 
-def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[str], list[str]]:
+def name_search(kind: str, args: argparse.Namespace) -> Callable[[str], list[str]]:
     """Load once for either a single command or repeated searches in the guide."""
-    if kind == "uniques":
+    if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
         return UniquesParser(None, args).search
-    names = available_names(kind, args)
+    names = available_names(kind + "s", args)
+    label = NAMES[kind].lower()
     # A line break in a single DAT label must never become two selectable names.
     for name in names:
         checked_local_name(name)
@@ -81,7 +83,7 @@ def name_search(kind: str, args: argparse.Namespace, label: str) -> Callable[[st
 
 
 def _search(args: argparse.Namespace) -> None:
-    search = name_search(args.kind, args, args.label)
+    search = name_search(args.kind, args)
     print("\n".join(search(args.query)))
 
 
@@ -138,22 +140,20 @@ def _build(resource: CommandParser) -> None:
         task.set_defaults(func=_download, check=check, force=False, latest=False, live=not check)
 
 
-def add_find(actions: argparse._SubParsersAction, kind: str) -> None:
-    label, example = {
-        "table": ("table", "Item"),
-        "item": ("base item", "bow"),
-        "gem": ("gem", "ice"),
-    }[kind]
-    source = (
-        "the bundled schema, not installed files" if kind == "table" else "local PoE 2 game data"
-    )
+def add_find(actions: argparse._SubParsersAction, kind: str) -> argparse.ArgumentParser:
+    example = {"table": "Item", "item": "bow", "gem": "ice", "unique": "hail"}[kind]
+    source = {
+        "table": "the bundled schema",
+        "unique": "current names and aliases in the unique item snapshot",
+    }.get(kind, "local PoE 2 game data")
     search = actions.add_parser(
         "find",
-        help=f"Search {label} names",
+        help=f"Search {NAMES[kind].lower()} names",
         description=f"Search {source}. Omit the query to list every name. Quote a phrase as one argument.",
         epilog=f"Example:\n  pypoe {kind} find {example}",
     )
     search.add_argument("query", nargs="?", default="", metavar="TEXT", help="Part of a name")
+    search.set_defaults(func=_search, kind=kind)
     if kind == "table":
         search.add_argument(
             "--patch",
@@ -163,10 +163,11 @@ def add_find(actions: argparse._SubParsersAction, kind: str) -> None:
         )
         add_game(search)
         search.set_defaults(func=list_tables)
-    else:
+    elif kind != "unique":
         add_data_arguments(search)
         add_read_language(search)
-        search.set_defaults(func=_search, kind=f"{kind}s", label=label, needs_config=True)
+        search.set_defaults(needs_config=True)
+    return search
 
 
 def add_schema(commands: argparse._SubParsersAction) -> None:

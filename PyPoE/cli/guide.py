@@ -13,14 +13,9 @@ from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.cli.commands.data import name_search
 from PyPoE.cli.contract import local_path
 from PyPoE.cli.frontend import main_cli
+from PyPoE.cli.resources import DRAFT_EXAMPLES, NAMES
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
-
-_CHOICES = {
-    "unique": ("Unique item", "Widowhail"),
-    "item": ("Base item", "Crude Bow"),
-    "gem": ("Gem", "Ice Nova"),
-}
 
 
 def _show(text: str) -> None:
@@ -167,21 +162,22 @@ def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
 
 
 def _choose_resource() -> str:
-    resources = list(_CHOICES)
-    for number, (resource, (label, example)) in enumerate(_CHOICES.items(), 1):
+    resources = {str(i): key for i, key in enumerate(DRAFT_EXAMPLES, 1)}
+    for number, resource in resources.items():
+        label, example = NAMES[resource], DRAFT_EXAMPLES[resource]
         source = "included" if resource == "unique" else "game data"
         _show(f"  {number}  {label:<12} {example} ({source})")
     while True:
-        choice = _ask("\nChoose 1, 2 or 3 [1]", "1")
-        if choice in {"1", "2", "3"}:
-            return resources[int(choice) - 1]
-        if choice.casefold() in _CHOICES:
-            return choice.casefold()
-        _show("Enter 1, 2 or 3, or q to quit.")
+        choice = _ask(f"\nChoose 1-{len(resources)} [1]", "1").casefold()
+        if choice in resources:
+            return resources[choice]
+        if choice in DRAFT_EXAMPLES:
+            return choice
+        _show(f"Enter a number from 1 to {len(resources)}, or q to quit.")
 
 
 def _draft(args: argparse.Namespace, resource: str, query: str) -> int:
-    label, example = _CHOICES[resource]
+    example = DRAFT_EXAMPLES[resource]
     options = []
     if resource != "unique":
         if not _local_data(args, needs_build=resource == "gem"):
@@ -193,7 +189,7 @@ def _draft(args: argparse.Namespace, resource: str, query: str) -> int:
             options.extend(["--data-dir", args.data_dir])
         if args.config:
             options.extend(["--config", str(args.config)])
-    search = name_search(resource + "s", args, label.lower())
+    search = name_search(resource, args)
     while True:
         name = _pick(search, example, query)
         try:

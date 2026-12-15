@@ -1028,3 +1028,28 @@ def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_folder(
             assert "poe2_data_dir" not in app.session.path.read_text()
 
     asyncio.run(exercise())
+
+
+def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui):
+    from PyPoE.cli.resources import RESOURCES
+    from PyPoE.tui.shell import browse_rows
+
+    app, _ = ui
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press("enter")
+            menu = app.screen
+            expected = [key for key, _, _ in browse_rows()]
+            assert expected == [*RESOURCES, "all"] == [o.id for o in menu.actions.options]
+            await pilot.press(*"uniques")
+            assert "Unique items" in str(menu.actions.highlighted_option.prompt)
+            await pilot.press("escape", "escape", *"uniques")
+            assert app.home.highlighted_option is app.home.get_option("unique")
+            await pilot.press("escape", *"all resources")
+            assert [o.id for o in app.home.options].count("all") == 1
+            await pilot.press("enter")
+            await settle(app, pilot)
+            assert app.screen.kind == "all" and not app.screen.search.value
+
+    asyncio.run(exercise())

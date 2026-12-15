@@ -61,7 +61,7 @@ def test_first_run_palette_and_settings(tmp_path):
         async with app.run_test(size=(102, 30)) as pilot:
             assert "Choose Game data" in screen_text(app)
             await pilot.press(*"zzz")
-            assert "Search resources" in screen_text(app) and "Enter Open" in screen_text(app)
+            assert "All resources" in screen_text(app) and "Enter Open" in screen_text(app)
             await pilot.press("escape", *"settings", "enter")
             menu = app.screen
             assert isinstance(menu, Manage)

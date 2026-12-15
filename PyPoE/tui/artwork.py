@@ -1,4 +1,4 @@
-"""Collect artwork sources and confirm live reads before creating a preview."""
+"""Check proposed artwork directly, or collect standalone artwork sources."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Matches, SingleInput
+from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
@@ -82,16 +82,15 @@ class Artwork(Screen):
                 articles = [row.title for row in self.decisions] or [
                     self.initial_title or "Local draft"
                 ]
-                yield Static("Check proposed artwork against PoE2Wiki", markup=False)
+                yield Static(
+                    f"PoE2Wiki · {self.app.session.artwork_bundle_label} · No uploads", markup=False
+                )
                 yield Static(
                     plain_text(
                         "\n".join(articles[:5])
                         + (f"\nand {len(articles) - 5:,} more" if len(articles) > 5 else "")
                     ),
                     markup=False,
-                )
-                yield Static(
-                    "\nThis reads the wiki only. Choose missing files on the next screen.\nArticle edits are published separately.\n"
                 )
             else:
                 self.titles = SingleInput(
@@ -117,12 +116,14 @@ class Artwork(Screen):
                 yield self.output
         self.controls = Matches(id="art-controls", classes="inline-actions commands", markup=False)
         self.controls.border_title = "Actions" if self.proposed else "Actions · Tab"
+        self.controls.display = not self.proposed
         yield self.controls
         self.status = StatusLine(id="status", markup=False)
         yield self.status
-        yield RowActions("Enter Choose", id="row-actions")
-        fields = "" if self.proposed else "  Tab Fields"
-        yield KeyBar(f"↑↓ Move{fields}  Esc Back  F1 Help", id="keys")
+        yield RowActions("" if self.proposed else "Enter Choose", id="row-actions")
+        keys = "Esc Back" if self.proposed else "↑↓ Move  Tab Fields  Esc Back  F1 Help"
+        self.keys = KeyBar(keys, id="keys")
+        yield self.keys
 
     def next_folder(self):
         return str(
@@ -130,33 +131,26 @@ class Artwork(Screen):
         )
 
     def on_mount(self):
-        self.refresh_actions()
         if self.proposed:
-            self.controls.focus()
+            # The originating action already named the scope and online read.
+            self.call_after_refresh(self.action_check)
+            return
+        self.refresh_actions()
         if self.app.session.offline:
-            if not self.proposed:
-                self.output.focus()
-            self.status.show(
-                "Offline · Enable online access to check artwork."
-                if self.proposed
-                else "Offline · Enter a folder and choose Open saved.",
-                "warning",
-            )
+            self.output.focus()
+            self.status.show("Offline · Enter a folder and choose Open saved.", "warning")
         else:
-            self.status.show("Check the live wiki and save a local preview. No uploads.")
+            self.status.show("Read PoE2Wiki and save a local preview. No uploads.")
 
     def refresh_actions(self, focus="check"):
         actions = []
         if not self.app.session.offline:
-            actions.append(Option(CommandLabel("run", "Check artwork…"), id="check"))
+            actions.append(Option(CommandLabel("run", "Check artwork online"), id="check"))
             mode = self.app.session.artwork_bundle_label
             actions.append(
                 Option(navigation_label("switch", "Game bundles   ", mode), id="bundles")
             )
-        if not self.proposed:
-            actions.append(Option(CommandLabel("folder", "Open saved"), id="open"))
-        elif not actions:
-            actions.append(Option(CommandLabel("back", "Back"), id="back"))
+        actions.append(Option(CommandLabel("folder", "Open saved"), id="open"))
         self.controls.set_options(actions)
         self.controls.restore(focus)
 
@@ -174,8 +168,6 @@ class Artwork(Screen):
             self.action_open()
         elif event.option_id == "check":
             self.action_check()
-        elif event.option_id == "back":
-            self.action_back()
 
     def on_input_submitted(self, event):
         if not self.proposed and event.input is self.output and self.path().is_dir():
@@ -200,13 +192,17 @@ class Artwork(Screen):
             self.status.show(plain_text(f"Cannot open artwork: {exc}"), "error")
 
     def action_check(self):
-        if self.busy or not self.is_active or self.app.write_task:
+        if self.busy or not self.is_active or self.app.write_task or not usable(self.app.size):
             return
         session = self.app.session
         source = session.source
         try:
             if session.offline:
-                raise ValueError("Offline · Open a saved artwork folder instead.")
+                raise ValueError(
+                    "Offline · Enable online access to check artwork."
+                    if self.proposed
+                    else "Offline · Open a saved artwork folder instead."
+                )
             if source.game != 2 or not source.build or not source.root:
                 raise ValueError("Select a local PoE 2 build in Game data first.")
             if self.build and source.build != self.build:
@@ -240,18 +236,6 @@ class Artwork(Screen):
             return
         reader = session.reader
         download = session.artwork_download
-        account = reader.user if reader else "Anonymous"
-        message = (
-            f"www.poe2wiki.net · {account} · PoE 2 {source.build}\n"
-            "Read article and file information from the live wiki. No uploads.\n"
-            + (
-                "Download missing game bundles from the CDN.\n"
-                if download
-                else "Local game bundles only.\n"
-            )
-            + f"Preview folder: {output}\n"
-            + "\n".join(titles)
-        )
 
         def check():
             proposals = list(_proposal_text(self.decisions))
@@ -281,19 +265,10 @@ class Artwork(Screen):
                     log=lambda _: None,
                 )
 
-        def accept(ok):
-            if not ok or not usable(self.app.size) or self.app.write_task:
-                return
-            if session.offline or session.reader is not reader or session.source != source:
-                self.status.show("Account or source changed. Check again.", "error")
-                return
-            self.busy = True
-            self.form.disabled = self.controls.disabled = True
-            self.app.write_task = asyncio.create_task(self.run_check(check, output))
-
-        self.app.push_screen(
-            Confirm("Check artwork online?", plain_text(message), "Check artwork"), accept
-        )
+        self.busy = True
+        self.keys.display = False
+        self.form.disabled = self.controls.disabled = True
+        self.app.write_task = asyncio.create_task(self.run_check(check, output))
 
     async def run_check(self, check, output):
         try:
@@ -307,12 +282,18 @@ class Artwork(Screen):
                 and output.name.startswith("Artwork ")
             ):
                 self.output.value = self.next_folder()
-            self.app.push_screen(review)
+            if self.is_active:
+                if self.proposed:
+                    self.app.switch_screen(review)
+                else:
+                    self.app.push_screen(review)
         except (OSError, ValueError, KeyError, RuntimeError, TypeError, ParserError) as exc:
             self.status.show(plain_text(f"Check failed: {exc}"), "error")
         finally:
             self.form.disabled = self.controls.disabled = False
-            self.controls.focus()
+            if not self.proposed:
+                self.controls.focus()
+            self.keys.display = True
             self.busy = False
             self.app.write_task = None
 

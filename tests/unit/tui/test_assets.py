@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import shutil
 from unittest.mock import Mock
 
 import pytest
@@ -172,14 +173,12 @@ def test_wiki_artwork_saved_offline(editor, folder):
     asyncio.run(exercise())
 
 
-def test_live_confirmation_uses_active_login_and_no_upload(editor, folder, monkeypatch):
+def test_one_step_live_check_uses_active_login_and_no_upload(editor, folder, monkeypatch):
     from PyPoE.tui import artwork
     from PyPoE.tui.asset_review import AssetReview
-    from PyPoE.tui.controls import Confirm
 
     app, api = editor
     api.snapshots.return_value = {"Key": Mock(missing=False)}
-    import shutil
 
     def stage(api, root, patch, output, pages, **kwargs):
         shutil.copytree(folder, output)
@@ -194,10 +193,6 @@ def test_live_confirmation_uses_active_login_and_no_upload(editor, folder, monke
             form = app.screen
             form.titles.value = "Key | Key"
             await pilot.press("ctrl+r")
-            assert isinstance(app.screen, Confirm)
-            await pilot.press("enter")
-            api.snapshots.assert_not_called()
-            await pilot.press("ctrl+r", "down", "enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -212,12 +207,19 @@ def test_live_confirmation_uses_active_login_and_no_upload(editor, folder, monke
     asyncio.run(exercise())
 
 
-def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
-    from PyPoE.tui.artwork import Artwork, _proposal_text
+def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, monkeypatch):
+    from PyPoE.tui import artwork
+    from PyPoE.tui.asset_review import AssetReview
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 
     app, api = editor
+    preview = Mock(
+        side_effect=lambda api, root, patch, output, pages, **kwargs: shutil.copytree(
+            folder, output
+        )
+    )
+    monkeypatch.setattr(artwork, "stage_assets", preview)
     path = tmp_path / "plan.jsonl"
     review = Review(
         tmp_path,
@@ -250,15 +252,31 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
             )
             await pilot.press("enter")
             assert not screen.chosen and actions.highlighted_option.prompt.label == "Mark all"
-            await pilot.press("up", "down", "space", "tab", "end", "up")
+            await pilot.press("up", "down", "space", *"Ice")
+            assert actions.get_option("artwork").prompt.label.endswith("1 marked (1 hidden)")
+            await pilot.press("down", "tab", "end", "up")
+            assert actions.highlighted_option.id == "bundles"
+            await pilot.press("enter", "up")
             assert actions.highlighted_option.id == "artwork"
             await pilot.press("enter")
-            assert isinstance(app.screen, Artwork)
-            assert not app.screen.query("#art-titles")
-            assert list(_proposal_text(app.screen.decisions)) == [("Fire", "new Fire")]
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert isinstance(app.screen, AssetReview)
+            assert preview.call_args.kwargs["allow_download"]
+            assert preview.call_args.kwargs["proposals"] == [("Fire", "new Fire")]
+            await pilot.press("escape")
+            assert app.screen is screen and actions.has_focus
+            assert screen.search.value == "Ice" and actions.highlighted_option.id == "artwork"
             path.write_text("changed")
-            with pytest.raises(ValueError, match="changed"):
-                list(_proposal_text(app.screen.decisions))
+            await pilot.press("enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert isinstance(app.screen, artwork.Artwork)
+            assert "changed" in str(app.screen.status.content)
+            preview.assert_called_once()
+            api.upload_png.assert_not_called()
             api.snapshots.assert_not_called()
 
     asyncio.run(exercise())
@@ -368,7 +386,6 @@ def test_wiki_presence_never_offers_existing_file_as_missing(editor, folder, sta
 
 
 def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, monkeypatch):
-    import shutil
 
     from PyPoE.tui import artwork
     from PyPoE.tui.asset_review import AssetReview
@@ -384,22 +401,18 @@ def test_proposed_draft_never_requires_an_existing_wiki_page(editor, folder, mon
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            form = artwork.Artwork(title="New item", draft="{{Item}}")
-            await app.push_screen(form)
             folders = set()
+            home = app.screen
             for _ in range(2):
+                await app.push_screen(artwork.Artwork(title="New item", draft="{{Item}}"))
                 await pilot.pause()
-                assert form.controls.has_focus
-                assert form.controls.highlighted_option.id == "check"
-                await pilot.press("down", "enter")
-                assert app.session.artwork_download == (not folders)
-                await pilot.press("up", "enter", "down", "enter")
                 if app.write_task:
                     await app.write_task
                 await pilot.pause()
                 assert isinstance(app.screen, AssetReview)
                 folders.add(app.screen.folder)
                 await pilot.press("escape")
+                assert app.screen is home
             assert len(folders) == 2 and all(path.parent == app.session.reports for path in folders)
             api.snapshots.assert_not_called()
             api.upload_png.assert_not_called()
@@ -478,5 +491,27 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
                 assert restored.icons == "minimal" and restored.source.language == "French"
                 assert "poe2_data_dir" not in session.path.read_text()
             api.snapshots.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_browser_bundle_switch_stays_on_the_same_menu_row(editor):
+    from PyPoE.tui.browser import ResourceActions
+
+    app, api = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            menu = ResourceActions(
+                "Resource actions",
+                [("artwork", "Check artwork online", ""), ("bundles", "Game bundles", "")],
+            )
+            await app.push_screen(menu)
+            await pilot.press("down", "enter")
+            assert app.screen is menu and menu.actions.highlighted_option.id == "bundles"
+            assert app.session.artwork_download and "Download missing" in str(
+                menu.actions.highlighted_option.prompt
+            )
+            api.file_states.assert_not_called()
 
     asyncio.run(exercise())

@@ -143,6 +143,31 @@ class Report(ModalScreen[None]):
             self.panel.scroll_home(animate=False)
 
 
+class ResourceActions(ActionMenu):
+    def enter_verb(self, key: str) -> str:
+        return "Toggle" if key == "bundles" else super().enter_verb(key)
+
+    def choice_label(self, key: str, label: str):
+        if key == "bundles":
+            return navigation_label(
+                "switch", "Game bundles   ", self.app.session.artwork_bundle_label
+            )
+        return super().choice_label(key, label)
+
+    def choose(self, key: str) -> None:
+        if key != "bundles":
+            super().choose(key)
+            return
+        try:
+            self.app.session.toggle_artwork_bundles()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.status.display = True
+            self.problem(f"Cannot save game bundle preference: {exc}")
+        else:
+            self.status.display = False
+            self.refresh_choices()
+
+
 class Browser(Screen[None]):
     help_text = "Type to filter resource names. ↓ browses results, Enter opens details. Enter in Details opens Actions for saving a local file, reading wikitext or JSON, and inspecting the source. Save never edits the wiki. Tables use ← and → to change rows. Esc returns to the list, clears a filter, then goes Home."
     app: Shell
@@ -649,8 +674,9 @@ class Browser(Screen[None]):
             rows.append(("save", label, "export"))
         if self.draft:
             rows.append(("draft", "View wikitext", "draft"))
-            if self.source.game == 2:
-                rows.append(("artwork", "Check artwork…", "assets images icons"))
+            if self.source.game == 2 and not self.app.session.offline:
+                rows.append(("artwork", "Check artwork online", "assets images icons"))
+                rows.append(("bundles", "Game bundles", "artwork download local"))
         if self.current and self.current[0] == "gem" and self.source.build:
             rows.append(("report", "View gem JSON", "source"))
         if self.wiki_title():
@@ -666,7 +692,7 @@ class Browser(Screen[None]):
         if self.failures:
             rows.append(("retry", "Retry loading names", "reload refresh"))
         rows.append(("info", "Technical details", "diagnostics source commands"))
-        self.app.push_screen(ActionMenu("Resource actions", rows), self.choose_action)
+        self.app.push_screen(ResourceActions("Resource actions", rows), self.choose_action)
 
     def choose_action(self, action: str | None) -> None:
         if action and self.is_active:

@@ -193,13 +193,14 @@ class ReviewScreen(Screen[None]):
     AUTO_FOCUS = "#results"
     DEFAULT_CSS = """
     ReviewScreen #batch { height: auto; max-height: 3; }
-    ReviewScreen #info { max-height: 4; }
+    ReviewScreen #info { max-height: 2; }
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     ReviewScreen.short #info, ReviewScreen.short #status, ReviewScreen.short #warning {
         text-wrap: nowrap; text-overflow: ellipsis;
     }
-    ReviewScreen.short #batch { max-height: 2; }
-    ReviewScreen.short.with-issue #batch { max-height: 1; }
+    ReviewScreen.short #batch { max-height: 1; }
+    ReviewScreen.short #results, ReviewScreen.short #results:focus { border: none; }
+    ReviewScreen.short #results.empty { border-top: solid $secondary; }
     """
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -315,7 +316,6 @@ class ReviewScreen(Screen[None]):
         if self.outcomes and self.outcomes[0].status not in {"Current", "Published"} and not issue:
             issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
         if issue:
-            self.add_class("with-issue")
             yield Static(plain_text(issue[0]), id="warning", markup=False)
         self.results = Matches(id="results", markup=False)
         yield self.results
@@ -334,7 +334,7 @@ class ReviewScreen(Screen[None]):
         yield self.keys
 
     def on_resize(self) -> None:
-        short = self.app.size.height < 14
+        short = self.app.size.height < 16
         self.set_class(short, "short")
         for line in self.query("#info, #status, #warning"):
             line.styles.max_height = 1 if short else None
@@ -634,6 +634,8 @@ class ReviewScreen(Screen[None]):
         self.action_page(0, index=position % self.SIZE)
 
     def action_page(self, delta: int, *, index: int = 0) -> None:
+        if delta and not self.results.has_focus:
+            return
         start = self.start + self.SIZE * delta
         if start < 0 or (start and start >= len(self.entries)):
             return
@@ -701,6 +703,7 @@ class ReviewScreen(Screen[None]):
         if len(visible) < len(self.entries):
             title += f" · {start + 1}-{start + len(visible)} of {len(self.entries)}"
         self.results.border_title = title if visible else "No matches · Esc clears filter"
+        self.results.set_class(not visible, "empty")
         self.results.display = bool(visible or self.search.value)
         self.results.can_focus = bool(visible)
         actions = []
@@ -726,8 +729,9 @@ class ReviewScreen(Screen[None]):
                 add("warnings", f"Warnings ({len(self.review.problems):,})")
             add("more", "More options…")
         self.batch_actions.display = True
+        current = self.batch_actions.highlighted_option if self.batch_actions.has_focus else None
         self.batch_actions.set_options(actions)
-        self.batch_actions.highlighted = 0
+        self.batch_actions.restore(current.id if current else None)
         self.update_keys()
 
     def on_descendant_focus(self) -> None:
@@ -737,6 +741,7 @@ class ReviewScreen(Screen[None]):
         self.update_keys()
 
     def update_keys(self) -> None:
+        back = "Esc Clear" if self.search.display else "Esc Back"
         if self.search.has_focus:
             self.row_actions.update("Enter Open" if self.entries else "")
             self.keys.update(
@@ -746,7 +751,7 @@ class ReviewScreen(Screen[None]):
             )
         elif self.batch_actions.has_focus:
             self.row_actions.update("Enter Choose")
-            self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
+            self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
         else:
             index = self.results.highlighted
             actions = "Enter Open"
@@ -756,7 +761,7 @@ class ReviewScreen(Screen[None]):
                     actions += "  Space " + ("Unmark" if entry in self.chosen else "Mark")
             page = "  ←→ Page" if len(self.entries) > self.SIZE else ""
             self.row_actions.update(actions)
-            self.keys.update(f"↑↓ Move  Tab Actions{page}  Esc Back  {GLOBAL_KEYS}")
+            self.keys.update(f"↑↓ Move  Tab Actions{page}  {back}  {GLOBAL_KEYS}")
 
     def more_options(self) -> None:
         missing = sum(p.status == "missing" for p in self.review.problems)

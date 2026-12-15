@@ -38,7 +38,9 @@ def folder(tmp_path):
     rows = []
     for name, state in [("Key.png", "missing"), ("Orb.png", "missing"), ("Gem.png", "different")]:
         path = images / name
-        Image.new("RGBA", (10, 8), "blue" if name == "Orb.png" else "green").save(path)
+        Image.new("RGBA", (10, 8), {"Orb.png": "blue", "Gem.png": "red"}.get(name, "green")).save(
+            path
+        )
         rows.append(
             {
                 "name": name,
@@ -245,5 +247,39 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path):
             with pytest.raises(ValueError, match="changed"):
                 list(_proposal_text(app.screen.decisions))
             api.snapshots.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_shared_png_select_one_name_and_reuse_after_upload(editor, folder):
+    from PyPoE.tui.asset_review import AssetReview
+
+    app, api = editor
+    path = folder / "plan.json"
+    plan = json.loads(path.read_text())
+    key, orb, _ = plan["files"]
+    key["owners"] = ["First", "Second"]
+    orb.update(sha1=key["sha1"], sha256=key["sha256"])
+    (folder / "images" / orb["name"]).write_bytes((folder / "images" / key["name"]).read_bytes())
+    path.write_text(json.dumps(plan))
+    api.snapshots.return_value = {}
+    api.file_states.side_effect = [{"Key.png": None}, {"Key.png": key["sha1"]}]
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            review = AssetReview(folder)
+            await app.push_screen(review)
+            await pilot.press("ctrl+a")
+            assert not review.marked
+            details = review.description(review.current)
+            assert "2 references" in details and "Same PNG: Orb.png" in details
+            await pilot.press("space", "down", "space")
+            assert review.marked == {"Key.png"}
+            await pilot.press("ctrl+u", "down", "enter")
+            await pilot.pause()
+            assert review.verified == {"Key.png"}
+            assert "Reuse existing File:Key.png" in review.description(orb)
+            await pilot.press("space")
+            assert not review.marked and api.upload_png.call_count == 1
 
     asyncio.run(exercise())

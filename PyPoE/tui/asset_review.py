@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -89,7 +90,7 @@ class AssetReview(Screen):
     """
     help_text = (
         "The preview is the client PNG, not a download of the live wiki image. Different means the files do not have the same hash. Existing files are never overwritten. "
-        "Filter by status, filename or article. Space marks one missing file; Ctrl+A marks or clears missing matches. Ctrl+U lists all marked files, including hidden ones. Uploads require separate approval and a signed-in account with upload rights. Esc returns without editing articles."
+        "Filter by status, filename, article or shared. One filename may have many owners. Space marks one missing file; Ctrl+A skips shared PNGs with multiple filenames. Pick one with Space and review article links separately. Ctrl+U lists all marked files, including hidden ones. Uploads require separate approval and a signed-in account with upload rights. Esc returns without editing articles."
     )
 
     def __init__(self, folder: Path):
@@ -97,6 +98,14 @@ class AssetReview(Screen):
         self.folder = folder
         self.plan, self.digest = load_plan(folder)
         self.rows = _validate(self.plan)
+        # Group rendered bytes, not DDS paths: composition may differ by role.
+        self.aliases = defaultdict(set)
+        self.live_names = defaultdict(set)
+        for row in self.rows:
+            if row.get("sha256"):
+                self.aliases[row["sha256"]].add(row["name"])
+            if row.get("remote_sha1"):
+                self.live_names[row["remote_sha1"]].add(row["name"])
         self.notes = "\n".join(f"{owner}: {reason}" for owner, reason in self.plan["issues"])
         self.marked = set()
         self.verified = set()
@@ -147,6 +156,12 @@ class AssetReview(Screen):
     def state(self, row):
         return "verified" if row["name"] in self.verified else row["status"]
 
+    def shared(self, row):
+        return len(self.aliases.get(row.get("sha256"), ())) > 1
+
+    def reusable(self, row):
+        return self.live_names.get(row.get("sha1"), set()) - {row["name"]}
+
     def filter(self):
         terms = self.search.value.casefold().split()
         selected = self.matches.highlighted_option
@@ -155,11 +170,24 @@ class AssetReview(Screen):
         for row in self.rows:
             state = self.state(row)
             name = row["name"]
-            haystack = f"{name} {state} {row['owners']}".casefold()
+            label = state
+            if state == "missing":
+                if self.reusable(row):
+                    label = "reuse"
+                elif self.shared(row):
+                    label = "shared"
+            shared = "shared" if self.shared(row) or len(row["owners"]) > 1 else ""
+            haystack = f"{name} {state} {label} {shared} {row['owners']}".casefold()
             if not all(term in haystack for term in terms):
                 continue
-            mark = "[x]" if name in self.marked else "[ ]" if state == "missing" else "   "
-            options.append(Option(plain_text(f"{mark} {state.title():11} {name}"), id=name))
+            mark = (
+                "[x]"
+                if name in self.marked
+                else "[ ]"
+                if state == "missing" and label != "reuse"
+                else "   "
+            )
+            options.append(Option(plain_text(f"{mark} {label.title():11} {name}"), id=name))
             self.filtered.append(row)
         self.matches.set_options(options)
         self.matches.restore(selected.id if selected else None)
@@ -186,13 +214,23 @@ class AssetReview(Screen):
         self.preview()
 
     def description(self, row):
+        notes = []
+        if len(row["owners"]) > 1:
+            notes.append(f"One filename · {len(row['owners'])} references in this check")
+        if self.state(row) == "missing" and self.reusable(row):
+            notes.append("Reuse existing File:" + sorted(self.reusable(row))[0])
+        elif self.shared(row):
+            notes.append("Shared PNG · choose one filename. Article links are separate.")
+        aliases = sorted(self.aliases.get(row.get("sha256"), set()) - {row["name"]})
         return plain_text(
             "\n".join(
                 [
                     row["name"],
                     self.state(row).title(),
+                    *notes,
                     *(str(x) for x in row["owners"]),
                     *(f"{role}: {path}" for path, role in row["sources"]),
+                    *(f"Same PNG: {x}" for x in aliases),
                     str(row.get("error", "")),
                 ]
             ).strip()
@@ -255,12 +293,29 @@ class AssetReview(Screen):
             if self.state(self.current) != "missing":
                 self.status.show("Only missing client PNGs can be marked.", "warning")
                 return
+            reuse = self.reusable(self.current)
+            if reuse:
+                self.status.show(plain_text(f"Reuse File:{sorted(reuse)[0]} instead."), "warning")
+                return
+            others = (self.marked & self.aliases.get(self.current.get("sha256"), set())) - {
+                self.current["name"]
+            }
+            if others:
+                self.status.show(
+                    plain_text(f"Same PNG already marked: {sorted(others)[0]}"), "warning"
+                )
+                return
             self.marked.symmetric_difference_update([self.current["name"]])
             self.filter()
 
     def action_mark_all(self):
         if self.matches.has_focus and not self.app.write_task:
-            names = {r["name"] for r in self.filtered if self.state(r) == "missing"}
+            missing = [r for r in self.filtered if self.state(r) == "missing"]
+            names = {r["name"] for r in missing if not self.shared(r) and not self.reusable(r)}
+            if len(names) < len(missing):
+                self.status.show(
+                    "Skipped shared PNGs. Use Space to choose one filename per image.", "warning"
+                )
             if names <= self.marked:
                 self.marked -= names
             else:
@@ -339,6 +394,9 @@ class AssetReview(Screen):
         finally:
             self.app.write_task = None
             self.verified.update(verified)
+            for row in self.rows:
+                if row["name"] in verified:
+                    self.live_names[row["sha1"]].add(row["name"])
             self.marked -= verified
             self.matches.disabled = self.search.disabled = False
             self.filter()

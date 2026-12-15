@@ -23,7 +23,7 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.tui.app import plain_text
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
+from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
@@ -54,8 +54,6 @@ class Artwork(Screen):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("ctrl+r", "check", "Check artwork"),
-        ("ctrl+o", "open", "Open saved"),
     ]
     DEFAULT_CSS = """
     Artwork #art-form { padding: 0 2; height: 1fr; }
@@ -65,7 +63,7 @@ class Artwork(Screen):
     """
     help_text = (
         "Supply one or more wiki titles separated by |, a draft file or folder, or a JSON object mapping PNG filenames to Art/...dds paths. "
-        "Checking reads live wiki filenames and compares them with English client PNGs. Game bundle downloads are optional. "
+        "Checking reads live wiki filenames and compares them with English client PNGs. Settings → Game bundles controls downloads from the PoE 2 CDN. "
         "The preview folder must be new. Open saved instead to browse a plan.json folder without network access. No uploads happen here."
     )
 
@@ -81,7 +79,7 @@ class Artwork(Screen):
     def compose(self) -> ComposeResult:
         offline = self.app.session.offline
         if self.proposed:
-            self.help_text = "Check artwork reads PoE2Wiki for the listed drafts. No uploads. If the check fails, retry here or return to change the selection or game bundle settings."
+            self.help_text = "Check artwork reads PoE2Wiki for the listed drafts. No uploads. If the check fails, retry here or return to change the selection. Settings → Game bundles controls downloads."
         elif offline:
             self.help_text = "Enter a saved artwork folder or its plan.json file to preview local PNGs. No wiki access or uploads offline."
         yield HeaderLine("Open saved artwork" if offline else "Check artwork", "wiki")
@@ -90,9 +88,8 @@ class Artwork(Screen):
                 articles = [row.title for row in self.decisions] or [
                     self.initial_title or "Local draft"
                 ]
-                yield Static(
-                    f"PoE2Wiki · {self.app.session.artwork_bundle_label} · No uploads", markup=False
-                )
+                self.policy = Static(markup=False)
+                yield self.policy
                 yield Static(
                     plain_text(
                         "\n".join(articles[:5])
@@ -127,8 +124,8 @@ class Artwork(Screen):
                 yield Static("New preview folder")
                 yield self.output
         self.controls = Matches(id="art-controls", classes="inline-actions commands", markup=False)
-        self.controls.border_title = "Actions" if self.proposed else "Actions · Tab"
-        self.controls.display = not self.proposed
+        self.controls.border_title = "Actions"
+        self.controls.display = not (self.proposed or offline)
         yield self.controls
         self.status = StatusLine(id="status", markup=False)
         yield self.status
@@ -142,12 +139,16 @@ class Artwork(Screen):
             self.app.session.reports / datetime.now(UTC).strftime("Artwork %Y-%m-%d %H%M%S-%f")
         )
 
+    def on_screen_resume(self):
+        if self.is_mounted and not self.app.session.offline:
+            self.refresh_actions()
+
     def on_mount(self):
+        self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.
             self.call_after_refresh(self.action_check)
             return
-        self.refresh_actions()
         if self.app.session.offline:
             self.output.focus()
             self.status.show("Offline · Preview saved PNGs without wiki access.")
@@ -170,40 +171,37 @@ class Artwork(Screen):
             self.hint.update("Enter Choose" if self.controls.display else "")
             self.keys.update(f"Esc Back  {GLOBAL_KEYS}")
             return
+        if self.app.session.offline:
+            self.hint.update("Enter Open saved")
+            self.keys.update(f"Esc Back  {GLOBAL_KEYS}")
+            return
         if self.controls.has_focus:
-            option = self.controls.highlighted_option
-            verb = "Toggle" if option and option.id == "bundles" else "Choose"
+            verb = "Choose"
             move = "↑↓ Move  Tab Fields"
         else:
-            verb = "Open saved" if self.app.session.offline else "Check artwork online"
+            verb = "Check artwork online"
             move = "Tab Next  Shift+Tab Previous"
         self.hint.update(f"Enter {verb}")
         self.keys.update(f"{move}  Esc Back  {GLOBAL_KEYS}")
 
-    def refresh_actions(self, focus="check"):
-        actions = []
-        if not self.app.session.offline:
-            actions.append(Option(CommandLabel("run", "Check artwork online"), id="check"))
-            mode = self.app.session.artwork_bundle_label
-            actions.append(
-                Option(navigation_label("switch", "Game bundles   ", mode), id="bundles")
+    def refresh_actions(self):
+        session = self.app.session
+        if self.proposed:
+            self.policy.update(f"PoE2Wiki · {session.artwork_bundle_label} · No uploads")
+        elif not session.offline:
+            current = self.controls.highlighted_option
+            self.controls.set_options(
+                [
+                    Option(CommandLabel("run", session.artwork_action), id="check"),
+                    Option(CommandLabel("folder", "Open saved artwork…"), id="open"),
+                ]
             )
-        label = "Open saved" if self.app.session.offline else "Open saved…"
-        actions.append(Option(CommandLabel("folder", label), id="open"))
-        self.controls.set_options(actions)
-        self.controls.restore(focus)
+            self.controls.restore(current.id if current else "check")
 
     def on_option_list_option_selected(self, event):
         if self.busy or not self.is_active or event.option is not self.controls.highlighted_option:
             return
-        if event.option_id == "bundles":
-            try:
-                self.app.session.toggle_artwork_bundles()
-            except (OSError, ValueError, RuntimeError) as exc:
-                self.status.show(plain_text(f"Cannot save game bundle preference: {exc}"), "error")
-                return
-            self.refresh_actions("bundles")
-        elif event.option_id == "open":
+        if event.option_id == "open":
             self.action_open()
         elif event.option_id == "check":
             self.action_check()

@@ -29,7 +29,7 @@ from PyPoE.tui.chrome import (
 from PyPoE.tui.controls import Confirm, DiscardMarks, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
-from PyPoE.tui.manage import Manage
+from PyPoE.tui.manage import Manage, settings_rows
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.review import Pages
@@ -61,14 +61,8 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
     rows = [(key, title, terms) for key, (title, _, terms) in HOME.items()]
     rows.extend((key, title, "") for key, title in RESOURCES.items())
     rows.extend(
-        [
-            ("setting:language", "Language", "settings"),
-            ("setting:theme", "High contrast", "settings appearance theme colors contrast"),
-            ("setting:icons", "Icons", "settings unicode font symbols"),
-        ]
+        (f"setting:{key}", label, aliases) for key, label, aliases in settings_rows(session.offline)
     )
-    if not session.offline:
-        rows.append(("setting:account", "Wiki account", "bot login credentials sign in settings"))
     if session.source.game == 2:
         rows.extend(workflows(session.offline))
     rows.extend(topic_tasks(session.source.game, query))
@@ -95,7 +89,16 @@ class Destinations(Matches):
         options = []
         session = self.app.session
         if query:
-            for key, label, aliases in destinations(session, query):
+            # A visible title beats an alias. For example, "artwork" opens the
+            # workflow even when another match is a preference for downloads.
+            rows = destinations(session, query)
+            rows.sort(
+                key=lambda row: (
+                    row[1].casefold() != query.casefold(),
+                    not matches_query(query, row[1], ""),
+                )
+            )
+            for key, label, aliases in rows:
                 if matches_query(query, label, aliases):
                     kind = destination_kind(key)
                     options.append(Option(navigation_label(kind, label), id=key))

@@ -170,8 +170,7 @@ def test_wiki_artwork_saved_offline(editor, folder):
             form.output.value = str(folder)
             await pilot.press("ctrl+r")
             assert "Offline" in str(form.status.content)
-            await pilot.press("tab")
-            assert form.controls.highlighted_option.id == "open"
+            assert not form.controls.display
             await pilot.press("enter")
             assert isinstance(app.screen, AssetReview)
             api.snapshots.assert_not_called()
@@ -195,11 +194,11 @@ def test_one_step_live_check_uses_active_login_and_no_upload(editor, folder, mon
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            app.navigate("artwork")
-            await pilot.pause()
+            await pilot.press(*"artwork", "enter")
             form = app.screen
+            assert isinstance(form, artwork.Artwork)
             form.titles.value = "Key | Key"
-            await pilot.press("ctrl+r")
+            await pilot.press("enter")
             if app.write_task:
                 await app.write_task
             await pilot.pause()
@@ -272,9 +271,15 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             await pilot.press("escape", "down", "space", *"Ice")
             assert actions.get_option("artwork").prompt.label.endswith("1 marked (1 hidden)")
             await pilot.press("tab", "end", "up")
-            assert actions.has_focus and actions.highlighted_option.id == "bundles"
-            await pilot.press("enter", "up")
-            assert actions.highlighted_option.id == "artwork"
+            assert actions.has_focus and actions.highlighted_option.id == "artwork"
+            assert "Local bundles only" in str(actions.get_option("artwork").prompt)
+            await pilot.press("f2")
+            app.screen.actions.restore("artwork_bundles")
+            await pilot.press("enter", "end", "up", "enter")
+            assert app.screen is screen and actions.highlighted_option is actions.get_option(
+                "artwork"
+            )
+            assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
             await pilot.press("enter")
             if app.write_task:
                 await app.write_task
@@ -521,26 +526,44 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
+            session.theme = "contrast"  # Pre-existing session change outside Settings
+            form = Artwork()
+            await app.push_screen(form)
+            await pilot.pause()
+            assert [o.id for o in form.controls.options] == ["check", "open"]
             for previous in [False, True]:
-                form = Artwork()
-                await app.push_screen(form)
-                form.controls.focus()
-                await pilot.press("down")
                 assert session.artwork_download is previous
-                assert session.artwork_bundle_label in str(form.controls.highlighted_option.prompt)
+                assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
+                await pilot.press("f2")
+                settings = app.screen
+                settings.actions.restore("artwork_bundles")
                 await pilot.press("enter", "escape")
+                assert session.artwork_download is previous
+                assert app.screen is form
+                await pilot.press("f2")
+                settings = app.screen
+                settings.actions.restore("artwork_bundles")
+                await pilot.press("enter")
+                assert session.artwork_bundle_label in str(
+                    settings.actions.highlighted_option.prompt
+                )
+                await pilot.press("end", "up", "enter")
+                assert app.screen is form and form.titles.has_focus
+                assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
                 restored = Session(session.path)
                 restored.discover()
                 assert restored.artwork_download is not previous
                 assert restored.icons == "minimal" and restored.source.language == "French"
+                assert restored.theme == "wraeclast" and "theme" in session.changed_preferences()
                 assert "poe2_data_dir" not in session.path.read_text()
             api.snapshots.assert_not_called()
 
     asyncio.run(exercise())
 
 
-def test_browser_bundle_switch_stays_on_the_same_menu_row(editor):
+def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import ResourceActions
+    from PyPoE.tui.shell import destinations
 
     app, api = editor
 
@@ -548,15 +571,27 @@ def test_browser_bundle_switch_stays_on_the_same_menu_row(editor):
         async with app.run_test(size=(102, 30)) as pilot:
             menu = ResourceActions(
                 "Resource actions",
-                [("artwork", "Check artwork online", ""), ("bundles", "Game bundles", "")],
+                [("save", "Save as…", ""), ("artwork", "Check artwork online", "")],
             )
             await app.push_screen(menu)
-            await pilot.press("down", "enter")
-            assert app.screen is menu and menu.actions.highlighted_option.id == "bundles"
+            await pilot.press("down", "f2")
+            settings = app.screen
+            ids = [row.id for row in settings.actions.options if row.id not in {"cancel", "save"}]
+            indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
+            assert indexed == [f"setting:{key}" for key in ids]
+            settings.actions.restore("artwork_bundles")
+            await pilot.press("enter", "end", "up", "enter")
+            assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
             assert app.session.artwork_download and "Download missing" in str(
                 menu.actions.highlighted_option.prompt
             )
+            app.session.offline = True
+            assert not any(
+                key in {"setting:account", "setting:artwork_bundles"}
+                for key, _, _ in destinations(app.session)
+            )
             api.file_states.assert_not_called()
+            api.snapshots.assert_not_called()
 
     asyncio.run(exercise())
 
@@ -625,9 +660,8 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
                 )
                 form.titles.value = "Do not check this page"
                 await pilot.press("shift+tab", "down")
-                assert "Enter Toggle" in str(form.hint.content)
-                assert any("Enter Toggle" in line.text for line in form._compositor.render_strips())
-                await pilot.press("down", "enter")
+                assert form.controls.highlighted_option is form.controls.get_option("open")
+                await pilot.press("enter")
                 assert isinstance(app.screen, LocalPath)
             app.focused.value = f'"{folder / "plan.json"}"'
             await pilot.press("enter")

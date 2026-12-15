@@ -31,6 +31,18 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
+def settings_rows(offline: bool) -> list[tuple[str, str, str]]:
+    """The settings menu and Home index share labels, order and availability."""
+    rows = [
+        ("language", "Language", "settings"),
+        ("theme", "High contrast", "settings appearance theme colors contrast"),
+        ("account", "Wiki account", "settings bot login credentials sign in"),
+        ("icons", "Icons", "settings unicode font symbols"),
+        ("artwork_bundles", "Game bundles", "settings artwork downloads local cdn"),
+    ]
+    return [row for row in rows if not offline or row[0] not in {"account", "artwork_bundles"}]
+
+
 class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
@@ -49,13 +61,14 @@ class Manage(ModalScreen[None]):
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
         "Verification checks the local manifest. Review the destination before confirming a download. "
-        "Choose Save changes to keep preferences. Esc discards unsaved display and language changes. "
-        "Press F2 to return to Settings from any main screen."
+        "Your game and folder selection apply to this session."
     )
 
     def __init__(self, settings: bool = False) -> None:
         super().__init__()
         self.settings = settings
+        if settings:
+            self.help_text = "Save changes keeps the preferences you edited. Cancel restores their previous values."
         self.mode = "menu"
         self.pending = ""
         self.saved = False
@@ -90,24 +103,46 @@ class Manage(ModalScreen[None]):
     def on_mount(self) -> None:
         self.session = self.app.session
         self.original_source = self.session.source
-        self.original_theme = self.session.theme
-        self.original_icons = self.session.icons
+        self.original_settings = self.session.settings()
+        if self.settings and not self.session.offline:
+            self.help_text += (
+                " Game bundles controls whether artwork checks may download missing files from the PoE 2 CDN. "
+                "Wiki account changes take effect immediately."
+            )
         warning = self.session.language_warning if self.settings else self.session.source_warning
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
         self.refresh_menu(warning, "warning")
-        if self.settings and self.app.restoring_reader:
+        if self.settings and not self.session.offline and self.app.restoring_reader:
             self.watch(self.app, "restoring_reader", self.update_account, init=False)
 
-    def update_account(self) -> None:
-        self.actions.replace_option_prompt("account", self.account_label())
+    def edited_settings(self) -> set[str]:
+        changed = {
+            key
+            for key, value in self.session.settings().items()
+            if value != self.original_settings[key]
+        }
+        if self.repair_language:
+            changed.add("language")
+        return changed
 
-    def account_label(self):
+    def update_account(self) -> None:
+        self.actions.replace_option_prompt("account", self.setting_label("account"))
+
+    def setting_label(self, key: str):
         reader = self.session.reader
-        account = (
-            reader.user if reader else "Signing in…" if self.app.restoring_reader else "Signed out"
-        )
-        return navigation_label("account", "Wiki account".ljust(14), plain_text(account))
+        value = {
+            "language": self.session.source.language,
+            "theme": "On" if self.session.theme == "contrast" else "Off",
+            "account": reader.user
+            if reader
+            else "Signing in…"
+            if self.app.restoring_reader
+            else "Signed out",
+            "icons": ICON_STYLES[self.session.icons],
+            "artwork_bundles": self.session.artwork_bundle_label,
+        }[key]
+        return navigation_label(key, self.labels[key].ljust(self.column), plain_text(value))
 
     def action_help(self) -> None:
         if self.mode not in {"busy", "download"}:
@@ -124,33 +159,16 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         self.header.context.update(source.summary)
         info = source.label
-        options = []
+        options: list[Option | None] = []
         if self.settings:
-            dirty = (
-                self.repair_language
-                or source.language != self.original_source.language
-                or self.session.theme != self.original_theme
-                or self.session.icons != self.original_icons
-            )
+            dirty = bool(self.edited_settings())
             info = "Changes not saved" if dirty else ""
             self.summary.display = False
             self.actions.border_title = info
 
-            def setting(key: str, label: str, value: str) -> Option:
-                return Option(navigation_label(key, label.ljust(14), value), id=key)
-
-            options = [
-                setting("language", "Language", source.language),
-                setting(
-                    "theme",
-                    "High contrast",
-                    "On" if self.session.theme == "contrast" else "Off",
-                ),
-            ]
-            if not self.session.offline:
-                options.append(Option(self.account_label(), id="account"))
-            icon_name = ICON_STYLES[self.session.icons]
-            options.append(setting("icons", "Icons", icon_name))
+            self.labels = {key: title for key, title, _ in settings_rows(self.session.offline)}
+            self.column = max(map(len, self.labels.values())) + 2
+            options = [Option(self.setting_label(key), id=key) for key in self.labels]
             options.append(None)
             if dirty:
                 options.append(Option(CommandLabel("save", "Save changes"), id="save"))
@@ -228,9 +246,12 @@ class Manage(ModalScreen[None]):
             self.row_actions.update("Enter Select")
             return
         option = self.actions.highlighted_option
-        verb = {"language": "Change", "theme": "Toggle", "icons": "Change"}.get(
-            option.id if option else None, "Open"
-        )
+        verb = {
+            "language": "Change",
+            "theme": "Toggle",
+            "icons": "Change",
+            "artwork_bundles": "Toggle",
+        }.get(option.id if option else None, "Open")
         self.row_actions.update(f"Enter {verb}")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
@@ -278,6 +299,9 @@ class Manage(ModalScreen[None]):
                     return
                 if action == "account":
                     self.open_account()
+                elif action == "artwork_bundles":
+                    self.session.artwork_download = not self.session.artwork_download
+                    self.refresh_menu(selected=action)
                 elif action == "language":
                     rows = [
                         (lang, lang + (" · Current" if lang == source.language else ""), "")
@@ -487,7 +511,7 @@ class Manage(ModalScreen[None]):
     def action_save(self) -> None:
         if self.settings and self.mode == "menu":
             try:
-                self.session.persist(appearance_only=True, repair_language=self.repair_language)
+                self.session.persist(only=self.edited_settings())
                 self.saved = True
                 self.dismiss()
             except (ValueError, RuntimeError, OSError) as exc:
@@ -500,8 +524,11 @@ class Manage(ModalScreen[None]):
         if self.mode == "menu":
             if self.settings:
                 self.session.source = self.original_source
-                self.session.theme = self.original_theme
-                self.session.icons = self.original_icons
+                self.session.theme = self.original_settings["theme"]
+                self.session.icons = self.original_settings["icons"]
+                self.session.artwork_download = (
+                    self.original_settings["artwork_bundles"] == "download"
+                )
                 self.app.theme = self.session.theme
             self.dismiss()
         elif self.mode != "download":

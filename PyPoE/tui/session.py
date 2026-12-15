@@ -268,10 +268,17 @@ class Session:
             "game": source.game,
             "folder": source.root,
             "build": source.build,
-            "language": source.language,
             "recent": tuple(self.recent),
+            **self.settings(),
+        }
+
+    def settings(self) -> dict[str, str]:
+        """Only these preferences participate in Settings → Save changes."""
+        return {
+            "language": self.source.language,
             "theme": self.theme,
             "icons": self.icons,
+            "artwork_bundles": "download" if self.artwork_download else "local",
         }
 
     def changed_preferences(self) -> list[str]:
@@ -403,51 +410,37 @@ class Session:
 
     @property
     def artwork_bundle_label(self) -> str:
-        return "Download missing from PoE 2 CDN" if self.artwork_download else "Local only"
+        return "Download missing bundles" if self.artwork_download else "Local bundles only"
 
-    def toggle_artwork_bundles(self) -> None:
-        """Remember this switch without committing unrelated, unsaved session changes."""
-        profile = Settings()
-        profile.load(self.path)
-        section = profile.document.setdefault("Terminal", {})
-        if not isinstance(section, dict):
-            raise ValueError("Expected a [Terminal] section in settings.")
-        section["artwork_bundles"] = "local" if self.artwork_download else "download"
-        profile.save()
-        self.artwork_download = not self.artwork_download
+    @property
+    def artwork_action(self) -> str:
+        return f"Check artwork online · {self.artwork_bundle_label}"
 
-    def persist(self, *, appearance_only: bool = False, repair_language: bool = False) -> None:
+    def persist(self, *, only: set[str] | None = None) -> None:
+        """Save the complete profile or just the named Settings fields."""
         profile = Settings()
         profile.load(self.path)
         source = self.source
         section = profile.document.setdefault("Terminal", {})
         if not isinstance(section, dict):
             raise ValueError("Expected a [Terminal] section in settings.")
-        if not appearance_only:
+        if only is None:
             section["game"] = str(source.game)
             section["recent"] = " ".join(self.recent)
             folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
             profile.option[folder_key] = str(source.directory()) if source.root else ""
             section[f"build{source.game}"] = source.build or ""
             section.pop(f"folder{source.game}", None)
-        current = self.preferences()
-        changed = self.changed_preferences()
-        appearance = {
-            "language": source.language,
-            "icons": self.icons,
-            "theme": self.theme,
-        }
-        for key, value in appearance.items():
-            if key in changed or (key == "language" and repair_language) or not appearance_only:
-                if key == "language":
-                    profile.option["language"] = value
-                    section.pop("language", None)
-                else:
-                    section[key] = value
+        edited = self.settings()
+        if only is not None:
+            edited = {key: edited[key] for key in only}
+        for key, value in edited.items():
+            if key == "language":
+                profile.option["language"] = value
+                section.pop("language", None)
+            else:
+                section[key] = value
         profile.save()
-        if "language" in changed or repair_language or not appearance_only:
+        if "language" in edited:
             self.language_warning = ""
-        if appearance_only:
-            self._saved.update({key: current[key] for key in appearance})
-        else:
-            self._saved = current
+        self._saved.update(self.preferences() if only is None else edited)

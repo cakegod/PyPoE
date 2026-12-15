@@ -134,27 +134,13 @@ class Report(ModalScreen[None]):
 
 
 class ResourceActions(ActionMenu):
-    def enter_verb(self, key: str) -> str:
-        return "Toggle" if key == "bundles" else super().enter_verb(key)
-
     def choice_label(self, key: str, label: str):
-        if key == "bundles":
-            return navigation_label(
-                "switch", "Game bundles   ", self.app.session.artwork_bundle_label
-            )
+        if key == "artwork":
+            label = self.app.session.artwork_action
         return super().choice_label(key, label)
 
-    def choose(self, key: str) -> None:
-        if key != "bundles":
-            super().choose(key)
-            return
-        try:
-            self.app.session.toggle_artwork_bundles()
-        except (OSError, ValueError, RuntimeError) as exc:
-            self.status.display = True
-            self.problem(f"Cannot save game bundle preference: {exc}")
-        else:
-            self.status.display = False
+    def on_screen_resume(self) -> None:
+        if self.is_mounted:
             self.refresh_choices()
 
 
@@ -667,7 +653,6 @@ class Browser(Screen[None]):
             rows.append(("draft", "View wikitext", "draft"))
             if self.source.game == 2 and not self.app.session.offline:
                 rows.append(("artwork", "Check artwork online", "assets images icons"))
-                rows.append(("bundles", "Game bundles", "artwork download local"))
         if self.current and self.current[0] == "gem" and self.source.build:
             rows.append(("report", "View gem JSON", "source"))
         if self.wiki_title():

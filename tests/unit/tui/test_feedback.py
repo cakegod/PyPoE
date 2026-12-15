@@ -619,7 +619,7 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
     assert explicit.source.language == "French" and explicit.source.root == folder
     assert explicit.icons == "unicode" and not hasattr(explicit, "load_cards")
     explicit.theme = "contrast"
-    explicit.persist(appearance_only=True)
+    explicit.persist(only={"theme"})
     assert "language = Broken" in profile.read_text() and "folder1 = absent" in profile.read_text()
 
     async def exercise():

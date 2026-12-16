@@ -38,14 +38,18 @@ def _context(directory: Path, report: dict) -> dict:
     game = report.get("game")
     if type(game) is not int or game not in SITES or report.get("site") != SITES[game].api:
         raise ValueError("This comparison does not identify a supported wiki. Compare again.")
+    available = comparisons(game)
     if (
         report.get("mode") != "preview"
         or report.get("completed") is not True
         or "snapshot" in report
         or report.get("run_id") != directory.name
         or not re.fullmatch("[0-9a-f]{64}", report.get("bundle_index_sha256", ""))
-        or (report.get("scope") is not None and report.get("scope") not in SCOPES)
-        or not set(report.get("topics", ())) <= set(comparisons(game).values())
+        or (
+            report.get("scope") is not None
+            and report.get("scope") not in SCOPES.keys() & available.keys()
+        )
+        or not set(report.get("topics", ())) <= set(available.values())
         or type(report.get("create")) is not bool
         or report.get("language") != "English"
         or not report.get("data_dir")

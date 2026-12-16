@@ -98,7 +98,7 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
     for key in comparable if section == "compare" else TOPICS:
         label = TOPICS[key]
         title = label[0].upper() + label[1:]
-        if section != "draft" and key in comparable:
+        if section != "draft" and game == 2 and key in comparable:
             rows.append(
                 (
                     f"compare:{key}",

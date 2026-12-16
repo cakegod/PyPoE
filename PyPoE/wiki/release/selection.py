@@ -9,13 +9,14 @@ from pathlib import Path
 
 from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
 from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
+from PyPoE.export.catalog import LUA_TOPICS, comparisons
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.assets import file_name
 from PyPoE.wiki.release.shared_icons import icon_filename, is_shared_icon
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
-WRITE_TOPICS = ARTICLE_TOPICS | {"modules", "data", "artwork"}
+WRITE_TOPICS = ARTICLE_TOPICS | LUA_TOPICS | {"artwork"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +88,7 @@ class ReviewedEdit:
 
     @property
     def model(self) -> str:
-        return "Scribunto" if self.topic in {"modules", "data"} else "wikitext"
+        return "Scribunto" if self.topic in LUA_TOPICS else "wikitext"
 
     def operation(self, title: str) -> str:
         if self.before == self.after:
@@ -138,15 +139,15 @@ class Selection:
         return (topic, self.site.normalize(title)[0]) in self.source_titles
 
     @classmethod
-    def read(cls, path: Path, topics: set[str], *, create: bool) -> "Selection":
+    def read(cls, path: Path, topics: set[str], *, create: bool, site: Site = POE2) -> "Selection":
         with path.open("rb") as stream:
-            return cls.parse(stream, topics, create=create)
+            return cls.parse(stream, topics, create=create, site=site)
 
     @classmethod
     def parse(
         cls, lines: Iterable[bytes], topics: set[str], *, create: bool, site: Site = POE2
     ) -> "Selection":
-        if not topics or not topics <= WRITE_TOPICS:
+        if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
             raise ValueError("Choose only supported changes from a comparison.")
         pending: dict[str, ReviewedEdit] = {}
         pages: set[int] = set()

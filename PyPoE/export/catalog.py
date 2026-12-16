@@ -20,7 +20,7 @@ class Resource:
     topic: str = ""
     template: str = ""
     indent: tuple[int, int] = (33, 33)
-    wiki_games: tuple[int, ...] = (2,)
+    wiki_games: tuple[int, ...] | None = None
     article: bool = False
     artwork: bool = False
     images: bool = False
@@ -55,6 +55,7 @@ RESOURCES = {
     "gem": Resource(
         "gems",
         games=(2,),
+        wiki_games=BOTH,
         formats=TEXT,
         topic="gems",
         template="Item",
@@ -144,11 +145,18 @@ RESOURCES = {
         topic="skills",
         template="Skill",
         indent=(40, 0),
-        wiki_games=(),
+        wiki_games=(1,),
+        article=True,
+        artwork=True,
         images=True,
     ),
     "monster": Resource(
-        "monsters", "monsters.MonsterParser", topic="monsters", template="Monster", wiki_games=()
+        "monsters",
+        "monsters.MonsterParser",
+        topic="monsters",
+        template="Monster",
+        wiki_games=(1,),
+        article=True,
     ),
     "mastery": Resource(
         "passive masteries",
@@ -157,6 +165,8 @@ RESOURCES = {
         topic="masteries",
         template="Mastery",
         indent=(24, 24),
+        article=True,
+        artwork=True,
         images=True,
     ),
     "incursion": Resource(
@@ -166,6 +176,8 @@ RESOURCES = {
         topic="incursion",
         template="Incursion room",
         indent=(24, 24),
+        article=True,
+        artwork=True,
         images=True,
     ),
     "map": Resource(
@@ -175,10 +187,14 @@ RESOURCES = {
         topic="maps",
         template="Item",
         indent=(40, 40),
+        article=True,
+        artwork=True,
         images=True,
     ),
+    "map-series": Resource("map series", games=(1,), formats=LUA, topic="map-series"),
+    "atlas": Resource("atlas nodes", games=(1,), formats=LUA, topic="atlas-nodes"),
     "module": Resource("Lua modules", formats=LUA, topic="modules", language=True, images=True),
-    "artwork": Resource("missing artwork", games=(2,), formats=("png",), topic="artwork"),
+    "artwork": Resource("missing artwork", formats=("png",), topic="artwork"),
     "data": Resource("game tables", games=(2,), formats=LUA, topic="data"),
     "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
 }
@@ -225,6 +241,7 @@ class Scope:
     action: str
     create_only: bool = False
     note: str = ""
+    games: tuple[int, ...] = BOTH
 
     @property
     def topic(self) -> str:
@@ -237,6 +254,7 @@ SCOPES = {
         "missing item modifiers",
         "by_item",
         create_only=True,
+        games=(2,),
         note="Checks base item modifiers. Only missing pages can be created.",
     ),
 }
@@ -245,12 +263,16 @@ SCOPES = {
 def comparisons(game: int = 2) -> dict[str, str]:
     result = {}
     for key, resource in RESOURCES.items():
-        if resource.topic and game in resource.games and game in resource.wiki_games:
+        games = resource.games if resource.wiki_games is None else resource.wiki_games
+        if resource.topic and game in games:
             result[key] = resource.topic
-            result.update((k, s.topic) for k, s in SCOPES.items() if s.resource == key)
+            result.update(
+                (k, s.topic) for k, s in SCOPES.items() if s.resource == key and game in s.games
+            )
     return result
 
 
 TOPICS = comparisons()
 ARTICLE_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.article)
 ARTWORK_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.artwork)
+LUA_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.formats == LUA)

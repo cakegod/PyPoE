@@ -9,6 +9,7 @@ from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
@@ -152,7 +153,7 @@ def _compare(
     if topic == "uniques":
         _reference(page, source, log)
         return None
-    if topic == "modules":
+    if topic in LUA_TOPICS:
         change = _module(page, source, log, create)
         if selection and change:
             if (
@@ -166,7 +167,9 @@ def _compare(
     previous = log.baseline.records.get(source.identity)
     # Previously confirmed articles can still contain editor text that needs
     # a comparison, even if an unrelated field was saved on this revision.
-    check_text = topic == "items" and any(key in source.text for key in TOOLTIPS)
+    check_text = (
+        source.game == 2 and topic == "items" and any(key in source.text for key in TOOLTIPS)
+    )
     if (
         not fields
         and not check_text

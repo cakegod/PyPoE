@@ -994,7 +994,7 @@ def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
     asyncio.run(exercise())
 
 
-def outcome_view(
+def review_view(
     shell,
     tmp_path,
     check,
@@ -1008,19 +1008,18 @@ def outcome_view(
 ):
     from PyPoE.tui.review import ReviewScreen
 
-    outcomes = (
+    rows = (
         [Decision("Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome=outcome)]
         if status is not None
         else None
     )
-    review = Review(
-        tmp_path,
-        problems=[Decision("Check", "review", tmp_path / "todos.jsonl", 0, "items", b"")]
-        if with_problems
-        else [],
-        errors=list(errors),
+    problems = [Decision("Check", "review", tmp_path / "todos.jsonl", 0, "items", b"")]
+    screen = ReviewScreen(
+        Review(tmp_path, problems=problems if with_problems else [], errors=list(errors)),
+        exit_code,
+        error,
+        outcomes=rows,
     )
-    screen = ReviewScreen(review, exit_code, error, outcomes=outcomes)
 
     async def exercise():
         async with shell.run_test(size=(120, 36)) as pilot:
@@ -1048,7 +1047,7 @@ def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
         view = detail.heading_bar.query_one(".view")
         assert view.styles.color == Color.parse(semantic_color("error"))
 
-    outcome_view(shell, tmp_path, check, status=status)
+    review_view(shell, tmp_path, check, status=status)
 
 
 @pytest.mark.parametrize("status", ["Failed", "Saved with errors"])
@@ -1058,7 +1057,7 @@ def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
     async def check(pilot, screen):
         assert screen.query_one("#warning", Static).content == "Saved revision 102."
 
-    outcome_view(
+    review_view(
         shell,
         tmp_path,
         check,
@@ -1072,57 +1071,26 @@ def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
     async def check(pilot, screen):
         assert not list(screen.query("#warning"))
 
-    outcome_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
+    review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
 
 
 @pytest.mark.parametrize(
-    ("options", "expected"),
+    ("status", "exit_code", "error", "errors", "with_problems", "expected"),
     [
-        (
-            {
-                "status": "Failed",
-                "exit_code": 1,
-                "error": "CLI failed.",
-                "errors": ("Read report failed.",),
-            },
-            "CLI failed.",
-        ),
-        (
-            {"status": "Failed", "exit_code": 1, "errors": ("Read report failed.",)},
-            "Read report failed.",
-        ),
-        (
-            {
-                "status": "Failed",
-                "exit_code": 1,
-                "error": "CLI failed.",
-                "with_problems": True,
-            },
-            "Saved revision 102.",
-        ),
-        (
-            {
-                "status": "Published",
-                "exit_code": 1,
-                "error": "CLI failed.",
-                "with_problems": True,
-            },
-            None,
-        ),
-        ({"status": None, "exit_code": 1, "error": "CLI failed."}, "CLI failed."),
-        ({"status": None, "exit_code": 1}, None),
-        (
-            {
-                "status": None,
-                "exit_code": 1,
-                "error": "CLI failed.",
-                "errors": ("Read report failed.",),
-            },
-            "Read report failed.",
-        ),
+        ("Failed", 1, "CLI failed.", (), False, "CLI failed."),
+        ("Failed", 1, "", ("Read report failed.",), False, "Read report failed."),
+        ("Failed", 1, "CLI failed.", ("Read report failed.",), False, "CLI failed."),
+        ("Failed", 1, "CLI failed.", (), True, "Saved revision 102."),
+        ("Published", 1, "CLI failed.", (), True, None),
+        (None, 1, "CLI failed.", (), False, "CLI failed."),
+        (None, 1, "", (), False, None),
+        (None, 1, "CLI failed.", ("Read report failed.",), False, "Read report failed."),
+        (None, 1, "CLI failed.", (), True, None),
     ],
 )
-def test_warning_priority(shell, tmp_path, options, expected):
+def test_warning_priority(
+    shell, tmp_path, status, exit_code, error, errors, with_problems, expected
+):
     from textual.widgets import Static
 
     async def check(pilot, screen):
@@ -1131,7 +1099,16 @@ def test_warning_priority(shell, tmp_path, options, expected):
         else:
             assert screen.query_one("#warning", Static).content == expected
 
-    outcome_view(shell, tmp_path, check, **options)
+    review_view(
+        shell,
+        tmp_path,
+        check,
+        status=status,
+        exit_code=exit_code,
+        error=error,
+        errors=errors,
+        with_problems=with_problems,
+    )
 
 
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):

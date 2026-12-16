@@ -166,7 +166,7 @@ def _stage(
     # A missing index entry can still be a redirect or reserved File: page.
     states = {}
     if image_index is not None and not check_existing and len(owners) > api.title_limit:
-        image_index.update(api.image_index())
+        image_index.update(api.image_index(preview=True))
         states.update((name, image_index[name]) for name in owners if name in image_index)
     unresolved = sorted(owners.keys() - states.keys())
     if unresolved:

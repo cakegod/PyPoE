@@ -347,6 +347,16 @@ def run(args: argparse.Namespace) -> int:
                     log.metadata["read_batch_limit"] = api.title_limit
                     console(f"Authenticated reads · up to {api.title_limit} pages per batch")
                 cache = args.cache.expanduser()
+                if (
+                    login_reader
+                    and api.title_limit == 500
+                    and selection is None
+                    and "todos" not in topics
+                ):
+                    from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
+
+                    api.preview_cache = PreviewCache(cache, api.reader_name)
+                    log.metadata["reused_indexes"] = api.preview_cache.reused
                 if not args.publish and args.seed_dump:
                     from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
 

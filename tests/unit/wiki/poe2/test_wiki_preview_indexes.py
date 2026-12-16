@@ -1,0 +1,91 @@
+from datetime import UTC, datetime, timedelta
+from unittest.mock import Mock
+
+import pytest
+
+from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+from PyPoE.wiki.poe2.publishing.wiki_snapshot import import_wiki
+
+
+def response(now, **values):
+    return {
+        "batchcomplete": True,
+        "curtimestamp": now.isoformat(),
+        "query": {"recentchanges": []},
+        **values,
+    }
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"warnings": {"bad": "incomplete"}},
+        {"continue": {"rccontinue": "more"}},
+        {"batchcomplete": False},
+        {"query": {"recentchanges": [{"type": "log", "ns": 0}]}},
+        {"query": {"recentchanges": [{"type": "edit", "ns": 6}]}},
+        {"query": {}},
+    ],
+)
+def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path, extra):
+    now = datetime.now(UTC)
+    cache = PreviewCache(tmp_path / "pages.db", "Account")
+    cache.store(6, now.isoformat(), {"A.png": "a" * 40})
+    api = Mock()
+    api._request.return_value = response(now, **extra)
+    assert cache.load(api, 6) is None
+    assert not cache.reused
+
+
+def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publish(tmp_path):
+    now = datetime.now(UTC)
+    cache = PreviewCache(tmp_path / "pages.db", "Account")
+    api = WikiAPI()
+    api.preview_cache = cache
+    api.list_limit = 1
+    rows = [{"ns": 6, "title": f"File:{n}.png", "sha1": n * 40} for n in "ab"]
+    api._request = Mock(
+        side_effect=[
+            response(now, query={"allimages": rows}),
+            response(now),
+            response(now, query={"allimages": rows[1:]}),
+        ]
+    )
+    images = api.image_index(preview=True)
+    assert api.image_index(preview=True) == images
+    assert cache.reused == [6]
+    assert api.image_index() == {"b.png": "b" * 40}
+    assert [c.kwargs["list"] for c in api._request.call_args_list] == [
+        "allimages",
+        "recentchanges",
+        "allimages",
+    ]
+    assert PreviewCache(cache.path, "Other").load(api, 6) is None
+    cache.store(6, (now - timedelta(hours=1)).isoformat(), images)
+    assert cache.load(api, 6) is None
+    assert api._request.call_count == 3
+
+
+def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path):
+    now = datetime.now(UTC)
+    path = tmp_path / "pages.db"
+    api = WikiAPI()
+    api.preview_cache = PreviewCache(path, "Account")
+    api.list_limit = 1
+    info = [{"title": f"Area:Map{i}", "ns": 10012, "pageid": i, "lastrevid": i} for i in [1, 2]]
+    main = {"contentmodel": "wikitext", "content": "example"}
+    full = [
+        row | {"revisions": [{"revid": row["lastrevid"], "slots": {"main": main}}]} for row in info
+    ]
+    api._request = Mock(
+        side_effect=[
+            response(now, query={"pages": info}),
+            response(now, query={"pages": full}),
+            response(now),
+        ]
+    )
+    first = list(import_wiki(api, path, [10012], preview=True))
+    assert list(import_wiki(api, path, [10012], preview=True)) == first
+    assert api._request.call_count == 3
+    assert api._request.call_args.kwargs["list"] == "recentchanges"

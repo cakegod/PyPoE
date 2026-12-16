@@ -16,6 +16,8 @@ from PyPoE.wiki.poe2.publishing.release.selection import Selection
 from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
+from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
+from PyPoE.wiki.poe2.site.tags import merge_tags
 from PyPoE.wiki.poe2.titles import normalize_title
 
 
@@ -80,7 +82,14 @@ def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
             revision=page.revision,
         )
         return
-    if page.text.rstrip() == source.text:
+    text = source.text
+    if page.title == TAGS_TITLE and not page.missing:
+        try:
+            text = merge_tags(page.text, text)
+        except ValueError as exc:
+            log.note(source.topic, "review", page.title, str(exc), revision=page.revision)
+            return
+    if page.text.rstrip() == text.rstrip():
         log.note(source.topic, "current", page.title, revision=page.revision)
         return
     folder = log.directory / "modules"
@@ -88,14 +97,14 @@ def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
     stem = re.sub(r"[^\w.-]", "_", source.title)[:120]
     digest = sha256(source.title.encode()).hexdigest()[:16]
     name = f"{stem}-{digest}.lua"
-    (folder / name).write_text(source.text, encoding="utf-8")
+    (folder / name).write_text(text, encoding="utf-8", newline="")
     log.note(
         source.topic,
         "missing" if page.missing else "review",
         page.title,
         "Generated Lua data needs a site maintainer",
         file=str(Path("modules") / name),
-        diff=article_diff(page.text, source.text),
+        diff=article_diff(page.text, text),
         revision=page.revision,
     )
 

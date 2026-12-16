@@ -32,6 +32,12 @@ updates to existing pages. Wait for Cargo to index new pages, then recheck the
 affected items. A cached error may persist until the item is reparsed. A message
 about an invalid tag needs a separate fix in `Module:Game/tags`.
 
+For invalid tags, run **Wiki → Compare pages → Lua modules** against the
+live wiki and open the `Module:Game/tags` difference. The proposed file adds
+new tags and preserves older keys and wiki labels. Have a site maintainer
+check the revision and apply the additions before publishing items with those
+tags. PyPoE leaves custom Lua code for a manual merge.
+
 ## Review specific base items
 
 ```sh

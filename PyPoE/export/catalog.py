@@ -201,6 +201,9 @@ RESOURCES = {
     "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
 }
 
+# The map command exposes two additional Lua exports under --kind.
+MAP_KINDS = {"map": "item", "map-series": "series", "atlas": "atlas"}
+SERIES_TOPICS = MAP_KINDS.keys() - {"map-series"}
 SELECTORS = {key: r for key, r in RESOURCES.items() if r.builder and key not in {"map", "unique"}}
 _COMMON_LUA = {
     "ot": "OTStatsParser",
@@ -228,6 +231,11 @@ MODULES = {
         "gemtags": "GemTagsParser",
     },
 }
+
+
+def map_command(kind: str):
+    action = {"item": "export_maps", "series": "export_map_series", "atlas": "export_atlas_nodes"}
+    return RESOURCES["map"].command(1, action[kind])
 
 
 def module_command(game: int, name: str):

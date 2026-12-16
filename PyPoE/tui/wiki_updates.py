@@ -14,7 +14,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, comparisons
+from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu, Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
@@ -336,6 +336,7 @@ class WikiTask(AppearanceScreen[str | None]):
         self.export = export
         self.direct = direct
         self.module = module
+        self.series_id: str | None = None
         if export:
             self.help_text = (
                 "Save drafts creates a new local folder and never overwrites existing files. "
@@ -431,22 +432,26 @@ class WikiTask(AppearanceScreen[str | None]):
             return "English"
         return "Profile language" if self.use_profile else self.source.language
 
+    def scope_label(self) -> str:
+        if self.reviewed:
+            return count_text(len(self.reviewed.rows), "selected article")
+        if self.topic in SERIES_TOPICS:
+            return f"Map series · {self.series_id or 'Latest'}"
+        return module_label(self.module) if self.module else "Whole topic"
+
     def action_source_details(self) -> None:
         if self.busy:
             return
         source = "Included PoE2DB snapshot" if self.bundled else self.source.label
         lines = [source, f"Task language: {self.language}"]
         if not self.export:
-            lines.extend(
-                [
-                    self.source.site.live
-                    if self.live
-                    else str(self.snapshot or "Choose an offline copy"),
-                    count_text(len(self.reviewed.rows), "selected article")
-                    if self.reviewed
-                    else "Whole topic",
-                ]
+            lines.append(
+                self.source.site.live
+                if self.live
+                else str(self.snapshot or "Choose an offline copy")
             )
+        if not self.export or self.topic in SERIES_TOPICS:
+            lines.append(self.scope_label())
         lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
         self.app.push_screen(Readout("Task details", "\n".join(lines)))
 
@@ -575,6 +580,10 @@ class WikiTask(AppearanceScreen[str | None]):
                     "Toggle",
                 )
             )
+        if self.topic in SERIES_TOPICS and not self.reviewed and self.has_data():
+            rows.append(
+                field("series", "area", "Map series", self.series_id or "Latest", "Choose series")
+            )
         self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
@@ -642,6 +651,8 @@ class WikiTask(AppearanceScreen[str | None]):
         if source.game != self.source.game:
             self.dismiss()
             return
+        if source != self.source:
+            self.series_id = None
         self.source = source
         if self.export and not self.custom_folder:
             self.output = self.new_folder()
@@ -687,6 +698,8 @@ class WikiTask(AppearanceScreen[str | None]):
                 ),
                 self.set_folder,
             )
+        elif key == "series":
+            self.run_worker(self.choose_series(), exclusive=True)
         elif key == "module":
             groups = [("all", "All groups", "")]
             groups.extend(
@@ -717,6 +730,34 @@ class WikiTask(AppearanceScreen[str | None]):
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
+
+    async def choose_series(self) -> None:
+        """Names can repeat, so keep the game ID visible and send only that ID."""
+        from PyPoE.wiki.poe1.maps import MapsParser
+
+        self.status.display = True
+        try:
+            with self.status.activity("Reading map series"):
+                options = await asyncio.to_thread(
+                    MapsParser.series_options,
+                    str(self.source.directory()),
+                    atlas=self.topic == "atlas",
+                )
+            rows = [("latest", "Latest series", "")]
+            rows.extend((key, f"{name} · {key}", "") for key, name in reversed(options))
+            if self.is_active:
+                self.status.display = False
+                self.app.push_screen(
+                    ActionMenu("Map series", rows, kind="area", initial=self.series_id or "latest"),
+                    self.set_series,
+                )
+        except Exception as exc:
+            self.status.show(plain_text(f"Unable to read map series. {exc}"), "error")
+
+    def set_series(self, key: str | None) -> None:
+        if key:
+            self.series_id = None if key == "latest" else key
+            self.refresh_mode("series")
 
     def set_module(self, name: str | None) -> None:
         if name:
@@ -773,6 +814,7 @@ class WikiTask(AppearanceScreen[str | None]):
                 output_dir=self.output,
                 format=self.formats[0],
                 module=self.module,
+                series_id=self.series_id,
                 config=self.app.session.path if self.use_profile else None,
             )
             if export.directory.exists() or export.directory.is_symlink():
@@ -805,6 +847,7 @@ class WikiTask(AppearanceScreen[str | None]):
             seed_dump=self.seed_dump if self.live_items else None,
             discovery=self.matching_mode,
             modules=(self.module,) if self.module else (),
+            series_id=self.series_id,
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
             reviewed_sha256=reviewed[1] if reviewed else None,
@@ -818,15 +861,8 @@ class WikiTask(AppearanceScreen[str | None]):
             return
         if self.live:
             reader = self.app.session.reader
-            scope = (
-                count_text(len(self.reviewed.rows), "selected article")
-                if self.reviewed
-                else module_label(self.module)
-                if self.module
-                else "Whole topic"
-            )
             message = (
-                f"{scope} · {self.topic_label} · {self.source.build_label}\n"
+                f"{self.scope_label()} · {self.topic_label} · {self.source.build_label}\n"
                 f"Account · {reader.user if reader else 'Anonymous'}\n\n"
                 f"Read pages from www.{self.source.site.domain} and save a local report. No wiki edits."
             )

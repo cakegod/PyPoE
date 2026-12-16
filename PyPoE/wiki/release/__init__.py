@@ -6,7 +6,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, MODULES, SCOPES, comparisons
+from PyPoE.export.catalog import (
+    ARTICLE_TOPICS,
+    ARTWORK_TOPICS,
+    MODULES,
+    SCOPES,
+    SERIES_TOPICS,
+    comparisons,
+)
 from PyPoE.export.catalog import TOPICS as TOPICS
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
@@ -77,7 +84,7 @@ class Comparison:
         ):
             raise ValueError(f"Choose a PoE {self.game} Lua group with --topic module.")
         if self.series_id is not None and (
-            not {"map", "atlas"}.intersection(self.topics) or not self.series_id.strip()
+            not SERIES_TOPICS.intersection(self.topics) or not self.series_id.strip()
         ):
             raise ValueError("Choose a map series ID with --topic map or --topic atlas.")
         live = self.snapshot is None

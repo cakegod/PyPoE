@@ -197,6 +197,7 @@ def test_topic_badges_match_home_in_wiki_tools():
                     ("gem", "Gems"),
                     ("item", "Base items"),
                     ("mod", "Modifiers"),
+                    ("mod", "Missing item modifiers"),
                     ("passive", "Passive skills"),
                     ("area", "Areas"),
                     ("ascendancy", "Ascendancies"),
